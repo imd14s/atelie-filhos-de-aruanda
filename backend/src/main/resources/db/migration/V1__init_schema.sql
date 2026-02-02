@@ -1,6 +1,5 @@
 -- Extensão para UUIDs (Postgres)
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
-
+${PGCRYPTO_EXTENSION}
 -- 1. Usuários e Autenticação
 CREATE TABLE users (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -120,3 +119,21 @@ CREATE TABLE invoices (
     CONSTRAINT fk_invoices_order FOREIGN KEY (order_id) REFERENCES orders(id)
 );
 CREATE INDEX idx_invoices_order ON invoices(order_id);
+
+-- V4: Media Assets (images/videos)
+CREATE TABLE IF NOT EXISTS media_assets (
+  id BIGSERIAL PRIMARY KEY,
+  type VARCHAR(16) NOT NULL,                     -- IMAGE | VIDEO
+  storage_key VARCHAR(512) NOT NULL UNIQUE,      -- e.g. media/uuid.ext
+  original_filename VARCHAR(255),
+  mime_type VARCHAR(128) NOT NULL,
+  size_bytes BIGINT NOT NULL CHECK (size_bytes >= 0),
+  checksum_sha256 VARCHAR(64),
+
+  is_public BOOLEAN NOT NULL DEFAULT TRUE,
+
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_media_assets_type ON media_assets(type);
+CREATE INDEX IF NOT EXISTS idx_media_assets_public ON media_assets(is_public);
