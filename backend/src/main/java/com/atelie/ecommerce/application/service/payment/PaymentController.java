@@ -1,11 +1,15 @@
 package com.atelie.ecommerce.application.service.payment;
 
-import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
 import com.atelie.ecommerce.application.service.payment.dto.CreatePixPaymentRequest;
-import jakarta.validation.Valid;
+import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * @deprecated Controller mantido apenas para compatibilidade interna.
+ * Use com.atelie.ecommerce.api.payment.PaymentController.
+ */
+@Deprecated
 @RestController
 @RequestMapping("/api/payments")
 public class PaymentController {
@@ -17,13 +21,9 @@ public class PaymentController {
     }
 
     @PostMapping("/pix")
-    public ResponseEntity<PaymentResponse> createPayment(@Valid @RequestBody CreatePixPaymentRequest req) {
-        PaymentResponse response = paymentService.createPixPayment(
-                req.orderId(),
-                req.email(),
-                req.cpf(),
-                req.amount()
-        );
-        return ResponseEntity.ok(response);
+    public ResponseEntity<PaymentResponse> createPixPayment(
+            @RequestBody CreatePixPaymentRequest request
+    ) {
+        return ResponseEntity.ok(paymentService.createPixPayment(request));
     }
 }
