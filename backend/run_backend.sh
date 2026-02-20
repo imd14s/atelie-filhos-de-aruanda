@@ -1,0 +1,17 @@
+#!/bin/bash
+export DB_HOST=localhost
+export DB_PORT=5432
+export DB_NAME=ecommerce_db
+export DB_USER=postgres
+export DB_PASSWORD=***REMOVED***
+export JWT_SECRET=***REMOVED***
+export JWT_EXPIRATION_MS=86400000
+export WEBHOOK_SECRET=***REMOVED***
+export UPLOAD_DIR=uploads
+export MAX_UPLOAD_MB=50
+export ALLOWED_IMAGE_MIME=image/png,image/jpeg,video/mp4
+export ADMIN_EMAIL=admin@atelie.com
+export ADMIN_PASSWORD=***REMOVED***
+
+mvn spring-boot:run > backend_monitor.log 2>&1 &
+echo " Backend starting... check backend_monitor.log"
