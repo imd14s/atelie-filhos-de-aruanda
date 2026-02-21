@@ -15,16 +15,18 @@ spring:
         format_sql: true
 
 # --- SEGURANÇA (JWT) ---
-# Usando valores literais para desenvolvimento. 
-# Variáveis de Ambiente reais (se existirem) terão precedência automática.
-JWT_SECRET: ***REMOVED***
+# OBRIGATÓRIO: JWT_SECRET e JWT_EXPIRATION_MS devem ser configurados via ENV.
+# Se ausentes, o Spring falhará com "Could not resolve placeholder".
+# Para desenvolvimento, configure no seu .env ou shell:
+#   export JWT_SECRET=SuaChaveSeguraComMinimo256BitsAqui_DevMode123!
+#   export JWT_EXPIRATION_MS=86400000
 JWT_EXPIRATION_MS: 86400000
 JWT_ROLES_CLAIM: roles
 
 # --- MEDIA / UPLOADS ---
 UPLOAD_DIR: uploads
 MAX_UPLOAD_MB: 10
-ALLOWED_IMAGE_MIME: image/png,image/jpeg
+ALLOWED_IMAGE_MIME: image/png,image/jpeg,image/webp
 
 # --- INTEGRAÇÕES ---
-WEBHOOK_SECRET: ***REMOVED***
+# WEBHOOK_SECRET deve ser configurado via ENV.
