@@ -1,22 +1,21 @@
 #!/bin/bash
-export DB_HOST=localhost
-export DB_PORT=$(docker compose -f ../docker-compose.yml port db 5432 | cut -d: -f2)
-export DB_NAME=ecommerce_db
-export DB_USER=postgres
-export DB_PASSWORD=***REMOVED***
-export JWT_SECRET=***REMOVED***
-export JWT_EXPIRATION_MS=86400000
-export WEBHOOK_SECRET=***REMOVED***
-export UPLOAD_DIR=uploads
-export MAX_UPLOAD_MB=50
-export ALLOWED_IMAGE_MIME=image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime
-export ADMIN_EMAIL=admin@atelie.com
-export ADMIN_PASSWORD=***REMOVED***
-export MAIL_HOST=localhost
-export MAIL_PORT=1025
-export MAIL_USERNAME=dev
-export MAIL_PASSWORD=dev
-export FRONTEND_URL=http://localhost:5173
+cd "$(dirname "$0")"
+# Carregar variáveis do arquivo .env (se existir)
+if [ -f ../.env ]; then
+    export $(grep -v '^#' ../.env | xargs)
+fi
+
+# Valores padrão caso não definidos no .env
+export DB_URL=${DB_URL:-jdbc:postgresql://localhost:5432/ecommerce_db}
+export DB_USER=${DB_USER:-postgres}
+export DB_PASSWORD=${DB_PASSWORD:-***REMOVED***}
+export DB_NAME=${DB_NAME:-neondb}
+
+export JWT_SECRET=${JWT_SECRET:-***REMOVED***}
+export JWT_EXPIRATION_MS=${JWT_EXPIRATION_MS:-86400000}
+export ADMIN_EMAIL=${ADMIN_EMAIL:-admin@atelie.com}
+export ADMIN_PASSWORD=${ADMIN_PASSWORD:-***REMOVED***}
+export FRONTEND_URL=${FRONTEND_URL:-http://localhost:5173}
 
 # Limpeza de processos na porta 8080
 echo "Cleaning up port 8080..."
