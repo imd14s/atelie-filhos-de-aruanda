@@ -14,7 +14,9 @@ public enum AutomationType {
     ORDER_OUT_FOR_DELIVERY("Notificação de que o pedido saiu para entrega."),
     ORDER_SHIPPED("Notificação de que o pedido foi enviado/postado."),
     ORDER_DELIVERED("Notificação de que o pedido foi entregue com sucesso."),
-    ORDER_CANCELLED("Notificação de cancelamento do pedido.");
+    ORDER_CANCELLED("Notificação de cancelamento do pedido."),
+    CRM_REPLY("Resposta ao contato do cliente."),
+    ADMIN_NEW_CONTACT("Alerta de nova mensagem recebida no formulário de contato.");
 
     private final String description;
 

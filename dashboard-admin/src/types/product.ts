@@ -56,3 +56,17 @@ export interface Product {
 export type CreateProductDTO = Omit<Product, 'id' | 'createdAt' | 'updatedAt' | 'active'> & {
     active?: boolean;
 };
+
+export interface Review {
+    id: string;
+    productId: string;
+    userId: string;
+    userName: string;
+    rating: number;
+    comment: string;
+    mediaUrls: string[];
+    createdAt: string;
+    approved: boolean;
+    reply?: string;
+    product?: Partial<Product>;
+}

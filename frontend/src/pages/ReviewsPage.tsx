@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Star, Clock } from 'lucide-react';
+import { Star, Clock, X } from 'lucide-react';
 import SEO from '../components/SEO';
 import { useOutletContext } from 'react-router-dom';
 import ReviewForm from '../components/ReviewForm';
@@ -68,35 +68,37 @@ const ReviewsPage: React.FC = () => {
 
             {/* Modal de Avaliação Reaproveitado */}
             {reviewItem && (
-                <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm">
-                    <div className="bg-white w-full max-w-xl rounded-sm shadow-2xl p-8 relative max-h-[90vh] overflow-y-auto">
+                <div className="fixed inset-0 z-[1000] bg-[#0f2A44]/60 flex items-center justify-center p-4 backdrop-blur-sm">
+                    <div className="bg-[#F7F7F4] w-full max-w-xl rounded-sm shadow-2xl relative max-h-[90vh] overflow-y-auto font-lato">
                         <button
                             onClick={() => setReviewItem(null)}
-                            className="absolute top-4 right-4 text-gray-400 hover:text-[var(--azul-profundo)] transition-colors"
+                            className="absolute top-4 right-4 text-[#0f2A44]/40 hover:text-[#0f2A44] transition-colors p-2"
                         >
-                            ✕
+                            <X size={20} />
                         </button>
-                        <div className="mb-6 flex items-center gap-4 border-b border-gray-100 pb-4">
-                            <div className="w-16 h-16 shrink-0 border border-gray-200 rounded p-1 flex items-center justify-center bg-gray-50">
-                                <img
-                                    src={getImageUrl(reviewItem.images?.[0] || '')}
-                                    alt={reviewItem.name}
-                                    onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-                                        const target = e.target as HTMLImageElement;
-                                        target.src = '/images/default.png';
-                                    }}
-                                    className="max-w-full max-h-full object-contain"
-                                />
+                        <div className="p-8 md:p-10">
+                            <div className="mb-6 flex items-center gap-4 border-b border-[#0f2A44]/10 pb-6">
+                                <div className="w-16 h-16 shrink-0 border border-[#0f2A44]/10 rounded-sm p-1 flex items-center justify-center bg-white shadow-sm">
+                                    <img
+                                        src={getImageUrl(reviewItem.images?.[0] || '')}
+                                        alt={reviewItem.name}
+                                        onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
+                                            const target = e.target as HTMLImageElement;
+                                            target.src = '/images/default.png';
+                                        }}
+                                        className="max-w-full max-h-full object-contain mix-blend-multiply"
+                                    />
+                                </div>
+                                <div>
+                                    <h3 className="font-playfair text-2xl text-[#0f2A44] mb-1">Avaliar Produto</h3>
+                                    <p className="font-lato text-xs uppercase tracking-widest text-[#C9A24D] line-clamp-1">{reviewItem.name}</p>
+                                </div>
                             </div>
-                            <div>
-                                <h3 className="font-playfair text-xl text-[var(--azul-profundo)] mb-1">Avaliar Produto</h3>
-                                <p className="font-lato text-sm text-gray-500 line-clamp-1">{reviewItem.name}</p>
-                            </div>
+                            <ReviewForm
+                                productId={reviewItem.id}
+                                onReviewSubmitted={() => handleReviewSubmitted(reviewItem.id)}
+                            />
                         </div>
-                        <ReviewForm
-                            productId={reviewItem.id}
-                            onReviewSubmitted={() => handleReviewSubmitted(reviewItem.id)}
-                        />
                     </div>
                 </div>
             )}
@@ -193,7 +195,7 @@ const ReviewsPage: React.FC = () => {
                                     <div className="flex items-center gap-4 mb-4">
                                         <div className="w-12 h-12 shrink-0 border border-gray-100 rounded p-1 flex items-center justify-center">
                                             <img
-                                                src={getImageUrl(review.user?.name || '')} // Review object structure checkout
+                                                src={getImageUrl(review.mediaUrls?.[0] || '/images/default.png')} 
                                                 alt={review.userName}
                                                 onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                                     const target = e.target as HTMLImageElement;

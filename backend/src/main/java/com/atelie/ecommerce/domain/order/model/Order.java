@@ -1,0 +1,54 @@
+package com.atelie.ecommerce.domain.order.model;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class Order {
+    private String id;
+    private String userId;
+    private String customerName;
+    private String customerEmail;
+    private OrderStatus status;
+    private BigDecimal totalAmount;
+    private BigDecimal discount;
+    private String paymentMethod;
+    private String source;
+    private String externalId;
+    private List<OrderItem> items;
+    private Instant createdAt;
+    private Instant updatedAt;
+    
+    // Endereço e entrega
+    private String shippingStreet;
+    private String shippingNumber;
+    private String shippingComplement;
+    private String shippingNeighborhood;
+    private String shippingCity;
+    private String shippingState;
+    private String shippingZipCode;
+    private BigDecimal shippingCost;
+    private String shippingProvider;
+    private String trackingCode;
+    private String shippingIdExternal;
+    private String reverseTrackingCode;
+    
+    // Devoluções e Cancelamento
+    private String cancelReason;
+    private String refundId;
+    private String paymentIdExternal;
+    
+    // Links de Documentos
+    private String invoiceUrl;
+    private String labelUrlMe;
+    private String labelUrlCustom;
+    private Instant documentExpiryDate;
+}

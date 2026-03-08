@@ -39,6 +39,9 @@ public class ReviewEntity {
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
+    @Column(columnDefinition = "TEXT")
+    private String reply;
+
     @OneToMany(mappedBy = "review", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ReviewMediaEntity> media = new ArrayList<>();
 

@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Repository
-public interface ReviewRepository extends JpaRepository<ReviewEntity, UUID> {
+public interface ReviewJpaRepository extends JpaRepository<ReviewEntity, UUID> {
     List<ReviewEntity> findByProductIdAndStatus(UUID productId, String status);
 
     List<ReviewEntity> findByUserIdAndProductId(UUID userId, UUID productId);

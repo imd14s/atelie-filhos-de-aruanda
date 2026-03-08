@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.dashboard;
 
 import com.atelie.ecommerce.application.service.integration.N8nService;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderRepository;
+import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

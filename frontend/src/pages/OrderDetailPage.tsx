@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useOutletContext } from 'react-router-dom';
-import { ChevronLeft, Package, Truck, CreditCard, MapPin, Clock, CheckCircle, Loader2, AlertCircle, LucideIcon } from 'lucide-react';
+import { ChevronLeft, Package, Truck, CreditCard, MapPin, Clock, CheckCircle, Loader2, AlertCircle, LucideIcon, Star, X } from 'lucide-react';
 import SEO from '../components/SEO';
+import ReviewForm from '../components/ReviewForm';
+import Button from '../components/ui/Button';
 import { orderService } from '../services/orderService';
 import { getImageUrl } from '../utils/imageUtils';
 import { User, Order } from '../types';
@@ -34,6 +36,11 @@ const OrderDetailPage: React.FC = () => {
     const [isCancelling, setIsCancelling] = useState(false);
     const [showCancelModal, setShowCancelModal] = useState(false);
     const [cancelReason, setCancelReason] = useState('');
+
+    const [reviewItem, setReviewItem] = useState<{ productId: string; productName: string; images?: string[] } | null>(null);
+    const [reviewedItems, setReviewedItems] = useState<Set<string>>(new Set());
+    const [confirmingDelivery, setConfirmingDelivery] = useState(false);
+    const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
     const fetchOrder = () => {
         if (id) {
@@ -75,6 +82,27 @@ const OrderDetailPage: React.FC = () => {
         } finally {
             setIsCancelling(false);
         }
+    };
+
+    const handleConfirmDelivery = async () => {
+        if (!id) return;
+        setIsUpdatingStatus(true);
+        try {
+            await orderService.markAsDelivered(id);
+            fetchOrder();
+            setConfirmingDelivery(false);
+            window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Recebimento confirmado! Agora você pode avaliar os produtos.' }));
+        } catch (error) {
+            console.error("Erro ao confirmar entrega:", error);
+            window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Erro ao confirmar recebimento. Tente novamente.' }));
+        } finally {
+            setIsUpdatingStatus(false);
+        }
+    };
+
+    const handleReviewSubmitted = (itemId: string) => {
+        setReviewedItems(prev => new Set([...prev, itemId]));
+        setReviewItem(null);
     };
 
     if (!user) return null;
@@ -169,6 +197,19 @@ const OrderDetailPage: React.FC = () => {
                                     <div className="text-sm font-bold text-gray-800">
                                         {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.subtotal || ((item.unitPrice || item.price || 0) * item.quantity) || 0)}
                                     </div>
+                                    {order.status === 'DELIVERED' && !reviewedItems.has(item.productId) && (
+                                        <button
+                                            onClick={() => setReviewItem({ 
+                                                productId: item.productId, 
+                                                productName: item.productName || item.product?.name || item.name || 'Produto',
+                                                images: item.productImage ? [item.productImage] : (item.image ? [item.image] : undefined)
+                                            })}
+                                            className="p-2 text-blue-500 hover:bg-blue-50 rounded-full transition-colors"
+                                            title="Avaliar este produto"
+                                        >
+                                            <Star size={20} />
+                                        </button>
+                                    )}
                                 </div>
                             ))}
                         </div>
@@ -209,6 +250,16 @@ const OrderDetailPage: React.FC = () => {
                                     className="w-full mt-6 py-2.5 border border-red-200 text-red-600 text-xs font-bold uppercase tracking-widest rounded hover:bg-red-50 transition-colors"
                                 >
                                     Cancelar Pedido
+                                </button>
+                            )}
+
+                            {/* Botão de Confirmação de Entrega */}
+                            {(order.status === 'SHIPPED') && (
+                                <button
+                                    onClick={() => setConfirmingDelivery(true)}
+                                    className="w-full mt-4 py-3 bg-green-600 text-white text-xs font-bold uppercase tracking-widest rounded hover:bg-green-700 transition-colors shadow-sm flex items-center justify-center gap-2"
+                                >
+                                    <CheckCircle size={14} /> Já recebi meu pedido
                                 </button>
                             )}
                         </div>
@@ -286,39 +337,108 @@ const OrderDetailPage: React.FC = () => {
 
             {/* Modal de Cancelamento */}
             {showCancelModal && (
-                <div className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-white w-full max-w-md rounded shadow-2xl overflow-hidden">
-                        <div className="p-6">
+                <div className="fixed inset-0 z-[1000] bg-[#0f2A44]/60 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="bg-[#F7F7F4] w-full max-w-md rounded-sm shadow-2xl overflow-hidden relative">
+                        <div className="p-8 md:p-10">
                             <h3 className="text-lg font-playfair font-bold text-[var(--azul-profundo)] mb-2">
                                 Confirmar Cancelamento?
                             </h3>
-                            <p className="text-sm text-gray-500 mb-4">
+                            <p className="text-sm text-[#0f2A44]/60 mb-6 leading-relaxed">
                                 Conforme o Art. 49 do CDC, você tem o direito de desistência. O pedido será cancelado e o estorno processado.
                             </p>
                             
-                            <label className="block text-xs font-bold text-gray-400 uppercase mb-1">Motivo (Opcional)</label>
+                            <label className="block text-[10px] font-bold text-[#0f2A44]/40 uppercase tracking-widest mb-1">Motivo (Opcional)</label>
                             <textarea
                                 value={cancelReason}
                                 onChange={(e) => setCancelReason(e.target.value)}
-                                className="w-full border border-gray-200 rounded p-3 text-sm focus:outline-none focus:border-blue-400 h-24 resize-none"
+                                className="w-full bg-white border border-[#0f2A44]/10 rounded-sm p-3 text-sm focus:border-[#C9A24D] outline-none h-24 resize-none transition-colors"
                                 placeholder="Ex: Desisti da compra, encontrei outro preço..."
                             />
                         </div>
                         <div className="flex border-t border-gray-100">
                             <button
                                 onClick={() => setShowCancelModal(false)}
-                                className="flex-1 py-4 text-sm font-bold text-gray-500 hover:bg-gray-50 transition-colors"
+                                className="flex-1 py-5 text-xs font-bold uppercase tracking-widest text-gray-500 hover:bg-gray-50 transition-colors"
                                 disabled={isCancelling}
                             >
                                 Voltar
                             </button>
                             <button
                                 onClick={handleCancelOrder}
-                                className="flex-1 py-4 text-sm font-bold text-red-600 hover:bg-red-50 transition-colors border-l border-gray-100 flex items-center justify-center gap-2"
+                                className="flex-1 py-5 text-xs font-bold uppercase tracking-widest text-red-600 hover:bg-red-50 transition-colors border-l border-gray-100 flex items-center justify-center gap-2"
                                 disabled={isCancelling}
                             >
                                 {isCancelling ? <Loader2 className="animate-spin" size={16} /> : 'Confirmar'}
                             </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Confirm Delivery Modal */}
+            {confirmingDelivery && (
+                <div className="fixed inset-0 z-[1000] bg-[#0f2A44]/60 flex items-center justify-center p-4 backdrop-blur-sm">
+                    <div className="bg-[#F7F7F4] w-full max-w-md rounded-sm shadow-2xl relative overflow-hidden">
+                        <div className="p-8 md:p-10">
+                            <h3 className="font-playfair text-2xl text-[#0f2A44] mb-4">Confirmar Recebimento?</h3>
+                            <p className="font-lato text-sm text-[#0f2A44]/60 mb-8 leading-relaxed">
+                                Ao confirmar, você informa que o produto chegou em suas mãos em perfeito estado. 
+                                Isso nos ajuda a garantir a qualidade da entrega.
+                            </p>
+                            <div className="flex gap-4">
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setConfirmingDelivery(false)}
+                                    className="flex-1 py-4"
+                                >
+                                    Voltar
+                                </Button>
+                                <Button
+                                    variant="gold"
+                                    onClick={handleConfirmDelivery}
+                                    isLoading={isUpdatingStatus}
+                                    className="flex-1 py-4"
+                                >
+                                    Sim, Recebi
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Review Modal */}
+            {reviewItem && (
+                <div className="fixed inset-0 z-[1000] bg-[#0f2A44]/60 flex items-center justify-center p-4 backdrop-blur-sm">
+                    <div className="bg-[#F7F7F4] w-full max-w-xl rounded-sm shadow-2xl relative max-h-[90vh] overflow-y-auto font-lato">
+                        <button
+                            onClick={() => setReviewItem(null)}
+                            className="absolute top-4 right-4 text-[#0f2A44]/40 hover:text-[#0f2A44] transition-colors p-2"
+                        >
+                            <X size={20} />
+                        </button>
+                        <div className="p-8 md:p-10">
+                            <div className="mb-6 flex items-center gap-4 border-b border-[#0f2A44]/10 pb-6">
+                                <div className="w-16 h-16 shrink-0 border border-[#0f2A44]/10 rounded-sm p-1 flex items-center justify-center bg-white shadow-sm">
+                                    <img
+                                        src={getImageUrl(reviewItem.images?.[0] || '')}
+                                        alt={reviewItem.productName}
+                                        onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
+                                            const target = e.target as HTMLImageElement;
+                                            target.src = '/images/default.png';
+                                        }}
+                                        className="max-w-full max-h-full object-contain mix-blend-multiply"
+                                    />
+                                </div>
+                                <div>
+                                    <h3 className="font-playfair text-2xl text-[#0f2A44] mb-1">Avaliar Produto</h3>
+                                    <p className="font-lato text-xs uppercase tracking-widest text-[#C9A24D]">{reviewItem.productName}</p>
+                                </div>
+                            </div>
+                            <ReviewForm
+                                productId={reviewItem.productId}
+                                onReviewSubmitted={() => handleReviewSubmitted(reviewItem.productId)}
+                            />
                         </div>
                     </div>
                 </div>

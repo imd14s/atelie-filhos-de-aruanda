@@ -10,3 +10,12 @@ export interface Card {
     expiration_month?: number;
     expiration_year?: number;
 }
+
+export interface MercadoPagoConfig {
+    publicKey: string;
+    pixActive: boolean;
+    cardActive: boolean;
+    maxInstallments: number;
+    interestFree: number;
+    pixDiscountPercent: number;
+}

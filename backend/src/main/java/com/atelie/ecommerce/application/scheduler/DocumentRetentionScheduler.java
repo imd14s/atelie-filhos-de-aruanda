@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.application.scheduler;
 
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderRepository;
+import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -31,9 +31,9 @@ public class DocumentRetentionScheduler {
     public void cleanupExpiredDocuments() {
         log.info("Iniciando limpeza programada de documentos expirados...");
 
-        List<OrderEntity> expiredOrders = orderRepository.findOrdersWithExpiredDocuments(Instant.now());
+        List<Order> expiredOrders = orderRepository.findOrdersWithExpiredDocuments(Instant.now());
 
-        for (OrderEntity order : expiredOrders) {
+        for (Order order : expiredOrders) {
             try {
                 deleteFileIfPresent(order.getLabelUrlMe());
                 deleteFileIfPresent(order.getLabelUrlCustom());

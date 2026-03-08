@@ -103,7 +103,7 @@ const Footer: React.FC = () => {
                     <div>
                         <h3 className="font-playfair text-lg mb-6 border-b border-[var(--dourado-suave)]/30 pb-2 inline-block">Navegação</h3>
                         <ul className="space-y-3 font-lato text-sm text-[var(--branco-off-white)]/70">
-                            <li><Link to="/ethics" className="hover:text-[var(--dourado-suave)] transition-colors">Ética & Valores</Link></li>
+                            <li><Link to="/ethics" className="hover:text-[var(--dourado-suave)] transition-colors">Axé & Ética</Link></li>
                             <li><Link to="/about" className="hover:text-[var(--dourado-suave)] transition-colors">Nossa História</Link></li>
                             <li><Link to="/contato" className="hover:text-[var(--dourado-suave)] transition-colors">Fale Conosco</Link></li>
                             <li><Link to="/assinaturas" className="hover:text-[var(--dourado-suave)] transition-colors">Assinaturas</Link></li>

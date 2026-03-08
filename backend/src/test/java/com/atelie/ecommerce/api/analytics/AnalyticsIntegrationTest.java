@@ -1,12 +1,11 @@
 package com.atelie.ecommerce.api.analytics;
 
-import com.atelie.ecommerce.domain.order.OrderStatus;
+import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryRepository;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderItemEntity;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderItemRepository;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderRepository;
+import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.model.OrderItem;
+import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -21,7 +20,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.*;
@@ -46,14 +47,10 @@ public class AnalyticsIntegrationTest {
     private OrderRepository orderRepository;
 
     @Autowired
-    private OrderItemRepository orderItemRepository;
-
-    @Autowired
     private CategoryRepository categoryRepository;
 
     @BeforeEach
     void setUp() {
-        orderItemRepository.deleteAll();
         orderRepository.deleteAll();
         productRepository.deleteAll();
         categoryRepository.deleteAll();
@@ -108,23 +105,23 @@ public class AnalyticsIntegrationTest {
     }
 
     private void createOrder(ProductEntity product, int qty, BigDecimal total, OrderStatus status) {
-        OrderEntity order = new OrderEntity();
-        order.setId(UUID.randomUUID());
-        order.setStatus(status.name());
+        Order order = new Order();
+        order.setId(UUID.randomUUID().toString());
+        order.setStatus(status);
         order.setTotalAmount(total);
         order.setCreatedAt(java.time.Instant.now());
         order.setCustomerName("Customer");
-        order = orderRepository.save(order);
-
-        OrderItemEntity item = new OrderItemEntity();
-        item.setOrder(order);
-        item.setProduct(product);
+        
+        OrderItem item = new OrderItem();
+        item.setId(UUID.randomUUID().toString());
+        item.setProductId(product.getId().toString());
         item.setProductName(product.getName());
         item.setQuantity(qty);
-        item.setUnitPrice(total.divide(BigDecimal.valueOf(qty)));
-        item.setTotalPrice(total);
-        item.setId(UUID.randomUUID());
-
-        orderItemRepository.save(item);
+        item.setPrice(total.divide(BigDecimal.valueOf(qty)));
+        item.setDiscount(BigDecimal.ZERO);
+        
+        order.setItems(java.util.List.of(item));
+        
+        orderRepository.save(order);
     }
 }

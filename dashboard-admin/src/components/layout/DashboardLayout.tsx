@@ -39,6 +39,7 @@ export function DashboardLayout() {
   const navItems: NavItem[] = [
     { icon: LayoutDashboard, label: 'Resumo', path: '/' },
     { icon: ShoppingBag, label: 'Pedidos', path: '/orders' },
+    { icon: Mail, label: 'Mensagens', path: '/messages' },
     {
       icon: Package,
       label: 'Produtos',

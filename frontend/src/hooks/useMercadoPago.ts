@@ -9,7 +9,7 @@ declare global {
 }
 
 interface UseMercadoPago {
-    mp: any;
+    mp: any; // O SDK do Mercado Pago é injetado globalmente e não possui tipos oficiais NPM fáceis de importar aqui sem @ts-ignore
     loading: boolean;
     isConfigured: boolean;
     error: string | null;
@@ -79,10 +79,11 @@ export const useMercadoPago = (): UseMercadoPago => {
                     setIsConfigured(true);
                     setLoading(false);
                 }
-            } catch (err: any) {
+            } catch (err) {
+                const message = err instanceof Error ? err.message : 'Erro ao carregar Mercado Pago';
                 console.error('[useMercadoPago] Erro:', err);
                 if (mounted) {
-                    setError('Erro ao carregar Mercado Pago');
+                    setError(message);
                     setLoading(false);
                 }
             }

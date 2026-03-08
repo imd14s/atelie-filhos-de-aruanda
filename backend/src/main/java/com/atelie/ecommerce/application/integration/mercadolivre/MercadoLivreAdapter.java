@@ -334,11 +334,11 @@ public class MercadoLivreAdapter implements IMarketplaceAdapter {
 
     private String mapMlStatusToInternal(String mlStatus) {
         return switch (mlStatus) {
-            case "paid" -> com.atelie.ecommerce.domain.order.OrderStatus.PAID.name();
-            case "cancelled" -> com.atelie.ecommerce.domain.order.OrderStatus.CANCELED.name();
-            case "shipped" -> com.atelie.ecommerce.domain.order.OrderStatus.SHIPPED.name();
-            case "delivered" -> com.atelie.ecommerce.domain.order.OrderStatus.DELIVERED.name();
-            default -> com.atelie.ecommerce.domain.order.OrderStatus.PENDING.name();
+            case "paid" -> com.atelie.ecommerce.domain.order.model.OrderStatus.PAID.name();
+            case "cancelled" -> com.atelie.ecommerce.domain.order.model.OrderStatus.CANCELED.name();
+            case "shipped" -> com.atelie.ecommerce.domain.order.model.OrderStatus.SHIPPED.name();
+            case "delivered" -> com.atelie.ecommerce.domain.order.model.OrderStatus.DELIVERED.name();
+            default -> com.atelie.ecommerce.domain.order.model.OrderStatus.PENDING.name();
         };
     }
 

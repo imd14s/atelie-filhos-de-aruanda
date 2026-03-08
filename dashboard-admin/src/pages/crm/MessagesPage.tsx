@@ -1,0 +1,439 @@
+import React, { useState, useEffect } from 'react';
+import MessageService, { type CustomerMessage } from '../../services/MessageService';
+import ReviewService from '../../services/ReviewService';
+import { type Review } from '../../types/product';
+import Button from '../../components/ui/Button';
+import Spinner from '../../components/ui/Spinner';
+import { Mail, User, Clock, Send, CheckCircle, MessageCircle, Star, Image as ImageIcon, ExternalLink, ThumbsUp } from 'lucide-react';
+import { useToast } from '../../context/ToastContext';
+import { getImageUrl } from '../../utils/imageUtils';
+
+const MessagesPage: React.FC = () => {
+    const [activeTab, setActiveTab] = useState<'messages' | 'reviews'>('messages');
+    const [messages, setMessages] = useState<CustomerMessage[]>([]);
+    const [reviews, setReviews] = useState<Review[]>([]);
+    const [selectedMessage, setSelectedMessage] = useState<CustomerMessage | null>(null);
+    const [selectedReview, setSelectedReview] = useState<Review | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [reply, setReply] = useState('');
+    const [sending, setSending] = useState(false);
+    const [filter, setFilter] = useState<'all' | 'pending' | 'replied'>('pending');
+    const { addToast } = useToast();
+
+    useEffect(() => {
+        if (activeTab === 'messages') {
+            fetchMessages();
+        } else {
+            fetchReviews();
+        }
+    }, [filter, activeTab]);
+
+    const fetchMessages = async () => {
+        setLoading(true);
+        try {
+            const data = await MessageService.getMessages(filter === 'all' ? undefined : filter === 'replied');
+            setMessages(data);
+        } catch (error) {
+            console.error("Error fetching messages:", error);
+            addToast("Falha ao carregar mensagens.", "error");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const fetchReviews = async () => {
+        setLoading(true);
+        try {
+            const data = await ReviewService.getReviews(filter === 'pending');
+            setReviews(data);
+        } catch (error) {
+            console.error("Error fetching reviews:", error);
+            addToast("Falha ao carregar avaliações.", "error");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleReply = async () => {
+        if (!selectedMessage || !reply.trim()) return;
+
+        setSending(true);
+        try {
+            const updated = await MessageService.replyMessage(selectedMessage.id, reply);
+            addToast("Resposta enviada com sucesso!", "success");
+            setReply('');
+            setSelectedMessage(updated);
+            setMessages(prev => prev.map(m => m.id === updated.id ? updated : m));
+            if (filter === 'pending') {
+                 setMessages(prev => prev.filter(m => m.id !== updated.id));
+                 setSelectedMessage(null);
+            }
+        } catch (error) {
+            console.error("Error replying to message:", error);
+            addToast("Erro ao enviar resposta.", "error");
+        } finally {
+            setSending(false);
+        }
+    };
+
+    const handleApproveReview = async (reviewId: string) => {
+        setSending(true);
+        try {
+            await ReviewService.approveReview(reviewId);
+            addToast("Avaliação aprovada!", "success");
+            setReviews(prev => prev.filter(r => r.id !== reviewId));
+            setSelectedReview(null);
+        } catch (error) {
+            addToast("Erro ao aprovar avaliação.", "error");
+        } finally {
+            setSending(false);
+        }
+    };
+
+    const handleReplyReview = async () => {
+        if (!selectedReview || !reply.trim()) return;
+        setSending(true);
+        try {
+            await ReviewService.replyReview(selectedReview.id, reply);
+            addToast("Resposta enviada e avaliação aprovada!", "success");
+            setReply('');
+            setReviews(prev => prev.filter(r => r.id !== selectedReview.id));
+            setSelectedReview(null);
+        } catch (error) {
+            addToast("Erro ao responder avaliação.", "error");
+        } finally {
+            setSending(false);
+        }
+    };
+
+    return (
+        <div className="flex flex-col h-full bg-gray-50">
+            <div className="bg-white border-b border-gray-200">
+                <div className="px-6 py-4 flex justify-between items-center">
+                    <div>
+                        <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
+                            {activeTab === 'messages' ? <MessageCircle className="text-blue-500" /> : <Star className="text-yellow-500 fill-yellow-500" />} 
+                            {activeTab === 'messages' ? 'Mensagens dos Clientes' : 'Avaliações de Produtos'}
+                        </h1>
+                        <p className="text-sm text-gray-500">
+                            {activeTab === 'messages' ? 'Gerencie contatos e dúvidas recebidas pelo site.' : 'Aprove e responda as avaliações recebidas.'}
+                        </p>
+                    </div>
+
+                    <div className="flex gap-4">
+                        <div className="flex bg-gray-100 p-1 rounded-lg">
+                            <button
+                                onClick={() => { setActiveTab('messages'); setSelectedReview(null); }}
+                                className={`px-4 py-2 text-xs font-bold rounded-md transition-all ${
+                                    activeTab === 'messages' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                                }`}
+                            >
+                                Mensagens
+                            </button>
+                            <button
+                                onClick={() => { setActiveTab('reviews'); setSelectedMessage(null); }}
+                                className={`px-4 py-2 text-xs font-bold rounded-md transition-all ${
+                                    activeTab === 'reviews' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                                }`}
+                            >
+                                Avaliações
+                            </button>
+                        </div>
+
+                        <div className="flex gap-2 bg-gray-100 p-1 rounded-lg">
+                            {(['pending', 'replied' , 'all'] as const).map((t) => (
+                                <button
+                                    key={t}
+                                    onClick={() => setFilter(t)}
+                                    className={`px-4 py-2 text-xs font-semibold rounded-md transition-all ${
+                                        filter === t ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                                    }`}
+                                >
+                                    {t === 'pending' ? 'Pendentes' : t === 'replied' ? 'Respondidas' : 'Todas'}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div className="flex flex-1 overflow-hidden">
+                {/* List Pane */}
+                <div className="w-1/3 border-r border-gray-200 bg-white overflow-y-auto">
+                    {loading ? (
+                        <div className="flex justify-center p-10"><Spinner size={32} /></div>
+                    ) : (activeTab === 'messages' ? messages : reviews).length === 0 ? (
+                        <div className="p-10 text-center text-gray-400">
+                            {activeTab === 'messages' ? <Mail className="mx-auto mb-2 opacity-20" size={48} /> : <Star className="mx-auto mb-2 opacity-20" size={48} />}
+                            <p>Nenhuma {activeTab === 'messages' ? 'mensagem' : 'avaliação'} encontrada nesta categoria.</p>
+                        </div>
+                    ) : (
+                        <div className="divide-y divide-gray-100">
+                            {activeTab === 'messages' ? (
+                                messages.map((msg) => (
+                                    <div
+                                        key={msg.id}
+                                        onClick={() => setSelectedMessage(msg)}
+                                        className={`p-4 cursor-pointer hover:bg-blue-50 transition-colors border-l-4 ${
+                                            selectedMessage?.id === msg.id ? 'bg-blue-50 border-blue-500' : 'border-transparent'
+                                        }`}
+                                    >
+                                        <div className="flex justify-between items-start mb-1">
+                                            <span className="font-semibold text-gray-800 text-sm truncate">{msg.name}</span>
+                                            <span className="text-[10px] text-gray-400 whitespace-nowrap">
+                                                {new Date(msg.createdAt).toLocaleDateString()}
+                                            </span>
+                                        </div>
+                                        <p className="text-xs text-gray-600 font-medium mb-1 truncate">{msg.subject}</p>
+                                        <p className="text-[11px] text-gray-400 line-clamp-2">{msg.message}</p>
+                                        {msg.replied && (
+                                            <div className="mt-2 flex items-center gap-1 text-[10px] text-green-600 font-bold uppercase tracking-wider">
+                                                <CheckCircle size={10} /> Respondida
+                                            </div>
+                                        )}
+                                    </div>
+                                ))
+                            ) : (
+                                reviews.map((rev) => (
+                                    <div
+                                        key={rev.id}
+                                        onClick={() => setSelectedReview(rev)}
+                                        className={`p-4 cursor-pointer hover:bg-blue-50 transition-colors border-l-4 ${
+                                            selectedReview?.id === rev.id ? 'bg-blue-50 border-blue-500' : 'border-transparent'
+                                        }`}
+                                    >
+                                        <div className="flex justify-between items-start mb-1">
+                                            <span className="font-semibold text-gray-800 text-sm truncate">{rev.userName}</span>
+                                            <span className="text-[10px] text-gray-400 whitespace-nowrap">
+                                                {new Date(rev.createdAt).toLocaleDateString()}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center gap-1 mb-2">
+                                            {[...Array(5)].map((_, i) => (
+                                                <Star key={i} size={10} className={i < rev.rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'} />
+                                            ))}
+                                        </div>
+                                        <p className="text-[11px] text-gray-400 line-clamp-2">{rev.comment}</p>
+                                        <div className="mt-2 flex items-center gap-2">
+                                            {rev.approved ? (
+                                                <span className="text-[9px] bg-green-50 text-green-600 px-1.5 py-0.5 rounded-full font-bold uppercase">Aprovada</span>
+                                            ) : (
+                                                <span className="text-[9px] bg-amber-50 text-amber-600 px-1.5 py-0.5 rounded-full font-bold uppercase">Pendente</span>
+                                            )}
+                                            {rev.reply && (
+                                                 <span className="text-[9px] bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded-full font-bold uppercase">Respondida</span>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                    )}
+                </div>
+
+                {/* Message Detail */}
+                {activeTab === 'messages' && (
+                    <div className="flex-1 bg-gray-50 flex flex-col">
+                        {selectedMessage ? (
+                            <>
+                                <div className="p-8 flex-1 overflow-y-auto">
+                                    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-6">
+                                        <div className="flex items-start justify-between mb-6">
+                                            <div className="flex items-center gap-4">
+                                                <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-600">
+                                                    <User size={24} />
+                                                </div>
+                                                <div>
+                                                    <h2 className="text-lg font-bold text-gray-800">{selectedMessage.name}</h2>
+                                                    <p className="text-sm text-gray-500">{selectedMessage.email}</p>
+                                                </div>
+                                            </div>
+                                            <div className="text-right">
+                                                <span className="text-xs text-gray-400 flex items-center gap-1 justify-end">
+                                                    <Clock size={12} /> {new Date(selectedMessage.createdAt).toLocaleString()}
+                                                </span>
+                                                <div className="mt-1">
+                                                    <span className="bg-blue-50 text-blue-600 text-[10px] px-2 py-0.5 rounded-full font-bold">
+                                                        {selectedMessage.subject}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                                            <p className="text-gray-700 whitespace-pre-wrap leading-relaxed text-sm">
+                                                {selectedMessage.message}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {selectedMessage.replied && (
+                                        <div className="bg-emerald-50 p-6 rounded-xl border border-emerald-100 animate-in fade-in slide-in-from-bottom-2">
+                                            <div className="flex items-center gap-2 text-emerald-700 font-bold text-xs uppercase tracking-widest mb-4">
+                                                <CheckCircle size={14} /> Sua Resposta em {new Date(selectedMessage.repliedAt!).toLocaleString()}
+                                            </div>
+                                            <p className="text-sm text-gray-700 whitespace-pre-wrap italic">
+                                                "{selectedMessage.reply}"
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {!selectedMessage.replied && (
+                                    <div className="p-6 bg-white border-t border-gray-200 shadow-[0_-4px_10px_rgba(0,0,0,0.02)]">
+                                        <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Sua Resposta</label>
+                                        <textarea
+                                            value={reply}
+                                            onChange={(e) => setReply(e.target.value)}
+                                            className="w-full h-32 p-4 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none transition-all resize-none text-sm"
+                                            placeholder="Escreva sua resposta aqui... O cliente receberá um e-mail com este conteúdo."
+                                        />
+                                        <div className="flex justify-end mt-4">
+                                            <Button
+                                                onClick={handleReply}
+                                                disabled={!reply.trim() || sending}
+                                                className="px-8 flex items-center gap-2"
+                                            >
+                                                {sending ? <Spinner size={16} /> : <Send size={16} />} 
+                                                Enviar Resposta
+                                            </Button>
+                                        </div>
+                                    </div>
+                                )}
+                            </>
+                        ) : (
+                            <div className="flex-1 flex flex-col items-center justify-center text-gray-400 grayscale opacity-40">
+                                <MessageCircle size={120} strokeWidth={1} />
+                                <p className="text-xl mt-4">Selecione uma mensagem para visualizar</p>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* Review Detail */}
+                {activeTab === 'reviews' && (
+                    <div className="flex-1 bg-gray-50 flex flex-col">
+                        {selectedReview ? (
+                            <>
+                                <div className="p-8 flex-1 overflow-y-auto">
+                                    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-6">
+                                        <div className="flex items-start justify-between mb-8">
+                                            <div className="flex items-center gap-4">
+                                                <div className="w-12 h-12 bg-yellow-50 rounded-full flex items-center justify-center text-yellow-600">
+                                                    <User size={24} />
+                                                </div>
+                                                <div>
+                                                    <h2 className="text-lg font-bold text-gray-800">{selectedReview.userName}</h2>
+                                                    <div className="flex items-center gap-1 mt-1">
+                                                        {[...Array(5)].map((_, i) => (
+                                                            <Star key={i} size={14} className={i < selectedReview.rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'} />
+                                                        ))}
+                                                        <span className="text-xs text-gray-400 ml-2">{new Date(selectedReview.createdAt).toLocaleString()}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            {!selectedReview.approved && (
+                                                <Button 
+                                                    onClick={() => handleApproveReview(selectedReview.id)}
+                                                    className="bg-green-600 hover:bg-green-700 text-white flex items-center gap-2"
+                                                    disabled={sending}
+                                                >
+                                                    <ThumbsUp size={16} /> Aprovar Agora
+                                                </Button>
+                                            )}
+                                        </div>
+
+                                        {/* Product Info Card */}
+                                        <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-lg border border-gray-100 mb-6 group cursor-default">
+                                            <div className="w-16 h-16 bg-white rounded-md border border-gray-200 p-1 flex items-center justify-center overflow-hidden">
+                                                {selectedReview.product?.media?.[0]?.url ? (
+                                                    <img 
+                                                        src={getImageUrl(selectedReview.product.media[0].url)} 
+                                                        alt={selectedReview.product?.title}
+                                                        className="max-w-full max-h-full object-contain"
+                                                    />
+                                                ) : (
+                                                    <ImageIcon className="text-gray-300" />
+                                                )}
+                                            </div>
+                                            <div>
+                                                <h4 className="text-sm font-bold text-gray-800">{selectedReview.product?.title || 'Produto Carregado'}</h4>
+                                                <p className="text-xs text-gray-500">Avaliado pelo cliente neste pedido</p>
+                                                <a href={`/produtos/${selectedReview.productId}`} target="_blank" rel="noopener noreferrer" className="text-[10px] text-blue-500 flex items-center gap-1 mt-1 hover:underline">
+                                                    Ver produto na loja <ExternalLink size={10} />
+                                                </a>
+                                            </div>
+                                        </div>
+
+                                        {/* Comment */}
+                                        <div className="mb-6">
+                                            <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Comentário do Cliente</label>
+                                            <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 text-sm text-gray-700 leading-relaxed italic">
+                                                "{selectedReview.comment}"
+                                            </div>
+                                        </div>
+
+                                        {/* Media Attached */}
+                                        {selectedReview.mediaUrls && selectedReview.mediaUrls.length > 0 && (
+                                            <div>
+                                                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Fotos Anexadas</label>
+                                                <div className="flex flex-wrap gap-2">
+                                                    {selectedReview.mediaUrls.map((url, idx) => (
+                                                        <div key={idx} className="w-24 h-24 rounded-lg border border-gray-200 overflow-hidden cursor-zoom-in group relative">
+                                                            <img src={getImageUrl(url)} alt="Review attachment" className="w-full h-full object-cover transition-transform group-hover:scale-110" />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {selectedReview.reply && (
+                                        <div className="bg-blue-50 p-6 rounded-xl border border-blue-100 animate-in fade-in slide-in-from-bottom-2">
+                                            <div className="flex items-center gap-2 text-blue-700 font-bold text-xs uppercase tracking-widest mb-4">
+                                                <CheckCircle size={14} /> Resposta Oficial do Ateliê
+                                            </div>
+                                            <p className="text-sm text-gray-700 whitespace-pre-wrap">
+                                                {selectedReview.reply}
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {!selectedReview.reply && (
+                                    <div className="p-6 bg-white border-t border-gray-200 shadow-[0_-4px_10px_rgba(0,0,0,0.02)]">
+                                        <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Responder Avaliação</label>
+                                        <textarea
+                                            value={reply}
+                                            onChange={(e) => setReply(e.target.value)}
+                                            className="w-full h-24 p-4 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none transition-all resize-none text-sm"
+                                            placeholder="Agradeça ao cliente ou comente sobre a experiência... Isso ficará visível publicamente."
+                                        />
+                                        <div className="flex justify-end mt-4">
+                                            <Button
+                                                onClick={handleReplyReview}
+                                                disabled={!reply.trim() || sending}
+                                                className="px-8 flex items-center gap-2"
+                                            >
+                                                {sending ? <Spinner size={16} /> : <ThumbsUp size={16} />} 
+                                                Aprovar & Responder
+                                            </Button>
+                                        </div>
+                                    </div>
+                                )}
+                            </>
+                        ) : (
+                            <div className="flex-1 flex flex-col items-center justify-center text-gray-400 grayscale opacity-40">
+                                <Star size={120} strokeWidth={1} />
+                                <p className="text-xl mt-4">Selecione uma avaliação para gerenciar</p>
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};
+
+export default MessagesPage;

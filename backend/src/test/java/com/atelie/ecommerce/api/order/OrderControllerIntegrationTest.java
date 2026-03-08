@@ -3,11 +3,11 @@ package com.atelie.ecommerce.api.order;
 import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
 import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.domain.inventory.MovementType;
-import com.atelie.ecommerce.domain.order.OrderStatus;
+import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.infrastructure.persistence.inventory.entity.InventoryMovementEntity;
 import com.atelie.ecommerce.domain.inventory.InventoryRepository;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderRepository;
+import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantRepository;
@@ -123,9 +123,9 @@ class OrderControllerIntegrationTest {
                                 .andExpect(jsonPath("$.status").value("PENDING"))
                                 .andExpect(jsonPath("$.totalAmount").value(200.0));
 
-                List<OrderEntity> orders = orderRepository.findAll();
+                List<Order> orders = orderRepository.findAll();
                 assertThat(orders).hasSize(1);
-                OrderEntity order = orders.get(0);
+                Order order = orders.get(0);
                 assertThat(order.getItems()).hasSize(1);
 
                 // Verify Inventory Deduction
@@ -152,13 +152,13 @@ class OrderControllerIntegrationTest {
                                 .content(objectMapper.writeValueAsString(request)))
                                 .andExpect(status().isCreated());
 
-                List<OrderEntity> orders = orderRepository.findAll();
-                OrderEntity order = orders.stream()
+                List<Order> orders = orderRepository.findAll();
+                Order order = orders.stream()
                                 .filter(o -> "EXT-002".equals(o.getExternalId()))
                                 .findFirst().orElseThrow();
 
-                assertThat(order.getUser()).isNotNull();
-                assertThat(order.getUser().getId()).isEqualTo(user.getId());
+                assertThat(order.getUserId()).isNotNull();
+                assertThat(order.getUserId()).isEqualTo(user.getId().toString());
         }
 
         @Test
@@ -166,10 +166,10 @@ class OrderControllerIntegrationTest {
         @Transactional
         void approveOrder_WithMelhorEnvio_ShouldAutomateShipping() throws Exception {
                 // 1. Criar um pedido inicial
-                OrderEntity order = new OrderEntity();
-                order.setId(UUID.randomUUID());
+                Order order = new Order();
+                order.setId(UUID.randomUUID().toString());
                 order.setCustomerName("Test User");
-                order.setStatus("PENDING");
+                order.setStatus(OrderStatus.PENDING);
                 order.setShippingProvider("Melhor Envio");
                 orderRepository.save(order);
 
@@ -178,8 +178,8 @@ class OrderControllerIntegrationTest {
                                 .andExpect(status().isNoContent());
 
                 // 3. Verificar resultados
-                OrderEntity updatedOrder = orderRepository.findById(order.getId()).orElseThrow();
-                assertThat(updatedOrder.getStatus()).isEqualTo("PAID");
+                Order updatedOrder = orderRepository.findById(order.getId()).orElseThrow();
+                assertThat(updatedOrder.getStatus()).isEqualTo(OrderStatus.PAID);
 
                 // Nota: Sem token real, a automação deve apenas logar e NÃO falhar
                 // Se houvesse um token sandbox, labelUrlMe estaria preenchido.

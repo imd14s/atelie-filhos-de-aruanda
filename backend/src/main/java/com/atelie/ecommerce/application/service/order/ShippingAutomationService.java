@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.application.service.order;
 
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderRepository;
+import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.infrastructure.shipping.melhorenvio.MelhorEnvioClient;
 import com.atelie.ecommerce.api.config.DynamicConfigService;
 import lombok.extern.slf4j.Slf4j;
@@ -28,7 +28,7 @@ public class ShippingAutomationService {
         this.orderRepository = orderRepository;
     }
 
-    public void automateShipping(OrderEntity order) {
+    public void automateShipping(Order order) {
         if (!"Melhor Envio".equalsIgnoreCase(order.getShippingProvider())) {
             log.info("Provedor de frete {} não suporta automação automática.", order.getShippingProvider());
             return;
@@ -42,11 +42,6 @@ public class ShippingAutomationService {
 
         try {
             // 1. Checkout (Compra a etiqueta)
-            // Nota: No mundo real, precisaríamos do ID do carrinho ou criar o envio no
-            // carrinho antes.
-            // Aqui assumimos que já temos o ID externo se ele foi calculado e guardado em
-            // algum lugar,
-            // ou faremos o fluxo completo se necessário.
             if (order.getShippingIdExternal() == null) {
                 log.warn("ID externo de frete não encontrado para o pedido {}", order.getId());
                 return;
@@ -65,7 +60,7 @@ public class ShippingAutomationService {
             }
 
             // 3. Definir expiração conforme política (Default 30 dias)
-            int retentionDays = (int) configService.getLong("DOCUMENT_RETENTION_DAYS", 30);
+            long retentionDays = configService.getLong("DOCUMENT_RETENTION_DAYS", 30L);
             order.setDocumentExpiryDate(Instant.now().plus(retentionDays, ChronoUnit.DAYS));
 
             orderRepository.save(order);

@@ -131,5 +131,29 @@ export const productService = {
             console.error("[productService] Erro ao criar review:", error);
             throw error;
         }
+    },
+
+    /**
+     * Faz upload de uma mídia para o backend e retorna a URL segura.
+     */
+    uploadMedia: async (file: File, category: string = 'reviews'): Promise<string> => {
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('category', category);
+            formData.append('public', 'true');
+
+            const response = await api.post('/media/upload', formData, {
+                headers: {
+                    ...TENANT_HEADER,
+                    'Content-Type': 'multipart/form-data'
+                }
+            });
+            
+            return response.data.url;
+        } catch (error) {
+            console.error("[productService] Erro ao fazer upload da mídia:", error);
+            throw error;
+        }
     }
 };

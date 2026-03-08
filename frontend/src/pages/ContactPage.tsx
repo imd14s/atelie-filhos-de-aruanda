@@ -64,7 +64,7 @@ const ContactPage: React.FC = () => {
                         <div>
                             <h2 className="font-playfair text-3xl text-[#0f2A44] mb-8">Informações de Contato</h2>
                             <p className="font-lato text-gray-600 leading-relaxed mb-12">
-                                Dúvidas sobre sua guia, velas personalizadas ou acompanhamento de pedido? Nossa equipe está pronta para ajudar você com todo o carinho e respeito.
+                                Dúvidas ou pedidos personalizados, nossa equipe está pronta para ajudar você com todo o carinho e respeito.
                             </p>
                         </div>
 

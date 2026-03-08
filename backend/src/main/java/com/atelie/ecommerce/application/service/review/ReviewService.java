@@ -1,24 +1,23 @@
 package com.atelie.ecommerce.application.service.review;
 
 import com.atelie.ecommerce.api.common.exception.BusinessException;
-import com.atelie.ecommerce.application.service.ai.GeminiIntegrationService;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderItemEntity;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.review.ReviewEntity;
-import com.atelie.ecommerce.infrastructure.persistence.review.ReviewMediaEntity;
-import com.atelie.ecommerce.infrastructure.persistence.review.ReviewRepository;
+
+import com.atelie.ecommerce.domain.catalog.model.Review;
+import com.atelie.ecommerce.domain.catalog.repository.ReviewRepository;
+import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.model.OrderStatus;
+import com.atelie.ecommerce.domain.order.repository.OrderRepository;
+import com.atelie.ecommerce.domain.catalog.model.Product;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -26,88 +25,123 @@ public class ReviewService {
 
     private final ReviewRepository reviewRepository;
     private final OrderRepository orderRepository;
-    private final ProductRepository productRepository;
-    private final GeminiIntegrationService geminiIntegrationService;
 
     @Transactional
-    public ReviewEntity createReview(UUID userId, UUID productId, Integer rating, String comment,
+    public Review createReview(String userId, String productId, Integer rating, String comment,
             List<Map<String, String>> media) {
         // 1. Check eligibility
         validateEligibility(userId, productId);
 
-        // 2. AI Moderation
-        Map<String, Object> moderationResult = geminiIntegrationService.moderateReview(comment, media);
-        boolean safe = (boolean) moderationResult.get("safe");
-        BigDecimal score = (BigDecimal) moderationResult.get("score");
-
-        // 3. Create Review
-        ReviewEntity review = new ReviewEntity();
-        UserEntity user = new UserEntity();
-        user.setId(userId);
-
-        review.setUser(user);
-        review.setProduct(productRepository.findById(productId)
-                .orElseThrow(() -> new BusinessException("Produto não encontrado")));
-        review.setRating(rating);
-        review.setComment(comment != null && comment.length() > 300 ? comment.substring(0, 300) : comment);
-        review.setAiModerationScore(score);
-        review.setStatus(safe ? "APPROVED" : "REJECTED");
-
-        if (media != null && media.size() > 5) {
-            throw new BusinessException("Máximo de 5 mídias por avaliação.");
+        // 2. Check if user already reviewed this product
+        if (reviewRepository.existsByUserIdAndProductId(userId, productId)) {
+            throw new BusinessException("Você já avaliou este produto.");
         }
 
-        if (media != null) {
-            for (Map<String, String> m : media) {
-                ReviewMediaEntity mediaEntity = new ReviewMediaEntity();
-                mediaEntity.setReview(review);
-                mediaEntity.setUrl(m.get("url"));
-                mediaEntity.setType(m.get("type"));
-                review.getMedia().add(mediaEntity);
-            }
-        }
+        // 3. Create Review Domain Model (Pending dashboard moderation)
+        Review review = Review.builder()
+                .userId(userId)
+                .productId(productId)
+                .rating(rating)
+                .comment(comment != null && comment.length() > 300 ? comment.substring(0, 300) : comment)
+                .mediaUrls(media != null ? media.stream().map(m -> m.get("url")).collect(Collectors.toList()) : List.of())
+                .createdAt(LocalDateTime.now())
+                .approved(false) // Sempre requer aprovação manual do painel admin
+                .build();
 
         return reviewRepository.save(review);
     }
 
-    private void validateEligibility(UUID userId, UUID productId) {
-        boolean eligible = orderRepository.existsByUserIdAndStatusAndProductId(userId, "DELIVERED", productId);
-        if (!eligible) {
-            throw new BusinessException("Você só pode avaliar produtos que já recebeu.");
+    private void validateEligibility(String userId, String productId) {
+        // Business logic should check if product was at least paid by user
+        List<Order> orders = orderRepository.findByUserId(userId);
+        
+        // Permite avaliar se o pedido estiver PAGO ou além (enviado, entregue)
+        boolean purchasedAndPaid = orders.stream()
+                .filter(o -> o.getStatus() == OrderStatus.PAID || 
+                            o.getStatus() == OrderStatus.SHIPPED || 
+                            o.getStatus() == OrderStatus.OUT_FOR_DELIVERY ||
+                            o.getStatus() == OrderStatus.DELIVERED)
+                .flatMap(o -> o.getItems().stream())
+                .anyMatch(item -> productId.equals(item.getProductId()) || productId.equals(item.getProductVariantId()));
+        
+        if (!purchasedAndPaid) {
+            throw new BusinessException("Você só pode avaliar produtos que comprou e já tiveram o pagamento aprovado.");
         }
     }
 
-    public List<ReviewEntity> getProductReviews(UUID productId) {
-        return reviewRepository.findByProductIdAndStatus(productId, "APPROVED");
+    public List<Review> getProductReviews(String productId) {
+        return reviewRepository.findByProductId(productId);
     }
 
-    public List<ReviewEntity> getUserReviews(UUID userId) {
+    public List<Review> getUserReviews(String userId) {
         return reviewRepository.findByUserId(userId);
     }
 
-    public List<ProductEntity> getPendingReviews(UUID userId) {
-        // Find all unique products from DELIVERED orders
-        List<OrderEntity> orders = orderRepository.findAll().stream()
-                .filter(o -> o.getUser() != null && o.getUser().getId().equals(userId)
-                        && "DELIVERED".equals(o.getStatus()))
-                .toList();
+    public List<PendingReviewProduct> getPendingReviews(String userId) {
+        List<Order> orders = orderRepository.findByUserId(userId).stream()
+                .filter(o -> o.getStatus() == OrderStatus.DELIVERED)
+                .collect(Collectors.toList());
 
-        List<UUID> purchasedProductIds = orders.stream()
+        List<PendingReviewProduct> purchasedProducts = orders.stream()
                 .flatMap(o -> o.getItems().stream())
-                .map(i -> i.getProduct().getId())
+                .filter(i -> i.getProductId() != null)
+                .map(i -> new PendingReviewProduct(
+                        i.getProductId(),
+                        i.getProductName(), 
+                        i.getProductImage() != null ? List.of(i.getProductImage()) : List.of()))
                 .distinct()
-                .toList();
+                .collect(Collectors.toList());
 
-        // Find reviewed product IDs
-        List<UUID> reviewedProductIds = reviewRepository.findByUserId(userId).stream()
-                .map(r -> r.getProduct().getId())
-                .toList();
+        return purchasedProducts.stream()
+                .filter(p -> !reviewRepository.existsByUserIdAndProductId(userId, p.id()))
+                .collect(Collectors.toList());
+    }
 
-        // Filter out reviewed products
-        List<UUID> pendingProductIds = purchasedProductIds.stream()
-                .filter(id -> !reviewedProductIds.contains(id))
-                .toList();
+    public record PendingReviewProduct(String id, String name, List<String> images) {}
 
-        return productRepository.findAllById(pendingProductIds);
+    // --- Admin Methods ---
+
+    public List<Review> getAllReviews(boolean onlyPending) {
+        return reviewRepository.findAll().stream()
+                .filter(r -> !onlyPending || !r.isApproved())
+                .collect(Collectors.toList());
+    }
+
+    public void approveReview(String reviewId) {
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new BusinessException("Avaliação não encontrada."));
+        
+        Review updated = Review.builder()
+                .id(review.getId())
+                .userId(review.getUserId())
+                .productId(review.getProductId())
+                .rating(review.getRating())
+                .comment(review.getComment())
+                .mediaUrls(review.getMediaUrls())
+                .createdAt(review.getCreatedAt())
+                .approved(true)
+                .reply(review.getReply())
+                .build();
+        
+        reviewRepository.save(updated);
+    }
+
+    public void replyReview(String reviewId, String reply) {
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new BusinessException("Avaliação não encontrada."));
+        
+        Review updated = Review.builder()
+                .id(review.getId())
+                .userId(review.getUserId())
+                .productId(review.getProductId())
+                .rating(review.getRating())
+                .comment(review.getComment())
+                .mediaUrls(review.getMediaUrls())
+                .createdAt(review.getCreatedAt())
+                .approved(true) // Always approve when replying
+                .reply(reply)
+                .build();
+        
+        reviewRepository.save(updated);
     }
 }

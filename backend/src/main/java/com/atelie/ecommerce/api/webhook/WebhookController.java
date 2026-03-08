@@ -2,8 +2,8 @@ package com.atelie.ecommerce.api.webhook;
 
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.fiscal.InvoiceService;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderRepository;
+import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -146,7 +146,7 @@ public class WebhookController {
     private void validatePaymentAmount(UUID orderId, Map<String, Object> payload) {
         if (payload.containsKey("transaction_amount")) {
             BigDecimal paidAmount = new BigDecimal(payload.get("transaction_amount").toString());
-            OrderEntity order = orderRepository.findById(orderId)
+            Order order = orderRepository.findById(orderId.toString())
                     .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
 
             if (paidAmount.compareTo(order.getTotalAmount()) < 0) {

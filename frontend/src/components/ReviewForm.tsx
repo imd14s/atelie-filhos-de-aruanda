@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect, ChangeEvent, FormEvent } from 'react';
 import { Star, Upload, X, AlertTriangle, Loader2, CheckCircle, Play } from 'lucide-react';
-import { isSafeImage, fileToImage, loadModel } from '../utils/nsfwModerator';
 import { productService } from '../services/productService';
 import { CreateReviewData } from '../types';
 
@@ -21,41 +20,30 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ productId, onReviewSubmitted })
     const [media, setMedia] = useState<MediaItem[]>([]);
     const [hoverRating, setHoverRating] = useState<number>(0);
 
-    const [isModerating, setIsModerating] = useState<boolean>(false);
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<boolean>(false);
-    const [isModelLoaded, setIsModelLoaded] = useState<boolean>(false);
 
     const fileInputRef = useRef<HTMLInputElement>(null);
-
-    useEffect(() => {
-        // Warm up the model
-        loadModel().then(() => setIsModelLoaded(true));
-    }, []);
 
     const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
         const files = e.target.files ? Array.from(e.target.files) : [];
         if (!files.length) return;
 
-        if (media.length + files.length > 5) {
-            setError('Máximo de 5 mídias por avaliação.');
+        if (media.length + files.length > 3) {
+            setError('Máximo de 3 imagens por avaliação.');
             return;
         }
 
         setError(null);
-        setIsModerating(true);
 
         const newMedia: MediaItem[] = [];
 
         for (const file of files) {
             try {
                 if (file.type.startsWith('image/')) {
-                    const img = await fileToImage(file);
-                    const result = await isSafeImage(img);
-
-                    if (!result.safe) {
-                        setError(result.reason || 'Imagem inadequada.');
+                    if (file.size > 5 * 1024 * 1024) {
+                        setError(`A imagem ${file.name} excede o limite máximo de 5MB.`);
                         if (fileInputRef.current) fileInputRef.current.value = '';
                         continue;
                     }
@@ -65,21 +53,16 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ productId, onReviewSubmitted })
                         preview: URL.createObjectURL(file),
                         type: 'IMAGE'
                     });
-                } else if (file.type.startsWith('video/')) {
-                    newMedia.push({
-                        file,
-                        preview: URL.createObjectURL(file),
-                        type: 'VIDEO'
-                    });
+                } else {
+                    setError('Apenas imagens são permitidas.');
                 }
             } catch (err) {
-                console.error("Error moderating image", err);
+                console.error("Error processing image", err);
                 setError('Ocorreu um erro ao processar a imagem.');
             }
         }
 
         setMedia(prev => [...prev, ...newMedia]);
-        setIsModerating(false);
         if (fileInputRef.current) fileInputRef.current.value = '';
     };
 
@@ -100,15 +83,20 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ productId, onReviewSubmitted })
         setError(null);
 
         try {
+            // Fazer upload das mídias antes de submeter
+            const uploadedMediaUrls = await Promise.all(
+                media.map(async (m) => {
+                    const url = await productService.uploadMedia(m.file);
+                    return { url, type: m.type };
+                })
+            );
+
             const reviewData: CreateReviewData = {
                 productId,
                 rating,
                 comment: comment.substring(0, 300),
-                media: media.map(m => ({
-                    url: m.preview, // Mock URL
-                    type: m.type
-                }))
-            } as any; // Cast for compatibility with expected API structure if needed
+                media: uploadedMediaUrls
+            } as any; // Cast for compatibility with expected API structure Se necessário
 
             await productService.createReview(reviewData);
 
@@ -117,7 +105,9 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ productId, onReviewSubmitted })
                 if (onReviewSubmitted) onReviewSubmitted();
             }, 2000);
         } catch (err: any) {
-            setError(err.message || 'Erro ao enviar avaliação.');
+            const backendMessage = err.response?.data?.message || err.message || 'Erro ao enviar avaliação.';
+            setError(backendMessage);
+            console.error("[ReviewForm] Erro:", err.response?.data || err);
         } finally {
             setIsSubmitting(false);
         }
@@ -128,7 +118,7 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ productId, onReviewSubmitted })
             <div className="flex flex-col items-center justify-center py-12 text-center space-y-4">
                 <CheckCircle size={64} className="text-green-500 animate-bounce" />
                 <h3 className="font-playfair text-2xl text-[var(--azul-profundo)]">Avaliação Enviada!</h3>
-                <p className="font-lato text-gray-500">Sua opinião passará por uma rápida moderação e em breve estará no ar.</p>
+                <p className="font-lato text-gray-500">Sua avaliação passa agora pela aprovação de um de nossos moderadores.</p>
                 <p className="text-[#C9A24D] font-bold">Axé!</p>
             </div>
         );
@@ -176,7 +166,7 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ productId, onReviewSubmitted })
             </div>
 
             <div className="space-y-4">
-                <label className="font-lato text-[10px] uppercase tracking-widest text-gray-500 block">Anexar Mídias (Máx 5)</label>
+                <label className="font-lato text-[10px] uppercase tracking-widest text-gray-500 block">Anexar Imagens (Máx 3) - Max 5MB</label>
 
                 <div className="flex flex-wrap gap-4">
                     {media.map((item, index) => (
@@ -198,23 +188,14 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ productId, onReviewSubmitted })
                         </div>
                     ))}
 
-                    {media.length < 5 && (
+                    {media.length < 3 && (
                         <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
-                            disabled={isModerating}
-                            className={`w-24 h-24 border-2 border-dashed border-gray-200 rounded-sm flex flex-col items-center justify-center gap-2 hover:border-[var(--dourado-suave)] hover:bg-[var(--dourado-suave)]/5 transition-all
-                ${isModerating ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}
-              `}
+                            className="w-24 h-24 border-2 border-dashed border-gray-200 rounded-sm flex flex-col items-center justify-center gap-2 hover:border-[var(--dourado-suave)] hover:bg-[var(--dourado-suave)]/5 transition-all cursor-pointer"
                         >
-                            {isModerating ? (
-                                <Loader2 size={24} className="animate-spin text-[#C9A24D]" />
-                            ) : (
-                                <>
-                                    <Upload size={20} className="text-gray-400" />
-                                    <span className="text-[8px] uppercase tracking-widest text-gray-400">Upload</span>
-                                </>
-                            )}
+                            <Upload size={20} className="text-gray-400" />
+                            <span className="text-[8px] uppercase tracking-widest text-gray-400">Upload</span>
                         </button>
                     )}
                 </div>
@@ -224,15 +205,11 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ productId, onReviewSubmitted })
                     ref={fileInputRef}
                     onChange={handleFileChange}
                     multiple
-                    accept="image/*,video/*"
+                    accept="image/*"
                     className="hidden"
                 />
 
-                {!isModelLoaded && (
-                    <p className="text-[9px] text-amber-600 font-lato uppercase tracking-widest animate-pulse">
-                        Carregando inteligência de moderação...
-                    </p>
-                )}
+
             </div>
 
             {error && (
@@ -244,18 +221,14 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ productId, onReviewSubmitted })
 
             <button
                 type="submit"
-                disabled={isSubmitting || !isModelLoaded || rating === 0}
+                disabled={isSubmitting || rating === 0}
                 className={`w-full py-4 px-8 bg-[var(--azul-profundo)] text-white font-lato text-xs uppercase tracking-[0.2em] rounded-sm shadow-md transition-all flex items-center justify-center gap-3
-          ${(isSubmitting || !isModelLoaded || rating === 0) ? 'opacity-50 cursor-not-allowed' : 'hover:bg-[#C9A24D] active:scale-[0.98]'}
+          ${(isSubmitting || rating === 0) ? 'opacity-50 cursor-not-allowed' : 'hover:bg-[#C9A24D] active:scale-[0.98]'}
         `}
             >
                 {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <ArrowRightIcon size={16} />}
                 Finalizar Avaliação
             </button>
-
-            <p className="text-[9px] text-center text-gray-400 uppercase tracking-widest">
-                Protegido por Inteligência Artificial (NSFW Moderation)
-            </p>
         </form>
     );
 };

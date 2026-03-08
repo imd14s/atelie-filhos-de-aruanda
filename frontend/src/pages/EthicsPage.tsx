@@ -27,7 +27,7 @@ const EthicsPage: React.FC = () => {
                         Nossos Princípios
                     </span>
                     <h1 className="font-playfair text-5xl md:text-7xl text-[var(--azul-profundo)] leading-tight mb-6">
-                        Ética & Valores
+                        Axé & Ética
                     </h1>
                     <div className="flex items-center gap-4 text-[var(--azul-profundo)]/60 justify-center">
                         <div className="h-[1px] w-12 bg-[var(--dourado-suave)]"></div>
@@ -113,19 +113,6 @@ const EthicsPage: React.FC = () => {
                                 cada item recebe atenção individual e energia positiva.
                             </p>
                         </div>
-
-                        {/* Pilar 6: Inclusão */}
-                        <div className="flex flex-col items-center text-center space-y-4 p-6 hover:bg-[#F7F7F4] transition-colors rounded-sm">
-                            <div className="w-16 h-16 rounded-full bg-[#F7F7F4] flex items-center justify-center text-[#C9A24D]">
-                                <Users size={28} strokeWidth={1.5} />
-                            </div>
-                            <h3 className="font-playfair text-2xl text-[#0f2A44]">Inclusão e Diversidade</h3>
-                            <p className="font-lato text-sm text-[#0f2A44]/60 leading-relaxed">
-                                Acolhemos todas as pessoas, independente de raça, gênero, orientação sexual ou religião.
-                                Nossa espiritualidade é de amor, respeito e acolhimento.
-                            </p>
-                        </div>
-
                     </div>
                 </div>
             </section>
@@ -142,8 +129,8 @@ const EthicsPage: React.FC = () => {
                         <div>
                             <h4 className="font-lato font-bold text-[#0f2A44] mb-2">Nossos Ingredientes</h4>
                             <p className="font-lato text-sm text-[#0f2A44]/70 leading-relaxed">
-                                Todas as nossas velas são feitas com cera de abelha ou soja, sem parafina derivada de petróleo.
-                                Nossas ervas são orgânicas e colhidas de forma sustentável.
+                                Todas as nossas velas são feitas com parafina pura de alta qualidade, pavio resistente e oferecem queima contínua.
+                                Nossas ervas são selecionadas de excelente qualidade.
                             </p>
                         </div>
                     </div>
@@ -153,7 +140,7 @@ const EthicsPage: React.FC = () => {
                         <div>
                             <h4 className="font-lato font-bold text-[#0f2A44] mb-2">Embalagens Conscientes</h4>
                             <p className="font-lato text-sm text-[#0f2A44]/70 leading-relaxed">
-                                Utilizamos papel kraft, tecidos reutilizáveis e evitamos plásticos descartáveis.
+                                Utilizamos papel kraft, materiais reciclaveis.
                                 Incentivamos nossos clientes a dar novos usos para as embalagens.
                             </p>
                         </div>

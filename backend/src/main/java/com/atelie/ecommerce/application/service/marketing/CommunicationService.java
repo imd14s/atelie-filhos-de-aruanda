@@ -167,6 +167,10 @@ public class CommunicationService {
                 "Pedido Cancelado: #{{{order_id}}}",
                 "Olá {{{customer_name}}},<br><br>Informamos que o seu pedido <b>#{{{order_id}}}</b> foi cancelado.<br><br><b>Motivo:</b> {{{reason}}}<br><br>Se você tiver alguma dúvida ou acredita que houve um erro, entre em contato conosco.<br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda"
             );
+            case CRM_REPLY -> new DefaultTemplate(
+                "Resposta ao seu contato: {{{subject}}}",
+                "Olá {{{customer_name}}},<br><br>Recebemos sua mensagem e aqui está nossa resposta:<br><br><b>Sua Mensagem:</b><br>\"{{{customer_message}}}\"<br><br><b>Nossa Resposta:</b><br>{{{reply_content}}}<br><br>Esperamos ter ajudado! Se precisar de mais alguma coisa, estamos à disposição.<br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda"
+            );
             default -> null;
         };
     }

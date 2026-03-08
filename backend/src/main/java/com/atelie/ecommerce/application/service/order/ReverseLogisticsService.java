@@ -2,11 +2,11 @@ package com.atelie.ecommerce.application.service.order;
 
 import com.atelie.ecommerce.api.serviceengine.ServiceOrchestrator;
 import com.atelie.ecommerce.api.serviceengine.ServiceResult;
-import com.atelie.ecommerce.domain.order.OrderStatus;
+import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.model.OrderItem;
+import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderRepository;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderItemEntity;
+import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.api.config.DynamicConfigService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -36,7 +36,7 @@ public class ReverseLogisticsService {
 
     @Transactional
     public Map<String, Object> createReverseLabel(UUID orderId, Integer serviceId) {
-        OrderEntity order = orderRepository.findById(orderId)
+        Order order = orderRepository.findById(orderId.toString())
                 .orElseThrow(() -> new RuntimeException("Pedido não encontrado: " + orderId));
 
         log.info("[REVERSE-LOGISTICS] Iniciando geração de etiqueta reversa para pedido {}", orderId);
@@ -76,17 +76,18 @@ public class ReverseLogisticsService {
 
         // Itens
         List<Map<String, Object>> items = new ArrayList<>();
-        for (OrderItemEntity item : order.getItems()) {
-            items.add(Map.of(
-                    "name", item.getProductName(),
-                    "quantity", item.getQuantity(),
-                    "unit_value", item.getUnitPrice()
-            ));
+        if (order.getItems() != null) {
+            for (OrderItem item : order.getItems()) {
+                items.add(Map.of(
+                        "name", item.getProductName(),
+                        "quantity", item.getQuantity(),
+                        "unit_value", item.getPrice()
+                ));
+            }
         }
         request.put("items", items);
 
         // Volumes (Simplificado: 1 volume com peso/dimensões aproximadas ou baseadas nos produtos)
-        // No mundo real, calcularíamos cubagem real.
         request.put("volumes", List.of(Map.of(
                 "weight", 1.0,
                 "width", 20,

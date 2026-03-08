@@ -39,6 +39,7 @@ export interface Review {
     comment: string;
     createdAt: string;
     images?: string[];
+    mediaUrls?: string[];
     status?: string;
     product?: Partial<Product>;
 }

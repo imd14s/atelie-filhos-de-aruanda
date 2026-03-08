@@ -1,5 +1,5 @@
 import api from './api';
-import { CreateOrderData, ShippingOption, CartItem, Order, Product } from '../types';
+import { CreateOrderData, ShippingOption, CartItem, Order, Product, MercadoPagoConfig } from '../types';
 import { TENANT_HEADER } from './productService';
 
 /**
@@ -68,6 +68,17 @@ export const orderService = {
         }
     },
 
+    markAsDelivered: async (orderId: string): Promise<void> => {
+        try {
+            await api.put(`/orders/${orderId}/delivered`, {}, {
+                headers: TENANT_HEADER
+            });
+        } catch (error) {
+            console.error("[orderService] Erro ao marcar como entregue:", error);
+            throw error;
+        }
+    },
+
     calculateShipping: async (cep: string, items: CartItem[] = []): Promise<ShippingOption[]> => {
         try {
             const subtotal = items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
@@ -82,7 +93,7 @@ export const orderService = {
             });
 
             if (response.data?.options) {
-                return response.data.options.map((opt: any) => ({
+                return response.data.options.map((opt: { name: string; price: number; delivery_time: number; original_price?: number; free_shipping?: boolean }) => ({
                     provider: opt.name,
                     price: opt.price,
                     days: opt.delivery_time,
@@ -111,7 +122,7 @@ export const orderService = {
                 const response = await api.get(`/history/user/${userId}`, {
                     headers: TENANT_HEADER
                 });
-                return (response.data || []).map((h: any) => h.product);
+                return (response.data || []).map((h: { product: Product }) => h.product);
             } catch (e) {
                 console.error("[orderService] Erro ao buscar histórico da API", e);
                 return [];
@@ -141,7 +152,7 @@ export const orderService = {
 };
 
 export const configService = {
-    getMercadoPagoPublicKey: async (): Promise<any> => {
+    getMercadoPagoPublicKey: async (): Promise<MercadoPagoConfig | null> => {
         try {
             const response = await api.get('/config/public/mercado-pago/public-key', {
                 headers: TENANT_HEADER

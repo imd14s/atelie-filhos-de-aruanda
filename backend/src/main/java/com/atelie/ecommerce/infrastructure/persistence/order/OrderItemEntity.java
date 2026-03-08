@@ -38,6 +38,8 @@ public class OrderItemEntity {
     @Column(name = "total_price")
     private BigDecimal totalPrice;
 
+    private BigDecimal discount;
+
     public OrderItemEntity() {}
 
     // Getters e Setters
@@ -64,4 +66,7 @@ public class OrderItemEntity {
 
     public BigDecimal getTotalPrice() { return totalPrice; }
     public void setTotalPrice(BigDecimal totalPrice) { this.totalPrice = totalPrice; }
+
+    public BigDecimal getDiscount() { return discount; }
+    public void setDiscount(BigDecimal discount) { this.discount = discount; }
 }

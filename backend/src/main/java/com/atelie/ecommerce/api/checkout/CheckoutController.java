@@ -5,7 +5,7 @@ import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
+import com.atelie.ecommerce.domain.order.model.Order;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -45,12 +45,18 @@ public class CheckoutController {
                         return ResponseEntity.badRequest().body(Map.of("error", "O pedido não possui itens válidos."));
                 }
                 
-                List<CreateOrderItemRequest> items = itemsRaw.stream().map(item -> new CreateOrderItemRequest(
-                                java.util.UUID.fromString((String) item.get("productId")),
-                                item.get("variantId") != null
-                                                ? java.util.UUID.fromString((String) item.get("variantId"))
-                                                : null,
-                                (Integer) item.get("quantity"))).collect(Collectors.toList());
+                List<CreateOrderItemRequest> items = itemsRaw.stream().map(item -> {
+                        try {
+                                return new CreateOrderItemRequest(
+                                                java.util.UUID.fromString((String) item.get("productId")),
+                                                item.get("variantId") != null
+                                                                ? java.util.UUID.fromString((String) item.get("variantId"))
+                                                                : null,
+                                                (Integer) item.get("quantity"));
+                        } catch (Exception e) {
+                                throw new IllegalArgumentException("ID de produto ou variante inválido no item.");
+                        }
+                }).collect(Collectors.toList());
 
                 // 3. Extrair dados de frete estruturados ou do campo genérico
                 Map<String, Object> shippingRaw = (Map<String, Object>) payload.get("shipping");
@@ -74,7 +80,14 @@ public class CheckoutController {
 
                 // 4. Criar o pedido (Status PENDING)
                 String userIdStr = (String) payload.get("userId");
-                java.util.UUID userId = userIdStr != null ? java.util.UUID.fromString(userIdStr) : null;
+                java.util.UUID userId = null;
+                if (userIdStr != null && !userIdStr.isBlank()) {
+                        try {
+                                userId = java.util.UUID.fromString(userIdStr);
+                        } catch (Exception e) {
+                                // Log or handle invalid user ID gracefully
+                        }
+                }
 
                 // 3.5. Extrair discount e coupon
                 String couponCode = (String) payload.get("couponCode");
@@ -94,7 +107,7 @@ public class CheckoutController {
                                 paymentMethodId, discount, couponCode,
                                 userId);
 
-                OrderEntity order = orderService.createOrder(orderRequest);
+                Order order = orderService.createOrder(orderRequest);
 
                 Integer installments = (Integer) payload.getOrDefault("installments", 1);
                 String issuerId = (String) payload.get("issuerId");
@@ -111,7 +124,7 @@ public class CheckoutController {
 
                 // 5. Gerar o pagamento
                 PaymentResponse payment = paymentService.processPayment(
-                                order.getId(),
+                                java.util.UUID.fromString(order.getId()),
                                 customerName,
                                 customerEmail,
                                 order.getTotalAmount(),
@@ -123,12 +136,12 @@ public class CheckoutController {
 
                 // --- NOVO: Salva ID externo do pagamento para estornos futuros ---
                 if (payment.metadata() != null && payment.metadata().get("external_id") != null) {
-                        orderService.updatePaymentInfo(order.getId(), payment.metadata().get("external_id").toString());
+                        orderService.updatePaymentInfo(java.util.UUID.fromString(order.getId()), payment.metadata().get("external_id").toString());
                 }
 
                 // 6. Retornar dados combinados
                 return ResponseEntity.ok(Map.of(
-                                "orderId", order.getId().toString(),
+                                "orderId", order.getId(),
                                 "status", order.getStatus(),
                                 "payment", payment));
         }

@@ -57,7 +57,7 @@ public class DynamicConfigService {
         return val != null ? val : defaultValue;
     }
 
-    public long getLong(String key, int defaultValue) {
+    public long getLong(String key, long defaultValue) {
         String val = getString(key);
         if (val == null)
             return defaultValue;

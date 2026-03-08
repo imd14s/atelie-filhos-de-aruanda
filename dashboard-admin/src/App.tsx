@@ -22,6 +22,7 @@ import { StockAlertPage } from './pages/settings/StockAlertPage';
 import { AutomationsPage } from './pages/marketing/AutomationsPage';
 import { IntegrationsPage } from './pages/settings/IntegrationsPage';
 import { CategoriesPage } from './pages/categories/CategoriesPage';
+import MessagesPage from './pages/crm/MessagesPage';
 import { SubscriptionPlansPage } from './pages/subscriptions/SubscriptionPlansPage';
 import { SubscribersPage } from './pages/marketing/SubscribersPage';
 import EmailMarketingHub from './pages/marketing/EmailMarketingHub';
@@ -76,6 +77,9 @@ function AppRoutes() {
         <Route path="/settings/integrations" element={<IntegrationsPage />} />
         <Route path="/settings/fiscal" element={<FiscalSettings />} />
         <Route path="/settings/users" element={<ClientsPage />} />
+
+        {/* CRM */}
+        <Route path="/messages" element={<MessagesPage />} />
 
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />

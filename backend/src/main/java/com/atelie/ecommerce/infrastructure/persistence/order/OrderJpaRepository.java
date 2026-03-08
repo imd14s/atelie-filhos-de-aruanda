@@ -8,7 +8,7 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 @Repository
-public interface OrderRepository extends JpaRepository<OrderEntity, UUID> {
+public interface OrderJpaRepository extends JpaRepository<OrderEntity, UUID> {
 
     // Soma o total de vendas (apenas pedidos pagos ou entregues)
     @Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM OrderEntity o WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED')")
@@ -18,7 +18,7 @@ public interface OrderRepository extends JpaRepository<OrderEntity, UUID> {
     @Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.status = 'PENDING'")
     long countPendingOrders();
 
-    long countByStatusNot(com.atelie.ecommerce.domain.order.OrderStatus status);
+    long countByStatusNot(com.atelie.ecommerce.domain.order.model.OrderStatus status);
 
     java.util.List<OrderEntity> findByCreatedAtAfter(java.time.Instant date);
 

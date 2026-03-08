@@ -1,17 +1,16 @@
 package com.atelie.ecommerce.application.service.analytics;
 
 import com.atelie.ecommerce.api.analytics.dto.DashboardMetricsResponse;
-import com.atelie.ecommerce.domain.order.OrderStatus;
+import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.infrastructure.persistence.order.OrderItemRepository;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderRepository;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
+import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
@@ -40,17 +39,17 @@ public class AnalyticsService {
         long activeProducts = productRepository.countByActiveTrue();
 
         // 2. Orders in period
-        List<OrderEntity> periodOrders = orderRepository.findByCreatedAtAfter(startDate);
+        List<Order> periodOrders = orderRepository.findByCreatedAtAfter(startDate);
 
         // Filter only valid orders (Paid/Shipped/Delivered) for sales calc
-        List<OrderEntity> validOrders = periodOrders.stream()
-                .filter(o -> OrderStatus.PAID.name().equals(o.getStatus()) ||
-                        OrderStatus.SHIPPED.name().equals(o.getStatus()) ||
-                        OrderStatus.DELIVERED.name().equals(o.getStatus()))
+        List<Order> validOrders = periodOrders.stream()
+                .filter(o -> OrderStatus.PAID.equals(o.getStatus()) ||
+                        OrderStatus.SHIPPED.equals(o.getStatus()) ||
+                        OrderStatus.DELIVERED.equals(o.getStatus()))
                 .collect(Collectors.toList());
 
         BigDecimal totalSales = validOrders.stream()
-                .map(OrderEntity::getTotalAmount)
+                .map(Order::getTotalAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         long totalOrdersCount = validOrders.size();
@@ -64,7 +63,7 @@ public class AnalyticsService {
                 .collect(Collectors.groupingBy(
                         o -> o.getCreatedAt().atZone(java.time.ZoneId.systemDefault())
                                 .format(DateTimeFormatter.ofPattern("dd/MM")),
-                        Collectors.reducing(BigDecimal.ZERO, OrderEntity::getTotalAmount, BigDecimal::add)));
+                        Collectors.reducing(BigDecimal.ZERO, Order::getTotalAmount, BigDecimal::add)));
 
         List<DashboardMetricsResponse.SalesByDate> salesByDate = salesByDateMap.entrySet().stream()
                 .map(e -> new DashboardMetricsResponse.SalesByDate(e.getKey(), e.getValue()))

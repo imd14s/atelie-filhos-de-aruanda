@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
-import { Search, Zap, MessageCircle, Star, Package } from 'lucide-react';
+import { Search, Zap, MessageCircle, Star, Package, X } from 'lucide-react';
 import SEO from '../components/SEO';
 import ReviewForm from '../components/ReviewForm';
+import Button from '../components/ui/Button';
 import api from '../services/api';
 import { cartService } from '../services/cartService';
 import { getImageUrl } from '../utils/imageUtils';
@@ -15,6 +16,7 @@ interface UserContext {
 interface ReviewItem {
     productId: string;
     productName: string;
+    images?: string[];
 }
 
 const OrdersPage: React.FC = () => {
@@ -25,6 +27,8 @@ const OrdersPage: React.FC = () => {
     const [reviewItem, setReviewItem] = useState<ReviewItem | null>(null);
     const [reviewedItems, setReviewedItems] = useState<Set<string>>(new Set());
     const [searchTerm, setSearchTerm] = useState<string>('');
+    const [confirmingDelivery, setConfirmingDelivery] = useState<Order | null>(null);
+    const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
     useEffect(() => {
         const userId = user?.id || user?.googleId;
@@ -64,6 +68,30 @@ const OrdersPage: React.FC = () => {
     const handleReviewSubmitted = (itemId: string) => {
         setReviewedItems(prev => new Set([...prev, itemId]));
         setReviewItem(null);
+    };
+
+    const handleConfirmDelivery = async () => {
+        if (!confirmingDelivery) return;
+        setIsUpdatingStatus(true);
+        try {
+            // Usando o orderService recém-atualizado
+            await api.put(`/orders/${confirmingDelivery.id}/delivered`, {}, {
+                headers: { 'X-Tenant-ID': 'atelie-aruanda' } // Fallback seTENANT_HEADER não estiver disponível globalmente aqui
+            });
+            
+            // Atualizar estado local para refletir a mudança imediatamente
+            setOrders(prev => prev.map(o => 
+                o.id === confirmingDelivery.id ? { ...o, status: 'DELIVERED' } : o
+            ));
+            
+            setConfirmingDelivery(null);
+            window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Recebimento confirmado! Agora você pode avaliar os produtos.' }));
+        } catch (error) {
+            console.error("Erro ao confirmar entrega:", error);
+            window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Erro ao confirmar recebimento. Tente novamente.' }));
+        } finally {
+            setIsUpdatingStatus(false);
+        }
     };
 
     const handleAddAllToCart = (dateOrders: Order[]) => {
@@ -112,22 +140,69 @@ const OrdersPage: React.FC = () => {
 
             {/* Review Modal */}
             {reviewItem && (
-                <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm">
-                    <div className="bg-white w-full max-w-xl rounded-sm shadow-2xl p-8 relative max-h-[90vh] overflow-y-auto">
+                <div className="fixed inset-0 z-[1000] bg-[#0f2A44]/60 flex items-center justify-center p-4 backdrop-blur-sm">
+                    <div className="bg-[#F7F7F4] w-full max-w-xl rounded-sm shadow-2xl relative max-h-[90vh] overflow-y-auto">
                         <button
                             onClick={() => setReviewItem(null)}
-                            className="absolute top-4 right-4 text-gray-400 hover:text-[var(--azul-profundo)] transition-colors"
+                            className="absolute top-4 right-4 text-[#0f2A44]/40 hover:text-[#0f2A44] transition-colors p-2"
                         >
-                            ✕
+                            <X size={20} />
                         </button>
-                        <div className="mb-6">
-                            <h3 className="font-playfair text-xl text-[var(--azul-profundo)] mb-1">Avaliar Produto</h3>
-                            <p className="font-lato text-sm text-gray-500">{reviewItem.productName}</p>
+                        <div className="p-8 md:p-10">
+                            <div className="mb-6 flex items-center gap-4 border-b border-[#0f2A44]/10 pb-6">
+                                <div className="w-16 h-16 shrink-0 border border-[#0f2A44]/10 rounded-sm p-1 flex items-center justify-center bg-white shadow-sm">
+                                    <img
+                                        src={getImageUrl(reviewItem.images?.[0] || '')}
+                                        alt={reviewItem.productName}
+                                        onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
+                                            const target = e.target as HTMLImageElement;
+                                            target.src = '/images/default.png';
+                                        }}
+                                        className="max-w-full max-h-full object-contain mix-blend-multiply"
+                                    />
+                                </div>
+                                <div>
+                                    <h3 className="font-playfair text-2xl text-[#0f2A44] mb-1">Avaliar Produto</h3>
+                                    <p className="font-lato text-xs uppercase tracking-widest text-[#C9A24D]">{reviewItem.productName}</p>
+                                </div>
+                            </div>
+                            <ReviewForm
+                                productId={reviewItem.productId}
+                                onReviewSubmitted={() => handleReviewSubmitted(reviewItem.productId)}
+                            />
                         </div>
-                        <ReviewForm
-                            productId={reviewItem.productId}
-                            onReviewSubmitted={() => handleReviewSubmitted(reviewItem.productId)}
-                        />
+                    </div>
+                </div>
+            )}
+
+            {/* Confirm Delivery Modal */}
+            {confirmingDelivery && (
+                <div className="fixed inset-0 z-[1000] bg-[#0f2A44]/60 flex items-center justify-center p-4 backdrop-blur-sm">
+                    <div className="bg-[#F7F7F4] w-full max-w-md rounded-sm shadow-2xl relative overflow-hidden">
+                        <div className="p-8 md:p-10">
+                            <h3 className="font-playfair text-2xl text-[#0f2A44] mb-4">Confirmar Recebimento?</h3>
+                            <p className="font-lato text-sm text-[#0f2A44]/60 mb-8 leading-relaxed">
+                                Ao confirmar, você informa que o produto chegou em suas mãos em perfeito estado. 
+                                Isso nos ajuda a garantir a qualidade da entrega.
+                            </p>
+                            <div className="flex gap-4">
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setConfirmingDelivery(null)}
+                                    className="flex-1 py-4"
+                                >
+                                    Voltar
+                                </Button>
+                                <Button
+                                    variant="gold"
+                                    onClick={handleConfirmDelivery}
+                                    isLoading={isUpdatingStatus}
+                                    className="flex-1 py-4"
+                                >
+                                    Sim, Recebi
+                                </Button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}
@@ -226,8 +301,17 @@ const OrdersPage: React.FC = () => {
                                                             onClick={() => navigate(`/perfil/compras/${order.id}`)}
                                                             className="w-full py-2 bg-blue-500 text-white text-sm font-semibold rounded hover:bg-blue-600 transition-colors"
                                                         >
-                                                            Ver compra
+                                                            Ver detalhes
                                                         </button>
+
+                                                        {order.status === 'SHIPPED' && (
+                                                            <button
+                                                                onClick={() => setConfirmingDelivery(order)}
+                                                                className="w-full py-2 bg-green-600 text-white text-sm font-bold rounded hover:bg-green-700 transition-colors shadow-sm"
+                                                            >
+                                                                Já recebi o produto
+                                                            </button>
+                                                        )}
 
                                                         {order.status === 'DELIVERED' && !reviewedItems.has(item.productId || item.product?.id || '') && (
                                                             <button
@@ -241,7 +325,7 @@ const OrdersPage: React.FC = () => {
                                                                         });
                                                                     }
                                                                 }}
-                                                                className="text-xs text-center text-gray-500 hover:text-blue-500 transition-colors mt-2"
+                                                                className="w-full py-2 border-2 border-blue-500 text-blue-500 text-xs font-bold uppercase tracking-widest rounded hover:bg-blue-50 transition-colors mt-2"
                                                             >
                                                                 Avaliar Produto
                                                             </button>
