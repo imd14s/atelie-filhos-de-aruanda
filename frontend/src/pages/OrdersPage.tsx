@@ -34,10 +34,20 @@ const OrdersPage: React.FC = () => {
         const userId = user?.id || user?.googleId;
         if (userId) {
             fetchOrders(userId);
+            fetchReviewedItems(userId);
         } else {
             setLoading(false);
         }
     }, [user]);
+
+    const fetchReviewedItems = (userId: string) => {
+        api.get(`/reviews/user/${userId}`)
+            .then(res => {
+                const ids = new Set<string>(res.data.map((r: any) => r.productId));
+                setReviewedItems(prev => new Set([...prev, ...ids]));
+            })
+            .catch(err => console.error("Error fetching reviewed items:", err));
+    };
 
     const fetchOrders = (userId: string, isSilent = false) => {
         if (!isSilent) setLoading(true);
