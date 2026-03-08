@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { productService } from '../services/productService';
 import { cartService } from '../services/cartService';
@@ -188,7 +188,7 @@ const ProductPage: React.FC = () => {
     const displayStock = currentVariant ? currentVariant.stockQuantity : product?.stockQuantity || 0;
     const isOutOfStock = displayStock <= 0;
 
-    const handleReviewAdded = (newReview: Review) => {
+    const handleReviewAdded = useCallback((newReview: Review) => {
         setProduct(prev => {
             if (!prev) return null;
             const newTotal = (prev.totalReviews || 0) + 1;
@@ -201,9 +201,9 @@ const ProductPage: React.FC = () => {
                 averageRating: parseFloat(newAvg.toFixed(1))
             };
         });
-    };
+    }, []);
 
-    const handleReviewsLoaded = (loadedReviews: Review[]) => {
+    const handleReviewsLoaded = useCallback((loadedReviews: Review[]) => {
         if (!loadedReviews?.length) return;
         const total = loadedReviews.length;
         const avg = loadedReviews.reduce((sum, r) => sum + (r.rating || 0), 0) / total;
@@ -215,7 +215,7 @@ const ProductPage: React.FC = () => {
                 averageRating: parseFloat(avg.toFixed(1))
             };
         });
-    };
+    }, []);
 
     useEffect(() => {
         setQuantity(1);

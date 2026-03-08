@@ -321,7 +321,8 @@ const OrdersPage: React.FC = () => {
                                                                     if (pid && pName) {
                                                                         setReviewItem({
                                                                             productId: pid,
-                                                                            productName: pName
+                                                                            productName: pName,
+                                                                            images: item.productImage ? [item.productImage] : (item.product?.images || [])
                                                                         });
                                                                     }
                                                                 }}
