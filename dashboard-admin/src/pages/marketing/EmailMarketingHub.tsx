@@ -326,6 +326,16 @@ export default function EmailMarketingHub() {
         }
     };
 
+    const handleDeleteEmail = async (id: string) => {
+        if (!confirm('Deseja remover este e-mail da fila permanentemente?')) return;
+        try {
+            await api.delete(`/marketing/email-queue/${id}`);
+            loadAnalytics(false);
+        } catch (error) {
+            console.error('Error deleting email:', error);
+        }
+    };
+
     // --- Logic: Design (Templates) ---
     const loadDesignData = async () => {
         try {
@@ -781,14 +791,24 @@ export default function EmailMarketingHub() {
                                         </div>
                                     </td>
                                     <td className="px-6 py-4 text-right">
-                                        {email.status === 'FAILED' && (
+                                        <div className="flex justify-end gap-2">
+                                            {email.status === 'FAILED' && (
+                                                <button
+                                                    onClick={() => handleRetryEmail(email.id)}
+                                                    className="p-1.5 bg-gray-100 rounded-lg text-indigo-600 hover:bg-indigo-50 transition"
+                                                    title="Reenviar"
+                                                >
+                                                    <RefreshCcw size={14} />
+                                                </button>
+                                            )}
                                             <button
-                                                onClick={() => handleRetryEmail(email.id)}
-                                                className="p-1.5 bg-gray-100 rounded-lg text-indigo-600 hover:bg-indigo-50 transition"
+                                                onClick={() => handleDeleteEmail(email.id)}
+                                                className="p-1.5 bg-gray-100 rounded-lg text-red-500 hover:bg-red-50 transition"
+                                                title="Remover da fila"
                                             >
-                                                <RefreshCcw size={14} />
+                                                <Trash2 size={14} />
                                             </button>
-                                        )}
+                                        </div>
                                     </td>
                                 </tr>
                             ))}
