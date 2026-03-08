@@ -4,7 +4,7 @@ import ReviewService from '../../services/ReviewService';
 import { type Review } from '../../types/product';
 import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
-import { Mail, User, Clock, Send, CheckCircle, MessageCircle, Star, Image as ImageIcon, ExternalLink, ThumbsUp } from 'lucide-react';
+import { Mail, User, Clock, Send, CheckCircle, MessageCircle, Star, Image as ImageIcon, ExternalLink, ThumbsUp, X } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { getImageUrl } from '../../utils/imageUtils';
 
@@ -18,6 +18,7 @@ const MessagesPage: React.FC = () => {
     const [reply, setReply] = useState('');
     const [sending, setSending] = useState(false);
     const [filter, setFilter] = useState<'all' | 'pending' | 'replied'>('pending');
+    const [viewerImage, setViewerImage] = useState<string | null>(null);
     const { addToast } = useToast();
 
     useEffect(() => {
@@ -385,7 +386,11 @@ const MessagesPage: React.FC = () => {
                                                 <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Fotos Anexadas</label>
                                                 <div className="flex flex-wrap gap-2">
                                                     {selectedReview.mediaUrls.map((url, idx) => (
-                                                        <div key={idx} className="w-24 h-24 rounded-lg border border-gray-200 overflow-hidden cursor-zoom-in group relative">
+                                                        <div 
+                                                            key={idx} 
+                                                            className="w-24 h-24 rounded-lg border border-gray-200 overflow-hidden cursor-zoom-in group relative"
+                                                            onClick={() => setViewerImage(getImageUrl(url))}
+                                                        >
                                                             <img src={getImageUrl(url)} alt="Review attachment" className="w-full h-full object-cover transition-transform group-hover:scale-110" />
                                                         </div>
                                                     ))}
@@ -437,6 +442,27 @@ const MessagesPage: React.FC = () => {
                     </div>
                 )}
             </div>
+
+            {/* Image Viewer Modal */}
+            {viewerImage && (
+                <div 
+                    className="fixed inset-0 z-[10000] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-300"
+                    onClick={() => setViewerImage(null)}
+                >
+                    <button 
+                        className="absolute top-6 right-6 text-white/70 hover:text-white transition-colors"
+                        onClick={() => setViewerImage(null)}
+                    >
+                        <X size={32} />
+                    </button>
+                    <img 
+                        src={viewerImage} 
+                        alt="Full size" 
+                        className="max-w-full max-h-full object-contain rounded-lg shadow-2xl animate-in zoom-in-95 duration-300"
+                        onClick={(e) => e.stopPropagation()}
+                    />
+                </div>
+            )}
         </div>
     );
 };
