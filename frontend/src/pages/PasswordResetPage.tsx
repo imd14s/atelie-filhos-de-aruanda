@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Lock, CheckCircle, AlertCircle, Loader2, ArrowLeft } from 'lucide-react';
+import { Lock, CheckCircle, AlertCircle, Loader2, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { authService } from '../services/authService';
 
 const PasswordResetPage: React.FC = () => {
@@ -13,6 +13,8 @@ const PasswordResetPage: React.FC = () => {
     const [loading, setLoading] = useState<boolean>(false);
     const [status, setStatus] = useState<'IDLE' | 'SUCCESS' | 'ERROR'>('IDLE');
     const [message, setMessage] = useState<string>('');
+    const [showPassword, setShowPassword] = useState<boolean>(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState<boolean>(false);
 
     useEffect(() => {
         if (!token) {
@@ -75,14 +77,21 @@ const PasswordResetPage: React.FC = () => {
                             <div className="relative">
                                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-300" size={18} />
                                 <input
-                                    type="password"
+                                    type={showPassword ? "text" : "password"}
                                     required
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
-                                    className="w-full bg-gray-50 border border-gray-100 py-4 pl-10 pr-4 text-sm focus:border-[var(--dourado-suave)] outline-none transition-colors"
+                                    className="w-full bg-gray-50 border border-gray-100 py-4 pl-10 pr-12 text-sm focus:border-[var(--dourado-suave)] outline-none transition-colors"
                                     placeholder="********"
                                     minLength={6}
                                 />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[var(--azul-profundo)] transition-colors"
+                                >
+                                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                </button>
                             </div>
                         </div>
 
@@ -91,14 +100,21 @@ const PasswordResetPage: React.FC = () => {
                             <div className="relative">
                                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-300" size={18} />
                                 <input
-                                    type="password"
+                                    type={showConfirmPassword ? "text" : "password"}
                                     required
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
-                                    className="w-full bg-gray-50 border border-gray-100 py-4 pl-10 pr-4 text-sm focus:border-[var(--dourado-suave)] outline-none transition-colors"
+                                    className="w-full bg-gray-50 border border-gray-100 py-4 pl-10 pr-12 text-sm focus:border-[var(--dourado-suave)] outline-none transition-colors"
                                     placeholder="********"
                                     minLength={6}
                                 />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[var(--azul-profundo)] transition-colors"
+                                >
+                                    {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                </button>
                             </div>
                         </div>
 
