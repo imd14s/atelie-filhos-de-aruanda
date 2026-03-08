@@ -23,10 +23,13 @@ public class DashboardMessageController {
     public ResponseEntity<List<MessageResponse>> getAll(@RequestParam(required = false) Boolean replied) {
         List<CustomerMessage> messages;
         if (replied != null) {
-            messages = messageService.getPendingMessages(); // simplistic, should filter by replied param if needed
-            // Actually let's improve service soon, but for now:
-            if (replied) messages = messageService.getAllMessages().stream().filter(CustomerMessage::isReplied).collect(Collectors.toList());
-            else messages = messageService.getPendingMessages();
+            if (replied) {
+                messages = messageService.getAllMessages().stream()
+                        .filter(CustomerMessage::isReplied)
+                        .collect(Collectors.toList());
+            } else {
+                messages = messageService.getPendingMessages();
+            }
         } else {
             messages = messageService.getAllMessages();
         }

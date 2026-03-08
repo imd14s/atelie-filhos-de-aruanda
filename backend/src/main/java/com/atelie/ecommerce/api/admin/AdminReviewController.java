@@ -19,8 +19,8 @@ public class AdminReviewController {
     private final ReviewService reviewService;
 
     @GetMapping
-    public ResponseEntity<List<Review>> getAllReviews(@RequestParam(defaultValue = "false") boolean onlyPending) {
-        return ResponseEntity.ok(reviewService.getAllReviews(onlyPending));
+    public ResponseEntity<List<Review>> getAllReviews(@RequestParam(required = false) String status) {
+        return ResponseEntity.ok(reviewService.getAllReviews(status));
     }
 
     @PutMapping("/{id}/approve")

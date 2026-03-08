@@ -134,9 +134,16 @@ public class ReviewService {
 
     // --- Admin Methods ---
 
-    public List<Review> getAllReviews(boolean onlyPending) {
+    public List<Review> getAllReviews(String status) {
         return reviewRepository.findAll().stream()
-                .filter(r -> !onlyPending || !r.isApproved())
+                .filter(r -> {
+                    if ("pending".equalsIgnoreCase(status)) {
+                        return !r.isApproved();
+                    } else if ("replied".equalsIgnoreCase(status)) {
+                        return r.getReply() != null && !r.getReply().trim().isEmpty();
+                    }
+                    return true;
+                })
                 .collect(Collectors.toList());
     }
 

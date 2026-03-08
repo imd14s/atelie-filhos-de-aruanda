@@ -44,7 +44,7 @@ const MessagesPage: React.FC = () => {
     const fetchReviews = async () => {
         setLoading(true);
         try {
-            const data = await ReviewService.getReviews(filter === 'pending');
+            const data = await ReviewService.getReviews(filter);
             setReviews(data);
         } catch (error) {
             console.error("Error fetching reviews:", error);
