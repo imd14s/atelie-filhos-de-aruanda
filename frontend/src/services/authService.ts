@@ -90,7 +90,7 @@ export const authService = {
     },
 
     requestPasswordReset: async (email: string): Promise<any> => {
-        const response = await api.post('/auth/password-reset', { email });
+        const response = await api.post('/auth/password-reset/request', { email });
         return response.data;
     },
 

@@ -9,11 +9,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.atelie.ecommerce.api.config.DynamicConfigService;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.UUID;
 
+@Slf4j
 @Service
 public class PasswordResetService {
 
@@ -42,13 +44,17 @@ public class PasswordResetService {
         user.setResetPasswordExpiresAt(LocalDateTime.now().plusHours(2));
         userRepository.save(user);
 
-        String frontendUrl = configService.requireString("FRONTEND_URL");
+        String frontendUrl = configService.get("FRONTEND_URL", "http://localhost:5173");
         String resetLink = frontendUrl + "/redefinir-senha?token=" + token;
 
-        communicationService.sendAutomation(
-                AutomationType.PASSWORD_RESET,
-                email,
-                Map.of("token", token, "reset_link", resetLink, "name", user.getName()));
+        try {
+            communicationService.sendAutomation(
+                    AutomationType.PASSWORD_RESET,
+                    email,
+                    Map.of("token", token, "reset_link", resetLink, "name", user.getName()));
+        } catch (Exception e) {
+            log.warn("Falha ao enfileirar e-mail de recuperação para {}: {}. O token foi salvo.", email, e.getMessage());
+        }
     }
 
     @Transactional
