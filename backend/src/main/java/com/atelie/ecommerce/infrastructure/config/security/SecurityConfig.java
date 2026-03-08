@@ -102,6 +102,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/shipping/quote").permitAll()
                         .requestMatchers("/api/shipping/**").authenticated()
                         .requestMatchers("/api/newsletter/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/contact").permitAll()
 
                         // Recursos do Usuário (exigem Auth)
                         .requestMatchers("/api/questions/**").authenticated()
