@@ -123,30 +123,33 @@ const ProfilePage: React.FC = () => {
                     <div className="relative group">
                         <div className="w-24 h-24 rounded-full bg-[var(--azul-profundo)] text-[var(--dourado-suave)] flex items-center justify-center text-3xl font-bold font-playfair shadow-lg overflow-hidden border-2 border-[var(--dourado-suave)]">
                             {user.photoUrl ? (
-                                <img src={user.photoUrl} alt={user.name} className="w-full h-full object-cover" />
+                                <img 
+                                    src={user.photoUrl} 
+                                    alt={user.name} 
+                                    className="w-full h-full object-cover" 
+                                    referrerPolicy="no-referrer"
+                                />
                             ) : (
                                 <span>{user.name?.[0]?.toUpperCase() || user.email?.[0]?.toUpperCase() || 'U'}</span>
                             )}
                         </div>
 
-                        {/* Botão de Trocar Foto (Oculto se for Google) */}
-                        {!user.googleId && (
-                            <label
-                                htmlFor="photo-upload"
-                                className="absolute bottom-0 right-0 p-1.5 bg-white rounded-full shadow-md cursor-pointer hover:bg-gray-100 transition-colors border border-gray-200"
-                                title="Mudar foto de perfil"
-                            >
-                                <Camera size={16} className="text-[var(--azul-profundo)]" />
-                                <input
-                                    id="photo-upload"
-                                    type="file"
-                                    className="hidden"
-                                    accept="image/*"
-                                    onChange={onFileChange}
-                                    disabled={loading}
-                                />
-                            </label>
-                        )}
+                        {/* Botão de Trocar Foto (Ativado para todos os usuários) */}
+                        <label
+                            htmlFor="photo-upload"
+                            className="absolute bottom-0 right-0 p-1.5 bg-white rounded-full shadow-md cursor-pointer hover:bg-gray-100 transition-colors border border-gray-200"
+                            title="Mudar foto de perfil"
+                        >
+                            <Camera size={16} className="text-[var(--azul-profundo)]" />
+                            <input
+                                id="photo-upload"
+                                type="file"
+                                className="hidden"
+                                accept="image/*"
+                                onChange={onFileChange}
+                                disabled={loading}
+                            />
+                        </label>
                     </div>
                     <div>
                         <h1 className="text-2xl font-bold text-gray-800">{user.name || 'Visitante'}</h1>
@@ -182,20 +185,18 @@ const ProfilePage: React.FC = () => {
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {!user.googleId && (
-                        <button onClick={() => setModal('security')} className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
-                            <div className="flex items-center gap-4">
-                                <div className="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-colors">
-                                    <Shield size={24} />
-                                </div>
-                                <div>
-                                    <h3 className="font-bold text-gray-800">Segurança</h3>
-                                    <p className="text-sm text-gray-500 mt-1">Senha e autenticação</p>
-                                </div>
+                    <button onClick={() => setModal('security')} className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
+                        <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-colors">
+                                <Shield size={24} />
                             </div>
-                            <ChevronRight className="text-gray-300 group-hover:text-blue-500 transition-colors" />
-                        </button>
-                    )}
+                            <div>
+                                <h3 className="font-bold text-gray-800">Segurança</h3>
+                                <p className="text-sm text-gray-500 mt-1">Senha e autenticação</p>
+                            </div>
+                        </div>
+                        <ChevronRight className="text-gray-300 group-hover:text-blue-500 transition-colors" />
+                    </button>
 
                     <Link to="/assinaturas" className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
                         <div className="flex items-center gap-4">

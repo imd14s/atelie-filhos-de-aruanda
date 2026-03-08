@@ -101,7 +101,12 @@ const Header: React.FC = () => {
                                             </p>
                                         </div>
                                         {user.photoUrl ? (
-                                            <img src={user.photoUrl} alt={user.name} className="w-8 h-8 rounded-full object-cover border border-[var(--dourado-suave)] shadow-sm" />
+                                            <img 
+                                                src={user.photoUrl} 
+                                                alt={user.name} 
+                                                className="w-8 h-8 rounded-full object-cover border border-[var(--dourado-suave)] shadow-sm" 
+                                                referrerPolicy="no-referrer"
+                                            />
                                         ) : (
                                             <div className="w-8 h-8 rounded-full bg-[var(--azul-profundo)] text-[var(--dourado-suave)] flex items-center justify-center font-playfair font-bold text-sm shadow-sm border border-[var(--dourado-suave)]">
                                                 {user.name ? user.name.charAt(0).toUpperCase() : 'M'}
@@ -113,7 +118,12 @@ const Header: React.FC = () => {
                                     <div className="absolute top-full right-5 mt-[-8px] w-72 bg-white rounded-md shadow-xl border border-gray-100 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[60]">
                                         <div className="p-4 border-b border-gray-100 flex items-center gap-3">
                                             {user.photoUrl ? (
-                                                <img src={user.photoUrl} alt={user.name} className="w-12 h-12 rounded-full object-cover border border-gray-200" />
+                                                <img 
+                                                    src={user.photoUrl} 
+                                                    alt={user.name} 
+                                                    className="w-12 h-12 rounded-full object-cover border border-gray-200" 
+                                                    referrerPolicy="no-referrer"
+                                                />
                                             ) : (
                                                 <div className="w-12 h-12 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center font-bold text-xl">
                                                     {user.name ? user.name.charAt(0).toUpperCase() : 'M'}
