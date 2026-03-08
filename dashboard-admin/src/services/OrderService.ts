@@ -36,5 +36,10 @@ export const OrderService = {
         return await api.post(`/orders/${id}/reverse-logistics`, null, {
             params: { serviceId }
         });
+    },
+
+    refund: async (id: string): Promise<{ message: string; refundId: string }> => {
+        const { data } = await api.post<{ message: string; refundId: string }>(`/orders/${id}/refund`);
+        return data;
     }
 };

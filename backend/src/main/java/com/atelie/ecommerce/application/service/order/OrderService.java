@@ -414,10 +414,6 @@ public class OrderService {
             }
         }
  
-        if (OrderStatus.PAID.equals(order.getStatus())) {
-            // Estorno de pagamento (simplificado, external ID não está em Order domain ainda, vou ignorar por ora ou carregar do repo)
-            log.info("Refund logic would be triggered here for order {}", orderId);
-        }
  
         order.setStatus(OrderStatus.CANCELED);
         order.setCancelReason(reason);
@@ -463,5 +459,51 @@ public class OrderService {
                 .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("Pedido não encontrado"));
         order.setPaymentIdExternal(externalPaymentId);
         orderRepository.save(order);
+    }
+
+    @Transactional
+    public Order refundOrder(UUID orderId) {
+        Order order = orderRepository.findById(orderId.toString())
+                .orElseThrow(() -> new NotFoundException("Pedido não encontrado: " + orderId));
+
+        if (order.getRefundId() != null && !order.getRefundId().isBlank()) {
+            throw new IllegalStateException("Este pedido já possui um reembolso registrado (ID: " + order.getRefundId() + ")");
+        }
+
+        if (!OrderStatus.CANCELED.equals(order.getStatus()) && !OrderStatus.PAID.equals(order.getStatus())) {
+            throw new IllegalStateException("Reembolso só pode ser solicitado para pedidos com status PAGO ou CANCELADO.");
+        }
+
+        String paymentExtId = order.getPaymentIdExternal();
+        if (paymentExtId == null || paymentExtId.isBlank()) {
+            throw new IllegalStateException("Pedido sem ID de pagamento externo. Reembolso manual necessário diretamente no Mercado Pago.");
+        }
+
+        BigDecimal totalFinal = (order.getTotalAmount() != null ? order.getTotalAmount() : BigDecimal.ZERO)
+                .add(order.getShippingCost() != null ? order.getShippingCost() : BigDecimal.ZERO)
+                .subtract(order.getDiscount() != null ? order.getDiscount() : BigDecimal.ZERO);
+
+        log.info("[REFUND] Solicitando reembolso manual para pedido {} | Payment ID: {} | Valor: {}", orderId, paymentExtId, totalFinal);
+
+        ServiceResult result = paymentService.refundPayment(paymentExtId, totalFinal);
+
+        if (!result.success()) {
+            String errorMsg = result.payload() != null ? String.valueOf(result.payload().get("message")) : "Erro desconhecido";
+            throw new RuntimeException("Falha ao processar reembolso via Mercado Pago: " + errorMsg);
+        }
+
+        String refundId = result.payload() != null ? String.valueOf(result.payload().getOrDefault("refund_id", "MP-" + System.currentTimeMillis())) : "MP-" + System.currentTimeMillis();
+        order.setRefundId(refundId);
+        orderRepository.save(order);
+
+        auditService.log(
+                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.UPDATE,
+                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
+                orderId.toString(),
+                "Reembolso manual efetuado. Refund ID: " + refundId + " | Valor: R$ " + totalFinal);
+
+        log.info("[REFUND] Reembolso concluído com sucesso para pedido {} | Refund ID: {}", orderId, refundId);
+
+        return order;
     }
 }

@@ -16,6 +16,9 @@ export interface Order {
   items?: OrderItem[];
   cancelReason?: string;
   reverseTrackingCode?: string;
+  refundId?: string;
+  paymentIdExternal?: string;
+  customerEmail?: string;
 }
 
 export interface OrderItem {

@@ -23,4 +23,13 @@ public class AdminOrderController {
         orderService.cancelOrder(id, reason);
         return ResponseEntity.ok().build();
     }
+
+    @PostMapping("/{id}/refund")
+    public ResponseEntity<Map<String, String>> refund(@PathVariable UUID id) {
+        var order = orderService.refundOrder(id);
+        return ResponseEntity.ok(Map.of(
+                "message", "Reembolso efetuado com sucesso",
+                "refundId", order.getRefundId() != null ? order.getRefundId() : ""
+        ));
+    }
 }

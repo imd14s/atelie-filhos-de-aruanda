@@ -1,6 +1,6 @@
 import type { Order } from '../../types/order';
 import BaseModal from '../../components/ui/BaseModal';
-import { FileText, Truck, Calendar, CreditCard, Tag, Package, ExternalLink } from 'lucide-react';
+import { FileText, Truck, Calendar, CreditCard, Tag, Package, ExternalLink, RefreshCcw, CheckCircle, AlertTriangle, Loader2 } from 'lucide-react';
 import { getImageUrl } from '../../utils/imageUtils';
 import { useState } from 'react';
 import { OrderService } from '../../services/OrderService';
@@ -13,6 +13,8 @@ interface OrderDetailModalProps {
 
 export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetailModalProps) {
     const [isGeneratingReverse, setIsGeneratingReverse] = useState(false);
+    const [isRefunding, setIsRefunding] = useState(false);
+    const [showRefundConfirm, setShowRefundConfirm] = useState(false);
 
     if (!order) return null;
 
@@ -30,6 +32,23 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
             alert('Ocorreu um erro ao gerar a logística reversa.');
         } finally {
             setIsGeneratingReverse(false);
+        }
+    };
+
+    const handleRefund = async () => {
+        if (!order) return;
+        setIsRefunding(true);
+        try {
+            const result = await OrderService.refund(order.id);
+            alert(`Reembolso processado com sucesso!\nID: ${result.refundId}`);
+            setShowRefundConfirm(false);
+            onClose();
+        } catch (error: unknown) {
+            const axiosErr = error as { response?: { data?: { message?: string } } };
+            const msg = axiosErr?.response?.data?.message || 'Ocorreu um erro ao processar o reembolso.';
+            alert(msg);
+        } finally {
+            setIsRefunding(false);
         }
     };
 
@@ -197,6 +216,72 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                 </div>
                             ) : (
                                 <p className="text-xs text-gray-400 italic">Nenhum código de devolução gerado.</p>
+                            )}
+                        </div>
+
+                        {/* Reembolso */}
+                        <div className="sm:col-span-2 mt-2 pt-4 border-t border-gray-100">
+                            <div className="flex items-center justify-between mb-3">
+                                <h4 className="text-sm font-bold text-gray-700 flex items-center gap-2">
+                                    <RefreshCcw size={16} className="text-emerald-500" />
+                                    Reembolso (Mercado Pago)
+                                </h4>
+                                {!order.refundId && (order.status === 'CANCELED' || order.status === 'PAID') && !showRefundConfirm && (
+                                    <button
+                                        onClick={() => setShowRefundConfirm(true)}
+                                        className="text-xs bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-1.5 px-3 rounded-lg transition-colors flex items-center gap-2"
+                                    >
+                                        <RefreshCcw size={12} /> Solicitar Reembolso
+                                    </button>
+                                )}
+                            </div>
+
+                            {order.refundId ? (
+                                <div className="p-3 bg-emerald-50 rounded-lg border border-emerald-100 flex items-center justify-between">
+                                    <div className="flex flex-col">
+                                        <span className="text-[10px] uppercase font-black text-emerald-400 tracking-widest">Reembolso Efetuado</span>
+                                        <span className="font-mono text-base text-emerald-800 font-bold">{order.refundId}</span>
+                                    </div>
+                                    <div className="p-2 bg-emerald-100 text-emerald-600 rounded-lg">
+                                        <CheckCircle size={20} />
+                                    </div>
+                                </div>
+                            ) : showRefundConfirm ? (
+                                <div className="p-4 bg-amber-50 rounded-lg border border-amber-200">
+                                    <div className="flex items-start gap-3 mb-3">
+                                        <AlertTriangle size={20} className="text-amber-500 shrink-0 mt-0.5" />
+                                        <div>
+                                            <p className="text-sm font-bold text-amber-800 mb-1">Confirmação de Reembolso</p>
+                                            <p className="text-xs text-amber-600">
+                                                Essa ação irá solicitar o estorno integral do pagamento via Mercado Pago. O valor será devolvido ao cliente.
+                                                <strong className="block mt-1">Essa ação não pode ser desfeita.</strong>
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div className="flex gap-2 justify-end">
+                                        <button
+                                            onClick={() => setShowRefundConfirm(false)}
+                                            disabled={isRefunding}
+                                            className="text-xs px-3 py-1.5 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-100 transition-colors font-semibold disabled:opacity-50"
+                                        >
+                                            Cancelar
+                                        </button>
+                                        <button
+                                            onClick={handleRefund}
+                                            disabled={isRefunding}
+                                            className="text-xs bg-red-500 hover:bg-red-600 text-white font-bold py-1.5 px-4 rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50"
+                                        >
+                                            {isRefunding ? <Loader2 size={12} className="animate-spin" /> : <RefreshCcw size={12} />}
+                                            {isRefunding ? 'Processando...' : 'Confirmar Reembolso'}
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <p className="text-xs text-gray-400 italic">
+                                    {order.status === 'CANCELED' || order.status === 'PAID'
+                                        ? 'Nenhum reembolso solicitado para este pedido.'
+                                        : 'Reembolso disponível apenas para pedidos pagos ou cancelados.'}
+                                </p>
                             )}
                         </div>
                     </div>
