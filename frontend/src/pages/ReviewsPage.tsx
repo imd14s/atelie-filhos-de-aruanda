@@ -151,7 +151,11 @@ const ReviewsPage: React.FC = () => {
                                 </div>
                             ) : (
                                 pendingReviews.map((item) => (
-                                    <div key={item.id} className="bg-white rounded-md border border-gray-200 p-6 flex flex-col md:flex-row items-center gap-6 shadow-sm hover:shadow-md transition-shadow">
+                                    <div 
+                                        key={item.id} 
+                                        className="bg-white rounded-md border border-gray-200 p-6 flex flex-col md:flex-row items-center gap-6 shadow-sm hover:shadow-md transition-all cursor-pointer group/card"
+                                        onClick={() => setReviewItem(item)}
+                                    >
 
                                         {/* Imagem e Nome */}
                                         <div className="flex items-center gap-4 flex-1 w-full">
@@ -169,14 +173,14 @@ const ReviewsPage: React.FC = () => {
                                             <h3 className="text-sm font-bold text-gray-800 line-clamp-2 md:pr-4">{item.name}</h3>
                                         </div>
 
-                                        {/* Estrelas Clicáveis para Avaliar */}
-                                        <div className="flex items-center gap-1 group cursor-pointer" onClick={() => setReviewItem(item)}>
+                                        {/* Estrelas para Avaliar */}
+                                        <div className="flex items-center gap-1">
                                             {[1, 2, 3, 4, 5].map((star) => (
                                                 <Star
                                                     key={star}
                                                     size={28}
                                                     strokeWidth={1}
-                                                    className="text-gray-300 group-hover:text-blue-500 group-hover:fill-blue-100 transition-colors"
+                                                    className="text-gray-300 group-hover/card:text-blue-500 group-hover/card:fill-blue-100 transition-colors"
                                                 />
                                             ))}
                                         </div>
