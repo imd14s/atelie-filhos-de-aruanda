@@ -59,6 +59,18 @@ public class JpaReviewRepository implements ReviewRepository {
     }
 
     @Override
+    public boolean existsByUserIdAndOrderIdAndProductId(String userId, String orderId, String productId) {
+        if (userId == null || orderId == null || productId == null || 
+            userId.isBlank() || orderId.isBlank() || productId.isBlank()) return false;
+        try {
+            return jpaRepository.existsByUserIdAndOrderIdAndProductId(
+                UUID.fromString(userId), UUID.fromString(orderId), UUID.fromString(productId));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    @Override
     public boolean existsByUserIdAndProductId(String userId, String productId) {
         if (userId == null || productId == null || userId.isBlank() || productId.isBlank()) return false;
         try {
@@ -89,6 +101,10 @@ public class JpaReviewRepository implements ReviewRepository {
             entity.setProduct(product);
         }
 
+        if (review.getOrderId() != null) {
+            entity.setOrderId(UUID.fromString(review.getOrderId()));
+        }
+
         entity.setRating(review.getRating());
         entity.setComment(review.getComment());
         entity.setCreatedAt(review.getCreatedAt());
@@ -114,6 +130,7 @@ public class JpaReviewRepository implements ReviewRepository {
                 .id(entity.getId().toString())
                 .productId(entity.getProduct().getId().toString())
                 .userId(entity.getUser().getId().toString())
+                .orderId(entity.getOrderId() != null ? entity.getOrderId().toString() : null)
                 .userName(entity.getUser().getName())
                 .rating(entity.getRating())
                 .comment(entity.getComment())

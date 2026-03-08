@@ -10,6 +10,7 @@ import java.util.List;
 public class ReviewResponse {
     private String id;
     private String productId;
+    private String orderId;
     private String userId;
     private String userName;
     private int rating;

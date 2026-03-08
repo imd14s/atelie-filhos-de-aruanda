@@ -25,6 +25,9 @@ public class ReviewEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "product_id")
     private ProductEntity product;
+    
+    @Column(name = "order_id")
+    private UUID orderId;
 
     private Integer rating;
 

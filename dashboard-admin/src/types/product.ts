@@ -58,15 +58,19 @@ export type CreateProductDTO = Omit<Product, 'id' | 'createdAt' | 'updatedAt' | 
 };
 
 export interface Review {
-    id: string;
-    productId: string;
-    userId: string;
-    userName: string;
-    rating: number;
-    comment: string;
-    mediaUrls: string[];
-    createdAt: string;
-    approved: boolean;
-    reply?: string;
-    product?: Partial<Product>;
+  id: string;
+  productId: string;
+  orderId?: string;
+  userId?: string;
+  userName?: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  images?: string[];
+  mediaUrls?: string[];
+  status?: string;
+  user?: {
+    name: string;
+  };
+  product?: Partial<Product>;
 }

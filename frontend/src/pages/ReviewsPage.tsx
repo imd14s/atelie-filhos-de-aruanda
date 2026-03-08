@@ -13,6 +13,7 @@ interface UserContext {
 
 interface PendingReviewItem {
     id: string;
+    orderId: string;
     name: string;
     images?: string[];
 }
@@ -57,8 +58,8 @@ const ReviewsPage: React.FC = () => {
 
     if (!user) return null;
 
-    const handleReviewSubmitted = (itemId: string) => {
-        setPendingReviews(prev => prev.filter(item => item.id !== itemId));
+    const handleReviewSubmitted = (itemId: string, orderId: string) => {
+        setPendingReviews(prev => prev.filter(item => item.id !== itemId || item.orderId !== orderId));
         setReviewItem(null);
     };
 
@@ -96,7 +97,8 @@ const ReviewsPage: React.FC = () => {
                             </div>
                             <ReviewForm
                                 productId={reviewItem.id}
-                                onReviewSubmitted={() => handleReviewSubmitted(reviewItem.id)}
+                                orderId={reviewItem.orderId}
+                                onReviewSubmitted={() => handleReviewSubmitted(reviewItem.id, reviewItem.orderId)}
                             />
                         </div>
                     </div>

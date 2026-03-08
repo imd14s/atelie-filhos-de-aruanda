@@ -38,6 +38,7 @@ public class ReviewController {
         Review review = reviewService.createReview(
                 userId,
                 request.productId().toString(),
+                request.orderId() != null ? request.orderId().toString() : null,
                 request.rating(),
                 request.comment(),
                 request.media());
@@ -65,6 +66,7 @@ public class ReviewController {
         return ReviewResponse.builder()
                 .id(review.getId())
                 .productId(review.getProductId())
+                .orderId(review.getOrderId())
                 .userId(review.getUserId())
                 .userName(review.getUserName())
                 .rating(review.getRating())
@@ -78,6 +80,7 @@ public class ReviewController {
     public record ReviewCreateRequest(
             UUID userId,
             UUID productId,
+            UUID orderId,
             Integer rating,
             String comment,
             List<Map<String, String>> media) {

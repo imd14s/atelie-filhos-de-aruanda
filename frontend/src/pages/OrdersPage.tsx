@@ -15,6 +15,7 @@ interface UserContext {
 
 interface ReviewItem {
     productId: string;
+    orderId: string;
     productName: string;
     images?: string[];
 }
@@ -43,8 +44,10 @@ const OrdersPage: React.FC = () => {
     const fetchReviewedItems = (userId: string) => {
         api.get(`/reviews/user/${userId}`)
             .then(res => {
-                const ids = new Set<string>(res.data.map((r: any) => r.productId));
-                setReviewedItems(prev => new Set([...prev, ...ids]));
+                const keys = new Set<string>(res.data.map((r: any) => 
+                    r.orderId ? `${r.orderId}:${r.productId}` : r.productId
+                ));
+                setReviewedItems(prev => new Set([...prev, ...keys]));
             })
             .catch(err => console.error("Error fetching reviewed items:", err));
     };
@@ -75,8 +78,9 @@ const OrdersPage: React.FC = () => {
         return () => window.removeEventListener('focus', handleFocus);
     }, [user]);
 
-    const handleReviewSubmitted = (itemId: string) => {
-        setReviewedItems(prev => new Set([...prev, itemId]));
+    const handleReviewSubmitted = (productId: string, orderId: string) => {
+        const key = `${orderId}:${productId}`;
+        setReviewedItems(prev => new Set([...prev, key]));
         setReviewItem(null);
     };
 
@@ -178,7 +182,8 @@ const OrdersPage: React.FC = () => {
                             </div>
                             <ReviewForm
                                 productId={reviewItem.productId}
-                                onReviewSubmitted={() => handleReviewSubmitted(reviewItem.productId)}
+                                orderId={reviewItem.orderId}
+                                onReviewSubmitted={() => handleReviewSubmitted(reviewItem.productId, reviewItem.orderId)}
                             />
                         </div>
                     </div>
@@ -323,7 +328,7 @@ const OrdersPage: React.FC = () => {
                                                             </button>
                                                         )}
 
-                                                        {order.status === 'DELIVERED' && !reviewedItems.has(item.productId || item.product?.id || '') && (
+                                                        {order.status === 'DELIVERED' && !reviewedItems.has(`${order.id}:${item.productId || item.product?.id || ''}`) && (
                                                             <button
                                                                 onClick={() => {
                                                                     const pid = item.productId || item.product?.id;
@@ -331,6 +336,7 @@ const OrdersPage: React.FC = () => {
                                                                     if (pid && pName) {
                                                                         setReviewItem({
                                                                             productId: pid,
+                                                                            orderId: order.id,
                                                                             productName: pName,
                                                                             images: item.productImage ? [item.productImage] : (item.product?.images || [])
                                                                         });

@@ -9,6 +9,7 @@ public interface ReviewRepository {
     Optional<Review> findById(String id);
     List<Review> findByProductId(String productId);
     List<Review> findByUserId(String userId);
+    boolean existsByUserIdAndOrderIdAndProductId(String userId, String orderId, String productId);
     boolean existsByUserIdAndProductId(String userId, String productId);
     List<Review> findAll();
 }

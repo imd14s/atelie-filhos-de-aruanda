@@ -27,13 +27,16 @@ public class ReviewService {
     private final OrderRepository orderRepository;
 
     @Transactional
-    public Review createReview(String userId, String productId, Integer rating, String comment,
+    public Review createReview(String userId, String productId, String orderId, Integer rating, String comment,
             List<Map<String, String>> media) {
         // 1. Check eligibility
-        validateEligibility(userId, productId);
+        validateEligibility(userId, productId, orderId);
 
-        // 2. Check if user already reviewed this product
-        if (reviewRepository.existsByUserIdAndProductId(userId, productId)) {
+        // 2. Check if user already reviewed this product for THIS order
+        if (orderId != null && reviewRepository.existsByUserIdAndOrderIdAndProductId(userId, orderId, productId)) {
+            throw new BusinessException("Você já avaliou este produto para este pedido.");
+        } else if (orderId == null && reviewRepository.existsByUserIdAndProductId(userId, productId)) {
+            // Fallback para comportamento antigo se orderId não for fornecido
             throw new BusinessException("Você já avaliou este produto.");
         }
 
@@ -41,6 +44,7 @@ public class ReviewService {
         Review review = Review.builder()
                 .userId(userId)
                 .productId(productId)
+                .orderId(orderId)
                 .rating(rating)
                 .comment(comment != null && comment.length() > 300 ? comment.substring(0, 300) : comment)
                 .mediaUrls(media != null ? media.stream().map(m -> m.get("url")).collect(Collectors.toList()) : List.of())
@@ -51,21 +55,46 @@ public class ReviewService {
         return reviewRepository.save(review);
     }
 
-    private void validateEligibility(String userId, String productId) {
-        // Business logic should check if product was at least paid by user
-        List<Order> orders = orderRepository.findByUserId(userId);
-        
-        // Permite avaliar se o pedido estiver PAGO ou além (enviado, entregue)
-        boolean purchasedAndPaid = orders.stream()
+    private void validateEligibility(String userId, String productId, String orderId) {
+        if (orderId == null) {
+            // Comportamento legado para compatibilidade
+            List<Order> orders = orderRepository.findByUserId(userId);
+            boolean purchasedAndPaid = orders.stream()
                 .filter(o -> o.getStatus() == OrderStatus.PAID || 
                             o.getStatus() == OrderStatus.SHIPPED || 
                             o.getStatus() == OrderStatus.OUT_FOR_DELIVERY ||
                             o.getStatus() == OrderStatus.DELIVERED)
                 .flatMap(o -> o.getItems().stream())
+                .anyMatch(item -> productId.equals(item.getProductId()));
+            
+            if (!purchasedAndPaid) {
+                throw new BusinessException("Você só pode avaliar produtos que comprou e já tiveram o pagamento aprovado.");
+            }
+            return;
+        }
+
+        // Validação estrita por pedido
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new BusinessException("Pedido não encontrado."));
+
+        if (!order.getUserId().equals(userId)) {
+            throw new BusinessException("Este pedido não pertence a você.");
+        }
+
+        boolean statusAllowsReview = order.getStatus() == OrderStatus.PAID || 
+                                   order.getStatus() == OrderStatus.SHIPPED || 
+                                   order.getStatus() == OrderStatus.OUT_FOR_DELIVERY ||
+                                   order.getStatus() == OrderStatus.DELIVERED;
+
+        if (!statusAllowsReview) {
+            throw new BusinessException("Você só pode avaliar produtos de pedidos com pagamento aprovado ou concluídos.");
+        }
+
+        boolean containsProduct = order.getItems().stream()
                 .anyMatch(item -> productId.equals(item.getProductId()) || productId.equals(item.getProductVariantId()));
-        
-        if (!purchasedAndPaid) {
-            throw new BusinessException("Você só pode avaliar produtos que comprou e já tiveram o pagamento aprovado.");
+
+        if (!containsProduct) {
+            throw new BusinessException("Este produto não faz parte deste pedido.");
         }
     }
 
@@ -82,22 +111,24 @@ public class ReviewService {
                 .filter(o -> o.getStatus() == OrderStatus.DELIVERED)
                 .collect(Collectors.toList());
 
+        record OrderItemPair(String orderId, com.atelie.ecommerce.domain.order.model.OrderItem item) {}
+
         List<PendingReviewProduct> purchasedProducts = orders.stream()
-                .flatMap(o -> o.getItems().stream())
-                .filter(i -> i.getProductId() != null)
-                .map(i -> new PendingReviewProduct(
-                        i.getProductId(),
-                        i.getProductName(), 
-                        i.getProductImage() != null ? List.of(i.getProductImage()) : List.of()))
-                .distinct()
+                .flatMap(o -> o.getItems().stream().map(i -> new OrderItemPair(o.getId(), i)))
+                .filter(pair -> pair.item.getProductId() != null)
+                .map(pair -> new PendingReviewProduct(
+                        pair.item.getProductId(),
+                        pair.orderId,
+                        pair.item.getProductName(), 
+                        pair.item.getProductImage() != null ? List.of(pair.item.getProductImage()) : List.of()))
                 .collect(Collectors.toList());
 
         return purchasedProducts.stream()
-                .filter(p -> !reviewRepository.existsByUserIdAndProductId(userId, p.id()))
+                .filter(p -> !reviewRepository.existsByUserIdAndOrderIdAndProductId(userId, p.orderId(), p.id()))
                 .collect(Collectors.toList());
     }
 
-    public record PendingReviewProduct(String id, String name, List<String> images) {}
+    public record PendingReviewProduct(String id, String orderId, String name, List<String> images) {}
 
     // --- Admin Methods ---
 
@@ -115,6 +146,7 @@ public class ReviewService {
                 .id(review.getId())
                 .userId(review.getUserId())
                 .productId(review.getProductId())
+                .orderId(review.getOrderId())
                 .rating(review.getRating())
                 .comment(review.getComment())
                 .mediaUrls(review.getMediaUrls())
@@ -134,6 +166,7 @@ public class ReviewService {
                 .id(review.getId())
                 .userId(review.getUserId())
                 .productId(review.getProductId())
+                .orderId(review.getOrderId())
                 .rating(review.getRating())
                 .comment(review.getComment())
                 .mediaUrls(review.getMediaUrls())

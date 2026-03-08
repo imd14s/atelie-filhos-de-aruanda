@@ -5,6 +5,7 @@ import { CreateReviewData } from '../types';
 
 interface ReviewFormProps {
     productId: string;
+    orderId: string;
     onReviewSubmitted?: () => void;
 }
 
@@ -14,7 +15,7 @@ interface MediaItem {
     type: 'IMAGE' | 'VIDEO';
 }
 
-const ReviewForm: React.FC<ReviewFormProps> = ({ productId, onReviewSubmitted }) => {
+const ReviewForm: React.FC<ReviewFormProps> = ({ productId, orderId, onReviewSubmitted }) => {
     const [rating, setRating] = useState<number>(0);
     const [comment, setComment] = useState<string>('');
     const [media, setMedia] = useState<MediaItem[]>([]);
@@ -93,10 +94,11 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ productId, onReviewSubmitted })
 
             const reviewData: CreateReviewData = {
                 productId,
+                orderId,
                 rating,
                 comment: comment.substring(0, 300),
                 media: uploadedMediaUrls
-            } as any; // Cast for compatibility with expected API structure Se necessário
+            };
 
             await productService.createReview(reviewData);
 

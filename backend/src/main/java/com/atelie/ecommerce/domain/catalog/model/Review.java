@@ -11,6 +11,7 @@ public class Review {
     private String id;
     private String productId;
     private String userId;
+    private String orderId;
     private String userName;
     private int rating;
     private String comment;

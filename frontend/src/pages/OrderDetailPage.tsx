@@ -37,7 +37,7 @@ const OrderDetailPage: React.FC = () => {
     const [showCancelModal, setShowCancelModal] = useState(false);
     const [cancelReason, setCancelReason] = useState('');
 
-    const [reviewItem, setReviewItem] = useState<{ productId: string; productName: string; images?: string[] } | null>(null);
+    const [reviewItem, setReviewItem] = useState<{ productId: string; orderId: string; productName: string; images?: string[] } | null>(null);
     const [reviewedItems, setReviewedItems] = useState<Set<string>>(new Set());
     const [confirmingDelivery, setConfirmingDelivery] = useState(false);
     const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
@@ -100,8 +100,8 @@ const OrderDetailPage: React.FC = () => {
         }
     };
 
-    const handleReviewSubmitted = (itemId: string) => {
-        setReviewedItems(prev => new Set([...prev, itemId]));
+    const handleReviewSubmitted = (productId: string, orderId: string) => {
+        setReviewedItems(prev => new Set([...prev, `${orderId}:${productId}`]));
         setReviewItem(null);
     };
 
@@ -201,6 +201,7 @@ const OrderDetailPage: React.FC = () => {
                                         <button
                                             onClick={() => setReviewItem({ 
                                                 productId: item.productId, 
+                                                orderId: order.id,
                                                 productName: item.productName || item.product?.name || item.name || 'Produto',
                                                 images: item.productImage ? [item.productImage] : (item.image ? [item.image] : undefined)
                                             })}
@@ -437,7 +438,8 @@ const OrderDetailPage: React.FC = () => {
                             </div>
                             <ReviewForm
                                 productId={reviewItem.productId}
-                                onReviewSubmitted={() => handleReviewSubmitted(reviewItem.productId)}
+                                orderId={reviewItem.orderId}
+                                onReviewSubmitted={() => handleReviewSubmitted(reviewItem.productId, reviewItem.orderId)}
                             />
                         </div>
                     </div>

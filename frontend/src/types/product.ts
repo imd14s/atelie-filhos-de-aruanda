@@ -30,6 +30,7 @@ export interface Variant {
 export interface Review {
     id: string;
     productId: string;
+    orderId?: string;
     userId?: string;
     userName?: string;
     user?: {
@@ -46,6 +47,7 @@ export interface Review {
 
 export interface CreateReviewData {
     productId: string;
+    orderId: string;
     rating: number;
     comment: string;
     media?: {
