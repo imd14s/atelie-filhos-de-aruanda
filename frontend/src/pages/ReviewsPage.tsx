@@ -197,8 +197,8 @@ const ReviewsPage: React.FC = () => {
                                     <div className="flex items-center gap-4 mb-4">
                                         <div className="w-12 h-12 shrink-0 border border-gray-100 rounded p-1 flex items-center justify-center">
                                             <img
-                                                src={getImageUrl(review.mediaUrls?.[0] || '/images/default.png')} 
-                                                alt={review.userName}
+                                                src={getImageUrl(review.mediaUrls?.[0] || review.productImage || '/images/default.png')} 
+                                                alt={review.productName || review.userName}
                                                 onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                                     const target = e.target as HTMLImageElement;
                                                     target.src = '/images/default.png';

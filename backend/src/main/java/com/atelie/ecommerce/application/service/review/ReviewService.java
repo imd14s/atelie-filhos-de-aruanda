@@ -7,7 +7,8 @@ import com.atelie.ecommerce.domain.catalog.repository.ReviewRepository;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
-import com.atelie.ecommerce.domain.catalog.model.Product;
+import com.atelie.ecommerce.application.service.catalog.product.ProductService;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +26,7 @@ public class ReviewService {
 
     private final ReviewRepository reviewRepository;
     private final OrderRepository orderRepository;
+    private final ProductService productService;
 
     @Transactional
     public Review createReview(String userId, String productId, String orderId, Integer rating, String comment,

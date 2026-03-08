@@ -3,6 +3,8 @@ package com.atelie.ecommerce.api.catalog.review;
 import com.atelie.ecommerce.api.catalog.dto.ReviewResponse;
 import com.atelie.ecommerce.application.service.review.ReviewService;
 import com.atelie.ecommerce.application.service.review.ReviewService.PendingReviewProduct;
+import com.atelie.ecommerce.application.service.catalog.product.ProductService;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.domain.catalog.model.Review;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +25,7 @@ import java.util.stream.Collectors;
 public class ReviewController {
 
     private final ReviewService reviewService;
+    private final ProductService productService;
 
     @PostMapping
     public ResponseEntity<ReviewResponse> create(@RequestBody ReviewCreateRequest request, Authentication authentication) {
@@ -63,12 +66,30 @@ public class ReviewController {
     }
 
     private ReviewResponse toResponse(Review review) {
+        String productName = null;
+        String productImage = null;
+
+        try {
+            if (review.getProductId() != null) {
+                ProductEntity product = productService.findById(UUID.fromString(review.getProductId()));
+                if (product != null) {
+                    productName = product.getName();
+                    productImage = product.getImages() != null && !product.getImages().isEmpty() 
+                        ? product.getImages().get(0) : null;
+                }
+            }
+        } catch (Exception e) {
+            // Log error or ignore if product not found
+        }
+
         return ReviewResponse.builder()
                 .id(review.getId())
                 .productId(review.getProductId())
                 .orderId(review.getOrderId())
                 .userId(review.getUserId())
                 .userName(review.getUserName())
+                .productName(productName)
+                .productImage(productImage)
                 .rating(review.getRating())
                 .comment(review.getComment())
                 .mediaUrls(review.getMediaUrls())

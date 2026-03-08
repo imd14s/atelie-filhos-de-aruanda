@@ -33,6 +33,8 @@ export interface Review {
     orderId?: string;
     userId?: string;
     userName?: string;
+    productName?: string;
+    productImage?: string;
     user?: {
         name: string;
     };

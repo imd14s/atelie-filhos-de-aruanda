@@ -13,6 +13,8 @@ public class ReviewResponse {
     private String orderId;
     private String userId;
     private String userName;
+    private String productName;
+    private String productImage;
     private int rating;
     private String comment;
     private List<String> mediaUrls;
