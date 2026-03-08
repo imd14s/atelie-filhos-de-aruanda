@@ -1,6 +1,9 @@
 package com.atelie.ecommerce.api.admin;
 
+import com.atelie.ecommerce.api.catalog.dto.ReviewResponse;
+import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.application.service.review.ReviewService;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.domain.catalog.model.Review;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -9,6 +12,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/admin/reviews")
@@ -17,10 +22,49 @@ import java.util.Map;
 public class AdminReviewController {
 
     private final ReviewService reviewService;
+    private final ProductService productService;
 
     @GetMapping
-    public ResponseEntity<List<Review>> getAllReviews(@RequestParam(required = false) String status) {
-        return ResponseEntity.ok(reviewService.getAllReviews(status));
+    public ResponseEntity<List<ReviewResponse>> getAllReviews(@RequestParam(required = false) String status) {
+        List<Review> reviews = reviewService.getAllReviews(status);
+        return ResponseEntity.ok(reviews.stream()
+                .map(this::toResponse)
+                .collect(Collectors.toList()));
+    }
+
+    private ReviewResponse toResponse(Review review) {
+        String productName = null;
+        String productImage = null;
+
+        try {
+            if (review.getProductId() != null) {
+                ProductEntity product = productService.findById(UUID.fromString(review.getProductId()));
+                if (product != null) {
+                    productName = product.getName();
+                    productImage = product.getImages() != null && !product.getImages().isEmpty() 
+                        ? product.getImages().get(0) : null;
+                }
+            }
+        } catch (Exception e) {
+            // Log error or ignore if product not found
+        }
+
+        return ReviewResponse.builder()
+                .id(review.getId())
+                .productId(review.getProductId())
+                .orderId(review.getOrderId())
+                .userId(review.getUserId())
+                .userName(review.getUserName())
+                .productName(productName)
+                .productImage(productImage)
+                .rating(review.getRating())
+                .comment(review.getComment())
+                .mediaUrls(review.getMediaUrls())
+                .createdAt(review.getCreatedAt())
+                .approved(review.isApproved())
+                .reply(review.getReply())
+                .userPhotoUrl(review.getUserPhotoUrl())
+                .build();
     }
 
     @PutMapping("/{id}/approve")

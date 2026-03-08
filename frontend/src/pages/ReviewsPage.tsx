@@ -159,7 +159,11 @@ const ReviewsPage: React.FC = () => {
 
                                         {/* Imagem e Nome */}
                                         <div className="flex items-center gap-4 flex-1 w-full">
-                                            <div className="w-16 h-16 shrink-0 border border-gray-200 rounded p-1 flex items-center justify-center bg-gray-50">
+                                            <a 
+                                                href={`/produto/${item.id}`}
+                                                className="w-16 h-16 shrink-0 border border-gray-200 rounded p-1 flex items-center justify-center overflow-hidden bg-gray-50 hover:border-blue-300 transition-colors"
+                                                onClick={(e) => e.stopPropagation()}
+                                            >
                                                 <img
                                                     src={getImageUrl(item.images?.[0] || '')}
                                                     alt={item.name}
@@ -169,8 +173,16 @@ const ReviewsPage: React.FC = () => {
                                                     }}
                                                     className="max-w-full max-h-full object-contain mix-blend-multiply"
                                                 />
+                                            </a>
+                                            <div className="flex-1">
+                                                <a 
+                                                    href={`/produto/${item.id}`}
+                                                    className="text-sm font-semibold text-gray-800 hover:text-blue-600 transition-colors block mb-0.5"
+                                                    onClick={(e) => e.stopPropagation()}
+                                                >
+                                                    {item.name}
+                                                </a>
                                             </div>
-                                            <h3 className="text-sm font-bold text-gray-800 line-clamp-2 md:pr-4">{item.name}</h3>
                                         </div>
 
                                         {/* Estrelas para Avaliar */}
@@ -197,21 +209,29 @@ const ReviewsPage: React.FC = () => {
                             </div>
                         ) : (
                             completedReviews.map((review) => (
-                                <div key={review.id} className="bg-white rounded-md border border-gray-200 p-6 shadow-sm">
+                                <div key={review.id} className="bg-white rounded-md border border-gray-200 p-6 shadow-sm hover:shadow-md transition-all">
                                     <div className="flex items-center gap-4 mb-4">
-                                        <div className="w-12 h-12 shrink-0 border border-gray-100 rounded p-1 flex items-center justify-center">
+                                        <a 
+                                            href={`/produto/${review.productId}`}
+                                            className="w-16 h-16 shrink-0 border border-gray-100 rounded p-1 flex items-center justify-center bg-gray-50 hover:border-blue-300 transition-colors"
+                                        >
                                             <img
-                                                src={getImageUrl(review.mediaUrls?.[0] || review.productImage || '/images/default.png')} 
-                                                alt={review.productName || review.userName}
+                                                src={getImageUrl(review.productImage || review.mediaUrls?.[0] || '/images/default.png')} 
+                                                alt={review.productName || 'Produto'}
                                                 onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                                     const target = e.target as HTMLImageElement;
                                                     target.src = '/images/default.png';
                                                 }}
-                                                className="max-w-full max-h-full object-contain"
+                                                className="max-w-full max-h-full object-contain mix-blend-multiply"
                                             />
-                                        </div>
+                                        </a>
                                         <div className="flex-1">
-                                            <h3 className="text-sm font-bold text-gray-800 line-clamp-1">{review.userName || 'Doador'}</h3>
+                                            <a 
+                                                href={`/produto/${review.productId}`}
+                                                className="text-sm font-bold text-gray-800 hover:text-blue-600 transition-colors block line-clamp-1"
+                                            >
+                                                {review.productName || 'Produto'}
+                                            </a>
                                             <div className="flex items-center gap-1 mt-1">
                                                 {[...Array(5)].map((_, i) => (
                                                     <Star

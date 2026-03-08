@@ -319,9 +319,17 @@ const MessagesPage: React.FC = () => {
                                     <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-6">
                                         <div className="flex items-start justify-between mb-8">
                                             <div className="flex items-center gap-4">
-                                                <div className="w-12 h-12 bg-yellow-50 rounded-full flex items-center justify-center text-yellow-600">
-                                                    <User size={24} />
-                                                </div>
+                                                {selectedReview.userPhotoUrl ? (
+                                                    <img 
+                                                        src={selectedReview.userPhotoUrl} 
+                                                        alt={selectedReview.userName || 'Cliente'} 
+                                                        className="w-12 h-12 rounded-full object-cover border-2 border-yellow-100"
+                                                    />
+                                                ) : (
+                                                    <div className="w-12 h-12 bg-yellow-50 rounded-full flex items-center justify-center text-yellow-600">
+                                                        <User size={24} />
+                                                    </div>
+                                                )}
                                                 <div>
                                                     <h2 className="text-lg font-bold text-gray-800">{selectedReview.userName}</h2>
                                                     <div className="flex items-center gap-1 mt-1">
@@ -347,10 +355,10 @@ const MessagesPage: React.FC = () => {
                                         {/* Product Info Card */}
                                         <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-lg border border-gray-100 mb-6 group cursor-default">
                                             <div className="w-16 h-16 bg-white rounded-md border border-gray-200 p-1 flex items-center justify-center overflow-hidden">
-                                                {selectedReview.product?.media?.[0]?.url ? (
+                                                {selectedReview.productImage ? (
                                                     <img 
-                                                        src={getImageUrl(selectedReview.product.media[0].url)} 
-                                                        alt={selectedReview.product?.title}
+                                                        src={getImageUrl(selectedReview.productImage)} 
+                                                        alt={selectedReview.productName || 'Produto'}
                                                         className="max-w-full max-h-full object-contain"
                                                     />
                                                 ) : (
@@ -358,11 +366,8 @@ const MessagesPage: React.FC = () => {
                                                 )}
                                             </div>
                                             <div>
-                                                <h4 className="text-sm font-bold text-gray-800">{selectedReview.product?.title || 'Produto Carregado'}</h4>
+                                                <h4 className="text-sm font-bold text-gray-800">{selectedReview.productName || 'Produto'}</h4>
                                                 <p className="text-xs text-gray-500">Avaliado pelo cliente neste pedido</p>
-                                                <a href={`/produtos/${selectedReview.productId}`} target="_blank" rel="noopener noreferrer" className="text-[10px] text-blue-500 flex items-center gap-1 mt-1 hover:underline">
-                                                    Ver produto na loja <ExternalLink size={10} />
-                                                </a>
                                             </div>
                                         </div>
 
