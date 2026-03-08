@@ -47,7 +47,8 @@ public class EmailQueueJob {
         int remainingQuota = DAILY_LIMIT - (int) sentToday;
         int limit = Math.min(BATCH_SIZE, remainingQuota);
 
-        List<EmailQueue> pendingEmails = emailQueueRepository.findPendingEmails(LocalDateTime.now());
+        LocalDateTime retryThreshold = LocalDateTime.now().minusMinutes(5);
+        List<EmailQueue> pendingEmails = emailQueueRepository.findPendingEmails(LocalDateTime.now(), retryThreshold);
 
         if (pendingEmails.isEmpty()) {
             return;
@@ -59,6 +60,7 @@ public class EmailQueueJob {
         for (int i = 0; i < count; i++) {
             EmailQueue email = pendingEmails.get(i);
             try {
+                email.setLastAttemptAt(LocalDateTime.now());
                 emailService.sendEmail(email);
                 email.setStatus(EmailQueue.EmailStatus.SENT);
                 email.setSentAt(LocalDateTime.now());

@@ -30,8 +30,8 @@ public class MarketingMetricsService {
 
         return Map.of(
                 "totalRegistrations", totalRegistrations,
-                "totalVerified", totalVerified,
-                "totalSent", totalSent,
+                "verifiedUsers", totalVerified,
+                "emailsSent", totalSent,
                 "totalNewsletter", totalNewsletter);
     }
 }

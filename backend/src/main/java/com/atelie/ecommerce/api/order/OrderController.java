@@ -100,6 +100,12 @@ public class OrderController {
         return ResponseEntity.ok().build();
     }
 
+    @PutMapping("/{id}/out-for-delivery")
+    public ResponseEntity<Void> markAsOutForDelivery(@PathVariable UUID id) {
+        orderService.markAsOutForDelivery(id);
+        return ResponseEntity.ok().build();
+    }
+
     @PostMapping("/{id}/reverse-logistics")
     public ResponseEntity<Map<String, Object>> createReverseLabel(@PathVariable UUID id, @RequestParam Integer serviceId) {
         return ResponseEntity.ok(reverseLogisticsService.createReverseLabel(id, serviceId));

@@ -43,6 +43,9 @@ public class EmailQueue {
     @Column(name = "sent_at")
     private LocalDateTime sentAt;
 
+    @Column(name = "last_attempt_at")
+    private LocalDateTime lastAttemptAt;
+
     @Column(name = "retry_count")
     private Integer retryCount;
 
@@ -60,7 +63,7 @@ public class EmailQueue {
     }
 
     public enum EmailStatus {
-        PENDING, SENT, FAILED, CANCELLED
+        PENDING, PROCESSING, SENT, FAILED, CANCELLED
     }
 
     @PrePersist

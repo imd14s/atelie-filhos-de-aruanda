@@ -12,8 +12,10 @@ import java.util.UUID;
 @Repository
 public interface EmailQueueRepository extends JpaRepository<EmailQueue, UUID> {
 
-    @Query("SELECT e FROM EmailQueue e WHERE e.status = 'PENDING' AND e.scheduledAt <= :now ORDER BY e.priority DESC, e.scheduledAt ASC")
-    List<EmailQueue> findPendingEmails(LocalDateTime now);
+    @Query("SELECT e FROM EmailQueue e WHERE e.status = 'PENDING' AND e.scheduledAt <= :now " +
+           "AND (e.lastAttemptAt IS NULL OR e.lastAttemptAt <= :retryThreshold) " +
+           "ORDER BY e.priority DESC, e.scheduledAt ASC")
+    List<EmailQueue> findPendingEmails(LocalDateTime now, LocalDateTime retryThreshold);
 
     long countByStatusAndSentAtAfter(EmailQueue.EmailStatus status, LocalDateTime startOfDay);
 
@@ -22,6 +24,8 @@ public interface EmailQueueRepository extends JpaRepository<EmailQueue, UUID> {
     List<EmailQueue> findByCampaignIdAndStatus(UUID campaignId, EmailQueue.EmailStatus status);
 
     boolean existsByRecipientAndTypeAndStatus(String recipient, String type, EmailQueue.EmailStatus status);
+
+    boolean existsByRecipientAndSubject(String recipient, String subject);
 
     long countByStatus(EmailQueue.EmailStatus status);
 }

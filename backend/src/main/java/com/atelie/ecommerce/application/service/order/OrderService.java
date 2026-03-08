@@ -334,6 +334,50 @@ public class OrderService {
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
                 orderId.toString(),
                 "Order marked as SHIPPED");
+
+        // Disparar e-mail de notificação de envio
+        if (order.getCustomerEmail() != null) {
+            communicationService.sendAutomation(
+                    com.atelie.ecommerce.domain.marketing.model.AutomationType.ORDER_SHIPPED,
+                    order.getCustomerEmail(),
+                    Map.of(
+                            "customer_name", order.getCustomerName(),
+                            "order_id", order.getExternalId(),
+                            "tracking_url", order.getTrackingCode() != null ? order.getTrackingCode() : "Disponível no site"
+                    )
+            );
+        }
+    }
+
+    @Transactional
+    public void markAsOutForDelivery(UUID orderId) {
+        OrderEntity order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+
+        if (!OrderStatus.SHIPPED.name().equals(order.getStatus())) {
+            throw new IllegalStateException("Pedido precisa estar ENVIADO para sair para entrega");
+        }
+        order.setStatus(OrderStatus.OUT_FOR_DELIVERY.name());
+        orderRepository.save(order);
+
+        auditService.log(
+                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.UPDATE,
+                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
+                orderId.toString(),
+                "Order marked as OUT_FOR_DELIVERY");
+
+        // Disparar e-mail de notificação
+        if (order.getCustomerEmail() != null) {
+            communicationService.sendAutomation(
+                    AutomationType.ORDER_OUT_FOR_DELIVERY,
+                    order.getCustomerEmail(),
+                    Map.of(
+                            "customer_name", order.getCustomerName(),
+                            "order_id", order.getExternalId(),
+                            "tracking_url", order.getTrackingCode() != null ? order.getTrackingCode() : "Acompanhe no site"
+                    )
+            );
+        }
     }
 
     @Transactional
@@ -341,8 +385,8 @@ public class OrderService {
         OrderEntity order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
 
-        if (!OrderStatus.SHIPPED.name().equals(order.getStatus())) {
-            throw new IllegalStateException("Pedido precisa estar ENVIADO para ser marcado como entregue");
+        if (!OrderStatus.SHIPPED.name().equals(order.getStatus()) && !OrderStatus.OUT_FOR_DELIVERY.name().equals(order.getStatus())) {
+            throw new IllegalStateException("Pedido precisa estar ENVIADO ou SAIU PARA ENTREGA para ser marcado como entregue");
         }
         order.setStatus(OrderStatus.DELIVERED.name());
         orderRepository.save(order);
@@ -352,6 +396,18 @@ public class OrderService {
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
                 orderId.toString(),
                 "Order marked as DELIVERED (Finalized)");
+
+        // Disparar e-mail de notificação de entrega
+        if (order.getCustomerEmail() != null) {
+            communicationService.sendAutomation(
+                    AutomationType.ORDER_DELIVERED,
+                    order.getCustomerEmail(),
+                    Map.of(
+                            "customer_name", order.getCustomerName(),
+                            "order_id", order.getExternalId()
+                    )
+            );
+        }
     }
 
     @Transactional
@@ -408,6 +464,19 @@ public class OrderService {
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
                 orderId.toString(),
                 "Order canceled. Reason: " + reason);
+
+        // Disparar e-mail de notificação de cancelamento
+        if (order.getCustomerEmail() != null) {
+            communicationService.sendAutomation(
+                    AutomationType.ORDER_CANCELLED,
+                    order.getCustomerEmail(),
+                    Map.of(
+                            "customer_name", order.getCustomerName(),
+                            "order_id", order.getExternalId(),
+                            "reason", reason != null ? reason : "Não informado"
+                    )
+            );
+        }
     }
 
     @Transactional(readOnly = true)

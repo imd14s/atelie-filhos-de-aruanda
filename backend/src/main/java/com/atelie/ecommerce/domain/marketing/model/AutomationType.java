@@ -10,7 +10,11 @@ public enum AutomationType {
     PASSWORD_RESET("Recuperação de acesso e troca de senha."),
     PASSWORD_CHANGE("Notificação de alteração de senha da conta."),
     PRODUCT_PRICE_DROP("Notificação de baixa de preço de produto favoritado."),
-    CAMPAIGN("Disparo de campanhas de marketing manuais.");
+    CAMPAIGN("Disparo de campanhas de marketing manuais."),
+    ORDER_OUT_FOR_DELIVERY("Notificação de que o pedido saiu para entrega."),
+    ORDER_SHIPPED("Notificação de que o pedido foi enviado/postado."),
+    ORDER_DELIVERED("Notificação de que o pedido foi entregue com sucesso."),
+    ORDER_CANCELLED("Notificação de cancelamento do pedido.");
 
     private final String description;
 
