@@ -63,19 +63,45 @@ const ReviewSection: React.FC<ReviewSectionProps> = ({ productId, onReviewAdded,
 
                         <div className="grid gap-8">
                             {reviews.map(review => (
-                                <div key={review.id} className="flex flex-col md:flex-row gap-6 pb-8 border-b border-gray-50 last:border-0">
-                                    <div className="w-full md:w-48 shrink-0">
-                                        <div className="flex gap-0.5 mb-2">
-                                            {[1, 2, 3, 4, 5].map(s => (
-                                                <Star key={s} size={12} className={s <= review.rating ? "fill-[#C9A24D] text-[#C9A24D]" : "text-gray-200"} />
-                                            ))}
+                                <div key={review.id} className="flex flex-col md:flex-row gap-6 pb-8 border-b border-gray-50 last:border-0 items-start">
+                                    <div className="w-full md:w-48 shrink-0 flex flex-row md:flex-col gap-4 md:gap-2 items-center md:items-start">
+                                        {review.userPhotoUrl ? (
+                                            <img 
+                                                src={review.userPhotoUrl} 
+                                                alt={review.userName || 'Cliente'} 
+                                                className="w-10 h-10 rounded-full object-cover border border-gray-100"
+                                            />
+                                        ) : (
+                                            <div className="w-10 h-10 bg-gray-50 rounded-full flex items-center justify-center text-gray-400 border border-gray-100 italic font-playfair text-xs">
+                                                {review.userName?.[0] || review.user?.name?.[0] || 'C'}
+                                            </div>
+                                        )}
+                                        <div>
+                                            <div className="flex gap-0.5 mb-1">
+                                                {[1, 2, 3, 4, 5].map(s => (
+                                                    <Star key={s} size={10} className={s <= review.rating ? "fill-[#C9A24D] text-[#C9A24D]" : "text-gray-200"} />
+                                                ))}
+                                            </div>
+                                            <span className="font-lato text-sm font-bold text-[var(--azul-profundo)] block">{review.userName || review.user?.name || 'Cliente'}</span>
+                                            <span className="font-lato text-[10px] text-gray-400 uppercase tracking-widest">Compra Verificada</span>
                                         </div>
-                                        <span className="font-lato text-sm font-bold text-[var(--azul-profundo)] block">{review.userName || review.user?.name || 'Cliente'}</span>
-                                        <span className="font-lato text-[10px] text-gray-400 uppercase tracking-widest">Compra Verificada</span>
                                     </div>
                                     <div className="flex-1 space-y-4">
                                         <p className="font-lato text-gray-600 leading-relaxed italic">"{review.comment}"</p>
-                                        <span className="text-[10px] font-lato text-gray-300 uppercase tracking-widest block">
+                                        
+                                        {review.reply && (
+                                            <div className="mt-4 p-4 bg-gray-50/50 rounded-sm border-l-2 border-[#C9A24D] relative overflow-hidden">
+                                                <div className="flex items-center gap-2 mb-2">
+                                                    <div className="w-5 h-5 bg-[#C9A24D] rounded-full flex items-center justify-center text-white">
+                                                        <Star size={10} fill="currentColor" />
+                                                    </div>
+                                                    <span className="font-lato text-[10px] font-bold text-[var(--azul-profundo)] uppercase tracking-widest">Resposta da Loja</span>
+                                                </div>
+                                                <p className="font-lato text-xs text-gray-600 leading-relaxed italic">{review.reply}</p>
+                                            </div>
+                                        )}
+
+                                        <span className="text-[10px] font-lato text-gray-300 uppercase tracking-widest block pt-2">
                                             {review.createdAt ? new Date(review.createdAt).toLocaleDateString('pt-BR') : ''}
                                         </span>
                                     </div>

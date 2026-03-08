@@ -20,4 +20,6 @@ public class ReviewResponse {
     private List<String> mediaUrls;
     private LocalDateTime createdAt;
     private boolean approved;
+    private String reply;
+    private String userPhotoUrl;
 }

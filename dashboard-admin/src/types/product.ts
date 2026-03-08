@@ -73,4 +73,6 @@ export interface Review {
     name: string;
   };
   product?: Partial<Product>;
+  reply?: string;
+  userPhotoUrl?: string;
 }

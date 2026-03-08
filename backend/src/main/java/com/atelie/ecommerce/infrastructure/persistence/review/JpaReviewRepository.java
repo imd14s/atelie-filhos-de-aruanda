@@ -137,6 +137,7 @@ public class JpaReviewRepository implements ReviewRepository {
                 .createdAt(entity.getCreatedAt())
                 .approved("APPROVED".equals(entity.getStatus()))
                 .reply(entity.getReply())
+                .userPhotoUrl(entity.getUser() != null ? entity.getUser().getPhotoUrl() : null)
                 .mediaUrls(entity.getMedia().stream().map(ReviewMediaEntity::getUrl).collect(Collectors.toList()))
                 .build();
     }

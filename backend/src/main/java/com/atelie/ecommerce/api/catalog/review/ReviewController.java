@@ -95,6 +95,8 @@ public class ReviewController {
                 .mediaUrls(review.getMediaUrls())
                 .createdAt(review.getCreatedAt())
                 .approved(review.isApproved())
+                .reply(review.getReply())
+                .userPhotoUrl(review.getUserPhotoUrl())
                 .build();
     }
 

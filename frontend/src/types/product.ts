@@ -45,6 +45,8 @@ export interface Review {
     mediaUrls?: string[];
     status?: string;
     product?: Partial<Product>;
+    reply?: string;
+    userPhotoUrl?: string;
 }
 
 export interface CreateReviewData {

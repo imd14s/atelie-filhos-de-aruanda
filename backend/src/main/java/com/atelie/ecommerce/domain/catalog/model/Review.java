@@ -19,4 +19,5 @@ public class Review {
     private LocalDateTime createdAt;
     private boolean approved;
     private String reply;
+    private String userPhotoUrl;
 }
