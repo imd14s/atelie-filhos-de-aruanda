@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useOutletContext } from 'react-router-dom';
-import { ChevronLeft, Package, Truck, CreditCard, MapPin, Clock, CheckCircle, Loader2, AlertCircle, LucideIcon, Star, X } from 'lucide-react';
+import { ChevronLeft, Package, Truck, CreditCard, MapPin, Clock, CheckCircle, Loader2, AlertCircle, LucideIcon, Star, X, Phone } from 'lucide-react';
 import SEO from '../components/SEO';
 import ReviewForm from '../components/ReviewForm';
 import Button from '../components/ui/Button';
@@ -35,6 +35,7 @@ const OrderDetailPage: React.FC = () => {
 
     const [isCancelling, setIsCancelling] = useState(false);
     const [showCancelModal, setShowCancelModal] = useState(false);
+    const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
     const [cancelReason, setCancelReason] = useState('');
 
     const [reviewItem, setReviewItem] = useState<{ productId: string; orderId: string; productName: string; images?: string[] } | null>(null);
@@ -245,9 +246,15 @@ const OrderDetailPage: React.FC = () => {
                             </div>
 
                             {/* Botão de Cancelamento (Art. 49 CDC) */}
-                            {(order.status === 'PENDING' || order.status === 'PAID') && (
+                            {order.status !== 'CANCELED' && (
                                 <button
-                                    onClick={() => setShowCancelModal(true)}
+                                    onClick={() => {
+                                        if (order.status === 'PENDING' || order.status === 'PAID') {
+                                            setShowCancelModal(true);
+                                        } else {
+                                            setShowWhatsAppModal(true);
+                                        }
+                                    }}
                                     className="w-full mt-6 py-2.5 border border-red-200 text-red-600 text-xs font-bold uppercase tracking-widest rounded hover:bg-red-50 transition-colors"
                                 >
                                     Cancelar Pedido
@@ -441,6 +448,73 @@ const OrderDetailPage: React.FC = () => {
                                 orderId={reviewItem.orderId}
                                 onReviewSubmitted={() => handleReviewSubmitted(reviewItem.productId, reviewItem.orderId)}
                             />
+                        </div>
+                    </div>
+                </div>
+            )}
+            {/* Modal de Suporte via WhatsApp */}
+            {showWhatsAppModal && (
+                <div className="fixed inset-0 z-[1000] bg-[#0f2A44]/60 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="bg-[#F7F7F4] w-full max-w-md rounded-sm shadow-2xl relative overflow-hidden">
+                        <button
+                            onClick={() => setShowWhatsAppModal(false)}
+                            className="absolute top-4 right-4 text-[#0f2A44]/40 hover:text-[#0f2A44] transition-colors p-2"
+                        >
+                            <X size={20} />
+                        </button>
+                        <div className="p-8 md:p-10">
+                            <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mb-6">
+                                <Phone size={32} />
+                            </div>
+                            <h3 className="text-2xl font-playfair font-bold text-[var(--azul-profundo)] mb-4">
+                                Suporte Necessário
+                            </h3>
+                            <div className="space-y-4 text-sm text-[#0f2A44]/70 leading-relaxed font-lato">
+                                <p>
+                                    Como seu pedido já está <strong className="text-[var(--azul-profundo)]">{statusMap[order.status]?.label.toLowerCase()}</strong>, o cancelamento automático não é mais possível pelo portal.
+                                </p>
+                                <p>
+                                    Para solicitar o cancelamento ou devolução (Direito de Arrependimento), por favor entre em contato com nossa central de atendimento via WhatsApp:
+                                </p>
+                            </div>
+
+                            <div className="mt-8 space-y-3">
+                                <a 
+                                    href="https://wa.me/5511963212172" 
+                                    target="_blank" 
+                                    rel="noopener noreferrer"
+                                    className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-md hover:border-[#C9A24D] hover:shadow-md transition-all group"
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <div className="p-2 bg-green-50 text-green-600 rounded-md group-hover:bg-green-100 transition-colors">
+                                            <Phone size={18} />
+                                        </div>
+                                        <span className="text-sm font-bold text-[#0f2A44]">Sup. Axé (1)</span>
+                                    </div>
+                                    <span className="text-xs text-[#0f2A44]/40 font-mono">(11) 96321-2172</span>
+                                </a>
+                                <a 
+                                    href="https://wa.me/5511953482232" 
+                                    target="_blank" 
+                                    rel="noopener noreferrer"
+                                    className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-md hover:border-[#C9A24D] hover:shadow-md transition-all group"
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <div className="p-2 bg-green-50 text-green-600 rounded-md group-hover:bg-green-100 transition-colors">
+                                            <Phone size={18} />
+                                        </div>
+                                        <span className="text-sm font-bold text-[#0f2A44]">Sup. Axé (2)</span>
+                                    </div>
+                                    <span className="text-xs text-[#0f2A44]/40 font-mono">(11) 95348-2232</span>
+                                </a>
+                            </div>
+
+                            <button
+                                onClick={() => setShowWhatsAppModal(false)}
+                                className="w-full mt-8 py-4 text-xs font-bold uppercase tracking-widest text-gray-500 hover:text-[#0f2A44] transition-colors"
+                            >
+                                Talvez mais tarde
+                            </button>
                         </div>
                     </div>
                 </div>
