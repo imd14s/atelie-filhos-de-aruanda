@@ -27,3 +27,5 @@ yarn-error.log*
 postgres_data/
 _audit/
 
+client_secret.json
+
