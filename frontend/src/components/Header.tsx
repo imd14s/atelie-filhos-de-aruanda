@@ -22,8 +22,8 @@ const Header: React.FC = () => {
     const location = useLocation();
 
     const initHeader = async () => {
-        const user = authService.getUser();
-        setUser(user);
+        const currentUser = await authService.fetchMe();
+        setUser(currentUser);
         const cartItems = await cartService.get();
         setCart({ items: cartItems || [] });
     };

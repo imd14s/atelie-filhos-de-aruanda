@@ -24,7 +24,7 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children }
 
     // Busca favoritos do backend
     const refreshFavorites = useCallback(async () => {
-        const user = authService.getUser();
+        const user = await authService.fetchMe();
         const userId = user?.id;
 
         if (!userId) {
@@ -59,7 +59,7 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children }
     }, [favorites]);
 
     const toggleFavorite = async (product: Product): Promise<boolean> => {
-        const user = authService.getUser();
+        const user = await authService.fetchMe();
 
         if (!user || !user.id) {
             // Notifica via evento global (alertas legados ou futuros)

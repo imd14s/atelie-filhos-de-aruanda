@@ -13,7 +13,7 @@ const Footer: React.FC = () => {
     const [user, setUser] = useState<User | null>(null);
 
     useEffect(() => {
-        const initUser = () => setUser(authService.getUser());
+        const initUser = async () => setUser(await authService.fetchMe());
         initUser();
         window.addEventListener('auth-changed', initUser);
         return () => window.removeEventListener('auth-changed', initUser);

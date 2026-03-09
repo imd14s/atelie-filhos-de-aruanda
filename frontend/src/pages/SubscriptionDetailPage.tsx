@@ -32,8 +32,9 @@ const SubscriptionDetailPage: React.FC = () => {
         loadPlan();
     }, [id]);
 
-    const handleSubscribeClick = () => {
-        if (!authService.isAuthenticated()) {
+    const handleSubscribeClick = async () => {
+        const user = await authService.fetchMe();
+        if (!user) {
             window.dispatchEvent(new CustomEvent('open-auth-modal'));
             return;
         }

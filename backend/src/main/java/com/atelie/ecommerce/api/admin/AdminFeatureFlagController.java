@@ -1,5 +1,7 @@
 package com.atelie.ecommerce.api.admin;
 
+import com.atelie.ecommerce.api.admin.dto.FeatureFlagRequest;
+import com.atelie.ecommerce.api.admin.dto.FeatureFlagResponse;
 import com.atelie.ecommerce.infrastructure.persistence.feature.FeatureFlagEntity;
 import com.atelie.ecommerce.infrastructure.persistence.feature.FeatureFlagRepository;
 import org.springframework.web.bind.annotation.*;
@@ -17,18 +19,25 @@ public class AdminFeatureFlagController {
     }
 
     @GetMapping
-    public List<FeatureFlagEntity> list() {
-        return repository.findAll();
+    public List<FeatureFlagResponse> list() {
+        return repository.findAll().stream().map(FeatureFlagResponse::fromEntity).toList();
     }
 
     @PostMapping
-    public FeatureFlagEntity createOrUpdate(@RequestBody FeatureFlagEntity dto) {
-        return repository.findByFlagKey(dto.getFlagKey())
+    public FeatureFlagResponse createOrUpdate(@RequestBody FeatureFlagRequest dto) {
+        FeatureFlagEntity entity = repository.findByFlagKey(dto.getFlagKey())
                 .map(existing -> {
                     existing.setEnabled(dto.isEnabled());
                     existing.setValueJson(dto.getValueJson());
                     return repository.save(existing);
                 })
-                .orElseGet(() -> repository.save(dto));
+                .orElseGet(() -> {
+                    FeatureFlagEntity newEntity = new FeatureFlagEntity();
+                    newEntity.setFlagKey(dto.getFlagKey());
+                    newEntity.setEnabled(dto.isEnabled());
+                    newEntity.setValueJson(dto.getValueJson());
+                    return repository.save(newEntity);
+                });
+        return FeatureFlagResponse.fromEntity(entity);
     }
 }

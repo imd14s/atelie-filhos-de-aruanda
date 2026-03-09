@@ -1,6 +1,8 @@
 package com.atelie.ecommerce.api.admin;
 
 import com.atelie.ecommerce.api.admin.dto.CreateUserDTO;
+import com.atelie.ecommerce.api.admin.dto.AdminUserResponse;
+import com.atelie.ecommerce.api.admin.dto.AdminUserUpdateRequest;
 import com.atelie.ecommerce.application.service.auth.AuthService;
 import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
@@ -34,20 +36,20 @@ public class AdminUserController {
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<List<UserEntity>> listEmployees() {
-        return ResponseEntity.ok(userRepository.findAll());
+    public ResponseEntity<List<AdminUserResponse>> listEmployees() {
+        return ResponseEntity.ok(userRepository.findAll().stream().map(AdminUserResponse::fromEntity).toList());
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<UserEntity> updateEmployee(@PathVariable java.util.UUID id, @RequestBody UserEntity details) {
+    public ResponseEntity<AdminUserResponse> updateEmployee(@PathVariable java.util.UUID id, @RequestBody AdminUserUpdateRequest details) {
         return userRepository.findById(id)
                 .map(user -> {
                     user.setName(details.getName());
                     user.setEmail(details.getEmail());
                     user.setRole(details.getRole());
                     user.setActive(details.getActive());
-                    return ResponseEntity.ok(userRepository.save(user));
+                    return ResponseEntity.ok(AdminUserResponse.fromEntity(userRepository.save(user)));
                 })
                 .orElse(ResponseEntity.notFound().build());
     }

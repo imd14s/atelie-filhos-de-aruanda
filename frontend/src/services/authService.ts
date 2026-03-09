@@ -8,6 +8,10 @@ import { cartService } from './cartService';
  * Autenticação e gestão de dados do usuário.
  */
 
+let currentUser: User | null = null;
+let isInitialized = false;
+let fetchMePromise: Promise<User | null> | null = null;
+
 export const authService = {
     register: async (userData: any): Promise<any> => {
         const response = await api.post('/auth/register', userData);
@@ -22,7 +26,7 @@ export const authService = {
     login: async (email: string, password: string): Promise<User> => {
         try {
             const response = await api.post('/auth/login', { email, password });
-            if (response.data?.token) {
+            if (response.data) {
                 authService.setSession(response.data);
 
                 // Migrar carrinho de convidado para o usuário logado
@@ -52,7 +56,7 @@ export const authService = {
                 accessToken,
             });
 
-            if (response.data.token) {
+            if (response.data) {
                 authService.setSession(response.data);
 
                 // Migrar carrinho
@@ -67,6 +71,33 @@ export const authService = {
             throw error;
         }
     },
+    
+    fetchMe: async (force = false): Promise<User | null> => {
+        if (isInitialized && !force) return currentUser;
+        if (fetchMePromise) return fetchMePromise;
+
+        fetchMePromise = (async () => {
+            try {
+                const res = await api.get('/auth/me');
+                if (res.data) {
+                    authService.setSession(res.data);
+                    isInitialized = true;
+                    window.dispatchEvent(new Event('auth-changed'));
+                    return currentUser;
+                }
+                isInitialized = true;
+                return null;
+            } catch (e) {
+                currentUser = null;
+                isInitialized = true;
+                return null;
+            } finally {
+                fetchMePromise = null;
+            }
+        })();
+
+        return fetchMePromise;
+    },
 
     setSession: (data: LoginResponse): void => {
         const userObj: User = {
@@ -78,7 +109,7 @@ export const authService = {
             photoUrl: data.photoUrl,
             googleId: data.googleId
         };
-        localStorage.setItem('user', JSON.stringify(userObj));
+        currentUser = userObj;
     },
 
     logout: async (): Promise<void> => {
@@ -87,7 +118,7 @@ export const authService = {
         } catch {
             // Se falhar, limpa localmente de qualquer forma
         }
-        localStorage.removeItem('user');
+        currentUser = null;
         window.dispatchEvent(new Event('auth-changed'));
         window.location.href = '/';
     },
@@ -103,15 +134,10 @@ export const authService = {
     },
 
     getUser: (): User | null => {
-        try {
-            const userStr = localStorage.getItem('user');
-            return userStr ? JSON.parse(userStr) : null;
-        } catch (e) {
-            return null;
-        }
+        return currentUser;
     },
 
-    isAuthenticated: (): boolean => !!localStorage.getItem('user'),
+    isAuthenticated: (): boolean => !!currentUser,
 
     // --- ENDEREÇOS ---
     address: {
