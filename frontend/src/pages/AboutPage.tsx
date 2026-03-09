@@ -12,13 +12,11 @@ const AboutPage: React.FC = () => {
 
             {/* Hero Section */}
             <section className="relative h-[60vh] flex items-center justify-center overflow-hidden bg-[#0f2A44]">
-                <div className="absolute inset-0 opacity-40">
-                    <img
-                        src="/images/wallpaper.jpg"
-                        alt="Artesanato Umbanda"
-                        className="w-full h-full object-cover"
-                    />
-                </div>
+                <div 
+                    className="absolute inset-0 opacity-40 bg-[url('/images/wallpaper.jpg')] bg-cover bg-center bg-fixed"
+                    aria-label="Artesanato Umbanda"
+                    role="img"
+                ></div>
                 <div className="relative z-10 text-center px-4 max-w-4xl">
                     <h1 className="font-playfair text-5xl md:text-7xl text-white mb-6">Nossa História</h1>
                     <div className="w-24 h-1 bg-[#C9A24D] mx-auto mb-8"></div>
@@ -108,12 +106,11 @@ const AboutPage: React.FC = () => {
             </section>
 
             {/* Imagem de Rodapé */}
-            <section className="h-96 w-full overflow-hidden">
-                <img
-                    src="/images/about/footer_ocean_sunset_1772830663230.png"
-                    alt="Footer Background Ocean Sunset"
-                    className="w-full h-full object-cover"
-                />
+            <section 
+                className="h-96 w-full bg-[url('/images/about/footer_ocean_sunset_1772830663230.png')] bg-cover bg-center bg-no-repeat bg-fixed"
+                aria-label="Footer Background Ocean Sunset"
+                role="img"
+            >
             </section>
         </div>
     );
