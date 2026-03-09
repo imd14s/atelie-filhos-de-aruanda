@@ -26,7 +26,7 @@ const SavedCardsPage: React.FC = () => {
     const [showAddForm, setShowAddForm] = useState<boolean>(false);
     const [saving, setSaving] = useState<boolean>(false);
     const [error, setError] = useState<string>('');
-    const cardFormRef = useRef<any>(null);
+    const cardFormRef = useRef<CardFormInstance | null>(null);
 
     useEffect(() => {
         const userId = user?.id || user?.googleId;
@@ -65,10 +65,10 @@ const SavedCardsPage: React.FC = () => {
                                 identificationNumber: { id: 'mp-identification-number' },
                                 cardholderEmail: { id: 'mp-cardholder-email' },
                                 issuer: { id: 'mp-issuer' },
-                                installments: { id: 'mp-installments' },
+                                installments: { id: 'mp-installments' }
                             },
                             callbacks: {
-                                onFormMounted: (error: any) => {
+                                onFormMounted: (error: unknown) => {
                                     if (error) {
                                         console.error('Erro ao montar form:', error);
                                         setError('Erro ao carregar campos seguros. Tente recarregar a página.');
@@ -82,6 +82,7 @@ const SavedCardsPage: React.FC = () => {
                                     setError('');
 
                                     try {
+                                        if (!cardFormRef.current) return;
                                         const formData = cardFormRef.current.getCardFormData();
                                         if (formData.token) {
                                             await cardService.saveCard(formData.token);
@@ -89,13 +90,14 @@ const SavedCardsPage: React.FC = () => {
                                             setShowAddForm(false);
                                             cardFormRef.current = null;
                                         }
-                                    } catch (err: any) {
-                                        setError(err.message || 'Erro ao salvar cartão.');
+                                    } catch (err: unknown) {
+                                        const errorMsg = err as { message?: string };
+                                        setError(errorMsg.message || 'Erro ao salvar cartão.');
                                     } finally {
                                         setSaving(false);
                                     }
                                 },
-                                onError: (errors: any[]) => {
+                                onError: (errors: { message?: string }[]) => {
                                     const errorMsg = errors.find(e => e.message)?.message || 'Verifique os dados do cartão.';
                                     setError(errorMsg);
                                     setSaving(false);
@@ -119,7 +121,7 @@ const SavedCardsPage: React.FC = () => {
     const fetchCards = () => {
         setLoading(true);
         cardService.listCards()
-            .then(data => setCards(data))
+            .then(data => setCards(data as Card[]))
             .catch(() => setCards([]))
             .finally(() => setLoading(false));
     };

@@ -106,10 +106,11 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ productId, orderId, onReviewSub
             setTimeout(() => {
                 if (onReviewSubmitted) onReviewSubmitted();
             }, 2000);
-        } catch (err: any) {
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { message?: string } }, message?: string };
             const backendMessage = err.response?.data?.message || err.message || 'Erro ao enviar avaliação.';
             setError(backendMessage);
-            console.error("[ReviewForm] Erro:", err.response?.data || err);
+            console.error("[ReviewForm] Erro:", err.response?.data || error);
         } finally {
             setIsSubmitting(false);
         }

@@ -295,8 +295,8 @@ export default function EmailMarketingHub() {
             const rawMetrics = metricsRes.data;
             setMetrics({
                 totalSent: rawMetrics.emailsSent || 0,
-                failed: queueRes.data.filter((e: any) => e.status === 'FAILED').length,
-                pending: queueRes.data.filter((e: any) => e.status === 'PENDING').length,
+                failed: queueRes.data.filter((e: EmailQueued) => e.status === 'FAILED').length,
+                pending: queueRes.data.filter((e: EmailQueued) => e.status === 'PENDING').length,
                 verifiedUsers: rawMetrics.verifiedUsers || 0,
                 totalNewsletter: rawMetrics.totalNewsletter || 0
             });
@@ -346,7 +346,7 @@ export default function EmailMarketingHub() {
             ]);
 
             // Normalizar templates para evitar warnings de valor null em inputs controlados
-            const normalizedTemplates = templatesRes.data.map((t: any) => ({
+            const normalizedTemplates = templatesRes.data.map((t: Partial<EmailTemplate>) => ({
                 ...t,
                 name: t.name || '',
                 subject: t.subject || '',
@@ -355,7 +355,7 @@ export default function EmailMarketingHub() {
             }));
 
             // Normalizar assinaturas
-            const normalizedSignatures = signaturesRes.data.map((s: any) => ({
+            const normalizedSignatures = signaturesRes.data.map((s: Partial<Signature>) => ({
                 ...s,
                 ownerName: s.ownerName || '',
                 role: s.role || '',
@@ -390,9 +390,10 @@ export default function EmailMarketingHub() {
             setTemplates(prev => prev.map(t => t.id === editingTemplate.id ? { ...editingTemplate, ...payload } as EmailTemplate : t));
             setEditingTemplate(null);
             alert('Template salvo com sucesso!');
-        } catch (error: any) {
-            console.error('Error saving template:', error.response?.data || error);
-            alert(`Erro ao salvar template: ${error.response?.data?.message || 'Erro desconhecido'}`);
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { message?: string } } };
+            console.error('Error saving template:', err.response?.data || error);
+            alert(`Erro ao salvar template: ${err.response?.data?.message || 'Erro desconhecido'}`);
         } finally {
             setIsSavingTemplate(false);
         }
@@ -418,9 +419,10 @@ export default function EmailMarketingHub() {
             setIsCreatingTemplate(false);
             setNewTemplate({ name: '', slug: '', subject: '', content: '', signatureId: null, active: true });
             alert('Template criado com sucesso!');
-        } catch (error: any) {
-            console.error('Error creating template:', error.response?.data || error);
-            alert(`Erro ao criar template: ${error.response?.data?.message || 'Erro do servidor'}`);
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { message?: string } } };
+            console.error('Error creating template:', err.response?.data || error);
+            alert(`Erro ao criar template: ${err.response?.data?.message || 'Erro do servidor'}`);
         } finally {
             setIsSavingTemplate(false);
         }
@@ -442,7 +444,7 @@ export default function EmailMarketingHub() {
         try {
             const res = await api.get('/marketing/campaigns');
             // Normalizar campanhas para garantir que estados controlados não recebam null
-            const normalizedCampaigns = res.data.map((c: any) => ({
+            const normalizedCampaigns = res.data.map((c: Partial<EmailCampaign>) => ({
                 ...c,
                 name: c.name || '',
                 subject: c.subject || '',
@@ -468,9 +470,10 @@ export default function EmailMarketingHub() {
             setIsCreatingCampaign(false);
             setNewCampaign({ name: '', subject: '', content: '', status: 'PENDING', totalRecipients: 0, sentCount: 0, audience: 'NEWSLETTER_SUBSCRIBERS', signatureId: null });
             alert(newCampaign.id ? 'Campanha atualizada!' : 'Campanha criada com sucesso!');
-        } catch (error: any) {
-            console.error('Error saving campaign:', error.response?.data || error);
-            alert(`Erro ao salvar campanha: ${error.response?.data?.message || 'Erro interno'}`);
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { message?: string } } };
+            console.error('Error saving campaign:', err.response?.data || error);
+            alert(`Erro ao salvar campanha: ${err.response?.data?.message || 'Erro interno'}`);
         } finally {
             setIsSavingCampaign(false);
         }
@@ -548,9 +551,10 @@ export default function EmailMarketingHub() {
             await api.post('/marketing/signatures', signatureForm);
             loadDesignData();
             alert('Assinatura salva!');
-        } catch (error: any) {
-            console.error('Error saving signature:', error.response?.data || error);
-            alert(`Erro ao salvar assinatura: ${error.response?.data?.message || 'Erro desconhecido'}`);
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { message?: string } } };
+            console.error('Error saving signature:', err.response?.data || error);
+            alert(`Erro ao salvar assinatura: ${err.response?.data?.message || 'Erro desconhecido'}`);
         } finally {
             setIsSavingSignature(false);
         }

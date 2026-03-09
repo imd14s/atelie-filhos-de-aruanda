@@ -242,7 +242,7 @@ const ProductPage: React.FC = () => {
     const productSchema = useMemo(() => {
         if (!product) return null;
         
-        const schema: any = {
+        const schema: Record<string, unknown> = {
             "@context": "https://schema.org",
             "@type": "Product",
             "name": product.name,

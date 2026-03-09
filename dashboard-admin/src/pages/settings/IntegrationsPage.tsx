@@ -119,7 +119,7 @@ export function IntegrationsPage() {
 
             // 2. Obter URL de Autenticação
             // Usamos a URL base da API (backend) para o callback, pois é o backend que processa o código do TikTok
-            const apiBase = (ChannelIntegrationService as any).apiBase || `${window.location.protocol}//${window.location.host}/api`;
+            const apiBase = (ChannelIntegrationService as { apiBase?: string }).apiBase || `${window.location.protocol}//${window.location.host}/api`;
             const redirectUri = `${apiBase}/integrations/${selectedProvider}/callback?redirectUri=${encodeURIComponent(window.location.href)}`;
             const { url } = await ChannelIntegrationService.getAuthUrl(selectedProvider, encodeURIComponent(redirectUri));
 

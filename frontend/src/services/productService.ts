@@ -11,25 +11,30 @@ export const TENANT_HEADER = { 'X-Tenant-ID': 'atelie-aruanda' };
 /**
  * Normaliza o objeto de produto da API para campos usados pelo frontend.
  */
-export const normalizeProduct = (p: any): Product => {
-    if (!p) return p;
+export const normalizeProduct = (p: Record<string, unknown> | null | undefined): Product => {
+    if (!p) return p as unknown as Product;
+    
+    // Casting properties to expected expected types since API shapes may vary
+    const pt = p as any; 
+    
     return {
-        ...p,
-        name: p.title || p.name || '',
-        stockQuantity: p.stock ?? p.stockQuantity ?? 0,
-        categoryId: p.categoryId || (typeof p.category === 'string' ? p.category : p.category?.id) || null,
-        averageRating: p.averageRating ?? null,
-        totalReviews: p.totalReviews ?? 0,
-        images: (p.images && p.images.length > 0)
-            ? p.images
-            : (p.image ? [p.image.includes(',') ? p.image.split(',')[0].trim() : p.image] : []),
-        variants: (p.variants || []).map((v: any): Variant => {
-            const variantImages = (v.images && v.images.length > 0)
-                ? v.images
-                : (v.imageUrl ? [v.imageUrl.includes(',') ? v.imageUrl.split(',')[0].trim() : v.imageUrl] : []);
+        ...pt,
+        name: pt.title || pt.name || '',
+        stockQuantity: pt.stock ?? pt.stockQuantity ?? 0,
+        categoryId: pt.categoryId || (typeof pt.category === 'string' ? pt.category : pt.category?.id) || null,
+        averageRating: pt.averageRating ?? null,
+        totalReviews: pt.totalReviews ?? 0,
+        images: (pt.images && pt.images.length > 0)
+            ? pt.images
+            : (pt.image ? [pt.image.includes(',') ? pt.image.split(',')[0].trim() : pt.image] : []),
+        variants: (pt.variants || []).map((v: Record<string, unknown>): Variant => {
+            const vt = v as any;
+            const variantImages = (vt.images && vt.images.length > 0)
+                ? vt.images
+                : (vt.imageUrl ? [vt.imageUrl.includes(',') ? vt.imageUrl.split(',')[0].trim() : vt.imageUrl] : []);
             return {
-                ...v,
-                stockQuantity: v.stockQuantity ?? v.stock ?? 0,
+                ...vt,
+                stockQuantity: vt.stockQuantity ?? vt.stock ?? 0,
                 images: variantImages
             };
         })
@@ -107,7 +112,7 @@ export const productService = {
     /**
      * Busca as avaliações de um produto específico.
      */
-    getReviews: async (productId: string): Promise<any[]> => {
+    getReviews: async (productId: string): Promise<unknown[]> => {
         try {
             const response = await api.get(`/reviews/product/${productId}`, {
                 headers: TENANT_HEADER
@@ -121,12 +126,11 @@ export const productService = {
     /**
      * Cria uma nova avaliação para um produto.
      */
-    createReview: async (reviewData: any): Promise<any> => {
+    createReview: async (reviewData: unknown): Promise<void> => {
         try {
-            const response = await api.post('/reviews', reviewData, {
+            await api.post('/reviews', reviewData, {
                 headers: TENANT_HEADER
             });
-            return response.data;
         } catch (error) {
             console.error("[productService] Erro ao criar review:", error);
             throw error;

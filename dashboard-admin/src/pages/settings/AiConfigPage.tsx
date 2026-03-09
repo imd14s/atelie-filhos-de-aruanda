@@ -27,7 +27,7 @@ export function AiConfigPage() {
         try {
             setIsLoading(true);
             const { data } = await api.get('/configs/ai');
-            const geminiConfig = Array.isArray(data) ? data.find((c: any) => c.nomeIa === 'Gemini') : undefined;
+            const geminiConfig = Array.isArray(data) ? data.find((c: { nomeIa?: string }) => c.nomeIa === 'Gemini') : undefined;
 
             if (geminiConfig) {
                 setFormData({
@@ -57,9 +57,10 @@ export function AiConfigPage() {
         try {
             await api.post('/configs/ai', formData);
             setSuccessMsg('Configurações salvas com sucesso!');
-        } catch (error: any) {
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { message?: string } } };
             console.error('Erro ao salvar configuração de IA:', error);
-            setErrorMsg(error.response?.data?.message || 'Erro ao salvar configuração.');
+            setErrorMsg(err.response?.data?.message || 'Erro ao salvar configuração.');
         } finally {
             setIsLoading(false);
         }

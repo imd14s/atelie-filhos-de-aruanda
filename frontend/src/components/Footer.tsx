@@ -31,16 +31,17 @@ const Footer: React.FC = () => {
 
         setLoading(true);
         try {
-            const response = await marketingService.subscribeNewsletter();
-            setMessage(response.message || "Bem-vindo(a) à nossa Newsletter!");
+            await marketingService.subscribeNewsletter();
+            setMessage("Bem-vindo(a) à nossa Newsletter!");
             setSubscribed(true);
 
             // Feedback visual adicional para premium feel
             window.dispatchEvent(new CustomEvent('show-alert', {
                 detail: "Sucesso! Verifique seu e-mail para novidades."
             }));
-        } catch (err: any) {
-            console.error("Erro ao assinar:", err);
+        } catch (error: unknown) {
+            const err = error as { message?: string };
+            console.error("Erro ao assinar:", error);
             window.dispatchEvent(new CustomEvent('show-alert', {
                 detail: err.message || "Erro ao assinar newsletter"
             }));

@@ -16,7 +16,7 @@ vi.mock('../../services/AdminProviderService', () => ({
 
 // Mock MercadoPagoForm to avoid deep testing it here
 vi.mock('./components/MercadoPagoForm', () => ({
-    MercadoPagoForm: ({ onSave }: any) => (
+    MercadoPagoForm: ({ onSave }: { onSave: (config: any) => void }) => (
         <button onClick={() => onSave({ publicKey: 'test', accessToken: 'test' })}>
             Mock Save MP Config
         </button>
@@ -31,7 +31,7 @@ describe('PaymentPage Component', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        (AdminProviderService.listProviders as any).mockResolvedValue(mockProviders);
+        vi.mocked(AdminProviderService.listProviders).mockResolvedValue(mockProviders as any);
     });
 
     it('should render payment providers correctly and filter out standalone PIX', async () => {
@@ -42,7 +42,7 @@ describe('PaymentPage Component', () => {
     });
 
     it('should open MercadoPagoForm and save config', async () => {
-        (AdminProviderService.saveProviderConfig as any).mockResolvedValue({});
+        vi.mocked(AdminProviderService.saveProviderConfig).mockResolvedValue({} as any);
         render(<PaymentPage />);
 
         const configButton = await screen.findByText('Configurar');

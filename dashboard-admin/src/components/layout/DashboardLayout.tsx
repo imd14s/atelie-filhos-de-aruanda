@@ -15,7 +15,7 @@ console.log('Icons loaded:', { Bell: !!Bell });
 
 
 interface NavItem {
-  icon: any;
+  icon: Icons.LucideIcon;
   label: string;
   path?: string;
   children?: NavItem[];

@@ -24,10 +24,11 @@ const UnsubscribeNewsletter: React.FC = () => {
                 const response = await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:8080'}/api/newsletter/unsubscribe`, { token });
                 setStatus('success');
                 setMessage(response.data.message || 'Inscrição cancelada com sucesso. Você não receberá mais e-mails da nossa Newsletter.');
-            } catch (error: any) {
+            } catch (error: unknown) {
                 setStatus('error');
-                if (error.response?.data?.message) {
-                    setMessage(error.response.data.message);
+                const err = error as { response?: { data?: { message?: string } } };
+                if (err.response?.data?.message) {
+                    setMessage(err.response.data.message);
                 } else {
                     setMessage('Ocorreu um erro ao cancelar sua inscrição. Lamentamos pelo inconveniente.');
                 }

@@ -1,5 +1,5 @@
 import api from './api';
-import { User, Address, LoginResponse } from '../types';
+import { User, Address, LoginResponse, Product } from '../types';
 import { TENANT_HEADER } from './productService';
 import { cartService } from './cartService';
 
@@ -13,14 +13,12 @@ let isInitialized = false;
 let fetchMePromise: Promise<User | null> | null = null;
 
 export const authService = {
-    register: async (userData: any): Promise<any> => {
-        const response = await api.post('/auth/register', userData);
-        return response.data;
+    register: async (userData: Record<string, unknown>): Promise<void> => {
+        await api.post('/auth/register', userData);
     },
 
-    verify: async (email: string, code: string): Promise<any> => {
-        const response = await api.post('/auth/verify', { email, code });
-        return response.data;
+    verify: async (email: string, code: string): Promise<void> => {
+        await api.post('/auth/verify', { email, code });
     },
 
     login: async (email: string, password: string): Promise<User> => {
@@ -46,7 +44,7 @@ export const authService = {
      * Login com Google — usa access_token do @react-oauth/google.
      * O frontend já buscou o userInfo do Google e envia ao backend.
      */
-    googleLoginWithUserInfo: async (userInfo: any, accessToken: string): Promise<User> => {
+    googleLoginWithUserInfo: async (userInfo: { email: string; name: string; picture: string; sub: string; }, accessToken: string): Promise<User> => {
         try {
             const response = await api.post('/auth/google', {
                 email: userInfo.email,
@@ -123,14 +121,12 @@ export const authService = {
         window.location.href = '/';
     },
 
-    requestPasswordReset: async (email: string): Promise<any> => {
-        const response = await api.post('/auth/password-reset/request', { email });
-        return response.data;
+    requestPasswordReset: async (email: string): Promise<void> => {
+        await api.post('/auth/password-reset/request', { email });
     },
 
-    resetPassword: async (token: string, newPassword: string): Promise<any> => {
-        const response = await api.post('/auth/password-reset/reset', { token, newPassword });
-        return response.data;
+    resetPassword: async (token: string, newPassword: string): Promise<void> => {
+        await api.post('/auth/password-reset/reset', { token, newPassword });
     },
 
     getUser: (): User | null => {
@@ -178,7 +174,7 @@ export const authService = {
 
     // --- CARTÕES ---
     cards: {
-        get: async (): Promise<any[]> => {
+        get: async (): Promise<unknown[]> => {
             try {
                 const response = await api.get('/customer/cards', {
                     headers: TENANT_HEADER
@@ -203,13 +199,13 @@ export const authService = {
 
     // --- FAVORITOS ---
     favorites: {
-        get: async (userId: string): Promise<any[]> => {
+        get: async (userId: string): Promise<Product[]> => {
             if (!userId) return [];
             try {
                 const response = await api.get(`/favorites/user/${userId}`, {
                     headers: TENANT_HEADER
                 });
-                return (response.data || []).map((f: any) => f.product);
+                return (response.data || []).map((f: { product: Product }) => f.product);
             } catch (e) {
                 console.error("[authService] Erro ao buscar favoritos da API", e);
                 return [];

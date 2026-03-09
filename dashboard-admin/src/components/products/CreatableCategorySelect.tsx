@@ -22,27 +22,31 @@ export function CreatableCategorySelect({ categories, value, onChange, error }: 
         ? { value, label: value.replace('NEW_', ''), isNew: true }
         : options.find((opt) => opt.value === value) || null;
 
-    const handleChange = (newValue: any) => {
+    const handleChange = (newValue: unknown) => {
         if (!newValue) {
             onChange('');
             return;
         }
 
-        if (newValue.__isNew__) {
+        const val = newValue as { value: string; label: string; __isNew__?: boolean };
+        if (val.__isNew__) {
             // The user created a new category (transient)
-            onChange(`NEW_${newValue.label}`, newValue.label);
+            onChange(`NEW_${val.label}`, val.label);
         } else {
             // The user selected an existing category
-            onChange(newValue.value);
+            onChange(val.value);
         }
     };
 
     // Rule: Only allow creating a new category if the typed name has at least 3 characters
     // and it doesn't already exist in the options list
-    const isValidNewOption = (inputValue: string, _selectValue: any, selectOptions: readonly any[]) => {
+    const isValidNewOption = (inputValue: string, _selectValue: unknown, selectOptions: readonly unknown[]) => {
         if (inputValue.trim().length < 3) return false;
         const exactMatch = selectOptions.some(
-            (opt) => opt.label.toLowerCase() === inputValue.trim().toLowerCase()
+            (opt) => {
+                const label = (opt as { label?: string }).label;
+                return label?.toLowerCase() === inputValue.trim().toLowerCase();
+            }
         );
         return !exactMatch;
     };
@@ -53,7 +57,7 @@ export function CreatableCategorySelect({ categories, value, onChange, error }: 
                 isClearable
                 options={options}
                 value={selectedOption}
-                onChange={handleChange as any}
+                onChange={handleChange as (newValue: unknown) => void}
                 isValidNewOption={isValidNewOption}
                 formatCreateLabel={(inputValue) => `Adicionar "${inputValue}"`}
                 placeholder="Selecione ou digite para adicionar uma categoria..."

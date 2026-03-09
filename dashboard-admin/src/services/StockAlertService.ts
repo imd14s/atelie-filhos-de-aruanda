@@ -26,8 +26,8 @@ const CONFIG_KEY = 'inventory.alert_settings';
 export const StockAlertService = {
     getSettings: async (): Promise<StockAlertSettings> => {
         try {
-            const { data } = await api.get('/admin/configs');
-            const config = data.find((c: any) => c.configKey === CONFIG_KEY);
+            const { data } = await api.get<Array<{ configKey: string, configJson: string }>>('/admin/configs');
+            const config = data.find((c) => c.configKey === CONFIG_KEY);
 
             if (config && config.configJson) {
                 return JSON.parse(config.configJson);

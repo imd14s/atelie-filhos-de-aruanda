@@ -1,15 +1,21 @@
 import { useState, useEffect } from 'react';
 import { DollarSign, Clock, Info, Truck } from 'lucide-react';
 
+interface J3Config {
+    cost?: string | number;
+    delivery_days?: string | number;
+    display_name?: string;
+}
+
 interface J3FlexConfigProps {
-    config: any;
-    onChange: (newConfig: any) => void;
+    config: J3Config;
+    onChange: (newConfig: J3Config) => void;
 }
 
 export function J3FlexConfig({ config, onChange }: J3FlexConfigProps) {
-    const [cost, setCost] = useState(config.cost || '');
-    const [deliveryDays, setDeliveryDays] = useState(config.delivery_days || '3');
-    const [displayName, setDisplayName] = useState(config.display_name || 'J3 Flex');
+    const [cost, setCost] = useState(config.cost?.toString() || '');
+    const [deliveryDays, setDeliveryDays] = useState(config.delivery_days?.toString() || '3');
+    const [displayName, setDisplayName] = useState(config.display_name?.toString() || 'J3 Flex');
 
     useEffect(() => {
         onChange({

@@ -25,15 +25,17 @@ vi.mock('../context/ToastContext', async () => {
 // Mock window.location.reload
 const originalLocation = window.location;
 beforeEach(() => {
-    // @ts-ignore
-    delete window.location;
-    // @ts-ignore
-    window.location = { reload: vi.fn() };
+    Object.defineProperty(window, 'location', {
+        value: { reload: vi.fn(), assign: vi.fn(), replace: vi.fn(), hostname: 'localhost', pathname: '/' },
+        writable: true
+    });
     vi.clearAllMocks();
 });
 afterEach(() => {
-    // @ts-ignore
-    window.location = originalLocation;
+    Object.defineProperty(window, 'location', {
+        value: originalLocation,
+        writable: true
+    });
 });
 
 describe('AuthModal Component', () => {

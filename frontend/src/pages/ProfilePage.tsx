@@ -39,7 +39,8 @@ const ProfilePage: React.FC = () => {
             await api.post(endpoint, payload);
             setActionMsg(successMsg);
             setTimeout(() => { setModal(null); setActionMsg(''); }, 2000);
-        } catch (err: any) {
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { message?: string } } };
             setActionMsg(err.response?.data?.message || 'Ocorreu um erro.');
         }
         setLoading(false);
@@ -109,8 +110,9 @@ const ProfilePage: React.FC = () => {
             setActionMsg('Foto atualizada com sucesso!');
             setModal(null);
             setTimeout(() => setActionMsg(''), 3000);
-        } catch (err: any) {
-            console.error('Erro ao atualizar foto:', err);
+        } catch (error: unknown) {
+            console.error('Erro ao atualizar foto:', error);
+            const err = error as { response?: { data?: { error?: string, message?: string } } };
             const detail = err.response?.data?.error || err.response?.data?.message || 'Erro ao atualizar foto.';
             console.log('Detalhes da falha no upload:', err.response?.data);
             setActionMsg(detail);

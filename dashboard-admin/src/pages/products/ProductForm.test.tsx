@@ -6,13 +6,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 describe('ProductForm Component', () => {
     const mockCategories = [
-        { id: '1', name: 'Velas' },
-        { id: '2', name: 'Incensos' }
+        { id: '1', name: 'Velas', active: true },
+        { id: '2', name: 'Incensos', active: true }
     ];
 
     beforeEach(() => {
         vi.clearAllMocks();
-        (CategoryService.getAll as any).mockResolvedValue(mockCategories);
+        vi.mocked(CategoryService.getAll).mockResolvedValue(mockCategories);
     });
 
     it('should render form fields correctly', async () => {
@@ -35,7 +35,7 @@ describe('ProductForm Component', () => {
     });
 
     it('should submit form successfully with valid data', async () => {
-        (ProductService.create as any).mockResolvedValueOnce({});
+        vi.mocked(ProductService.create).mockResolvedValueOnce({} as any);
 
         render(<ProductForm />);
 

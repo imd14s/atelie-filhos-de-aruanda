@@ -1,15 +1,10 @@
 import { useState, useEffect } from 'react';
 import { configService } from '../services/orderService';
 
-// Tipagem global para o SDK do Mercado Pago
-declare global {
-    interface Window {
-        MercadoPago: any;
-    }
-}
+// A tipagem de Window.MercadoPago está no src/types/mercadopago.d.ts
 
 interface UseMercadoPago {
-    mp: any; // O SDK do Mercado Pago é injetado globalmente e não possui tipos oficiais NPM fáceis de importar aqui sem @ts-ignore
+    mp: MercadoPagoInstance | null; 
     loading: boolean;
     isConfigured: boolean;
     error: string | null;
@@ -23,7 +18,7 @@ interface UseMercadoPago {
 }
 
 export const useMercadoPago = (): UseMercadoPago => {
-    const [mp, setMp] = useState<any>(null);
+    const [mp, setMp] = useState<MercadoPagoInstance | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
     const [isConfigured, setIsConfigured] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);

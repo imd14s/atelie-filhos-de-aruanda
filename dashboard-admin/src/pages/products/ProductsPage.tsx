@@ -56,9 +56,10 @@ export function ProductsPage() {
       setProducts(prev => prev.map(p =>
         p.id === id ? { ...p, alertEnabled: !p.alertEnabled } : p
       ));
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao atualizar alerta', error);
-      if (error.response?.status === 404) {
+      const err = error as { response?: { status?: number } };
+      if (err.response?.status === 404) {
         alert('Produto não encontrado ou funcionalidade indisponível.');
       } else {
         alert('Erro ao atualizar alerta. Tente novamente.');
@@ -146,7 +147,7 @@ export function ProductsPage() {
           <select
             className="px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-medium"
             value={stockFilter}
-            onChange={(e) => setStockFilter(e.target.value as any)}
+            onChange={(e) => setStockFilter(e.target.value as 'all' | 'out' | 'low')}
           >
             <option value="all">📦 Todos os Estoques</option>
             <option value="out">🚫 Sem Estoque</option>
@@ -156,7 +157,7 @@ export function ProductsPage() {
           <select
             className="px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-medium"
             value={stockSort}
-            onChange={(e) => setStockSort(e.target.value as any)}
+            onChange={(e) => setStockSort(e.target.value as 'none' | 'asc' | 'desc')}
           >
             <option value="none">⇅ Ordenação Padrão</option>
             <option value="asc">📉 Estoque: Menor primeiro</option>
@@ -212,10 +213,9 @@ export function ProductsPage() {
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 bg-gray-200 rounded-lg flex items-center justify-center text-gray-500 overflow-hidden border border-gray-100 flex-shrink-0">
                         {(() => {
-                          const mainImg = product.media?.find(m => m.isMain)?.url || product.media?.[0]?.url;
-                          const variantImg = product.variants?.[0]?.imageUrl || product.variants?.[0]?.media?.[0]?.url;
-                          // @ts-ignore
-                          const rawImg = Array.isArray(product.images) && product.images.length > 0 ? product.images[0] : null;
+                           const mainImg = product.media?.find(m => m.isMain)?.url || product.media?.[0]?.url;
+                           const variantImg = product.variants?.[0]?.imageUrl || product.variants?.[0]?.media?.[0]?.url;
+                           const rawImg = 'images' in product && Array.isArray((product as Record<string, unknown>).images) && ((product as Record<string, unknown>).images as unknown[]).length > 0 ? (((product as Record<string, unknown>).images as unknown[])[0] as string) : null;
                           const finalImg = mainImg || variantImg || rawImg;
 
                           return finalImg ? (

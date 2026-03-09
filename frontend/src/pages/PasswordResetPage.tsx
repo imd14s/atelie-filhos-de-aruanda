@@ -44,8 +44,9 @@ const PasswordResetPage: React.FC = () => {
                 window.dispatchEvent(new CustomEvent('open-auth-modal'));
                 navigate('/');
             }, 3000);
-        } catch (err: any) {
+        } catch (error: unknown) {
             setStatus('ERROR');
+            const err = error as { response?: { data?: { message?: string } } };
             setMessage(err.response?.data?.message || 'Erro ao redefinir senha. O link pode ter expirado.');
         } finally {
             setLoading(false);

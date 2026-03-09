@@ -23,7 +23,7 @@ describe('ShippingPage Component', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        (AdminProviderService.listProviders as any).mockResolvedValue(mockProviders);
+        vi.mocked(AdminProviderService.listProviders).mockResolvedValue(mockProviders as any);
     });
 
     it('should render shipping providers correctly', async () => {
@@ -36,7 +36,7 @@ describe('ShippingPage Component', () => {
     });
 
     it('should toggle provider status', async () => {
-        (AdminProviderService.toggleProvider as any).mockResolvedValue({});
+        vi.mocked(AdminProviderService.toggleProvider).mockResolvedValue({} as any);
         render(<ShippingPage />);
 
         const toggles = await screen.findAllByRole('checkbox');
@@ -48,8 +48,8 @@ describe('ShippingPage Component', () => {
     });
 
     it('should open config editor and save config', async () => {
-        (AdminProviderService.getProviderConfig as any).mockResolvedValue({ configJson: '{"key": "value"}' });
-        (AdminProviderService.saveProviderConfig as any).mockResolvedValue({});
+        vi.mocked(AdminProviderService.getProviderConfig).mockResolvedValue({ configJson: '{"key": "value"}' } as any);
+        vi.mocked(AdminProviderService.saveProviderConfig).mockResolvedValue({} as any);
 
         render(<ShippingPage />);
 

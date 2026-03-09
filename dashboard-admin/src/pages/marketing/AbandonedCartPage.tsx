@@ -8,9 +8,14 @@ import BaseModal from '../../components/ui/BaseModal';
 import Button from '../../components/ui/Button';
 import { useToast } from '../../context/ToastContext';
 
+interface Signature {
+    id: string;
+    name: string;
+}
+
 export function AbandonedCartPage() {
     const [settings, setSettings] = useState<AbandonedCartSettings | null>(null);
-    const [signatures, setSignatures] = useState<any[]>([]);
+    const [signatures, setSignatures] = useState<Signature[]>([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const { addToast } = useToast();
@@ -70,7 +75,7 @@ export function AbandonedCartPage() {
         setSettings({ ...settings, triggers: newTriggers });
     };
 
-    const updateTrigger = (index: number, field: string, value: any) => {
+    const updateTrigger = (index: number, field: string, value: unknown) => {
         if (!settings) return;
         const newTriggers = [...(settings.triggers || [])];
         newTriggers[index] = { ...newTriggers[index], [field]: value };

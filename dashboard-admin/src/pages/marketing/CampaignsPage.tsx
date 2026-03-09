@@ -6,9 +6,26 @@ import BaseModal from '../../components/ui/BaseModal';
 import Button from '../../components/ui/Button';
 import { useToast } from '../../context/ToastContext';
 
+interface Signature {
+    id: string;
+    name: string;
+}
+
+interface EmailCampaign {
+    id?: string;
+    name: string;
+    subject: string;
+    audience: string;
+    content: string;
+    signatureId?: string;
+    status?: string;
+    sentCount?: number;
+    totalRecipients?: number;
+}
+
 export function CampaignsPage() {
-    const [campaigns, setCampaigns] = useState<any[]>([]);
-    const [signatures, setSignatures] = useState<any[]>([]);
+    const [campaigns, setCampaigns] = useState<EmailCampaign[]>([]);
+    const [signatures, setSignatures] = useState<Signature[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -45,7 +62,7 @@ export function CampaignsPage() {
             const { data } = await api.get('/marketing/signatures');
             setSignatures(data);
             if (data.length > 0) {
-                setNewCampaign((prev: any) => ({ ...prev, signatureId: data[0].id }));
+                setNewCampaign((prev) => ({ ...prev, signatureId: data[0].id }));
             }
         } catch (error) {
             console.error('Erro ao carregar assinaturas', error);
@@ -218,7 +235,7 @@ export function CampaignsPage() {
                             onChange={e => setNewCampaign({ ...newCampaign, signatureId: e.target.value })}
                         >
                             <option value="">Sem assinatura</option>
-                            {signatures.map((sig: any) => (
+                            {signatures.map((sig) => (
                                 <option key={sig.id} value={sig.id}>{sig.name}</option>
                             ))}
                         </select>
@@ -263,11 +280,11 @@ export function CampaignsPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="bg-white p-6 rounded-xl border shadow-sm">
                     <h3 className="text-gray-500 text-sm font-medium">Total de Envios</h3>
-                    <p className="text-2xl font-bold mt-2">{campaigns.reduce((acc: number, c: any) => acc + (c.sentCount || 0), 0)}</p>
+                    <p className="text-2xl font-bold mt-2">{campaigns.reduce((acc: number, c) => acc + (c.sentCount || 0), 0)}</p>
                 </div>
                 <div className="bg-white p-6 rounded-xl border shadow-sm">
                     <h3 className="text-gray-500 text-sm font-medium">Campanhas Ativas</h3>
-                    <p className="text-2xl font-bold mt-2 text-blue-600">{campaigns.filter((c: any) => c.status === 'SENDING').length}</p>
+                    <p className="text-2xl font-bold mt-2 text-blue-600">{campaigns.filter((c) => c.status === 'SENDING').length}</p>
                 </div>
                 <div className="bg-white p-6 rounded-xl border shadow-sm">
                     <h3 className="text-gray-500 text-sm font-medium">Taxa de Verificação</h3>
@@ -297,13 +314,13 @@ export function CampaignsPage() {
                                     <p className="text-xs text-gray-500">{campaign.subject}</p>
                                 </td>
                                 <td className="px-6 py-4">
-                                    {getStatusBadge(campaign.status)}
+                                    {getStatusBadge(campaign.status || '')}
                                 </td>
                                 <td className="px-6 py-4">
                                     <div className="w-full bg-gray-100 rounded-full h-2 max-w-[150px]">
                                         <div
                                             className="bg-indigo-600 h-2 rounded-full transition-all duration-1000"
-                                            style={{ width: `${Math.min(100, (campaign.sentCount / (campaign.totalRecipients || 1)) * 100)}%` }}
+                                            style={{ width: `${Math.min(100, ((campaign.sentCount || 0) / (campaign.totalRecipients || 1)) * 100)}%` }}
                                         ></div>
                                     </div>
                                     <p className="text-[10px] text-gray-500 mt-1">{campaign.sentCount} / {campaign.totalRecipients} enviados</p>
@@ -312,11 +329,11 @@ export function CampaignsPage() {
                                     <div className="flex gap-2">
                                         {campaign.status === 'PENDING' && (
                                             <>
-                                                <button onClick={() => handleStartCampaign(campaign.id)} className="text-green-600 hover:text-green-800 text-xs font-bold border px-2 py-1 flex items-center gap-1 rounded">
+                                                <button onClick={() => handleStartCampaign(campaign.id || '')} className="text-green-600 hover:text-green-800 text-xs font-bold border px-2 py-1 flex items-center gap-1 rounded">
                                                     Iniciar
                                                 </button>
                                                 <button onClick={() => {
-                                                    setEditingId(campaign.id);
+                                                    setEditingId(campaign.id || null);
                                                     setNewCampaign({
                                                         name: campaign.name,
                                                         subject: campaign.subject,
@@ -331,11 +348,11 @@ export function CampaignsPage() {
                                             </>
                                         )}
                                         {campaign.status === 'SENDING' && (
-                                            <button onClick={() => handleCancelCampaign(campaign.id)} className="text-orange-600 hover:text-orange-800 text-xs font-bold border px-2 py-1 flex items-center gap-1 rounded">
+                                            <button onClick={() => handleCancelCampaign(campaign.id || '')} className="text-orange-600 hover:text-orange-800 text-xs font-bold border px-2 py-1 flex items-center gap-1 rounded">
                                                 Cancelar
                                             </button>
                                         )}
-                                        <button onClick={() => handleDeleteCampaign(campaign.id)} className="text-red-600 hover:text-red-800 text-xs font-bold border px-2 py-1 flex items-center gap-1 rounded">
+                                        <button onClick={() => handleDeleteCampaign(campaign.id || '')} className="text-red-600 hover:text-red-800 text-xs font-bold border px-2 py-1 flex items-center gap-1 rounded">
                                             Excluir
                                         </button>
                                     </div>

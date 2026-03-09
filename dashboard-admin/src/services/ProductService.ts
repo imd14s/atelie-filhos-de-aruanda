@@ -3,10 +3,12 @@ import type { Product, CreateProductDTO } from '../types/product';
 
 export const ProductService = {
   getAll: async (): Promise<Product[]> => {
-    const { data } = await api.get<any>('/products');
+    const { data } = await api.get<{ content?: Record<string, unknown>[] } | Record<string, unknown>[]>('/products');
     const content = Array.isArray(data) ? data : (data.content || []);
 
-    return content.map((p: any) => ({
+    return content.map((item) => {
+      const p = item as { id?: string; name?: string; title?: string; stockQuantity?: number; stock?: number; images?: string[] };
+      return {
       ...p,
       title: p.name || p.title || 'Sem Título',
       stock: p.stockQuantity !== undefined ? p.stockQuantity : (p.stock || 0),
@@ -19,20 +21,30 @@ export const ProductService = {
           isMain: index === 0
         };
       })
-    }));
+    } as unknown as Product;
+    });
   },
 
   getById: async (id: string): Promise<Product> => {
-    const { data } = await api.get<any>(`/products/${id}`);
+    const { data } = await api.get<Record<string, unknown>>(`/products/${id}`);
+    const res = data as { stockQuantity?: number; stock?: number; variants?: Record<string, unknown>[]; images?: string[] };
 
     // Adapter: Transform Backend Entity to Frontend Interface
     const product: Product = {
       ...data,
-      // Map 'stockQuantity' (backend) to 'stock' (frontend)
-      stock: data.stockQuantity !== undefined ? data.stockQuantity : data.stock,
+      id,
+      title: (data.title || data.name || '') as string,
+      description: (data.description || '') as string,
+      category: (data.category as string || (data.category as { id?: string })?.id || '') as string,
+      tenantId: (data.tenantId || '1') as string,
+      price: (data.price || 0) as number,
+      active: (data.active !== false),
+      stock: res.stockQuantity !== undefined ? res.stockQuantity : (res.stock || 0),
 
       // Parse attributesJson string to attributes object
-      variants: (data.variants || []).map((v: any) => ({
+      variants: (res.variants || []).map((vMap) => {
+        const v = vMap as { stockQuantity?: number, attributesJson?: string, attributes?: Record<string, unknown>, images?: string[] };
+        return {
         ...v,
         stock: v.stockQuantity, // Map variant stock
         attributes: v.attributesJson ? JSON.parse(v.attributesJson) : (v.attributes || {}),
@@ -43,12 +55,13 @@ export const ProductService = {
             url: url,
             type: isVideo ? 'VIDEO' : 'IMAGE',
             isMain: index === 0 && !isVideo
-          };
+        };
         })
-      })),
+      } as unknown as Product['variants'][0];
+    }),
 
       // Map simple string[] images to full ProductMedia[]
-      media: (data.images || []).map((url: string, index: number) => {
+      media: (res.images || []).map((url: string, index: number) => {
         const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
         return {
           id: crypto.randomUUID(), // Generate temp ID for frontend key
@@ -57,7 +70,7 @@ export const ProductService = {
           isMain: index === 0 && !isVideo
         };
       })
-    };
+    } as unknown as Product;
 
     return product;
   },
@@ -67,8 +80,9 @@ export const ProductService = {
     const filesMapping = new Map<string, File>();
 
     // Helper to process media and collect files
-    const processMedia = (mediaList: any[]) => {
-      return (mediaList || []).map(m => {
+    const processMedia = (mediaList: Record<string, unknown>[]) => {
+      return (mediaList || []).map(mMap => {
+        const m = mMap as { file?: File; id: string; url: string };
         if (m.file) {
           filesMapping.set(m.id, m.file);
           return { ...m, url: `cid:${m.id}`, file: undefined };
@@ -79,9 +93,9 @@ export const ProductService = {
 
     const productToSave = {
       ...product,
-      media: processMedia(product.media || []),
+      media: processMedia((product.media as unknown as Record<string, unknown>[]) || []),
       variants: (product.variants || []).map(v => {
-        const processedMedia = processMedia(v.media || []);
+        const processedMedia = processMedia((v.media as unknown as Record<string, unknown>[]) || []);
         // Se a imageUrl for um blob (nova imagem) e estiver no processMedia
         let finalImageUrl = v.imageUrl;
         if (v.imageUrl && v.imageUrl.startsWith('blob:')) {
@@ -111,8 +125,9 @@ export const ProductService = {
     const formData = new FormData();
     const filesMapping = new Map<string, File>();
 
-    const processMedia = (mediaList: any[]) => {
-      return (mediaList || []).map(m => {
+    const processMedia = (mediaList: Record<string, unknown>[]) => {
+      return (mediaList || []).map(mMap => {
+        const m = mMap as { file?: File; id: string; url: string };
         if (m.file) {
           filesMapping.set(m.id, m.file);
           return { ...m, url: `cid:${m.id}`, file: undefined };
@@ -123,9 +138,9 @@ export const ProductService = {
 
     const productToUpdate = {
       ...product,
-      media: processMedia(product.media || []),
+      media: processMedia((product.media as unknown as Record<string, unknown>[]) || []),
       variants: (product.variants || []).map(v => {
-        const processedMedia = processMedia(v.media || []);
+        const processedMedia = processMedia((v.media as unknown as Record<string, unknown>[]) || []);
         // Se a imageUrl for um blob (nova imagem) e estiver no processMedia
         let finalImageUrl = v.imageUrl;
         if (v.imageUrl && v.imageUrl.startsWith('blob:')) {

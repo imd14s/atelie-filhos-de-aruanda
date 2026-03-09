@@ -8,7 +8,46 @@ import Button from '../../components/ui/Button';
 import { useToast } from '../../context/ToastContext';
 import { getImageUrl } from '../../utils/imageUtils';
 
-const INITIAL_PLAN_STATE = {
+interface SubscriptionProduct {
+    productId?: string;
+    product?: Partial<Product>;
+    quantity: number;
+}
+
+interface FrequencyRule {
+    frequency: string;
+    discountPercentage: number;
+}
+
+interface SubscriptionPlan {
+    id?: string;
+    type: string;
+    name: string;
+    description: string;
+    detailedDescription: string;
+    imageUrl: string;
+    active: boolean;
+    frequencyRules: FrequencyRule[];
+    products: SubscriptionProduct[];
+    minProducts: number;
+    maxProducts: number;
+    basePrice: number;
+    isCouponPack: boolean;
+    couponBundleCount: number;
+    couponDiscountPercentage: number;
+    couponValidityDays: number;
+}
+
+interface Product {
+    id: string;
+    title?: string;
+    name?: string;
+    price?: number;
+    imageUrl?: string;
+    media?: { url: string }[];
+}
+
+const INITIAL_PLAN_STATE: SubscriptionPlan = {
     type: 'FIXED',
     name: '',
     description: '',
@@ -27,11 +66,11 @@ const INITIAL_PLAN_STATE = {
 };
 
 export function SubscriptionPlansPage() {
-    const [plans, setPlans] = useState<any[]>([]);
+    const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
-    const [editingPlan, setEditingPlan] = useState<any>(INITIAL_PLAN_STATE);
-    const [availableProducts, setAvailableProducts] = useState<any[]>([]);
+    const [editingPlan, setEditingPlan] = useState<SubscriptionPlan>(INITIAL_PLAN_STATE);
+    const [availableProducts, setAvailableProducts] = useState<Product[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
     const { addToast } = useToast();
     const [isSaving, setIsSaving] = useState(false);
@@ -88,20 +127,22 @@ export function SubscriptionPlansPage() {
             setEditingPlan(INITIAL_PLAN_STATE);
             setImageFile(null);
             setImagePreview(null);
-        } catch (error: any) {
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { message?: string } }, message?: string };
             console.error('Erro ao salvar plano:', error);
-            addToast('Erro ao salvar plano: ' + (error.response?.data?.message || error.message), 'error');
+            addToast('Erro ao salvar plano: ' + (err.response?.data?.message || err.message || 'Erro desconhecido'), 'error');
         } finally {
             setIsSaving(false);
         }
     };
 
-    const toggleProduct = (product: any) => {
+    const toggleProduct = (product: Partial<Product> | undefined) => {
+        if (!product) return;
         const products = editingPlan.products || [];
-        const exists = products.find((p: any) => p.product?.id === product.id || p.productId === product.id);
+        const exists = products.find((p: SubscriptionProduct) => p.product?.id === product.id || p.productId === product.id);
         let newProducts;
         if (exists) {
-            newProducts = products.filter((p: any) => (p.product?.id || p.productId) !== product.id);
+            newProducts = products.filter((p: SubscriptionProduct) => (p.product?.id || p.productId) !== product.id);
         } else {
             newProducts = [...products, { product, productId: product.id, quantity: 1 }];
         }
@@ -109,7 +150,7 @@ export function SubscriptionPlansPage() {
     };
 
     const updateProductQuantity = (productId: string, quantity: number) => {
-        const newProducts = editingPlan.products.map((p: any) =>
+        const newProducts = editingPlan.products.map((p: SubscriptionProduct) =>
             (p.product?.id || p.productId) === productId ? { ...p, quantity: Number(quantity) } : p
         );
         setEditingPlan({ ...editingPlan, products: newProducts });
@@ -117,25 +158,25 @@ export function SubscriptionPlansPage() {
 
     const toggleFrequency = (freq: string) => {
         const frequencyRules = editingPlan.frequencyRules || [];
-        const exists = frequencyRules.find((r: any) => r.frequency === freq);
+        const exists = frequencyRules.find((r: FrequencyRule) => r.frequency === freq);
         let newRules;
         if (exists) {
-            newRules = frequencyRules.filter((r: any) => r.frequency !== freq);
+            newRules = frequencyRules.filter((r: FrequencyRule) => r.frequency !== freq);
         } else {
             newRules = [...frequencyRules, { frequency: freq, discountPercentage: 0 }];
         }
         setEditingPlan({ ...editingPlan, frequencyRules: newRules });
     };
 
-    const updateDiscount = (freq: string, discount: any) => {
-        const newRules = editingPlan.frequencyRules.map((r: any) =>
+    const updateDiscount = (freq: string, discount: string | number) => {
+        const newRules = editingPlan.frequencyRules.map((r: FrequencyRule) =>
             r.frequency === freq ? { ...r, discountPercentage: discount === '' ? 0 : Number(discount) } : r
         );
         setEditingPlan({ ...editingPlan, frequencyRules: newRules });
     };
 
     const filteredProducts = availableProducts.filter(ap => {
-        const isNotSelected = !(editingPlan?.products || []).some((p: any) => (p.product?.id || p.productId) === ap.id);
+        const isNotSelected = !(editingPlan?.products || []).some((p: SubscriptionProduct) => (p.product?.id || p.productId) === ap.id);
         const productName = ap.title || ap.name || '';
         const matchesSearch = productName.toLowerCase().includes(searchTerm.toLowerCase());
         return isNotSelected && matchesSearch;
@@ -214,7 +255,7 @@ export function SubscriptionPlansPage() {
                                             frequencyRules: plan.frequencyRules ? [...plan.frequencyRules] : [],
                                             products: plan.products ? [...plan.products] : []
                                         });
-                                        setImagePreview(plan.imageUrl ? getImageUrl(plan.imageUrl) : null);
+                                        setImagePreview(plan.imageUrl ? getImageUrl(plan.imageUrl || '') : null);
                                         setShowModal(true);
                                     }}
                                     variant="secondary"
@@ -225,11 +266,11 @@ export function SubscriptionPlansPage() {
                                 </Button>
                                 <Button
                                     onClick={async () => {
-                                        if (confirm('Excluir plano?')) {
-                                            await subscriptionService.deletePlan(plan.id);
-                                            addToast('Plano excluído.', 'success');
-                                            fetchPlans();
-                                        }
+                            if (confirm('Excluir plano?') && plan.id) {
+                                await subscriptionService.deletePlan(plan.id);
+                                addToast('Plano excluído.', 'success');
+                                fetchPlans();
+                            }
                                     }}
                                     variant="secondary"
                                     className="text-red-600 hover:text-red-700 hover:bg-red-50"
@@ -406,10 +447,10 @@ export function SubscriptionPlansPage() {
                             </div>
 
                             <div className="space-y-2 max-h-[200px] overflow-y-auto pr-1 custom-scrollbar border rounded-xl p-2 bg-gray-50/50">
-                                {(editingPlan.products || []).map((p: any) => (
+                                {(editingPlan.products || []).map((p: SubscriptionProduct) => (
                                     <div key={p.product?.id || p.productId} className="flex items-center justify-between p-2 bg-white rounded-lg border border-gray-100 shadow-sm">
                                         <div className="flex items-center gap-3 min-w-0">
-                                            <img src={getImageUrl(p.product?.media?.[0]?.url || p.product?.imageUrl)} alt="" className="w-10 h-10 rounded object-cover border bg-white flex-shrink-0" />
+                                            <img src={getImageUrl(p.product?.media?.[0]?.url || p.product?.imageUrl || '')} alt="" className="w-10 h-10 rounded object-cover border bg-white flex-shrink-0" />
                                             <div className="min-w-0">
                                                 <p className="text-sm font-medium text-gray-900 truncate">{p.product?.title || p.product?.name}</p>
                                                 <p className="text-xs text-gray-500">R$ {p.product?.price?.toFixed(2)}</p>
@@ -420,7 +461,7 @@ export function SubscriptionPlansPage() {
                                                 type="number"
                                                 min="1"
                                                 value={p.quantity || 1}
-                                                onChange={(e) => updateProductQuantity(p.product?.id || p.productId, Number(e.target.value))}
+                                                onChange={(e) => updateProductQuantity(p.product?.id || p.productId || '', Number(e.target.value))}
                                                 className="w-12 border rounded p-1 text-center text-sm outline-none focus:ring-1 focus:ring-indigo-500"
                                             />
                                             <button type="button" onClick={() => toggleProduct(p.product)} className="text-red-500 hover:bg-red-50 p-1 rounded transition">
@@ -461,7 +502,7 @@ export function SubscriptionPlansPage() {
                                             }}
                                             className="flex items-center gap-3 p-2 hover:bg-indigo-50 rounded-lg text-left transition text-sm group"
                                         >
-                                            <img src={getImageUrl(product.media?.[0]?.url || product.imageUrl)} alt="" className="w-8 h-8 rounded object-cover flex-shrink-0" />
+                                            <img src={getImageUrl(product.media?.[0]?.url || product.imageUrl || '')} alt="" className="w-8 h-8 rounded object-cover flex-shrink-0" />
                                             <span className="flex-1 truncate font-medium text-gray-700 group-hover:text-indigo-600">{product.title || product.name}</span>
                                             <Plus size={14} className="text-indigo-400 group-hover:scale-110 transition" />
                                         </button>
@@ -485,7 +526,7 @@ export function SubscriptionPlansPage() {
                                 { key: 'MONTHLY', label: 'Mensal' }
                             ].map(freq => {
                                 const frequencyRules = editingPlan.frequencyRules || [];
-                                const rule = frequencyRules.find((r: any) => r.frequency === freq.key);
+                                const rule = frequencyRules.find((r: FrequencyRule) => r.frequency === freq.key);
                                 return (
                                     <div key={freq.key} className="flex flex-col gap-1">
                                         <button

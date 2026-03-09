@@ -1,17 +1,23 @@
 import api from './api';
 import { TENANT_HEADER } from './productService';
 
+export interface ContactMessage {
+    name: string;
+    email: string;
+    subject: string;
+    message: string;
+}
+
 const contactService = {
     /**
      * Envia formulário de contato para o backend.
      * O backend enfileira um e-mail para o admin.
      */
-    send: async (data: any): Promise<any> => {
+    send: async (data: ContactMessage): Promise<void> => {
         try {
-            const response = await api.post('/contact', data, { headers: TENANT_HEADER });
-            return response.data;
-        } catch (error: any) {
-            throw error.response?.data || { message: 'Erro ao enviar mensagem' };
+            await api.post('/contact', data, { headers: TENANT_HEADER });
+        } catch (error: unknown) {
+            throw (error as any)?.response?.data || { message: 'Erro ao enviar mensagem' };
         }
     },
 };

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -22,10 +22,10 @@ const schema = z.object({
   category: z.string().min(1, 'Categoria obrigatória'),
   tenantId: z.string(),
   marketplaceIds: z.array(z.string()).optional(),
-  weight: z.coerce.number().optional().default(0),
-  height: z.coerce.number().optional().default(0),
-  width: z.coerce.number().optional().default(0),
-  length: z.coerce.number().optional().default(0),
+  weight: z.number().optional().default(0),
+  height: z.number().optional().default(0),
+  width: z.number().optional().default(0),
+  length: z.number().optional().default(0),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -60,7 +60,7 @@ export function ProductForm() {
   const [isSaving, setIsSaving] = useState(false);
 
   const { register, handleSubmit, reset, setValue, getValues, watch, formState: { errors } } = useForm<FormData>({
-    resolver: zodResolver(schema) as any,
+    resolver: zodResolver(schema) as unknown as Resolver<FormData>,
     defaultValues: {
       tenantId: '1',
       weight: 0,
@@ -132,15 +132,15 @@ export function ProductForm() {
     try {
       const product = await ProductService.getById(id);
       reset({
-        title: product.title || (product as any).name || '',
+        title: product.title || (product as unknown as Record<string, unknown>).name as string || '',
         description: product.description || '',
-        category: (product as any).categoryId || product.category || '',
+        category: (product as unknown as Record<string, unknown>).categoryId as string || (typeof product.category === 'string' ? product.category : (product.category as { id?: string })?.id) || '',
         tenantId: product.tenantId || '1',
         marketplaceIds: product.marketplaceIds || [],
-        weight: (product as any).weight || product.dimensions?.weight || 0,
-        height: (product as any).height || product.dimensions?.height || 0,
-        width: (product as any).width || product.dimensions?.width || 0,
-        length: (product as any).length || product.dimensions?.length || 0,
+        weight: (product as unknown as Record<string, unknown>).weight as number || product.dimensions?.weight || 0,
+        height: (product as unknown as Record<string, unknown>).height as number || product.dimensions?.height || 0,
+        width: (product as unknown as Record<string, unknown>).width as number || product.dimensions?.width || 0,
+        length: (product as unknown as Record<string, unknown>).length as number || product.dimensions?.length || 0,
       });
       if (product.variants) setVariants(product.variants);
       if (product.media) {
@@ -174,9 +174,10 @@ export function ProductForm() {
       if (productInfo.title && productInfo.title !== title) {
         setValue('title', productInfo.title);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro IA:', error);
-      const msg = error.response?.data?.error || error.response?.data?.message || error.message || 'Erro desconhecido.';
+      const err = error as { response?: { data?: { error?: string, message?: string } }, message?: string };
+      const msg = err.response?.data?.error || err.response?.data?.message || err.message || 'Erro desconhecido.';
       if (confirm(`Atenção: ${msg}\n\nVerifique as imagens anexadas ou se a Chave IA é válida nas Configurações.\nDeseja ir para configurações agora?`)) {
         navigate('/settings/ai');
       }
@@ -203,7 +204,7 @@ export function ProductForm() {
       if (existingMedia) {
         setCurrentMedia([{ ...existingMedia, isMain: true }]);
       } else {
-        setCurrentMedia([{ id: variant.imageUrl, url: variant.imageUrl, isMain: true, type: 'IMAGE' as any }]);
+        setCurrentMedia([{ id: variant.imageUrl, url: variant.imageUrl, isMain: true, type: 'IMAGE' }]);
       }
     } else {
       setCurrentMedia([]);
@@ -338,31 +339,33 @@ export function ProductForm() {
       // As per backend logic, product base fields takes the first variant if price/stock are 0 
       const basePrice = variants.length > 0 ? variants[0].price : 0;
       const baseOriginalPrice = variants.length > 0 ? variants[0].originalPrice : undefined;
-      const payload: any = {
+      const payload = {
         ...data,
         category: finalCategoryId,
         price: basePrice,
         originalPrice: baseOriginalPrice,
         active: true,
+        stock: 0,
         variants,
         media: sortedMedia,
         marketplaceIds: selectedMarketplaces,
-        weight: data.weight,
-        height: data.height,
-        width: data.width,
-        length: data.length,
-      };
+        weight: data.weight || 0,
+        height: data.height || 0,
+        width: data.width || 0,
+        length: data.length || 0,
+      } as Parameters<typeof ProductService.create>[0];
 
       if (id) {
-        await ProductService.update(id, payload);
+        await ProductService.update(id, payload as Parameters<typeof ProductService.update>[1]);
       } else {
         await ProductService.create(payload);
       }
       navigate('/products');
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao salvar produto', error);
-      const msg = error.response?.data?.error || error.response?.data?.message || error.message || 'Erro interno da API';
+      const err = error as { response?: { data?: { error?: string, message?: string } }, message?: string };
+      const msg = err.response?.data?.error || err.response?.data?.message || err.message || 'Erro interno da API';
       addToast(`Erro ao ${id ? 'atualizar' : 'criar'} produto: ${msg}`, 'error');
     } finally {
       setIsSaving(false);

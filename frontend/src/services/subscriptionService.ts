@@ -12,16 +12,16 @@ const subscriptionService = {
     getUserSubscriptions: (userId: string): Promise<UserSubscription[]> =>
         api.get(`/subscriptions/my?userId=${userId}`, { headers: TENANT_HEADER }).then(r => r.data),
 
-    subscribe: (userId: string, data: any): Promise<UserSubscription> =>
+    subscribe: (userId: string, data: Record<string, unknown>): Promise<UserSubscription> =>
         api.post(`/subscriptions?userId=${userId}`, data, { headers: TENANT_HEADER }).then(r => r.data),
 
-    pauseSubscription: (id: string): Promise<any> =>
+    pauseSubscription: (id: string): Promise<UserSubscription> =>
         api.patch(`/subscriptions/${id}/status?status=PAUSED`, {}, { headers: TENANT_HEADER }).then(r => r.data),
 
-    resumeSubscription: (id: string): Promise<any> =>
+    resumeSubscription: (id: string): Promise<UserSubscription> =>
         api.patch(`/subscriptions/${id}/status?status=ACTIVE`, {}, { headers: TENANT_HEADER }).then(r => r.data),
 
-    cancelSubscription: (id: string): Promise<any> =>
+    cancelSubscription: (id: string): Promise<UserSubscription> =>
         api.patch(`/subscriptions/${id}/status?status=CANCELLED`, {}, { headers: TENANT_HEADER }).then(r => r.data),
 };
 

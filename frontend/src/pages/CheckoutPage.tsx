@@ -199,7 +199,7 @@ const CheckoutPage: React.FC = () => {
                         }
                     }
 
-                    const cards = await authService.cards.get();
+                    const cards = await authService.cards.get() as Card[];
                     setSavedCards(cards);
                     if (cards.length > 0) {
                         setIsAddingNewCard(false);
@@ -279,9 +279,10 @@ const CheckoutPage: React.FC = () => {
                                                 setSuccessOrder(result);
                                                 await cartService.clear();
                                             }
-                                        } catch (error: any) {
+                                        } catch (error: unknown) {
+                                            const err = error as { message?: string };
                                             window.dispatchEvent(new CustomEvent('show-alert', {
-                                                detail: error.message || "Erro ao processar pagamento."
+                                                detail: err.message || "Erro ao processar pagamento."
                                             }));
                                         } finally {
                                             setLoading(false);
@@ -566,9 +567,10 @@ const CheckoutPage: React.FC = () => {
                 );
                 await cartService.clear();
             }
-        } catch (error: any) {
+        } catch (error: unknown) {
+            const err = error as { message?: string };
             window.dispatchEvent(new CustomEvent('show-alert', {
-                detail: error.message || "Erro ao processar o pedido. Tente novamente."
+                detail: err.message || "Erro ao processar o pedido. Tente novamente."
             }));
         } finally {
             setLoading(false);

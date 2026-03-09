@@ -36,7 +36,7 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children }
         try {
             const data = await authService.favorites.get(userId);
             // Armazenamos apenas os IDs para checagem rápida nos cards
-            setFavorites(data.map((p: any) => p.id));
+            setFavorites(data.map((p: Product) => p.id));
         } catch (error) {
             console.error("[FavoritesContext] Erro ao carregar favoritos:", error);
         } finally {

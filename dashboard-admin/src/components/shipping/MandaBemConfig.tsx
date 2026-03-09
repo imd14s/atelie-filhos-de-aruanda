@@ -1,18 +1,28 @@
 import { useState, useEffect } from 'react';
 import { Shield, MapPin, Package, Clock, DollarSign, Info } from 'lucide-react';
 
+interface MandaBemConfigData {
+    apiKey?: string;
+    apiSecret?: string;
+    zipCode?: string;
+    defaultWeight?: string | number;
+    estimatedDays?: string | number;
+    freeShippingMinAmount?: string | number;
+    sandbox?: boolean;
+}
+
 interface MandaBemConfigProps {
-    config: any;
-    onChange: (newConfig: any) => void;
+    config: MandaBemConfigData;
+    onChange: (newConfig: MandaBemConfigData) => void;
 }
 
 export function MandaBemConfig({ config, onChange }: MandaBemConfigProps) {
-    const [apiKey, setApiKey] = useState(config.apiKey || '');
-    const [apiSecret, setApiSecret] = useState(config.apiSecret || '');
-    const [zipCode, setZipCode] = useState(config.zipCode || '');
-    const [defaultWeight, setDefaultWeight] = useState(config.defaultWeight || '');
-    const [estimatedDays, setEstimatedDays] = useState(config.estimatedDays || '');
-    const [freeShippingMinAmount, setFreeShippingMinAmount] = useState(config.freeShippingMinAmount || '');
+    const [apiKey, setApiKey] = useState(config.apiKey?.toString() || '');
+    const [apiSecret, setApiSecret] = useState(config.apiSecret?.toString() || '');
+    const [zipCode, setZipCode] = useState(config.zipCode?.toString() || '');
+    const [defaultWeight, setDefaultWeight] = useState(config.defaultWeight?.toString() || '');
+    const [estimatedDays, setEstimatedDays] = useState(config.estimatedDays?.toString() || '');
+    const [freeShippingMinAmount, setFreeShippingMinAmount] = useState(config.freeShippingMinAmount?.toString() || '');
     const [sandbox, setSandbox] = useState(config.sandbox ?? true);
 
     useEffect(() => {

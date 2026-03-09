@@ -96,7 +96,7 @@ export function useStockAlerts() {
         });
     };
 
-    const updatePriority = (index: number, field: keyof StockPriority, value: any) => {
+    const updatePriority = <K extends keyof StockPriority>(index: number, field: K, value: StockPriority[K]) => {
         if (!settings) return;
         const newPriorities = [...settings.priorities];
         newPriorities[index] = { ...newPriorities[index], [field]: value };

@@ -19,7 +19,7 @@ const ReviewSection: React.FC<ReviewSectionProps> = ({ productId, onReviewAdded,
             if (!productId) return;
             setLoading(true);
             try {
-                const data = await productService.getReviews(productId);
+                const data = await productService.getReviews(productId) as Review[];
                 setReviews(data || []);
                 onReviewsLoaded?.(data || []);
             } catch (err) {

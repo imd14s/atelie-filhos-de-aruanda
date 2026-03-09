@@ -44,7 +44,7 @@ const OrdersPage: React.FC = () => {
     const fetchReviewedItems = (userId: string) => {
         api.get(`/reviews/user/${userId}`)
             .then(res => {
-                const keys = new Set<string>(res.data.map((r: any) => 
+                const keys = new Set<string>(res.data.map((r: { orderId?: string; productId: string }) => 
                     r.orderId ? `${r.orderId}:${r.productId}` : r.productId
                 ));
                 setReviewedItems(prev => new Set([...prev, ...keys]));

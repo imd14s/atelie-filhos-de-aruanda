@@ -3,12 +3,11 @@ import { Coupon } from '../types';
 import { TENANT_HEADER } from './productService';
 
 const marketingService = {
-    subscribeNewsletter: async (): Promise<any> => {
+    subscribeNewsletter: async (): Promise<void> => {
         try {
-            const response = await api.post('/newsletter/subscribe', {}, { headers: TENANT_HEADER });
-            return response.data;
-        } catch (error: any) {
-            throw error.response?.data || { message: 'Erro ao assinar newsletter' };
+            await api.post('/newsletter/subscribe', {}, { headers: TENANT_HEADER });
+        } catch (error: unknown) {
+            throw (error as any)?.response?.data || { message: 'Erro ao assinar newsletter' };
         }
     },
 
@@ -21,8 +20,8 @@ const marketingService = {
                 productIds
             }, { headers: TENANT_HEADER });
             return response.data;
-        } catch (error: any) {
-            const msg = error.response?.data?.message || 'Cupom inválido';
+        } catch (error: unknown) {
+            const msg = (error as any)?.response?.data?.message || 'Cupom inválido';
             throw new Error(msg);
         }
     },
@@ -34,8 +33,8 @@ const marketingService = {
                 headers: TENANT_HEADER
             });
             return response.data;
-        } catch (error: any) {
-            throw error.response?.data || { message: 'Erro ao buscar cupons' };
+        } catch (error: unknown) {
+            throw (error as any)?.response?.data || { message: 'Erro ao buscar cupons' };
         }
     }
 };

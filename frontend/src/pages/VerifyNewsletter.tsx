@@ -29,10 +29,11 @@ const VerifyNewsletter: React.FC = () => {
                 );
                 setStatus('success');
                 setMessage(response.data.message || 'Inscrição confirmada com sucesso! Bem-vindo(a) ao Ateliê.');
-            } catch (error: any) {
+            } catch (error: unknown) {
                 setStatus('error');
-                if (error.response?.data?.message) {
-                    setMessage(error.response.data.message);
+                const err = error as any;
+                if (err.response?.data?.message) {
+                    setMessage(err.response.data.message);
                 } else {
                     setMessage('Ocorreu um erro ao validar sua inscrição. Tente novamente mais tarde.');
                 }

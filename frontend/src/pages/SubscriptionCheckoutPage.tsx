@@ -61,10 +61,10 @@ const SubscriptionCheckoutPage: React.FC = () => {
 
                 // If FIXED plan, pre-fill products
                 if (planData.type === 'FIXED' && planData.products) {
-                    setSelectedProducts(planData.products.map(pp => ({
+                    setSelectedProducts(planData.products.map((pp: any) => ({
                         id: pp.product.id || '', // Assumindo que id existe no objeto retornado
                         name: pp.product.name,
-                        price: (pp.product as any).price || 0, // Fallback caso price falte na sub-interface
+                        price: pp.product.price || 0, // Fallback caso price falte na sub-interface
                         quantity: pp.quantity
                     })));
                 }

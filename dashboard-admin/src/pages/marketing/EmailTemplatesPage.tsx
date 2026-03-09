@@ -18,9 +18,14 @@ interface EmailTemplate {
     active: boolean;
 }
 
+interface Signature {
+    id: string;
+    name: string;
+}
+
 export default function EmailTemplatesPage() {
     const [templates, setTemplates] = useState<EmailTemplate[]>([]);
-    const [signatures, setSignatures] = useState<any[]>([]);
+    const [signatures, setSignatures] = useState<Signature[]>([]);
     const [loading, setLoading] = useState(true);
     const [editingTemplate, setEditingTemplate] = useState<EmailTemplate | null>(null);
     const [isSaving, setIsSaving] = useState(false);
