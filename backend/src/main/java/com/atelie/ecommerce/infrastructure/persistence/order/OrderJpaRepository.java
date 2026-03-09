@@ -25,6 +25,7 @@ public interface OrderJpaRepository extends JpaRepository<OrderEntity, UUID> {
     @Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.status = 'PENDING'")
     long countPendingOrders();
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
     long countByStatusNot(com.atelie.ecommerce.domain.order.model.OrderStatus status);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })

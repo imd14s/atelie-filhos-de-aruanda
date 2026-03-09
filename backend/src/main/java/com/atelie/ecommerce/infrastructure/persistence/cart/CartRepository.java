@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface CartRepository extends JpaRepository<CartEntity, UUID> {
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant" })
     Optional<CartEntity> findByUserId(UUID userId);
 
     void deleteByUserId(UUID userId);

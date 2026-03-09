@@ -26,10 +26,12 @@ public class CartItemEntity {
 
     @ManyToOne
     @JoinColumn(name = "product_id")
+    @org.hibernate.annotations.BatchSize(size = 50)
     private ProductEntity product;
 
     @ManyToOne
     @JoinColumn(name = "variant_id")
+    @org.hibernate.annotations.BatchSize(size = 50)
     private ProductVariantEntity variant;
 
     @Column(nullable = false)

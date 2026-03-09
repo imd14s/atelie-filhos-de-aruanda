@@ -27,6 +27,7 @@ public class CartEntity {
 
     @OneToMany(mappedBy = "cart", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
+    @org.hibernate.annotations.BatchSize(size = 20)
     private List<CartItemEntity> items = new ArrayList<>();
 
     @Column(name = "created_at")

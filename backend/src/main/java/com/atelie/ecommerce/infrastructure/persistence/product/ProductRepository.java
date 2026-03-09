@@ -31,7 +31,7 @@ public interface ProductRepository extends JpaRepository<ProductEntity, UUID> {
         @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "images", "variants" })
         java.util.Optional<ProductEntity> findBySlug(String slug);
 
-        @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "images" })
+        @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "images", "variants" })
         List<ProductEntity> findByCategory_Id(UUID categoryId);
 
         @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "images", "variants" })
