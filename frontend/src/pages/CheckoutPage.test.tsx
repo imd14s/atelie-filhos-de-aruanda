@@ -29,10 +29,7 @@ vi.mock('../context/ToastContext', async (importOriginal) => {
     const actual = await importOriginal<typeof import('../context/ToastContext')>();
     return { ...actual, useToast: vi.fn(() => ({ addToast: vi.fn(), removeToast: vi.fn() })) };
 });
-vi.mock('../context/AuthContext', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../context/AuthContext')>();
-    return { ...actual, useAuth: vi.fn(() => ({ user: { id: 1, name: 'Test' } })) };
-});
+// AuthContext was removed, using authService directly or localStorage as per project patterns
 vi.mock('../hooks/useMercadoPago');
 vi.mock('../utils/imageUtils', () => ({
     getImageUrl: vi.fn((u) => u),
@@ -53,7 +50,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
     };
 });
 
-global.fetch = vi.fn();
+vi.stubGlobal('fetch', vi.fn());
 
 describe('CheckoutPage - 100% Coverage Final Suite', () => {
     const mockItem = { id: '1', name: 'Item Axé Especial', price: 20, quantity: 1, images: ['img1.jpg'] };
@@ -79,7 +76,7 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
             loading: false, isConfigured: true, error: null,
             config: { pixActive: true, cardActive: true, maxInstallments: 12, interestFree: 3, pixDiscountPercent: 5 }
         });
-        (global.fetch as Mock).mockResolvedValue({
+        (fetch as Mock).mockResolvedValue({
             json: () => Promise.resolve({ logradouro: 'Rua Axé', bairro: 'Centro', localidade: 'C', uf: 'SP' })
         });
     });

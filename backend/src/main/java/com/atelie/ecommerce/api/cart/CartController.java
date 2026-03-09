@@ -2,10 +2,10 @@ package com.atelie.ecommerce.api.cart;
 
 import com.atelie.ecommerce.application.service.cart.CartService;
 import com.atelie.ecommerce.infrastructure.persistence.cart.CartEntity;
+import com.atelie.ecommerce.api.common.exception.ForbiddenException;
 import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,11 +27,11 @@ public class CartController {
         
         if (!isAdmin) {
             if (authentication == null) {
-                throw new AccessDeniedException("Autenticação necessária.");
+                throw new ForbiddenException("Autenticação necessária.");
             }
             UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
             if (!userId.toString().equals(principal.getId())) {
-                throw new AccessDeniedException("Você não tem permissão para esta ação.");
+                throw new ForbiddenException("Você não tem permissão para esta ação.");
             }
         }
     }

@@ -16,10 +16,7 @@ vi.mock('../services/productService', () => ({
 vi.mock('../services/addressService', () => ({
     default: { list: vi.fn() }
 }));
-vi.mock('../context/AuthContext', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../context/AuthContext')>();
-    return { ...actual, useAuth: vi.fn(() => ({ user: { id: 'user-123', name: 'Maria Silva' } })) };
-});
+// AuthContext was removed
 vi.mock('../context/ToastContext', async (importOriginal) => {
     const actual = await importOriginal<typeof import('../context/ToastContext')>();
     return { ...actual, useToast: vi.fn(() => ({ addToast: vi.fn(), removeToast: vi.fn() })) };
