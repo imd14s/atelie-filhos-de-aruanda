@@ -27,5 +27,7 @@ public interface EmailQueueRepository extends JpaRepository<EmailQueue, UUID> {
 
     boolean existsByRecipientAndSubject(String recipient, String subject);
 
+    List<EmailQueue> findByStatus(EmailQueue.EmailStatus status);
+
     long countByStatus(EmailQueue.EmailStatus status);
 }

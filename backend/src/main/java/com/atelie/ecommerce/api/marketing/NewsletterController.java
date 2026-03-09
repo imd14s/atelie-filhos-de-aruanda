@@ -163,13 +163,8 @@ public class NewsletterController {
     }
 
     @GetMapping("/subscribers")
-    public ResponseEntity<?> getAllSubscribers() {
-        try {
-            return ResponseEntity.ok(subscriberRepository.findAll());
-        } catch (Exception e) {
-            log.error("Error fetching subscribers: {}", e.getMessage());
-            return ResponseEntity.internalServerError().body(Map.of("message", "Erro ao buscar inscritos."));
-        }
+    public org.springframework.data.domain.Page<NewsletterSubscriber> getAllSubscribers(org.springframework.data.domain.Pageable pageable) {
+        return subscriberRepository.findAll(pageable);
     }
 
     @DeleteMapping("/subscribers/{id}")

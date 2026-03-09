@@ -21,11 +21,8 @@ public class EmailQueueController {
     }
 
     @GetMapping
-    public ResponseEntity<List<EmailQueue>> listAll() {
-        List<EmailQueue> list = repository.findAll();
-        // Ordenar por data de criação decrescente se possível, ou apenas retornar
-        Collections.reverse(list);
-        return ResponseEntity.ok(list);
+    public org.springframework.data.domain.Page<EmailQueue> listAll(org.springframework.data.domain.Pageable pageable) {
+        return repository.findAll(pageable);
     }
 
     @PostMapping("/{id}/retry")
@@ -50,9 +47,7 @@ public class EmailQueueController {
 
     @PostMapping("/retry-failed")
     public ResponseEntity<Void> retryAllFailed() {
-        List<EmailQueue> failed = repository.findAll().stream()
-                .filter(e -> e.getStatus() == EmailQueue.EmailStatus.FAILED)
-                .toList();
+        List<EmailQueue> failed = repository.findByStatus(EmailQueue.EmailStatus.FAILED);
 
         failed.forEach(email -> {
             email.setStatus(EmailQueue.EmailStatus.PENDING);

@@ -23,10 +23,8 @@ public class AuditController {
 
     @GetMapping
     @Operation(summary = "Listar logs", description = "Retorna o histórico de atividades")
-    public List<AuditLogResponse> list() {
-        return service.findAll().stream()
-                .map(this::toResponse)
-                .toList();
+    public org.springframework.data.domain.Page<AuditLogResponse> list(org.springframework.data.domain.Pageable pageable) {
+        return service.findAll(pageable).map(this::toResponse);
     }
 
     private AuditLogResponse toResponse(AuditLogEntity entity) {

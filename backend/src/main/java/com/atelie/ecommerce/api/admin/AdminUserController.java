@@ -36,8 +36,8 @@ public class AdminUserController {
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<List<AdminUserResponse>> listEmployees() {
-        return ResponseEntity.ok(userRepository.findAll().stream().map(AdminUserResponse::fromEntity).toList());
+    public ResponseEntity<org.springframework.data.domain.Page<AdminUserResponse>> listEmployees(org.springframework.data.domain.Pageable pageable) {
+        return ResponseEntity.ok(userRepository.findAll(pageable).map(AdminUserResponse::fromEntity));
     }
 
     @PutMapping("/{id}")

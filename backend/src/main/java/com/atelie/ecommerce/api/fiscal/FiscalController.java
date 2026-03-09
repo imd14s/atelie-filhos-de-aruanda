@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.Instant;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -23,10 +25,8 @@ public class FiscalController {
     private final FiscalIntegrationRepository repository;
 
     @GetMapping
-    public List<FiscalIntegrationResponse> getAll() {
-        return repository.findAll().stream()
-                .map(this::toResponse)
-                .collect(Collectors.toList());
+    public org.springframework.data.domain.Page<FiscalIntegrationResponse> getAll(org.springframework.data.domain.Pageable pageable) {
+        return repository.findAll(pageable).map(this::toResponse);
     }
 
     @PostMapping
