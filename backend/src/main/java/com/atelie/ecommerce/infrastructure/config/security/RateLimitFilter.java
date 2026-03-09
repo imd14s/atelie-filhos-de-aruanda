@@ -1,5 +1,7 @@
 package com.atelie.ecommerce.infrastructure.config.security;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.Refill;
@@ -11,16 +13,17 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.time.Duration;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Filtro de Rate Limiting por IP usando Bucket4j (Token Bucket).
+ * Filtro de Rate Limiting por IP usando Bucket4j (Token Bucket)
+ * com Caffeine Cache para eviction automática de buckets antigos.
  *
  * Protege endpoints sensíveis contra brute force:
  * - /api/auth/login: 10 req/min
  * - /api/auth/register: 5 req/min
+ * - /api/auth/password-reset: 3 req/min
  * - /api/newsletter: 5 req/min
+ * - /api/checkout: 20 req/min
  *
  * Demais rotas: sem limitação via este filtro.
  */
@@ -28,7 +31,10 @@ import java.util.concurrent.ConcurrentHashMap;
 @Order(1)
 public class RateLimitFilter implements Filter {
 
-    private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
+    private final Cache<String, Bucket> buckets = Caffeine.newBuilder()
+            .maximumSize(10_000)
+            .expireAfterAccess(Duration.ofMinutes(5))
+            .build();
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
@@ -47,7 +53,7 @@ public class RateLimitFilter implements Filter {
         String clientIp = getClientIp(httpRequest);
         String key = clientIp + ":" + config.name;
 
-        Bucket bucket = buckets.computeIfAbsent(key, k -> createBucket(config));
+        Bucket bucket = buckets.get(key, k -> createBucket(config));
 
         if (bucket.tryConsume(1)) {
             chain.doFilter(request, response);
@@ -66,6 +72,9 @@ public class RateLimitFilter implements Filter {
         }
         if ("POST".equals(method) && path.startsWith("/api/auth/register")) {
             return new RateConfig("register", 5, Duration.ofMinutes(1));
+        }
+        if ("POST".equals(method) && path.startsWith("/api/auth/password-reset")) {
+            return new RateConfig("password-reset", 3, Duration.ofMinutes(1));
         }
         if ("POST".equals(method) && path.startsWith("/api/newsletter")) {
             return new RateConfig("newsletter", 5, Duration.ofMinutes(1));

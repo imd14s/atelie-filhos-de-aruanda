@@ -17,6 +17,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -44,6 +45,7 @@ public class OrderController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public Page<OrderResponse> getAllOrders(
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return orderService.getAllOrders(pageable).map(this::toResponse);
@@ -90,6 +92,7 @@ public class OrderController {
     }
 
     @PutMapping("/{id}/approve")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> approveOrder(@PathVariable UUID id) {
         orderService.approveOrder(id);
         return ResponseEntity.noContent().build();
@@ -117,24 +120,28 @@ public class OrderController {
     }
 
     @PutMapping("/{id}/ship")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> markAsShipped(@PathVariable UUID id) {
         orderService.markAsShipped(id);
         return ResponseEntity.ok().build();
     }
 
     @PutMapping("/{id}/delivered")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> markAsDelivered(@PathVariable UUID id) {
         orderService.markAsDelivered(id);
         return ResponseEntity.ok().build();
     }
 
     @PutMapping("/{id}/out-for-delivery")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> markAsOutForDelivery(@PathVariable UUID id) {
         orderService.markAsOutForDelivery(id);
         return ResponseEntity.ok().build();
     }
 
     @PostMapping("/{id}/reverse-logistics")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, Object>> createReverseLabel(@PathVariable UUID id, @RequestParam Integer serviceId) {
         return ResponseEntity.ok(reverseLogisticsService.createReverseLabel(id, serviceId));
     }

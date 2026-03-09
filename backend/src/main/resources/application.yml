@@ -65,7 +65,7 @@ springdoc:
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
-    enabled: ${SPRING_DOC_ENABLED:true}
+    enabled: ${SPRING_DOC_ENABLED:false}
     tags-sorter: alpha
     operations-sorter: alpha
 

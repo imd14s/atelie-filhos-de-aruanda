@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
@@ -24,6 +25,7 @@ import java.util.List;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtFilter;
@@ -121,8 +123,15 @@ public class SecurityConfig {
                 .headers(headers -> headers
                         .frameOptions(frame -> frame.deny())
                         .contentTypeOptions(Customizer.withDefaults())
-                        .xssProtection(xss -> xss.disable())) // XSS Protection deprecated in modern browsers,
-                                                              // Content-Security-Policy is preferred
+                        .xssProtection(xss -> xss.disable())
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(
+                            "default-src 'self'; script-src 'self' https://sdk.mercadopago.com; "
+                            + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+                            + "font-src 'self' https://fonts.gstatic.com; "
+                            + "img-src 'self' data: https: blob:; "
+                            + "connect-src 'self' https://api.mercadopago.com https://sdk.mercadopago.com; "
+                            + "frame-src https://www.mercadopago.com.br"
+                        )))
 
                 // JWT filter (antes do filtro padrão de login)
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

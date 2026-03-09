@@ -81,7 +81,12 @@ export const authService = {
         localStorage.setItem('user', JSON.stringify(userObj));
     },
 
-    logout: (): void => {
+    logout: async (): Promise<void> => {
+        try {
+            await api.post('/auth/logout');
+        } catch {
+            // Se falhar, limpa localmente de qualquer forma
+        }
         localStorage.removeItem('user');
         window.dispatchEvent(new Event('auth-changed'));
         window.location.href = '/';

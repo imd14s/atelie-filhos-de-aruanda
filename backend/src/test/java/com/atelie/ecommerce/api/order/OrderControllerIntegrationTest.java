@@ -162,7 +162,7 @@ class OrderControllerIntegrationTest {
         }
 
         @Test
-        @WithMockUser
+        @WithMockUser(roles = "ADMIN")
         @Transactional
         void approveOrder_WithMelhorEnvio_ShouldAutomateShipping() throws Exception {
                 // 1. Criar um pedido inicial

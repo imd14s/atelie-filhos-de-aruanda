@@ -29,6 +29,7 @@ ALLOWED_IMAGE_MIME: image/png,image/jpeg
 
 # Integrations Mock
 WEBHOOK_SECRET: "test-webhook-secret-123"
+CLOUDINARY_URL: "cloudinary://000000000000000:fake-secret@fake-cloud"
 
 # Admin Bootstrap Mock
 ADMIN_EMAIL: "admin@test.com"

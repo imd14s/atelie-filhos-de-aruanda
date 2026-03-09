@@ -256,7 +256,15 @@ public class WebhookController {
     @PostMapping("/marketplace/{provider}")
     public ResponseEntity<?> handleMarketplaceWebhook(
             @PathVariable String provider,
-            @RequestBody Map<String, Object> payload) {
+            @RequestBody Map<String, Object> payload,
+            @RequestHeader(value = "X-Webhook-Token", required = false) String webhookToken) {
+
+        String expectedToken = env.getProperty("WEBHOOK_SECRET");
+        if (expectedToken == null || expectedToken.isBlank() || !expectedToken.equals(webhookToken)) {
+            log.warn("BLOQUEIO: Webhook marketplace rejeitado: token inválido para provider {}", provider);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Invalid Webhook Token");
+        }
+
         log.info("Recebido webhook de marketplace para o provedor {}: {}", provider, payload);
         try {
             marketplaceCoreService.handleWebhook(provider, payload);

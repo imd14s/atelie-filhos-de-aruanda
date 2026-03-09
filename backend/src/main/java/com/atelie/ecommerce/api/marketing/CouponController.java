@@ -73,10 +73,10 @@ public class CouponController {
     }
 
     @PostMapping("/validate")
-    public ResponseEntity<?> validate(@RequestBody Map<String, Object> request) {
-        String code = (String) request.get("code");
-        UUID userId = UUID.fromString((String) request.get("userId"));
-        BigDecimal cartTotal = new BigDecimal(request.get("cartTotal").toString());
+    public ResponseEntity<?> validate(@jakarta.validation.Valid @RequestBody com.atelie.ecommerce.api.marketing.dto.CouponValidateRequest request) {
+        String code = request.code();
+        java.util.UUID userId = request.userId();
+        BigDecimal cartTotal = request.cartTotal();
 
         return repository.findByCode(code).map(coupon -> {
             // 1. Expiry
@@ -100,7 +100,7 @@ public class CouponController {
             // 5. Product Restrictions
             java.util.List<UUID> validIds = coupon.getValidProductIds();
             if (validIds != null && !validIds.isEmpty()) {
-                java.util.List<String> cartProductIds = (java.util.List<String>) request.get("productIds");
+                java.util.List<String> cartProductIds = request.productIds();
                 if (cartProductIds == null || cartProductIds.isEmpty()) {
                     return ResponseEntity.badRequest().body(Map.of("message", "Este cupom é válido apenas para produtos específicos."));
                 }
