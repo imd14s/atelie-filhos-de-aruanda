@@ -6,7 +6,7 @@ import { orderService } from '../services/orderService';
 import { getImageUrl } from '../utils/imageUtils';
 import Button from './ui/Button';
 import { useToast } from '../context/ToastContext';
-import { CartItem } from '../types';
+import { CartItem, ShippingOption } from '../types';
 
 interface CartDrawerProps {
     isOpen: boolean;
@@ -18,8 +18,8 @@ interface CartDrawerProps {
 const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onUpdateCart }) => {
     const navigate = useNavigate();
     const [cep, setCep] = useState<string>('');
-    const [shippingOptions, setShippingOptions] = useState<any[]>([]);
-    const [shippingSelected, setShippingSelected] = useState<any | null>(null);
+    const [shippingOptions, setShippingOptions] = useState<ShippingOption[]>([]);
+    const [shippingSelected, setShippingSelected] = useState<ShippingOption | null>(null);
     const { addToast } = useToast();
     const [calculateLoading, setCalculateLoading] = useState<boolean>(false);
     const [shippingError, setShippingError] = useState<string | null>(null);

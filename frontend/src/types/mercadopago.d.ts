@@ -2,8 +2,14 @@ export {};
 
 declare global {
   interface CardFormInstance {
-    getCardFormData(): { token?: string, installments?: string, issuer?: string };
+    getCardFormData(): { 
+      token?: string, 
+      installments?: string, 
+      issuer?: string,
+      payment_method_id?: string 
+    };
     submit(): void;
+    unmount(): void;
   }
 
   interface MercadoPagoInstance {

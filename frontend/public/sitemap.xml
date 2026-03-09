@@ -28,4 +28,16 @@
     <loc>https://ateliefilhosdearuanda.com.br/contato</loc>
     <priority>0.6</priority>
   </url>
+  <url>
+    <loc>https://ateliefilhosdearuanda.com.br/benefits</loc>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://ateliefilhosdearuanda.com.br/ethics</loc>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://ateliefilhosdearuanda.com.br/termos</loc>
+    <priority>0.4</priority>
+  </url>
 </urlset>

@@ -130,8 +130,8 @@ const CheckoutPage: React.FC = () => {
     const [configMissing, setConfigMissing] = useState<{ mp: boolean; shipping: boolean }>({ mp: false, shipping: false });
 
     const { mp, loading: mpLoading, isConfigured, error: mpError, config } = useMercadoPago();
-    const [cardForm, setCardForm] = useState<any>(null);
-    const cardFormRef = useRef<any>(null);
+    const [cardForm, setCardForm] = useState<CardFormInstance | null>(null);
+    const cardFormRef = useRef<CardFormInstance | null>(null);
     const pendingOrderRef = useRef<CreateOrderData | null>(null);
 
     // Cálculos de preço
@@ -257,7 +257,7 @@ const CheckoutPage: React.FC = () => {
                                     maxInstallments: config?.maxInstallments || 12
                                 },
                                 callbacks: {
-                                    onFormMounted: (error: any) => {
+                                    onFormMounted: (error: unknown) => {
                                         if (error) console.error('Erro ao montar fields:', error);
                                     },
                                     onSubmit: async (event: React.FormEvent) => {
@@ -289,7 +289,7 @@ const CheckoutPage: React.FC = () => {
                                             pendingOrderRef.current = null;
                                         }
                                     },
-                                    onError: (errors: any[]) => console.error('Erros no cardForm:', errors)
+                                    onError: (errors: unknown[]) => console.error('Erros no cardForm:', errors)
                                 }
                             });
                             setCardForm(cf);
@@ -366,8 +366,8 @@ const CheckoutPage: React.FC = () => {
             const result = await marketingService.validateCoupon(code, user.id, subtotal, allIds);
             setAppliedCoupon(result);
             setCouponError('');
-        } catch (err: any) {
-            setCouponError(err.message || 'Erro ao validar cupom');
+        } catch (err: unknown) {
+            setCouponError(err instanceof Error ? err.message : 'Erro ao validar cupom');
             setAppliedCoupon(null);
         } finally {
             setValidatingCoupon(false);
@@ -454,7 +454,8 @@ const CheckoutPage: React.FC = () => {
         }
 
         if (name === 'tipoDocumento') {
-            setFormData(prev => ({ ...prev, [name]: value as any, documento: '' }));
+            const docType = value as 'CPF' | 'CNPJ';
+            setFormData(prev => ({ ...prev, tipoDocumento: docType, documento: '' }));
             setFormErrors(prev => {
                 const newErrors = { ...prev };
                 delete newErrors.documento;
@@ -626,8 +627,8 @@ const CheckoutPage: React.FC = () => {
             )}
 
             <div className="max-w-7xl mx-auto">
-                <Link to="/" className="inline-flex items-center gap-2 text-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)] transition-colors mb-12">
-                    <ChevronLeft size={16} />
+                <Link to="/" aria-label="Voltar para a página inicial" className="inline-flex items-center gap-2 text-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)] transition-colors mb-12">
+                    <ChevronLeft size={16} aria-hidden="true" />
                     <span className="font-lato text-[10px] uppercase tracking-widest">Voltar</span>
                 </Link>
 
@@ -647,6 +648,7 @@ const CheckoutPage: React.FC = () => {
                                     <input
                                         type="email" name="email" required placeholder="exemplo@email.com"
                                         value={formData.email} onChange={handleInputChange}
+                                        aria-label="E-mail para acompanhamento"
                                         className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
                                     />
                                 </div>
@@ -672,10 +674,12 @@ const CheckoutPage: React.FC = () => {
                                         <input
                                             type="text" name="documento" required placeholder={formData.tipoDocumento === 'CPF' ? '000.000.000-00' : '00.000.000/0000-00'}
                                             value={getDisplayValue('documento')} onChange={handleInputChange}
+                                            aria-invalid={!!formErrors.documento}
+                                            aria-describedby={formErrors.documento ? "documento-error" : undefined}
                                             className={`w-full border ${formErrors.documento ? 'border-red-500' : 'border-[var(--azul-profundo)]/10'} bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200`}
                                         />
                                         {formErrors.documento && (
-                                            <p className="absolute -bottom-5 right-1 text-[10px] text-red-500 font-bold animate-in fade-in slide-in-from-top-1">
+                                            <p id="documento-error" className="absolute -bottom-5 right-1 text-[10px] text-red-500 font-bold animate-in fade-in slide-in-from-top-1">
                                                 {formErrors.documento}
                                             </p>
                                         )}
@@ -883,7 +887,7 @@ const CheckoutPage: React.FC = () => {
                                 <div className="space-y-4">
                                     {(!config || config.pixActive) && (
                                         <label className={`flex items-center gap-4 p-6 border cursor-pointer transition-colors ${formData.metodoPagamento === 'pix' ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/50'}`}>
-                                            <input type="radio" name="metodoPagamento" value="pix" checked={formData.metodoPagamento === 'pix'} onChange={handleInputChange as any} className="accent-[var(--azul-profundo)]" />
+                                            <input type="radio" name="metodoPagamento" value="pix" checked={formData.metodoPagamento === 'pix'} onChange={(e) => setFormData(p => ({ ...p, metodoPagamento: e.target.value as 'pix' | 'card' }))} className="accent-[var(--azul-profundo)]" />
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 bg-white rounded flex items-center justify-center text-[var(--azul-profundo)] shadow-sm italic font-bold">PIX</div>
                                                 <span className="font-lato text-sm font-bold uppercase tracking-widest text-[var(--azul-profundo)]">Pix com {effectivePixDiscountPercent || 5}% de desconto</span>
@@ -893,7 +897,7 @@ const CheckoutPage: React.FC = () => {
 
                                     {(!config || config.cardActive) && (
                                         <label className={`flex items-center gap-4 p-6 border cursor-pointer transition-colors ${formData.metodoPagamento === 'card' ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/50'}`}>
-                                            <input type="radio" name="metodoPagamento" value="card" checked={formData.metodoPagamento === 'card'} onChange={handleInputChange as any} className="accent-[var(--azul-profundo)]" />
+                                            <input type="radio" name="metodoPagamento" value="card" checked={formData.metodoPagamento === 'card'} onChange={(e) => setFormData(p => ({ ...p, metodoPagamento: e.target.value as 'pix' | 'card' }))} className="accent-[var(--azul-profundo)]" />
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 bg-white rounded flex items-center justify-center text-[var(--azul-profundo)] shadow-sm">
                                                     <CreditCard size={20} />

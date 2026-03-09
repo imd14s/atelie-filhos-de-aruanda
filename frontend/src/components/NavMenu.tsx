@@ -58,9 +58,11 @@ const NavMenu: React.FC<NavMenuProps> = ({ isMobile, closeMenu }) => {
                     <li className="w-full flex flex-col items-center">
                         <button
                             onClick={() => setIsCategoryOpen(!isCategoryOpen)}
+                            aria-expanded={isCategoryOpen}
+                            aria-label="Abrir menu de categorias"
                             className={`flex items-center gap-2 font-lato text-[12px] uppercase tracking-[0.2em] transition-colors ${isCategoryActive ? 'text-[var(--dourado-suave)] font-bold' : 'text-[var(--azul-profundo)]/80'}`}
                         >
-                            Categorias {isCategoryOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                            Categorias {isCategoryOpen ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
                         </button>
 
                         {isCategoryOpen && (
@@ -117,8 +119,11 @@ const NavMenu: React.FC<NavMenuProps> = ({ isMobile, closeMenu }) => {
                 >
                     <button
                         className={`flex items-center gap-1 h-6 bg-transparent border-none p-0 focus:outline-none font-lato text-[10px] uppercase tracking-[0.2em] transition-all duration-300 ${isCategoryActive || isHovered ? 'text-[var(--dourado-suave)]' : 'text-[var(--azul-profundo)]/70 hover:text-[var(--dourado-suave)]'}`}
+                        aria-expanded={isHovered}
+                        aria-haspopup="true"
+                        aria-label="Menu de categorias"
                     >
-                        Categorias <ChevronDown size={12} className={`transition-transform duration-300 ${isHovered ? 'rotate-180' : ''}`} />
+                        Categorias <ChevronDown size={12} aria-hidden="true" className={`transition-transform duration-300 ${isHovered ? 'rotate-180' : ''}`} />
                         <span className={`absolute -bottom-1 left-1/2 -translate-x-1/2 h-[1px] bg-[var(--dourado-suave)] transition-all duration-300 ${isCategoryActive ? 'w-full' : 'w-0 group-hover:w-full'}`}></span>
                     </button>
 

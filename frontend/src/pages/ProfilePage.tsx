@@ -7,6 +7,7 @@ import api from '../services/api';
 import { authService } from '../services/authService';
 import { User } from '../types';
 import PasswordChangeForm from '../components/profile/PasswordChangeForm';
+import SEO from '../components/SEO';
 
 interface UserContext {
     user: User | null;
@@ -32,7 +33,7 @@ const ProfilePage: React.FC = () => {
         setCroppedAreaPixels(croppedAreaPixels);
     };
 
-    const handleAction = async (endpoint: string, payload: any, successMsg: string) => {
+    const handleAction = async (endpoint: string, payload: Record<string, unknown>, successMsg: string) => {
         setLoading(true);
         setActionMsg('');
         try {
@@ -125,6 +126,10 @@ const ProfilePage: React.FC = () => {
 
     return (
         <div className="w-full pb-12 font-lato relative">
+            <SEO 
+                title={`Meu Perfil | ${user.name || 'Ateliê Filhos de Aruanda'}`} 
+                description="Gerencie sua conta, endereços e pedidos no Ateliê Filhos de Aruanda."
+            />
             <div className="max-w-4xl mx-auto px-4 pt-8">
                 {/* Header Profile */}
                 <div className="flex items-center gap-6 mb-10">

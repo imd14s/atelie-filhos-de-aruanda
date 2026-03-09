@@ -149,17 +149,17 @@ const Footer: React.FC = () => {
                         <div>
                             <p className="font-lato text-[10px] uppercase tracking-widest text-[var(--dourado-suave)] mb-4">REDES SOCIAIS</p>
                             <div className="flex gap-4">
-                                <a href="https://www.instagram.com/atelie_filhosdearuanda/" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:bg-[var(--dourado-suave)] hover:border-[var(--dourado-suave)] transition-all duration-300 group">
-                                    <Instagram size={18} className="group-hover:text-[var(--azul-profundo)]" />
+                                <a href="https://www.instagram.com/atelie_filhosdearuanda/" target="_blank" rel="noopener noreferrer" aria-label="Siga-nos no Instagram" className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:bg-[var(--dourado-suave)] hover:border-[var(--dourado-suave)] transition-all duration-300 group">
+                                    <Instagram size={18} aria-hidden="true" className="group-hover:text-[var(--azul-profundo)]" />
                                 </a>
-                                <a href="https://www.tiktok.com/@atelie_filhos_de_aruanda" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:bg-[var(--dourado-suave)] hover:border-[var(--dourado-suave)] transition-all duration-300 group">
-                                    <Video size={18} className="group-hover:text-[var(--azul-profundo)]" />
+                                <a href="https://www.tiktok.com/@atelie_filhos_de_aruanda" target="_blank" rel="noopener noreferrer" aria-label="Siga-nos no TikTok" className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:bg-[var(--dourado-suave)] hover:border-[var(--dourado-suave)] transition-all duration-300 group">
+                                    <Video size={18} aria-hidden="true" className="group-hover:text-[var(--azul-profundo)]" />
                                 </a>
-                                <a href="https://www.youtube.com/@MundodeAruanda" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:bg-[var(--dourado-suave)] hover:border-[var(--dourado-suave)] transition-all duration-300 group">
-                                    <Youtube size={18} className="group-hover:text-[var(--azul-profundo)]" />
+                                <a href="https://www.youtube.com/@MundodeAruanda" target="_blank" rel="noopener noreferrer" aria-label="Inscreva-se no nosso canal do YouTube" className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:bg-[var(--dourado-suave)] hover:border-[var(--dourado-suave)] transition-all duration-300 group">
+                                    <Youtube size={18} aria-hidden="true" className="group-hover:text-[var(--azul-profundo)]" />
                                 </a>
-                                <a href="https://www.mercadolivre.com.br/pagina/umbandaaxe777" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:bg-[var(--dourado-suave)] hover:border-[var(--dourado-suave)] transition-all duration-300 group">
-                                    <ShoppingBag size={18} className="group-hover:text-[var(--azul-profundo)]" />
+                                <a href="https://www.mercadolivre.com.br/pagina/umbandaaxe777" target="_blank" rel="noopener noreferrer" aria-label="Visite nossa loja no Mercado Livre" className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center hover:bg-[var(--dourado-suave)] hover:border-[var(--dourado-suave)] transition-all duration-300 group">
+                                    <ShoppingBag size={18} aria-hidden="true" className="group-hover:text-[var(--azul-profundo)]" />
                                 </a>
                             </div>
                         </div>

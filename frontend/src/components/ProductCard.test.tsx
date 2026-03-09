@@ -22,7 +22,7 @@ vi.mock('../context/FavoritesContext', () => ({
 }));
 
 vi.mock('../context/ToastContext', async () => {
-    const actual = await vi.importActual<any>('../context/ToastContext');
+    const actual = await vi.importActual<typeof import('../context/ToastContext')>('../context/ToastContext');
     return {
         ...actual,
         useToast: vi.fn(() => ({ addToast: vi.fn(), removeToast: vi.fn() }))

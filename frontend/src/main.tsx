@@ -1,6 +1,6 @@
 import { Buffer } from 'buffer'
-if (typeof (window as any).global === 'undefined') {
-  (window as any).global = window;
+if (typeof (window as unknown as { global: unknown }).global === 'undefined') {
+  (window as unknown as { global: unknown }).global = window;
 }
 window.Buffer = Buffer;
 
@@ -23,10 +23,17 @@ captureUTM();
 import { initDynamicAnalytics } from './utils/gtag';
 initDynamicAnalytics();
 
+interface WebVitalsMetric {
+  name: string;
+  delta: number;
+  id: string;
+  value: number;
+}
+
 // 3. Web Vitals Reporting to GA4
-function sendToAnalytics({ name, delta, id, value }: any) {
-  if (typeof window.gtag === 'function') {
-    window.gtag('event', name, {
+function sendToAnalytics({ name, delta, id, value }: WebVitalsMetric) {
+  if (typeof (window as unknown as { gtag: Function }).gtag === 'function') {
+    (window as unknown as { gtag: Function }).gtag('event', name, {
       value: delta,
       metric_id: id,
       metric_value: value,

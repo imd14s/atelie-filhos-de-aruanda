@@ -361,6 +361,9 @@ const ProductPage: React.FC = () => {
                 ref={isMain ? mainImageRef : null}
                 src={getImageUrl(url)}
                 alt={product?.name || "Produto"}
+                width={800}
+                height={1000}
+                fetchPriority={isMain ? "high" : "low"}
                 onError={(e) => { (e.target as HTMLImageElement).src = '/images/default.png'; }}
                 className="w-full h-full object-cover"
                 onMouseMove={isMain ? handleMouseMove : undefined}

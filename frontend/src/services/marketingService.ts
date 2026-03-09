@@ -1,3 +1,4 @@
+import axios from 'axios';
 import api from './api';
 import { Coupon } from '../types';
 import { TENANT_HEADER } from './productService';
@@ -7,7 +8,10 @@ const marketingService = {
         try {
             await api.post('/newsletter/subscribe', {}, { headers: TENANT_HEADER });
         } catch (error: unknown) {
-            throw (error as any)?.response?.data || { message: 'Erro ao assinar newsletter' };
+            if (axios.isAxiosError(error)) {
+                throw error.response?.data || { message: 'Erro ao assinar newsletter' };
+            }
+            throw { message: 'Erro ao assinar newsletter' };
         }
     },
 
@@ -21,8 +25,11 @@ const marketingService = {
             }, { headers: TENANT_HEADER });
             return response.data;
         } catch (error: unknown) {
-            const msg = (error as any)?.response?.data?.message || 'Cupom inválido';
-            throw new Error(msg);
+            if (axios.isAxiosError(error)) {
+                const msg = error.response?.data?.message || 'Cupom inválido';
+                throw new Error(msg);
+            }
+            throw new Error('Cupom inválido');
         }
     },
 
@@ -34,7 +41,10 @@ const marketingService = {
             });
             return response.data;
         } catch (error: unknown) {
-            throw (error as any)?.response?.data || { message: 'Erro ao buscar cupons' };
+            if (axios.isAxiosError(error)) {
+                throw error.response?.data || { message: 'Erro ao buscar cupons' };
+            }
+            throw { message: 'Erro ao buscar cupons' };
         }
     }
 };

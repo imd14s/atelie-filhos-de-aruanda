@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import axios from 'axios';
+import SEO from '../components/SEO';
 
 const UnsubscribeNewsletter: React.FC = () => {
     const [searchParams] = useSearchParams();
@@ -40,6 +41,7 @@ const UnsubscribeNewsletter: React.FC = () => {
 
     return (
         <div className="flex flex-col items-center justify-center py-32 px-4 text-center">
+            <SEO title="Cancelar Inscrição" noIndex={true} />
             {status === 'loading' && (
                 <div className="animate-pulse flex flex-col items-center">
                     <div className="w-12 h-12 border-4 border-gray-300 border-t-gray-600 rounded-full animate-spin mb-6"></div>

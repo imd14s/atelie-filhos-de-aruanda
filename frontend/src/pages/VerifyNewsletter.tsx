@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import axios from 'axios';
+import SEO from '../components/SEO';
 
 type VerificationStatus = 'loading' | 'success' | 'error';
 
@@ -31,7 +32,7 @@ const VerifyNewsletter: React.FC = () => {
                 setMessage(response.data.message || 'Inscrição confirmada com sucesso! Bem-vindo(a) ao Ateliê.');
             } catch (error: unknown) {
                 setStatus('error');
-                const err = error as any;
+                const err = error as { response?: { data?: { message?: string } } };
                 if (err.response?.data?.message) {
                     setMessage(err.response.data.message);
                 } else {
@@ -45,6 +46,7 @@ const VerifyNewsletter: React.FC = () => {
 
     return (
         <div className="flex flex-col items-center justify-center py-32 px-4 text-center">
+            <SEO title="Verificar Inscrição" noIndex={true} />
             {status === 'loading' && (
                 <div className="animate-pulse flex flex-col items-center">
                     <div className="w-12 h-12 border-4 border-[#C9A24D] border-t-transparent rounded-full animate-spin mb-6"></div>

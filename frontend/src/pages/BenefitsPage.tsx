@@ -3,6 +3,7 @@ import { useOutletContext, Link } from 'react-router-dom';
 import { Tag, Clock, Ticket, ChevronRight, Gift } from 'lucide-react';
 import marketingService from '../services/marketingService';
 import { Coupon, User } from '../types';
+import SEO from '../components/SEO';
 
 interface UserContext {
     user: User | null;
@@ -43,6 +44,10 @@ const BenefitsPage: React.FC = () => {
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500">
+            <SEO 
+                title="Cupons e Benefícios | Ateliê Filhos de Aruanda" 
+                description="Aproveite seus descontos exclusivos e benefícios de membro do Ateliê Filhos de Aruanda."
+            />
             <div className="flex justify-between items-end">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900">Cupons e Benefícios</h1>

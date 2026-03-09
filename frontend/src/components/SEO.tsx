@@ -9,6 +9,8 @@ interface SEOProps {
     type?: string;
     /** JSON-LD string para Search Engines */
     schemaString?: string;
+    /** Se true, adiciona meta robots noindex */
+    noIndex?: boolean;
 }
 
 /**
@@ -20,7 +22,8 @@ const SEO: React.FC<SEOProps> = ({
     image = "/og-image.jpg",
     url,
     type = "website",
-    schemaString
+    schemaString,
+    noIndex = false
 }) => {
     const siteName = "Ateliê Filhos de Aruanda";
     const fullTitle = title ? `${title} | ${siteName}` : siteName;
@@ -47,7 +50,11 @@ const SEO: React.FC<SEOProps> = ({
             <meta name="twitter:image" content={image} />
 
             {/* Acessibilidade e Social */}
-            <meta name="robots" content="index, follow" />
+            {noIndex ? (
+                <meta name="robots" content="noindex, nofollow" />
+            ) : (
+                <meta name="robots" content="index, follow" />
+            )}
 
             {/* Dados Estruturados (JSON-LD) */}
             {schemaString && (

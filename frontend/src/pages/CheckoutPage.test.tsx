@@ -22,7 +22,7 @@ vi.mock('../services/cartService', () => ({
 }));
 
 vi.mock('../services/orderService', async () => {
-    const actual = await vi.importActual<any>('../services/orderService');
+    const actual = await vi.importActual<typeof import('../services/orderService')>('../services/orderService');
     return {
         ...actual,
         orderService: {
@@ -33,7 +33,7 @@ vi.mock('../services/orderService', async () => {
 });
 
 vi.mock('../context/ToastContext', async () => {
-    const actual = await vi.importActual<any>('../context/ToastContext');
+    const actual = await vi.importActual<typeof import('../context/ToastContext')>('../context/ToastContext');
     return {
         ...actual,
         useToast: vi.fn(() => ({ addToast: vi.fn(), removeToast: vi.fn() }))
@@ -69,7 +69,7 @@ vi.mock('../utils/imageUtils', () => ({
 // Mock react-router-dom hooks
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {
-    const actual = await vi.importActual<any>('react-router-dom');
+    const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
     return {
         ...actual,
         useNavigate: () => mockNavigate,

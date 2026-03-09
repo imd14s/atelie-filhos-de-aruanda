@@ -1,3 +1,4 @@
+import axios, { AxiosError } from 'axios';
 import api from './api';
 import { TENANT_HEADER } from './productService';
 
@@ -17,7 +18,10 @@ const contactService = {
         try {
             await api.post('/contact', data, { headers: TENANT_HEADER });
         } catch (error: unknown) {
-            throw (error as any)?.response?.data || { message: 'Erro ao enviar mensagem' };
+            if (axios.isAxiosError(error)) {
+                throw error.response?.data || { message: 'Erro ao enviar mensagem' };
+            }
+            throw { message: 'Erro ao enviar mensagem' };
         }
     },
 };

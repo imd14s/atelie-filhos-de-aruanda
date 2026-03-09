@@ -40,7 +40,8 @@ const PasswordChangeForm: React.FC<PasswordChangeFormProps> = ({ onSuccess, onCa
             setTimeout(() => {
                 onSuccess();
             }, 2000);
-        } catch (err: any) {
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { message?: string } } };
             setError(err.response?.data?.message || 'Erro ao alterar senha. Verifique sua senha atual.');
         } finally {
             setLoading(false);

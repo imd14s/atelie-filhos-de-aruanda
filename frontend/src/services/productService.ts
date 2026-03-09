@@ -11,34 +11,68 @@ export const TENANT_HEADER = { 'X-Tenant-ID': 'atelie-aruanda' };
 /**
  * Normaliza o objeto de produto da API para campos usados pelo frontend.
  */
-export const normalizeProduct = (p: Record<string, unknown> | null | undefined): Product => {
-    if (!p) return p as unknown as Product;
-    
-    // Casting properties to expected expected types since API shapes may vary
-    const pt = p as any; 
+interface RawProduct {
+    id?: string | number;
+    title?: string;
+    name?: string;
+    price?: string | number;
+    description?: string;
+    stock?: string | number;
+    stockQuantity?: string | number;
+    category?: string | { id: string };
+    categoryId?: string;
+    averageRating?: number;
+    totalReviews?: string | number;
+    images?: unknown[];
+    image?: string;
+    variants?: RawVariant[];
+    [key: string]: unknown;
+}
+
+interface RawVariant {
+    id?: string | number;
+    name?: string;
+    price?: string | number;
+    stock?: string | number;
+    stockQuantity?: string | number;
+    images?: unknown[];
+    imageUrl?: string;
+    [key: string]: unknown;
+}
+
+/**
+ * Normaliza o objeto de produto da API para campos usados pelo frontend.
+ */
+export const normalizeProduct = (p: RawProduct | null | undefined): Product => {
+    if (!p) return {} as Product;
     
     return {
-        ...pt,
-        name: pt.title || pt.name || '',
-        stockQuantity: pt.stock ?? pt.stockQuantity ?? 0,
-        categoryId: pt.categoryId || (typeof pt.category === 'string' ? pt.category : pt.category?.id) || null,
-        averageRating: pt.averageRating ?? null,
-        totalReviews: pt.totalReviews ?? 0,
-        images: (pt.images && pt.images.length > 0)
-            ? pt.images
-            : (pt.image ? [pt.image.includes(',') ? pt.image.split(',')[0].trim() : pt.image] : []),
-        variants: (pt.variants || []).map((v: Record<string, unknown>): Variant => {
-            const vt = v as any;
-            const variantImages = (vt.images && vt.images.length > 0)
-                ? vt.images
-                : (vt.imageUrl ? [vt.imageUrl.includes(',') ? vt.imageUrl.split(',')[0].trim() : vt.imageUrl] : []);
+        ...p,
+        id: String(p.id || ''),
+        name: String(p.title || p.name || ''),
+        price: Number(p.price || 0),
+        description: String(p.description || ''),
+        stockQuantity: Number(p.stock ?? p.stockQuantity ?? 0),
+        categoryId: p.categoryId || (typeof p.category === 'string' ? p.category : p.category?.id) || null,
+        averageRating: p.averageRating ?? null,
+        totalReviews: Number(p.totalReviews ?? 0),
+        images: Array.isArray(p.images) && p.images.length > 0
+            ? p.images.map(String)
+            : (p.image ? [p.image.includes(',') ? String(p.image).split(',')[0].trim() : String(p.image)] : []),
+        variants: (Array.isArray(p.variants) ? p.variants : []).map((v: RawVariant): Variant => {
+            const variantImages = Array.isArray(v.images) && v.images.length > 0
+                ? v.images.map(String)
+                : (v.imageUrl ? [v.imageUrl.includes(',') ? String(v.imageUrl).split(',')[0].trim() : String(v.imageUrl)] : []);
             return {
-                ...vt,
-                stockQuantity: vt.stockQuantity ?? vt.stock ?? 0,
+                ...v,
+                id: String(v.id || ''),
+                name: String(v.name || ''),
+                price: Number(v.price || 0),
+                stockQuantity: Number(v.stockQuantity ?? v.stock ?? 0),
                 images: variantImages
-            };
+            } as Variant;
         })
-    };
+    } as unknown as Product;
 };
 
 export interface ProductFilters {

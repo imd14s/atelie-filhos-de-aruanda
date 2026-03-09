@@ -30,7 +30,7 @@ const FAQItem: React.FC<FAQItemProps> = ({ question, answer }) => {
 };
 
 const FAQPage: React.FC = () => {
-    const faqs = [
+    const faqs: { question: string; answer: string }[] = [
         {
             question: "O Ateliê Filhos de Aruanda atende pedidos no atacado?",
             answer: "Sim! Trabalhamos com descontos especiais para pedidos em quantidade (Terreiros, Lojistas). Entre em contato através do nosso e-mail ou WhatsApp para enviarmos nossa tabela de atacado."
@@ -53,9 +53,28 @@ const FAQPage: React.FC = () => {
         }
     ];
 
+    const faqSchema = React.useMemo(() => {
+        return JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": faqs.map(f => ({
+                "@type": "Question",
+                "name": f.question,
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": f.answer
+                }
+            }))
+        });
+    }, [faqs]);
+
     return (
         <main className="w-full bg-[var(--branco-off-white)] pt-12 pb-24 font-lato text-[var(--azul-profundo)]">
-            <SEO title="Perguntas Frequentes | Ateliê Filhos de Aruanda" description="Encontre respostas para as principais dúvidas." />
+            <SEO 
+                title="Perguntas Frequentes | Ateliê Filhos de Aruanda" 
+                description="Encontre respostas para as principais dúvidas sobre nossos produtos, envio e personalização." 
+                schemaString={faqSchema}
+            />
 
             <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="text-center mb-10">

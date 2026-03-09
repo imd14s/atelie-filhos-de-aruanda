@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Lock, CheckCircle, AlertCircle, Loader2, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { authService } from '../services/authService';
+import SEO from '../components/SEO';
 
 const PasswordResetPage: React.FC = () => {
     const [searchParams] = useSearchParams();
@@ -55,6 +56,7 @@ const PasswordResetPage: React.FC = () => {
 
     return (
         <div className="min-h-[70vh] flex items-center justify-center p-4 bg-[var(--branco-off-white)]">
+            <SEO title="Redefinir Senha" noIndex={true} />
             <div className="bg-white p-8 md:p-12 max-w-md w-full shadow-lg border border-[var(--azul-profundo)]/5 rounded-sm">
                 <div className="text-center mb-10">
                     <h1 className="font-playfair text-3xl text-[var(--azul-profundo)] mb-3">Redefinir Senha</h1>

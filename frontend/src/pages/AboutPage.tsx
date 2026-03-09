@@ -10,16 +10,44 @@ const AboutPage: React.FC = () => {
                 title="Nossa História | Ateliê Filhos de Aruanda"
                 description="Conheça a história, a missão e os valores por trás do Ateliê Filhos de Aruanda. Artesanato com alma, fé e axé."
             />
+
+            {/* Structured Data: AboutPage */}
+            <script type="application/ld+json">
+                {JSON.stringify({
+                    "@context": "https://schema.org",
+                    "@type": "AboutPage",
+                    "mainEntity": {
+                        "@type": "Organization",
+                        "name": "Ateliê Filhos de Aruanda",
+                        "url": "https://ateliefilhosdearuanda.com.br",
+                        "logo": "https://ateliefilhosdearuanda.com.br/logo.png",
+                        "description": "Ateliê especializado em artigos religiosos de Umbanda e Candomblé, feitos com axé e propósito.",
+                        "founder": [
+                            {
+                                "@type": "Person",
+                                "name": "Fundadores Ateliê Filhos de Aruanda"
+                            }
+                        ],
+                        "knowsAbout": ["Umbanda", "Artesanato Religioso", "Fé e Espiritualidade"]
+                    }
+                })}
+            </script>
             
             <Breadcrumbs />
 
             {/* Hero Section */}
             <section className="relative h-[60vh] flex items-center justify-center overflow-hidden bg-[#0f2A44]">
-                <div 
-                    className="absolute inset-0 opacity-40 bg-[url('/images/wallpaper.jpg')] bg-cover bg-center bg-fixed"
-                    aria-label="Artesanato Umbanda"
-                    role="img"
-                ></div>
+                <picture className="absolute inset-0 z-0">
+                    <source srcSet="/images/hero-about.webp" type="image/webp" />
+                    <img 
+                        src="/images/wallpaper.jpg" 
+                        alt="Artesanato Umbanda Background"
+                        fetchPriority="high"
+                        width={1920}
+                        height={1080}
+                        className="w-full h-full object-cover opacity-40 select-none pointer-events-none"
+                    />
+                </picture>
                 <div className="relative z-10 text-center px-4 max-w-4xl">
                     <h1 className="font-playfair text-5xl md:text-7xl text-white mb-6">Nossa História</h1>
                     <div className="w-24 h-1 bg-[#C9A24D] mx-auto mb-8"></div>
@@ -112,11 +140,16 @@ const AboutPage: React.FC = () => {
             </section>
 
             {/* Imagem de Rodapé */}
-            <section 
-                className="h-96 w-full bg-[url('/images/about/footer_ocean_sunset_1772830663230.png')] bg-cover bg-center bg-no-repeat bg-fixed"
-                aria-label="Footer Background Ocean Sunset"
-                role="img"
-            >
+            <section className="h-96 w-full relative overflow-hidden">
+                <picture>
+                    <source srcSet="/images/about/footer_ocean_sunset.webp" type="image/webp" />
+                    <img 
+                        src="/images/about/footer_ocean_sunset_1772830663230.png" 
+                        alt="Footer Background Ocean Sunset"
+                        loading="lazy"
+                        className="w-full h-full object-cover object-center"
+                    />
+                </picture>
             </section>
         </main>
     );

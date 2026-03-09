@@ -7,7 +7,7 @@ import { useToast } from "../context/ToastContext";
 
 interface GoogleLoginButtonProps {
     onSuccess: (tokenResponse: TokenResponse) => void;
-    onError: (error: any) => void;
+    onError: (error: unknown) => void;
     disabled: boolean;
 }
 
@@ -95,7 +95,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
         }
     };
 
-    const handleGoogleError = (err: any) => {
+    const handleGoogleError = (err: unknown) => {
         console.error("[Google Login] Erro OAuth:", err);
         addToast("Falha ao autenticar com Google. Tente novamente.", "error");
     };
@@ -180,9 +180,10 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
             <div className="bg-[#F7F7F4] w-full max-w-md overflow-hidden relative shadow-2xl rounded-sm">
                 <button
                     onClick={handleClose}
+                    aria-label="Fechar modal de autenticação"
                     className="absolute top-4 right-4 text-[#0f2A44]/40 hover:text-[#0f2A44] transition-colors"
                 >
-                    <X size={20} />
+                    <X size={20} aria-hidden="true" />
                 </button>
 
                 <div className="p-8 md:p-10">
@@ -206,7 +207,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                         <form onSubmit={handleLogin} className="space-y-5">
                             <div>
                                 <div className="relative">
-                                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0f2A44]/30" size={16} />
+                                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0f2A44]/30" size={16} aria-hidden="true" />
                                     <input
                                         type="email"
                                         required
@@ -219,7 +220,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                             </div>
                             <div>
                                 <div className="relative">
-                                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0f2A44]/30" size={16} />
+                                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0f2A44]/30" size={16} aria-hidden="true" />
                                     <input
                                         type={showPassword ? "text" : "password"}
                                         required
@@ -231,9 +232,10 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                                     <button
                                         type="button"
                                         onClick={() => setShowPassword(!showPassword)}
+                                        aria-label={showPassword ? "Esconder senha" : "Mostrar senha"}
                                         className="absolute right-3 top-1/2 -translate-y-1/2 text-[#0f2A44]/30 hover:text-[#C9A24D] transition-colors"
                                     >
-                                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                        {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                                     </button>
                                 </div>
                             </div>
