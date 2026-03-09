@@ -262,9 +262,7 @@ const CheckoutPage: React.FC = () => {
                                             const order = pendingOrderRef.current;
                                             if (order) {
                                                 order.paymentToken = cardData.token;
-                                                // @ts-ignore - Complementando CreateOrderData se necessário
                                                 order.installments = cardData.installments ? parseInt(cardData.installments) : 1;
-                                                // @ts-ignore
                                                 order.issuerId = cardData.issuer || null;
 
                                                 const result = await orderService.createOrder(order);

@@ -41,6 +41,8 @@ export interface CreateOrderData {
     };
     documentType?: string;
     documentNumber?: string;
+    installments?: number;
+    issuerId?: string | null;
     discount?: number;
     utm_source?: string;
     utm_medium?: string;

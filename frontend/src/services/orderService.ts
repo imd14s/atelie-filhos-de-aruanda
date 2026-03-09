@@ -30,6 +30,9 @@ export const orderService = {
                 couponCode: orderData.couponCode || null,
                 userId: orderData.userId || null,
                 discount: orderData.discount || 0,
+                customerDocument: orderData.documentNumber || null,
+                installments: orderData.installments || 1,
+                issuerId: orderData.issuerId || null,
                 utm_source: orderData.utm_source || null,
                 utm_medium: orderData.utm_medium || null,
                 utm_campaign: orderData.utm_campaign || null
