@@ -1165,9 +1165,9 @@ const CheckoutPage: React.FC = () => {
 
                             <div className="flex flex-col items-center gap-4 opacity-40 grayscale">
                                 <div className="flex items-center gap-6">
-                                    <img src="/images/visa.svg" alt="Visa" className="h-2.5" />
-                                    <img src="/images/mastercard.svg" alt="Mastercard" className="h-5" />
-                                    <img src="/images/pix.svg" alt="Pix" className="h-3" />
+                                    <img src="/images/visa.svg" alt="Visa" className="h-2.5" loading="lazy" />
+                                    <img src="/images/mastercard.svg" alt="Mastercard" className="h-5" loading="lazy" />
+                                    <img src="/images/pix.svg" alt="Pix" className="h-3" loading="lazy" />
                                 </div>
                                 <p className="font-lato text-[10px] uppercase tracking-widest">Pagamento 100% Seguro</p>
                             </div>

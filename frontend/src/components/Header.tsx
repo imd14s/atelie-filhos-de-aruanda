@@ -72,12 +72,12 @@ const Header: React.FC = () => {
                     </button>
 
                     <Link to="/" className="text-center md:text-left md:w-1/3 group">
-                        <h1 className="font-playfair text-xl md:text-2xl text-[var(--azul-profundo)] leading-tight">
+                        <div className="font-playfair text-xl md:text-2xl text-[var(--azul-profundo)] leading-tight">
                             Ateliê
                             <span className="block text-[10px] md:text-sm font-lato tracking-[0.2em] uppercase text-[var(--dourado-suave)] group-hover:tracking-[0.3em] transition-all duration-300">
                                 Filhos de Aruanda
                             </span>
-                        </h1>
+                        </div>
                     </Link>
 
                     <div className="hidden md:flex flex-1 max-w-md justify-center">
@@ -186,7 +186,9 @@ const Header: React.FC = () => {
             </div>
 
             <div className={`md:hidden fixed inset-0 z-40 bg-[var(--branco-off-white)] pt-24 px-6 transition-transform duration-300 ${isMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-                <NavMenu isMobile={true} closeMenu={() => setIsMenuOpen(false)} />
+                <nav aria-label="Menu Mobile">
+                    <NavMenu isMobile={true} closeMenu={() => setIsMenuOpen(false)} />
+                </nav>
 
                 <div className="mt-8 pt-8 border-t border-[var(--azul-profundo)]/10">
                     {!user ? (

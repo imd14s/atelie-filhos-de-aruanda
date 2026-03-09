@@ -13,8 +13,13 @@ public class MelhorEnvioClient {
     private final RestClient restClient;
 
     public MelhorEnvioClient() {
+        org.springframework.http.client.SimpleClientHttpRequestFactory factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(5000);
+        factory.setReadTimeout(15000);
+
         this.restClient = RestClient.builder()
                 .baseUrl("https://melhorenvio.com.br")
+                .requestFactory(factory)
                 .build();
     }
 

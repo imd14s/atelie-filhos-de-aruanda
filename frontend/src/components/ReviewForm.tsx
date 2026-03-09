@@ -174,7 +174,7 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ productId, orderId, onReviewSub
                     {media.map((item, index) => (
                         <div key={index} className="relative w-24 h-24 bg-white rounded-sm border border-gray-100 overflow-hidden shadow-sm">
                             {item.type === 'IMAGE' ? (
-                                <img src={item.preview} alt="Preview" className="w-full h-full object-cover" />
+                                <img src={item.preview} alt={`Pré-visualização da imagem anexa ${index + 1}`} className="w-full h-full object-cover" />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center bg-gray-900">
                                     <Play size={20} className="text-white fill-white" />

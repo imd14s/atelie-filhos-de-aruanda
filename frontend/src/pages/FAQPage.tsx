@@ -54,7 +54,7 @@ const FAQPage: React.FC = () => {
     ];
 
     return (
-        <div className="w-full bg-[var(--branco-off-white)] pt-12 pb-24 font-lato text-[var(--azul-profundo)]">
+        <main className="w-full bg-[var(--branco-off-white)] pt-12 pb-24 font-lato text-[var(--azul-profundo)]">
             <SEO title="Perguntas Frequentes | Ateliê Filhos de Aruanda" description="Encontre respostas para as principais dúvidas." />
 
             <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -72,7 +72,7 @@ const FAQPage: React.FC = () => {
                     ))}
                 </div>
             </div>
-        </div>
+        </main>
     );
 };
 

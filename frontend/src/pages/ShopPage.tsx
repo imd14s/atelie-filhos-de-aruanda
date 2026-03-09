@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { productService } from '../services/productService';
 import ProductCard from '../components/ProductCard';
@@ -46,11 +46,25 @@ const ShopPage: React.FC = () => {
         fetchData();
     }, [categoryFilter, sortFilter]);
 
+    const shopSchema = useMemo(() => {
+        if (!products.length) return null;
+        return JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            "itemListElement": products.map((p, index) => ({
+                "@type": "ListItem",
+                "position": index + 1,
+                "url": `${typeof window !== 'undefined' ? window.location.origin : 'https://ateliefilhosdearuanda.com.br'}/product/${p.id}`
+            }))
+        });
+    }, [products]);
+
     return (
         <div className="min-h-screen bg-[var(--branco-off-white)] pb-20">
             <SEO
                 title={categoryFilter ? `Coleção | ${categoryFilter}` : "Loja de Artigos Religiosos"}
                 description="Explore nossa seleção de velas, guias e produtos artesanais para sua espiritualidade."
+                schemaString={shopSchema || undefined}
             />
             <FilterSidebar
                 isOpen={isFilterOpen}

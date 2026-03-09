@@ -69,6 +69,7 @@ const ReviewSection: React.FC<ReviewSectionProps> = ({ productId, onReviewAdded,
                                             <img 
                                                 src={review.userPhotoUrl} 
                                                 alt={review.userName || 'Cliente'} 
+                                                loading="lazy"
                                                 className="w-10 h-10 rounded-full object-cover border border-gray-100"
                                             />
                                         ) : (

@@ -29,6 +29,12 @@ public class ShippingAutomationService {
     }
 
     public void automateShipping(Order order) {
+        if (com.atelie.ecommerce.domain.order.model.OrderStatus.PAID != order.getStatus()) {
+            log.info("Pedido {} com status {}. Automação de frete aguardando confirmação de pagamento.", 
+                    order.getId(), order.getStatus());
+            return;
+        }
+
         if (!"Melhor Envio".equalsIgnoreCase(order.getShippingProvider())) {
             log.info("Provedor de frete {} não suporta automação automática.", order.getShippingProvider());
             return;

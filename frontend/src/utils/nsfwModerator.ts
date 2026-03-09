@@ -1,16 +1,22 @@
-import * as nsfwjs from 'nsfwjs';
-import * as tf from '@tensorflow/tfjs';
+import type { NSFWJS } from 'nsfwjs';
 
-let modelPromise: Promise<nsfwjs.NSFWJS> | null = null;
+let modelPromise: Promise<NSFWJS> | null = null;
 
 /**
- * Loads the NSFW model once.
+ * Loads the NSFW model once, dynamically importing heavy dependencies.
  */
-export const loadModel = async (): Promise<nsfwjs.NSFWJS> => {
+export const loadModel = async (): Promise<NSFWJS> => {
     if (!modelPromise) {
-        // Necessary for some environments to avoid issues with webgl
+        // Carregamento dinâmico para evitar triplicar o tamanho do bundle inicial
+        const [nsfwjs, tf] = await Promise.all([
+            import('nsfwjs'),
+            import('@tensorflow/tfjs')
+        ]);
+
+        // Necessário para evitar problemas com webgl em alguns ambientes
         await tf.ready();
-        // Load models locally to avoid external network latency
+        
+        // Carrega modelos localmente para evitar latência de rede externa
         modelPromise = nsfwjs.load('/models/');
     }
     return modelPromise;
@@ -35,7 +41,7 @@ export const isSafeImage = async (
 
     // Predictions are sorted by probability
     const results: Record<string, number> = {};
-    predictions.forEach(p => {
+    predictions.forEach((p: { className: string; probability: number }) => {
         results[p.className] = p.probability;
     });
 

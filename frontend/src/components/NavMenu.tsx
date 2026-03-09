@@ -42,55 +42,57 @@ const NavMenu: React.FC<NavMenuProps> = ({ isMobile, closeMenu }) => {
 
     if (isMobile) {
         return (
-            <ul className="flex flex-col items-center gap-6 py-6 bg-[var(--branco-off-white)]">
-                <li>
-                    <Link
-                        to="/"
-                        className={`font-lato text-[12px] uppercase tracking-[0.2em] ${isActive('/') ? 'text-[var(--dourado-suave)] font-bold' : 'text-[var(--azul-profundo)]/80'}`}
-                        onClick={closeMenu}
-                    >
-                        Home
-                    </Link>
-                </li>
-
-                {/* Categoria Mobile Dropdown */}
-                <li className="w-full flex flex-col items-center">
-                    <button
-                        onClick={() => setIsCategoryOpen(!isCategoryOpen)}
-                        className={`flex items-center gap-2 font-lato text-[12px] uppercase tracking-[0.2em] transition-colors ${isCategoryActive ? 'text-[var(--dourado-suave)] font-bold' : 'text-[var(--azul-profundo)]/80'}`}
-                    >
-                        Categorias {isCategoryOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                    </button>
-
-                    {isCategoryOpen && (
-                        <ul className="mt-4 flex flex-col items-center gap-4 w-full bg-black/5 py-4">
-                            {categories.map((cat) => (
-                                <li key={cat.id}>
-                                    <Link
-                                        to={`/store?categoryId=${cat.id}`}
-                                        className={`font-lato text-[11px] uppercase tracking-[0.1em] ${isActive(`/store?categoryId=${cat.id}`) ? 'text-[var(--dourado-suave)]' : 'text-[var(--azul-profundo)]/60'}`}
-                                        onClick={closeMenu}
-                                    >
-                                        {cat.name}
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </li>
-
-                {mainLinks.slice(1).map((item) => (
-                    <li key={item.name}>
+            <nav aria-label="Navegação Lateral">
+                <ul className="flex flex-col items-center gap-6 py-6 bg-[var(--branco-off-white)]">
+                    <li>
                         <Link
-                            to={item.path}
-                            className={`font-lato text-[12px] uppercase tracking-[0.2em] transition-colors ${isActive(item.path) ? 'text-[var(--dourado-suave)] font-bold' : 'text-[var(--azul-profundo)]/80'}`}
+                            to="/"
+                            className={`font-lato text-[12px] uppercase tracking-[0.2em] ${isActive('/') ? 'text-[var(--dourado-suave)] font-bold' : 'text-[var(--azul-profundo)]/80'}`}
                             onClick={closeMenu}
                         >
-                            {item.name}
+                            Home
                         </Link>
                     </li>
-                ))}
-            </ul>
+
+                    {/* Categoria Mobile Dropdown */}
+                    <li className="w-full flex flex-col items-center">
+                        <button
+                            onClick={() => setIsCategoryOpen(!isCategoryOpen)}
+                            className={`flex items-center gap-2 font-lato text-[12px] uppercase tracking-[0.2em] transition-colors ${isCategoryActive ? 'text-[var(--dourado-suave)] font-bold' : 'text-[var(--azul-profundo)]/80'}`}
+                        >
+                            Categorias {isCategoryOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                        </button>
+
+                        {isCategoryOpen && (
+                            <ul className="mt-4 flex flex-col items-center gap-4 w-full bg-black/5 py-4">
+                                {categories.map((cat) => (
+                                    <li key={cat.id}>
+                                        <Link
+                                            to={`/store?categoryId=${cat.id}`}
+                                            className={`font-lato text-[11px] uppercase tracking-[0.1em] ${isActive(`/store?categoryId=${cat.id}`) ? 'text-[var(--dourado-suave)]' : 'text-[var(--azul-profundo)]/60'}`}
+                                            onClick={closeMenu}
+                                        >
+                                            {cat.name}
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </li>
+
+                    {mainLinks.slice(1).map((item) => (
+                        <li key={item.name}>
+                            <Link
+                                to={item.path}
+                                className={`font-lato text-[12px] uppercase tracking-[0.2em] transition-colors ${isActive(item.path) ? 'text-[var(--dourado-suave)] font-bold' : 'text-[var(--azul-profundo)]/80'}`}
+                                onClick={closeMenu}
+                            >
+                                {item.name}
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            </nav>
         );
     }
 

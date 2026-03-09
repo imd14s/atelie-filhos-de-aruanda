@@ -230,6 +230,54 @@ const ProductPage: React.FC = () => {
         setQuantity(1);
     }, [currentVariant?.id]);
 
+    useEffect(() => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, [id]);
+
+    const avgRating = product?.averageRating ?? 0;
+    const totalReviews = product?.totalReviews ?? 0;
+
+    // Construção do Schema.org para o SEO do Produto
+    const productSchema = useMemo(() => {
+        if (!product) return null;
+        
+        const schema: any = {
+            "@context": "https://schema.org",
+            "@type": "Product",
+            "name": product.name,
+            "image": product.images || [],
+            "description": product.description || `Compre ${product.name} no Ateliê Filhos de Aruanda.`,
+            "sku": product.id,
+            "offers": {
+                "@type": "Offer",
+                "url": typeof window !== 'undefined' ? window.location.href : '',
+                "priceCurrency": "BRL",
+                "price": displayPrice.toFixed(2),
+                "itemCondition": "https://schema.org/NewCondition",
+                "availability": displayStock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+                "seller": {
+                    "@type": "Organization",
+                    "name": "Ateliê Filhos de Aruanda"
+                }
+            }
+        };
+
+        if (avgRating > 0 && totalReviews > 0) {
+            schema.aggregateRating = {
+                "@type": "AggregateRating",
+                "ratingValue": avgRating.toFixed(1),
+                "reviewCount": totalReviews
+            };
+        }
+
+        schema.brand = {
+            "@type": "Brand",
+            "name": "Ateliê Filhos de Aruanda"
+        };
+
+        return JSON.stringify(schema);
+    }, [product, displayPrice, displayStock, avgRating, totalReviews]);
+
     const handleAddToCart = () => {
         if (!product || isOutOfStock) return;
 
@@ -338,13 +386,16 @@ const ProductPage: React.FC = () => {
     );
 
     return (
-        <div className="min-h-screen bg-white">
-            <SEO
-                title={product.name}
-                description={product.description?.substring(0, 160)}
-                image={product.images?.[0] || ""}
-                type="product"
-            />
+        <main className="min-h-screen bg-white">
+            {product && (
+                <SEO
+                    title={product.name}
+                    description={product.description || `Compre ${product.name} no Ateliê Filhos de Aruanda.`}
+                    image={mainMedia ? getImageUrl(mainMedia) : undefined}
+                    type="product"
+                    schemaString={productSchema || undefined}
+                />
+            )}
 
             {/* Lightbox Modal */}
             {isLightboxOpen && mainMedia && (
@@ -376,7 +427,7 @@ const ProductPage: React.FC = () => {
                     </Link>
                 </div>
 
-                <div className="flex flex-col lg:flex-row gap-12 xl:gap-24">
+                <article className="flex flex-col lg:flex-row gap-12 xl:gap-24">
                     <div className="flex flex-row gap-4 flex-1">
                         {variantMedias.length > 0 && (
                             <div className="hidden md:flex flex-col gap-3 w-20 shrink-0">
@@ -727,7 +778,8 @@ const ProductPage: React.FC = () => {
                             </div>
                         </div>
                     </div>
-                </div>
+                </article>
+            </div>
 
                 <div className="mt-24 space-y-24">
                     <section className="max-w-4xl mx-auto">
@@ -768,7 +820,6 @@ const ProductPage: React.FC = () => {
                         )}
                     </section>
                 </div>
-            </div>
             {/* Modal de Meios de Pagamento */}
             {isPaymentModalOpen && (
                 <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-300">
@@ -863,7 +914,7 @@ const ProductPage: React.FC = () => {
                     </div>
                 </div>
             )}
-        </div>
+        </main>
     );
 };
 

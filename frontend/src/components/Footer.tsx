@@ -102,23 +102,27 @@ const Footer: React.FC = () => {
                     {/* Coluna 2: Navegação Rápida (Ajustada para rotas do site) */}
                     <div>
                         <h3 className="font-playfair text-lg mb-6 border-b border-[var(--dourado-suave)]/30 pb-2 inline-block">Navegação</h3>
-                        <ul className="space-y-3 font-lato text-sm text-[var(--branco-off-white)]/70">
-                            <li><Link to="/ethics" className="hover:text-[var(--dourado-suave)] transition-colors">Axé & Ética</Link></li>
-                            <li><Link to="/about" className="hover:text-[var(--dourado-suave)] transition-colors">Nossa História</Link></li>
-                            <li><Link to="/contato" className="hover:text-[var(--dourado-suave)] transition-colors">Fale Conosco</Link></li>
-                            <li><Link to="/assinaturas" className="hover:text-[var(--dourado-suave)] transition-colors">Assinaturas</Link></li>
-                        </ul>
+                        <nav aria-label="Menu Rodapé - Links Principais">
+                            <ul className="space-y-3 font-lato text-sm text-[var(--branco-off-white)]/70">
+                                <li><Link to="/ethics" className="hover:text-[var(--dourado-suave)] transition-colors">Axé & Ética</Link></li>
+                                <li><Link to="/about" className="hover:text-[var(--dourado-suave)] transition-colors">Nossa História</Link></li>
+                                <li><Link to="/contato" className="hover:text-[var(--dourado-suave)] transition-colors">Fale Conosco</Link></li>
+                                <li><Link to="/assinaturas" className="hover:text-[var(--dourado-suave)] transition-colors">Assinaturas</Link></li>
+                            </ul>
+                        </nav>
                     </div>
 
                     {/* Coluna 3: Suporte */}
                     <div>
                         <h3 className="font-playfair text-lg mb-6 border-b border-[var(--dourado-suave)]/30 pb-2 inline-block">Suporte</h3>
-                        <ul className="space-y-3 font-lato text-sm text-[var(--branco-off-white)]/70">
-                            <li><Link to="/politicas-de-envio" className="hover:text-[var(--dourado-suave)] transition-colors">Políticas de Envio</Link></li>
-                            <li><Link to="/trocas-e-devolucoes" className="hover:text-[var(--dourado-suave)] transition-colors">Trocas e Devoluções</Link></li>
-                            <li><Link to="/faq" className="hover:text-[var(--dourado-suave)] transition-colors">Perguntas Frequentes</Link></li>
-                            <li><Link to="/termos" className="hover:text-[var(--dourado-suave)] transition-colors">Termos de Uso</Link></li>
-                        </ul>
+                        <nav aria-label="Menu Rodapé - Suporte">
+                            <ul className="space-y-3 font-lato text-sm text-[var(--branco-off-white)]/70">
+                                <li><Link to="/politicas-de-envio" className="hover:text-[var(--dourado-suave)] transition-colors">Políticas de Envio</Link></li>
+                                <li><Link to="/trocas-e-devolucoes" className="hover:text-[var(--dourado-suave)] transition-colors">Trocas e Devoluções</Link></li>
+                                <li><Link to="/faq" className="hover:text-[var(--dourado-suave)] transition-colors">Perguntas Frequentes</Link></li>
+                                <li><Link to="/termos" className="hover:text-[var(--dourado-suave)] transition-colors">Termos de Uso</Link></li>
+                            </ul>
+                        </nav>
                     </div>
 
                     {/* Coluna 4: Contato */}
@@ -174,10 +178,10 @@ const Footer: React.FC = () => {
 
                     {/* Selos de Pagamento */}
                     <div className="flex gap-4 items-center grayscale opacity-40 hover:opacity-100 hover:grayscale-0 transition-all duration-500">
-                        <img src="/images/visa.svg" alt="Visa" className="h-3" />
-                        <img src="/images/mastercard.svg" alt="Mastercard" className="h-6" />
-                        <img src="/images/pix.svg" alt="Pix" className="h-4" />
-                        <img src="/images/mercadopago.svg" alt="Mercado Pago" className="h-10" />
+                        <img src="/images/visa.svg" alt="Visa" className="h-3" loading="lazy" />
+                        <img src="/images/mastercard.svg" alt="Mastercard" className="h-6" loading="lazy" />
+                        <img src="/images/pix.svg" alt="Pix" className="h-4" loading="lazy" />
+                        <img src="/images/mercadopago.svg" alt="Mercado Pago" className="h-10" loading="lazy" />
                     </div>
                 </div>
             </div>

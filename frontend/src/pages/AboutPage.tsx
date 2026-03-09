@@ -4,7 +4,7 @@ import SEO from '../components/SEO';
 
 const AboutPage: React.FC = () => {
     return (
-        <div className="bg-[#F7F7F4] min-h-screen">
+        <main className="min-h-screen bg-[var(--branco-off-white)] pb-24">
             <SEO
                 title="Nossa História | Ateliê Filhos de Aruanda"
                 description="Conheça a história, a missão e os valores por trás do Ateliê Filhos de Aruanda. Artesanato com alma, fé e axé."
@@ -112,7 +112,7 @@ const AboutPage: React.FC = () => {
                 role="img"
             >
             </section>
-        </div>
+        </main>
     );
 };
 
