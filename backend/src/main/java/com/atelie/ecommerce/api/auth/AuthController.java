@@ -31,7 +31,7 @@ public class AuthController {
                 .secure(isProd) // Apenas HTTPS em Produção
                 .path("/")
                 .maxAge(7 * 24 * 60 * 60) // 7 dias
-                .sameSite(isProd ? "None" : "Lax") // Dependente de subdomínios (Lax ou None se cross-site) -> Como Front e API podem rodar em portas diferentes no dev, Lax é mais seguro e funcional pra localhost
+                .sameSite("Strict") // Proteção contra CSRF
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
@@ -43,7 +43,7 @@ public class AuthController {
                 .secure(isProd)
                 .path("/")
                 .maxAge(0) // Remove o cookie
-                .sameSite(isProd ? "None" : "Lax")
+                .sameSite("Strict") // Proteção contra CSRF
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }

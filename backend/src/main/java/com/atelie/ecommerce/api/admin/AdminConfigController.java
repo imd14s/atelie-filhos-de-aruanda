@@ -28,11 +28,11 @@ public class AdminConfigController {
     }
 
     @PostMapping
-    public ResponseEntity<?> upsert(@RequestBody SystemConfigEntity dto) {
-        if (dto.getConfigKey() == null || dto.getConfigKey().trim().isEmpty()) {
+    public ResponseEntity<?> upsert(@RequestBody com.atelie.ecommerce.api.admin.dto.SystemConfigRequestDTO dto) {
+        if (dto.configKey() == null || dto.configKey().trim().isEmpty()) {
             return ResponseEntity.badRequest().body("configKey is required");
         }
-        service.upsert(dto.getConfigKey(), dto.getConfigValue());
+        service.upsert(dto.configKey(), dto.configValue());
         eventPublisher.publishEvent(new EntityChangedEvent(this, "SYSTEM_CONFIG"));
         return ResponseEntity.ok(dto);
     }
