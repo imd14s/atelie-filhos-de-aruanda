@@ -57,6 +57,9 @@ const AboutPage: React.FC = () => {
                             <img
                                 src="/images/art.jpg"
                                 alt="Círculo de Guias Espirituais"
+                                width={800}
+                                height={600}
+                                loading="lazy"
                                 className="w-full h-auto object-cover shadow-xl max-h-[600px]"
                             />
                             {/* Decorative Box */}
