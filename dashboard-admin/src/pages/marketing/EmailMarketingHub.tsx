@@ -23,10 +23,11 @@ interface EmailQueued {
     id: string;
     recipient: string;
     subject: string;
-    status: 'PENDING' | 'SENT' | 'FAILED' | 'CANCELLED';
+    status: 'PENDING' | 'PROCESSING' | 'SENT' | 'FAILED' | 'CANCELLED';
     type: string;
     scheduledAt: string;
     sentAt?: string;
+    lastAttemptAt?: string;
     retryCount: number;
     lastError?: string;
 }
@@ -768,6 +769,7 @@ export default function EmailMarketingHub() {
                             <tr>
                                 <th className="px-6 py-3">Destinatário</th>
                                 <th className="px-6 py-3">Assunto</th>
+                                <th className="px-6 py-3">Tempo de Envio</th>
                                 <th className="px-6 py-3">Status</th>
                                 <th className="px-6 py-3 text-right">Ação</th>
                             </tr>
@@ -780,14 +782,28 @@ export default function EmailMarketingHub() {
                                     <td className="px-6 py-4 font-semibold text-gray-700">{email.recipient}</td>
                                     <td className="px-6 py-4 text-gray-500 max-w-[200px] truncate">{email.subject}</td>
                                     <td className="px-6 py-4">
+                                        <div className="text-xs text-gray-500">
+                                            {email.sentAt ? (
+                                                <span className="text-green-600">Enviado: {new Date(email.sentAt).toLocaleString('pt-BR')}</span>
+                                            ) : email.lastAttemptAt ? (
+                                                <span className="text-amber-600">Última tentativa: {new Date(email.lastAttemptAt).toLocaleString('pt-BR')}</span>
+                                            ) : (
+                                                <span>Agendado: {new Date(email.scheduledAt).toLocaleString('pt-BR')}</span>
+                                            )}
+                                        </div>
+                                    </td>
+                                    <td className="px-6 py-4">
                                         <div className="flex items-center gap-2">
                                             {getStatusIcon(email.status)}
                                             <span className={clsx(
                                                 "text-xs font-bold",
                                                 email.status === 'SENT' && "text-green-600",
                                                 email.status === 'FAILED' && "text-red-600",
-                                                email.status === 'PENDING' && "text-amber-600"
-                                            )}>{email.status}</span>
+                                                email.status === 'PENDING' && "text-amber-600",
+                                                email.status === 'PROCESSING' && "text-blue-600"
+                                            )}>
+                                                {email.status === 'PENDING' || email.status === 'PROCESSING' ? `TENTATIVA ${email.retryCount + 1}` : email.status}
+                                            </span>
                                         </div>
                                     </td>
                                     <td className="px-6 py-4 text-right">
