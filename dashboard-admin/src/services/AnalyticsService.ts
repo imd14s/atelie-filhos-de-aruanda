@@ -1,14 +1,10 @@
 import { api } from '../api/axios';
-
-export interface DashboardMetrics {
-    totalSales: number;
-    totalOrders: number;
-    averageTicket: number;
-    activeProducts: number;
-    salesByDate: { date: string; value: number }[];
-    topProducts: { name: string; quantity: number }[];
-    available: boolean;
-}
+import type {
+    DashboardMetrics,
+    FunnelMetrics,
+    RetentionMetrics,
+    CustomerProfile,
+} from '../types/analytics';
 
 export const AnalyticsService = {
     getDashboardMetrics: async (period: '7d' | '30d' | '90d' = '30d'): Promise<DashboardMetrics> => {
@@ -16,7 +12,6 @@ export const AnalyticsService = {
             const { data } = await api.get<DashboardMetrics>(`/analytics/dashboard?period=${period}`);
             return { ...data, available: true };
         } catch {
-            // Retorna dados zerados com flag de indisponibilidade
             return {
                 totalSales: 0,
                 totalOrders: 0,
@@ -24,8 +19,27 @@ export const AnalyticsService = {
                 activeProducts: 0,
                 salesByDate: [],
                 topProducts: [],
-                available: false
+                available: false,
             };
         }
-    }
+    },
+
+    getFunnelMetrics: async (period: '7d' | '30d' | '90d' = '30d'): Promise<FunnelMetrics> => {
+        const { data } = await api.get<FunnelMetrics>(`/analytics/funnel?period=${period}`);
+        return data;
+    },
+
+    getRetentionMetrics: async (): Promise<RetentionMetrics> => {
+        const { data } = await api.get<RetentionMetrics>('/analytics/retention');
+        return data;
+    },
+
+    getCustomerProfile: async (query: string): Promise<CustomerProfile | null> => {
+        try {
+            const { data } = await api.get<CustomerProfile>(`/analytics/customer-profile?query=${encodeURIComponent(query)}`);
+            return data;
+        } catch {
+            return null;
+        }
+    },
 };

@@ -1,9 +1,18 @@
 package com.atelie.ecommerce.application.service.analytics;
 
+import com.atelie.ecommerce.api.analytics.dto.CustomerProfileResponse;
 import com.atelie.ecommerce.api.analytics.dto.DashboardMetricsResponse;
+import com.atelie.ecommerce.api.analytics.dto.FunnelMetricsResponse;
+import com.atelie.ecommerce.api.analytics.dto.RetentionMetricsResponse;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
+import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.infrastructure.persistence.cart.CartRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.ProductViewHistoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.order.OrderItemRepository;
+import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
+import com.atelie.ecommerce.infrastructure.persistence.order.OrderJpaRepository;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
 import org.springframework.data.domain.PageRequest;
@@ -11,7 +20,11 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -23,25 +36,34 @@ public class AnalyticsService {
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final OrderItemRepository orderItemRepository;
+    private final OrderJpaRepository orderJpaRepository;
+    private final CartRepository cartRepository;
+    private final ProductViewHistoryRepository viewHistoryRepository;
+    private final UserRepository userRepository;
 
     public AnalyticsService(OrderRepository orderRepository, ProductRepository productRepository,
-            OrderItemRepository orderItemRepository) {
+            OrderItemRepository orderItemRepository, OrderJpaRepository orderJpaRepository,
+            CartRepository cartRepository, ProductViewHistoryRepository viewHistoryRepository,
+            UserRepository userRepository) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.orderItemRepository = orderItemRepository;
+        this.orderJpaRepository = orderJpaRepository;
+        this.cartRepository = cartRepository;
+        this.viewHistoryRepository = viewHistoryRepository;
+        this.userRepository = userRepository;
     }
+
+    // ==================== DASHBOARD OVERVIEW ====================
 
     public DashboardMetricsResponse getDashboardMetrics(String period) {
         int days = parsePeriod(period);
-        java.time.Instant startDate = java.time.Instant.now().minus(days, java.time.temporal.ChronoUnit.DAYS);
+        Instant startDate = Instant.now().minus(days, ChronoUnit.DAYS);
 
-        // 1. Basic Counts
         long activeProducts = productRepository.countByActiveTrue();
 
-        // 2. Orders in period
         List<Order> periodOrders = orderRepository.findByCreatedAtAfter(startDate);
 
-        // Filter only valid orders (Paid/Shipped/Delivered) for sales calc
         List<Order> validOrders = periodOrders.stream()
                 .filter(o -> OrderStatus.PAID.equals(o.getStatus()) ||
                         OrderStatus.SHIPPED.equals(o.getStatus()) ||
@@ -58,10 +80,9 @@ public class AnalyticsService {
                 ? totalSales.divide(BigDecimal.valueOf(totalOrdersCount), 2, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO;
 
-        // 3. Sales By Date (In-Memory Aggregation for compatibility)
         Map<String, BigDecimal> salesByDateMap = validOrders.stream()
                 .collect(Collectors.groupingBy(
-                        o -> o.getCreatedAt().atZone(java.time.ZoneId.systemDefault())
+                        o -> o.getCreatedAt().atZone(ZoneId.systemDefault())
                                 .format(DateTimeFormatter.ofPattern("dd/MM")),
                         Collectors.reducing(BigDecimal.ZERO, Order::getTotalAmount, BigDecimal::add)));
 
@@ -70,7 +91,6 @@ public class AnalyticsService {
                 .sorted(Comparator.comparing(DashboardMetricsResponse.SalesByDate::date))
                 .collect(Collectors.toList());
 
-        // 4. Top Products
         List<DashboardMetricsResponse.TopProduct> topProducts = orderItemRepository.findTopSellingProducts(startDate,
                 PageRequest.of(0, 5));
 
@@ -83,11 +103,136 @@ public class AnalyticsService {
                 topProducts);
     }
 
+    // ==================== FUNIL DE CONVERSÃO ====================
+
+    public FunnelMetricsResponse getFunnelMetrics(String period) {
+        int days = parsePeriod(period);
+        Instant startDate = Instant.now().minus(days, ChronoUnit.DAYS);
+        LocalDateTime localStart = LocalDateTime.ofInstant(startDate, ZoneId.systemDefault());
+
+        long productViews = viewHistoryRepository.countByViewedAtAfter(startDate);
+        long cartsCreated = cartRepository.countByCreatedAtAfter(localStart);
+        long allOrders = orderJpaRepository.countAllOrdersAfter(startDate);
+        long paidOrders = orderJpaRepository.countPaidOrdersAfter(startDate);
+
+        BigDecimal conversionRate = productViews > 0
+                ? BigDecimal.valueOf(paidOrders)
+                        .divide(BigDecimal.valueOf(productViews), 4, RoundingMode.HALF_UP)
+                        .multiply(BigDecimal.valueOf(100))
+                        .setScale(2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+
+        return new FunnelMetricsResponse(
+                productViews,
+                cartsCreated,
+                allOrders,
+                paidOrders,
+                conversionRate);
+    }
+
+    // ==================== RETENÇÃO E SAÚDE FINANCEIRA ====================
+
+    public RetentionMetricsResponse getRetentionMetrics() {
+        BigDecimal totalRevenue = orderJpaRepository.sumTotalSales();
+        long totalCustomers = orderJpaRepository.countDistinctCustomers();
+        long returningCustomers = orderJpaRepository.countReturningCustomers();
+
+        BigDecimal returningRate = totalCustomers > 0
+                ? BigDecimal.valueOf(returningCustomers)
+                        .divide(BigDecimal.valueOf(totalCustomers), 4, RoundingMode.HALF_UP)
+                        .multiply(BigDecimal.valueOf(100))
+                        .setScale(2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+
+        BigDecimal lifetimeValue = totalCustomers > 0
+                ? totalRevenue.divide(BigDecimal.valueOf(totalCustomers), 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+
+        BigDecimal averageTicket = BigDecimal.ZERO;
+        long totalOrders = orderJpaRepository.countByStatusNot(
+                com.atelie.ecommerce.domain.order.model.OrderStatus.CANCELED);
+        if (totalOrders > 0) {
+            averageTicket = totalRevenue.divide(BigDecimal.valueOf(totalOrders), 2, RoundingMode.HALF_UP);
+        }
+
+        return new RetentionMetricsResponse(
+                averageTicket,
+                totalRevenue,
+                totalCustomers,
+                returningCustomers,
+                returningRate,
+                lifetimeValue);
+    }
+
+    // ==================== PERFIL DE CLIENTE (CRM) ====================
+
+    public CustomerProfileResponse getCustomerProfile(String query) {
+        // Tenta encontrar pelo email primeiro, depois pelo nome
+        UserEntity user = userRepository.findByEmail(query.trim()).orElse(null);
+
+        List<OrderEntity> orders;
+        if (user != null) {
+            orders = orderJpaRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
+        } else {
+            // Buscar por nome
+            orders = orderJpaRepository.findByUserNameContainingOrderByCreatedAtDesc(query.trim());
+            if (!orders.isEmpty() && orders.get(0).getUser() != null) {
+                user = orders.get(0).getUser();
+            }
+        }
+
+        if (user == null) {
+            return null;
+        }
+
+        BigDecimal totalSpent = orders.stream()
+                .filter(o -> !"CANCELED".equals(o.getStatus()))
+                .map(OrderEntity::getTotalAmount)
+                .filter(java.util.Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        long validOrderCount = orders.stream()
+                .filter(o -> !"CANCELED".equals(o.getStatus()))
+                .count();
+
+        BigDecimal avgTicket = validOrderCount > 0
+                ? totalSpent.divide(BigDecimal.valueOf(validOrderCount), 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+
+        DateTimeFormatter dtf = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+                .withZone(ZoneId.systemDefault());
+
+        List<CustomerProfileResponse.CustomerOrder> recentOrders = orders.stream()
+                .limit(20)
+                .map(o -> new CustomerProfileResponse.CustomerOrder(
+                        o.getId().toString(),
+                        o.getCreatedAt() != null ? dtf.format(o.getCreatedAt()) : "—",
+                        o.getStatus(),
+                        o.getTotalAmount() != null ? o.getTotalAmount() : BigDecimal.ZERO,
+                        o.getItems() != null ? o.getItems().size() : 0,
+                        o.getDiscount() != null ? o.getDiscount() : BigDecimal.ZERO))
+                .collect(Collectors.toList());
+
+        String memberSince = user.getCreatedAt() != null ? dtf.format(user.getCreatedAt()) : "—";
+
+        return new CustomerProfileResponse(
+                user.getId().toString(),
+                user.getName(),
+                user.getEmail(),
+                memberSince,
+                totalSpent,
+                validOrderCount,
+                avgTicket,
+                recentOrders);
+    }
+
+    // ==================== UTILS ====================
+
     private int parsePeriod(String period) {
         if ("7d".equals(period))
             return 7;
         if ("90d".equals(period))
             return 90;
-        return 30; // default 30d
+        return 30;
     }
 }

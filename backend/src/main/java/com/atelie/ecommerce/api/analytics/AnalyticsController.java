@@ -1,6 +1,9 @@
 package com.atelie.ecommerce.api.analytics;
 
+import com.atelie.ecommerce.api.analytics.dto.CustomerProfileResponse;
 import com.atelie.ecommerce.api.analytics.dto.DashboardMetricsResponse;
+import com.atelie.ecommerce.api.analytics.dto.FunnelMetricsResponse;
+import com.atelie.ecommerce.api.analytics.dto.RetentionMetricsResponse;
 import com.atelie.ecommerce.application.service.analytics.AnalyticsService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,5 +25,26 @@ public class AnalyticsController {
     public ResponseEntity<DashboardMetricsResponse> getDashboardMetrics(
             @RequestParam(required = false, defaultValue = "30d") String period) {
         return ResponseEntity.ok(analyticsService.getDashboardMetrics(period));
+    }
+
+    @GetMapping("/funnel")
+    public ResponseEntity<FunnelMetricsResponse> getFunnelMetrics(
+            @RequestParam(required = false, defaultValue = "30d") String period) {
+        return ResponseEntity.ok(analyticsService.getFunnelMetrics(period));
+    }
+
+    @GetMapping("/retention")
+    public ResponseEntity<RetentionMetricsResponse> getRetentionMetrics() {
+        return ResponseEntity.ok(analyticsService.getRetentionMetrics());
+    }
+
+    @GetMapping("/customer-profile")
+    public ResponseEntity<CustomerProfileResponse> getCustomerProfile(
+            @RequestParam String query) {
+        CustomerProfileResponse profile = analyticsService.getCustomerProfile(query);
+        if (profile == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(profile);
     }
 }

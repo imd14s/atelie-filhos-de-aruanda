@@ -19,4 +19,7 @@ public interface ProductViewHistoryRepository
     void deleteByUserId(UUID userId);
 
     List<ProductViewHistoryEntity> findByUserIdOrderByViewedAtDesc(UUID userId);
+
+    @Query("SELECT COUNT(h) FROM ProductViewHistoryEntity h WHERE h.viewedAt >= :since")
+    long countByViewedAtAfter(java.time.Instant since);
 }

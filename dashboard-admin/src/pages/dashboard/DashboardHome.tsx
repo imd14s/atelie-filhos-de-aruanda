@@ -1,23 +1,60 @@
 import { useEffect, useState } from 'react';
-import { AnalyticsService, type DashboardMetrics } from '../../services/AnalyticsService';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts';
-import { DollarSign, ShoppingBag, Package, TrendingUp, AlertTriangle } from 'lucide-react';
+import { AnalyticsService } from '../../services/AnalyticsService';
+import type {
+    DashboardMetrics,
+    FunnelMetrics,
+    RetentionMetrics,
+    CustomerProfile,
+} from '../../types/analytics';
+import {
+    BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
+    ResponsiveContainer, LineChart, Line
+} from 'recharts';
+import {
+    DollarSign, ShoppingBag, Package, TrendingUp,
+    AlertTriangle, Eye, ShoppingCart, CreditCard,
+    Users, Repeat, Search, User, Mail, Calendar
+} from 'lucide-react';
 import Skeleton from '../../components/ui/Skeleton';
 
+type TabKey = 'overview' | 'funnel' | 'retention' | 'crm';
+
+const TABS: { key: TabKey; label: string }[] = [
+    { key: 'overview', label: 'Visão Geral' },
+    { key: 'funnel', label: 'Funil de Conversão' },
+    { key: 'retention', label: 'Saúde Financeira' },
+    { key: 'crm', label: 'Buscar Cliente' },
+];
+
 export function DashboardHome() {
+    const [activeTab, setActiveTab] = useState<TabKey>('overview');
     const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
+    const [funnel, setFunnel] = useState<FunnelMetrics | null>(null);
+    const [retention, setRetention] = useState<RetentionMetrics | null>(null);
     const [loading, setLoading] = useState(true);
     const [period, setPeriod] = useState<'7d' | '30d' | '90d'>('30d');
 
+    // CRM state
+    const [searchQuery, setSearchQuery] = useState('');
+    const [customer, setCustomer] = useState<CustomerProfile | null>(null);
+    const [searchLoading, setSearchLoading] = useState(false);
+    const [searchError, setSearchError] = useState('');
+
     useEffect(() => {
-        loadMetrics();
+        loadData();
     }, [period]);
 
-    const loadMetrics = async () => {
+    const loadData = async () => {
         try {
             setLoading(true);
-            const data = await AnalyticsService.getDashboardMetrics(period);
-            setMetrics(data);
+            const [dashData, funnelData, retentionData] = await Promise.all([
+                AnalyticsService.getDashboardMetrics(period),
+                AnalyticsService.getFunnelMetrics(period).catch(() => null),
+                AnalyticsService.getRetentionMetrics().catch(() => null),
+            ]);
+            setMetrics(dashData);
+            setFunnel(funnelData);
+            setRetention(retentionData);
         } catch (error) {
             console.error('Erro ao carregar métricas', error);
         } finally {
@@ -25,6 +62,32 @@ export function DashboardHome() {
         }
     };
 
+    const handleSearch = async () => {
+        if (!searchQuery.trim()) return;
+        setSearchLoading(true);
+        setSearchError('');
+        setCustomer(null);
+        try {
+            const result = await AnalyticsService.getCustomerProfile(searchQuery);
+            if (result) {
+                setCustomer(result);
+            } else {
+                setSearchError('Nenhum cliente encontrado com esse email ou nome.');
+            }
+        } catch {
+            setSearchError('Erro ao buscar cliente.');
+        } finally {
+            setSearchLoading(false);
+        }
+    };
+
+    const fmt = (value: number) =>
+        new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+
+    const fmtNum = (value: number) =>
+        new Intl.NumberFormat('pt-BR').format(value);
+
+    // ==================== SKELETON ====================
     if (loading || !metrics) {
         return (
             <div className="space-y-6">
@@ -35,7 +98,6 @@ export function DashboardHome() {
                     </div>
                     <Skeleton className="h-10 w-40" variant="rect" />
                 </div>
-
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                     {[...Array(4)].map((_, i) => (
                         <div key={i} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4">
@@ -47,7 +109,6 @@ export function DashboardHome() {
                         </div>
                     ))}
                 </div>
-
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {[...Array(2)].map((_, i) => (
                         <div key={i} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 min-h-[340px]">
@@ -60,19 +121,14 @@ export function DashboardHome() {
         );
     }
 
-    const cards = [
-        { label: 'Vendas Totais', value: new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(metrics.totalSales), icon: DollarSign, color: 'text-green-600', bg: 'bg-green-100' },
-        { label: 'Pedidos', value: metrics.totalOrders, icon: ShoppingBag, color: 'text-blue-600', bg: 'bg-blue-100' },
-        { label: 'Ticket Médio', value: new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(metrics.averageTicket), icon: TrendingUp, color: 'text-purple-600', bg: 'bg-purple-100' },
-        { label: 'Produtos Ativos', value: metrics.activeProducts, icon: Package, color: 'text-orange-600', bg: 'bg-orange-100' },
-    ];
-
+    // ==================== MAIN RENDER ====================
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center">
+            {/* Header */}
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-800">Visão Geral</h1>
-                    <p className="text-gray-500">Acompanhe o desempenho da sua loja</p>
+                    <h1 className="text-2xl font-bold text-gray-800">Painel Analítico</h1>
+                    <p className="text-gray-500">Acompanhe métricas, conversão e clientes</p>
                 </div>
                 <select
                     value={period}
@@ -85,7 +141,26 @@ export function DashboardHome() {
                 </select>
             </div>
 
-            {/* Aviso de dados indisponíveis */}
+            {/* Tabs */}
+            <div className="border-b border-gray-200">
+                <nav className="flex gap-1 -mb-px overflow-x-auto">
+                    {TABS.map((tab) => (
+                        <button
+                            key={tab.key}
+                            onClick={() => setActiveTab(tab.key)}
+                            className={`px-4 py-2.5 text-sm font-medium border-b-2 rounded-t-lg transition-colors whitespace-nowrap ${
+                                activeTab === tab.key
+                                    ? 'border-indigo-500 text-indigo-600 bg-indigo-50/50'
+                                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                            }`}
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
+                </nav>
+            </div>
+
+            {/* Data Unavailable Notice */}
             {!metrics.available && (
                 <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 flex items-center gap-3">
                     <AlertTriangle className="w-5 h-5 text-yellow-600 flex-shrink-0" />
@@ -95,71 +170,337 @@ export function DashboardHome() {
                 </div>
             )}
 
-            {/* KPI Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                {cards.map((card, index) => (
-                    <div key={index} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4">
-                        <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${card.bg} ${card.color}`}>
-                            <card.icon size={24} />
+            {/* ==================== TAB: VISÃO GERAL ==================== */}
+            {activeTab === 'overview' && (
+                <>
+                    {/* KPI Cards */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        {[
+                            { label: 'Vendas Totais', value: fmt(metrics.totalSales), icon: DollarSign, color: 'text-green-600', bg: 'bg-green-100' },
+                            { label: 'Pedidos', value: fmtNum(metrics.totalOrders), icon: ShoppingBag, color: 'text-blue-600', bg: 'bg-blue-100' },
+                            { label: 'Ticket Médio', value: fmt(metrics.averageTicket), icon: TrendingUp, color: 'text-purple-600', bg: 'bg-purple-100' },
+                            { label: 'Produtos Ativos', value: fmtNum(metrics.activeProducts), icon: Package, color: 'text-orange-600', bg: 'bg-orange-100' },
+                        ].map((card, index) => (
+                            <div key={index} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4">
+                                <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${card.bg} ${card.color}`}>
+                                    <card.icon size={24} />
+                                </div>
+                                <div>
+                                    <p className="text-sm text-gray-500">{card.label}</p>
+                                    <p className="text-xl font-bold text-gray-800">{card.value}</p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Charts */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 min-h-[340px]">
+                            <h3 className="font-semibold text-gray-800 mb-4">Vendas por Dia</h3>
+                            {metrics.salesByDate.length > 0 ? (
+                                <div className="h-64 w-full">
+                                    <ResponsiveContainer width="100%" height={250}>
+                                        <LineChart data={metrics.salesByDate} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                                            <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                                            <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
+                                            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
+                                            <Tooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
+                                            <Line type="monotone" dataKey="value" stroke="#4f46e5" strokeWidth={3} dot={{ r: 4, fill: '#4f46e5' }} activeDot={{ r: 6 }} />
+                                        </LineChart>
+                                    </ResponsiveContainer>
+                                </div>
+                            ) : (
+                                <div className="h-64 flex items-center justify-center text-gray-400">
+                                    <div className="text-center">
+                                        <TrendingUp className="w-12 h-12 mx-auto mb-3 text-gray-200" />
+                                        <p className="text-sm">Nenhuma venda registrada neste período</p>
+                                    </div>
+                                </div>
+                            )}
                         </div>
-                        <div>
-                            <p className="text-sm text-gray-500">{card.label}</p>
-                            <p className="text-xl font-bold text-gray-800">{card.value}</p>
+
+                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 min-h-[340px]">
+                            <h3 className="font-semibold text-gray-800 mb-4">Top Produtos</h3>
+                            {metrics.topProducts.length > 0 ? (
+                                <div className="h-64 w-full">
+                                    <ResponsiveContainer width="100%" height={250}>
+                                        <BarChart data={metrics.topProducts} layout="vertical" margin={{ top: 0, right: 30, left: 40, bottom: 0 }}>
+                                            <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} />
+                                            <XAxis type="number" hide />
+                                            <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} />
+                                            <Tooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
+                                            <Bar dataKey="quantity" fill="#8b5cf6" radius={[0, 4, 4, 0]} barSize={16} />
+                                        </BarChart>
+                                    </ResponsiveContainer>
+                                </div>
+                            ) : (
+                                <div className="h-64 flex items-center justify-center text-gray-400">
+                                    <div className="text-center">
+                                        <Package className="w-12 h-12 mx-auto mb-3 text-gray-200" />
+                                        <p className="text-sm">Nenhum produto vendido neste período</p>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
-                ))}
-            </div>
+                </>
+            )}
 
-            {/* Charts */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 min-h-[340px]">
-                    <h3 className="font-semibold text-gray-800 mb-4">Vendas por Dia</h3>
-                    {metrics.salesByDate.length > 0 ? (
-                        <div className="h-64 w-full">
-                            <ResponsiveContainer width="100%" height={250}>
-                                <LineChart data={metrics.salesByDate} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                                    <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
-                                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
-                                    <Tooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
-                                    <Line type="monotone" dataKey="value" stroke="#4f46e5" strokeWidth={3} dot={{ r: 4, fill: '#4f46e5' }} activeDot={{ r: 6 }} />
-                                </LineChart>
-                            </ResponsiveContainer>
-                        </div>
-                    ) : (
-                        <div className="h-64 flex items-center justify-center text-gray-400">
-                            <div className="text-center">
-                                <TrendingUp className="w-12 h-12 mx-auto mb-3 text-gray-200" />
-                                <p className="text-sm">Nenhuma venda registrada neste período</p>
+            {/* ==================== TAB: FUNIL DE CONVERSÃO ==================== */}
+            {activeTab === 'funnel' && (
+                <div className="space-y-6">
+                    {funnel ? (
+                        <>
+                            {/* Funnel Steps */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                {[
+                                    { label: 'Visualizações', value: fmtNum(funnel.productViews), icon: Eye, color: 'text-sky-600', bg: 'bg-sky-100' },
+                                    { label: 'Carrinhos Criados', value: fmtNum(funnel.cartsCreated), icon: ShoppingCart, color: 'text-amber-600', bg: 'bg-amber-100' },
+                                    { label: 'Pedidos Feitos', value: fmtNum(funnel.ordersCreated), icon: ShoppingBag, color: 'text-blue-600', bg: 'bg-blue-100' },
+                                    { label: 'Pedidos Pagos', value: fmtNum(funnel.ordersPaid), icon: CreditCard, color: 'text-green-600', bg: 'bg-green-100' },
+                                ].map((step, index) => (
+                                    <div key={index} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                                        <div className="flex items-center gap-3 mb-3">
+                                            <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${step.bg} ${step.color}`}>
+                                                <step.icon size={20} />
+                                            </div>
+                                            <p className="text-sm text-gray-500">{step.label}</p>
+                                        </div>
+                                        <p className="text-2xl font-bold text-gray-800">{step.value}</p>
+                                    </div>
+                                ))}
                             </div>
+
+                            {/* Funnel Visual */}
+                            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                                <h3 className="font-semibold text-gray-800 mb-6">Visão do Funil</h3>
+                                <div className="space-y-3 max-w-2xl mx-auto">
+                                    {[
+                                        { label: 'Visualizações', value: funnel.productViews, color: 'bg-sky-500' },
+                                        { label: 'Carrinhos', value: funnel.cartsCreated, color: 'bg-amber-500' },
+                                        { label: 'Pedidos', value: funnel.ordersCreated, color: 'bg-blue-500' },
+                                        { label: 'Pagos', value: funnel.ordersPaid, color: 'bg-green-500' },
+                                    ].map((step, index) => {
+                                        const maxValue = Math.max(funnel.productViews, 1);
+                                        const width = Math.max((step.value / maxValue) * 100, 5);
+                                        return (
+                                            <div key={index} className="flex items-center gap-4">
+                                                <span className="text-sm text-gray-500 w-28 text-right">{step.label}</span>
+                                                <div className="flex-1 bg-gray-100 rounded-full h-8 overflow-hidden">
+                                                    <div
+                                                        className={`${step.color} h-full rounded-full flex items-center justify-end pr-3 transition-all duration-500`}
+                                                        style={{ width: `${width}%` }}
+                                                    >
+                                                        <span className="text-white text-xs font-semibold">{fmtNum(step.value)}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                                <div className="mt-6 text-center">
+                                    <p className="text-sm text-gray-500">Taxa de Conversão</p>
+                                    <p className="text-3xl font-bold text-indigo-600">{funnel.conversionRate}%</p>
+                                </div>
+                            </div>
+                        </>
+                    ) : (
+                        <div className="bg-white p-12 rounded-xl shadow-sm border border-gray-100 text-center text-gray-400">
+                            <Eye className="w-12 h-12 mx-auto mb-3 text-gray-200" />
+                            <p className="text-sm">Dados do funil indisponíveis</p>
                         </div>
                     )}
                 </div>
+            )}
 
-                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 min-h-[340px]">
-                    <h3 className="font-semibold text-gray-800 mb-4">Top Produtos</h3>
-                    {metrics.topProducts.length > 0 ? (
-                        <div className="h-64 w-full">
-                            <ResponsiveContainer width="100%" height={250}>
-                                <BarChart data={metrics.topProducts} layout="vertical" margin={{ top: 0, right: 30, left: 40, bottom: 0 }}>
-                                    <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} />
-                                    <XAxis type="number" hide />
-                                    <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} />
-                                    <Tooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
-                                    <Bar dataKey="quantity" fill="#8b5cf6" radius={[0, 4, 4, 0]} barSize={16} />
-                                </BarChart>
-                            </ResponsiveContainer>
-                        </div>
-                    ) : (
-                        <div className="h-64 flex items-center justify-center text-gray-400">
-                            <div className="text-center">
-                                <Package className="w-12 h-12 mx-auto mb-3 text-gray-200" />
-                                <p className="text-sm">Nenhum produto vendido neste período</p>
+            {/* ==================== TAB: SAÚDE FINANCEIRA ==================== */}
+            {activeTab === 'retention' && (
+                <div className="space-y-6">
+                    {retention ? (
+                        <>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                {[
+                                    { label: 'Receita Total', value: fmt(retention.totalRevenue), icon: DollarSign, color: 'text-green-600', bg: 'bg-green-100' },
+                                    { label: 'Ticket Médio', value: fmt(retention.averageTicket), icon: TrendingUp, color: 'text-purple-600', bg: 'bg-purple-100' },
+                                    { label: 'LTV (Valor Vitalício)', value: fmt(retention.lifetimeValue), icon: CreditCard, color: 'text-indigo-600', bg: 'bg-indigo-100' },
+                                ].map((card, index) => (
+                                    <div key={index} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                                        <div className="flex items-center gap-3 mb-3">
+                                            <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${card.bg} ${card.color}`}>
+                                                <card.icon size={20} />
+                                            </div>
+                                            <p className="text-sm text-gray-500">{card.label}</p>
+                                        </div>
+                                        <p className="text-2xl font-bold text-gray-800">{card.value}</p>
+                                    </div>
+                                ))}
                             </div>
+
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                                    <h3 className="font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                                        <Users size={18} className="text-blue-600" />
+                                        Clientes
+                                    </h3>
+                                    <div className="space-y-4">
+                                        <div className="flex justify-between items-center pb-3 border-b border-gray-50">
+                                            <span className="text-sm text-gray-500">Total de Clientes</span>
+                                            <span className="text-lg font-bold text-gray-800">{fmtNum(retention.totalCustomers)}</span>
+                                        </div>
+                                        <div className="flex justify-between items-center pb-3 border-b border-gray-50">
+                                            <span className="text-sm text-gray-500">Clientes Recorrentes</span>
+                                            <span className="text-lg font-bold text-gray-800">{fmtNum(retention.returningCustomers)}</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                                    <h3 className="font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                                        <Repeat size={18} className="text-green-600" />
+                                        Retenção
+                                    </h3>
+                                    <div className="text-center py-4">
+                                        <p className="text-sm text-gray-500 mb-2">Taxa de Recompra</p>
+                                        <p className="text-4xl font-bold text-green-600">{retention.returningRate}%</p>
+                                        <p className="text-xs text-gray-400 mt-2">Clientes que compraram mais de 1 vez</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </>
+                    ) : (
+                        <div className="bg-white p-12 rounded-xl shadow-sm border border-gray-100 text-center text-gray-400">
+                            <Users className="w-12 h-12 mx-auto mb-3 text-gray-200" />
+                            <p className="text-sm">Dados de retenção indisponíveis</p>
                         </div>
                     )}
                 </div>
-            </div>
+            )}
+
+            {/* ==================== TAB: BUSCAR CLIENTE (CRM) ==================== */}
+            {activeTab === 'crm' && (
+                <div className="space-y-6">
+                    {/* Search Bar */}
+                    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                        <h3 className="font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                            <Search size={18} className="text-indigo-600" />
+                            Buscar Cliente
+                        </h3>
+                        <div className="flex gap-3">
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                                placeholder="Digite o email ou nome do cliente..."
+                                className="flex-1 border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                            />
+                            <button
+                                onClick={handleSearch}
+                                disabled={searchLoading}
+                                className="bg-indigo-600 text-white px-6 py-2.5 rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors disabled:opacity-50"
+                            >
+                                {searchLoading ? 'Buscando...' : 'Buscar'}
+                            </button>
+                        </div>
+                        {searchError && (
+                            <p className="mt-3 text-sm text-red-500">{searchError}</p>
+                        )}
+                    </div>
+
+                    {/* Customer Profile */}
+                    {customer && (
+                        <>
+                            {/* Customer Info Card */}
+                            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                                    <div className="w-14 h-14 bg-indigo-100 rounded-full flex items-center justify-center">
+                                        <User size={28} className="text-indigo-600" />
+                                    </div>
+                                    <div className="flex-1">
+                                        <h3 className="text-lg font-bold text-gray-800">{customer.name}</h3>
+                                        <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-sm text-gray-500">
+                                            <span className="flex items-center gap-1"><Mail size={14} /> {customer.email}</span>
+                                            <span className="flex items-center gap-1"><Calendar size={14} /> Desde {customer.memberSince}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Customer KPIs */}
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                {[
+                                    { label: 'Total Gasto', value: fmt(customer.totalSpent), color: 'text-green-600' },
+                                    { label: 'Pedidos', value: fmtNum(customer.totalOrders), color: 'text-blue-600' },
+                                    { label: 'Ticket Médio', value: fmt(customer.averageTicket), color: 'text-purple-600' },
+                                ].map((kpi, index) => (
+                                    <div key={index} className="bg-white p-5 rounded-xl shadow-sm border border-gray-100 text-center">
+                                        <p className="text-sm text-gray-500 mb-1">{kpi.label}</p>
+                                        <p className={`text-2xl font-bold ${kpi.color}`}>{kpi.value}</p>
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Orders Table */}
+                            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                                <div className="p-6 pb-0">
+                                    <h3 className="font-semibold text-gray-800">Histórico de Pedidos</h3>
+                                </div>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-sm">
+                                        <thead>
+                                            <tr className="border-b border-gray-100">
+                                                <th className="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase">Data</th>
+                                                <th className="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase">Status</th>
+                                                <th className="text-right px-6 py-3 text-xs font-medium text-gray-500 uppercase">Itens</th>
+                                                <th className="text-right px-6 py-3 text-xs font-medium text-gray-500 uppercase">Desconto</th>
+                                                <th className="text-right px-6 py-3 text-xs font-medium text-gray-500 uppercase">Total</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {customer.recentOrders.map((order) => (
+                                                <tr key={order.id} className="border-b border-gray-50 hover:bg-gray-50/50">
+                                                    <td className="px-6 py-3 text-gray-700">{order.date}</td>
+                                                    <td className="px-6 py-3">
+                                                        <StatusBadge status={order.status} />
+                                                    </td>
+                                                    <td className="px-6 py-3 text-right text-gray-700">{order.itemCount}</td>
+                                                    <td className="px-6 py-3 text-right text-gray-500">{order.discount > 0 ? fmt(order.discount) : '—'}</td>
+                                                    <td className="px-6 py-3 text-right font-semibold text-gray-800">{fmt(order.totalAmount)}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                    {customer.recentOrders.length === 0 && (
+                                        <div className="p-8 text-center text-gray-400 text-sm">Nenhum pedido encontrado</div>
+                                    )}
+                                </div>
+                            </div>
+                        </>
+                    )}
+                </div>
+            )}
         </div>
+    );
+}
+
+function StatusBadge({ status }: { status: string }) {
+    const styles: Record<string, string> = {
+        PENDING: 'bg-yellow-100 text-yellow-800',
+        PAID: 'bg-blue-100 text-blue-800',
+        SHIPPED: 'bg-purple-100 text-purple-800',
+        DELIVERED: 'bg-green-100 text-green-800',
+        CANCELED: 'bg-red-100 text-red-800',
+    };
+    const labels: Record<string, string> = {
+        PENDING: 'Pendente',
+        PAID: 'Pago',
+        SHIPPED: 'Enviado',
+        DELIVERED: 'Entregue',
+        CANCELED: 'Cancelado',
+    };
+    return (
+        <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium ${styles[status] || 'bg-gray-100 text-gray-800'}`}>
+            {labels[status] || status}
+        </span>
     );
 }

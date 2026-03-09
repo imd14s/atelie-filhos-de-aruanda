@@ -38,4 +38,27 @@ public interface OrderJpaRepository extends JpaRepository<OrderEntity, UUID> {
 
     @Query("SELECT o FROM OrderEntity o WHERE o.documentExpiryDate <= :now")
     java.util.List<OrderEntity> findOrdersWithExpiredDocuments(java.time.Instant now);
+
+    // --- Analytics Queries ---
+
+    @Query("SELECT COUNT(DISTINCT o.user.id) FROM OrderEntity o WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED')")
+    long countDistinctCustomers();
+
+    @Query("SELECT COUNT(DISTINCT o.user.id) FROM OrderEntity o WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED') AND o.user.id IN (" +
+           "SELECT o2.user.id FROM OrderEntity o2 WHERE o2.status IN ('PAID', 'SHIPPED', 'DELIVERED') GROUP BY o2.user.id HAVING COUNT(o2) > 1)")
+    long countReturningCustomers();
+
+    @Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED') AND o.createdAt >= :since")
+    long countPaidOrdersAfter(java.time.Instant since);
+
+    @Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.createdAt >= :since")
+    long countAllOrdersAfter(java.time.Instant since);
+
+    java.util.List<OrderEntity> findByUserId(UUID userId);
+
+    @Query("SELECT o FROM OrderEntity o WHERE o.user.email = :email ORDER BY o.createdAt DESC")
+    java.util.List<OrderEntity> findByUserEmailOrderByCreatedAtDesc(String email);
+
+    @Query("SELECT o FROM OrderEntity o WHERE o.user.name LIKE %:name% ORDER BY o.createdAt DESC")
+    java.util.List<OrderEntity> findByUserNameContainingOrderByCreatedAtDesc(String name);
 }
