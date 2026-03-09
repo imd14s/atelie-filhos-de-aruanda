@@ -2,9 +2,11 @@ package com.atelie.ecommerce.api.cart;
 
 import com.atelie.ecommerce.application.service.cart.CartService;
 import com.atelie.ecommerce.infrastructure.persistence.cart.CartEntity;
-import com.atelie.ecommerce.infrastructure.persistence.cart.CartItemEntity;
+import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,8 +21,24 @@ public class CartController {
 
     private final CartService cartService;
 
+    private void validateOwnership(UUID userId, Authentication authentication) {
+        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        
+        if (!isAdmin) {
+            if (authentication == null) {
+                throw new AccessDeniedException("Autenticação necessária.");
+            }
+            UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
+            if (!userId.toString().equals(principal.getId())) {
+                throw new AccessDeniedException("Você não tem permissão para esta ação.");
+            }
+        }
+    }
+
     @GetMapping("/{userId}")
-    public ResponseEntity<Map<String, Object>> getCart(@PathVariable UUID userId) {
+    public ResponseEntity<Map<String, Object>> getCart(@PathVariable UUID userId, Authentication authentication) {
+        validateOwnership(userId, authentication);
         CartEntity cart = cartService.getCartByUserId(userId);
         return ResponseEntity.ok(mapCartToResponse(cart));
     }
@@ -28,13 +46,15 @@ public class CartController {
     @PostMapping("/{userId}/sync")
     public ResponseEntity<Map<String, Object>> syncCart(
             @PathVariable UUID userId,
-            @RequestBody List<Map<String, Object>> items) {
+            @RequestBody List<Map<String, Object>> items, Authentication authentication) {
+        validateOwnership(userId, authentication);
         CartEntity cart = cartService.syncCart(userId, items);
         return ResponseEntity.ok(mapCartToResponse(cart));
     }
 
     @DeleteMapping("/{userId}")
-    public ResponseEntity<Void> clearCart(@PathVariable UUID userId) {
+    public ResponseEntity<Void> clearCart(@PathVariable UUID userId, Authentication authentication) {
+        validateOwnership(userId, authentication);
         cartService.clearCart(userId);
         return ResponseEntity.noContent().build();
     }

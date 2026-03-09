@@ -4,7 +4,7 @@ import ReviewService from '../../services/ReviewService';
 import { type Review } from '../../types/product';
 import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
-import { Mail, User, Clock, Send, CheckCircle, MessageCircle, Star, Image as ImageIcon, ExternalLink, ThumbsUp, X } from 'lucide-react';
+import { Mail, User, Clock, Send, CheckCircle, MessageCircle, Star, Image as ImageIcon, ThumbsUp, X } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { getImageUrl } from '../../utils/imageUtils';
 

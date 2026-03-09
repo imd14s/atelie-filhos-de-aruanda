@@ -3,7 +3,7 @@ import { CreditCard, AlertCircle, Plus, LayoutGrid, ShieldCheck, Trash2 } from '
 
 import { AdminProviderService } from '../../services/AdminProviderService';
 import { MercadoPagoForm } from './components/MercadoPagoForm';
-import type { AdminServiceProvider, MercadoPagoConfig } from '../../types/store-settings';
+import type { AdminServiceProvider } from '../../types/store-settings';
 import BaseModal from '../../components/ui/BaseModal';
 import Button from '../../components/ui/Button';
 import { useToast } from '../../context/ToastContext';
