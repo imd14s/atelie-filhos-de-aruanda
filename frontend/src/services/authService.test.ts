@@ -89,4 +89,20 @@ describe('authService', () => {
             writable: true
         });
     });
+
+    it('should call requestPasswordReset endpoint with email', async () => {
+        (api.post as Mock).mockResolvedValueOnce({ data: null });
+        
+        await authService.requestPasswordReset('test@example.com');
+        
+        expect(api.post).toHaveBeenCalledWith('/auth/password-reset/request', { email: 'test@example.com' });
+    });
+
+    it('should call resetPassword endpoint with token and new password', async () => {
+        (api.post as Mock).mockResolvedValueOnce({ data: null });
+        
+        await authService.resetPassword('valid-token', 'newPassword123');
+        
+        expect(api.post).toHaveBeenCalledWith('/auth/password-reset/reset', { token: 'valid-token', newPassword: 'newPassword123' });
+    });
 });

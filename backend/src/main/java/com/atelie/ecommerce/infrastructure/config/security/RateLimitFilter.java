@@ -11,8 +11,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
+import org.springframework.core.env.Environment;
 import java.io.IOException;
 import java.time.Duration;
+import java.util.Arrays;
 
 /**
  * Filtro de Rate Limiting por IP usando Bucket4j (Token Bucket)
@@ -36,9 +38,21 @@ public class RateLimitFilter implements Filter {
             .expireAfterAccess(Duration.ofMinutes(5))
             .build();
 
+    private final Environment env;
+
+    public RateLimitFilter(Environment env) {
+        this.env = env;
+    }
+
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
+
+        // Bypass para testes de integração
+        if (Arrays.asList(env.getActiveProfiles()).contains("test")) {
+            chain.doFilter(request, response);
+            return;
+        }
 
         HttpServletRequest httpRequest = (HttpServletRequest) request;
         String path = httpRequest.getRequestURI();

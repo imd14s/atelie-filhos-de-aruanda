@@ -63,12 +63,14 @@ const PasswordChangeForm: React.FC<PasswordChangeFormProps> = ({ onSuccess, onCa
     return (
         <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Senha Atual</label>
+                <label htmlFor="currentPassword" className="block text-sm font-medium text-gray-700 mb-1">Senha Atual</label>
                 <div className="relative">
                     <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
                         <Lock size={16} />
                     </span>
                     <input
+                        id="currentPassword"
+                        data-testid="current-password-input"
                         type="password"
                         required
                         value={currentPassword}
@@ -80,12 +82,14 @@ const PasswordChangeForm: React.FC<PasswordChangeFormProps> = ({ onSuccess, onCa
             </div>
 
             <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Nova Senha</label>
+                <label htmlFor="newPassword" className="block text-sm font-medium text-gray-700 mb-1">Nova Senha</label>
                 <div className="relative">
                     <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
                         <Lock size={16} />
                     </span>
                     <input
+                        id="newPassword"
+                        data-testid="new-password-input"
                         type="password"
                         required
                         value={newPassword}
@@ -97,12 +101,14 @@ const PasswordChangeForm: React.FC<PasswordChangeFormProps> = ({ onSuccess, onCa
             </div>
 
             <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Confirmar Nova Senha</label>
+                <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-1">Confirmar Nova Senha</label>
                 <div className="relative">
                     <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
                         <Lock size={16} />
                     </span>
                     <input
+                        id="confirmPassword"
+                        data-testid="confirm-password-input"
                         type="password"
                         required
                         value={confirmPassword}

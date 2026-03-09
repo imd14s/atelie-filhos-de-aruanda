@@ -29,6 +29,7 @@ const PasswordResetPage: React.FC = () => {
         if (!token) return;
 
         if (password !== confirmPassword) {
+            setStatus('ERROR');
             setMessage('As senhas não coincidem.');
             return;
         }
@@ -80,6 +81,7 @@ const PasswordResetPage: React.FC = () => {
                             <div className="relative">
                                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-300" size={18} />
                                 <input
+                                    data-testid="password-input"
                                     type={showPassword ? "text" : "password"}
                                     required
                                     value={password}
@@ -103,6 +105,7 @@ const PasswordResetPage: React.FC = () => {
                             <div className="relative">
                                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-300" size={18} />
                                 <input
+                                    data-testid="confirm-password-input"
                                     type={showConfirmPassword ? "text" : "password"}
                                     required
                                     value={confirmPassword}
