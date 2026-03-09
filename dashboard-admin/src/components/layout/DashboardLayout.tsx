@@ -7,7 +7,8 @@ import clsx from 'clsx';
 const {
   LayoutDashboard, ShoppingBag, Settings, LogOut, Package,
   Zap, Users, Shield, Truck, CreditCard, Ticket, Mail, FileText,
-  ChevronDown, ChevronRight, Plus, Tag, Plug, Repeat, Menu, X, Bell
+  ChevronDown, ChevronRight, Plus, Tag, Plug, Repeat, Menu, X, Bell,
+  TrendingUp
 } = Icons;
 
 console.log('Icons loaded:', { Bell: !!Bell });
@@ -71,6 +72,7 @@ export function DashboardLayout() {
       children: [
         { icon: Zap, label: 'IA', path: '/settings/ai' },
         { icon: Plug, label: 'Integrações', path: '/settings/integrations' },
+        { icon: TrendingUp, label: 'Rastreamento e Conversão', path: '/settings/analytics' },
         { icon: Users, label: 'Clientes', path: '/settings/users' },
         { icon: Users, label: 'Equipe', path: '/settings/team' },
         { icon: Shield, label: 'Auditoria', path: '/settings/audit' },

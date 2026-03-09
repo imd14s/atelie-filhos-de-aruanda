@@ -253,10 +253,18 @@ export function DashboardHome() {
                             {metrics.topProducts.length > 0 ? (
                                 <div className="h-64 w-full">
                                     <ResponsiveContainer width="100%" height={250}>
-                                        <BarChart data={metrics.topProducts} layout="vertical" margin={{ top: 0, right: 30, left: 40, bottom: 0 }}>
+                                        <BarChart data={metrics.topProducts} layout="vertical" margin={{ top: 0, right: 30, left: 0, bottom: 0 }}>
                                             <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} />
                                             <XAxis type="number" hide />
-                                            <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} />
+                                            <YAxis 
+                                                dataKey="name" 
+                                                type="category" 
+                                                width={140}
+                                                axisLine={false} 
+                                                tickLine={false} 
+                                                tick={{ fontSize: 11 }} 
+                                                tickFormatter={(value) => value.length > 22 ? `${value.substring(0, 22)}...` : value}
+                                            />
                                             <Tooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
                                             <Bar dataKey="quantity" fill="#8b5cf6" radius={[0, 4, 4, 0]} barSize={16} />
                                         </BarChart>
