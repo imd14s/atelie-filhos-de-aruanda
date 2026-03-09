@@ -31,5 +31,7 @@ public record CreateOrderRequest(
                 java.util.UUID userId,
                 String utmSource,
                 String utmMedium,
-                String utmCampaign) {
+                String utmCampaign,
+                String customerDocument,
+                Integer installments) {
 }

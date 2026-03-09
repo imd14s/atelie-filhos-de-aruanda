@@ -46,6 +46,8 @@ public class Order {
     private String trackingCode;
     private String shippingIdExternal;
     private String reverseTrackingCode;
+    private String customerDocument;
+    private Integer installments;
     
     // Devoluções e Cancelamento
     private String cancelReason;

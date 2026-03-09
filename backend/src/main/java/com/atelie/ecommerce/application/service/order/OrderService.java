@@ -251,6 +251,8 @@ public class OrderService {
         order.setShippingProvider(request.shippingProvider());
         order.setPaymentMethod(request.paymentMethod());
         order.setDiscount(request.discount() != null ? request.discount() : BigDecimal.ZERO);
+        order.setCustomerDocument(request.customerDocument());
+        order.setInstallments(request.installments() != null ? request.installments() : 1);
  
         Order saved = orderRepository.save(order);
  

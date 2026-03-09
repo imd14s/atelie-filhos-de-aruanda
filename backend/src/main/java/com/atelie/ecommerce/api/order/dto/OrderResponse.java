@@ -27,5 +27,8 @@ public record OrderResponse(
         String trackingCode,
         String shippingIdExternal,
         String cancelReason,
-        String reverseTrackingCode) {
+        String reverseTrackingCode,
+        String customerEmail,
+        String customerDocument,
+        Integer installments) {
 }

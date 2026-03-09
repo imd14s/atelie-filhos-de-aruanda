@@ -139,6 +139,8 @@ public class JpaOrderRepository implements OrderRepository {
         entity.setTrackingCode(order.getTrackingCode());
         entity.setShippingIdExternal(order.getShippingIdExternal());
         entity.setReverseTrackingCode(order.getReverseTrackingCode());
+        entity.setCustomerDocument(order.getCustomerDocument());
+        entity.setInstallments(order.getInstallments());
         
         entity.setCancelReason(order.getCancelReason());
         entity.setRefundId(order.getRefundId());
@@ -231,6 +233,8 @@ public class JpaOrderRepository implements OrderRepository {
                 .labelUrlMe(entity.getLabelUrlMe())
                 .labelUrlCustom(entity.getLabelUrlCustom())
                 .documentExpiryDate(entity.getDocumentExpiryDate())
+                .customerDocument(entity.getCustomerDocument())
+                .installments(entity.getInstallments())
                 .items(entity.getItems().stream().map(this::itemToDomain).collect(Collectors.toList()))
                 .build();
     }

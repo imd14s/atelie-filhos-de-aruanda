@@ -19,6 +19,9 @@ export interface Order {
   refundId?: string;
   paymentIdExternal?: string;
   customerEmail?: string;
+  customerDocument?: string;
+  installments?: number;
+  shippingAddress?: string;
 }
 
 export interface OrderItem {

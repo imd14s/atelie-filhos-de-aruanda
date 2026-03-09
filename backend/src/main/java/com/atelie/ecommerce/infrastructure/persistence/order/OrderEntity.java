@@ -115,6 +115,11 @@ public class OrderEntity {
     @Column(name = "reverse_tracking_code")
     private String reverseTrackingCode;
 
+    @Column(name = "customer_document")
+    private String customerDocument;
+
+    private Integer installments;
+
     public OrderEntity() {
     }
 
@@ -370,6 +375,22 @@ public class OrderEntity {
 
     public void setReverseTrackingCode(String reverseTrackingCode) {
         this.reverseTrackingCode = reverseTrackingCode;
+    }
+
+    public String getCustomerDocument() {
+        return customerDocument;
+    }
+
+    public void setCustomerDocument(String customerDocument) {
+        this.customerDocument = customerDocument;
+    }
+
+    public Integer getInstallments() {
+        return installments;
+    }
+
+    public void setInstallments(Integer installments) {
+        this.installments = installments;
     }
 
     @PrePersist

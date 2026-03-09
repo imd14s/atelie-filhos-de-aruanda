@@ -1,6 +1,6 @@
 import type { Order } from '../../types/order';
 import BaseModal from '../../components/ui/BaseModal';
-import { FileText, Truck, Calendar, CreditCard, Tag, Package, ExternalLink, RefreshCcw, CheckCircle, AlertTriangle, Loader2 } from 'lucide-react';
+import { FileText, Truck, Calendar, CreditCard, Tag, Package, ExternalLink, RefreshCcw, CheckCircle, AlertTriangle, Loader2, User, Mail, Hash, MapPin } from 'lucide-react';
 import { getImageUrl } from '../../utils/imageUtils';
 import { useState } from 'react';
 import { OrderService } from '../../services/OrderService';
@@ -77,49 +77,134 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
             <div className="space-y-6">
                 {/* Header Info */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="bg-gray-50 p-4 rounded-xl space-y-3">
-                        <div className="flex flex-col gap-1 mb-2">
+                    {/* Informações Básicas */}
+                    <div className="bg-gray-50 p-5 rounded-2xl border border-gray-100 space-y-4">
+                        <div className="flex flex-col gap-1">
                             <span className="text-[10px] uppercase font-black text-gray-400 tracking-widest">Identificador do Pedido</span>
-                            <span className="font-mono text-xs text-gray-600 font-bold bg-white px-2 py-1 rounded border border-gray-100 w-fit">
+                            <span className="font-mono text-sm text-indigo-600 font-bold bg-white px-3 py-1.5 rounded-lg border border-indigo-50 w-fit shadow-sm">
                                 #{order.id}
                             </span>
                         </div>
-                        <div className="flex items-center gap-2 text-gray-500">
-                            <Calendar size={16} />
-                            <span className="text-sm">Realizado em: {new Date(order.createdAt).toLocaleString('pt-BR')}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <span className="text-sm font-semibold text-gray-700">Status Atual:</span>
-                            {getStatusBadge(order.status)}
-                        </div>
-                    </div>
-                    <div className="bg-gray-50 p-4 rounded-xl space-y-3">
-                        <div className="flex items-center gap-2 text-gray-500">
-                            <CreditCard size={16} />
-                            <div className="text-sm flex-1 space-y-2">
-                                <p className="flex justify-between">
-                                    <span className="text-gray-500">Produtos:</span>
-                                    <span className="font-medium">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(order.totalAmount || 0)}</span>
-                                </p>
-                                <p className="flex justify-between">
-                                    <span className="text-gray-500">Frete:</span>
-                                    <span className="font-medium">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(order.shippingCost || 0)}</span>
-                                </p>
-                                {(order.discount && order.discount > 0) ? (
-                                    <p className="flex justify-between text-emerald-600 font-bold">
-                                        <span>Desconto {order.paymentMethod ? `(${order.paymentMethod})` : ''}:</span>
-                                        <span>- {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(order.discount)}</span>
-                                    </p>
-                                ) : null}
-                                <p className="flex justify-between font-bold text-gray-800 border-t border-gray-200 pt-2 mt-2 text-base">
-                                    <span>Total Final:</span>
-                                    <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format((order.totalAmount || 0) + (order.shippingCost || 0) - (order.discount || 0))}</span>
-                                </p>
+                        <div className="space-y-3 pt-2">
+                            <div className="flex items-center gap-3 text-gray-600">
+                                <div className="p-2 bg-white rounded-lg border border-gray-100 shadow-sm text-indigo-500">
+                                    <Calendar size={18} />
+                                </div>
+                                <div className="flex flex-col">
+                                    <span className="text-[10px] uppercase font-bold text-gray-400">Data do Pedido</span>
+                                    <span className="text-sm font-medium">{new Date(order.createdAt).toLocaleString('pt-BR')}</span>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-white rounded-lg border border-gray-100 shadow-sm text-indigo-500">
+                                    <CheckCircle size={18} />
+                                </div>
+                                <div className="flex flex-col">
+                                    <span className="text-[10px] uppercase font-bold text-gray-400">Status do Pagamento</span>
+                                    <div className="mt-0.5">{getStatusBadge(order.status)}</div>
+                                </div>
                             </div>
                         </div>
-                        <div className="flex items-center gap-2 text-gray-500 border-t border-gray-200 pt-2">
-                            <Tag size={16} />
-                            <span className="text-sm font-medium">Cliente: <span className="text-gray-800">{order.customerName}</span></span>
+                    </div>
+
+                    {/* Resumo Financeiro */}
+                    <div className="bg-gray-900 p-5 rounded-2xl text-white space-y-4 shadow-xl shadow-gray-200/50">
+                        <div className="flex items-center gap-2 mb-2">
+                            <CreditCard size={18} className="text-indigo-400" />
+                            <h3 className="text-xs font-black uppercase tracking-widest text-indigo-300">Resumo Financeiro</h3>
+                        </div>
+                        <div className="space-y-2.5">
+                            <div className="flex justify-between text-sm">
+                                <span className="text-gray-400">Subtotal:</span>
+                                <span className="font-medium text-gray-200">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(order.totalAmount || 0)}</span>
+                            </div>
+                            <div className="flex justify-between text-sm">
+                                <span className="text-gray-400">Frete:</span>
+                                <span className="font-medium text-gray-200">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(order.shippingCost || 0)}</span>
+                            </div>
+                            {(order.discount && order.discount > 0) ? (
+                                <div className="flex justify-between text-sm text-emerald-400 font-bold">
+                                    <span>Desconto:</span>
+                                    <span>- {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(order.discount)}</span>
+                                </div>
+                            ) : null}
+                            <div className="pt-3 border-t border-gray-800 flex justify-between items-end">
+                                <div className="flex flex-col">
+                                    <span className="text-[10px] uppercase font-bold text-gray-500">Total do Pedido</span>
+                                    <span className="text-2xl font-black text-white">
+                                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format((order.totalAmount || 0) + (order.shippingCost || 0) - (order.discount || 0))}
+                                    </span>
+                                </div>
+                                {order.paymentMethod && (
+                                    <div className="flex flex-col items-end">
+                                        <span className="text-[10px] uppercase font-bold text-gray-500">Método</span>
+                                        <span className="text-xs font-bold bg-indigo-500/20 text-indigo-400 px-2 py-1 rounded-md border border-indigo-500/30">
+                                            {order.paymentMethod.toUpperCase()} {order.installments && order.installments > 1 ? `(${order.installments}x)` : ''}
+                                        </span>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Informações do Cliente e Entrega */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="border border-gray-100 rounded-2xl overflow-hidden shadow-sm bg-white">
+                        <div className="bg-gray-50 px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <User size={18} className="text-indigo-600" />
+                                <h3 className="text-sm font-bold text-gray-800">Dados do Cliente</h3>
+                            </div>
+                        </div>
+                        <div className="p-4 space-y-4 font-inter">
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
+                                    <User size={18} />
+                                </div>
+                                <div className="flex flex-col">
+                                    <span className="text-[10px] uppercase font-bold text-gray-400">Nome Completo</span>
+                                    <span className="text-sm font-bold text-gray-800">{order.customerName}</span>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
+                                    <Mail size={18} />
+                                </div>
+                                <div className="flex flex-col">
+                                    <span className="text-[10px] uppercase font-bold text-gray-400">E-mail</span>
+                                    <span className="text-sm font-medium text-gray-700">{order.customerEmail || 'Não informado'}</span>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
+                                    <Hash size={18} />
+                                </div>
+                                <div className="flex flex-col">
+                                    <span className="text-[10px] uppercase font-bold text-gray-400">CPF/CNPJ</span>
+                                    <span className="text-sm font-medium text-gray-700">{order.customerDocument || 'Não informado'}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="border border-gray-100 rounded-2xl overflow-hidden shadow-sm bg-white">
+                        <div className="bg-gray-50 px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <MapPin size={18} className="text-indigo-600" />
+                                <h3 className="text-sm font-bold text-gray-800">Endereço de Entrega</h3>
+                            </div>
+                        </div>
+                        <div className="p-4 flex items-start gap-3">
+                            <div className="p-2 bg-indigo-50 text-indigo-600 rounded-xl shrink-0">
+                                <MapPin size={18} />
+                            </div>
+                            <div className="flex flex-col">
+                                <span className="text-[10px] uppercase font-bold text-gray-400">Local de Entrega</span>
+                                <span className="text-sm font-medium text-gray-700 leading-relaxed italic">
+                                    {order.shippingAddress || 'Endereço completo não disponível na listagem rápida.'}
+                                </span>
+                            </div>
                         </div>
                     </div>
                 </div>

@@ -38,6 +38,8 @@ public class CheckoutController {
                 String paymentMethodId = (String) payload.getOrDefault("paymentMethod", "pix");
                 String paymentToken = (String) payload.get("paymentToken");
                 String cardId = (String) payload.get("cardId");
+                String customerDocument = (String) payload.get("customerDocument");
+                Integer installments = (Integer) payload.getOrDefault("installments", 1);
 
                 // 2. Extrair itens
                 List<Map<String, Object>> itemsRaw = (List<Map<String, Object>>) payload.get("items");
@@ -111,11 +113,11 @@ public class CheckoutController {
                                 street, number, complement, neighborhood, city, state, zip, cost, provider,
                                 paymentMethodId, discount, couponCode,
                                 userId,
-                                utmSource, utmMedium, utmCampaign);
+                                utmSource, utmMedium, utmCampaign,
+                                customerDocument, installments);
 
                 Order order = orderService.createOrder(orderRequest);
 
-                Integer installments = (Integer) payload.getOrDefault("installments", 1);
                 String issuerId = (String) payload.get("issuerId");
 
                 // 4.5. Salvar cartão ANTES do pagamento (card_token é single-use no MP)

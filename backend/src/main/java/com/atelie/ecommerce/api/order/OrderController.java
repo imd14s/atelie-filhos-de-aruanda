@@ -178,6 +178,9 @@ public class OrderController {
                 order.getTrackingCode(),
                 order.getShippingIdExternal(),
                 order.getCancelReason(),
-                order.getReverseTrackingCode());
+                order.getReverseTrackingCode(),
+                order.getCustomerEmail(),
+                order.getCustomerDocument(),
+                order.getInstallments());
     }
 }
