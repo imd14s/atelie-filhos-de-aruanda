@@ -59,3 +59,13 @@ export interface CustomerOrder {
     itemCount: number;
     discount: number;
 }
+
+// Performance Técnica
+export interface PerformanceMetrics {
+    totalRequests: number;
+    errorCount4xx: number;
+    errorCount5xx: number;
+    errorRate: number;
+    avgResponseTimeMs: number;
+    uptime: number;
+}

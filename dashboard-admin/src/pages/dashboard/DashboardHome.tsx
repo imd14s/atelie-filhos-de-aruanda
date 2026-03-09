@@ -5,6 +5,7 @@ import type {
     FunnelMetrics,
     RetentionMetrics,
     CustomerProfile,
+    PerformanceMetrics,
 } from '../../types/analytics';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -13,17 +14,19 @@ import {
 import {
     DollarSign, ShoppingBag, Package, TrendingUp,
     AlertTriangle, Eye, ShoppingCart, CreditCard,
-    Users, Repeat, Search, User, Mail, Calendar
+    Users, Repeat, Search, User, Mail, Calendar,
+    Activity, Zap, Clock, AlertCircle, Server
 } from 'lucide-react';
 import Skeleton from '../../components/ui/Skeleton';
 
-type TabKey = 'overview' | 'funnel' | 'retention' | 'crm';
+type TabKey = 'overview' | 'funnel' | 'retention' | 'crm' | 'performance';
 
 const TABS: { key: TabKey; label: string }[] = [
     { key: 'overview', label: 'Visão Geral' },
     { key: 'funnel', label: 'Funil de Conversão' },
     { key: 'retention', label: 'Saúde Financeira' },
     { key: 'crm', label: 'Buscar Cliente' },
+    { key: 'performance', label: 'Performance' },
 ];
 
 export function DashboardHome() {
@@ -31,6 +34,7 @@ export function DashboardHome() {
     const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
     const [funnel, setFunnel] = useState<FunnelMetrics | null>(null);
     const [retention, setRetention] = useState<RetentionMetrics | null>(null);
+    const [performance, setPerformance] = useState<PerformanceMetrics | null>(null);
     const [loading, setLoading] = useState(true);
     const [period, setPeriod] = useState<'7d' | '30d' | '90d'>('30d');
 
@@ -47,14 +51,16 @@ export function DashboardHome() {
     const loadData = async () => {
         try {
             setLoading(true);
-            const [dashData, funnelData, retentionData] = await Promise.all([
+            const [dashData, funnelData, retentionData, perfData] = await Promise.all([
                 AnalyticsService.getDashboardMetrics(period),
                 AnalyticsService.getFunnelMetrics(period).catch(() => null),
                 AnalyticsService.getRetentionMetrics().catch(() => null),
+                AnalyticsService.getPerformanceMetrics().catch(() => null),
             ]);
             setMetrics(dashData);
             setFunnel(funnelData);
             setRetention(retentionData);
+            setPerformance(perfData);
         } catch (error) {
             console.error('Erro ao carregar métricas', error);
         } finally {
@@ -479,6 +485,50 @@ export function DashboardHome() {
                     )}
                 </div>
             )}
+            {/* ==================== TAB: PERFORMANCE ==================== */}
+            {activeTab === 'performance' && (
+                <div className="space-y-6">
+                    {performance ? (
+                        <>
+                            {/* KPI Cards */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                {[
+                                    { label: 'Total de Requisições', value: fmtNum(performance.totalRequests), icon: Server, color: 'text-blue-600', bg: 'bg-blue-100' },
+                                    { label: 'Erros 4xx (Cliente)', value: fmtNum(performance.errorCount4xx), icon: AlertCircle, color: 'text-yellow-600', bg: 'bg-yellow-100' },
+                                    { label: 'Erros 5xx (Servidor)', value: fmtNum(performance.errorCount5xx), icon: AlertTriangle, color: 'text-red-600', bg: 'bg-red-100' },
+                                    { label: 'Taxa de Erro', value: `${performance.errorRate}%`, icon: Activity, color: 'text-orange-600', bg: 'bg-orange-100' },
+                                    { label: 'Latência Média', value: `${performance.avgResponseTimeMs} ms`, icon: Zap, color: 'text-purple-600', bg: 'bg-purple-100' },
+                                    { label: 'Uptime', value: formatUptime(performance.uptime), icon: Clock, color: 'text-green-600', bg: 'bg-green-100' },
+                                ].map((kpi) => (
+                                    <div key={kpi.label} className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex items-center gap-4">
+                                        <div className={`${kpi.bg} p-3 rounded-xl`}>
+                                            <kpi.icon className={`w-5 h-5 ${kpi.color}`} />
+                                        </div>
+                                        <div>
+                                            <p className="text-sm text-gray-500">{kpi.label}</p>
+                                            <p className="text-xl font-bold text-gray-800">{kpi.value}</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Info */}
+                            <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-start gap-3">
+                                <Activity className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                                <div className="text-sm text-blue-800">
+                                    <strong>Métricas em tempo real.</strong> Os dados são coletados da instância atual do servidor.
+                                    Os contadores de erro são rastreados via Micrometer e refletem o período desde o último reinício.
+                                </div>
+                            </div>
+                        </>
+                    ) : (
+                        <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-6 text-center">
+                            <AlertTriangle className="w-8 h-8 text-yellow-600 mx-auto mb-2" />
+                            <p className="text-yellow-800">Não foi possível carregar as métricas de performance.</p>
+                        </div>
+                    )}
+                </div>
+            )}
         </div>
     );
 }
@@ -504,3 +554,13 @@ function StatusBadge({ status }: { status: string }) {
         </span>
     );
 }
+
+function formatUptime(seconds: number): string {
+    const days = Math.floor(seconds / 86400);
+    const hours = Math.floor((seconds % 86400) / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    if (days > 0) return `${days}d ${hours}h ${mins}m`;
+    if (hours > 0) return `${hours}h ${mins}m`;
+    return `${mins}m`;
+}
+

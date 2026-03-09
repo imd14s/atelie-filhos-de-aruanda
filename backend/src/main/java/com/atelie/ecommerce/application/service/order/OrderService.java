@@ -179,6 +179,9 @@ public class OrderService {
                 .status(OrderStatus.PENDING)
                 .createdAt(Instant.now())
                 .userId(request.userId() != null ? request.userId().toString() : null)
+                .utmSource(request.utmSource())
+                .utmMedium(request.utmMedium())
+                .utmCampaign(request.utmCampaign())
                 .items(new ArrayList<>())
                 .build();
  

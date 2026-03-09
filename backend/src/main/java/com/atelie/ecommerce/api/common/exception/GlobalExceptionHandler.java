@@ -1,6 +1,8 @@
 package com.atelie.ecommerce.api.common.exception;
 
 import com.atelie.ecommerce.api.common.dto.ErrorResponse;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +22,18 @@ import java.util.Map;
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+        private final Counter error4xxCounter;
+        private final Counter error5xxCounter;
+
+        public GlobalExceptionHandler(MeterRegistry meterRegistry) {
+                this.error4xxCounter = Counter.builder("api.errors.4xx")
+                        .description("Total de erros 4xx")
+                        .register(meterRegistry);
+                this.error5xxCounter = Counter.builder("api.errors.5xx")
+                        .description("Total de erros 5xx")
+                        .register(meterRegistry);
+        }
 
         /**
          * Trata erros de validação (@Valid em DTOs).
@@ -45,6 +59,7 @@ public class GlobalExceptionHandler {
                                 request.getRequestURI(),
                                 errors);
 
+                error4xxCounter.increment();
                 return ResponseEntity.badRequest().body(response);
         }
 
@@ -64,6 +79,7 @@ public class GlobalExceptionHandler {
                                 "A rota solicitada não existe: " + ex.getRequestURL(),
                                 request.getRequestURI());
 
+                error4xxCounter.increment();
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
 
@@ -83,6 +99,7 @@ public class GlobalExceptionHandler {
                                 ex.getMessage(),
                                 request.getRequestURI());
 
+                error4xxCounter.increment();
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
 
@@ -102,6 +119,7 @@ public class GlobalExceptionHandler {
                                 ex.getMessage(),
                                 request.getRequestURI());
 
+                error4xxCounter.increment();
                 return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
         }
 
@@ -121,6 +139,7 @@ public class GlobalExceptionHandler {
                                 ex.getMessage(),
                                 request.getRequestURI());
 
+                error4xxCounter.increment();
                 return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
         }
 
@@ -140,6 +159,7 @@ public class GlobalExceptionHandler {
                                 ex.getMessage(),
                                 request.getRequestURI());
 
+                error4xxCounter.increment();
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
         }
 
@@ -159,6 +179,7 @@ public class GlobalExceptionHandler {
                                 "Usuário ou senha incorretos",
                                 request.getRequestURI());
 
+                error4xxCounter.increment();
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
         }
 
@@ -178,6 +199,7 @@ public class GlobalExceptionHandler {
                                 ex.getMessage(),
                                 request.getRequestURI());
 
+                error4xxCounter.increment();
                 return ResponseEntity.badRequest().body(response);
         }
 
@@ -197,6 +219,7 @@ public class GlobalExceptionHandler {
                                 ex.getMessage(),
                                 request.getRequestURI());
 
+                error4xxCounter.increment();
                 return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(response);
         }
 
@@ -219,6 +242,7 @@ public class GlobalExceptionHandler {
                 // Log do erro para debug (em produção, usar logger apropriado)
                 ex.printStackTrace();
 
+                error5xxCounter.increment();
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
         }
 }

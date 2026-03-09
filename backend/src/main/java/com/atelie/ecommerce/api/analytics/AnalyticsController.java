@@ -3,6 +3,7 @@ package com.atelie.ecommerce.api.analytics;
 import com.atelie.ecommerce.api.analytics.dto.CustomerProfileResponse;
 import com.atelie.ecommerce.api.analytics.dto.DashboardMetricsResponse;
 import com.atelie.ecommerce.api.analytics.dto.FunnelMetricsResponse;
+import com.atelie.ecommerce.api.analytics.dto.PerformanceMetricsResponse;
 import com.atelie.ecommerce.api.analytics.dto.RetentionMetricsResponse;
 import com.atelie.ecommerce.application.service.analytics.AnalyticsService;
 import org.springframework.http.ResponseEntity;
@@ -46,5 +47,10 @@ public class AnalyticsController {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(profile);
+    }
+
+    @GetMapping("/performance")
+    public ResponseEntity<PerformanceMetricsResponse> getPerformanceMetrics() {
+        return ResponseEntity.ok(analyticsService.getPerformanceMetrics());
     }
 }

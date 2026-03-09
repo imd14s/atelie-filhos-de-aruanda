@@ -4,6 +4,7 @@ import type {
     FunnelMetrics,
     RetentionMetrics,
     CustomerProfile,
+    PerformanceMetrics,
 } from '../types/analytics';
 
 export const AnalyticsService = {
@@ -41,5 +42,10 @@ export const AnalyticsService = {
         } catch {
             return null;
         }
+    },
+
+    getPerformanceMetrics: async (): Promise<PerformanceMetrics> => {
+        const { data } = await api.get<PerformanceMetrics>('/analytics/performance');
+        return data;
     },
 };

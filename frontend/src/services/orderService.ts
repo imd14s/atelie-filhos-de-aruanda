@@ -29,7 +29,10 @@ export const orderService = {
                 saveAddress: orderData.saveAddress || false,
                 couponCode: orderData.couponCode || null,
                 userId: orderData.userId || null,
-                discount: orderData.discount || 0
+                discount: orderData.discount || 0,
+                utm_source: orderData.utm_source || null,
+                utm_medium: orderData.utm_medium || null,
+                utm_campaign: orderData.utm_campaign || null
             };
 
             const response = await api.post('/checkout/process', payload, {

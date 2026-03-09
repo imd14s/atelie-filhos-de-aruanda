@@ -28,5 +28,8 @@ public record CreateOrderRequest(
                 String paymentMethod,
                 java.math.BigDecimal discount,
                 String couponCode,
-                java.util.UUID userId) {
+                java.util.UUID userId,
+                String utmSource,
+                String utmMedium,
+                String utmCampaign) {
 }

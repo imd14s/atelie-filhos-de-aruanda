@@ -3,6 +3,7 @@ package com.atelie.ecommerce.application.service.analytics;
 import com.atelie.ecommerce.api.analytics.dto.CustomerProfileResponse;
 import com.atelie.ecommerce.api.analytics.dto.DashboardMetricsResponse;
 import com.atelie.ecommerce.api.analytics.dto.FunnelMetricsResponse;
+import com.atelie.ecommerce.api.analytics.dto.PerformanceMetricsResponse;
 import com.atelie.ecommerce.api.analytics.dto.RetentionMetricsResponse;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
@@ -15,6 +16,9 @@ import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
 import com.atelie.ecommerce.infrastructure.persistence.order.OrderJpaRepository;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
@@ -40,11 +44,12 @@ public class AnalyticsService {
     private final CartRepository cartRepository;
     private final ProductViewHistoryRepository viewHistoryRepository;
     private final UserRepository userRepository;
+    private final MeterRegistry meterRegistry;
 
     public AnalyticsService(OrderRepository orderRepository, ProductRepository productRepository,
             OrderItemRepository orderItemRepository, OrderJpaRepository orderJpaRepository,
             CartRepository cartRepository, ProductViewHistoryRepository viewHistoryRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository, MeterRegistry meterRegistry) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.orderItemRepository = orderItemRepository;
@@ -52,6 +57,7 @@ public class AnalyticsService {
         this.cartRepository = cartRepository;
         this.viewHistoryRepository = viewHistoryRepository;
         this.userRepository = userRepository;
+        this.meterRegistry = meterRegistry;
     }
 
     // ==================== DASHBOARD OVERVIEW ====================
@@ -224,6 +230,42 @@ public class AnalyticsService {
                 validOrderCount,
                 avgTicket,
                 recentOrders);
+    }
+
+    // ==================== PERFORMANCE ====================
+
+    public PerformanceMetricsResponse getPerformanceMetrics() {
+        Counter counter4xx = meterRegistry.find("api.errors.4xx").counter();
+        Counter counter5xx = meterRegistry.find("api.errors.5xx").counter();
+
+        long errors4xx = counter4xx != null ? (long) counter4xx.count() : 0;
+        long errors5xx = counter5xx != null ? (long) counter5xx.count() : 0;
+
+        // Total de requisições HTTP rastreadas pelo Actuator (http.server.requests)
+        Timer httpTimer = meterRegistry.find("http.server.requests").timer();
+        long totalRequests = httpTimer != null ? httpTimer.count() : 0;
+        double avgMs = httpTimer != null && httpTimer.count() > 0
+                ? httpTimer.mean(java.util.concurrent.TimeUnit.MILLISECONDS)
+                : 0.0;
+
+        BigDecimal errorRate = totalRequests > 0
+                ? BigDecimal.valueOf(errors4xx + errors5xx)
+                        .divide(BigDecimal.valueOf(totalRequests), 4, RoundingMode.HALF_UP)
+                        .multiply(BigDecimal.valueOf(100))
+                        .setScale(2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+
+        // Uptime em segundos desde a JVM
+        long uptimeMs = java.lang.management.ManagementFactory.getRuntimeMXBean().getUptime();
+        long uptimeSec = uptimeMs / 1000;
+
+        return new PerformanceMetricsResponse(
+                totalRequests,
+                errors4xx,
+                errors5xx,
+                errorRate,
+                BigDecimal.valueOf(avgMs).setScale(2, RoundingMode.HALF_UP),
+                uptimeSec);
     }
 
     // ==================== UTILS ====================

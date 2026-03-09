@@ -7,6 +7,7 @@ import { orderService } from '../services/orderService';
 import marketingService from '../services/marketingService';
 import { getImageUrl } from '../utils/imageUtils';
 import { trackBeginCheckout, trackPurchase } from '../utils/gtag';
+import { getUTM } from '../utils/utm';
 import SEO from '../components/SEO';
 import { useMercadoPago } from '../hooks/useMercadoPago';
 import { User, Address, Card, Coupon, ShippingOption, CartItem, Order, CreateOrderData } from '../types';
@@ -468,6 +469,7 @@ const CheckoutPage: React.FC = () => {
                 await authService.address.create(userId, addrData);
             }
 
+            const utmData = getUTM();
             // 2. Preparar dados do pedido
             const order: CreateOrderData = {
                 items: cart.map(i => ({ productId: i.id, quantity: i.quantity, variantId: i.variantId })),
@@ -493,7 +495,10 @@ const CheckoutPage: React.FC = () => {
                 userId: userId,
                 saveAddress: formData.saveAddress,
                 documentType: formData.tipoDocumento,
-                documentNumber: formData.documento
+                documentNumber: formData.documento,
+                utm_source: utmData?.utm_source,
+                utm_medium: utmData?.utm_medium,
+                utm_campaign: utmData?.utm_campaign
             };
 
             // 3. Lógica de Pagamento

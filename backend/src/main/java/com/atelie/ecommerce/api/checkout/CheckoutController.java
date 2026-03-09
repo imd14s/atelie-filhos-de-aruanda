@@ -97,6 +97,11 @@ public class CheckoutController {
                         discount = new java.math.BigDecimal(discountObj.toString());
                 }
 
+                // 3.8. Extrair UTMs
+                String utmSource = (String) payload.get("utm_source");
+                String utmMedium = (String) payload.get("utm_medium");
+                String utmCampaign = (String) payload.get("utm_campaign");
+
                 CreateOrderRequest orderRequest = new CreateOrderRequest(
                                 "STOREFRONT",
                                 java.util.UUID.randomUUID().toString(),
@@ -105,7 +110,8 @@ public class CheckoutController {
                                 items,
                                 street, number, complement, neighborhood, city, state, zip, cost, provider,
                                 paymentMethodId, discount, couponCode,
-                                userId);
+                                userId,
+                                utmSource, utmMedium, utmCampaign);
 
                 Order order = orderService.createOrder(orderRequest);
 

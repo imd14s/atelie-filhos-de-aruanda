@@ -42,6 +42,9 @@ export interface CreateOrderData {
     documentType?: string;
     documentNumber?: string;
     discount?: number;
+    utm_source?: string;
+    utm_medium?: string;
+    utm_campaign?: string;
 }
 
 export interface ShippingOption {
