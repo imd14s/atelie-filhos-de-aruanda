@@ -1,12 +1,19 @@
 package com.atelie.ecommerce.api.fiscal;
 
+import com.atelie.ecommerce.api.fiscal.dto.FiscalIntegrationRequest;
+import com.atelie.ecommerce.api.fiscal.dto.FiscalIntegrationResponse;
 import com.atelie.ecommerce.infrastructure.persistence.fiscal.entity.FiscalIntegrationEntity;
 import com.atelie.ecommerce.infrastructure.persistence.fiscal.FiscalIntegrationRepository;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/fiscal-integrations")
@@ -16,29 +23,52 @@ public class FiscalController {
     private final FiscalIntegrationRepository repository;
 
     @GetMapping
-    public List<FiscalIntegrationEntity> getAll() {
-        return repository.findAll();
+    public List<FiscalIntegrationResponse> getAll() {
+        return repository.findAll().stream()
+                .map(this::toResponse)
+                .collect(Collectors.toList());
     }
 
     @PostMapping
-    public FiscalIntegrationEntity save(@RequestBody FiscalIntegrationEntity entity) {
-        // Se já existe um provedor com o mesmo nome, atualiza
-        return repository.findByProviderName(entity.getProviderName())
+    public ResponseEntity<FiscalIntegrationResponse> save(@Valid @RequestBody FiscalIntegrationRequest request) {
+        FiscalIntegrationEntity saved = repository.findByProviderName(request.providerName())
                 .map(existing -> {
-                    existing.setApiKey(entity.getApiKey());
-                    existing.setActive(entity.isActive());
-                    existing.setApiUrl(entity.getApiUrl());
+                    existing.setApiKey(request.apiKey());
+                    existing.setActive(request.active());
+                    existing.setApiUrl(request.apiUrl());
                     return repository.save(existing);
                 })
                 .orElseGet(() -> {
-                    if (entity.getId() == null)
-                        entity.setId(UUID.randomUUID());
-                    return repository.save(entity);
+                    FiscalIntegrationEntity newEntity = new FiscalIntegrationEntity();
+                    newEntity.setId(request.id() != null ? request.id() : UUID.randomUUID());
+                    newEntity.setProviderName(request.providerName());
+                    newEntity.setApiKey(request.apiKey());
+                    newEntity.setApiUrl(request.apiUrl());
+                    newEntity.setActive(request.active());
+                    return repository.save(newEntity);
                 });
+        
+        return ResponseEntity.ok(toResponse(saved));
     }
 
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable UUID id) {
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        if (!repository.existsById(id)) {
+            return ResponseEntity.notFound().build();
+        }
         repository.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    private FiscalIntegrationResponse toResponse(FiscalIntegrationEntity entity) {
+        if (entity == null) return null;
+        return new FiscalIntegrationResponse(
+            entity.getId(),
+            entity.getProviderName(),
+            entity.getApiUrl(),
+            entity.isActive(),
+            entity.getCreatedAt() != null ? LocalDateTime.ofInstant(entity.getCreatedAt(), ZoneId.systemDefault()) : null,
+            entity.getUpdatedAt() != null ? LocalDateTime.ofInstant(entity.getUpdatedAt(), ZoneId.systemDefault()) : null
+        );
     }
 }

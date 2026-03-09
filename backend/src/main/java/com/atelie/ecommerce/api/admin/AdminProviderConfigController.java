@@ -1,16 +1,17 @@
 package com.atelie.ecommerce.api.admin;
 
+import com.atelie.ecommerce.api.admin.dto.ServiceProviderConfigRequest;
+import com.atelie.ecommerce.api.admin.dto.ServiceProviderConfigResponse;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.ServiceProviderConfigJpaRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderConfigEntity;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
-
-import com.atelie.ecommerce.api.admin.dto.ServiceProviderConfigResponse;
 
 @RestController
 @RequestMapping("/api/admin/provider-configs")
@@ -34,13 +35,17 @@ public class AdminProviderConfigController {
     }
 
     @PostMapping
-    public ResponseEntity<ServiceProviderConfigResponse> upsert(@RequestBody ServiceProviderConfigEntity config) {
-        if (config.getId() == null)
-            config.setId(UUID.randomUUID());
-
+    public ResponseEntity<ServiceProviderConfigResponse> upsert(@Valid @RequestBody ServiceProviderConfigRequest request) {
         Optional<ServiceProviderConfigEntity> current = repository
-                .findTopByProviderIdAndEnvironmentOrderByVersionDesc(config.getProviderId(), config.getEnvironment());
+                .findTopByProviderIdAndEnvironmentOrderByVersionDesc(request.providerId(), request.environment());
 
+        ServiceProviderConfigEntity config = new ServiceProviderConfigEntity();
+        config.setId(UUID.randomUUID());
+        config.setProviderId(request.providerId());
+        config.setEnvironment(request.environment());
+        config.setProviderCode(request.providerCode());
+        config.setSecretsRef(request.secretsRef());
+        config.setConfigJson(request.configJson());
         config.setVersion(current.map(c -> c.getVersion() + 1).orElse(1));
         config.setUpdatedAt(LocalDateTime.now());
         config.setActive(true);

@@ -1,17 +1,18 @@
 package com.atelie.ecommerce.api.admin;
 
+import com.atelie.ecommerce.api.admin.dto.ServiceProviderRequest;
+import com.atelie.ecommerce.api.admin.dto.ServiceProviderResponse;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.ServiceProviderJpaRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
-
 import java.util.stream.Collectors;
-import com.atelie.ecommerce.api.admin.dto.ServiceProviderResponse;
 
 @RestController
 @RequestMapping("/api/admin/providers")
@@ -37,33 +38,40 @@ public class AdminProviderController {
     }
 
     @PostMapping
-    public ResponseEntity<ServiceProviderResponse> create(@RequestBody ServiceProviderEntity entity) {
-        java.util.Optional<ServiceProviderEntity> existing = repository.findByCode(entity.getCode());
+    public ResponseEntity<ServiceProviderResponse> create(@Valid @RequestBody ServiceProviderRequest request) {
+        java.util.Optional<ServiceProviderEntity> existing = repository.findByCode(request.code());
         if (existing.isPresent()) {
             return ResponseEntity.ok(toResponse(existing.get()));
         }
 
-        if (entity.getId() == null)
-            entity.setId(UUID.randomUUID());
-        entity.setCreatedAt(LocalDateTime.now());
-        entity.setUpdatedAt(LocalDateTime.now());
+        ServiceProviderEntity newEntity = new ServiceProviderEntity();
+        newEntity.setId(UUID.randomUUID());
+        newEntity.setName(request.name());
+        newEntity.setServiceType(request.serviceType());
+        newEntity.setCode(request.code());
+        newEntity.setPriority(request.priority());
+        newEntity.setDriverKey(request.driverKey());
+        newEntity.setHealthEnabled(request.healthEnabled());
+        newEntity.setEnabled(request.enabled());
+        newEntity.setCreatedAt(LocalDateTime.now());
+        newEntity.setUpdatedAt(LocalDateTime.now());
 
-        ServiceProviderEntity saved = repository.save(entity);
+        ServiceProviderEntity saved = repository.save(newEntity);
         gateway.refresh(); // Limpa cache
         return ResponseEntity.ok(toResponse(saved));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ServiceProviderResponse> update(@PathVariable UUID id, @RequestBody ServiceProviderEntity dto) {
+    public ResponseEntity<ServiceProviderResponse> update(@PathVariable UUID id, @Valid @RequestBody ServiceProviderRequest dto) {
         return repository.findById(id)
                 .map(existing -> {
-                    existing.setName(dto.getName());
-                    existing.setServiceType(dto.getServiceType());
-                    existing.setCode(dto.getCode());
-                    existing.setPriority(dto.getPriority());
-                    existing.setDriverKey(dto.getDriverKey());
-                    existing.setHealthEnabled(dto.isHealthEnabled());
-                    existing.setEnabled(dto.isEnabled());
+                    existing.setName(dto.name());
+                    existing.setServiceType(dto.serviceType());
+                    existing.setCode(dto.code());
+                    existing.setPriority(dto.priority());
+                    existing.setDriverKey(dto.driverKey());
+                    existing.setHealthEnabled(dto.healthEnabled());
+                    existing.setEnabled(dto.enabled());
                     existing.setUpdatedAt(LocalDateTime.now());
 
                     ServiceProviderEntity saved = repository.save(existing);

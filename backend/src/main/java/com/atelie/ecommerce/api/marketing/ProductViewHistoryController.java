@@ -1,13 +1,17 @@
 package com.atelie.ecommerce.api.marketing;
 
+import com.atelie.ecommerce.api.marketing.dto.ProductViewHistoryResponse;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.ProductViewHistoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductViewHistoryEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
+import java.time.LocalDateTime;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/history")
@@ -25,34 +29,60 @@ public class ProductViewHistoryController {
         this.userRepository = userRepository;
     }
 
-    @GetMapping("/user/{userId}")
-    public List<ProductViewHistoryEntity> getMyHistory(@PathVariable UUID userId) {
-        return historyRepository.findByUserIdOrderByViewedAtDesc(userId);
+    @GetMapping("/my")
+    public List<ProductViewHistoryResponse> getMyHistory(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new RuntimeException("User not authenticated");
+        }
+        UUID userId = UUID.fromString(authentication.getName());
+        return historyRepository.findByUserIdOrderByViewedAtDesc(userId).stream()
+                .map(this::toResponse)
+                .collect(Collectors.toList());
     }
 
     @PostMapping
-    public ResponseEntity<?> recordView(@RequestBody HistoryRequest request) {
+    public ResponseEntity<ProductViewHistoryResponse> recordView(@RequestBody HistoryRequest request, Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(401).build();
+        }
+        UUID authUserId = UUID.fromString(authentication.getName());
+
         var product = productRepository.findById(request.productId())
                 .orElseThrow(() -> new RuntimeException("Product not found"));
-        var user = userRepository.findById(request.userId())
+        var user = userRepository.findById(authUserId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         var history = ProductViewHistoryEntity.builder()
-                .id(new ProductViewHistoryEntity.HistoryId(request.userId(), request.productId()))
+                .id(new ProductViewHistoryEntity.HistoryId(authUserId, request.productId()))
                 .product(product)
                 .user(user)
+                .viewedAt(LocalDateTime.now())
                 .build();
 
-        return ResponseEntity.ok(historyRepository.save(history));
+        return ResponseEntity.ok(toResponse(historyRepository.save(history)));
     }
 
-    @DeleteMapping("/user/{userId}")
-    public ResponseEntity<Void> clearHistory(@PathVariable UUID userId) {
-        var userHistory = historyRepository.findByUserIdOrderByViewedAtDesc(userId);
+    @DeleteMapping("/my")
+    public ResponseEntity<Void> clearHistory(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(401).build();
+        }
+        UUID authUserId = UUID.fromString(authentication.getName());
+
+        var userHistory = historyRepository.findByUserIdOrderByViewedAtDesc(authUserId);
         historyRepository.deleteAll(userHistory);
         return ResponseEntity.noContent().build();
     }
 
-    public record HistoryRequest(UUID userId, UUID productId) {
+    private ProductViewHistoryResponse toResponse(ProductViewHistoryEntity entity) {
+        if (entity == null) return null;
+        return new ProductViewHistoryResponse(
+            entity.getUser() != null ? entity.getUser().getId() : null,
+            entity.getProduct() != null ? entity.getProduct().getId() : null,
+            entity.getViewedAt()
+        );
+    }
+
+    public record HistoryRequest(UUID productId) {
     }
 }

@@ -55,14 +55,15 @@ public class AdminProviderConfigIntegrationTest {
     @WithMockUser(roles = "ADMIN")
     void upsertConfig_ShouldCreateNewVersion() throws Exception {
         // 1. Initial Insert
-        ServiceProviderConfigEntity config1 = new ServiceProviderConfigEntity();
-        config1.setProviderId(providerId);
-        config1.setEnvironment("PROD");
-        config1.setConfigJson("{\"apiKey\": \"123\"}");
+        java.util.Map<String, Object> req1 = new java.util.HashMap<>();
+        req1.put("providerId", providerId);
+        req1.put("environment", "PROD");
+        req1.put("providerCode", "TEST_PROVIDER"); // Adicionado campo mandatório faltante
+        req1.put("configJson", "{\"apiKey\": \"123\"}");
 
         mockMvc.perform(post("/api/admin/provider-configs")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(config1)))
+                .content(objectMapper.writeValueAsString(req1)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value(1))
                 .andExpect(jsonPath("$.configJson").value("{\"apiKey\": \"123\"}"));
@@ -70,14 +71,15 @@ public class AdminProviderConfigIntegrationTest {
         verify(gateway).refresh(); // Verify cache flush
 
         // 2. Update (Upsert) - Should increment version
-        ServiceProviderConfigEntity config2 = new ServiceProviderConfigEntity();
-        config2.setProviderId(providerId);
-        config2.setEnvironment("PROD");
-        config2.setConfigJson("{\"apiKey\": \"456\"}");
+        java.util.Map<String, Object> req2 = new java.util.HashMap<>();
+        req2.put("providerId", providerId);
+        req2.put("environment", "PROD");
+        req2.put("providerCode", "TEST_PROVIDER"); // Adicionado campo mandatório faltante
+        req2.put("configJson", "{\"apiKey\": \"456\"}");
 
         mockMvc.perform(post("/api/admin/provider-configs")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(config2)))
+                .content(objectMapper.writeValueAsString(req2)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value(2))
                 .andExpect(jsonPath("$.configJson").value("{\"apiKey\": \"456\"}"));
