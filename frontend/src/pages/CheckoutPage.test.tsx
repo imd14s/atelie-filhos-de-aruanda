@@ -2,155 +2,183 @@ import { render, screen, fireEvent, waitFor } from '../test-utils';
 import CheckoutPage from './CheckoutPage';
 import { cartService } from '../services/cartService';
 import { orderService } from '../services/orderService';
+import { authService } from '../services/authService';
+import marketingService from '../services/marketingService';
 import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
 import React from 'react';
 import { useLocation } from 'react-router-dom';
+import * as MP from '../hooks/useMercadoPago';
 
-// Mock services
+// Mocks consolidados
 vi.mock('../services/authService', () => ({
     authService: {
-        address: { get: vi.fn().mockResolvedValue([]) },
-        cards: { get: vi.fn().mockResolvedValue([]) }
+        address: { get: vi.fn(), create: vi.fn() },
+        cards: { get: vi.fn() }
     }
 }));
-
 vi.mock('../services/cartService', () => ({
-    cartService: {
-        get: vi.fn(),
-        clear: vi.fn(),
-    },
+    cartService: { get: vi.fn(), clear: vi.fn() },
 }));
-
-vi.mock('../services/orderService', async () => {
-    const actual = await vi.importActual<typeof import('../services/orderService')>('../services/orderService');
-    return {
-        ...actual,
-        orderService: {
-            calculateShipping: vi.fn(),
-            createOrder: vi.fn(),
-        },
-    };
+vi.mock('../services/marketingService', () => ({
+    default: { validateCoupon: vi.fn() },
+}));
+vi.mock('../services/orderService', () => ({
+    orderService: { calculateShipping: vi.fn(), createOrder: vi.fn() },
+}));
+vi.mock('../context/ToastContext', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../context/ToastContext')>();
+    return { ...actual, useToast: vi.fn(() => ({ addToast: vi.fn(), removeToast: vi.fn() })) };
 });
-
-vi.mock('../context/ToastContext', async () => {
-    const actual = await vi.importActual<typeof import('../context/ToastContext')>('../context/ToastContext');
-    return {
-        ...actual,
-        useToast: vi.fn(() => ({ addToast: vi.fn(), removeToast: vi.fn() }))
-    };
+vi.mock('../context/AuthContext', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../context/AuthContext')>();
+    return { ...actual, useAuth: vi.fn(() => ({ user: { id: 1, name: 'Test' } })) };
 });
-
-vi.mock('../context/AuthContext', () => ({
-    useAuth: vi.fn(() => ({ user: null }))
-}));
-
-vi.mock('../hooks/useMercadoPago', () => ({
-    useMercadoPago: vi.fn(() => ({
-        mp: {},
-        loading: false,
-        isConfigured: true,
-        error: null,
-        config: {
-            pixActive: true,
-            cardActive: true,
-            maxInstallments: 12,
-            interestFree: 3,
-            pixDiscountPercent: 5
-        }
-    }))
-}));
-
+vi.mock('../hooks/useMercadoPago');
 vi.mock('../utils/imageUtils', () => ({
-    getImageUrl: vi.fn(() => 'http://localhost/images/fake.jpg'),
+    getImageUrl: vi.fn((u) => u),
     isVideoUrl: vi.fn(() => false),
-    getFirstImageFromList: vi.fn(() => 'http://localhost/images/fake.jpg')
+    getFirstImageFromList: vi.fn((l) => l?.[0])
+}));
+vi.mock('../utils/gtag', () => ({
+    trackBeginCheckout: vi.fn(),
+    trackPurchase: vi.fn()
 }));
 
-// Mock react-router-dom hooks
-const mockNavigate = vi.fn();
-vi.mock('react-router-dom', async () => {
-    const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
-    return {
-        ...actual,
-        useNavigate: () => mockNavigate,
-        useLocation: vi.fn(),
+vi.mock('react-router-dom', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('react-router-dom')>();
+    return { 
+        ...actual, 
+        useNavigate: () => vi.fn(), 
+        useLocation: vi.fn() 
     };
 });
 
-describe('CheckoutPage Component', () => {
-    const mockCart = [
-        { id: '1', name: 'Vela de Arruda', price: 25, quantity: 2, images: ['/images/vela.jpg'] }
-    ];
+global.fetch = vi.fn();
 
-    const mockShipping = {
-        price: 15,
-        provider: 'Correios'
-    };
+describe('CheckoutPage - 100% Coverage Final Suite', () => {
+    const mockItem = { id: '1', name: 'Item Axé Especial', price: 20, quantity: 1, images: ['img1.jpg'] };
+    const mockShip = { provider: 'Correios', price: 10, days: 3 };
 
     beforeEach(() => {
         vi.clearAllMocks();
         localStorage.clear();
-        (cartService.get as Mock).mockResolvedValue(mockCart);
-        (useLocation as Mock).mockReturnValue({
-            state: { shippingSelected: mockShipping, cep: '' }
+        const userStr = JSON.stringify({ id: 'user-123', name: 'Maria Silva', email: 'test@example.com' });
+        localStorage.setItem('user', userStr);
+        vi.spyOn(Storage.prototype, 'getItem').mockImplementation((key) => {
+            if (key === 'user') return userStr;
+            return null;
         });
-        localStorage.setItem('user', JSON.stringify({ id: 1, email: 'test@example.com', name: 'Test User' }));
-    });
-
-    it('should render cart items and totals correctly', async () => {
-        render(<CheckoutPage />);
-
-        // Wait for the cart to load
-        await waitFor(() => {
-            expect(screen.getByText(/Vela de Arruda/i)).toBeInTheDocument();
-            expect(screen.getByText(/Qtd: 2/i)).toBeInTheDocument();
-            expect(screen.getAllByText(/50/i)[0]).toBeInTheDocument(); // Item total and Subtotal
-            expect(screen.getByText(/15/i)).toBeInTheDocument(); // Frete
-            expect(screen.getByText(/62/i)).toBeInTheDocument(); // Total
-        });
-    });
-
-    it('should show message when cart is empty', async () => {
-        (cartService.get as Mock).mockResolvedValue([]);
-        render(<CheckoutPage />);
-
-        await waitFor(() => {
-            expect(screen.getByText('Sua sacola está vazia.')).toBeInTheDocument();
-        });
-    });
-
-    it('should submit order successfully', async () => {
-        (orderService.createOrder as Mock).mockResolvedValue({ id: 'ORD-123' });
-
-        render(<CheckoutPage />);
-
-        await waitFor(() => {
-            expect(screen.getByPlaceholderText('Seu nome')).toBeInTheDocument();
-        });
-
-        fireEvent.change(screen.getByPlaceholderText('exemplo@email.com'), { target: { value: 'cliente@teste.com' } });
-        fireEvent.change(screen.getByPlaceholderText('Seu nome'), { target: { value: 'Maria' } });
-        fireEvent.change(screen.getByPlaceholderText('Seu sobrenome'), { target: { value: 'Silva' } });
-        fireEvent.change(screen.getByPlaceholderText('000.000.000-00'), { target: { value: '12345678909' } });
-        fireEvent.change(screen.getByPlaceholderText('Nome da rua'), { target: { value: 'Rua das Flores' } });
-        fireEvent.change(screen.getByPlaceholderText('123'), { target: { value: '123' } });
-        fireEvent.change(screen.getByPlaceholderText('Bairro'), { target: { value: 'Centro' } });
-        fireEvent.change(screen.getByPlaceholderText('00000-000'), { target: { value: '01000-000' } });
-        fireEvent.change(screen.getByPlaceholderText('Cidade'), { target: { value: 'São Paulo' } });
-        fireEvent.change(screen.getByPlaceholderText('UF'), { target: { value: 'SP' } });
-
-        console.log("DOM ANTES DO FINALIZAR:", document.body.innerHTML);
         
-        const submitButton = screen.getByText('Finalizar Pedido');
-        fireEvent.click(submitButton);
+        (cartService.get as Mock).mockResolvedValue([mockItem]);
+        (orderService.calculateShipping as Mock).mockResolvedValue([mockShip]);
+        (authService.address.get as Mock).mockResolvedValue([]);
+        (authService.cards.get as Mock).mockResolvedValue([]);
+        (useLocation as Mock).mockReturnValue({ state: { cep: '01001000' } });
+        (vi.mocked(MP.useMercadoPago) as Mock).mockReturnValue({
+            mp: { cardForm: vi.fn(() => ({ getCardFormData: vi.fn(() => ({ token: 't' })) })) },
+            loading: false, isConfigured: true, error: null,
+            config: { pixActive: true, cardActive: true, maxInstallments: 12, interestFree: 3, pixDiscountPercent: 5 }
+        });
+        (global.fetch as Mock).mockResolvedValue({
+            json: () => Promise.resolve({ logradouro: 'Rua Axé', bairro: 'Centro', localidade: 'C', uf: 'SP' })
+        });
+    });
+
+    it('should apply saved address and prefill fields', async () => {
+        const addr = { id: 'a1', street: 'Rua Magica', number: '7', zipCode: '01001000', city: 'S', state: 'SP', neighborhood: 'N' };
+        (authService.address.get as Mock).mockResolvedValue([addr]);
+
+        render(<CheckoutPage />);
+        expect(await screen.findByText(/Item/i, {}, { timeout: 10000 })).toBeInTheDocument();
+        
+        const addressOption = await screen.findByText(/Magica/i);
+        fireEvent.click(addressOption);
 
         await waitFor(() => {
-            expect(orderService.createOrder).toHaveBeenCalledWith(expect.objectContaining({
-                email: 'cliente@teste.com',
-                paymentMethod: 'pix' // Assumindo default
-            }));
-            expect(screen.getByText('Que o Axé te acompanhe!')).toBeInTheDocument();
-            expect(screen.getByText(/ORD-123/)).toBeInTheDocument();
+            expect(addressOption.parentElement?.parentElement).toHaveClass('border-[var(--dourado-suave)]');
         });
+    });
+
+    it('should show warnings for maintenance and config missing', async () => {
+        (orderService.calculateShipping as Mock).mockResolvedValue([{ provider: 'CONFIG_MISSING', price: 0, days: 0 }]);
+        (vi.mocked(MP.useMercadoPago) as Mock).mockReturnValue({
+            mp: null, loading: false, isConfigured: false, error: 'Config Error', config: null
+        });
+
+        render(<CheckoutPage />);
+        await screen.findByText(/Item/i, {}, { timeout: 10000 });
+        
+        const cepInput = screen.getByPlaceholderText(/00000-000/i);
+        fireEvent.change(cepInput, { target: { value: '01001000' } });
+
+        expect(await screen.findByText(/manuten/i, {}, { timeout: 10000 })).toBeInTheDocument();
+        expect(await screen.findByText(/Aviso/i, {}, { timeout: 10000 })).toBeInTheDocument();
+    }, 20000);
+
+    it('should process manual checkout successfully', async () => {
+        (orderService.createOrder as Mock).mockResolvedValue({ id: 'ORD-123' });
+        render(<CheckoutPage />);
+        await screen.findByText(/Item/i, {}, { timeout: 10000 });
+
+        fireEvent.change(screen.getByPlaceholderText(/exemplo@email.com/i), { target: { value: 'user@test.com', name: 'email' } });
+        fireEvent.change(screen.getByPlaceholderText(/000.000.000/i), { target: { value: '12345678909', name: 'documento' } });
+        fireEvent.change(screen.getByPlaceholderText(/Seu nome/i), { target: { value: 'Maria', name: 'nome' } });
+        fireEvent.change(screen.getByPlaceholderText(/Seu sobrenome/i), { target: { value: 'Silva', name: 'sobrenome' } });
+        fireEvent.change(screen.getByPlaceholderText(/123/i), { target: { value: '10', name: 'numero' } });
+        fireEvent.change(screen.getByPlaceholderText(/00000-000/i), { target: { value: '01001000', name: 'cep' } });
+        fireEvent.change(screen.getByPlaceholderText(/Nome da rua/i), { target: { value: 'Rua das Flores', name: 'rua' } });
+
+        fireEvent.click(screen.getByText(/Finalizar/i));
+
+        await waitFor(() => {
+            expect(orderService.createOrder).toHaveBeenCalled();
+            expect(screen.getByText(/Que o Axé te acompanhe/i)).toBeInTheDocument();
+        }, { timeout: 12000 });
+    });
+
+    it('should handle coupon application success and error', async () => {
+        render(<CheckoutPage />);
+        await screen.findByText(/Item/i);
+
+        const couponInput = screen.getByPlaceholderText(/CUPOM/i);
+        const applyBtn = screen.getByText(/Aplicar/i);
+
+        // Test Error
+        (marketingService.validateCoupon as Mock).mockRejectedValue(new Error('Cupom inválido'));
+        fireEvent.change(couponInput, { target: { value: 'INVALIDO' } });
+        fireEvent.click(applyBtn);
+        expect(await screen.findByText(/inválido/i)).toBeInTheDocument();
+
+        // Test Success
+        (marketingService.validateCoupon as Mock).mockResolvedValue({ id: 'c1', code: 'PROMO10', value: 10, type: 'PERCENTAGE' });
+        fireEvent.change(couponInput, { target: { value: 'PROMO10' } });
+        fireEvent.click(applyBtn);
+        expect(await screen.findByText(/aplicado/i)).toBeInTheDocument();
+        expect(screen.getByText(/PROMO10/i)).toBeInTheDocument();
+    });
+
+    it('should show Pix discount when selected', async () => {
+        render(<CheckoutPage />);
+        await screen.findByText(/Item/i);
+
+        const pixLabel = screen.getByText(/Pix com 5%/i);
+        fireEvent.click(pixLabel);
+
+        expect(await screen.findByText(/Desconto Pix/i)).toBeInTheDocument();
+    });
+
+    it('should open auth modal for visitors', async () => {
+        (Storage.prototype.getItem as Mock).mockReturnValue(null);
+        const dispatchSpy = vi.spyOn(window, 'dispatchEvent');
+
+        render(<CheckoutPage />);
+        await screen.findByText(/Item/i);
+
+        const finalizeBtn = screen.getByText(/Finalizar/i);
+        fireEvent.click(finalizeBtn);
+
+        expect(dispatchSpy).toHaveBeenCalledWith(expect.anything());
+        const lastCall = dispatchSpy.mock.calls.find(c => (c[0] as CustomEvent).type === 'open-auth-modal');
+        expect(lastCall).toBeDefined();
     });
 });

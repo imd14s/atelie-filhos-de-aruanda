@@ -3,12 +3,14 @@ package com.atelie.ecommerce.application.service.payment;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
 import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.env.Environment;
-import org.springframework.http.*;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
@@ -17,7 +19,6 @@ import java.util.*;
 
 /**
  * Client para gerenciar Customers na API do Mercado Pago.
- * Um Customer MP é necessário para vincular cartões tokenizados.
  */
 @Service
 public class MercadoPagoCustomerClient {
@@ -34,7 +35,8 @@ public class MercadoPagoCustomerClient {
             Environment env,
             UserRepository userRepository,
             ServiceProviderConfigGateway configGateway,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            RestClient.Builder restClientBuilder) {
         this.env = env;
         this.userRepository = userRepository;
         this.configGateway = configGateway;
@@ -44,190 +46,148 @@ public class MercadoPagoCustomerClient {
         factory.setConnectTimeout(5000);
         factory.setReadTimeout(15000);
 
-        this.restClient = RestClient.builder()
+        this.restClient = restClientBuilder
                 .requestFactory(factory)
                 .build();
     }
 
-    /**
-     * Busca ou cria um Customer no Mercado Pago para o usuário.
-     * Salva o mpCustomerId no banco se for criado.
-     */
+    protected RestClient getRestClient() {
+        return this.restClient;
+    }
+
     public String getOrCreateCustomerId(UserEntity user) {
         if (user.getMpCustomerId() != null && !user.getMpCustomerId().isBlank()) {
             return user.getMpCustomerId();
         }
 
         String accessToken = getAccessToken();
-        if (accessToken == null) {
-            log.warn("[MpCustomer] Access token não disponível. Verifique a configuração MERCADO_PAGO no Dashboard.");
-            return null;
-        }
+        if (accessToken == null) return null;
         String baseUrl = getBaseUrl();
-        log.info("[MpCustomer] getOrCreateCustomerId para: {}", user.getEmail());
 
         // Tenta buscar por email
-        String searchUrl = baseUrl + "/v1/customers/search?email=" + user.getEmail();
-
         try {
-            Map response = restClient.get()
-                    .uri(searchUrl)
-                    .headers(h -> h.addAll(buildHeaders(accessToken)))
+            JsonNode response = getRestClient().get()
+                    .uri(baseUrl + "/v1/customers/search?email=" + user.getEmail())
+                    .headers(h -> h.setBearerAuth(accessToken))
                     .retrieve()
-                    .body(Map.class);
+                    .body(JsonNode.class);
             
-            List<Map> results = (List<Map>) response.get("results");
-            if (results != null && !results.isEmpty()) {
-                String customerId = String.valueOf(results.get(0).get("id"));
-                user.setMpCustomerId(customerId);
-                userRepository.save(user);
-                return customerId;
+            if (response != null && response.has("results") && response.get("results").isArray() && response.get("results").size() > 0) {
+                JsonNode results = response.get("results");
+                if (results.get(0).has("id")) {
+                    String customerId = results.get(0).get("id").asText();
+                    user.setMpCustomerId(customerId);
+                    userRepository.save(user);
+                    return customerId;
+                }
             }
         } catch (Exception e) {
-            // Se busca falhou, tenta criar
+            log.warn("[MpCustomer] Busca falhou: {}", e.getMessage());
         }
 
         // Cria novo customer
-        String createUrl = baseUrl + "/v1/customers";
-        Map<String, Object> body = new HashMap<>();
-        body.put("email", user.getEmail());
-        body.put("first_name", user.getName().split(" ")[0]);
-        if (user.getName().contains(" ")) {
-            body.put("last_name", user.getName().substring(user.getName().indexOf(' ') + 1));
-        }
-
         try {
-            Map createResponse = restClient.post()
-                    .uri(createUrl)
-                    .headers(h -> h.addAll(buildHeaders(accessToken)))
+            Map<String, Object> body = new HashMap<>();
+            body.put("email", user.getEmail());
+            String name = user.getName() != null ? user.getName() : "Customer";
+            String[] nameParts = name.split(" ");
+            body.put("first_name", nameParts[0]);
+            if (nameParts.length > 1) body.put("last_name", nameParts[nameParts.length - 1]);
+
+            JsonNode createResponse = getRestClient().post()
+                    .uri(baseUrl + "/v1/customers")
+                    .headers(h -> h.setBearerAuth(accessToken))
                     .body(body)
                     .retrieve()
-                    .body(Map.class);
+                    .body(JsonNode.class);
 
-            if (createResponse != null) {
-                String customerId = String.valueOf(createResponse.get("id"));
+            if (createResponse != null && createResponse.has("id")) {
+                String customerId = createResponse.get("id").asText();
                 user.setMpCustomerId(customerId);
                 userRepository.save(user);
                 return customerId;
             }
         } catch (Exception e) {
-            log.error("[MpCustomer] Erro ao criar customer no Mercado Pago: {}", e.getMessage());
+            log.error("[MpCustomer] Erro ao criar: {}", e.getMessage());
         }
 
         return null;
     }
 
-    /**
-     * Lista os cartões salvos de um Customer no Mercado Pago.
-     */
     public List<Map<String, Object>> listCards(String customerId) {
-        if (customerId == null || customerId.isBlank())
-            return Collections.emptyList();
+        if (customerId == null || customerId.isBlank()) return Collections.emptyList();
         String accessToken = getAccessToken();
-        if (accessToken == null) {
-            log.warn("[MpCustomer] Access token não disponível. Abortando listagem de cartões.");
-            return Collections.emptyList();
-        }
-        String url = getBaseUrl() + "/v1/customers/" + customerId + "/cards";
+        if (accessToken == null) return Collections.emptyList();
 
         try {
-            List response = restClient.get()
-                    .uri(url)
-                    .headers(h -> h.addAll(buildHeaders(accessToken)))
+            JsonNode response = getRestClient().get()
+                    .uri(getBaseUrl() + "/v1/customers/" + customerId + "/cards")
+                    .headers(h -> h.setBearerAuth(accessToken))
                     .retrieve()
-                    .body(List.class);
-            return response != null ? response : Collections.emptyList();
+                    .body(JsonNode.class);
+            
+            if (response != null) {
+                return objectMapper.convertValue(response, new TypeReference<List<Map<String, Object>>>() {});
+            }
         } catch (Exception e) {
-            return Collections.emptyList();
+            log.error("[MpCustomer] Erro ao listar cartoes: {}", e.getMessage());
         }
+        return Collections.emptyList();
     }
 
-    /**
-     * Salva um card_token (gerado no frontend via MercadoPago.js SDK)
-     * como cartão do Customer para cobranças futuras.
-     */
     public Map<String, Object> saveCard(String customerId, String cardToken) {
         String accessToken = getAccessToken();
-        if (accessToken == null) {
-            log.error("[MpCustomer] Access token não disponível. Não é possível salvar cartão.");
-            return Map.of("error", "CONFIG_MISSING", "message", "Configuração de pagamento incompleta.");
+        if (accessToken == null) return Map.of("error", "CONFIG_MISSING");
+
+        try {
+            JsonNode response = getRestClient().post()
+                    .uri(getBaseUrl() + "/v1/customers/" + customerId + "/cards")
+                    .headers(h -> h.setBearerAuth(accessToken))
+                    .body(Map.of("token", cardToken))
+                    .retrieve()
+                    .body(JsonNode.class);
+            return objectMapper.convertValue(response, new TypeReference<Map<String, Object>>() {});
+        } catch (Exception e) {
+            log.error("[MpCustomer] Erro ao salvar cartao: {}", e.getMessage());
+            return Map.of("error", true, "message", e.getMessage());
         }
-        String url = getBaseUrl() + "/v1/customers/" + customerId + "/cards";
-
-        Map<String, String> body = Map.of("token", cardToken);
-
-        return restClient.post()
-                .uri(url)
-                .headers(h -> h.addAll(buildHeaders(accessToken)))
-                .body(body)
-                .retrieve()
-                .body(Map.class);
     }
 
-    /**
-     * Busca o usuário pelo e-mail e salva o cartão tokenizado,
-     * garantindo que a API não precise lidar com UserEntity/UserRepository.
-     */
     public void saveCardByEmail(String email, String cardToken) {
         userRepository.findByEmail(email).ifPresent(user -> {
             String customerId = getOrCreateCustomerId(user);
-            if (customerId != null) {
-                saveCard(customerId, cardToken);
-            }
+            if (customerId != null) saveCard(customerId, cardToken);
         });
     }
 
-    /**
-     * Remove um cartão salvo do Customer.
-     */
     public void deleteCard(String customerId, String cardId) {
         String accessToken = getAccessToken();
-        if (accessToken == null)
-            return;
-        String url = getBaseUrl() + "/v1/customers/" + customerId + "/cards/" + cardId;
-        restClient.delete()
-                .uri(url)
-                .headers(h -> h.addAll(buildHeaders(accessToken)))
-                .retrieve()
-                .toBodilessEntity();
+        if (accessToken == null) return;
+        try {
+            getRestClient().delete()
+                    .uri(getBaseUrl() + "/v1/customers/" + customerId + "/cards/" + cardId)
+                    .headers(h -> h.setBearerAuth(accessToken))
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (Exception e) {
+            log.error("[MpCustomer] Erro ao deletar: {}", e.getMessage());
+        }
     }
 
-    private HttpHeaders buildHeaders(String accessToken) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.setBearerAuth(accessToken);
-        return headers;
-    }
-
-    /**
-     * Busca o access token da configuração dinâmica (banco de dados).
-     */
     private String getAccessToken() {
         try {
             Optional<String> configJson = configGateway.findConfigJson("MERCADO_PAGO", "PRODUCTION");
             if (configJson.isPresent()) {
                 JsonNode root = objectMapper.readTree(configJson.get());
-                
-                String mode = root.path("mode").asText("production");
-                JsonNode credentialsBase = "sandbox".equalsIgnoreCase(mode) ? root.path("test_credentials") : root.path("production_credentials");
-                
-
-
-                String token = credentialsBase.path("accessToken").asText(null);
-                if (token != null && !token.isBlank()) {
-                    return token;
-                }
+                String mode = root.path("mode").asText("sandbox");
+                JsonNode credentials = "sandbox".equalsIgnoreCase(mode) ? root.path("test_credentials") : root.path("production_credentials");
+                return credentials.path("accessToken").asText(null);
             }
-        } catch (Exception e) {
-            log.warn("[MpCustomer] Erro ao ler access token da config dinâmica: {}", e.getMessage());
-        }
-
+        } catch (Exception e) {}
         return null;
     }
 
     private String getBaseUrl() {
-        String url = env.getProperty("MP_API_URL", "https://api.mercadopago.com");
-        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+        return env.getProperty("MP_API_URL", "https://api.mercadopago.com");
     }
 }
-
