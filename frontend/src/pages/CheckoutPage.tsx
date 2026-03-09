@@ -342,18 +342,19 @@ const CheckoutPage: React.FC = () => {
         handleCalculateShipping(normalizedCep);
     };
 
-    const handleApplyCoupon = async () => {
-        if (!couponCode || !user.id) return;
+    const validateCurrentCoupon = async (code: string) => {
+        if (!code || !user.id || cart.length === 0) return;
+        
         setValidatingCoupon(true);
         setCouponError('');
         try {
-            // Coletar todos os IDs de produtos e variantes no carrinho para validar restrições
             const productIds = cart.map(item => item.id);
             const variantIds = cart.filter(item => item.variantId).map(item => item.variantId);
             const allIds = [...new Set([...productIds, ...variantIds])];
 
-            const result = await marketingService.validateCoupon(couponCode, user.id, subtotal, allIds);
+            const result = await marketingService.validateCoupon(code, user.id, subtotal, allIds);
             setAppliedCoupon(result);
+            setCouponError('');
         } catch (err: any) {
             setCouponError(err.message || 'Erro ao validar cupom');
             setAppliedCoupon(null);
@@ -361,6 +362,17 @@ const CheckoutPage: React.FC = () => {
             setValidatingCoupon(false);
         }
     };
+
+    const handleApplyCoupon = () => {
+        validateCurrentCoupon(couponCode);
+    };
+
+    // Reatividade: Re-validar cupom automaticamente se o carrinho mudar
+    useEffect(() => {
+        if (appliedCoupon) {
+            validateCurrentCoupon(appliedCoupon.code);
+        }
+    }, [subtotal, cart.length]); // Re-valida se o total ou qte de itens mudar
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
@@ -1080,7 +1092,7 @@ const CheckoutPage: React.FC = () => {
                                             placeholder="CUPOM DE DESCONTO"
                                             value={couponCode}
                                             onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                                            className="flex-1 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-[10px] outline-none focus:border-[var(--dourado-suave)]"
+                                            className="flex-1 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-[10px] outline-none focus:border-[var(--dourado-suave)] uppercase"
                                         />
                                         <button
                                             onClick={handleApplyCoupon}
@@ -1090,8 +1102,22 @@ const CheckoutPage: React.FC = () => {
                                             {validatingCoupon ? <Loader2 size={14} className="animate-spin" /> : 'Aplicar'}
                                         </button>
                                     </div>
-                                    {couponError && <p className="text-[10px] text-red-500 mt-2 font-bold">{couponError}</p>}
-                                    {appliedCoupon && <p className="text-[10px] text-green-600 mt-2 font-bold">✓ Cupom aplicado!</p>}
+                                    
+                                    {/* Mensagem de Erro Premium (Única solicitação visual aceita) */}
+                                    {couponError && (
+                                        <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-100 rounded-sm mt-2 animate-in fade-in slide-in-from-top-1">
+                                            <AlertCircle size={14} className="text-red-500 shrink-0 mt-0.5" />
+                                            <p className="text-[10px] text-red-600 font-bold leading-tight">
+                                                {couponError}
+                                            </p>
+                                        </div>
+                                    )}
+                                    
+                                    {appliedCoupon && !couponError && (
+                                        <p className="text-[10px] text-green-600 mt-2 font-bold animate-in fade-in">
+                                            ✓ Cupom aplicado!
+                                        </p>
+                                    )}
                                 </div>
 
                                 {(!user.id) ? (
