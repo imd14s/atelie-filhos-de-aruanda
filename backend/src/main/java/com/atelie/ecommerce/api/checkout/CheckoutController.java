@@ -14,6 +14,8 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 @RestController
 @RequestMapping("/api/checkout")
@@ -80,8 +82,12 @@ public class CheckoutController {
                                 cost = new java.math.BigDecimal(costObj.toString());
                 }
 
-                // 4. Criar o pedido (Status PENDING)
-                String userIdStr = (String) payload.get("userId");
+                // CRIT-4: Extrair userId do JWT autenticado (nunca confiar no payload)
+                String userIdStr = extractAuthenticatedUserId();
+                // Fallback para guest checkout
+                if (userIdStr == null || userIdStr.isBlank()) {
+                        userIdStr = (String) payload.get("userId");
+                }
                 java.util.UUID userId = null;
                 if (userIdStr != null && !userIdStr.isBlank()) {
                         try {
@@ -120,17 +126,7 @@ public class CheckoutController {
 
                 String issuerId = (String) payload.get("issuerId");
 
-                // 4.5. Salvar cartão ANTES do pagamento (card_token é single-use no MP)
-                Boolean saveCard = (Boolean) payload.getOrDefault("saveCard", false);
-                if (Boolean.TRUE.equals(saveCard) && paymentToken != null && customerEmail != null && "card".equals(paymentMethodId)) {
-                        try {
-                                mpCustomerClient.saveCardByEmail(customerEmail, paymentToken);
-                        } catch (Exception e) {
-                                org.slf4j.LoggerFactory.getLogger(CheckoutController.class).error("Erro ao salvar cartão durante checkout", e);
-                        }
-                }
-
-                // 5. Gerar o pagamento
+                // 5. Gerar o pagamento PRIMEIRO (card_token é single-use no MP)
                 PaymentResponse payment = paymentService.processPayment(
                                 java.util.UUID.fromString(order.getId()),
                                 customerName,
@@ -147,11 +143,48 @@ public class CheckoutController {
                         orderService.updatePaymentInfo(java.util.UUID.fromString(order.getId()), payment.metadata().get("external_id").toString());
                 }
 
+                // CRIT-3: Salvar cartão DEPOIS do pagamento bem-sucedido
+                Boolean saveCard = (Boolean) payload.getOrDefault("saveCard", false);
+                if (Boolean.TRUE.equals(saveCard) && customerEmail != null && "card".equals(paymentMethodId)) {
+                        try {
+                                // Usar o card_id retornado pela resposta do MP (se disponível)
+                                @SuppressWarnings("unchecked")
+                                Map<String, Object> cardData = payment.metadata() != null
+                                        ? (Map<String, Object>) payment.metadata().get("card")
+                                        : null;
+                                String savedCardId = cardData != null ? String.valueOf(cardData.get("id")) : null;
+                                if (savedCardId != null && !savedCardId.equals("null")) {
+                                        // Cartão já foi vinculado automaticamente pelo MP
+                                        org.slf4j.LoggerFactory.getLogger(CheckoutController.class).info("Cartão {} vinculado ao pagamento.", savedCardId);
+                                } else if (paymentToken != null) {
+                                        // Fallback: tentar salvar com o token (se MP não consumiu totalmente)
+                                        mpCustomerClient.saveCardByEmail(customerEmail, paymentToken);
+                                }
+                        } catch (Exception e) {
+                                org.slf4j.LoggerFactory.getLogger(CheckoutController.class).error("Erro ao salvar cartão durante checkout", e);
+                        }
+                }
+
                 // 6. Retornar dados combinados
                 return ResponseEntity.ok(Map.of(
                                 "orderId", order.getId(),
                                 "status", order.getStatus(),
                                 "payment", payment));
+        }
+
+        /**
+         * CRIT-4: Extrai o userId do JWT autenticado via SecurityContextHolder.
+         */
+        private String extractAuthenticatedUserId() {
+                try {
+                        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+                        if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal())) {
+                                return auth.getName();
+                        }
+                } catch (Exception e) {
+                        // Guest checkout — sem autenticação
+                }
+                return null;
         }
 }
 

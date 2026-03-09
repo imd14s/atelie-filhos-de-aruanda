@@ -7,9 +7,14 @@ import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
 import java.util.Map;
@@ -26,20 +31,29 @@ public class WebhookController {
     private final InvoiceService invoiceService;
     private final com.atelie.ecommerce.application.integration.MarketplaceCoreService marketplaceCoreService;
     private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+    private final RestClient restClient;
+    private final Environment env;
 
-    // CORREÇÃO: Sem default value. Deve vir do ambiente obrigatoriamente.
-    @Value("${WEBHOOK_SECRET:dummy_webhook_secret_for_dev}")
+    // CRIT-1: Sem default value. O startup FALHARÁ se não estiver configurada.
+    @Value("${WEBHOOK_SECRET}")
     private String webhookSecret;
 
     public WebhookController(OrderService orderService, OrderRepository orderRepository,
             InvoiceService invoiceService,
             com.atelie.ecommerce.application.integration.MarketplaceCoreService marketplaceCoreService,
-            com.fasterxml.jackson.databind.ObjectMapper objectMapper) {
+            com.fasterxml.jackson.databind.ObjectMapper objectMapper,
+            Environment env) {
         this.orderService = orderService;
         this.orderRepository = orderRepository;
         this.invoiceService = invoiceService;
         this.marketplaceCoreService = marketplaceCoreService;
         this.objectMapper = objectMapper;
+        this.env = env;
+
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(5000);
+        factory.setReadTimeout(15000);
+        this.restClient = RestClient.builder().requestFactory(factory).build();
     }
 
     @PostMapping("/mercadopago")
@@ -76,7 +90,9 @@ public class WebhookController {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Malformed Signature");
             }
 
-            String manifest = "id:" + xRequestId + ";request-id:" + xRequestId + ";ts:" + ts + ";";
+            // MED-4: Extrair data.id do payload para compor o manifest corretamente
+            String dataId = extractDataId(rawPayload);
+            String manifest = "id:" + dataId + ";request-id:" + xRequestId + ";ts:" + ts + ";";
             javax.crypto.Mac sha256_HMAC = javax.crypto.Mac.getInstance("HmacSHA256");
             javax.crypto.spec.SecretKeySpec secret_key = new javax.crypto.spec.SecretKeySpec(
                     webhookSecret.getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256");
@@ -110,22 +126,30 @@ public class WebhookController {
             return ResponseEntity.badRequest().body("Invalid JSON payload");
         }
 
-        String orderIdStr = null;
-        if (payload.containsKey("external_reference")) {
-            orderIdStr = (String) payload.get("external_reference");
-        } else if (payload.containsKey("order_id")) {
-            orderIdStr = payload.get("order_id").toString();
+        // HIGH-1: Extrair data.id da notificação e buscar pagamento real na API do MP
+        String paymentId = extractDataId(rawPayload);
+        if (paymentId == null || paymentId.isBlank()) {
+            log.warn("Webhook MP sem data.id. Ignorando.");
+            return ResponseEntity.ok().build();
         }
 
-        if (orderIdStr == null)
+        Map<String, Object> realPayment = fetchPaymentFromMercadoPago(paymentId);
+        if (realPayment == null) {
+            log.error("Não foi possível buscar pagamento {} na API do MP.", paymentId);
             return ResponseEntity.ok().build();
+        }
+
+        String orderIdStr = (String) realPayment.get("external_reference");
+        if (orderIdStr == null || orderIdStr.isBlank()) {
+            return ResponseEntity.ok().build();
+        }
 
         try {
             UUID orderId = UUID.fromString(orderIdStr);
-            String statusStr = (String) payload.getOrDefault("status", "unknown");
+            String statusStr = (String) realPayment.getOrDefault("status", "unknown");
 
             if ("approved".equalsIgnoreCase(statusStr)) {
-                validatePaymentAmount(orderId, payload);
+                validatePaymentAmount(orderId, realPayment);
                 orderService.approveOrder(orderId);
                 log.info("Processo de aprovação e NFe iniciado para pedido {}", orderId);
             } else if ("rejected".equalsIgnoreCase(statusStr) || "cancelled".equalsIgnoreCase(statusStr)) {
@@ -152,6 +176,56 @@ public class WebhookController {
                 throw new SecurityException("Valor pago menor que o total");
             }
         }
+    }
+
+    /**
+     * HIGH-1: Busca o pagamento real na API do Mercado Pago pelo ID externo.
+     * Nunca confia nos dados do payload do webhook.
+     */
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> fetchPaymentFromMercadoPago(String paymentId) {
+        try {
+            String accessToken = env.getProperty("MP_ACCESS_TOKEN");
+            if (accessToken == null || accessToken.isBlank()) {
+                log.error("[Webhook] MP_ACCESS_TOKEN não configurado. Impossível validar pagamento.");
+                return null;
+            }
+            String apiUrl = env.getProperty("MP_API_URL", "https://api.mercadopago.com");
+            String url = apiUrl.endsWith("/") ? apiUrl + "v1/payments/" + paymentId : apiUrl + "/v1/payments/" + paymentId;
+
+            return restClient.get()
+                    .uri(url)
+                    .headers(h -> {
+                        h.setContentType(MediaType.APPLICATION_JSON);
+                        h.setBearerAuth(accessToken);
+                    })
+                    .retrieve()
+                    .body(Map.class);
+        } catch (Exception e) {
+            log.error("[Webhook] Erro ao buscar pagamento {} na API do MP: {}", paymentId, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * MED-4: Extrai o data.id do payload JSON para compor o manifest de assinatura.
+     */
+    private String extractDataId(String rawPayload) {
+        try {
+            com.fasterxml.jackson.databind.JsonNode root = objectMapper.readTree(rawPayload);
+            com.fasterxml.jackson.databind.JsonNode dataNode = root.path("data").path("id");
+            if (!dataNode.isMissingNode() && !dataNode.isNull()) {
+                return dataNode.asText();
+            }
+            // Fallback: tentar campo "id" direto (formato antigo)
+            com.fasterxml.jackson.databind.JsonNode idNode = root.path("id");
+            if (!idNode.isMissingNode() && !idNode.isNull()) {
+                return idNode.asText();
+            }
+        } catch (Exception e) {
+            log.warn("[Webhook] Erro ao extrair data.id do payload: {}", e.getMessage());
+        }
+        return null;
     }
 
     @PostMapping("/marketplace/{provider}")

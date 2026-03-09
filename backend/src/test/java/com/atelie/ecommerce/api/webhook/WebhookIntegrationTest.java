@@ -3,12 +3,16 @@ package com.atelie.ecommerce.api.webhook;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -25,18 +29,52 @@ public class WebhookIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Value("${WEBHOOK_SECRET}")
+    private String webhookSecret;
+
     @Test
     void mercadoPagoWebhook_ShouldProcessOrIgnore() throws Exception {
-        // Basic payload structure for MP Webhook
         Map<String, Object> payload = Map.of(
                 "action", "payment.created",
                 "data", Map.of("id", "123456"));
 
-        // Header must match configured test secret: test-webhook-secret-123
+        String requestId = "test-request-id-001";
+        String ts = String.valueOf(System.currentTimeMillis() / 1000);
+        String dataId = "123456"; // data.id do payload
+
+        // Gerar HMAC SHA256 com o manifest correto
+        String manifest = "id:" + dataId + ";request-id:" + requestId + ";ts:" + ts + ";";
+        Mac sha256HMAC = Mac.getInstance("HmacSHA256");
+        sha256HMAC.init(new SecretKeySpec(webhookSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        byte[] hashBytes = sha256HMAC.doFinal(manifest.getBytes(StandardCharsets.UTF_8));
+        StringBuilder hexString = new StringBuilder();
+        for (byte b : hashBytes) {
+            String hex = Integer.toHexString(0xff & b);
+            if (hex.length() == 1) hexString.append('0');
+            hexString.append(hex);
+        }
+
+        String xSignature = "ts=" + ts + ",v1=" + hexString;
+
         mockMvc.perform(post("/api/webhooks/mercadopago")
-                .header("X-Webhook-Token", "test-webhook-secret-123")
+                .header("x-signature", xSignature)
+                .header("x-request-id", requestId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(payload)))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void mercadoPagoWebhook_ShouldReject_WithoutSignature() throws Exception {
+        Map<String, Object> payload = Map.of(
+                "action", "payment.created",
+                "data", Map.of("id", "123456"));
+
+        // Sem headers de assinatura → deve retornar 403
+        mockMvc.perform(post("/api/webhooks/mercadopago")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(payload)))
+                .andExpect(status().isForbidden());
+    }
 }
+

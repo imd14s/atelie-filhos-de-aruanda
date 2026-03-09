@@ -5,13 +5,15 @@ import com.atelie.ecommerce.infrastructure.persistence.payment.PaymentProviderRe
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/settings/payment")
 public class PaymentSettingsController {
+
+    private static final Set<String> SENSITIVE_KEYS = Set.of(
+            "accessToken", "secretKey", "secret_key", "access_token", "privateKey", "private_key");
 
     private final PaymentProviderRepository repository;
 
@@ -20,9 +22,11 @@ public class PaymentSettingsController {
     }
 
     @GetMapping
-    public ResponseEntity<List<PaymentProvider>> getAll() {
-        // TODO: In a real scenario, we should mask sensitive config values here
-        return ResponseEntity.ok(repository.findAll());
+    public ResponseEntity<List<Map<String, Object>>> getAll() {
+        List<Map<String, Object>> safe = repository.findAll().stream()
+                .map(this::toSafeResponse)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(safe);
     }
 
     @PutMapping("/{id}")
@@ -49,4 +53,43 @@ public class PaymentSettingsController {
             return ResponseEntity.ok(repository.save(provider));
         }).orElse(ResponseEntity.notFound().build());
     }
+
+    /**
+     * CRIT-2: Converte o PaymentProvider para Map mascarando campos sensíveis no config.
+     */
+    private Map<String, Object> toSafeResponse(PaymentProvider provider) {
+        Map<String, Object> safe = new LinkedHashMap<>();
+        safe.put("id", provider.getId());
+        safe.put("name", provider.getName());
+        safe.put("enabled", provider.getEnabled());
+        safe.put("installments", provider.getInstallments());
+        safe.put("createdAt", provider.getCreatedAt());
+        safe.put("updatedAt", provider.getUpdatedAt());
+
+        if (provider.getConfig() != null) {
+            safe.put("config", maskSensitiveFields(provider.getConfig()));
+        }
+        return safe;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> maskSensitiveFields(Map<String, Object> config) {
+        Map<String, Object> masked = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> entry : config.entrySet()) {
+            if (SENSITIVE_KEYS.contains(entry.getKey()) && entry.getValue() instanceof String val) {
+                masked.put(entry.getKey(), maskValue(val));
+            } else if (entry.getValue() instanceof Map) {
+                masked.put(entry.getKey(), maskSensitiveFields((Map<String, Object>) entry.getValue()));
+            } else {
+                masked.put(entry.getKey(), entry.getValue());
+            }
+        }
+        return masked;
+    }
+
+    private String maskValue(String value) {
+        if (value == null || value.length() <= 4) return "****";
+        return "****..." + value.substring(value.length() - 4);
+    }
 }
+

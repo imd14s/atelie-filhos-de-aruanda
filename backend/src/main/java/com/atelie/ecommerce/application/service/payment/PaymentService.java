@@ -5,6 +5,7 @@ import com.atelie.ecommerce.api.serviceengine.ServiceOrchestrator;
 import com.atelie.ecommerce.api.serviceengine.ServiceResult;
 import com.atelie.ecommerce.application.service.payment.dto.CreatePixPaymentRequest;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -16,9 +17,11 @@ import java.util.UUID;
 public class PaymentService {
 
     private final ServiceOrchestrator orchestrator;
+    private final Environment env;
 
-    public PaymentService(ServiceOrchestrator orchestrator) {
+    public PaymentService(ServiceOrchestrator orchestrator, Environment env) {
         this.orchestrator = orchestrator;
+        this.env = env;
     }
 
     public PaymentResponse createPixPayment(UUID orderId, String customerName, String customerEmail,
@@ -53,11 +56,14 @@ public class PaymentService {
                     + result.payload().get("message"));
         }
 
+        // HIGH-4: Campo sandbox determinado pelo ambiente
+        boolean isSandbox = "true".equalsIgnoreCase(env.getProperty("MP_SANDBOX", "false"));
+
         return new PaymentResponse(
                 (String) result.payload().getOrDefault("status", "pending"),
                 result.providerCode(),
                 amount,
-                true,
+                isSandbox,
                 result.payload());
     }
 
