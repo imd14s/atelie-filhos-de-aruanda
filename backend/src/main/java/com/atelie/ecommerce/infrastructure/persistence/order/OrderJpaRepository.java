@@ -18,7 +18,7 @@ public interface OrderJpaRepository extends JpaRepository<OrderEntity, UUID> {
     void nullifyUserId(UUID userId);
 
     // Soma o total de vendas (apenas pedidos pagos ou entregues)
-    @Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM OrderEntity o WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED')")
+    @Query("SELECT SUM(o.totalAmount) FROM OrderEntity o WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED')")
     BigDecimal sumTotalSales();
 
     // Conta quantos pedidos estão pendentes

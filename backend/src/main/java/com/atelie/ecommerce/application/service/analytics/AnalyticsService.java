@@ -116,7 +116,7 @@ public class AnalyticsService {
         Instant startDate = Instant.now().minus(days, ChronoUnit.DAYS);
         LocalDateTime localStart = LocalDateTime.ofInstant(startDate, ZoneId.systemDefault());
 
-        long productViews = viewHistoryRepository.countByViewedAtAfter(startDate);
+        long productViews = viewHistoryRepository.countByViewedAtAfter(localStart);
         long cartsCreated = cartRepository.countByCreatedAtAfter(localStart);
         long allOrders = orderJpaRepository.countAllOrdersAfter(startDate);
         long paidOrders = orderJpaRepository.countPaidOrdersAfter(startDate);
@@ -140,6 +140,9 @@ public class AnalyticsService {
 
     public RetentionMetricsResponse getRetentionMetrics() {
         BigDecimal totalRevenue = orderJpaRepository.sumTotalSales();
+        if (totalRevenue == null) {
+            totalRevenue = BigDecimal.ZERO;
+        }
         long totalCustomers = orderJpaRepository.countDistinctCustomers();
         long returningCustomers = orderJpaRepository.countReturningCustomers();
 

@@ -21,5 +21,5 @@ public interface ProductViewHistoryRepository
     List<ProductViewHistoryEntity> findByUserIdOrderByViewedAtDesc(UUID userId);
 
     @Query("SELECT COUNT(h) FROM ProductViewHistoryEntity h WHERE h.viewedAt >= :since")
-    long countByViewedAtAfter(java.time.Instant since);
+    long countByViewedAtAfter(java.time.LocalDateTime since);
 }
