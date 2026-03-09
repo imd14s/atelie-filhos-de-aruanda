@@ -50,15 +50,43 @@ public class OrderController {
     }
 
     @GetMapping("/user/{userId}")
-    public ResponseEntity<java.util.List<OrderResponse>> getByUser(@PathVariable UUID userId) {
+    public ResponseEntity<java.util.List<OrderResponse>> getByUser(@PathVariable UUID userId, Authentication authentication) {
+        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        
+        if (!isAdmin) {
+            if (authentication == null) {
+                throw new AccessDeniedException("Autenticação necessária.");
+            }
+            UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
+            if (!userId.toString().equals(principal.getId())) {
+                throw new AccessDeniedException("Acesso negado.");
+            }
+        }
+
         return ResponseEntity.ok(orderService.getUserOrders(userId).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList()));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<OrderResponse> getById(@PathVariable UUID id) {
-        return ResponseEntity.ok(toResponse(orderService.getOrderById(id)));
+    public ResponseEntity<OrderResponse> getById(@PathVariable UUID id, Authentication authentication) {
+        Order order = orderService.getOrderById(id);
+        
+        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        
+        if (!isAdmin) {
+            if (authentication == null) {
+                throw new AccessDeniedException("Autenticação necessária.");
+            }
+            UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
+            if (order.getUserId() == null || !order.getUserId().equals(principal.getId())) {
+                throw new AccessDeniedException("Você não tem permissão para visualizar este pedido.");
+            }
+        }
+
+        return ResponseEntity.ok(toResponse(order));
     }
 
     @PutMapping("/{id}/approve")
