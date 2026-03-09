@@ -253,7 +253,7 @@ export function OrdersPage() {
                                                     <span className="text-xs font-semibold">Finalizar</span>
                                                 </button>
                                             )}
-                                            {order.status !== 'CANCELED' && order.status !== 'SHIPPED' && order.status !== 'DELIVERED' && (
+                                            {order.status !== 'CANCELED' && (
                                                 <button
                                                     onClick={(e) => handleCancelClick(e, order.id)}
                                                     className="text-red-500 hover:text-red-700 transition flex items-center gap-1"
@@ -310,7 +310,10 @@ export function OrdersPage() {
             {/* Order Detail Modal */}
             <OrderDetailModal
                 isOpen={isDetailModalOpen}
-                onClose={() => setIsDetailModalOpen(false)}
+                onClose={() => {
+                    setIsDetailModalOpen(false);
+                    loadOrders();
+                }}
                 order={viewingOrder}
             />
         </div>

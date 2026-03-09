@@ -561,7 +561,10 @@ export function DashboardHome() {
         {/* Order Detail Modal */}
         <OrderDetailModal
             isOpen={isOrderModalOpen}
-            onClose={() => setIsOrderModalOpen(false)}
+            onClose={() => {
+                setIsOrderModalOpen(false);
+                if (customer) handleSearch(); // Atualiza a lista de pedidos do cliente
+            }}
             order={selectedOrder}
         />
 

@@ -1,6 +1,6 @@
 import type { Order } from '../../types/order';
 import BaseModal from '../../components/ui/BaseModal';
-import { FileText, Truck, Calendar, CreditCard, Tag, Package, ExternalLink, RefreshCcw, CheckCircle, AlertTriangle, Loader2, User, Mail, Hash, MapPin } from 'lucide-react';
+import { FileText, Truck, Calendar, CreditCard, Tag, Package, ExternalLink, RefreshCcw, CheckCircle, AlertTriangle, Loader2, User, Mail, Hash, MapPin, XCircle, Ban } from 'lucide-react';
 import { getImageUrl } from '../../utils/imageUtils';
 import { useState } from 'react';
 import { OrderService } from '../../services/OrderService';
@@ -15,6 +15,9 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
     const [isGeneratingReverse, setIsGeneratingReverse] = useState(false);
     const [isRefunding, setIsRefunding] = useState(false);
     const [showRefundConfirm, setShowRefundConfirm] = useState(false);
+    const [isCanceling, setIsCanceling] = useState(false);
+    const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+    const [cancelReason, setCancelReason] = useState('');
 
     if (!order) return null;
 
@@ -49,6 +52,26 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
             alert(msg);
         } finally {
             setIsRefunding(false);
+        }
+    };
+
+    const handleCancelOrder = async () => {
+        if (!order || !cancelReason.trim()) {
+            alert('Por favor, informe o motivo do cancelamento.');
+            return;
+        }
+        
+        setIsCanceling(true);
+        try {
+            await OrderService.cancel(order.id, cancelReason);
+            alert('Pedido cancelado com sucesso!');
+            setShowCancelConfirm(false);
+            onClose(); // Fecha o modal para atualizar a lista
+        } catch (error) {
+            console.error('Erro ao cancelar pedido:', error);
+            alert('Ocorreu um erro ao cancelar o pedido.');
+        } finally {
+            setIsCanceling(false);
         }
     };
 
@@ -147,6 +170,60 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                         </div>
                     </div>
                 </div>
+
+                {/* Ações de Gestão (Cancelamento) */}
+                {order.status !== 'CANCELED' && (
+                    <div className="bg-white border-2 border-dashed border-gray-100 rounded-2xl p-4 shadow-sm">
+                        {!showCancelConfirm ? (
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-2 bg-rose-50 text-rose-500 rounded-lg">
+                                        <Ban size={20} />
+                                    </div>
+                                    <div>
+                                        <h4 className="text-sm font-bold text-gray-800">Cancelar Venda</h4>
+                                        <p className="text-xs text-gray-500 text-pretty">A interrupção da venda pode ser feita em qualquer etapa do ciclo.</p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => setShowCancelConfirm(true)}
+                                    className="bg-rose-50 text-rose-600 hover:bg-rose-100 px-4 py-2 rounded-xl text-xs font-bold transition-all border border-rose-200"
+                                >
+                                    Iniciar Cancelamento
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
+                                <div className="flex items-center gap-2 text-rose-600 mb-1">
+                                    <AlertTriangle size={18} />
+                                    <h4 className="text-sm font-black uppercase tracking-tight">Confirmar Cancelamento</h4>
+                                </div>
+                                <textarea
+                                    value={cancelReason}
+                                    onChange={(e) => setCancelReason(e.target.value)}
+                                    placeholder="Descreva o motivo do cancelamento (Ex: Cliente desistiu, erro no estoque...)"
+                                    className="w-full text-sm border border-rose-200 rounded-xl p-3 focus:ring-2 focus:ring-rose-500 outline-none min-h-[80px]"
+                                />
+                                <div className="flex justify-end gap-2">
+                                    <button
+                                        onClick={() => setShowCancelConfirm(false)}
+                                        className="px-4 py-2 text-xs font-bold text-gray-500 hover:bg-gray-100 rounded-lg transition-colors"
+                                    >
+                                        Desistir
+                                    </button>
+                                    <button
+                                        onClick={handleCancelOrder}
+                                        disabled={isCanceling || !cancelReason.trim()}
+                                        className="bg-rose-600 text-white px-5 py-2 rounded-lg text-xs font-bold shadow-lg shadow-rose-200 transition-all hover:scale-105 active:scale-95 disabled:opacity-50 flex items-center gap-2"
+                                    >
+                                        {isCanceling ? <Loader2 size={14} className="animate-spin" /> : <XCircle size={14} />}
+                                        Confirmar Cancelamento
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 {/* Informações do Cliente e Entrega */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
