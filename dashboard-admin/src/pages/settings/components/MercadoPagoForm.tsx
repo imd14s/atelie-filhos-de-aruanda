@@ -16,9 +16,14 @@ export function MercadoPagoForm({ initialConfig, onSave, onCancel }: Props) {
             currency: initialConfig.identification?.currency || 'BRL',
             market: initialConfig.identification?.market || 'BR',
         },
-        credentials: {
-            accessToken: initialConfig.credentials?.accessToken || '',
-            publicKey: initialConfig.credentials?.publicKey || '',
+        mode: initialConfig.mode || 'sandbox',
+        production_credentials: {
+            accessToken: initialConfig.production_credentials?.accessToken || initialConfig.credentials?.accessToken || '',
+            publicKey: initialConfig.production_credentials?.publicKey || initialConfig.credentials?.publicKey || '',
+        },
+        test_credentials: {
+            accessToken: initialConfig.test_credentials?.accessToken || '',
+            publicKey: initialConfig.test_credentials?.publicKey || '',
         },
         webhooks: {
             url: initialConfig.webhooks?.url || '',
@@ -66,12 +71,16 @@ export function MercadoPagoForm({ initialConfig, onSave, onCancel }: Props) {
     const [availableInstallments, setAvailableInstallments] = useState<number[]>([]);
     const [loadingInstallments, setLoadingInstallments] = useState(false);
 
+    const activePublicKey = config.mode === 'sandbox' 
+        ? config.test_credentials?.publicKey 
+        : config.production_credentials?.publicKey;
+
     const fetchInstallments = useCallback(async () => {
-        if (!config.credentials.publicKey) return;
+        if (!activePublicKey) return;
         setLoadingInstallments(true);
         try {
             // Buscamos as parcelas disponíveis para o Mercado Pago (Visa como referência)
-            const response = await fetch(`https://api.mercadopago.com/v1/payment_methods/installments?public_key=${config.credentials.publicKey}&amount=100`);
+            const response = await fetch(`https://api.mercadopago.com/v1/payment_methods/installments?public_key=${activePublicKey}&amount=100`);
             const data = await response.json();
             if (Array.isArray(data) && data.length > 0) {
                 const costs = data[0].payer_costs;
@@ -86,13 +95,17 @@ export function MercadoPagoForm({ initialConfig, onSave, onCancel }: Props) {
         } finally {
             setLoadingInstallments(false);
         }
-    }, [config.credentials.publicKey]);
+    }, [activePublicKey]);
 
     useEffect(() => {
-        if (config.credentials.publicKey && config.credentials.publicKey.startsWith('APP_USR-')) {
+        // Fetch parcelas sempre que a Active Key mudar e for uma chave real APP_USR
+        if (activePublicKey && activePublicKey.startsWith('APP_USR-')) {
             fetchInstallments();
+        } else {
+             // Sandbox (TEST-) keys costumam falhar ao bater cru no endpoint de installments se for conta recém criada
+             setAvailableInstallments([1, 2, 3, 4, 5, 6, 12]);
         }
-    }, [config.credentials.publicKey, fetchInstallments]);
+    }, [activePublicKey, fetchInstallments]);
 
     const handleCopy = () => {
         if (!config.webhooks.url) return;
@@ -123,37 +136,117 @@ export function MercadoPagoForm({ initialConfig, onSave, onCancel }: Props) {
 
     return (
         <div className="bg-gray-50 rounded-xl border border-gray-200 overflow-hidden shadow-sm">
-            {/* 1. Credenciais - O mais importante */}
-            <SectionHeader id="creds" icon={Shield} title="1. Chaves de Integração" desc="Insira suas credenciais do Mercado Pago" />
-            {activeSection === 'creds' && (
+            {/* 1. Modo de Operação */}
+             <SectionHeader id="mode" icon={Settings} title="1. Modo de Operação" desc="Transações reais ou ambiente de testes?" />
+            {activeSection === 'mode' && (
                 <div className="p-6 bg-white space-y-4 border-b">
-                    <div className="bg-blue-50 p-4 rounded-xl flex gap-3 items-start border border-blue-100">
-                        <AlertCircle size={20} className="text-blue-500 shrink-0 mt-0.5" />
-                        <p className="text-xs text-blue-700 leading-relaxed">
-                            Você encontra estas chaves no seu **Painel do Mercado Pago** em
-                            Configurações {' > '} Credenciais de Produção.
-                        </p>
+                     <p className="text-sm text-gray-600 mb-4">Escolha se o gateway vai processar vendas reais (Produção) ou se está em fase de homologação (Sandbox).</p>
+                    <div className="grid grid-cols-2 gap-4">
+                        <button
+                            type="button"
+                            onClick={() => setConfig({ ...config, mode: 'production' })}
+                            className={`p-4 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all ${
+                                config.mode === 'production' 
+                                ? 'border-blue-500 bg-blue-50 text-blue-700' 
+                                : 'border-gray-200 hover:border-blue-300 text-gray-500'
+                            }`}
+                        >
+                            <Zap size={24} className={config.mode === 'production' ? 'text-blue-500' : 'text-gray-400'} />
+                            <span className="font-bold">Produção (Live)</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setConfig({ ...config, mode: 'sandbox' })}
+                            className={`p-4 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all ${
+                                config.mode === 'sandbox' 
+                                ? 'border-amber-500 bg-amber-50 text-amber-700' 
+                                : 'border-gray-200 hover:border-amber-300 text-gray-500'
+                            }`}
+                        >
+                            <AlertCircle size={24} className={config.mode === 'sandbox' ? 'text-amber-500' : 'text-gray-400'} />
+                            <span className="font-bold">Homologação (Sandbox)</span>
+                        </button>
                     </div>
-                    {/* Invertido: Public Key primeiro conforme solicitado */}
-                    <div className="space-y-1">
-                        <label className="text-sm font-bold text-gray-700">Public Key (Chave Pública)</label>
-                        <input
-                            type="text"
-                            className="w-full border p-3 rounded-xl font-mono focus:ring-2 focus:ring-blue-500 outline-none"
-                            placeholder="APP_USR-..."
-                            value={config.credentials.publicKey}
-                            onChange={e => setConfig({ ...config, credentials: { ...config.credentials, publicKey: e.target.value } })}
-                        />
+                </div>
+            )}
+
+            {/* 2. Credenciais */}
+            <SectionHeader id="creds" icon={Shield} title="2. Chaves de Integração" desc="Insira suas credenciais do Mercado Pago" />
+            {activeSection === 'creds' && (
+                <div className="p-6 bg-white space-y-6 border-b">
+                    
+                    {/* CREDENCIAIS DE PRODUÇÃO */}
+                    <div className={`p-5 rounded-xl border-2 transition-all ${config.mode === 'production' ? 'border-blue-200 bg-blue-50/30' : 'border-gray-100'}`}>
+                        <div className="flex items-center gap-2 mb-4">
+                            <Zap size={18} className={config.mode === 'production' ? 'text-blue-500' : 'text-gray-400'} />
+                            <h5 className="font-bold text-gray-800">Chaves de Produção (Live)</h5>
+                            {config.mode === 'production' && <span className="bg-blue-100 text-blue-700 text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ml-auto">Ativo no Checkout</span>}
+                        </div>
+                        <div className="space-y-4">
+                            <div className="space-y-1">
+                                <label className="text-xs font-bold text-gray-700">Public Key (APP_USR-...)</label>
+                                <input
+                                    type="text"
+                                    className="w-full border p-2.5 rounded-lg text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none"
+                                    placeholder="APP_USR-..."
+                                    value={config.production_credentials?.publicKey || ''}
+                                    onChange={e => setConfig({ 
+                                        ...config, 
+                                        production_credentials: { ...config.production_credentials, accessToken: config.production_credentials?.accessToken || '', publicKey: e.target.value } 
+                                    })}
+                                />
+                            </div>
+                            <div className="space-y-1">
+                                <label className="text-xs font-bold text-gray-700">Access Token (APP_USR-...)</label>
+                                <input
+                                    type="password"
+                                    className="w-full border p-2.5 rounded-lg text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none"
+                                    placeholder="APP_USR-..."
+                                    value={config.production_credentials?.accessToken || ''}
+                                    onChange={e => setConfig({ 
+                                        ...config, 
+                                        production_credentials: { ...config.production_credentials, publicKey: config.production_credentials?.publicKey || '', accessToken: e.target.value } 
+                                    })}
+                                />
+                            </div>
+                        </div>
                     </div>
-                    <div className="space-y-1">
-                        <label className="text-sm font-bold text-gray-700">Access Token (Chave Secreta)</label>
-                        <input
-                            type="password"
-                            className="w-full border p-3 rounded-xl font-mono focus:ring-2 focus:ring-blue-500 outline-none"
-                            placeholder="APP_USR-..."
-                            value={config.credentials.accessToken}
-                            onChange={e => setConfig({ ...config, credentials: { ...config.credentials, accessToken: e.target.value } })}
-                        />
+
+                    {/* CREDENCIAIS DE TESTE */}
+                    <div className={`p-5 rounded-xl border-2 transition-all ${config.mode === 'sandbox' ? 'border-amber-200 bg-amber-50/30' : 'border-gray-100'}`}>
+                        <div className="flex items-center gap-2 mb-4">
+                            <AlertCircle size={18} className={config.mode === 'sandbox' ? 'text-amber-500' : 'text-gray-400'} />
+                            <h5 className="font-bold text-gray-800">Chaves de Teste (Sandbox)</h5>
+                            {config.mode === 'sandbox' && <span className="bg-amber-100 text-amber-700 text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ml-auto">Ativo no Checkout</span>}
+                        </div>
+                        <div className="space-y-4">
+                            <div className="space-y-1">
+                                <label className="text-xs font-bold text-gray-700">Public Key (TEST-...)</label>
+                                <input
+                                    type="text"
+                                    className="w-full border p-2.5 rounded-lg text-sm font-mono focus:ring-2 focus:ring-amber-500 outline-none"
+                                    placeholder="TEST-..."
+                                    value={config.test_credentials?.publicKey || ''}
+                                    onChange={e => setConfig({ 
+                                        ...config, 
+                                        test_credentials: { ...config.test_credentials, accessToken: config.test_credentials?.accessToken || '', publicKey: e.target.value } 
+                                    })}
+                                />
+                            </div>
+                            <div className="space-y-1">
+                                <label className="text-xs font-bold text-gray-700">Access Token (TEST-...)</label>
+                                <input
+                                    type="password"
+                                    className="w-full border p-2.5 rounded-lg text-sm font-mono focus:ring-2 focus:ring-amber-500 outline-none"
+                                    placeholder="TEST-..."
+                                    value={config.test_credentials?.accessToken || ''}
+                                    onChange={e => setConfig({ 
+                                        ...config, 
+                                        test_credentials: { ...config.test_credentials, publicKey: config.test_credentials?.publicKey || '', accessToken: e.target.value } 
+                                    })}
+                                />
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}

@@ -207,7 +207,16 @@ public class MercadoPagoCustomerClient {
             Optional<String> configJson = configGateway.findConfigJson("MERCADO_PAGO", "PRODUCTION");
             if (configJson.isPresent()) {
                 JsonNode root = objectMapper.readTree(configJson.get());
-                String token = root.path("credentials").path("accessToken").asText(null);
+                
+                String mode = root.path("mode").asText("production");
+                JsonNode credentialsBase = "sandbox".equalsIgnoreCase(mode) ? root.path("test_credentials") : root.path("production_credentials");
+                
+                // Fallback para legado se as novas subpastas de dual keys não existirem
+                if (credentialsBase.isMissingNode() && !root.path("credentials").isMissingNode()) {
+                    credentialsBase = root.path("credentials");
+                }
+
+                String token = credentialsBase.path("accessToken").asText(null);
                 if (token != null && !token.isBlank()) {
                     return token;
                 }

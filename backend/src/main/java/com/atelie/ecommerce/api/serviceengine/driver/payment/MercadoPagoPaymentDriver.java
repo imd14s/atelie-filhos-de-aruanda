@@ -167,6 +167,12 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
                 result.put("status", status);
                 result.put("external_id", response.get("id"));
                 result.put("status_detail", response.get("status_detail"));
+                
+                // Retornar a publicKey usada no processamento para que o Service trace o modo Sandbox
+                String publicKey = getPublicKey(config);
+                if (publicKey != null) {
+                	result.put("mp_public_key_used", publicKey);
+                }
 
                 if ("pix".equals(paymentMethodId)) {
                     Map poi = (Map) response.get("point_of_interaction");
@@ -185,18 +191,42 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
         }
     }
 
+    @SuppressWarnings("unchecked")
     private String getAccessToken(Map<String, Object> config) {
-        String accessToken = null;
+        String mode = (String) config.getOrDefault("mode", "production");
+        Map<String, Object> targetCredentials = extractCredentialsBlock(config, mode);
 
-        if (config.get("credentials") instanceof Map) {
-            Map<String, Object> credentials = (Map<String, Object>) config.get("credentials");
-            accessToken = (String) credentials.get("accessToken");
-        }
+        String accessToken = targetCredentials != null ? (String) targetCredentials.get("accessToken") : null;
 
         if (accessToken == null || accessToken.isBlank()) {
             throw new IllegalArgumentException("access_token (Config MP) não foi encontrado no banco de dados.");
         }
-
         return accessToken;
+    }
+
+    @SuppressWarnings("unchecked")
+    private String getPublicKey(Map<String, Object> config) {
+        String mode = (String) config.getOrDefault("mode", "production");
+        Map<String, Object> targetCredentials = extractCredentialsBlock(config, mode);
+
+        return targetCredentials != null ? (String) targetCredentials.get("publicKey") : null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> extractCredentialsBlock(Map<String, Object> config, String mode) {
+        if ("sandbox".equalsIgnoreCase(mode) && config.get("test_credentials") instanceof Map) {
+            return (Map<String, Object>) config.get("test_credentials");
+        }
+        
+        if ("production".equalsIgnoreCase(mode) && config.get("production_credentials") instanceof Map) {
+            return (Map<String, Object>) config.get("production_credentials");
+        }
+        
+        // Fallback for legacy configs before dual keys update
+        if (config.get("credentials") instanceof Map) {
+            return (Map<String, Object>) config.get("credentials");
+        }
+        
+        return null;
     }
 }

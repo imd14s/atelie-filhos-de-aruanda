@@ -26,7 +26,16 @@ export interface MercadoPagoConfig {
         currency: 'BRL' | 'USD';
         market: string;
     };
-    credentials: {
+    mode?: 'sandbox' | 'production';
+    credentials?: { // legacy compatibility
+        accessToken: string;
+        publicKey: string;
+    };
+    production_credentials?: {
+        accessToken: string;
+        publicKey: string;
+    };
+    test_credentials?: {
         accessToken: string;
         publicKey: string;
     };
@@ -73,9 +82,9 @@ export interface MercadoPagoConfig {
 
 // Legacy/UI Compatibility
 export interface ShippingProvider extends AdminServiceProvider {
-    config: Record<string, any>;
+    config: Record<string, unknown>;
 }
 
 export interface PaymentProvider extends AdminServiceProvider {
-    config: Record<string, any>;
+    config: Record<string, unknown>;
 }

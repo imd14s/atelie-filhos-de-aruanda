@@ -56,8 +56,15 @@ public class PaymentService {
                     + result.payload().get("message"));
         }
 
-        // HIGH-4: Campo sandbox determinado pelo ambiente
-        boolean isSandbox = "true".equalsIgnoreCase(env.getProperty("MP_SANDBOX", "false"));
+        // HIGH-4: Campo sandbox determinado pelo prefixo da chave, eliminando a verificação de variável de ambiente MP_SANDBOX
+        boolean isSandbox = false;
+        
+        // O Driver pode nos informar através do request config se está operando no modo Sandbox.
+        // Uma verificação robusta é olhar para a secret key ou public key se começa com TEST
+        String activeKey = (String) result.payload().get("mp_public_key_used");
+        if (activeKey != null && activeKey.startsWith("TEST-")) {
+            isSandbox = true;
+        }
 
         return new PaymentResponse(
                 (String) result.payload().getOrDefault("status", "pending"),

@@ -42,8 +42,17 @@ public class PublicConfigController {
                     try {
                         log.debug("[DEBUG] JSON bruto recuperado: {}", json);
                         JsonNode root = objectMapper.readTree(json);
-                        String publicKey = root.path("credentials").path("publicKey").asText();
-                        log.info("[DEBUG] Chave pública extraída com sucesso");
+                        
+                        String mode = root.path("mode").asText("production");
+                        JsonNode credentialsBase = "sandbox".equalsIgnoreCase(mode) ? root.path("test_credentials") : root.path("production_credentials");
+                        
+                        // Fallback para legado se as novas subpastas de dual keys n\u00e3o existirem e voltar para "credentials"
+                        if (credentialsBase.isMissingNode() && !root.path("credentials").isMissingNode()) {
+                            credentialsBase = root.path("credentials");
+                        }
+                        
+                        String publicKey = credentialsBase.path("publicKey").asText();
+                        log.info("[DEBUG] Chave p\u00fablica extra\u00edda com sucesso. Modo operante: {}", mode);
 
                         if (publicKey == null || publicKey.isBlank()) {
                             log.warn("[DEBUG] Chave pública encontrada está vazia ou nula no JSON");
