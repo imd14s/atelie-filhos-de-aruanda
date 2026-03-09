@@ -83,13 +83,16 @@ public class ProductEntity {
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "product_images", joinColumns = @JoinColumn(name = "product_id"))
     @Column(name = "image_url")
+    @org.hibernate.annotations.BatchSize(size = 50)
     private List<String> images;
 
     @OneToMany(mappedBy = "product", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @org.hibernate.annotations.BatchSize(size = 50)
     private List<com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity> variants;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "product_marketplaces", joinColumns = @JoinColumn(name = "product_id"), inverseJoinColumns = @JoinColumn(name = "provider_id"))
+    @org.hibernate.annotations.BatchSize(size = 50)
     private java.util.Set<com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity> marketplaces;
 
     // Campo transiente para facilitar updates via JSON sem DTO específico
