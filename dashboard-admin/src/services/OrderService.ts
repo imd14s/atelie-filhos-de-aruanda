@@ -13,6 +13,11 @@ export const OrderService = {
         }
     },
 
+    getById: async (id: string): Promise<Order> => {
+        const { data } = await api.get<Order>(`/orders/${id}`);
+        return data;
+    },
+
     cancel: async (id: string, reason: string) => {
         // Backend expects raw string body for reason or nothing
         return await api.put(`/orders/${id}/cancel`, reason, {

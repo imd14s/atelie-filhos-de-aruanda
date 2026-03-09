@@ -15,9 +15,12 @@ import {
     DollarSign, ShoppingBag, Package, TrendingUp,
     AlertTriangle, Eye, ShoppingCart, CreditCard,
     Users, Repeat, Search, User, Mail, Calendar,
-    Activity, Zap, Clock, AlertCircle, Server
+    Activity, Zap, Clock, AlertCircle, Server, Loader2
 } from 'lucide-react';
 import Skeleton from '../../components/ui/Skeleton';
+import OrderDetailModal from '../orders/OrderDetailModal';
+import { OrderService } from '../../services/OrderService';
+import type { Order } from '../../types/order';
 
 type TabKey = 'overview' | 'funnel' | 'retention' | 'crm' | 'performance';
 
@@ -43,6 +46,11 @@ export function DashboardHome() {
     const [customer, setCustomer] = useState<CustomerProfile | null>(null);
     const [searchLoading, setSearchLoading] = useState(false);
     const [searchError, setSearchError] = useState('');
+
+    // Order Modal state
+    const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+    const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
+    const [orderLoading, setOrderLoading] = useState(false);
 
     useEffect(() => {
         loadData();
@@ -90,6 +98,20 @@ export function DashboardHome() {
     const fmt = (value: number) =>
         new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
+    const handleOrderClick = async (orderId: string) => {
+        try {
+            setOrderLoading(true);
+            const fullOrder = await OrderService.getById(orderId);
+            setSelectedOrder(fullOrder);
+            setIsOrderModalOpen(true);
+        } catch (error) {
+            console.error('Erro ao buscar detalhes do pedido:', error);
+            alert('Não foi possível carregar os detalhes do pedido.');
+        } finally {
+            setOrderLoading(false);
+        }
+    };
+
     const fmtNum = (value: number) =>
         new Intl.NumberFormat('pt-BR').format(value);
 
@@ -129,7 +151,8 @@ export function DashboardHome() {
 
     // ==================== MAIN RENDER ====================
     return (
-        <div className="space-y-6">
+        <>
+            <div className="space-y-6">
             {/* Header */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
@@ -464,7 +487,11 @@ export function DashboardHome() {
                                         </thead>
                                         <tbody>
                                             {customer.recentOrders.map((order) => (
-                                                <tr key={order.id} className="border-b border-gray-50 hover:bg-gray-50/50">
+                                                <tr 
+                                                    key={order.id} 
+                                                    className="border-b border-gray-50 hover:bg-gray-100/80 cursor-pointer transition-colors"
+                                                    onClick={() => handleOrderClick(order.id)}
+                                                >
                                                     <td className="px-6 py-3 text-gray-700">{order.date}</td>
                                                     <td className="px-6 py-3">
                                                         <StatusBadge status={order.status} />
@@ -530,7 +557,25 @@ export function DashboardHome() {
                 </div>
             )}
         </div>
-    );
+
+        {/* Order Detail Modal */}
+        <OrderDetailModal
+            isOpen={isOrderModalOpen}
+            onClose={() => setIsOrderModalOpen(false)}
+            order={selectedOrder}
+        />
+
+        {/* Loading Overlay */}
+        {orderLoading && (
+            <div className="fixed inset-0 bg-black/20 backdrop-blur-sm z-[9999] flex items-center justify-center">
+                <div className="bg-white p-4 rounded-xl shadow-xl flex items-center gap-3">
+                    <Loader2 className="w-5 h-5 text-indigo-600 animate-spin" />
+                    <span className="text-sm font-medium text-gray-700">Carregando detalhes...</span>
+                </div>
+            </div>
+        )}
+    </>
+);
 }
 
 function StatusBadge({ status }: { status: string }) {
