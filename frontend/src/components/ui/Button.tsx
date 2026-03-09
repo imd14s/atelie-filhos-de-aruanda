@@ -1,5 +1,6 @@
 import React, { ReactNode, ButtonHTMLAttributes } from 'react';
 import Spinner from './Spinner';
+import { cn } from '../../utils/cn';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     children: ReactNode;
@@ -7,7 +8,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     isLoading?: boolean;
 }
 
-const Button: React.FC<ButtonProps> = ({
+const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({
     children,
     type = 'button',
     variant = 'primary',
@@ -16,26 +17,29 @@ const Button: React.FC<ButtonProps> = ({
     onClick,
     className = '',
     ...props
-}) => {
-    const baseStyles = "relative flex items-center justify-center gap-2 font-lato text-xs uppercase tracking-[0.2em] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed";
+}, ref) => {
+    const baseStyles = "relative flex items-center justify-center gap-2 font-lato text-xs uppercase tracking-[0.2em] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D] focus-visible:ring-offset-2";
 
     const variants = {
         primary: "bg-[#0f2A44] text-white hover:bg-[#C9A24D]",
         outline: "bg-transparent border border-[#0f2A44] text-[#0f2A44] hover:bg-[#0f2A44] hover:text-white",
         gold: "bg-[#C9A24D] text-white hover:bg-[#0f2A44]",
+        ghost: "bg-transparent text-[#0f2A44] hover:bg-[#0f2A44]/5",
+        danger: "bg-red-600 text-white hover:bg-red-700",
     };
 
     const currentVariant = variants[variant] || variants.primary;
 
     return (
         <button
+            ref={ref}
             type={type}
             disabled={disabled || isLoading}
             onClick={onClick}
-            className={`${baseStyles} ${currentVariant} ${className}`}
+            className={cn(baseStyles, currentVariant, className)}
             {...props}
         >
-            <span className={`${isLoading ? 'opacity-0' : 'opacity-100'} flex items-center justify-center gap-2`}>
+            <span className={cn("flex items-center justify-center gap-2", isLoading && "opacity-0")}>
                 {children}
             </span>
             {isLoading && (
@@ -45,6 +49,8 @@ const Button: React.FC<ButtonProps> = ({
             )}
         </button>
     );
-};
+});
+
+Button.displayName = 'Button';
 
 export default Button;

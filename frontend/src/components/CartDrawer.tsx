@@ -67,7 +67,7 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
                 <div className="w-screen max-w-md bg-[#F7F7F4] shadow-2xl flex flex-col">
                     <div className="px-6 py-8 border-b border-[#0f2A44]/5 flex items-center justify-between">
                         <h2 className="font-playfair text-2xl text-[#0f2A44]">Sua Sacola</h2>
-                        <button onClick={onClose} className="text-[#0f2A44]/40 hover:text-[#0f2A44]">
+                        <button onClick={onClose} aria-label="Fechar Sacola" className="text-[#0f2A44]/40 hover:text-[#0f2A44] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D] rounded">
                             <X size={24} />
                         </button>
                     </div>
@@ -105,7 +105,7 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
                                                     <span className="px-2 text-xs font-lato">{item.quantity}</span>
                                                     <button onClick={() => updateQuantity(item.id, item.quantity + 1, item.variantId)} className="px-2 py-1 text-[#0f2A44]">+</button>
                                                 </div>
-                                                <button onClick={(e) => { e.stopPropagation(); removeItem(item.id, item.variantId); }} className="text-[#0f2A44]/30 hover:text-red-800 transition-colors z-10 relative">
+                                                <button onClick={(e) => { e.stopPropagation(); removeItem(item.id, item.variantId); }} aria-label={`Remover ${item.name}`} className="text-[#0f2A44]/30 hover:text-red-800 transition-colors z-10 relative p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 rounded">
                                                     <Trash2 size={16} />
                                                 </button>
                                             </div>

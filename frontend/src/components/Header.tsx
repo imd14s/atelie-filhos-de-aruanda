@@ -67,7 +67,7 @@ const Header: React.FC = () => {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex justify-between items-center py-4 md:py-6 gap-4">
 
-                    <button className="md:hidden text-[var(--azul-profundo)] p-2 -ml-2" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+                    <button className="md:hidden text-[var(--azul-profundo)] p-2 -ml-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]" onClick={() => setIsMenuOpen(!isMenuOpen)} aria-label={isMenuOpen ? "Fechar Menu" : "Abrir Menu"}>
                         {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
                     </button>
 
@@ -160,7 +160,8 @@ const Header: React.FC = () => {
 
                         <button
                             onClick={() => setIsCartOpen(true)}
-                            className="relative flex items-center gap-2 text-[var(--azul-profundo)] hover:text-[var(--dourado-suave)] transition-all p-2 -mr-2 md:mr-0"
+                            aria-label="Abrir Carrinho"
+                            className="relative flex items-center gap-2 text-[var(--azul-profundo)] hover:text-[var(--dourado-suave)] transition-all p-2 -mr-2 md:mr-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]"
                         >
                             <div className="relative">
                                 <ShoppingCart size={22} strokeWidth={1.5} />
