@@ -24,9 +24,11 @@ public interface ProductRepository extends JpaRepository<ProductEntity, UUID> {
         @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "images", "variants" })
         Page<ProductEntity> findByActiveTrue(Pageable pageable);
 
+        @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "images", "variants" })
         @Query("SELECT p FROM ProductEntity p WHERE p.active = true AND EXISTS (SELECT 1 FROM ProductVariantEntity v WHERE v.product = p AND v.stockQuantity <= 5 AND v.active = true)")
         List<ProductEntity> findCriticalStock();
 
+        @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "images", "variants" })
         java.util.Optional<ProductEntity> findBySlug(String slug);
 
         @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "images" })

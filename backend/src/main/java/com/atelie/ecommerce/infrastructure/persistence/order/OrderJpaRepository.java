@@ -27,6 +27,7 @@ public interface OrderJpaRepository extends JpaRepository<OrderEntity, UUID> {
 
     long countByStatusNot(com.atelie.ecommerce.domain.order.model.OrderStatus status);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
     java.util.List<OrderEntity> findByCreatedAtAfter(java.time.Instant date);
 
     java.util.Optional<OrderEntity> findByExternalIdAndSource(String externalId, String source);
