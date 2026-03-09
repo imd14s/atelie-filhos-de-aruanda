@@ -1,0 +1,22 @@
+{
+  "short_name": "Aruanda",
+  "name": "Ateliê Filhos de Aruanda",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/logo.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#0f2A44",
+  "display": "standalone",
+  "scope": "/",
+  "theme_color": "#C9A24D",
+  "description": "Espiritualidade com axé, cuidado e propósito. Produtos artesanais feitos com fé."
+}

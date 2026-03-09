@@ -106,6 +106,8 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                     src={imageUrl}
                     alt={product.title || product.name || 'Produto'}
                     loading="lazy"
+                    width={280}
+                    height={280}
                     onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => { e.currentTarget.src = '/images/default.png'; }}
                     className="h-full w-full object-contain object-center transition-transform duration-700 group-hover:scale-110 px-4"
                 />
