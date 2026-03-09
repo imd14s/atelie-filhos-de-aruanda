@@ -23,7 +23,7 @@ spring:
         default_batch_fetch_size: 50
         order_inserts: true
         order_updates: true
-        generate_statistics: true
+        generate_statistics: ${HIBERNATE_STATS:false}
         jdbc:
           batch_size: 50
   servlet:

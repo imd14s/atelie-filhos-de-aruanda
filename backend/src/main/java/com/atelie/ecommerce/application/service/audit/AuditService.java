@@ -6,6 +6,7 @@ import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditLogEnti
 import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource;
 import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
 import com.atelie.ecommerce.infrastructure.tenant.TenantContext;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -17,6 +18,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
+@Slf4j
 public class AuditService {
 
     private final AuditLogRepository auditLogRepository;
@@ -34,7 +36,7 @@ public class AuditService {
     public void cleanupOldLogs() {
         java.time.Instant limitDate = java.time.Instant.now().minus(90, java.time.temporal.ChronoUnit.DAYS);
         long deletedCount = auditLogRepository.deleteByTimestampBefore(limitDate);
-        System.out.println(">>> AUDIT CLEANUP: Deletados " + deletedCount + " logs mais antigos que 90 dias.");
+        log.info(">>> AUDIT CLEANUP: Deletados {} logs mais antigos que 90 dias.", deletedCount);
     }
 
     public void log(AuditAction action, AuditResource resource, String resourceId, String details) {

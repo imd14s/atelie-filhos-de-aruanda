@@ -16,7 +16,10 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 
 @Entity
-@Table(name = "products")
+@Table(name = "products", indexes = {
+    @Index(name = "idx_products_active", columnList = "active"),
+    @Index(name = "idx_products_category", columnList = "category_id")
+})
 @JsonIgnoreProperties({ "hibernateLazyInitializer", "handler" })
 public class ProductEntity {
     public ProductEntity() {

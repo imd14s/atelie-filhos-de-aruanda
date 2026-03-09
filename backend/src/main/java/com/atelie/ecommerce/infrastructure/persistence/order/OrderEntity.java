@@ -8,7 +8,12 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name = "orders")
+@Table(name = "orders", indexes = {
+    @Index(name = "idx_orders_user", columnList = "user_id"),
+    @Index(name = "idx_orders_status", columnList = "status"),
+    @Index(name = "idx_orders_external", columnList = "external_id"),
+    @Index(name = "idx_orders_created", columnList = "created_at")
+})
 public class OrderEntity {
 
     @Id

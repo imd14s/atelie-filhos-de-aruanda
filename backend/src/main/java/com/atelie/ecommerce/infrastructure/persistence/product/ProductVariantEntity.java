@@ -11,7 +11,10 @@ import java.util.Set;
 import java.util.LinkedHashSet;
 
 @Entity
-@Table(name = "product_variants")
+@Table(name = "product_variants", indexes = {
+    @Index(name = "idx_variants_product", columnList = "product_id"),
+    @Index(name = "idx_variants_active", columnList = "active")
+})
 public class ProductVariantEntity {
 
     @Id

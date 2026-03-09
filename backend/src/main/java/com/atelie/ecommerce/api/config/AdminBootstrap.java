@@ -2,6 +2,7 @@ package com.atelie.ecommerce.api.config;
 
 import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,6 +19,7 @@ import java.util.UUID;
  * Isso permite rotação de senhas sem tocar no banco de dados manualmente.
  */
 @Component
+@Slf4j
 public class AdminBootstrap implements CommandLineRunner {
 
     private final UserRepository userRepository;
@@ -42,8 +44,7 @@ public class AdminBootstrap implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
         if (adminEmail == null || adminEmail.isBlank() || adminPassword == null || adminPassword.isBlank()) {
-            System.out.println(
-                    "⚠️ ADMIN_EMAIL e ADMIN_PASSWORD devem ser configurados via variáveis de ambiente. Pulando bootstrap de admin.");
+            log.warn("⚠️ ADMIN_EMAIL e ADMIN_PASSWORD devem ser configurados via variáveis de ambiente. Pulando bootstrap de admin.");
             return;
         }
 
@@ -55,7 +56,7 @@ public class AdminBootstrap implements CommandLineRunner {
                     existingUser.setPassword(passwordEncoder.encode(adminPassword));
                     existingUser.setRole("ADMIN"); // Garante permissão
                     userRepository.save(existingUser);
-                    System.out.println("🔒 Admin User ('" + adminEmail + "') atualizado com a senha do ambiente.");
+                    log.info("🔒 Admin User ('{}') atualizado com a senha do ambiente.", adminEmail);
                 },
                 () -> {
                     // Não existe? Cria novo.
@@ -69,7 +70,7 @@ public class AdminBootstrap implements CommandLineRunner {
                     }
 
                     userRepository.save(newAdmin);
-                    System.out.println("✨ Admin User ('" + adminEmail + "') criado com sucesso.");
+                    log.info("✨ Admin User ('{}') criado com sucesso.", adminEmail);
                 });
     }
 }

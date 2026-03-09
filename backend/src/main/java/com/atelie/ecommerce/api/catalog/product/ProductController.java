@@ -10,6 +10,7 @@ import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -88,6 +89,7 @@ public class ProductController {
     }
 
     @PostMapping(consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
+    @Transactional
     public ResponseEntity<?> create(
             @RequestPart("product") CreateProductRequest request,
             @RequestPart(value = "images", required = false) MultipartFile[] images) {
@@ -104,6 +106,7 @@ public class ProductController {
     }
 
     @PutMapping(value = "/{id}", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
+    @Transactional
     public ResponseEntity<?> update(
             @PathVariable UUID id,
             @RequestPart("product") CreateProductRequest request,
@@ -117,7 +120,19 @@ public class ProductController {
         existing.setName(request.getName());
         existing.setDescription(request.getDescription());
         existing.setPrice(request.getPrice());
+        existing.setOriginalPrice(request.getOriginalPrice());
         existing.setCategoryId(request.getCategoryId());
+        existing.setActive(request.getActive() != null ? request.getActive() : existing.getActive());
+        
+        // Atualizar Dimensões e Peso
+        if (request.getWeight() != null) existing.setWeight(request.getWeight());
+        if (request.getHeight() != null) existing.setHeight(request.getHeight());
+        if (request.getWidth() != null) existing.setWidth(request.getWidth());
+        if (request.getLength() != null) existing.setLength(request.getLength());
+        
+        if (request.getMarketplaceIds() != null) {
+            existing.setMarketplaceIds(request.getMarketplaceIds());
+        }
 
         return ResponseEntity.ok(toResponse(productService.updateProduct(id, existing, null, images)));
     }
@@ -137,9 +152,19 @@ public class ProductController {
         product.setName(request.getName());
         product.setDescription(request.getDescription());
         product.setPrice(request.getPrice());
+        product.setOriginalPrice(request.getOriginalPrice());
         product.setCategoryId(request.getCategoryId());
-        product.setActive(request.getActive());
-
+        product.setActive(request.getActive() != null ? request.getActive() : true);
+        
+        // Dimensões e Peso
+        product.setWeight(request.getWeight() != null ? request.getWeight() : java.math.BigDecimal.ZERO);
+        product.setHeight(request.getHeight() != null ? request.getHeight() : java.math.BigDecimal.ZERO);
+        product.setWidth(request.getWidth() != null ? request.getWidth() : java.math.BigDecimal.ZERO);
+        product.setLength(request.getLength() != null ? request.getLength() : java.math.BigDecimal.ZERO);
+        
+        // Marketplace Ids
+        product.setMarketplaceIds(request.getMarketplaceIds());
+        
         return product;
     }
 

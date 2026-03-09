@@ -14,6 +14,7 @@ import com.atelie.ecommerce.infrastructure.persistence.marketing.EmailQueueRepos
 import com.atelie.ecommerce.infrastructure.security.TokenProvider;
 import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -30,6 +31,7 @@ import java.util.Map;
 import java.util.UUID;
 
 @Service
+@Slf4j
 public class AuthService {
 
     private final AuthenticationManager authenticationManager;
@@ -80,7 +82,7 @@ public class AuthService {
                     request.getEmail(),
                     "Login realizado com sucesso via email/senha");
         } catch (Exception e) {
-            System.err.println("Failed to audit login: " + e.getMessage());
+            log.error("Failed to audit login: {}", e.getMessage());
         }
 
         return LoginResponse.builder()
@@ -150,7 +152,7 @@ public class AuthService {
     @Transactional
     public LoginResponse googleLogin(GoogleLoginRequest request) {
         // Log para diagnóstico
-        System.out.println("[AuthService] Google Login recebido: " + request);
+        log.info("[AuthService] Google Login recebido: {}", request);
 
         // Prioridade: usa os dados já validados pelo frontend via Google /userinfo
         String email = request.getEmail();
@@ -169,7 +171,7 @@ public class AuthService {
                         name = (String) resp.getBody().get("name");
                 }
             } catch (Exception e) {
-                System.err.println("[AuthService] Falha ao chamar tokeninfo: " + e.getMessage());
+                log.error("[AuthService] Falha ao chamar tokeninfo: {}", e.getMessage());
             }
         }
 

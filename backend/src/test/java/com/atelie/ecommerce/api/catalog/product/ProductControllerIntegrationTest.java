@@ -65,25 +65,20 @@ public class ProductControllerIntegrationTest {
         categoryRepository.save(category);
     }
 
+    private com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest createBaseRequest(String name) {
+        com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest request = new com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest();
+        request.setName(name);
+        request.setDescription("Description");
+        request.setPrice(new BigDecimal("99.90"));
+        request.setCategoryId(category.getId());
+        request.setActive(true);
+        return request;
+    }
+
     @Test
     @WithMockUser(roles = "ADMIN")
     void createProduct_WithValidData_ShouldSucceed() throws Exception {
-        ProductCreateRequest request = new ProductCreateRequest(
-                "Test Product",
-                "Description",
-                new BigDecimal("99.90"),
-                null, // originalPrice
-                10,
-                category.getId(),
-                List.of(new ProductCreateRequest.ProductMediaItem("image1.jpg", "IMAGE", true)),
-                List.of(), // variants
-                true, // active
-                new java.math.BigDecimal("1.0"), // weight
-                new java.math.BigDecimal("10.0"), // height
-                new java.math.BigDecimal("10.0"), // width
-                new java.math.BigDecimal("10.0"), // length
-                List.of() // marketplaceIds
-        );
+        var request = createBaseRequest("Test Product");
 
         org.springframework.mock.web.MockMultipartFile productPart = new org.springframework.mock.web.MockMultipartFile(
                 "product",

@@ -55,28 +55,25 @@ public class ProductControllerTest {
                 CategoryEntity category = new CategoryEntity();
                 category.setName("Test Category");
                 category.setId(UUID.randomUUID());
+                category.setActive(true);
                 categoryId = categoryRepository.save(category).getId();
+        }
+
+        private com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest createBaseRequest(String name) {
+                com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest request = new com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest();
+                request.setName(name);
+                request.setDescription("Desc");
+                request.setPrice(BigDecimal.valueOf(100.00));
+                request.setCategoryId(categoryId);
+                request.setActive(true);
+                return request;
         }
 
         @Test
         @WithMockUser(username = "admin", roles = { "ADMIN" })
         void createProduct_ValidPayload_ShouldReturn200AndCreatedProduct() throws Exception {
-                ProductCreateRequest request = new ProductCreateRequest(
-                                "Integration Product",
-                                "Desc",
-                                BigDecimal.valueOf(100.00),
-                                null, // originalPrice
-                                10,
-                                categoryId,
-                                new ArrayList<>(), // media
-                                new ArrayList<>(), // variants
-                                true, // active
-                                BigDecimal.valueOf(1.0), // weight
-                                BigDecimal.valueOf(1.0), // height
-                                BigDecimal.valueOf(1.0), // width
-                                BigDecimal.valueOf(1.0), // length
-                                new ArrayList<>() // marketplaceIds
-                );
+                var request = createBaseRequest("Integration Product");
+
                 org.springframework.mock.web.MockMultipartFile productPart = new org.springframework.mock.web.MockMultipartFile(
                                 "product",
                                 "",
@@ -101,21 +98,9 @@ public class ProductControllerTest {
                 existing.setCategory(categoryRepository.findById(categoryId).get());
                 ProductEntity saved = productRepository.save(existing);
 
-                ProductCreateRequest updatePayload = new ProductCreateRequest(
-                                "Updated Name",
-                                "Updated Desc",
-                                BigDecimal.valueOf(200.00),
-                                null,
-                                50,
-                                categoryId,
-                                new ArrayList<>(),
-                                new ArrayList<>(),
-                                true,
-                                BigDecimal.valueOf(1.0),
-                                BigDecimal.valueOf(1.0),
-                                BigDecimal.valueOf(1.0),
-                                BigDecimal.valueOf(1.0),
-                                new ArrayList<>());
+                var updatePayload = createBaseRequest("Updated Name");
+                updatePayload.setDescription("Updated Desc");
+                updatePayload.setPrice(BigDecimal.valueOf(200.00));
 
                 // Act & Assert
                 org.springframework.mock.web.MockMultipartFile updatePart = new org.springframework.mock.web.MockMultipartFile(
@@ -139,21 +124,7 @@ public class ProductControllerTest {
         @Test
         @WithMockUser(username = "admin", roles = { "ADMIN" })
         void updateProduct_NonExistent_ShouldReturn404() throws Exception {
-                ProductCreateRequest updatePayload = new ProductCreateRequest(
-                                "Ghost",
-                                "Ghost Desc",
-                                BigDecimal.valueOf(100.00),
-                                null,
-                                10,
-                                categoryId,
-                                new ArrayList<>(),
-                                new ArrayList<>(),
-                                true,
-                                BigDecimal.valueOf(1.0),
-                                BigDecimal.valueOf(1.0),
-                                BigDecimal.valueOf(1.0),
-                                BigDecimal.valueOf(1.0),
-                                new ArrayList<>());
+                var updatePayload = createBaseRequest("Ghost");
 
                 org.springframework.mock.web.MockMultipartFile updateGhostPart = new org.springframework.mock.web.MockMultipartFile(
                                 "product",
