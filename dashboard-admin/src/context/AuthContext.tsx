@@ -16,20 +16,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const validateToken = async () => {
-      const token = localStorage.getItem('auth_token');
-      if (!token) {
-        setIsLoading(false);
-        return;
-      }
-
       try {
         // Tenta bater num endpoint leve para ver se o token é válido e o back está vivo
-        // Se der erro de rede, cai no catch e desloga
+        // Se der erro de rede, ou 401, cai no catch e desloga
         await api.get('/health');
         setIsAuthenticated(true);
       } catch (error) {
-        console.error("Sessão inválida ou Backend offline:", error);
-        localStorage.removeItem('auth_token');
         setIsAuthenticated(false);
       } finally {
         setIsLoading(false);
@@ -39,13 +31,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     validateToken();
   }, []);
 
-  const login = (token: string) => {
-    localStorage.setItem('auth_token', token);
+  const login = () => {
     setIsAuthenticated(true);
   };
 
-  const logout = () => {
-    localStorage.removeItem('auth_token');
+  const logout = async () => {
+    try {
+      await api.post('/auth/logout');
+    } catch(e) { /* ignore */ }
+    
     setIsAuthenticated(false);
     window.location.href = '/login';
   };

@@ -69,7 +69,6 @@ export const authService = {
     },
 
     setSession: (data: LoginResponse): void => {
-        localStorage.setItem('auth_token', data.token);
         const userObj: User = {
             id: data.id,
             name: data.name,
@@ -83,7 +82,6 @@ export const authService = {
     },
 
     logout: (): void => {
-        localStorage.removeItem('auth_token');
         localStorage.removeItem('user');
         window.dispatchEvent(new Event('auth-changed'));
         window.location.href = '/';
@@ -108,7 +106,7 @@ export const authService = {
         }
     },
 
-    isAuthenticated: (): boolean => !!localStorage.getItem('auth_token'),
+    isAuthenticated: (): boolean => !!localStorage.getItem('user'),
 
     // --- ENDEREÇOS ---
     address: {

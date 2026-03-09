@@ -46,7 +46,9 @@ public class AuthControllerIntegrationTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(request)))
                                 .andExpect(status().isOk())
-                                .andExpect(jsonPath("$.token").value("mock-jwt-token"));
+                                .andExpect(cookie().exists("auth_token"))
+                                .andExpect(cookie().value("auth_token", "mock-jwt-token"))
+                                .andExpect(cookie().httpOnly("auth_token", true));
         }
 
         @Test

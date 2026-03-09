@@ -3,9 +3,13 @@ package com.atelie.ecommerce.api.auth;
 import com.atelie.ecommerce.api.auth.dto.*;
 import com.atelie.ecommerce.application.service.auth.AuthService;
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.beans.factory.annotation.Value;
 
 @RestController
 @RequestMapping("/api/auth") // Prefixo /api restaurado
@@ -13,8 +17,35 @@ public class AuthController {
 
     private final AuthService authService;
 
+    @Value("${spring.profiles.active:dev}")
+    private String activeProfile;
+
     public AuthController(AuthService authService) {
         this.authService = authService;
+    }
+
+    private void addTokenCookie(HttpServletResponse response, String token) {
+        boolean isProd = "prod".equalsIgnoreCase(activeProfile);
+        ResponseCookie cookie = ResponseCookie.from("auth_token", token)
+                .httpOnly(true)
+                .secure(isProd) // Apenas HTTPS em Produção
+                .path("/")
+                .maxAge(7 * 24 * 60 * 60) // 7 dias
+                .sameSite(isProd ? "None" : "Lax") // Dependente de subdomínios (Lax ou None se cross-site) -> Como Front e API podem rodar em portas diferentes no dev, Lax é mais seguro e funcional pra localhost
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+    }
+
+    private void clearTokenCookie(HttpServletResponse response) {
+        boolean isProd = "prod".equalsIgnoreCase(activeProfile);
+        ResponseCookie cookie = ResponseCookie.from("auth_token", "")
+                .httpOnly(true)
+                .secure(isProd)
+                .path("/")
+                .maxAge(0) // Remove o cookie
+                .sameSite(isProd ? "None" : "Lax")
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
 
     @PostMapping("/register")
@@ -30,12 +61,22 @@ public class AuthController {
     }
 
     @PostMapping("/google")
-    public ResponseEntity<LoginResponse> google(@Valid @RequestBody GoogleLoginRequest request) {
-        return ResponseEntity.ok(authService.googleLogin(request));
+    public ResponseEntity<LoginResponse> google(@Valid @RequestBody GoogleLoginRequest request, HttpServletResponse response) {
+        LoginResponse loginResponse = authService.googleLogin(request);
+        addTokenCookie(response, loginResponse.getToken());
+        return ResponseEntity.ok(loginResponse);
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
-        return ResponseEntity.ok(authService.login(request));
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request, HttpServletResponse response) {
+        LoginResponse loginResponse = authService.login(request);
+        addTokenCookie(response, loginResponse.getToken());
+        return ResponseEntity.ok(loginResponse);
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(HttpServletResponse response) {
+        clearTokenCookie(response);
+        return ResponseEntity.ok().build();
     }
 }

@@ -8,6 +8,7 @@ export const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  withCredentials: true,
 });
 
 api.interceptors.request.use(
@@ -16,11 +17,6 @@ api.interceptors.request.use(
     // Leituras (GET) mostram apenas barra de progresso
     const isWriteOperation = ['post', 'put', 'delete', 'patch'].includes(config.method?.toLowerCase() || '');
     startLoading(isWriteOperation);
-
-    const token = localStorage.getItem('auth_token');
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
     return config;
   },
   (error) => {
@@ -38,7 +34,6 @@ api.interceptors.response.use(
     stopLoading();
     if (error.response?.status === 401) {
       console.warn('Sessão expirada ou não autorizada. Redirecionando para login.');
-      localStorage.removeItem('auth_token');
       // Só redireciona se não estiver já na página de login
       if (!window.location.pathname.includes('/login')) {
         window.location.href = '/login';

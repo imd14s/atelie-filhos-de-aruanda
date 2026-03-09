@@ -8,6 +8,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @Builder
 public class LoginResponse {
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private String token;
     private UUID id;
     private String name;

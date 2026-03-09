@@ -60,20 +60,16 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children }
 
     const toggleFavorite = async (product: Product): Promise<boolean> => {
         const user = authService.getUser();
-        const token = localStorage.getItem('auth_token');
-        const userId = user?.id;
 
-        if (!userId || !token) {
+        if (!user || !user.id) {
             // Notifica via evento global (alertas legados ou futuros)
             window.dispatchEvent(new CustomEvent('show-alert', { detail: "Sua sessão expirou ou você não está logado. Faça login para favoritar." }));
 
-            if (!token && userId) {
-                localStorage.removeItem('user');
-                window.dispatchEvent(new Event('auth-changed'));
-            }
             window.dispatchEvent(new Event('open-auth-modal'));
             return false;
         }
+
+        const userId = user.id;
 
         setLoading(true);
         try {

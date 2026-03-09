@@ -70,6 +70,9 @@ public class RateLimitFilter implements Filter {
         if ("POST".equals(method) && path.startsWith("/api/newsletter")) {
             return new RateConfig("newsletter", 5, Duration.ofMinutes(1));
         }
+        if ("POST".equals(method) && path.startsWith("/api/checkout")) {
+            return new RateConfig("checkout", 20, Duration.ofMinutes(1));
+        }
         return null;
     }
 

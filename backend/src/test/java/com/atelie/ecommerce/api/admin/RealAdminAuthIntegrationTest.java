@@ -45,9 +45,8 @@ public class RealAdminAuthIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn();
 
-        String responseBody = loginResult.getResponse().getContentAsString();
-        JsonNode jsonNode = objectMapper.readTree(responseBody);
-        String token = jsonNode.get("token").asText();
+        jakarta.servlet.http.Cookie cookie = loginResult.getResponse().getCookie("auth_token");
+        String token = cookie != null ? cookie.getValue() : "";
 
         // System.out.println("DEBUG: Generated Token: " + token);
 
