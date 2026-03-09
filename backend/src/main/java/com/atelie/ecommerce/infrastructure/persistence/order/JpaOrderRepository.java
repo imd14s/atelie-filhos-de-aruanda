@@ -121,6 +121,9 @@ public class JpaOrderRepository implements OrderRepository {
         entity.setPaymentMethod(order.getPaymentMethod());
         entity.setSource(order.getSource());
         entity.setExternalId(order.getExternalId());
+        entity.setUtmSource(order.getUtmSource());
+        entity.setUtmMedium(order.getUtmMedium());
+        entity.setUtmCampaign(order.getUtmCampaign());
         entity.setCreatedAt(order.getCreatedAt());
         entity.setUpdatedAt(order.getUpdatedAt());
         
@@ -205,6 +208,9 @@ public class JpaOrderRepository implements OrderRepository {
                 .paymentMethod(entity.getPaymentMethod())
                 .source(entity.getSource())
                 .externalId(entity.getExternalId())
+                .utmSource(entity.getUtmSource())
+                .utmMedium(entity.getUtmMedium())
+                .utmCampaign(entity.getUtmCampaign())
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .shippingStreet(entity.getShippingStreet())

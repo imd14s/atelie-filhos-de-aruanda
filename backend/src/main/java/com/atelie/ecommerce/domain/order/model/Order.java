@@ -23,6 +23,12 @@ public class Order {
     private String paymentMethod;
     private String source;
     private String externalId;
+    
+    // Analytics/UTM
+    private String utmSource;
+    private String utmMedium;
+    private String utmCampaign;
+    
     private List<OrderItem> items;
     private Instant createdAt;
     private Instant updatedAt;
