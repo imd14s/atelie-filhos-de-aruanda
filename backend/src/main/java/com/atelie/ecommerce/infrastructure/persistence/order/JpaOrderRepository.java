@@ -141,6 +141,7 @@ public class JpaOrderRepository implements OrderRepository {
         entity.setReverseTrackingCode(order.getReverseTrackingCode());
         entity.setCustomerDocument(order.getCustomerDocument());
         entity.setInstallments(order.getInstallments());
+        entity.setCouponCode(order.getCouponCode());
         
         entity.setCancelReason(order.getCancelReason());
         entity.setRefundId(order.getRefundId());
@@ -235,6 +236,7 @@ public class JpaOrderRepository implements OrderRepository {
                 .documentExpiryDate(entity.getDocumentExpiryDate())
                 .customerDocument(entity.getCustomerDocument())
                 .installments(entity.getInstallments())
+                .couponCode(entity.getCouponCode())
                 .items(entity.getItems().stream().map(this::itemToDomain).collect(Collectors.toList()))
                 .build();
     }

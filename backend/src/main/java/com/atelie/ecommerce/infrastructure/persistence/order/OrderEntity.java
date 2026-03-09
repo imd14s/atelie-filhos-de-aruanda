@@ -120,6 +120,9 @@ public class OrderEntity {
 
     private Integer installments;
 
+    @Column(name = "coupon_code")
+    private String couponCode;
+
     public OrderEntity() {
     }
 
@@ -391,6 +394,14 @@ public class OrderEntity {
 
     public void setInstallments(Integer installments) {
         this.installments = installments;
+    }
+
+    public String getCouponCode() {
+        return couponCode;
+    }
+
+    public void setCouponCode(String couponCode) {
+        this.couponCode = couponCode;
     }
 
     @PrePersist

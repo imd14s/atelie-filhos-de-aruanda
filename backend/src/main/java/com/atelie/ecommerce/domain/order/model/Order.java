@@ -21,6 +21,7 @@ public class Order {
     private BigDecimal totalAmount;
     private BigDecimal discount;
     private String paymentMethod;
+    private String couponCode;
     private String source;
     private String externalId;
     

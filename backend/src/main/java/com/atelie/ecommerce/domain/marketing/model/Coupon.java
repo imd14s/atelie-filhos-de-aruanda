@@ -58,6 +58,11 @@ public class Coupon {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
+    @ElementCollection
+    @CollectionTable(name = "coupon_products", joinColumns = @JoinColumn(name = "coupon_id"))
+    @Column(name = "product_id")
+    private java.util.List<UUID> validProductIds;
+
     public enum CouponType {
         PERCENTAGE, FIXED
     }
@@ -76,6 +81,8 @@ public class Coupon {
             usageLimitPerUser = 1;
         if (minPurchaseValue == null)
             minPurchaseValue = BigDecimal.ZERO;
+        if (validProductIds == null)
+            validProductIds = new java.util.ArrayList<>();
     }
 
     @PreUpdate
@@ -186,5 +193,13 @@ public class Coupon {
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    public java.util.List<UUID> getValidProductIds() {
+        return validProductIds;
+    }
+
+    public void setValidProductIds(java.util.List<UUID> validProductIds) {
+        this.validProductIds = validProductIds;
     }
 }

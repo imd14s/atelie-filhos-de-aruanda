@@ -3,12 +3,15 @@ export interface Coupon {
     code: string;
     type: 'PERCENTAGE' | 'FIXED';
     value: number;
-    usageCount: number;
+    usedCount: number;
     usageLimit: number;
     usageLimitPerUser: number;
     minPurchaseValue: number;
     ownerId?: string;
     active: boolean;
+    validProductIds?: string[];
+    startDate?: string;
+    endDate?: string;
 }
 
 export interface AbandonedCartTrigger {
@@ -23,4 +26,4 @@ export interface AbandonedCartSettings {
     triggers?: AbandonedCartTrigger[];
 }
 
-export type CreateCouponDTO = Omit<Coupon, 'id' | 'usageCount' | 'active'> & { active?: boolean };
+export type CreateCouponDTO = Omit<Coupon, 'id' | 'usedCount' | 'active'> & { active?: boolean };

@@ -114,7 +114,7 @@ export function CouponList() {
                                             {coupon.type === 'PERCENTAGE' ? `${coupon.value}%` : `R$ ${coupon.value.toFixed(2)}`}
                                         </td>
                                         <td className="p-4 text-sm text-gray-500">
-                                            {coupon.usageCount} {coupon.usageLimit ? `/ ${coupon.usageLimit}` : ''}
+                                            {coupon.usedCount} {coupon.usageLimit ? `/ ${coupon.usageLimit}` : ''}
                                         </td>
                                         <td className="p-4">
                                             <button onClick={() => handleToggle(coupon.id, coupon.active)} className="text-indigo-600">

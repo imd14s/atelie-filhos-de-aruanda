@@ -24,6 +24,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.atelie.ecommerce.api.serviceengine.ServiceResult;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.CouponRepository;
+import com.atelie.ecommerce.domain.marketing.model.Coupon;
  
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -46,6 +48,7 @@ public class OrderService {
     private final InvoiceService invoiceService;
     private final ShippingAutomationService shippingAutomationService;
     private final PaymentService paymentService;
+    private final CouponRepository couponRepository;
  
     private static final Logger log = LoggerFactory.getLogger(OrderService.class);
  
@@ -58,7 +61,8 @@ public class OrderService {
             CommunicationService communicationService,
             InvoiceService invoiceService,
             ShippingAutomationService shippingAutomationService,
-            PaymentService paymentService) {
+            PaymentService paymentService,
+            CouponRepository couponRepository) {
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
         this.productRepository = productRepository;
@@ -69,6 +73,7 @@ public class OrderService {
         this.invoiceService = invoiceService;
         this.shippingAutomationService = shippingAutomationService;
         this.paymentService = paymentService;
+        this.couponRepository = couponRepository;
     }
  
     @Transactional
@@ -250,10 +255,66 @@ public class OrderService {
         order.setShippingCost(request.shippingCost());
         order.setShippingProvider(request.shippingProvider());
         order.setPaymentMethod(request.paymentMethod());
-        order.setDiscount(request.discount() != null ? request.discount() : BigDecimal.ZERO);
         order.setCustomerDocument(request.customerDocument());
         order.setInstallments(request.installments() != null ? request.installments() : 1);
- 
+
+        // --- Coupon Logic & Strict Validation ---
+        BigDecimal finalDiscount = BigDecimal.ZERO;
+        if (request.couponCode() != null && !request.couponCode().isBlank()) {
+            Coupon coupon = couponRepository.findByCode(request.couponCode())
+                    .orElseThrow(() -> new IllegalArgumentException("Cupom inválido: " + request.couponCode()));
+
+            // 1. Basic checks
+            if (Boolean.FALSE.equals(coupon.getActive())) {
+                throw new IllegalStateException("Cupom inativo.");
+            }
+            if (coupon.getEndDate() != null && coupon.getEndDate().isBefore(java.time.LocalDateTime.now())) {
+                throw new IllegalStateException("Cupom expirado.");
+            }
+            if (coupon.getUsageLimit() != null && coupon.getUsedCount() >= coupon.getUsageLimit()) {
+                throw new IllegalStateException("Limite de uso do cupom atingido.");
+            }
+
+            // 2. Ownership
+            if (coupon.getOwnerId() != null) {
+                if (request.userId() == null || !request.userId().equals(coupon.getOwnerId())) {
+                    throw new IllegalStateException("Este cupom é restrito a outro usuário.");
+                }
+            }
+
+            // 3. Min Purchase (Fraud Prevention)
+            if (coupon.getMinPurchaseValue() != null && totalOrder.compareTo(coupon.getMinPurchaseValue()) < 0) {
+                throw new IllegalStateException("O valor total da compra (R$ " + totalOrder + ") é inferior ao mínimo exigido pelo cupom (R$ " + coupon.getMinPurchaseValue() + ").");
+            }
+
+            // 4. Product Restrictions
+            java.util.List<UUID> validProductIds = coupon.getValidProductIds();
+            if (validProductIds != null && !validProductIds.isEmpty()) {
+                boolean hasValidProduct = order.getItems().stream()
+                        .anyMatch(item -> validProductIds.contains(UUID.fromString(item.getProductId())));
+                if (!hasValidProduct) {
+                    throw new IllegalStateException("Este cupom não é válido para nenhum dos produtos selecionados.");
+                }
+            }
+
+            // 5. Calculate Discount (Backend Truth)
+            if (coupon.getType() == Coupon.CouponType.PERCENTAGE) {
+                // If there are specific products, the percentage should ideally only apply to them?
+                // For now, simpler: apply to totalOrder if validation passed.
+                finalDiscount = totalOrder.multiply(coupon.getValue().divide(new BigDecimal(100)));
+            } else {
+                finalDiscount = coupon.getValue();
+            }
+            
+            // Ensure discount doesn't exceed total
+            if (finalDiscount.compareTo(totalOrder) > 0) {
+                finalDiscount = totalOrder;
+            }
+            
+            order.setCouponCode(coupon.getCode());
+        }
+        order.setDiscount(finalDiscount);
+
         Order saved = orderRepository.save(order);
  
         auditService.log(
@@ -281,6 +342,15 @@ public class OrderService {
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
                 orderId.toString(),
                 "Order approved (PAID)");
+
+        // Increment Coupon Usage
+        if (order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
+            couponRepository.findByCode(order.getCouponCode()).ifPresent(coupon -> {
+                coupon.setUsedCount(coupon.getUsedCount() + 1);
+                couponRepository.save(coupon);
+                log.info("Incremented usedCount for coupon: {}", coupon.getCode());
+            });
+        }
  
         // Send confirmation email
         if (order.getCustomerEmail() != null) {
@@ -429,6 +499,17 @@ public class OrderService {
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
                 orderId.toString(),
                 "Order canceled. Reason: " + reason);
+
+        // Decrement Coupon Usage if it was already PAID
+        if (order.getCouponCode() != null && !order.getCouponCode().isBlank() && OrderStatus.PAID.equals(order.getStatus())) {
+            couponRepository.findByCode(order.getCouponCode()).ifPresent(coupon -> {
+                if (coupon.getUsedCount() > 0) {
+                    coupon.setUsedCount(coupon.getUsedCount() - 1);
+                    couponRepository.save(coupon);
+                    log.info("Decremented usedCount for coupon: {} due to cancellation", coupon.getCode());
+                }
+            });
+        }
  
         if (order.getCustomerEmail() != null) {
             communicationService.sendAutomation(

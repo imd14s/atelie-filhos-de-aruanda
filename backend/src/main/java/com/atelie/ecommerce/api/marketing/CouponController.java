@@ -59,6 +59,7 @@ public class CouponController {
             existing.setEndDate(details.getEndDate());
             existing.setOwnerId(details.getOwnerId());
             existing.setActive(details.getActive());
+            existing.setValidProductIds(details.getValidProductIds());
             return ResponseEntity.ok(repository.save(existing));
         }).orElse(ResponseEntity.notFound().build());
     }
@@ -91,6 +92,20 @@ public class CouponController {
             // 4. Ownership
             if (coupon.getOwnerId() != null && !userId.equals(coupon.getOwnerId())) {
                 return ResponseEntity.badRequest().body(Map.of("message", "Este cupom não está disponível para você."));
+            }
+
+            // 5. Product Restrictions
+            java.util.List<UUID> validIds = coupon.getValidProductIds();
+            if (validIds != null && !validIds.isEmpty()) {
+                java.util.List<String> cartProductIds = (java.util.List<String>) request.get("productIds");
+                if (cartProductIds == null || cartProductIds.isEmpty()) {
+                    return ResponseEntity.badRequest().body(Map.of("message", "Este cupom é válido apenas para produtos específicos."));
+                }
+                boolean hasValidProduct = cartProductIds.stream()
+                        .anyMatch(id -> validIds.contains(UUID.fromString(id)));
+                if (!hasValidProduct) {
+                    return ResponseEntity.badRequest().body(Map.of("message", "Este cupom não é válido para os produtos no seu carrinho."));
+                }
             }
 
             // Success
