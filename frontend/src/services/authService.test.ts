@@ -1,0 +1,92 @@
+import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
+import { authService } from './authService';
+import api from './api';
+import { cartService } from './cartService';
+
+// Mock api and cartService
+vi.mock('./api', () => ({
+    default: {
+        post: vi.fn(),
+        get: vi.fn(),
+    },
+}));
+
+vi.mock('./cartService', () => ({
+    cartService: {
+        migrate: vi.fn(),
+    },
+}));
+
+describe('authService', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it('should call register endpoint with user data', async () => {
+        const userData = { email: 'test@example.com', name: 'Test', password: 'pass' };
+        (api.post as Mock).mockResolvedValueOnce({ data: null });
+
+        await authService.register(userData);
+
+        expect(api.post).toHaveBeenCalledWith('/auth/register', userData);
+    });
+
+    it('should call verify endpoint with email and code', async () => {
+        (api.post as Mock).mockResolvedValueOnce({ data: null });
+
+        await authService.verify('test@example.com', '123456');
+
+        expect(api.post).toHaveBeenCalledWith('/auth/verify', { email: 'test@example.com', code: '123456' });
+    });
+
+    it('should login and migrate cart on success', async () => {
+        const loginData = { id: 'user-123', email: 'test@example.com', name: 'Test' };
+        (api.post as Mock).mockResolvedValueOnce({ data: loginData });
+        (cartService.migrate as Mock).mockResolvedValueOnce(undefined);
+
+        const result = await authService.login('test@example.com', 'password');
+
+        expect(api.post).toHaveBeenCalledWith('/auth/login', { email: 'test@example.com', password: 'password' });
+        expect(cartService.migrate).toHaveBeenCalledWith('user-123');
+        expect(result).toEqual(loginData);
+        expect(authService.getUser()?.id).toBe('user-123');
+    });
+
+    it('should handle fetchMe success and update session', async () => {
+        const userData = { id: 'user-123', email: 'test@example.com', name: 'Test' };
+        (api.get as Mock).mockResolvedValueOnce({ data: userData });
+
+        const result = await authService.fetchMe(true);
+
+        expect(api.get).toHaveBeenCalledWith('/auth/me');
+        expect(result?.id).toBe('user-123');
+        expect(authService.isAuthenticated()).toBe(true);
+    });
+
+    it('should handle logout and clear session', async () => {
+        // First set a session
+        const userData = { id: 'user-123', email: 'test@example.com', name: 'Test' };
+        authService.setSession(userData as any);
+        expect(authService.isAuthenticated()).toBe(true);
+
+        (api.post as Mock).mockResolvedValueOnce({ data: null });
+        
+        // Mock window.location.href
+        const originalLocation = window.location;
+        Object.defineProperty(window, 'location', {
+            value: { ...originalLocation, href: '' },
+            writable: true
+        });
+
+        await authService.logout();
+
+        expect(api.post).toHaveBeenCalledWith('/auth/logout');
+        expect(authService.isAuthenticated()).toBe(false);
+        expect(authService.getUser()).toBeNull();
+        
+        Object.defineProperty(window, 'location', {
+            value: originalLocation,
+            writable: true
+        });
+    });
+});

@@ -99,4 +99,59 @@ describe('AuthModal Component', () => {
             expect(screen.getByText('E-mail ou senha incorretos.')).toBeInTheDocument();
         });
     });
+
+    it('should call register service and switch to verify view', async () => {
+        const handleClose = vi.fn();
+        (authService.register as Mock).mockResolvedValue(undefined);
+
+        render(<AuthModal isOpen={true} onClose={handleClose} />);
+
+        // Switch to register
+        fireEvent.click(screen.getByText('Cadastre-se'));
+
+        // Fill registration form
+        fireEvent.change(screen.getByPlaceholderText('Nome Completo'), { target: { value: 'Novo Usuário' } });
+        fireEvent.change(screen.getByPlaceholderText('E-mail'), { target: { value: 'novo@example.com' } });
+        fireEvent.change(screen.getByPlaceholderText('Senha'), { target: { value: 'senha123' } });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Criar Conta' }));
+
+        await waitFor(() => {
+            expect(authService.register).toHaveBeenCalledWith({
+                name: 'Novo Usuário',
+                email: 'novo@example.com',
+                password: 'senha123'
+            });
+            expect(screen.getByText('Verificação')).toBeInTheDocument();
+            expect(screen.getByText('Digite o código de 6 dígitos:')).toBeInTheDocument();
+        });
+    });
+
+    it('should call verify service and return to login view on success', async () => {
+        const handleClose = vi.fn();
+        (authService.register as Mock).mockResolvedValue(undefined);
+        (authService.verify as Mock).mockResolvedValue(undefined);
+
+        render(<AuthModal isOpen={true} onClose={handleClose} />);
+
+        // Go to Register then Submit to reach Verify view
+        fireEvent.click(screen.getByText('Cadastre-se'));
+        fireEvent.change(screen.getByPlaceholderText('Nome Completo'), { target: { value: 'Novo Usuário' } });
+        fireEvent.change(screen.getByPlaceholderText('E-mail'), { target: { value: 'novo@example.com' } });
+        fireEvent.change(screen.getByPlaceholderText('Senha'), { target: { value: 'senha123' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Criar Conta' }));
+
+        await waitFor(() => {
+            expect(screen.getByText('Verificação')).toBeInTheDocument();
+        });
+
+        // Fill verification code
+        fireEvent.change(screen.getByPlaceholderText('000000'), { target: { value: '123456' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Verificar E-mail' }));
+
+        await waitFor(() => {
+            expect(authService.verify).toHaveBeenCalledWith('novo@example.com', '123456');
+            expect(screen.getByRole('heading', { name: 'Bem-vindo' })).toBeInTheDocument();
+        });
+    });
 });

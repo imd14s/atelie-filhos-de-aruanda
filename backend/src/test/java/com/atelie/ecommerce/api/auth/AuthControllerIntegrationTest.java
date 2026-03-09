@@ -140,4 +140,29 @@ public class AuthControllerIntegrationTest {
                                 .andExpect(status().isCreated()); // or isUnauthorized? Usually AccessDenied -> 403
                                                                   // Forbidden
         }
+
+        @Test
+        void verify_ValidCode_ShouldReturnOk() throws Exception {
+                com.atelie.ecommerce.api.auth.dto.VerifyRequest request = new com.atelie.ecommerce.api.auth.dto.VerifyRequest("test@example.com", "123456");
+
+                given(authService.verifyCustomer(any())).willReturn("Conta verificada com sucesso.");
+
+                mockMvc.perform(post("/api/auth/verify")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isOk())
+                                .andExpect(content().string("Conta verificada com sucesso."));
+        }
+
+        @Test
+        void verify_InvalidCode_ShouldReturnBadRequest() throws Exception {
+                com.atelie.ecommerce.api.auth.dto.VerifyRequest request = new com.atelie.ecommerce.api.auth.dto.VerifyRequest("test@example.com", "wrong");
+
+                given(authService.verifyCustomer(any())).willThrow(new IllegalArgumentException("Código inválido."));
+
+                mockMvc.perform(post("/api/auth/verify")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isBadRequest());
+        }
 }
