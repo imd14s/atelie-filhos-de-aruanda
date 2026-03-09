@@ -1,6 +1,7 @@
 import React from 'react';
 import { Sparkles, Heart, Shield, Users } from 'lucide-react';
 import SEO from '../components/SEO';
+import Breadcrumbs from '../components/Breadcrumbs';
 
 const AboutPage: React.FC = () => {
     return (
@@ -9,6 +10,8 @@ const AboutPage: React.FC = () => {
                 title="Nossa História | Ateliê Filhos de Aruanda"
                 description="Conheça a história, a missão e os valores por trás do Ateliê Filhos de Aruanda. Artesanato com alma, fé e axé."
             />
+            
+            <Breadcrumbs />
 
             {/* Hero Section */}
             <section className="relative h-[60vh] flex items-center justify-center overflow-hidden bg-[#0f2A44]">

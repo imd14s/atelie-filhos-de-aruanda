@@ -49,15 +49,18 @@ const Hero: React.FC = () => {
 
                 {/* Lado Direito: Imagem Otimizada */}
                 <div className="relative w-full h-1/2 md:h-full md:w-1/2 overflow-hidden">
-                    {/* Overlay gradiente para mobile (melhora leitura sobre a imagem se necessário) */}
+                    {/* Overlay gradiente para mobile */}
                     <div className="absolute inset-0 bg-gradient-to-b from-[var(--branco-off-white)] via-transparent to-transparent md:hidden z-10 h-20"></div>
 
-                    <img
-                        src="/images/fe.jpeg"
-                        alt="Velas artesanais e ervas"
-                        fetchPriority="high"
-                        className="w-full h-full object-cover scale-105 animate-slow-zoom"
-                    />
+                    <picture>
+                        <source srcSet="/images/fe.webp" type="image/webp" />
+                        <img
+                            src="/images/fe.jpeg"
+                            alt="Velas artesanais e ervas"
+                            fetchPriority="high"
+                            className="w-full h-full object-cover scale-105 animate-slow-zoom"
+                        />
+                    </picture>
 
                     {/* Detalhe Decorativo */}
                     <div className="absolute bottom-10 left-[-60px] w-48 h-48 border border-[var(--dourado-suave)]/15 rounded-full z-0 hidden md:block"></div>

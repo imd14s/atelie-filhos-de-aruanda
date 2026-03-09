@@ -1,6 +1,7 @@
 import React, { useState, FormEvent, ChangeEvent } from 'react';
 import { Mail, Phone, MapPin, Send, MessageSquare, Instagram, Youtube, Video } from 'lucide-react';
 import SEO from '../components/SEO';
+import Breadcrumbs from '../components/Breadcrumbs';
 import Button from '../components/ui/Button';
 import { useToast } from '../context/ToastContext';
 import contactService from '../services/contactService';
@@ -46,9 +47,11 @@ const ContactPage: React.FC = () => {
     return (
         <main className="min-h-screen bg-[var(--branco-off-white)] pb-24">
             <SEO
-                    title="Contato | Ateliê Filhos de Aruanda"
-                    description="Entre em contato com o Ateliê Filhos de Aruanda. Estamos aqui para tirar suas dúvidas sobre produtos, pedidos e nossa arte."
-                />
+                title="Contato | Ateliê Filhos de Aruanda"
+                description="Entre em contato com o Ateliê Filhos de Aruanda. Estamos aqui para tirar suas dúvidas sobre produtos, pedidos e nossa arte."
+            />
+
+            <Breadcrumbs />
 
                 {/* Header */}
                 <section className="bg-[#0f2A44] py-20 text-center px-4">

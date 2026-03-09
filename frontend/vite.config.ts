@@ -12,7 +12,23 @@ export default defineConfig({
             algorithm: 'gzip',
             ext: '.gz',
         }),
+        viteCompression({
+            algorithm: 'brotliCompress',
+            ext: '.br',
+        }),
     ],
+    build: {
+        reportCompressedSize: false,
+        rollupOptions: {
+            output: {
+                manualChunks: {
+                    'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+                    'vendor-utils': ['axios', 'clsx', 'tailwind-merge'],
+                    'vendor-icons': ['lucide-react'],
+                },
+            },
+        },
+    },
     resolve: {
         alias: {
             'buffer/': 'buffer',
