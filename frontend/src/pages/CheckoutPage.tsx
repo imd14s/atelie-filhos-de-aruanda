@@ -6,6 +6,7 @@ import { authService } from '../services/authService';
 import { orderService } from '../services/orderService';
 import marketingService from '../services/marketingService';
 import { getImageUrl } from '../utils/imageUtils';
+import { trackBeginCheckout, trackPurchase } from '../utils/gtag';
 import SEO from '../components/SEO';
 import { useMercadoPago } from '../hooks/useMercadoPago';
 import { User, Address, Card, Coupon, ShippingOption, CartItem, Order, CreateOrderData } from '../types';
@@ -150,6 +151,20 @@ const CheckoutPage: React.FC = () => {
         const initCheckout = async () => {
             const currentCart = await cartService.get();
             setCart(currentCart);
+
+            // GA4: Evento begin_checkout
+            if (currentCart.length > 0) {
+                const cartTotal = currentCart.reduce((acc: number, item: CartItem) => acc + (item.price * item.quantity), 0);
+                trackBeginCheckout(
+                    currentCart.map((item: CartItem) => ({
+                        item_id: item.id,
+                        item_name: item.name,
+                        price: item.price,
+                        quantity: item.quantity,
+                    })),
+                    cartTotal,
+                );
+            }
 
             if (user.id) {
                 setFormData(prev => ({
@@ -487,6 +502,14 @@ const CheckoutPage: React.FC = () => {
                     order.cardId = selectedCardId;
                     const result = await orderService.createOrder(order);
                     setSuccessOrder(result);
+                    trackPurchase(
+                        String(result.id),
+                        cart.map((item: CartItem) => ({ item_id: item.id, item_name: item.name, price: item.price, quantity: item.quantity })),
+                        total,
+                        currentShipping?.price,
+                        discount + pixDiscount,
+                        appliedCoupon?.code,
+                    );
                     await cartService.clear();
                 } else {
                     const cf = cardFormRef.current;
@@ -503,6 +526,14 @@ const CheckoutPage: React.FC = () => {
             } else {
                 const result = await orderService.createOrder(order);
                 setSuccessOrder(result);
+                trackPurchase(
+                    String(result.id),
+                    cart.map((item: CartItem) => ({ item_id: item.id, item_name: item.name, price: item.price, quantity: item.quantity })),
+                    total,
+                    currentShipping?.price,
+                    discount + pixDiscount,
+                    appliedCoupon?.code,
+                );
                 await cartService.clear();
             }
         } catch (error: any) {

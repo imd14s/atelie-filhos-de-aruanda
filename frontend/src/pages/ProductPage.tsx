@@ -8,6 +8,7 @@ import SEO from '../components/SEO';
 import { useFavorites } from '../context/FavoritesContext';
 import { ShoppingBag, ShieldCheck, Truck, RefreshCcw, ChevronLeft, Play, X, Maximize2, Heart } from 'lucide-react';
 import { getImageUrl } from '../utils/imageUtils';
+import { trackViewItem, trackAddToCart } from '../utils/gtag';
 import { usePayment } from '../context/PaymentContext';
 import ReviewSection from '../components/ReviewSection';
 import ProductCard from '../components/ProductCard';
@@ -57,6 +58,14 @@ const ProductPage: React.FC = () => {
                 if (data?.images && data.images.length > 0) {
                     setMainMedia(data.images[0]);
                 }
+
+                // GA4: Evento view_item
+                trackViewItem({
+                    item_id: data.id,
+                    item_name: data.name,
+                    price: data.price,
+                    item_category: typeof data.category === 'string' ? data.category : data.category?.name,
+                });
 
                 // Registrar no histórico de navegação via API se o usuário estiver logado
                 if (user?.id) {
@@ -254,6 +263,16 @@ const ProductPage: React.FC = () => {
         };
 
         cartService.add(cartProduct, finalQuantity, currentVariant?.id ?? null);
+
+        // GA4: Evento add_to_cart
+        trackAddToCart({
+            item_id: product.id,
+            item_name: cartProduct.name,
+            price: displayPrice,
+            quantity: finalQuantity,
+            item_variant: currentVariant?.id,
+        });
+
         addToast(`${product.name} adicionado ao carrinho!`, "success");
         setAdded(true);
         setTimeout(() => setAdded(false), 3000);
