@@ -30,6 +30,7 @@ public interface OrderJpaRepository extends JpaRepository<OrderEntity, UUID> {
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
     java.util.List<OrderEntity> findByCreatedAtAfter(java.time.Instant date);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
     java.util.Optional<OrderEntity> findByExternalIdAndSource(String externalId, String source);
 
     @Query("SELECT COUNT(o) > 0 FROM OrderEntity o JOIN o.items i WHERE o.user.id = :userId AND o.status = :status AND i.product.id = :productId")
@@ -38,6 +39,7 @@ public interface OrderJpaRepository extends JpaRepository<OrderEntity, UUID> {
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
     java.util.List<OrderEntity> findByUserIdOrderByCreatedAtDesc(UUID userId);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
     @Query("SELECT o FROM OrderEntity o WHERE o.documentExpiryDate <= :now")
     java.util.List<OrderEntity> findOrdersWithExpiredDocuments(java.time.Instant now);
 

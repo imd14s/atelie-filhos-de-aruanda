@@ -3,15 +3,22 @@
 -- Índices vitais para resolver problemas N+1 e varredura completa nas buscas
 -- =============================================================================
 
--- Índice GIN para otimização de consultas textuais (Full Text Search) na tabela de produtos
--- Isso impede o banco de rodar um table scan completo quando os usuários pesquisarem por produtos
-CREATE INDEX IF NOT EXISTS idx_products_search_gin 
-ON products USING GIN (to_tsvector('portuguese', name || ' ' || COALESCE(description, '')));
-
--- Índice composto para otimizar métricas do Dashboard (agrupamentos por Data de Criação e Status)
-CREATE INDEX IF NOT EXISTS idx_orders_created_status 
-ON orders(created_at, status);
-
--- Índice composto para relacionar intensivos do Analytics (Quantos pedidos contém X produto)
-CREATE INDEX IF NOT EXISTS idx_order_items_order_product 
-ON order_items(order_id, product_id);
+-- [x] Pesquisa Inicial e Leitura de Documentação <!-- id: 0 -->
+    - [x] Consultar `/docs-ai/MASTER_INDEX.md` <!-- id: 1 -->
+    - [x] Analisar `backend/pom.xml` para dependências de performance <!-- id: 2 -->
+- [x] Análise Profunda do Código Backend <!-- id: 3 -->
+    - [x] Verificar consultas N+1 em Repositórios JPA <!-- id: 4 -->
+    - [x] Auditar uso de `@Transactional` <!-- id: 5 -->
+    - [x] Identificar falta de índices em Entidades JPA <!-- id: 6 -->
+    - [x] Avaliar estratégias de Cache (Caffeine/Redis) <!-- id: 7 -->
+    - [x] Verificar paginação em memória vs paginação em banco <!-- id: 8 -->
+- [x] Auditoria de Infraestrutura <!-- id: 9 -->
+    - [x] Analisar configurações do HikariCP <!-- id: 10 -->
+    - [x] Verificar limites de JVM e Garbage Collector <!-- id: 11 -->
+- [x] Elaboração do Relatório <!-- id: 12 -->
+    - [x] Consolidar estado atual e melhorias <!-- id: 13 -->
+    - [x] Responder sobre a prontidão para produção <!-- id: 14 -->
+- [x] Criação do Plano de Ação <!-- id: 15 -->
+    - [x] Definir etapas de correção e priorização <!-- id: 16 -->
+    - [x] Implementar `@EntityGraph` em queries paginadas <!-- id: 17 -->
+    - [x] Verificar integridade do cache e DTOs <!-- id: 18 -->

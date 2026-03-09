@@ -75,7 +75,7 @@ public class ReviewController {
                 if (product != null) {
                     productName = product.getName();
                     productImage = product.getImages() != null && !product.getImages().isEmpty() 
-                        ? product.getImages().get(0) : null;
+                        ? product.getImages().stream().findFirst().orElse(null) : null;
                 }
             }
         } catch (Exception e) {

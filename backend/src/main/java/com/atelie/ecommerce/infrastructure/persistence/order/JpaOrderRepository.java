@@ -246,7 +246,7 @@ public class JpaOrderRepository implements OrderRepository {
         String image = null;
         if (entity.getVariant() != null) {
             if (entity.getVariant().getImages() != null && !entity.getVariant().getImages().isEmpty()) {
-                image = entity.getVariant().getImages().get(0);
+                image = entity.getVariant().getImages().stream().findFirst().orElse(null);
             } else if (entity.getVariant().getImageUrl() != null) {
                 image = entity.getVariant().getImageUrl();
             }

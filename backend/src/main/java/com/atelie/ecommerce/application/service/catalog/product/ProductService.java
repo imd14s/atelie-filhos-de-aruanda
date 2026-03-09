@@ -29,15 +29,25 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import java.util.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.Set;
+import java.util.LinkedHashSet;
 import java.util.stream.Collectors;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Collections;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class ProductService {
 
     private final ProductRepository productRepository;
@@ -55,35 +65,7 @@ public class ProductService {
     private final OrderItemRepository orderItemRepository;
     private final CartItemRepository cartItemRepository;
 
-    public ProductService(ProductRepository productRepository,
-            CategoryRepository categoryRepository,
-            ProductVariantRepository variantRepository,
-            GtinGeneratorService gtinGenerator,
-            ServiceProviderJpaRepository providerRepository,
-            DynamicConfigService configService,
-            ApplicationEventPublisher eventPublisher,
-            MarketplaceIntegrationFactory marketplaceFactory,
-            MarketplaceIntegrationRepository marketplaceRepository,
-            GeminiIntegrationService geminiIntegrationService,
-            CloudinaryService cloudinaryService,
-            InventoryService inventoryService,
-            OrderItemRepository orderItemRepository,
-            CartItemRepository cartItemRepository) {
-        this.productRepository = productRepository;
-        this.categoryRepository = categoryRepository;
-        this.variantRepository = variantRepository;
-        this.gtinGenerator = gtinGenerator;
-        this.providerRepository = providerRepository;
-        this.configService = configService;
-        this.eventPublisher = eventPublisher;
-        this.marketplaceFactory = marketplaceFactory;
-        this.marketplaceRepository = marketplaceRepository;
-        this.geminiIntegrationService = geminiIntegrationService;
-        this.cloudinaryService = cloudinaryService;
-        this.inventoryService = inventoryService;
-        this.orderItemRepository = orderItemRepository;
-        this.cartItemRepository = cartItemRepository;
-    }
+
 
     @Cacheable(value = "products", key = "#id")
     @Transactional(readOnly = true)
@@ -264,12 +246,12 @@ public class ProductService {
         }
     }
 
-    private List<String> sanitizeUrlList(List<String> urls, Map<String, String> cidMap) {
+    private Set<String> sanitizeUrlList(Set<String> urls, Map<String, String> cidMap) {
         return urls.stream()
                 .filter(url -> !url.startsWith("blob:") && !url.startsWith("data:"))
                 .map(url -> replaceCid(url, cidMap))
                 .filter(url -> !url.startsWith("cid:"))
-                .collect(Collectors.toList());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     private String replaceCid(String url, Map<String, String> cidMap) {
@@ -421,7 +403,7 @@ public class ProductService {
 
     private void updateVariants(ProductEntity existing, List<ProductVariantEntity> newVariants) {
         if (existing.getVariants() == null) {
-            existing.setVariants(new ArrayList<>());
+            existing.setVariants(new LinkedHashSet<>());
         }
 
         Map<UUID, ProductVariantEntity> existingMap = existing.getVariants().stream()
@@ -447,7 +429,7 @@ public class ProductService {
                 existingVariant.setImageUrl(v.getImageUrl());
                 existingVariant.setOriginalPrice(v.getOriginalPrice());
                 if (v.getImages() != null)
-                    existingVariant.setImages(new ArrayList<>(v.getImages()));
+                    existingVariant.setImages(new LinkedHashSet<>(v.getImages()));
                 existingVariant.setActive(v.getActive());
                 existingVariant.setUpdatedAt(LocalDateTime.now());
                 toKeep.add(existingVariant);
@@ -547,7 +529,7 @@ public class ProductService {
                         .findFirst()
                         .ifPresent(v -> {
                             product.setImageUrl(v.getImageUrl());
-                            product.setImages(new ArrayList<>(List.of(v.getImageUrl())));
+                            product.setImages(new LinkedHashSet<>(List.of(v.getImageUrl())));
                         });
             }
         }

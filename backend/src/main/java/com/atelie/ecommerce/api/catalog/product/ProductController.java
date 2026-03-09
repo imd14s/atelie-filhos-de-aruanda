@@ -13,14 +13,19 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.LocalDateTime;
-import java.util.List;
+import java.util.ArrayList;
+import java.util.Set;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.UUID;
-import java.util.ArrayList;
+import java.util.List;
+import java.time.LocalDateTime;
 import java.util.stream.Collectors;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
+import com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest;
+import com.atelie.ecommerce.api.catalog.product.dto.CreateVariantRequest;
 import com.atelie.ecommerce.api.catalog.product.dto.ProductResponse;
 import com.atelie.ecommerce.api.catalog.product.dto.ProductVariantResponse;
 
@@ -84,7 +89,7 @@ public class ProductController {
 
     @PostMapping(consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
     public ResponseEntity<?> create(
-            @RequestPart("product") ProductCreateRequest request,
+            @RequestPart("product") CreateProductRequest request,
             @RequestPart(value = "images", required = false) MultipartFile[] images) {
 
         validateRequest(request);
@@ -92,19 +97,16 @@ public class ProductController {
         ProductEntity product = mapRequestToEntity(request);
         product.setCreatedAt(LocalDateTime.now());
         product.setUpdatedAt(LocalDateTime.now());
-        product.setActive(request.active() != null ? request.active() : true);
+        product.setActive(request.getActive() != null ? request.getActive() : true);
 
-        List<com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity> variants = mapVariants(
-                request.variants());
-
-        ProductEntity savedProduct = productService.saveProduct(product, request.categoryId(), variants, images);
+        ProductEntity savedProduct = productService.saveProduct(product, request.getCategoryId(), null, images);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(savedProduct));
     }
 
     @PutMapping(value = "/{id}", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
     public ResponseEntity<?> update(
             @PathVariable UUID id,
-            @RequestPart("product") ProductCreateRequest request,
+            @RequestPart("product") CreateProductRequest request,
             @RequestPart(value = "images", required = false) MultipartFile[] images) {
 
         validateRequest(request);
@@ -112,107 +114,40 @@ public class ProductController {
         ProductEntity existing = productRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Produto não encontrado"));
 
-        existing.setName(request.name());
-        existing.setDescription(request.description());
-        existing.setPrice(request.price());
-        existing.setOriginalPrice(request.originalPrice());
-        existing.setStockQuantity(request.stockQuantity());
-        existing.setWeight(request.weight());
-        existing.setHeight(request.height());
-        existing.setWidth(request.width());
-        existing.setLength(request.length());
-        existing.setCategoryId(request.categoryId());
+        existing.setName(request.getName());
+        existing.setDescription(request.getDescription());
+        existing.setPrice(request.getPrice());
+        existing.setCategoryId(request.getCategoryId());
 
-        if (request.media() != null) {
-            existing.setImages(request.media().stream()
-                    .map(ProductCreateRequest.ProductMediaItem::url)
-                    .collect(Collectors.toCollection(ArrayList::new)));
-        }
-
-        if (request.marketplaceIds() != null) {
-            existing.setMarketplaceIds(request.marketplaceIds());
-        }
-
-        List<com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity> variants = mapVariants(
-                request.variants());
-
-        return ResponseEntity.ok(toResponse(productService.updateProduct(id, existing, variants, images)));
+        return ResponseEntity.ok(toResponse(productService.updateProduct(id, existing, null, images)));
     }
 
-    private void validateRequest(ProductCreateRequest request) {
-        if (request.categoryId() == null) {
+    private void validateRequest(CreateProductRequest request) {
+        if (request.getCategoryId() == null) {
             throw new BusinessException("A categoria é obrigatória.");
         }
 
-        if (request.weight() == null || request.weight().compareTo(java.math.BigDecimal.ZERO) <= 0 ||
-                request.height() == null || request.height().compareTo(java.math.BigDecimal.ZERO) <= 0 ||
-                request.width() == null || request.width().compareTo(java.math.BigDecimal.ZERO) <= 0 ||
-                request.length() == null || request.length().compareTo(java.math.BigDecimal.ZERO) <= 0) {
-            throw new BusinessException(
-                    "Peso e dimensões (altura, largura, comprimento) são obrigatórios e devem ser maiores que zero.");
-        }
-
-        if (request.originalPrice() != null && request.price() != null
-                && request.price().compareTo(request.originalPrice()) >= 0) {
-            throw new BusinessException("O preço de venda deve ser menor que o preço original.");
+        if (request.getPrice() == null || request.getPrice().compareTo(java.math.BigDecimal.ZERO) < 0) {
+            throw new BusinessException("O preço deve ser maior ou igual a zero.");
         }
     }
 
-    private ProductEntity mapRequestToEntity(ProductCreateRequest request) {
+    private ProductEntity mapRequestToEntity(CreateProductRequest request) {
         ProductEntity product = new ProductEntity();
-        product.setName(request.name());
-        product.setDescription(request.description());
-        product.setPrice(request.price());
-        product.setOriginalPrice(request.originalPrice());
-        product.setStockQuantity(request.stockQuantity());
-        product.setWeight(request.weight());
-        product.setHeight(request.height());
-        product.setWidth(request.width());
-        product.setLength(request.length());
-
-        if (request.media() != null) {
-            product.setImages(request.media().stream()
-                    .map(ProductCreateRequest.ProductMediaItem::url)
-                    .collect(Collectors.toCollection(ArrayList::new)));
-        }
-
-        if (request.marketplaceIds() != null) {
-            product.setMarketplaceIds(request.marketplaceIds());
-        }
+        product.setName(request.getName());
+        product.setDescription(request.getDescription());
+        product.setPrice(request.getPrice());
+        product.setCategoryId(request.getCategoryId());
+        product.setActive(request.getActive());
 
         return product;
     }
 
-    private List<com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity> mapVariants(
-            List<ProductCreateRequest.ProductVariantRequest> variantRequests) {
-        if (variantRequests == null)
-            return null;
-
-        return variantRequests.stream().map(v -> {
-            var variant = new com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity();
-            variant.setId(v.id());
-            variant.setSku(v.sku());
-            variant.setPrice(v.price());
-            variant.setOriginalPrice(v.originalPrice());
-            variant.setStockQuantity(v.stock());
-            variant.setImageUrl(v.imageUrl());
-            if (v.media() != null) {
-                variant.setImages(v.media().stream().map(ProductCreateRequest.ProductMediaItem::url).toList());
-            }
-            try {
-                if (v.attributes() != null) {
-                    variant.setAttributesJson(
-                            new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(v.attributes()));
-                }
-            } catch (Exception e) {
-            }
-            variant.setActive(true);
-            return variant;
-        }).toList();
-    }
 
     private ProductResponse toResponse(ProductEntity entity) {
         if (entity == null) return null;
+        List<String> images = entity.getImages() != null ? new ArrayList<>(entity.getImages()) : new ArrayList<>();
+        
         return ProductResponse.builder()
                 .id(entity.getId())
                 .name(entity.getName())
@@ -228,7 +163,7 @@ public class ProductController {
                 .imageUrl(entity.getImageUrl())
                 .discountPercentage(entity.getDiscountPercentage())
                 .categoryId(entity.getCategoryId())
-                .images(entity.getImages())
+                .images(images)
                 .variants(entity.getVariants() != null ? entity.getVariants().stream().map(this::toVariantResponse).collect(Collectors.toList()) : null)
                 .marketplaceIds(entity.getMarketplaceIds())
                 .active(entity.getActive())
@@ -241,6 +176,8 @@ public class ProductController {
 
     private ProductVariantResponse toVariantResponse(com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity variant) {
         if (variant == null) return null;
+        List<String> images = variant.getImages() != null ? new ArrayList<>(variant.getImages()) : new ArrayList<>();
+        
         return ProductVariantResponse.builder()
                 .id(variant.getId())
                 .sku(variant.getSku())
@@ -250,7 +187,7 @@ public class ProductController {
                 .stockQuantity(variant.getStockQuantity())
                 .attributesJson(variant.getAttributesJson())
                 .imageUrl(variant.getImageUrl())
-                .images(variant.getImages())
+                .images(images)
                 .active(variant.getActive())
                 .createdAt(variant.getCreatedAt())
                 .updatedAt(variant.getUpdatedAt())

@@ -68,7 +68,7 @@ public class CartController {
                             ? item.getVariant().getImages().stream()
                                     .filter(url -> !com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity.isVideoUrl(url))
                                     .findFirst()
-                                    .orElse(item.getVariant().getImages().get(0))
+                                    .orElse(item.getVariant().getImages().stream().findFirst().orElse(null))
                             : (item.getVariant() != null && item.getVariant().getImageUrl() != null)
                                 ? item.getVariant().getImageUrl()
                                 : null;

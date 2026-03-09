@@ -7,6 +7,8 @@ import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import java.util.Set;
+import java.util.LinkedHashSet;
 
 @Entity
 @Table(name = "product_variants")
@@ -47,7 +49,7 @@ public class ProductVariantEntity {
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "product_variant_images", joinColumns = @JoinColumn(name = "variant_id"))
     @Column(name = "image_url")
-    private java.util.List<String> images = new java.util.ArrayList<>();
+    private Set<String> images = new LinkedHashSet<>();
 
     @Column(nullable = false)
     private Boolean active;
@@ -165,11 +167,11 @@ public class ProductVariantEntity {
         this.imageUrl = imageUrl;
     }
 
-    public java.util.List<String> getImages() {
+    public Set<String> getImages() {
         return images;
     }
 
-    public void setImages(java.util.List<String> images) {
+    public void setImages(Set<String> images) {
         this.images = images;
     }
 

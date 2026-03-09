@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import com.atelie.ecommerce.api.catalog.product.dto.ProductVariantResponse;
+import java.util.ArrayList;
 import java.util.stream.Collectors;
 import java.util.List;
 import java.util.UUID;
@@ -48,7 +49,7 @@ public class ProductVariantController {
                 .stockQuantity(variant.getStockQuantity())
                 .attributesJson(variant.getAttributesJson())
                 .imageUrl(variant.getImageUrl())
-                .images(variant.getImages())
+                .images(variant.getImages() != null ? new ArrayList<>(variant.getImages()) : new ArrayList<>())
                 .active(variant.getActive())
                 .createdAt(variant.getCreatedAt())
                 .updatedAt(variant.getUpdatedAt())

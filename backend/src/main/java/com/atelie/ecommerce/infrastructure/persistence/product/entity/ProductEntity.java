@@ -11,13 +11,16 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 
 @Entity
 @Table(name = "products")
 @JsonIgnoreProperties({ "hibernateLazyInitializer", "handler" })
 public class ProductEntity {
     public ProductEntity() {
-        this.images = new ArrayList<>();
+        this.images = new LinkedHashSet<>();
         this.marketplaces = new java.util.HashSet<>();
     }
 
@@ -84,11 +87,11 @@ public class ProductEntity {
     @CollectionTable(name = "product_images", joinColumns = @JoinColumn(name = "product_id"))
     @Column(name = "image_url")
     @org.hibernate.annotations.BatchSize(size = 50)
-    private List<String> images;
+    private Set<String> images = new LinkedHashSet<>();
 
     @OneToMany(mappedBy = "product", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     @org.hibernate.annotations.BatchSize(size = 50)
-    private List<com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity> variants;
+    private Set<com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity> variants = new LinkedHashSet<>();
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "product_marketplaces", joinColumns = @JoinColumn(name = "product_id"), inverseJoinColumns = @JoinColumn(name = "provider_id"))
@@ -115,7 +118,7 @@ public class ProductEntity {
         if (marketplaces != null) {
             this.marketplaceIds = marketplaces.stream()
                     .map(com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity::getId)
-                    .collect(java.util.stream.Collectors.toList());
+                    .toList();
         }
     }
 
@@ -159,7 +162,7 @@ public class ProductEntity {
         return images.stream()
                 .filter(url -> !isVideoUrl(url))
                 .findFirst()
-                .orElse(images.get(0));
+                .orElse(images.stream().findFirst().orElse(null));
     }
 
     public String getImageUrl() {
@@ -173,9 +176,9 @@ public class ProductEntity {
 
     public void setImageUrl(String url) {
         if (this.images == null)
-            this.images = new ArrayList<>();
+            this.images = new LinkedHashSet<>();
         if (url != null && !this.images.contains(url)) {
-            this.images.add(0, url);
+            this.images.add(url);
         }
         this.imageUrl = url; // Sincroniza o campo para projeções JPQL
     }
@@ -207,7 +210,7 @@ public class ProductEntity {
         if (alertEnabled == null)
             alertEnabled = false;
         if (images == null)
-            images = new ArrayList<>();
+            images = new LinkedHashSet<>();
         // stockQuantity é transiente e calculado
         if (weight == null)
             weight = BigDecimal.ZERO;
@@ -312,20 +315,20 @@ public class ProductEntity {
     // image_url uses explicit methods getImageUrl/setImageUrl already for single
     // string compatibility
     // but we should expose the list too
-    public List<String> getImages() {
+    public java.util.Set<String> getImages() {
         return images;
     }
 
-    public void setImages(List<String> images) {
+    public void setImages(java.util.Set<String> images) {
         this.images = images;
     }
 
-    public List<com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity> getVariants() {
+    public java.util.Set<com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity> getVariants() {
         return variants;
     }
 
     public void setVariants(
-            List<com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity> variants) {
+            java.util.Set<com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity> variants) {
         this.variants = variants;
     }
 
