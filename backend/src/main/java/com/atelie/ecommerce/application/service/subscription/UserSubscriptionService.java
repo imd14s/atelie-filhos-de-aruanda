@@ -100,9 +100,14 @@ public class UserSubscriptionService {
         }
 
         @Transactional
-        public SubscriptionEntity updateStatus(UUID id, String status) {
+        public SubscriptionEntity updateStatus(UUID requesterId, UUID id, String status, boolean isAdmin) {
                 var subscription = subscriptionRepository.findById(id)
                                 .orElseThrow(() -> new NotFoundException("Assinatura não encontrada"));
+                
+                if (!isAdmin && !subscription.getUser().getId().equals(requesterId)) {
+                        throw new org.springframework.security.access.AccessDeniedException("Você não tem permissão para alterar o status desta assinatura");
+                }
+                
                 subscription.setStatus(status);
                 return subscriptionRepository.save(subscription);
         }

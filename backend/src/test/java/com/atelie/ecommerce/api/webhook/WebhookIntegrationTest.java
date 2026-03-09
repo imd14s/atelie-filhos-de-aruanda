@@ -36,7 +36,7 @@ public class WebhookIntegrationTest {
     @Test
     void mercadoPagoWebhook_ShouldProcessOrIgnore() throws Exception {
         String webhookSecret = "test_secret_123";
-        java.util.Optional<String> mockJson = java.util.Optional.of("{\"credentials\":{\"webhookSecret\":\"" + webhookSecret + "\"}}");
+        java.util.Optional<String> mockJson = java.util.Optional.of("{\"mode\":\"production\",\"production_credentials\":{\"webhookSecret\":\"" + webhookSecret + "\"}}");
         org.mockito.Mockito.when(configGateway.findConfigJson("MERCADO_PAGO", "PRODUCTION")).thenReturn(mockJson);
 
         Map<String, Object> payload = Map.of(
@@ -72,7 +72,7 @@ public class WebhookIntegrationTest {
     @Test
     void mercadoPagoWebhook_ShouldReject_WithoutSignature() throws Exception {
         String webhookSecret = "test_secret_123";
-        java.util.Optional<String> mockJson = java.util.Optional.of("{\"credentials\":{\"webhookSecret\":\"" + webhookSecret + "\"}}");
+        java.util.Optional<String> mockJson = java.util.Optional.of("{\"mode\":\"production\",\"production_credentials\":{\"webhookSecret\":\"" + webhookSecret + "\"}}");
         org.mockito.Mockito.when(configGateway.findConfigJson("MERCADO_PAGO", "PRODUCTION")).thenReturn(mockJson);
 
         Map<String, Object> payload = Map.of(

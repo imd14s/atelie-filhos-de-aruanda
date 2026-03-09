@@ -243,11 +243,6 @@ public class WebhookController {
                             String mode = root.path("mode").asText("production");
                             JsonNode credentialsBase = "sandbox".equalsIgnoreCase(mode) ? root.path("test_credentials") : root.path("production_credentials");
                             
-                            // Fallback para legado se as novas subpastas não existirem
-                            if (credentialsBase.isMissingNode() && !root.path("credentials").isMissingNode()) {
-                                credentialsBase = root.path("credentials");
-                            }
-                            
                             return credentialsBase.path(key).asText(null);
                         } catch (Exception e) {
                             log.error("Erro ao fazer parse das credenciais do MP: {}", e.getMessage());

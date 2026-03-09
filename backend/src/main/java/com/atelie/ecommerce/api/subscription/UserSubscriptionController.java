@@ -11,7 +11,13 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
+
 import com.atelie.ecommerce.api.subscription.dto.UserSubscriptionResponse;
+import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.api.common.exception.NotFoundException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 
 @RestController
 @RequestMapping("/api/subscriptions")
@@ -20,28 +26,37 @@ public class UserSubscriptionController {
     private static final Logger log = LoggerFactory.getLogger(UserSubscriptionController.class);
 
     private final UserSubscriptionService subscriptionService;
+    private final UserRepository userRepository;
 
-    public UserSubscriptionController(UserSubscriptionService subscriptionService) {
+    public UserSubscriptionController(UserSubscriptionService subscriptionService, UserRepository userRepository) {
         this.subscriptionService = subscriptionService;
+        this.userRepository = userRepository;
+    }
+
+    private UserEntity getAuthorizedUser(UserDetails userDetails) {
+        return userRepository.findByEmail(userDetails.getUsername())
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado"));
     }
 
     @GetMapping("/my")
-    public ResponseEntity<List<UserSubscriptionResponse>> getMySubscriptions(@RequestParam UUID userId) {
-        // In a real scenario, the userId would be extracted from the JWT token
-        return ResponseEntity.ok(subscriptionService.getUserSubscriptions(userId).stream()
+    public ResponseEntity<List<UserSubscriptionResponse>> getMySubscriptions(@AuthenticationPrincipal UserDetails userDetails) {
+        UserEntity user = getAuthorizedUser(userDetails);
+        return ResponseEntity.ok(subscriptionService.getUserSubscriptions(user.getId()).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList()));
     }
 
     @PostMapping
-    public ResponseEntity<UserSubscriptionResponse> create(@RequestParam UUID userId,
+    public ResponseEntity<UserSubscriptionResponse> create(@AuthenticationPrincipal UserDetails userDetails,
             @RequestBody SubscriptionRequestDTO request) {
-        return ResponseEntity.ok(toResponse(subscriptionService.createSubscription(userId, request)));
+        UserEntity user = getAuthorizedUser(userDetails);
+        return ResponseEntity.ok(toResponse(subscriptionService.createSubscription(user.getId(), request)));
     }
 
     @PatchMapping("/{id}/status")
-    public ResponseEntity<UserSubscriptionResponse> updateStatus(@PathVariable UUID id, @RequestParam String status) {
-        return ResponseEntity.ok(toResponse(subscriptionService.updateStatus(id, status)));
+    public ResponseEntity<UserSubscriptionResponse> updateStatus(@AuthenticationPrincipal UserDetails userDetails, @PathVariable UUID id, @RequestParam String status) {
+        UserEntity user = getAuthorizedUser(userDetails);
+        return ResponseEntity.ok(toResponse(subscriptionService.updateStatus(user.getId(), id, status, userDetails.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")))));
     }
 
     private UserSubscriptionResponse toResponse(SubscriptionEntity entity) {

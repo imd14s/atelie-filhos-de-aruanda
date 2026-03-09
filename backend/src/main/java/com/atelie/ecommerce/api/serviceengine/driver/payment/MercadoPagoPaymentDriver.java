@@ -222,11 +222,6 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
             return (Map<String, Object>) config.get("production_credentials");
         }
         
-        // Fallback for legacy configs before dual keys update
-        if (config.get("credentials") instanceof Map) {
-            return (Map<String, Object>) config.get("credentials");
-        }
-        
         return null;
     }
 }

@@ -22,3 +22,15 @@ Identifique em qual área o usuário quer trabalhar e leia o respectivo mapa ANT
 - **Dashboard Admin (Painel de Gestão - React/Vite):**
   - Diretório raiz: `/dashboard-admin/`
   - *Mapa em construção...*
+
+## 📚 Mapas de Variaves e credencias
+
+# banco de dados
+as credencias do Mercado pago estão localizadas no banco de dados são configuradas via projeto dashboard-admin.
+
+credencias do google analytics estão localizadas no banco de dados são configuradas via projeto dashboard-admin.
+
+credencias do google ads estão localizadas no banco de dados são configuradas via projeto dashboard-admin.
+
+# arquivo .env
+ 

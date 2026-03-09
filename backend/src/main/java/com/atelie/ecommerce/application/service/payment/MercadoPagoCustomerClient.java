@@ -211,10 +211,7 @@ public class MercadoPagoCustomerClient {
                 String mode = root.path("mode").asText("production");
                 JsonNode credentialsBase = "sandbox".equalsIgnoreCase(mode) ? root.path("test_credentials") : root.path("production_credentials");
                 
-                // Fallback para legado se as novas subpastas de dual keys não existirem
-                if (credentialsBase.isMissingNode() && !root.path("credentials").isMissingNode()) {
-                    credentialsBase = root.path("credentials");
-                }
+
 
                 String token = credentialsBase.path("accessToken").asText(null);
                 if (token != null && !token.isBlank()) {
