@@ -275,10 +275,21 @@ public class OrderService {
                 throw new IllegalStateException("Limite de uso do cupom atingido.");
             }
 
-            // 2. Ownership
+            // 2. Ownership & Usage Limits
             if (coupon.getOwnerId() != null) {
                 if (request.userId() == null || !request.userId().equals(coupon.getOwnerId())) {
                     throw new IllegalStateException("Este cupom é restrito a outro usuário.");
+                }
+            }
+
+            // 2.1 Limit usage per user (Fraud Prevention)
+            if (coupon.getUsageLimitPerUser() != null && request.userId() != null) {
+                long userUsageCount = orderRepository.findByUserId(request.userId().toString()).stream()
+                        .filter(o -> coupon.getCode().equals(o.getCouponCode()))
+                        .filter(o -> !com.atelie.ecommerce.domain.order.model.OrderStatus.CANCELED.equals(o.getStatus()))
+                        .count();
+                if (userUsageCount >= coupon.getUsageLimitPerUser()) {
+                    throw new IllegalStateException("Você já atingiu o limite de uso para este cupom (" + coupon.getUsageLimitPerUser() + " vez(es)).");
                 }
             }
 
@@ -299,9 +310,16 @@ public class OrderService {
 
             // 5. Calculate Discount (Backend Truth)
             if (coupon.getType() == Coupon.CouponType.PERCENTAGE) {
-                // If there are specific products, the percentage should ideally only apply to them?
-                // For now, simpler: apply to totalOrder if validation passed.
-                finalDiscount = totalOrder.multiply(coupon.getValue().divide(new BigDecimal(100)));
+                BigDecimal discountBase;
+                if (validProductIds != null && !validProductIds.isEmpty()) {
+                    discountBase = order.getItems().stream()
+                            .filter(item -> validProductIds.contains(java.util.UUID.fromString(item.getProductId())))
+                            .map(item -> item.getPrice().multiply(new BigDecimal(item.getQuantity())))
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+                } else {
+                    discountBase = totalOrder;
+                }
+                finalDiscount = discountBase.multiply(coupon.getValue().divide(new BigDecimal(100)));
             } else {
                 finalDiscount = coupon.getValue();
             }

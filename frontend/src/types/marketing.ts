@@ -9,6 +9,7 @@ export interface Coupon {
     active: boolean;
     endDate?: string;
     startDate?: string;
+    validProductIds?: string[];
 }
 
 export interface NewsletterRegistration {

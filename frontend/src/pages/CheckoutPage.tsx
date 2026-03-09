@@ -137,9 +137,19 @@ const CheckoutPage: React.FC = () => {
     // Cálculos de preço
     const subtotal = Array.isArray(cart) ? cart.reduce((acc, item) => acc + (item.price * item.quantity), 0) : 0;
     const discount = appliedCoupon
-        ? (appliedCoupon.type === 'PERCENTAGE' || appliedCoupon.discountType === 'PERCENTAGE'
-            ? (subtotal * (appliedCoupon.value / 100))
-            : appliedCoupon.value)
+        ? (() => {
+            const isPercentage = appliedCoupon.type === 'PERCENTAGE' || appliedCoupon.discountType === 'PERCENTAGE';
+            if (isPercentage) {
+                // Se o cupom tem produtos válidos, aplicar desconto apenas sobre eles
+                const validIds = appliedCoupon.validProductIds;
+                const discountBase = (validIds && validIds.length > 0)
+                    ? cart.filter(item => validIds.includes(item.id))
+                        .reduce((acc, item) => acc + (item.price * item.quantity), 0)
+                    : subtotal;
+                return discountBase * (appliedCoupon.value / 100);
+            }
+            return appliedCoupon.value;
+        })()
         : 0;
 
     // Aplicar desconto de PIX conforme configuração do backend
@@ -1065,9 +1075,16 @@ const CheckoutPage: React.FC = () => {
                                     </div>
 
                                     {appliedCoupon && (
-                                        <div className="flex justify-between text-green-600 font-lato text-xs font-bold">
-                                            <span>Desconto ({appliedCoupon.code})</span>
-                                            <span>-{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(discount)}</span>
+                                        <div className="flex flex-col gap-1 border-b border-[#0f2A44]/5 pb-3">
+                                            <div className="flex justify-between text-green-600 font-lato text-xs font-bold">
+                                                <span>Desconto ({appliedCoupon.code})</span>
+                                                <span>-{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(discount)}</span>
+                                            </div>
+                                            {appliedCoupon.validProductIds && appliedCoupon.validProductIds.length > 0 && (
+                                                <span className="text-[9px] text-[#C9A24D] uppercase tracking-wider font-bold">
+                                                    * Desconto aplicado a itens específicos
+                                                </span>
+                                            )}
                                         </div>
                                     )}
 
