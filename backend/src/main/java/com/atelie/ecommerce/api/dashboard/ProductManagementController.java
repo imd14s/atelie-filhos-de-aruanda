@@ -20,11 +20,8 @@ public class ProductManagementController {
     }
 
     @GetMapping
-    public List<ProductResponse> listAll() {
-        // Converte Entity para DTO antes de retornar
-        return productRepository.findAll().stream()
-                .map(this::toResponse)
-                .collect(Collectors.toList());
+    public org.springframework.data.domain.Page<ProductResponse> listAll(org.springframework.data.domain.Pageable pageable) {
+        return productRepository.findAll(pageable).map(this::toResponse);
     }
 
     // Simplificado para Dashboard (admin vê tudo)

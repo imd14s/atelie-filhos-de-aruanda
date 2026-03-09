@@ -26,8 +26,8 @@ public class CouponController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Coupon>> getAll() {
-        return ResponseEntity.ok(repository.findAll());
+    public org.springframework.data.domain.Page<Coupon> getAll(org.springframework.data.domain.Pageable pageable) {
+        return repository.findAll(pageable);
     }
 
     @PostMapping

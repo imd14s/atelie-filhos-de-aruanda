@@ -55,6 +55,7 @@ public class OrderEntity {
     private String utmCampaign;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    @org.hibernate.annotations.BatchSize(size = 20)
     private List<OrderItemEntity> items = new ArrayList<>();
 
     @Column(name = "created_at")
