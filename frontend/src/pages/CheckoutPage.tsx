@@ -354,7 +354,7 @@ const CheckoutPage: React.FC = () => {
 
     const validateCurrentCoupon = async (code: string) => {
         if (!code || !user.id || cart.length === 0) return;
-        
+
         setValidatingCoupon(true);
         setCouponError('');
         try {
@@ -1119,7 +1119,7 @@ const CheckoutPage: React.FC = () => {
                                             {validatingCoupon ? <Loader2 size={14} className="animate-spin" /> : 'Aplicar'}
                                         </button>
                                     </div>
-                                    
+
                                     {/* Mensagem de Erro Premium (Única solicitação visual aceita) */}
                                     {couponError && (
                                         <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-100 rounded-sm mt-2 animate-in fade-in slide-in-from-top-1">
@@ -1129,7 +1129,7 @@ const CheckoutPage: React.FC = () => {
                                             </p>
                                         </div>
                                     )}
-                                    
+
                                     {appliedCoupon && !couponError && (
                                         <p className="text-[10px] text-green-600 mt-2 font-bold animate-in fade-in">
                                             ✓ Cupom aplicado!

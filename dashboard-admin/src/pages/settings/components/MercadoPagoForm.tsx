@@ -260,6 +260,17 @@ export function MercadoPagoForm({ initialConfig, onSave, onCancel }: Props) {
                             <input type="text" className="w-full border p-2 rounded-lg text-sm" value={config.identification.name} onChange={e => setConfig({ ...config, identification: { ...config.identification, name: e.target.value } })} />
                         </div>
                         <div className="space-y-1">
+                            <label className="text-xs font-medium text-gray-500">Webhook Secret</label>
+                            <input 
+                                type="password" 
+                                className="w-full border p-2 rounded-lg text-sm font-mono" 
+                                placeholder="v1-..." 
+                                value={config.webhooks.secret} 
+                                onChange={e => setConfig({ ...config, webhooks: { ...config.webhooks, secret: e.target.value } })} 
+                            />
+                            <p className="text-[10px] text-gray-400">Pegue no painel do MP: Notificações {' > '} Webhooks</p>
+                        </div>
+                        <div className="space-y-1 col-span-2">
                             <label className="text-xs font-medium text-gray-500">API Host (Domínio do Backend)</label>
                             <div className="flex bg-gray-50 border rounded-lg overflow-hidden group focus-within:ring-2 focus-within:ring-blue-500 transition-all">
                                 <input

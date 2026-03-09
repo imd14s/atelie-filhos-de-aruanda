@@ -28,7 +28,7 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
 
     public MercadoPagoPaymentDriver(Environment env) {
         this.env = env;
-        
+
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(5000);
         factory.setReadTimeout(15000);
@@ -80,7 +80,8 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
             }
 
             HttpEntity<Map<String, Object>> entity = new HttpEntity<>(refundRequest, headers);
-            String apiUrl = env.getProperty("MP_API_URL_REFUND", "https://api.mercadopago.com/v1/payments/" + paymentId + "/refunds");
+            String apiUrl = env.getProperty("MP_API_URL_REFUND",
+                    "https://api.mercadopago.com/v1/payments/" + paymentId + "/refunds");
 
             log.info("[MP-REFUND] Solicitando estorno para pagamento {}", paymentId);
             Map response = restClient.post()
@@ -193,9 +194,9 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
         }
 
         if (accessToken == null || accessToken.isBlank()) {
-            accessToken = env.getProperty("MP_ACCESS_TOKEN");
+            throw new IllegalArgumentException("access_token (Config MP) não foi encontrado no banco de dados.");
         }
 
-        return DriverConfigReader.requireNonBlank(accessToken, "access_token (Config MP)");
+        return accessToken;
     }
 }

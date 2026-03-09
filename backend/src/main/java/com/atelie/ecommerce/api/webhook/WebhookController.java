@@ -6,8 +6,9 @@ import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
+import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -33,22 +34,21 @@ public class WebhookController {
     private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
     private final RestClient restClient;
     private final Environment env;
-
-    // CRIT-1: Sem default value. O startup FALHARÁ se não estiver configurada.
-    @Value("${WEBHOOK_SECRET}")
-    private String webhookSecret;
+    private final ServiceProviderConfigGateway configGateway;
 
     public WebhookController(OrderService orderService, OrderRepository orderRepository,
             InvoiceService invoiceService,
             com.atelie.ecommerce.application.integration.MarketplaceCoreService marketplaceCoreService,
             com.fasterxml.jackson.databind.ObjectMapper objectMapper,
-            Environment env) {
+            Environment env,
+            ServiceProviderConfigGateway configGateway) {
         this.orderService = orderService;
         this.orderRepository = orderRepository;
         this.invoiceService = invoiceService;
         this.marketplaceCoreService = marketplaceCoreService;
         this.objectMapper = objectMapper;
         this.env = env;
+        this.configGateway = configGateway;
 
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(5000);
@@ -62,8 +62,10 @@ public class WebhookController {
             @RequestHeader(value = "x-signature", required = false) String xSignature,
             @RequestHeader(value = "x-request-id", required = false) String xRequestId) {
 
+        String webhookSecret = getMercadoPagoCredential("webhookSecret");
+
         if (webhookSecret == null || webhookSecret.isBlank()) {
-            log.error("VIOLAÇÃO DE CONTRATO: WEBHOOK_SECRET não foi injetada pelo ambiente.");
+            log.error("VIOLAÇÃO DE CONTRATO: WEBHOOK_SECRET não foi encontrado nas configurações do banco de dados (ServiceProviderConfigGateway).");
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Configuration Error");
         }
 
@@ -185,9 +187,9 @@ public class WebhookController {
     @SuppressWarnings("unchecked")
     private Map<String, Object> fetchPaymentFromMercadoPago(String paymentId) {
         try {
-            String accessToken = env.getProperty("MP_ACCESS_TOKEN");
+            String accessToken = getMercadoPagoCredential("accessToken");
             if (accessToken == null || accessToken.isBlank()) {
-                log.error("[Webhook] MP_ACCESS_TOKEN não configurado. Impossível validar pagamento.");
+                log.error("[Webhook] MP_ACCESS_TOKEN não configurado no banco de dados. Impossível validar pagamento.");
                 return null;
             }
             String apiUrl = env.getProperty("MP_API_URL", "https://api.mercadopago.com");
@@ -226,6 +228,29 @@ public class WebhookController {
             log.warn("[Webhook] Erro ao extrair data.id do payload: {}", e.getMessage());
         }
         return null;
+    }
+
+    /**
+     * Busca uma credencial específica (accessToken, webhookSecret) da configuração
+     * do Mercado Pago salva no banco de dados (PRODUCTION).
+     */
+    private String getMercadoPagoCredential(String key) {
+        try {
+            return configGateway.findConfigJson("MERCADO_PAGO", "PRODUCTION")
+                    .map(json -> {
+                        try {
+                            JsonNode root = objectMapper.readTree(json);
+                            return root.path("credentials").path(key).asText(null);
+                        } catch (Exception e) {
+                            log.error("Erro ao fazer parse das credenciais do MP: {}", e.getMessage());
+                            return null;
+                        }
+                    })
+                    .orElse(null);
+        } catch (Exception e) {
+            log.error("Erro ao buscar documentação do MP no banco de dados: {}", e.getMessage());
+            return null;
+        }
     }
 
     @PostMapping("/marketplace/{provider}")

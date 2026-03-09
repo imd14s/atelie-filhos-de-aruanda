@@ -48,13 +48,14 @@ public class CheckoutController {
                 if (itemsRaw == null || itemsRaw.isEmpty()) {
                         return ResponseEntity.badRequest().body(Map.of("error", "O pedido não possui itens válidos."));
                 }
-                
+
                 List<CreateOrderItemRequest> items = itemsRaw.stream().map(item -> {
                         try {
                                 return new CreateOrderItemRequest(
                                                 java.util.UUID.fromString((String) item.get("productId")),
                                                 item.get("variantId") != null
-                                                                ? java.util.UUID.fromString((String) item.get("variantId"))
+                                                                ? java.util.UUID.fromString(
+                                                                                (String) item.get("variantId"))
                                                                 : null,
                                                 (Integer) item.get("quantity"));
                         } catch (Exception e) {
@@ -140,7 +141,8 @@ public class CheckoutController {
 
                 // --- NOVO: Salva ID externo do pagamento para estornos futuros ---
                 if (payment.metadata() != null && payment.metadata().get("external_id") != null) {
-                        orderService.updatePaymentInfo(java.util.UUID.fromString(order.getId()), payment.metadata().get("external_id").toString());
+                        orderService.updatePaymentInfo(java.util.UUID.fromString(order.getId()),
+                                        payment.metadata().get("external_id").toString());
                 }
 
                 // CRIT-3: Salvar cartão DEPOIS do pagamento bem-sucedido
@@ -150,18 +152,20 @@ public class CheckoutController {
                                 // Usar o card_id retornado pela resposta do MP (se disponível)
                                 @SuppressWarnings("unchecked")
                                 Map<String, Object> cardData = payment.metadata() != null
-                                        ? (Map<String, Object>) payment.metadata().get("card")
-                                        : null;
+                                                ? (Map<String, Object>) payment.metadata().get("card")
+                                                : null;
                                 String savedCardId = cardData != null ? String.valueOf(cardData.get("id")) : null;
                                 if (savedCardId != null && !savedCardId.equals("null")) {
                                         // Cartão já foi vinculado automaticamente pelo MP
-                                        org.slf4j.LoggerFactory.getLogger(CheckoutController.class).info("Cartão {} vinculado ao pagamento.", savedCardId);
+                                        org.slf4j.LoggerFactory.getLogger(CheckoutController.class)
+                                                        .info("Cartão {} vinculado ao pagamento.", savedCardId);
                                 } else if (paymentToken != null) {
                                         // Fallback: tentar salvar com o token (se MP não consumiu totalmente)
                                         mpCustomerClient.saveCardByEmail(customerEmail, paymentToken);
                                 }
                         } catch (Exception e) {
-                                org.slf4j.LoggerFactory.getLogger(CheckoutController.class).error("Erro ao salvar cartão durante checkout", e);
+                                org.slf4j.LoggerFactory.getLogger(CheckoutController.class)
+                                                .error("Erro ao salvar cartão durante checkout", e);
                         }
                 }
 
@@ -187,4 +191,3 @@ public class CheckoutController {
                 return null;
         }
 }
-

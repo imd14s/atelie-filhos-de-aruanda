@@ -200,12 +200,9 @@ public class MercadoPagoCustomerClient {
     }
 
     /**
-     * Busca o access token da configuração dinâmica (banco de dados) primeiro,
-     * com fallback para a variável de ambiente MP_ACCESS_TOKEN.
-     * Espelha o padrão usado pelo MercadoPagoPaymentDriver.
+     * Busca o access token da configuração dinâmica (banco de dados).
      */
     private String getAccessToken() {
-        // 1. Tentar buscar das configurações dinâmicas do banco (ServiceEngine)
         try {
             Optional<String> configJson = configGateway.findConfigJson("MERCADO_PAGO", "PRODUCTION");
             if (configJson.isPresent()) {
@@ -217,12 +214,6 @@ public class MercadoPagoCustomerClient {
             }
         } catch (Exception e) {
             log.warn("[MpCustomer] Erro ao ler access token da config dinâmica: {}", e.getMessage());
-        }
-
-        // 2. Fallback para variável de ambiente
-        String token = env.getProperty("MP_ACCESS_TOKEN");
-        if (token != null && !token.isBlank()) {
-            return token;
         }
 
         return null;

@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.boot.test.mock.mockito.MockBean;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -29,11 +30,15 @@ public class WebhookIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @Value("${WEBHOOK_SECRET}")
-    private String webhookSecret;
+    @MockBean
+    private com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway configGateway;
 
     @Test
     void mercadoPagoWebhook_ShouldProcessOrIgnore() throws Exception {
+        String webhookSecret = "test_secret_123";
+        java.util.Optional<String> mockJson = java.util.Optional.of("{\"credentials\":{\"webhookSecret\":\"" + webhookSecret + "\"}}");
+        org.mockito.Mockito.when(configGateway.findConfigJson("MERCADO_PAGO", "PRODUCTION")).thenReturn(mockJson);
+
         Map<String, Object> payload = Map.of(
                 "action", "payment.created",
                 "data", Map.of("id", "123456"));
@@ -66,6 +71,10 @@ public class WebhookIntegrationTest {
 
     @Test
     void mercadoPagoWebhook_ShouldReject_WithoutSignature() throws Exception {
+        String webhookSecret = "test_secret_123";
+        java.util.Optional<String> mockJson = java.util.Optional.of("{\"credentials\":{\"webhookSecret\":\"" + webhookSecret + "\"}}");
+        org.mockito.Mockito.when(configGateway.findConfigJson("MERCADO_PAGO", "PRODUCTION")).thenReturn(mockJson);
+
         Map<String, Object> payload = Map.of(
                 "action", "payment.created",
                 "data", Map.of("id", "123456"));
