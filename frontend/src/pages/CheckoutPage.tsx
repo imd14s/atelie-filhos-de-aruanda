@@ -347,7 +347,12 @@ const CheckoutPage: React.FC = () => {
         setValidatingCoupon(true);
         setCouponError('');
         try {
-            const result = await marketingService.validateCoupon(couponCode, user.id, subtotal);
+            // Coletar todos os IDs de produtos e variantes no carrinho para validar restrições
+            const productIds = cart.map(item => item.id);
+            const variantIds = cart.filter(item => item.variantId).map(item => item.variantId);
+            const allIds = [...new Set([...productIds, ...variantIds])];
+
+            const result = await marketingService.validateCoupon(couponCode, user.id, subtotal, allIds);
             setAppliedCoupon(result);
         } catch (err: any) {
             setCouponError(err.message || 'Erro ao validar cupom');

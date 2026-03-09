@@ -12,12 +12,13 @@ const marketingService = {
         }
     },
 
-    validateCoupon: async (code: string, userId: string, cartTotal: number): Promise<Coupon> => {
+    validateCoupon: async (code: string, userId: string, cartTotal: number, productIds?: string[]): Promise<Coupon> => {
         try {
             const response = await api.post('/marketing/coupons/validate', {
                 code,
                 userId,
-                cartTotal
+                cartTotal,
+                productIds
             }, { headers: TENANT_HEADER });
             return response.data;
         } catch (error: any) {

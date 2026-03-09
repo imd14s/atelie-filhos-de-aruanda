@@ -17,9 +17,12 @@ import java.util.UUID;
 public class CouponController {
 
     private final CouponRepository repository;
+    private final com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantRepository variantRepository;
 
-    public CouponController(CouponRepository repository) {
+    public CouponController(CouponRepository repository, 
+                            com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantRepository variantRepository) {
         this.repository = repository;
+        this.variantRepository = variantRepository;
     }
 
     @GetMapping
@@ -101,8 +104,26 @@ public class CouponController {
                 if (cartProductIds == null || cartProductIds.isEmpty()) {
                     return ResponseEntity.badRequest().body(Map.of("message", "Este cupom é válido apenas para produtos específicos."));
                 }
-                boolean hasValidProduct = cartProductIds.stream()
-                        .anyMatch(id -> validIds.contains(UUID.fromString(id)));
+
+                // Resolução de Variantes para IDs de Produtos Pai
+                java.util.Set<UUID> resolvedProductIds = new java.util.HashSet<>();
+                for (String idStr : cartProductIds) {
+                    try {
+                        UUID rawId = UUID.fromString(idStr);
+                        resolvedProductIds.add(rawId); // Adiciona o ID original (pode ser produto ou variante)
+                        
+                        // Busca se é uma variante e adiciona o ID do produto pai
+                        variantRepository.findById(rawId).ifPresent(v -> {
+                            if (v.getProduct() != null) {
+                                resolvedProductIds.add(v.getProduct().getId());
+                            }
+                        });
+                    } catch (Exception e) { /* Ignora IDs malformados */ }
+                }
+
+                boolean hasValidProduct = resolvedProductIds.stream()
+                        .anyMatch(id -> validIds.contains(id));
+                        
                 if (!hasValidProduct) {
                     return ResponseEntity.badRequest().body(Map.of("message", "Este cupom não é válido para os produtos no seu carrinho."));
                 }
