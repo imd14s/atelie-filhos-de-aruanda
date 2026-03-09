@@ -19,7 +19,11 @@ const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 // 1. Capturar UTM globalmente antes de renderizar
 captureUTM();
 
-// 2. Web Vitals Reporting to GA4
+// 2. Inicializar Google Analytics (GA4/Ads) dinamicamente
+import { initDynamicAnalytics } from './utils/gtag';
+initDynamicAnalytics();
+
+// 3. Web Vitals Reporting to GA4
 function sendToAnalytics({ name, delta, id, value }: any) {
   if (typeof window.gtag === 'function') {
     window.gtag('event', name, {

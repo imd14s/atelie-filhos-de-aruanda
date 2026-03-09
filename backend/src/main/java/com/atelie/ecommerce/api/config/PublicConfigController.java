@@ -11,7 +11,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+
+import com.atelie.ecommerce.application.service.config.SystemConfigService;
+import com.atelie.ecommerce.domain.config.SystemConfig;
 
 @RestController
 @RequestMapping("/api/config/public")
@@ -21,10 +26,12 @@ public class PublicConfigController {
 
     private final ServiceProviderConfigGateway configGateway;
     private final ObjectMapper objectMapper;
+    private final SystemConfigService systemConfigService;
 
-    public PublicConfigController(ServiceProviderConfigGateway configGateway, ObjectMapper objectMapper) {
+    public PublicConfigController(ServiceProviderConfigGateway configGateway, ObjectMapper objectMapper, SystemConfigService systemConfigService) {
         this.configGateway = configGateway;
         this.objectMapper = objectMapper;
+        this.systemConfigService = systemConfigService;
     }
 
     @GetMapping("/mercado-pago/public-key")
@@ -87,5 +94,30 @@ public class PublicConfigController {
                     errorMap.put("message", "A configuração de pagamento ainda não foi realizada pelo administrador.");
                     return ResponseEntity.status(404).body(errorMap);
                 });
+    }
+
+    @GetMapping("/analytics")
+    public ResponseEntity<Map<String, Object>> getAnalyticsConfig() {
+        log.info("[DEBUG] Fetching public analytics configuration");
+        
+        List<SystemConfig> allConfigs = systemConfigService.listAll();
+        Map<String, String> configMap = allConfigs.stream()
+                .filter(c -> c.key().startsWith("ANALYTICS_"))
+                .collect(Collectors.toMap(SystemConfig::key, SystemConfig::value));
+                
+        boolean ga4Enabled = Boolean.parseBoolean(configMap.getOrDefault("ANALYTICS_GA4_ENABLED", "false"));
+        String ga4MeasurementId = configMap.getOrDefault("ANALYTICS_GA4_MEASUREMENT_ID", "");
+        
+        boolean adsEnabled = Boolean.parseBoolean(configMap.getOrDefault("ANALYTICS_ADS_ENABLED", "false"));
+        String adsConversionId = configMap.getOrDefault("ANALYTICS_ADS_CONVERSION_ID", "");
+        
+        // Retornamos estritamente IDs públicos necessários para o tracking de frontend.
+        Map<String, Object> responseConfig = new HashMap<>();
+        responseConfig.put("ga4Enabled", ga4Enabled);
+        responseConfig.put("ga4MeasurementId", ga4Enabled ? ga4MeasurementId : null);
+        responseConfig.put("adsEnabled", adsEnabled);
+        responseConfig.put("adsConversionId", adsEnabled ? adsConversionId : null);
+        
+        return ResponseEntity.ok(responseConfig);
     }
 }
