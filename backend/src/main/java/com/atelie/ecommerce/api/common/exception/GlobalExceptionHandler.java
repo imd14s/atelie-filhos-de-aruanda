@@ -8,6 +8,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.NoHandlerFoundException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -45,6 +46,25 @@ public class GlobalExceptionHandler {
                                 errors);
 
                 return ResponseEntity.badRequest().body(response);
+        }
+
+        /**
+         * Trata erros de rota não encontrada (404 real do Spring).
+         * Retorna 404 Not Found em vez de 500.
+         */
+        @ExceptionHandler(NoHandlerFoundException.class)
+        public ResponseEntity<ErrorResponse> handleNoHandlerFound(
+                        NoHandlerFoundException ex,
+                        HttpServletRequest request) {
+
+                ErrorResponse response = new ErrorResponse(
+                                "about:blank",
+                                "Recurso Não Encontrado",
+                                HttpStatus.NOT_FOUND.value(),
+                                "A rota solicitada não existe: " + ex.getRequestURL(),
+                                request.getRequestURI());
+
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
 
         /**

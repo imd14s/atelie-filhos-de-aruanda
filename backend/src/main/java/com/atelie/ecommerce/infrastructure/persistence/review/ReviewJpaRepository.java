@@ -1,7 +1,10 @@
 package com.atelie.ecommerce.infrastructure.persistence.review;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.UUID;
 
@@ -10,6 +13,11 @@ public interface ReviewJpaRepository extends JpaRepository<ReviewEntity, UUID> {
     List<ReviewEntity> findByProductIdAndStatus(UUID productId, String status);
 
     List<ReviewEntity> findByUserIdAndProductId(UUID userId, UUID productId);
+    @Modifying
+    @Transactional
+    @Query("DELETE FROM ReviewEntity r WHERE r.user.id = :userId")
+    void deleteByUserId(UUID userId);
+
     List<ReviewEntity> findByUserIdAndOrderIdAndProductId(UUID userId, UUID orderId, UUID productId);
     boolean existsByUserIdAndOrderIdAndProductId(UUID userId, UUID orderId, UUID productId);
 

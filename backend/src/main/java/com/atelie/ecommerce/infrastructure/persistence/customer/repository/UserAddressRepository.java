@@ -11,4 +11,6 @@ public interface UserAddressRepository extends JpaRepository<UserAddressEntity, 
     List<UserAddressEntity> findByUserId(UUID userId);
 
     List<UserAddressEntity> findByUserIdAndIsDefaultTrue(UUID userId);
+
+    void deleteAllByUserId(UUID userId);
 }

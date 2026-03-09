@@ -1,14 +1,21 @@
 package com.atelie.ecommerce.infrastructure.persistence.order;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.UUID;
 
 @Repository
 public interface OrderJpaRepository extends JpaRepository<OrderEntity, UUID> {
+    
+    @Modifying
+    @Transactional
+    @Query("UPDATE OrderEntity o SET o.user = null WHERE o.user.id = :userId")
+    void nullifyUserId(UUID userId);
 
     // Soma o total de vendas (apenas pedidos pagos ou entregues)
     @Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM OrderEntity o WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED')")

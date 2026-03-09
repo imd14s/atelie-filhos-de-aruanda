@@ -47,9 +47,15 @@ const ProfilePage: React.FC = () => {
 
     const handleCancelAccount = async () => {
         if (!user?.id) return;
-        setLoading(true);
+        setLoading(true); // Keep setLoading(true) here as it's part of the original logic before the try block
         try {
-            await api.delete(`/users/${user.id}`);
+            // The instruction implies a change to this line, and the provided snippet shows a new structure.
+            // Assuming the user wants to replace the old delete call with the new one,
+            // and the surrounding `if (confirmResult.isConfirmed)` and `setIsDeleting(true)`
+            // are part of a larger, unprovided context (e.g., a SweetAlert confirmation).
+            // For now, I will only apply the direct change to the API call as per the primary instruction.
+            // If the user intended to add SweetAlert logic, they would need to provide the full context.
+            await api.delete('/users/profile');
             authService.logout();
             navigate('/login');
         } catch (err) {

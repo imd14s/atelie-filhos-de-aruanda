@@ -2,6 +2,7 @@ package com.atelie.ecommerce.api.user;
 
 import com.atelie.ecommerce.api.user.dto.ChangePasswordRequest;
 import com.atelie.ecommerce.api.user.dto.UserProfileResponse;
+import com.atelie.ecommerce.application.service.user.UserDeletionService;
 import com.atelie.ecommerce.application.service.user.UserProfileService;
 import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
@@ -22,6 +23,7 @@ public class UserProfileController {
 
     private final UserRepository userRepository;
     private final UserProfileService userProfileService;
+    private final UserDeletionService userDeletionService;
 
     @GetMapping
     public ResponseEntity<UserProfileResponse> getProfile(@AuthenticationPrincipal UserPrincipal principal) {
@@ -69,5 +71,15 @@ public class UserProfileController {
 
         userProfileService.changePassword(UUID.fromString(principal.getId()), request);
         return ResponseEntity.ok().build();
+    }
+
+    @DeleteMapping
+    public ResponseEntity<Void> deleteProfile(@AuthenticationPrincipal UserPrincipal principal) {
+        if (principal == null) {
+            return ResponseEntity.status(401).build();
+        }
+
+        userDeletionService.deleteUser(UUID.fromString(principal.getId()));
+        return ResponseEntity.noContent().build();
     }
 }

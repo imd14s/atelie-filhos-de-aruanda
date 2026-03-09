@@ -15,6 +15,8 @@ public interface ProductFavoriteRepository
 
         List<ProductFavoriteEntity> findByProductId(UUID productId);
 
+        void deleteByUserId(UUID userId);
+
         @Query("SELECT new com.atelie.ecommerce.api.marketing.dto.FavoriteRankingDTO(" +
                         "p.id, p.name, p.imageUrl, p.price, COUNT(f)) " +
                         "FROM ProductFavoriteEntity f JOIN f.product p " +
