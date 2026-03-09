@@ -92,7 +92,7 @@ public class ProductService {
                 .orElseThrow(() -> new NotFoundException("Product not found with ID: " + id));
     }
 
-    @CacheEvict(value = "products", allEntries = true)
+    @CacheEvict(value = "products", key = "#product.id")
     @Transactional
     public ProductEntity saveProduct(ProductEntity product, UUID categoryId, List<ProductVariantEntity> variants,
             MultipartFile[] images) {
@@ -131,7 +131,7 @@ public class ProductService {
         return saved;
     }
 
-    @CacheEvict(value = "products", allEntries = true)
+    @CacheEvict(value = "products", key = "#id")
     @Transactional
     public ProductEntity updateProduct(UUID id, ProductEntity details, List<ProductVariantEntity> variants,
             MultipartFile[] images) {
@@ -365,7 +365,7 @@ public class ProductService {
         return updateProduct(id, details, null);
     }
 
-    @CacheEvict(value = "products", allEntries = true)
+    @CacheEvict(value = "products", key = "#id")
     @Transactional
     public void deleteProduct(UUID id) {
         ProductEntity product = productRepository.findById(id)
@@ -399,7 +399,7 @@ public class ProductService {
         productRepository.delete(product);
     }
 
-    @CacheEvict(value = "products", allEntries = true)
+    @CacheEvict(value = "products", key = "#id")
     @Transactional
     public void toggleProductActive(UUID id) {
         ProductEntity product = productRepository.findById(id)

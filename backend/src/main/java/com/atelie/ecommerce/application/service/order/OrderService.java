@@ -134,10 +134,12 @@ public class OrderService {
             }
  
             if (targetVariantId != null && variant != null) {
-                // Deduct stock directly from variant (Source of Truth)
-                int currentVStock = variant.getStockQuantity() != null ? variant.getStockQuantity() : 0;
-                variant.setStockQuantity(currentVStock - itemReq.quantity());
-                variantRepository.save(variant);
+                // Deduct stock directly from variant (Source of Truth) using atomic decrement
+                int rowsAffected = variantRepository.decrementStock(targetVariantId, itemReq.quantity());
+                
+                if (rowsAffected == 0) {
+                    log.error("Failed to deduct stock for ML variant {} - likely insufficient stock (Race Condition prevention).", targetVariantId);
+                }
  
                 // Audit log
                 inventoryService.addMovement(
@@ -218,9 +220,11 @@ public class OrderService {
                 }
             }
  
-            int currentVStock = variant.getStockQuantity() != null ? variant.getStockQuantity() : 0;
-            variant.setStockQuantity(currentVStock - itemReq.quantity());
-            variantRepository.save(variant);
+            // Atomic decrement to prevent race conditions
+            int rowsAffected = variantRepository.decrementStock(targetVariantId, itemReq.quantity());
+            if (rowsAffected == 0) {
+                throw new IllegalStateException("Estoque insuficiente para o produto '" + product.getName() + "' (variante: " + variant.getSku() + ").");
+            }
  
             inventoryService.addMovement(
                     targetVariantId,
@@ -500,13 +504,9 @@ public class OrderService {
         // Estorno de estoque
         for (OrderItem item : order.getItems()) {
             if (item.getProductVariantId() != null) {
-                ProductVariantEntity variant = variantRepository.findById(UUID.fromString(item.getProductVariantId())).orElse(null);
-                if (variant != null) {
-                    int currentVStock = variant.getStockQuantity() != null ? variant.getStockQuantity() : 0;
-                    variant.setStockQuantity(currentVStock + item.getQuantity());
-                    variantRepository.save(variant);
- 
-                    inventoryService.addMovement(variant.getId(), MovementType.IN, item.getQuantity(),
+                if (UUID.fromString(item.getProductVariantId()) != null) {
+                    variantRepository.incrementStock(UUID.fromString(item.getProductVariantId()), item.getQuantity());
+                    inventoryService.addMovement(UUID.fromString(item.getProductVariantId()), MovementType.IN, item.getQuantity(),
                             "Order Cancelled: " + reason, orderId.toString());
                 }
             }

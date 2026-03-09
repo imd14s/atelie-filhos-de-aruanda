@@ -34,6 +34,7 @@ public interface OrderJpaRepository extends JpaRepository<OrderEntity, UUID> {
     @Query("SELECT COUNT(o) > 0 FROM OrderEntity o JOIN o.items i WHERE o.user.id = :userId AND o.status = :status AND i.product.id = :productId")
     boolean existsByUserIdAndStatusAndProductId(UUID userId, String status, UUID productId);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
     java.util.List<OrderEntity> findByUserIdOrderByCreatedAtDesc(UUID userId);
 
     @Query("SELECT o FROM OrderEntity o WHERE o.documentExpiryDate <= :now")
@@ -54,11 +55,14 @@ public interface OrderJpaRepository extends JpaRepository<OrderEntity, UUID> {
     @Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.createdAt >= :since")
     long countAllOrdersAfter(java.time.Instant since);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
     java.util.List<OrderEntity> findByUserId(UUID userId);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
     @Query("SELECT o FROM OrderEntity o WHERE o.user.email = :email ORDER BY o.createdAt DESC")
     java.util.List<OrderEntity> findByUserEmailOrderByCreatedAtDesc(String email);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
     @Query("SELECT o FROM OrderEntity o WHERE o.user.name LIKE %:name% ORDER BY o.createdAt DESC")
     java.util.List<OrderEntity> findByUserNameContainingOrderByCreatedAtDesc(String name);
 }
