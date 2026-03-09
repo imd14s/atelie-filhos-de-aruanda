@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
+import lombok.extern.slf4j.Slf4j;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -20,6 +21,7 @@ import java.util.Map;
  * 
  * Captura todas as exceções e retorna respostas padronizadas seguindo RFC 7807.
  */
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -252,15 +254,15 @@ public class GlobalExceptionHandler {
                         Exception ex,
                         HttpServletRequest request) {
 
+                // Log detalhado para o desenvolvedor (no console/logs)
+                log.error("Erro inesperado [{}]: {}", ex.getClass().getSimpleName(), ex.getMessage(), ex);
+
                 ErrorResponse response = new ErrorResponse(
                                 "about:blank",
                                 "Erro Interno do Servidor",
                                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
                                 "Ocorreu um erro inesperado. Por favor, tente novamente mais tarde.",
                                 request.getRequestURI());
-
-                // Log do erro para debug (em produção, usar logger apropriado)
-                ex.printStackTrace();
 
                 error5xxCounter.increment();
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
