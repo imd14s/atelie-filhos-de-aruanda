@@ -155,7 +155,7 @@ public class WebhookController {
                 orderService.approveOrder(orderId);
                 log.info("Processo de aprovação e NFe iniciado para pedido {}", orderId);
             } else if ("rejected".equalsIgnoreCase(statusStr) || "cancelled".equalsIgnoreCase(statusStr)) {
-                orderService.cancelOrder(orderId, "Pagamento " + statusStr);
+                orderService.cancelOrder(orderId, "Pagamento " + statusStr, null, true);
             }
 
         } catch (Exception e) {

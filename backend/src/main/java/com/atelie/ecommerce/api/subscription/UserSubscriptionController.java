@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import com.atelie.ecommerce.api.subscription.dto.UserSubscriptionResponse;
 
 @RestController
 @RequestMapping("/api/subscriptions")
@@ -24,19 +26,46 @@ public class UserSubscriptionController {
     }
 
     @GetMapping("/my")
-    public ResponseEntity<List<SubscriptionEntity>> getMySubscriptions(@RequestParam UUID userId) {
+    public ResponseEntity<List<UserSubscriptionResponse>> getMySubscriptions(@RequestParam UUID userId) {
         // In a real scenario, the userId would be extracted from the JWT token
-        return ResponseEntity.ok(subscriptionService.getUserSubscriptions(userId));
+        return ResponseEntity.ok(subscriptionService.getUserSubscriptions(userId).stream()
+                .map(this::toResponse)
+                .collect(Collectors.toList()));
     }
 
     @PostMapping
-    public ResponseEntity<SubscriptionEntity> create(@RequestParam UUID userId,
+    public ResponseEntity<UserSubscriptionResponse> create(@RequestParam UUID userId,
             @RequestBody SubscriptionRequestDTO request) {
-        return ResponseEntity.ok(subscriptionService.createSubscription(userId, request));
+        return ResponseEntity.ok(toResponse(subscriptionService.createSubscription(userId, request)));
     }
 
     @PatchMapping("/{id}/status")
-    public ResponseEntity<SubscriptionEntity> updateStatus(@PathVariable UUID id, @RequestParam String status) {
-        return ResponseEntity.ok(subscriptionService.updateStatus(id, status));
+    public ResponseEntity<UserSubscriptionResponse> updateStatus(@PathVariable UUID id, @RequestParam String status) {
+        return ResponseEntity.ok(toResponse(subscriptionService.updateStatus(id, status)));
+    }
+
+    private UserSubscriptionResponse toResponse(SubscriptionEntity entity) {
+        return UserSubscriptionResponse.builder()
+                .id(entity.getId())
+                .planId(entity.getPlan() != null ? entity.getPlan().getId() : null)
+                .planName(entity.getPlanName())
+                .frequency(entity.getFrequency())
+                .status(entity.getStatus())
+                .totalPrice(entity.getTotalPrice())
+                .nextBillingAt(entity.getNextBillingAt())
+                .lastBillingAt(entity.getLastBillingAt())
+                .createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt())
+                .items(entity.getItems() != null ? entity.getItems().stream().map(item -> 
+                    com.atelie.ecommerce.api.subscription.dto.UserSubscriptionItemResponse.builder()
+                        .id(item.getId())
+                        .productId(item.getProduct() != null ? item.getProduct().getId() : null)
+                        .productVariantId(item.getVariant() != null ? item.getVariant().getId() : null)
+                        .productName(item.getProduct() != null ? item.getProduct().getName() : null)
+                        .quantity(item.getQuantity())
+                        .unitPrice(item.getUnitPrice())
+                        .build()
+                ).collect(Collectors.toList()) : java.util.Collections.emptyList())
+                .build();
     }
 }

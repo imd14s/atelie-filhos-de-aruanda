@@ -10,6 +10,8 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.atelie.ecommerce.api.admin.dto.ServiceProviderConfigResponse;
+
 @RestController
 @RequestMapping("/api/admin/provider-configs")
 public class AdminProviderConfigController {
@@ -24,14 +26,15 @@ public class AdminProviderConfigController {
     }
 
     @GetMapping("/{providerId}/{env}")
-    public ResponseEntity<ServiceProviderConfigEntity> get(@PathVariable UUID providerId, @PathVariable String env) {
+    public ResponseEntity<ServiceProviderConfigResponse> get(@PathVariable UUID providerId, @PathVariable String env) {
         return repository.findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, env)
+                .map(this::toResponse)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
-    public ResponseEntity<ServiceProviderConfigEntity> upsert(@RequestBody ServiceProviderConfigEntity config) {
+    public ResponseEntity<ServiceProviderConfigResponse> upsert(@RequestBody ServiceProviderConfigEntity config) {
         if (config.getId() == null)
             config.setId(UUID.randomUUID());
 
@@ -47,6 +50,22 @@ public class AdminProviderConfigController {
         // --- LIMPEZA DE CACHE IMEDIATA ---
         gateway.refresh();
 
-        return ResponseEntity.ok(saved);
+        return ResponseEntity.ok(toResponse(saved));
+    }
+
+    private ServiceProviderConfigResponse toResponse(ServiceProviderConfigEntity entity) {
+        if (entity == null) return null;
+        return ServiceProviderConfigResponse.builder()
+                .id(entity.getId())
+                .providerId(entity.getProviderId())
+                .environment(entity.getEnvironment())
+                .version(entity.getVersion())
+                .active(entity.isActive())
+                .providerCode(entity.getProviderCode())
+                .updatedAt(entity.getUpdatedAt())
+                .secretsRef(entity.getSecretsRef())
+                .configJson(entity.getConfigJson())
+                .hasConfiguration(entity.getConfigJson() != null && !entity.getConfigJson().isBlank())
+                .build();
     }
 }

@@ -56,38 +56,28 @@ public class OrderController {
         boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
         
-        if (!isAdmin) {
-            if (authentication == null) {
-                throw new AccessDeniedException("Autenticação necessária.");
-            }
-            UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
-            if (!userId.toString().equals(principal.getId())) {
-                throw new AccessDeniedException("Acesso negado.");
-            }
+        String requesterId = null;
+        if (authentication != null && authentication.getPrincipal() instanceof UserPrincipal) {
+            requesterId = ((UserPrincipal) authentication.getPrincipal()).getId();
         }
 
-        return ResponseEntity.ok(orderService.getUserOrders(userId).stream()
+        return ResponseEntity.ok(orderService.getUserOrders(userId, requesterId, isAdmin).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList()));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<OrderResponse> getById(@PathVariable UUID id, Authentication authentication) {
-        Order order = orderService.getOrderById(id);
-        
         boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
         
-        if (!isAdmin) {
-            if (authentication == null) {
-                throw new AccessDeniedException("Autenticação necessária.");
-            }
-            UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
-            if (order.getUserId() == null || !order.getUserId().equals(principal.getId())) {
-                throw new AccessDeniedException("Você não tem permissão para visualizar este pedido.");
-            }
+        String requesterId = null;
+        if (authentication != null && authentication.getPrincipal() instanceof UserPrincipal) {
+            requesterId = ((UserPrincipal) authentication.getPrincipal()).getId();
         }
 
+        Order order = orderService.getOrderById(id, requesterId, isAdmin);
+        
         return ResponseEntity.ok(toResponse(order));
     }
 
@@ -100,22 +90,15 @@ public class OrderController {
 
     @PutMapping("/{id}/cancel")
     public ResponseEntity<Void> cancelOrder(@PathVariable UUID id, @RequestBody(required = false) String reason, Authentication authentication) {
-        Order order = orderService.getOrderById(id);
-        
         boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
         
-        if (!isAdmin) {
-            if (authentication == null) {
-                throw new AccessDeniedException("Autenticação necessária.");
-            }
-            UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
-            if (order.getUserId() == null || !order.getUserId().equals(principal.getId())) {
-                throw new AccessDeniedException("Você não tem permissão para cancelar este pedido.");
-            }
+        String requesterId = null;
+        if (authentication != null && authentication.getPrincipal() instanceof UserPrincipal) {
+            requesterId = ((UserPrincipal) authentication.getPrincipal()).getId();
         }
 
-        orderService.cancelOrder(id, reason != null ? reason : "Cancelado pelo usuário");
+        orderService.cancelOrder(id, reason != null ? reason : "Cancelado pelo usuário", requesterId, isAdmin);
         return ResponseEntity.noContent().build();
     }
 

@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.application.service.order;
  
+import com.atelie.ecommerce.api.common.exception.ForbiddenException;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
 import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
@@ -485,10 +486,14 @@ public class OrderService {
     }
  
     @Transactional
-    public void cancelOrder(UUID orderId, String reason) {
+    public void cancelOrder(UUID orderId, String reason, String requesterId, boolean isAdmin) {
         Order order = orderRepository.findById(orderId.toString())
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
  
+        if (!isAdmin && (requesterId == null || !requesterId.equals(order.getUserId()))) {
+            throw new ForbiddenException("Você não tem permissão para cancelar este pedido.");
+        }
+
         if (OrderStatus.CANCELED.equals(order.getStatus()))
             return;
  
@@ -548,14 +553,21 @@ public class OrderService {
     }
  
     @Transactional(readOnly = true)
-    public List<Order> getUserOrders(UUID userId) {
+    public List<Order> getUserOrders(UUID userId, String requesterId, boolean isAdmin) {
+        if (!isAdmin && (requesterId == null || !userId.toString().equals(requesterId))) {
+            throw new ForbiddenException("Acesso negado.");
+        }
         return orderRepository.findByUserId(userId.toString());
     }
  
     @Transactional(readOnly = true)
-    public Order getOrderById(UUID id) {
-        return orderRepository.findById(id.toString())
+    public Order getOrderById(UUID id, String requesterId, boolean isAdmin) {
+        Order order = orderRepository.findById(id.toString())
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado: " + id));
+        if (!isAdmin && (requesterId == null || !requesterId.equals(order.getUserId()))) {
+            throw new ForbiddenException("Você não tem permissão para visualizar este pedido.");
+        }
+        return order;
     }
     @Transactional
     public void updatePaymentInfo(java.util.UUID orderId, String externalPaymentId) {

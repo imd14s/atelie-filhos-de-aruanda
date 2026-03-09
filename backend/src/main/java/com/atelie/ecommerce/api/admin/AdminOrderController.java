@@ -20,7 +20,7 @@ public class AdminOrderController {
     @PostMapping("/{id}/cancel")
     public ResponseEntity<Void> cancel(@PathVariable UUID id, @RequestBody(required = false) Map<String, String> body) {
         String reason = (body != null && body.containsKey("reason")) ? body.get("reason") : "Admin request";
-        orderService.cancelOrder(id, reason);
+        orderService.cancelOrder(id, reason, null, true);
         return ResponseEntity.ok().build();
     }
 

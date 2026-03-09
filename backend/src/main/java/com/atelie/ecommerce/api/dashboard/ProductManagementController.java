@@ -29,16 +29,15 @@ public class ProductManagementController {
 
     // Simplificado para Dashboard (admin vê tudo)
     private ProductResponse toResponse(ProductEntity entity) {
-        var response = new ProductResponse(
-                entity.getId(),
-                entity.getName(),
-                entity.getDescription(),
-                entity.getPrice(),
-                entity.getCategoryId(),
-                entity.getActive()
-        );
-        response.setImageUrl(entity.getImageUrl());
-        return response;
+        return ProductResponse.builder()
+                .id(entity.getId())
+                .name(entity.getName())
+                .description(entity.getDescription())
+                .price(entity.getPrice())
+                .categoryId(entity.getCategoryId())
+                .active(entity.getActive())
+                .imageUrl(entity.getImageUrl())
+                .build();
     }
 
     @PutMapping("/{id}/toggle-alert")

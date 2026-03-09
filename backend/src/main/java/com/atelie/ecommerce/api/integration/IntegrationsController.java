@@ -23,22 +23,38 @@ public class IntegrationsController {
     }
 
     @PostMapping("/accounts")
-    public ResponseEntity<MarketplaceIntegrationEntity> createAccount(@RequestBody Map<String, String> body) {
+    public ResponseEntity<com.atelie.ecommerce.api.integration.dto.MarketplaceIntegrationResponse> createAccount(@RequestBody Map<String, String> body) {
         String provider = body.get("provider");
         String accountName = body.get("accountName");
-        return ResponseEntity.ok(coreService.createIntegration(provider, accountName));
+        return ResponseEntity.ok(toResponse(coreService.createIntegration(provider, accountName)));
     }
 
     @GetMapping("/accounts")
-    public ResponseEntity<List<MarketplaceIntegrationEntity>> getAccounts() {
-        return ResponseEntity.ok(coreService.getAllIntegrations());
+    public ResponseEntity<List<com.atelie.ecommerce.api.integration.dto.MarketplaceIntegrationResponse>> getAccounts() {
+        return ResponseEntity.ok(coreService.getAllIntegrations().stream()
+                .map(this::toResponse)
+                .collect(java.util.stream.Collectors.toList()));
     }
 
     @PostMapping("/{provider}/credentials")
-    public ResponseEntity<MarketplaceIntegrationEntity> saveCredentials(
+    public ResponseEntity<com.atelie.ecommerce.api.integration.dto.MarketplaceIntegrationResponse> saveCredentials(
             @PathVariable String provider,
             @RequestBody Map<String, String> credentials) {
-        return ResponseEntity.ok(coreService.saveCredentialsByProvider(provider, credentials));
+        return ResponseEntity.ok(toResponse(coreService.saveCredentialsByProvider(provider, credentials)));
+    }
+
+    private com.atelie.ecommerce.api.integration.dto.MarketplaceIntegrationResponse toResponse(MarketplaceIntegrationEntity entity) {
+        if (entity == null) return null;
+        return com.atelie.ecommerce.api.integration.dto.MarketplaceIntegrationResponse.builder()
+                .id(entity.getId())
+                .provider(entity.getProvider())
+                .accountName(entity.getAccountName())
+                .externalSellerId(entity.getExternalSellerId())
+                .active(entity.isActive())
+                .configured(entity.getEncryptedCredentials() != null && !entity.getEncryptedCredentials().isBlank())
+                .createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt())
+                .build();
     }
 
     @GetMapping("/{provider}/auth-url")

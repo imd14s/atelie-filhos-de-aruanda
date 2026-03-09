@@ -10,6 +10,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import java.util.stream.Collectors;
+import com.atelie.ecommerce.api.admin.dto.ServiceProviderResponse;
+
 @RestController
 @RequestMapping("/api/admin/providers")
 public class AdminProviderController {
@@ -23,18 +26,21 @@ public class AdminProviderController {
     }
 
     @GetMapping
-    public List<ServiceProviderEntity> list(@RequestParam(required = false) Boolean enabled) {
+    public List<ServiceProviderResponse> list(@RequestParam(required = false) Boolean enabled) {
+        List<ServiceProviderEntity> entities;
         if (enabled != null) {
-            return repository.findByEnabledOrderByPriorityAsc(enabled);
+            entities = repository.findByEnabledOrderByPriorityAsc(enabled);
+        } else {
+            entities = repository.findAll();
         }
-        return repository.findAll();
+        return entities.stream().map(this::toResponse).collect(Collectors.toList());
     }
 
     @PostMapping
-    public ResponseEntity<ServiceProviderEntity> create(@RequestBody ServiceProviderEntity entity) {
+    public ResponseEntity<ServiceProviderResponse> create(@RequestBody ServiceProviderEntity entity) {
         java.util.Optional<ServiceProviderEntity> existing = repository.findByCode(entity.getCode());
         if (existing.isPresent()) {
-            return ResponseEntity.ok(existing.get());
+            return ResponseEntity.ok(toResponse(existing.get()));
         }
 
         if (entity.getId() == null)
@@ -44,11 +50,11 @@ public class AdminProviderController {
 
         ServiceProviderEntity saved = repository.save(entity);
         gateway.refresh(); // Limpa cache
-        return ResponseEntity.ok(saved);
+        return ResponseEntity.ok(toResponse(saved));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ServiceProviderEntity> update(@PathVariable UUID id, @RequestBody ServiceProviderEntity dto) {
+    public ResponseEntity<ServiceProviderResponse> update(@PathVariable UUID id, @RequestBody ServiceProviderEntity dto) {
         return repository.findById(id)
                 .map(existing -> {
                     existing.setName(dto.getName());
@@ -62,13 +68,13 @@ public class AdminProviderController {
 
                     ServiceProviderEntity saved = repository.save(existing);
                     gateway.refresh(); // Limpa cache
-                    return ResponseEntity.ok(saved);
+                    return ResponseEntity.ok(toResponse(saved));
                 })
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @PatchMapping("/{id}/toggle")
-    public ResponseEntity<ServiceProviderEntity> toggle(@PathVariable UUID id, @RequestBody Boolean enabled) {
+    public ResponseEntity<ServiceProviderResponse> toggle(@PathVariable UUID id, @RequestBody Boolean enabled) {
         return repository.findById(id)
                 .map(provider -> {
                     provider.setEnabled(enabled);
@@ -76,7 +82,7 @@ public class AdminProviderController {
 
                     ServiceProviderEntity saved = repository.save(provider);
                     gateway.refresh(); // Limpa cache
-                    return ResponseEntity.ok(saved);
+                    return ResponseEntity.ok(toResponse(saved));
                 })
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -89,5 +95,21 @@ public class AdminProviderController {
         repository.deleteById(id);
         gateway.refresh(); // Limpa cache
         return ResponseEntity.noContent().build();
+    }
+
+    private ServiceProviderResponse toResponse(ServiceProviderEntity entity) {
+        if (entity == null) return null;
+        return ServiceProviderResponse.builder()
+                .id(entity.getId())
+                .serviceType(entity.getServiceType())
+                .code(entity.getCode())
+                .name(entity.getName())
+                .enabled(entity.isEnabled())
+                .priority(entity.getPriority())
+                .driverKey(entity.getDriverKey())
+                .healthEnabled(entity.isHealthEnabled())
+                .createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt())
+                .build();
     }
 }

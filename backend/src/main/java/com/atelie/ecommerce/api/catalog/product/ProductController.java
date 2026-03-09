@@ -21,6 +21,9 @@ import java.util.UUID;
 import java.util.ArrayList;
 import java.util.stream.Collectors;
 
+import com.atelie.ecommerce.api.catalog.product.dto.ProductResponse;
+import com.atelie.ecommerce.api.catalog.product.dto.ProductVariantResponse;
+
 @RestController
 @RequestMapping("/api/products")
 public class ProductController {
@@ -47,32 +50,34 @@ public class ProductController {
 
         if (slug != null) {
             return productRepository.findBySlug(slug)
+                    .map(this::toResponse)
                     .map(ResponseEntity::ok)
                     .orElse(ResponseEntity.notFound().build());
         }
 
         if (q != null && !q.isBlank()) {
-            return ResponseEntity.ok(productService.searchProducts(q, pageable));
+            return ResponseEntity.ok(productService.searchProducts(q, pageable).map(this::toResponse));
         }
 
         if (marketplace != null && !marketplace.isBlank()) {
             if (categoryId != null) {
                 return ResponseEntity.ok(productRepository
-                        .findByMarketplaces_CodeAndCategory_IdAndActiveTrue(marketplace, categoryId, pageable));
+                        .findByMarketplaces_CodeAndCategory_IdAndActiveTrue(marketplace, categoryId, pageable).map(this::toResponse));
             }
-            return ResponseEntity.ok(productRepository.findByMarketplaces_CodeAndActiveTrue(marketplace, pageable));
+            return ResponseEntity.ok(productRepository.findByMarketplaces_CodeAndActiveTrue(marketplace, pageable).map(this::toResponse));
         }
 
         if (categoryId != null) {
-            return ResponseEntity.ok(productRepository.findByCategory_Id(categoryId, pageable));
+            return ResponseEntity.ok(productRepository.findByCategory_Id(categoryId, pageable).map(this::toResponse));
         }
 
-        return ResponseEntity.ok(productRepository.findAll(pageable));
+        return ResponseEntity.ok(productRepository.findAll(pageable).map(this::toResponse));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ProductEntity> getById(@PathVariable UUID id) {
+    public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
         return productRepository.findById(id)
+                .map(this::toResponse)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -93,7 +98,7 @@ public class ProductController {
                 request.variants());
 
         ProductEntity savedProduct = productService.saveProduct(product, request.categoryId(), variants, images);
-        return ResponseEntity.status(HttpStatus.CREATED).body(savedProduct);
+        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(savedProduct));
     }
 
     @PutMapping(value = "/{id}", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
@@ -131,7 +136,7 @@ public class ProductController {
         List<com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity> variants = mapVariants(
                 request.variants());
 
-        return ResponseEntity.ok(productService.updateProduct(id, existing, variants, images));
+        return ResponseEntity.ok(toResponse(productService.updateProduct(id, existing, variants, images)));
     }
 
     private void validateRequest(ProductCreateRequest request) {
@@ -204,6 +209,52 @@ public class ProductController {
             variant.setActive(true);
             return variant;
         }).toList();
+    }
+
+    private ProductResponse toResponse(ProductEntity entity) {
+        if (entity == null) return null;
+        return ProductResponse.builder()
+                .id(entity.getId())
+                .name(entity.getName())
+                .description(entity.getDescription())
+                .price(entity.getPrice())
+                .originalPrice(entity.getOriginalPrice())
+                .lastNotifiedPrice(entity.getLastNotifiedPrice())
+                .stockQuantity(entity.getStockQuantity())
+                .weight(entity.getWeight())
+                .height(entity.getHeight())
+                .width(entity.getWidth())
+                .length(entity.getLength())
+                .imageUrl(entity.getImageUrl())
+                .discountPercentage(entity.getDiscountPercentage())
+                .categoryId(entity.getCategoryId())
+                .images(entity.getImages())
+                .variants(entity.getVariants() != null ? entity.getVariants().stream().map(this::toVariantResponse).collect(Collectors.toList()) : null)
+                .marketplaceIds(entity.getMarketplaceIds())
+                .active(entity.getActive())
+                .alertEnabled(entity.getAlertEnabled())
+                .createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt())
+                .slug(entity.getSlug())
+                .build();
+    }
+
+    private ProductVariantResponse toVariantResponse(com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity variant) {
+        if (variant == null) return null;
+        return ProductVariantResponse.builder()
+                .id(variant.getId())
+                .sku(variant.getSku())
+                .gtin(variant.getGtin())
+                .price(variant.getPrice())
+                .originalPrice(variant.getOriginalPrice())
+                .stockQuantity(variant.getStockQuantity())
+                .attributesJson(variant.getAttributesJson())
+                .imageUrl(variant.getImageUrl())
+                .images(variant.getImages())
+                .active(variant.getActive())
+                .createdAt(variant.getCreatedAt())
+                .updatedAt(variant.getUpdatedAt())
+                .build();
     }
 
     @PostMapping("/upload-image")

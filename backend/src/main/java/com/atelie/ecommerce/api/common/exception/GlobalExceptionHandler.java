@@ -164,6 +164,26 @@ public class GlobalExceptionHandler {
         }
 
         /**
+         * Trata acesso negado (Forbidden).
+         * Retorna 403 Forbidden.
+         */
+        @ExceptionHandler(ForbiddenException.class)
+        public ResponseEntity<ErrorResponse> handleForbidden(
+                        ForbiddenException ex,
+                        HttpServletRequest request) {
+
+                ErrorResponse response = new ErrorResponse(
+                                "about:blank",
+                                "Acesso Negado",
+                                HttpStatus.FORBIDDEN.value(),
+                                ex.getMessage(),
+                                request.getRequestURI());
+
+                error4xxCounter.increment();
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+        }
+
+        /**
          * Trata credenciais inválidas.
          * Retorna 401 Unauthorized.
          */
