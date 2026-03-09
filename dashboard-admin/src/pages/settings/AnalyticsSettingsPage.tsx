@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Settings, Save, BarChart3, TrendingUp, AlertCircle, CheckCircle2 } from 'lucide-react';
-import { api } from '../../lib/api';
+import { api } from '../../api/axios';
 
 interface AnalyticsSettings {
     ga4Enabled: boolean;
