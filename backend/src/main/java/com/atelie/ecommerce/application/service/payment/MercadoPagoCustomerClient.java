@@ -10,7 +10,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.env.Environment;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.web.client.RestClient;
 
 import java.util.*;
 
@@ -23,23 +24,29 @@ public class MercadoPagoCustomerClient {
 
     private static final Logger log = LoggerFactory.getLogger(MercadoPagoCustomerClient.class);
 
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final Environment env;
     private final UserRepository userRepository;
     private final ServiceProviderConfigGateway configGateway;
     private final ObjectMapper objectMapper;
 
     public MercadoPagoCustomerClient(
-            RestTemplate restTemplate,
             Environment env,
             UserRepository userRepository,
             ServiceProviderConfigGateway configGateway,
             ObjectMapper objectMapper) {
-        this.restTemplate = restTemplate;
         this.env = env;
         this.userRepository = userRepository;
         this.configGateway = configGateway;
         this.objectMapper = objectMapper;
+
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(5000);
+        factory.setReadTimeout(15000);
+
+        this.restClient = RestClient.builder()
+                .requestFactory(factory)
+                .build();
     }
 
     /**
@@ -61,10 +68,14 @@ public class MercadoPagoCustomerClient {
 
         // Tenta buscar por email
         String searchUrl = baseUrl + "/v1/customers/search?email=" + user.getEmail();
-        HttpEntity<Void> searchEntity = new HttpEntity<>(buildHeaders(accessToken));
 
         try {
-            Map response = restTemplate.exchange(searchUrl, HttpMethod.GET, searchEntity, Map.class).getBody();
+            Map response = restClient.get()
+                    .uri(searchUrl)
+                    .headers(h -> h.addAll(buildHeaders(accessToken)))
+                    .retrieve()
+                    .body(Map.class);
+            
             List<Map> results = (List<Map>) response.get("results");
             if (results != null && !results.isEmpty()) {
                 String customerId = String.valueOf(results.get(0).get("id"));
@@ -86,8 +97,12 @@ public class MercadoPagoCustomerClient {
         }
 
         try {
-            HttpEntity<Map<String, Object>> createEntity = new HttpEntity<>(body, buildHeaders(accessToken));
-            Map createResponse = restTemplate.postForObject(createUrl, createEntity, Map.class);
+            Map createResponse = restClient.post()
+                    .uri(createUrl)
+                    .headers(h -> h.addAll(buildHeaders(accessToken)))
+                    .body(body)
+                    .retrieve()
+                    .body(Map.class);
 
             if (createResponse != null) {
                 String customerId = String.valueOf(createResponse.get("id"));
@@ -114,10 +129,13 @@ public class MercadoPagoCustomerClient {
             return Collections.emptyList();
         }
         String url = getBaseUrl() + "/v1/customers/" + customerId + "/cards";
-        HttpEntity<Void> entity = new HttpEntity<>(buildHeaders(accessToken));
 
         try {
-            List response = restTemplate.exchange(url, HttpMethod.GET, entity, List.class).getBody();
+            List response = restClient.get()
+                    .uri(url)
+                    .headers(h -> h.addAll(buildHeaders(accessToken)))
+                    .retrieve()
+                    .body(List.class);
             return response != null ? response : Collections.emptyList();
         } catch (Exception e) {
             return Collections.emptyList();
@@ -137,9 +155,13 @@ public class MercadoPagoCustomerClient {
         String url = getBaseUrl() + "/v1/customers/" + customerId + "/cards";
 
         Map<String, String> body = Map.of("token", cardToken);
-        HttpEntity<Map<String, String>> entity = new HttpEntity<>(body, buildHeaders(accessToken));
 
-        return restTemplate.postForObject(url, entity, Map.class);
+        return restClient.post()
+                .uri(url)
+                .headers(h -> h.addAll(buildHeaders(accessToken)))
+                .body(body)
+                .retrieve()
+                .body(Map.class);
     }
 
     /**
@@ -163,8 +185,11 @@ public class MercadoPagoCustomerClient {
         if (accessToken == null)
             return;
         String url = getBaseUrl() + "/v1/customers/" + customerId + "/cards/" + cardId;
-        HttpEntity<Void> entity = new HttpEntity<>(buildHeaders(accessToken));
-        restTemplate.exchange(url, HttpMethod.DELETE, entity, Void.class);
+        restClient.delete()
+                .uri(url)
+                .headers(h -> h.addAll(buildHeaders(accessToken)))
+                .retrieve()
+                .toBodilessEntity();
     }
 
     private HttpHeaders buildHeaders(String accessToken) {

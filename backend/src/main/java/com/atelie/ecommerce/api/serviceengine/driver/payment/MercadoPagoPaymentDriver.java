@@ -8,7 +8,8 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -22,12 +23,19 @@ import org.slf4j.LoggerFactory;
 public class MercadoPagoPaymentDriver implements ServiceDriver {
     private static final Logger log = LoggerFactory.getLogger(MercadoPagoPaymentDriver.class);
 
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final Environment env;
 
-    public MercadoPagoPaymentDriver(RestTemplate restTemplate, Environment env) {
-        this.restTemplate = restTemplate;
+    public MercadoPagoPaymentDriver(Environment env) {
         this.env = env;
+        
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(5000);
+        factory.setReadTimeout(15000);
+
+        this.restClient = RestClient.builder()
+                .requestFactory(factory)
+                .build();
     }
 
     @Override
@@ -75,7 +83,12 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
             String apiUrl = env.getProperty("MP_API_URL_REFUND", "https://api.mercadopago.com/v1/payments/" + paymentId + "/refunds");
 
             log.info("[MP-REFUND] Solicitando estorno para pagamento {}", paymentId);
-            Map response = restTemplate.postForObject(apiUrl.trim(), entity, Map.class);
+            Map response = restClient.post()
+                    .uri(apiUrl.trim())
+                    .headers(h -> h.addAll(headers))
+                    .body(refundRequest)
+                    .retrieve()
+                    .body(Map.class);
 
             Map<String, Object> result = new HashMap<>();
             result.put("provider", "MERCADO_PAGO");
@@ -136,11 +149,14 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
             headers.setBearerAuth(accessToken);
             headers.set("X-Idempotency-Key", UUID.randomUUID().toString());
 
-            HttpEntity<Map<String, Object>> entity = new HttpEntity<>(mpRequest, headers);
-
             String apiUrl = env.getProperty("MP_API_URL", "https://api.mercadopago.com/v1/payments");
 
-            Map response = restTemplate.postForObject(apiUrl.trim(), entity, Map.class);
+            Map response = restClient.post()
+                    .uri(apiUrl.trim())
+                    .headers(h -> h.addAll(headers))
+                    .body(mpRequest)
+                    .retrieve()
+                    .body(Map.class);
 
             Map<String, Object> result = new HashMap<>();
             result.put("provider", "MERCADO_PAGO");
