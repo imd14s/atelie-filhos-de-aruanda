@@ -83,11 +83,18 @@ export const authService = {
                     window.dispatchEvent(new Event('auth-changed'));
                     return currentUser;
                 }
+                // Se o backend responder sucesso mas não houver dados, limpa local
+                currentUser = null;
+                localStorage.removeItem('user');
                 isInitialized = true;
+                window.dispatchEvent(new Event('auth-changed'));
                 return null;
             } catch (e) {
+                // Em caso de erro (401, 404, etc), a conta não existe ou sessão expirou
                 currentUser = null;
+                localStorage.removeItem('user');
                 isInitialized = true;
+                window.dispatchEvent(new Event('auth-changed'));
                 return null;
             } finally {
                 fetchMePromise = null;

@@ -1,4 +1,5 @@
-import React, { Suspense, lazy } from "react";
+import React, { Suspense, lazy, useEffect } from "react";
+import { authService } from "./services/authService";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
@@ -51,6 +52,11 @@ const PageLoader = () => (
 );
 
 function App() {
+  useEffect(() => {
+    // Validar sessão no mount da aplicação para evitar "sessões fantasma"
+    authService.fetchMe(true);
+  }, []);
+
   return (
     <Router>
       <PaymentProvider>
