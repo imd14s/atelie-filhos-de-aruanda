@@ -54,6 +54,7 @@ export function CreatableCategorySelect({ categories, value, onChange, error }: 
     return (
         <div className="w-full">
             <CreatableSelect
+                inputId="category"
                 isClearable
                 options={options}
                 value={selectedOption}

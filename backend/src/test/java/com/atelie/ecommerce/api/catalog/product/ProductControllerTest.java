@@ -18,6 +18,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -44,10 +46,14 @@ public class ProductControllerTest {
         @Autowired
         private com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantRepository variantRepository;
 
+        @Autowired
+        private com.atelie.ecommerce.domain.inventory.InventoryRepository inventoryRepository;
+
         private UUID categoryId;
 
         @BeforeEach
         void setup() {
+                inventoryRepository.deleteAll();
                 variantRepository.deleteAll();
                 productRepository.deleteAll();
                 categoryRepository.deleteAll();
@@ -90,6 +96,32 @@ public class ProductControllerTest {
 
         @Test
         @WithMockUser(username = "admin", roles = { "ADMIN" })
+        void createProduct_WithVariants_ShouldReturnStatusCreated() throws Exception {
+                var request = createBaseRequest("Product with Variants");
+                var variantRequest = new com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest.VariantRequest(
+                                null, "SKU-VAR-1", BigDecimal.valueOf(150.00), null, 10,
+                                Map.of("color", "Red"), null, null
+                );
+                request.setVariants(List.of(variantRequest));
+
+                org.springframework.mock.web.MockMultipartFile productPart = new org.springframework.mock.web.MockMultipartFile(
+                                "product",
+                                "",
+                                "application/json",
+                                objectMapper.writeValueAsString(request).getBytes());
+
+                mockMvc.perform(multipart("/api/products")
+                                .file(productPart)
+                                .contentType(MediaType.MULTIPART_FORM_DATA))
+                                 .andExpect(status().isCreated())
+                                 .andExpect(jsonPath("$.id", notNullValue()))
+                                 .andExpect(jsonPath("$.variants", hasSize(1)))
+                                 .andExpect(jsonPath("$.variants[0].sku", is("SKU-VAR-1")))
+                                 .andExpect(jsonPath("$.variants[0].stock", is(10)));
+        }
+
+        @Test
+        @WithMockUser(username = "admin", roles = { "ADMIN" })
         void updateProduct_ExistingProduct_ShouldUpdateAndReturn200() throws Exception {
                 // Arrange
                 ProductEntity existing = new ProductEntity();
@@ -118,7 +150,44 @@ public class ProductControllerTest {
                                 .contentType(MediaType.MULTIPART_FORM_DATA))
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.title", is("Updated Name")))
-                                .andExpect(jsonPath("$.price", notNullValue()));
+                                .andExpect(jsonPath("$.price", is(200.0)));
+        }
+
+        @Test
+        @WithMockUser(username = "admin", roles = { "ADMIN" })
+        void updateProduct_WithVariants_ShouldUpdateVariants() throws Exception {
+                // Arrange
+                ProductEntity existing = new ProductEntity();
+                existing.setName("Base Product");
+                existing.setPrice(BigDecimal.TEN);
+                existing.setCategory(categoryRepository.findById(categoryId).get());
+                ProductEntity saved = productRepository.save(existing);
+
+                var updatePayload = createBaseRequest("Base Product");
+                var variantRequest = new com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest.VariantRequest(
+                                null, "SKU-UPDATE-1", BigDecimal.valueOf(150.00), null, 20,
+                                Map.of("size", "XL"), null, null
+                );
+                updatePayload.setVariants(List.of(variantRequest));
+
+                // Act & Assert
+                org.springframework.mock.web.MockMultipartFile updatePart = new org.springframework.mock.web.MockMultipartFile(
+                                "product",
+                                "",
+                                "application/json",
+                                objectMapper.writeValueAsString(updatePayload).getBytes());
+
+                mockMvc.perform(multipart("/api/products/" + saved.getId())
+                                .file(updatePart)
+                                .with(request -> {
+                                        request.setMethod("PUT");
+                                        return request;
+                                })
+                                .contentType(MediaType.MULTIPART_FORM_DATA))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.variants", hasSize(1)))
+                                .andExpect(jsonPath("$.variants[0].sku", is("SKU-UPDATE-1")))
+                                 .andExpect(jsonPath("$.variants[0].stock", is(20)));
         }
 
         @Test
@@ -141,4 +210,35 @@ public class ProductControllerTest {
                                 .contentType(MediaType.MULTIPART_FORM_DATA))
                                 .andExpect(status().isNotFound());
         }
+
+	@Test
+	@WithMockUser(username = "admin", roles = { "ADMIN" })
+	void deleteProduct_SoftDelete_ShouldMarkAsDeleted() throws Exception {
+		// Arrange
+		ProductEntity product = new ProductEntity();
+		product.setName("Product to Delete");
+		product.setPrice(BigDecimal.TEN);
+		product.setCategory(categoryRepository.findById(categoryId).get());
+		product.setActive(true);
+		product.setDeleted(false);
+		ProductEntity saved = productRepository.save(product);
+
+		// Act - Delete
+		mockMvc.perform(delete("/api/products/" + saved.getId()))
+				.andExpect(status().isNoContent());
+
+		// Assert - Should NOT find via standard ID search
+		mockMvc.perform(get("/api/products/" + saved.getId()))
+				.andExpect(status().isNotFound());
+
+		// Assert - Should NOT find in list
+		mockMvc.perform(get("/api/products"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content", hasSize(0)));
+
+		// Verify in DB directly
+		ProductEntity inDb = productRepository.findById(saved.getId()).orElseThrow();
+		assert inDb.getDeleted();
+		assert !inDb.getActive();
+	}
 }

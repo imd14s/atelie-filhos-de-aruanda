@@ -128,6 +128,9 @@ public class ProductEntity {
     @Column(name = "active")
     private Boolean active;
 
+    @Column(name = "deleted", nullable = false)
+    private Boolean deleted = false;
+
     @Column(name = "alert_enabled")
     private Boolean alertEnabled;
 
@@ -210,6 +213,8 @@ public class ProductEntity {
             updatedAt = LocalDateTime.now();
         if (active == null)
             active = true;
+        if (deleted == null)
+            deleted = false;
         if (alertEnabled == null)
             alertEnabled = false;
         if (images == null)
@@ -350,6 +355,14 @@ public class ProductEntity {
 
     public void setActive(Boolean active) {
         this.active = active;
+    }
+
+    public Boolean getDeleted() {
+        return deleted;
+    }
+
+    public void setDeleted(Boolean deleted) {
+        this.deleted = deleted;
     }
 
     public Boolean getAlertEnabled() {

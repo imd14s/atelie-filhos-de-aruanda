@@ -70,7 +70,7 @@ public class ProductService {
     @Cacheable(value = "products", key = "#id")
     @Transactional(readOnly = true)
     public ProductEntity findById(UUID id) {
-        return productRepository.findById(id)
+        return productRepository.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new NotFoundException("Product not found with ID: " + id));
     }
 
@@ -291,6 +291,12 @@ public class ProductService {
 
     private void saveOrUpdateVariants(ProductEntity saved, List<ProductVariantEntity> variants, boolean isNew) {
         if (variants != null && !variants.isEmpty()) {
+            if (saved.getVariants() == null) {
+                saved.setVariants(new LinkedHashSet<>());
+            } else {
+                saved.getVariants().clear();
+            }
+
             for (ProductVariantEntity variant : variants) {
                 variant.setProduct(saved);
                 if (variant.getSku() == null || variant.getSku().isBlank()) {
@@ -306,8 +312,9 @@ public class ProductService {
                 if (variant.getStockQuantity() == null)
                     variant.setStockQuantity(0);
                 if (variant.getStockQuantity() < 0)
-                    throw new IllegalArgumentException("Estoque de variante negativo");
+                    throw new com.atelie.ecommerce.api.common.exception.BusinessException("Estoque de variante negativo");
 
+                saved.getVariants().add(variant);
                 variantRepository.save(variant);
             }
         } else if (isNew) {
@@ -350,41 +357,25 @@ public class ProductService {
     @CacheEvict(value = "products", key = "#id")
     @Transactional
     public void deleteProduct(UUID id) {
-        ProductEntity product = productRepository.findById(id)
+        ProductEntity product = productRepository.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new NotFoundException("Produto não encontrado com ID: " + id));
 
-        // Validação de Integridade: Não deletar produtos com pedidos
-        if (orderItemRepository.existsByProductId(id)) {
-            throw new com.atelie.ecommerce.api.common.exception.BusinessException(
-                    "Não é possível excluir um produto que possui pedidos vinculados. Por favor, desative o produto em vez de excluí-lo.");
-        }
-
-        // Limpeza de dependências deletáveis (Movimentações agora estão no InventoryRepository)
-        // O InventoryService deve lidar com a deleção se necessário, ou deixamos para integridade referencial.
+        // SOFT DELETE: Apenas marcamos como deletado e desativamos.
+        // Isso preserva a integridade referencial para pedidos antigos e contabilidade.
+        product.setDeleted(true);
+        product.setActive(false);
+        
+        // Opcional: Limpar itens do carrinho, pois o produto não está mais disponível
         cartItemRepository.deleteByProductId(id);
-        // Outras tabelas de histórico/favoritos se houver repositories seriam limpas
-        // aqui
 
-        if (product.getVariants() != null) {
-            for (var variant : product.getVariants()) {
-                if (variant.getImageUrl() != null)
-                    deleteImageFromCloudinary(variant.getImageUrl());
-                if (variant.getImages() != null)
-                    variant.getImages().forEach(this::deleteImageFromCloudinary);
-            }
-        }
-
-        if (product.getImages() != null) {
-            product.getImages().forEach(this::deleteImageFromCloudinary);
-        }
-
-        productRepository.delete(product);
+        productRepository.save(product);
+        log.info("Produto {} marcado como deletado (Soft Delete)", id);
     }
 
     @CacheEvict(value = "products", key = "#id")
     @Transactional
     public void toggleProductActive(UUID id) {
-        ProductEntity product = productRepository.findById(id)
+        ProductEntity product = productRepository.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new NotFoundException("Produto não encontrado: " + id));
         product.setActive(product.getActive() == null || !product.getActive());
         productRepository.save(product);
@@ -457,13 +448,17 @@ public class ProductService {
                     v.setGtin(gtinGenerator.generateInternalEan13());
                 if (v.getPrice() == null || v.getPrice().compareTo(BigDecimal.ZERO) <= 0)
                     v.setPrice(existing.getPrice());
+                
+                // Persiste antes de chamar o inventoryService
+                variantRepository.save(v);
                 toAdd.add(v);
 
                 inventoryService.addMovement(v.getId(), MovementType.IN, v.getStockQuantity(), "Nova variante adicionada", "ProductService");
             }
         }
 
-        existing.getVariants().retainAll(toKeep);
+        existing.getVariants().clear();
+        existing.getVariants().addAll(toKeep);
         existing.getVariants().addAll(toAdd);
     }
 
@@ -485,7 +480,7 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public Page<ProductEntity> getAllActiveProducts(Pageable pageable) {
-        return productRepository.findByActiveTrue(pageable);
+        return productRepository.findByActiveTrueAndDeletedFalse(pageable);
     }
 
     @Transactional(readOnly = true)
@@ -494,7 +489,7 @@ public class ProductService {
         Page<ProductEntity> results = productRepository.fullTextSearch(query, pageable);
         // Fallback: busca parcial por substring caso o full-text não retorne resultados
         if (results.isEmpty()) {
-            results = productRepository.findByNameContainingIgnoreCase(query, pageable);
+            results = productRepository.findByNameContainingIgnoreCaseAndDeletedFalse(query, pageable);
         }
         return results;
     }

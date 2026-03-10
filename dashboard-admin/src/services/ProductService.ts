@@ -46,7 +46,7 @@ export const ProductService = {
         const v = vMap as { stockQuantity?: number, attributesJson?: string, attributes?: Record<string, unknown>, images?: string[] };
         return {
         ...v,
-        stock: v.stockQuantity, // Map variant stock
+        stock: v.stockQuantity !== undefined ? v.stockQuantity : (v.stock || 0), // Map variant stock
         attributes: v.attributesJson ? JSON.parse(v.attributesJson) : (v.attributes || {}),
         media: (v.images || []).map((url: string, index: number) => {
           const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);

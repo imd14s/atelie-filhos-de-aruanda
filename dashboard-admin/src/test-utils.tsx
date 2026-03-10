@@ -1,7 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { type ReactElement } from 'react';
 import { render, type RenderOptions } from '@testing-library/react';
-import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { TenantProvider } from './context/TenantContext';
 import { vi } from 'vitest';
@@ -42,18 +41,33 @@ vi.mock('./services/ProductService', () => ({
         getById: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
+        delete: vi.fn(),
+        toggleActive: vi.fn(),
+        toggleAlert: vi.fn(),
+        generateDescription: vi.fn(),
+    }
+}));
+
+vi.mock('./services/AdminProviderService', () => ({
+    AdminProviderService: {
+        listProviders: vi.fn(() => Promise.resolve([])),
+    }
+}));
+
+vi.mock('./services/StockAlertService', () => ({
+    StockAlertService: {
+        getSettings: vi.fn(() => Promise.resolve({ threshold: 10, email: '', enabled: true, priorities: [] })),
+        updateSettings: vi.fn(),
     }
 }));
 
 const AllTheProviders = ({ children }: { children: React.ReactNode }) => {
     return (
-        <BrowserRouter>
-            <AuthProvider>
-                <TenantProvider>
-                    {children}
-                </TenantProvider>
-            </AuthProvider>
-        </BrowserRouter>
+        <AuthProvider>
+            <TenantProvider>
+                {children}
+            </TenantProvider>
+        </AuthProvider>
     );
 };
 

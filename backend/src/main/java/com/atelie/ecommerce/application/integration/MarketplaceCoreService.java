@@ -269,8 +269,8 @@ public class MarketplaceCoreService {
 
         int count = 0;
         for (ProductEntity remote : remoteProducts) {
-            if (productRepository.findByNameContainingIgnoreCase(remote.getName(),
-                    org.springframework.data.domain.Pageable.unpaged()).isEmpty()) {
+            if (productRepository.findByNameContainingIgnoreCaseAndDeletedFalse(remote.getName(),
+                    org.springframework.data.domain.PageRequest.of(0, 1)).isEmpty()) {
                 remote.setCategory(defaultCategory);
                 remote.setActive(true);
 

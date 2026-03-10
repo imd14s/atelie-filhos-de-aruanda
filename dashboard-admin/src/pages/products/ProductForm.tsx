@@ -439,8 +439,9 @@ export function ProductForm() {
           {/* Dados Específicos da Variante (Limpados após Adicionar) */}
           <div className="grid grid-cols-2 md:grid-cols-6 gap-3 pt-2">
             <div className="col-span-1 border-l-2 border-indigo-200 pl-2">
-              <label className="text-xs text-gray-500 mb-1 block">Cor <span className="text-gray-400 italic font-mono">(ex: Ouro)</span></label>
+              <label htmlFor="variant-color" className="text-xs text-gray-500 mb-1 block">Cor <span className="text-gray-400 italic font-mono">(ex: Ouro)</span></label>
               <input
+                id="variant-color"
                 className="w-full p-2 text-sm border rounded bg-white"
                 value={variantInput.color}
                 onChange={e => setVariantInput({ ...variantInput, color: e.target.value })}
@@ -448,8 +449,9 @@ export function ProductForm() {
               />
             </div>
             <div className="col-span-1 border-l-2 border-indigo-200 pl-2">
-              <label className="text-xs text-gray-500 mb-1 block">Tamanho <span className="text-gray-400 italic font-mono">(ex: P)</span></label>
+              <label htmlFor="variant-size" className="text-xs text-gray-500 mb-1 block">Tamanho <span className="text-gray-400 italic font-mono">(ex: P)</span></label>
               <input
+                id="variant-size"
                 className="w-full p-2 text-sm border rounded bg-white"
                 value={variantInput.size}
                 onChange={e => setVariantInput({ ...variantInput, size: e.target.value })}
@@ -457,8 +459,9 @@ export function ProductForm() {
               />
             </div>
             <div className="col-span-1 border-l-2 border-amber-200 pl-2">
-              <label className="text-xs text-gray-400 mb-1 block line-through">De (R$)</label>
+              <label htmlFor="variant-original-price" className="text-xs text-gray-400 mb-1 block line-through">De (R$)</label>
               <input
+                id="variant-original-price"
                 type="number"
                 step="0.01"
                 className="w-full p-2 text-sm border rounded bg-white"
@@ -468,8 +471,9 @@ export function ProductForm() {
               />
             </div>
             <div className="col-span-1 border-l-2 border-amber-500 pl-2">
-              <label className="text-xs text-gray-800 font-bold mb-1 block">Por (R$)</label>
+              <label htmlFor="variant-price" className="text-xs text-gray-800 font-bold mb-1 block">Por (R$)</label>
               <input
+                id="variant-price"
                 type="number"
                 step="0.01"
                 className="w-full p-2 text-sm border rounded bg-white"
@@ -479,8 +483,9 @@ export function ProductForm() {
               />
             </div>
             <div className="col-span-1 border-l-2 border-amber-200 pl-2">
-              <label className="text-xs text-gray-500 mb-1 block">Qtde. Estoque</label>
+              <label htmlFor="variant-stock" className="text-xs text-gray-500 mb-1 block">Qtde. Estoque</label>
               <input
+                id="variant-stock"
                 type="number"
                 className="w-full p-2 text-sm border rounded bg-white"
                 value={variantInput.stock}
@@ -489,8 +494,9 @@ export function ProductForm() {
               />
             </div>
             <div className="col-span-1 border-l-2 border-gray-200 pl-2">
-              <label className="text-xs text-gray-500 mb-1 block">SKU</label>
+              <label htmlFor="variant-sku" className="text-xs text-gray-500 mb-1 block">SKU</label>
               <input
+                id="variant-sku"
                 className="w-full p-2 text-sm border rounded bg-white"
                 value={variantInput.sku}
                 onChange={e => setVariantInput({ ...variantInput, sku: e.target.value })}

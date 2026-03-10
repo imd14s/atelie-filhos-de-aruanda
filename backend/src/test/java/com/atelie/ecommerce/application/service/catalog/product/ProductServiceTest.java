@@ -15,12 +15,16 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.context.ApplicationEventPublisher;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.ServiceProviderJpaRepository;
+import com.atelie.ecommerce.domain.inventory.MovementType;
+import com.atelie.ecommerce.application.service.inventory.InventoryService;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -43,6 +47,9 @@ class ProductServiceTest {
 
     @Mock
     private ApplicationEventPublisher eventPublisher;
+
+    @Mock
+    private InventoryService inventoryService;
 
     @Mock
     private ServiceProviderJpaRepository providerRepository;
@@ -88,30 +95,81 @@ class ProductServiceTest {
     @Test
     void updateProduct_ExistingProduct_ShouldUpdateFieldsAndPublishEvent() {
         // Arrange
-        UUID productId = UUID.randomUUID();
+        UUID id = UUID.randomUUID();
         ProductEntity existing = new ProductEntity();
-        existing.setId(productId);
+        existing.setId(id);
         existing.setName("Old Name");
-        existing.setStockQuantity(5);
+        existing.setPrice(BigDecimal.TEN);
+        existing.setMarketplaces(new HashSet<>());
+        existing.setVariants(new LinkedHashSet<>());
 
-        ProductEntity updates = new ProductEntity();
-        updates.setName("New Name");
-        updates.setDescription("New Desc");
-        updates.setPrice(BigDecimal.valueOf(99.90));
-        when(productRepository.findByIdWithLock(productId)).thenReturn(Optional.of(existing));
-        when(productRepository.save(existing)).thenReturn(existing);
+        ProductEntity details = new ProductEntity();
+        details.setName("New Name");
+        details.setPrice(BigDecimal.valueOf(200));
+
+        when(productRepository.findByIdWithLock(id)).thenReturn(Optional.of(existing));
+        when(productRepository.save(any(ProductEntity.class))).thenAnswer(i -> i.getArgument(0));
 
         // Act
-        ProductEntity result = productService.updateProduct(productId, updates);
+        ProductEntity result = productService.updateProduct(id, details, null, null);
 
         // Assert
         assertEquals("New Name", result.getName());
-        assertEquals("New Desc", result.getDescription());
-        assertEquals(BigDecimal.valueOf(99.90), result.getPrice());
+        assertEquals(BigDecimal.valueOf(200), result.getPrice());
         assertNotNull(result.getUpdatedAt()); // Should be updated
-
         verify(productRepository).save(existing);
         verify(eventPublisher).publishEvent(any(ProductSavedEvent.class));
+    }
+
+    @Test
+    void updateProduct_WithVariants_ShouldSyncVariants() {
+        // Arrange
+        UUID productId = UUID.randomUUID();
+        ProductEntity existing = new ProductEntity();
+        existing.setId(productId);
+        existing.setName("Product");
+        existing.setPrice(BigDecimal.TEN);
+        existing.setVariants(new LinkedHashSet<>());
+
+        ProductVariantEntity existingVariant = new ProductVariantEntity();
+        existingVariant.setId(UUID.randomUUID());
+        existingVariant.setSku("OLD-SKU");
+        existingVariant.setStockQuantity(5);
+        existing.getVariants().add(existingVariant);
+
+        ProductVariantEntity updatedVariant = new ProductVariantEntity();
+        updatedVariant.setId(existingVariant.getId());
+        updatedVariant.setSku("UPDATED-SKU");
+        updatedVariant.setStockQuantity(10);
+        updatedVariant.setPrice(BigDecimal.valueOf(150));
+
+        ProductVariantEntity newVariant = new ProductVariantEntity();
+        newVariant.setSku("NEW-SKU");
+        newVariant.setStockQuantity(20);
+
+        List<ProductVariantEntity> newVariantsList = List.of(updatedVariant, newVariant);
+
+        when(productRepository.findByIdWithLock(productId)).thenReturn(Optional.of(existing));
+        when(productRepository.save(any(ProductEntity.class))).thenAnswer(i -> i.getArgument(0));
+        when(gtinGenerator.generateInternalEan13()).thenReturn("1234567890123");
+
+        // Act
+        ProductEntity result = productService.updateProduct(productId, existing, newVariantsList, null);
+
+        // Assert
+        assertEquals(2, result.getVariants().size());
+        
+        ProductVariantEntity v1 = result.getVariants().stream()
+            .filter(v -> v.getSku().equals("UPDATED-SKU")).findFirst().orElseThrow();
+        assertEquals(BigDecimal.valueOf(150), v1.getPrice());
+        assertEquals(10, v1.getStockQuantity());
+
+        ProductVariantEntity v2 = result.getVariants().stream()
+            .filter(v -> v.getSku().equals("NEW-SKU")).findFirst().orElseThrow();
+        assertEquals(20, v2.getStockQuantity());
+        
+        verify(inventoryService).addMovement(eq(existingVariant.getId()), eq(MovementType.IN), eq(5), anyString(), anyString());
+        verify(inventoryService).addMovement(any(UUID.class), eq(MovementType.IN), eq(20), anyString(), anyString());
     }
 
     @Test

@@ -56,7 +56,7 @@ public class ProductController {
             org.springframework.data.domain.Pageable pageable) {
 
         if (slug != null) {
-            return productRepository.findBySlug(slug)
+            return productRepository.findBySlugAndDeletedFalse(slug)
                     .map(this::toResponse)
                     .map(ResponseEntity::ok)
                     .orElse(ResponseEntity.notFound().build());
@@ -69,22 +69,22 @@ public class ProductController {
         if (marketplace != null && !marketplace.isBlank()) {
             if (categoryId != null) {
                 return ResponseEntity.ok(productRepository
-                        .findByMarketplaces_CodeAndCategory_IdAndActiveTrue(marketplace, categoryId, pageable).map(this::toResponse));
+                        .findByMarketplaces_CodeAndCategory_IdAndActiveTrueAndDeletedFalse(marketplace, categoryId, pageable).map(this::toResponse));
             }
-            return ResponseEntity.ok(productRepository.findByMarketplaces_CodeAndActiveTrue(marketplace, pageable).map(this::toResponse));
+            return ResponseEntity.ok(productRepository.findByMarketplaces_CodeAndActiveTrueAndDeletedFalse(marketplace, pageable).map(this::toResponse));
         }
 
         if (categoryId != null) {
-            return ResponseEntity.ok(productRepository.findByCategory_Id(categoryId, pageable).map(this::toResponse));
+            return ResponseEntity.ok(productRepository.findByCategory_IdAndDeletedFalse(categoryId, pageable).map(this::toResponse));
         }
 
-        return ResponseEntity.ok(productRepository.findAll(pageable).map(this::toResponse));
+        return ResponseEntity.ok(productRepository.findByDeletedFalse(pageable).map(this::toResponse));
     }
 
     @GetMapping("/{id}")
     @Transactional(readOnly = true)
     public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
-        return productRepository.findById(id)
+        return productRepository.findByIdAndDeletedFalse(id)
                 .map(this::toResponse)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -103,7 +103,9 @@ public class ProductController {
         product.setUpdatedAt(LocalDateTime.now());
         product.setActive(request.getActive() != null ? request.getActive() : true);
 
-        ProductEntity savedProduct = productService.saveProduct(product, request.getCategoryId(), null, images);
+        List<com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity> variants = mapRequestVariantsToEntities(request.getVariants());
+
+        ProductEntity savedProduct = productService.saveProduct(product, request.getCategoryId(), variants, images);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(savedProduct));
     }
 
@@ -116,7 +118,7 @@ public class ProductController {
 
         validateRequest(request);
 
-        ProductEntity existing = productRepository.findById(id)
+        ProductEntity existing = productRepository.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new NotFoundException("Produto não encontrado"));
 
         existing.setName(request.getName());
@@ -136,7 +138,9 @@ public class ProductController {
             existing.setMarketplaceIds(request.getMarketplaceIds());
         }
 
-        return ResponseEntity.ok(toResponse(productService.updateProduct(id, existing, null, images)));
+        List<com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity> variants = mapRequestVariantsToEntities(request.getVariants());
+
+        return ResponseEntity.ok(toResponse(productService.updateProduct(id, existing, variants, images)));
     }
 
     private void validateRequest(CreateProductRequest request) {
@@ -147,6 +151,36 @@ public class ProductController {
         if (request.getPrice() == null || request.getPrice().compareTo(java.math.BigDecimal.ZERO) < 0) {
             throw new BusinessException("O preço deve ser maior ou igual a zero.");
         }
+    }
+
+    private List<com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity> mapRequestVariantsToEntities(List<CreateProductRequest.VariantRequest> variantRequests) {
+        if (variantRequests == null) return new ArrayList<>();
+        
+        return variantRequests.stream().map(v -> {
+            com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity variant = new com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity();
+            variant.setId(v.id());
+            variant.setSku(v.sku());
+            variant.setPrice(v.price());
+            variant.setOriginalPrice(v.originalPrice());
+            variant.setStockQuantity(v.stock() != null ? v.stock() : 0);
+            variant.setActive(true);
+            
+            // Attributes map to JSON
+            if (v.attributes() != null) {
+                try {
+                    variant.setAttributesJson(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(v.attributes()));
+                } catch (Exception e) {
+                    variant.setAttributesJson("{}");
+                }
+            }
+            
+            variant.setImageUrl(v.imageUrl());
+            if (v.media() != null) {
+                variant.setImages(v.media().stream().map(CreateProductRequest.MediaItem::url).collect(Collectors.toCollection(LinkedHashSet::new)));
+            }
+            
+            return variant;
+        }).collect(Collectors.toList());
     }
 
     private ProductEntity mapRequestToEntity(CreateProductRequest request) {
