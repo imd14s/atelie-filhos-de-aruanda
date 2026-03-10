@@ -21,8 +21,8 @@ public class EmailQueueController {
     }
 
     @GetMapping
-    public org.springframework.data.domain.Page<EmailQueue> listAll(org.springframework.data.domain.Pageable pageable) {
-        return repository.findAll(pageable);
+    public List<EmailQueue> listAll() {
+        return repository.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "scheduledAt"));
     }
 
     @PostMapping("/{id}/retry")
