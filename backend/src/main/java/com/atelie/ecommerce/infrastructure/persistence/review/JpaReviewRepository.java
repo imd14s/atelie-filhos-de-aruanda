@@ -87,6 +87,13 @@ public class JpaReviewRepository implements ReviewRepository {
                 .collect(Collectors.toList());
     }
 
+    @Override
+    public void deleteById(String id) {
+        if (id != null && !id.isBlank()) {
+            jpaRepository.deleteById(UUID.fromString(id));
+        }
+    }
+
     private ReviewEntity toEntity(Review review) {
         ReviewEntity entity = new ReviewEntity();
         if (review.getId() != null) entity.setId(UUID.fromString(review.getId()));

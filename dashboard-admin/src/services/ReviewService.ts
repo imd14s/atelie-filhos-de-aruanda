@@ -15,6 +15,10 @@ const ReviewService = {
 
   replyReview: async (id: string, reply: string): Promise<void> => {
     await api.put(`/admin/reviews/${id}/reply`, { reply });
+  },
+ 
+  deleteReview: async (id: string): Promise<void> => {
+    await api.delete(`/admin/reviews/${id}`);
   }
 };
 

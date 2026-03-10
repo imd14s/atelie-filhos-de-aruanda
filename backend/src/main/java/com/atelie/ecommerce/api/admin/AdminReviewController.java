@@ -75,9 +75,16 @@ public class AdminReviewController {
     }
 
     @PutMapping("/{id}/reply")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> replyReview(@PathVariable String id, @RequestBody Map<String, String> body) {
-        String reply = body.get("reply");
-        reviewService.replyReview(id, reply);
+        reviewService.replyReview(id, body.get("reply"));
         return ResponseEntity.ok().build();
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> deleteReview(@PathVariable String id) {
+        reviewService.deleteReview(id);
+        return ResponseEntity.noContent().build();
     }
 }

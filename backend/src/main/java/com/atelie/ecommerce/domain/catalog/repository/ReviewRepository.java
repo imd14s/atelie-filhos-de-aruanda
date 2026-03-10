@@ -12,4 +12,5 @@ public interface ReviewRepository {
     boolean existsByUserIdAndOrderIdAndProductId(String userId, String orderId, String productId);
     boolean existsByUserIdAndProductId(String userId, String productId);
     List<Review> findAll();
+    void deleteById(String id);
 }

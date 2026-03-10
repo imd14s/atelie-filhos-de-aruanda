@@ -4,7 +4,7 @@ import ReviewService from '../../services/ReviewService';
 import { type Review } from '../../types/product';
 import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
-import { Mail, User, Clock, Send, CheckCircle, MessageCircle, Star, Image as ImageIcon, ThumbsUp, X } from 'lucide-react';
+import { Mail, User, Clock, Send, CheckCircle, MessageCircle, Star, Image as ImageIcon, ThumbsUp, X, Trash2 } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { getImageUrl } from '../../utils/imageUtils';
 
@@ -102,6 +102,25 @@ const MessagesPage: React.FC = () => {
             setSelectedReview(null);
         } catch (error) {
             addToast("Erro ao responder avaliação.", "error");
+        } finally {
+            setSending(false);
+        }
+    };
+
+    const handleDeleteReview = async (reviewId: string) => {
+        if (!window.confirm("Tem certeza que deseja recusar e apagar esta avaliação? Esta ação não pode ser desfeita.")) {
+            return;
+        }
+
+        setSending(true);
+        try {
+            await ReviewService.deleteReview(reviewId);
+            addToast("Avaliação recusada e apagada com sucesso.", "success");
+            setReviews(prev => prev.filter(r => r.id !== reviewId));
+            setSelectedReview(null);
+        } catch (error) {
+            console.error("Error deleting review:", error);
+            addToast("Erro ao recusar avaliação.", "error");
         } finally {
             setSending(false);
         }
@@ -342,15 +361,24 @@ const MessagesPage: React.FC = () => {
                                                 </div>
                                             </div>
                                             
-                                            {!selectedReview.approved && (
+                                            <div className="flex gap-2">
+                                                {!selectedReview.approved && (
+                                                    <Button 
+                                                        onClick={() => handleApproveReview(selectedReview.id)}
+                                                        className="bg-green-600 hover:bg-green-700 text-white flex items-center gap-2"
+                                                        disabled={sending}
+                                                    >
+                                                        <ThumbsUp size={16} /> Aprovar Agora
+                                                    </Button>
+                                                )}
                                                 <Button 
-                                                    onClick={() => handleApproveReview(selectedReview.id)}
-                                                    className="bg-green-600 hover:bg-green-700 text-white flex items-center gap-2"
+                                                    onClick={() => handleDeleteReview(selectedReview.id)}
+                                                    className="bg-red-50 text-red-600 hover:bg-red-100 border-red-200 flex items-center gap-2 transition-all"
                                                     disabled={sending}
                                                 >
-                                                    <ThumbsUp size={16} /> Aprovar Agora
+                                                    <Trash2 size={16} /> Recusar
                                                 </Button>
-                                            )}
+                                            </div>
                                         </div>
 
                                         {/* Product Info Card */}

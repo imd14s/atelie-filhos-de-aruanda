@@ -189,4 +189,9 @@ public class ReviewService {
         
         reviewRepository.save(updated);
     }
+
+    @Transactional
+    public void deleteReview(String reviewId) {
+        reviewRepository.deleteById(reviewId);
+    }
 }
