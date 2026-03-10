@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.api.serviceengine.driver.shipping;
+package com.atelie.ecommerce.infrastructure.service.shipping;
 
 import com.atelie.ecommerce.api.serviceengine.ServiceDriver;
 import com.atelie.ecommerce.api.serviceengine.util.DriverConfigReader;

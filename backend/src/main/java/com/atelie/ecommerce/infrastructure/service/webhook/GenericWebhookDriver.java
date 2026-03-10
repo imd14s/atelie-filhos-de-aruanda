@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.api.serviceengine.driver;
+package com.atelie.ecommerce.infrastructure.service.webhook;
 
 import com.atelie.ecommerce.api.serviceengine.ServiceDriver;
 import org.springframework.http.HttpEntity;

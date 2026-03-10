@@ -46,7 +46,7 @@ const UserLayout: React.FC = () => {
         { label: 'Compras', icon: ShoppingBag, path: '/perfil/compras' },
         { label: 'Cupons e Benefícios', icon: Tag, path: '/perfil/beneficios' },
         { label: 'Opiniões', icon: MessageCircle, path: '/perfil/opinioes' },
-        { label: 'Assinaturas', icon: Star, path: '/perfil/assinaturas' },
+        { label: 'Minhas Assinaturas', icon: Star, path: '/perfil/assinaturas' },
         { label: 'Cartões', icon: CreditCard, path: '/perfil/cartoes' },
     ];
 

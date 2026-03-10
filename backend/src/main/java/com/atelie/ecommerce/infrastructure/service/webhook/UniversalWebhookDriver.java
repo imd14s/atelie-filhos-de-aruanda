@@ -1,6 +1,5 @@
-package com.atelie.ecommerce.api.serviceengine.driver.webhook;
+package com.atelie.ecommerce.infrastructure.service.webhook;
 
-import com.atelie.ecommerce.api.serviceengine.driver.GenericWebhookDriver;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
