@@ -763,10 +763,10 @@ const ProductPage: React.FC = () => {
             </div>
 
                 <div className="mt-24 space-y-24">
-                    <section className="max-w-4xl mx-auto">
+                    <section className="max-w-4xl mx-auto px-4 w-full">
                         <h2 className="font-playfair text-2xl text-[var(--azul-profundo)] mb-8 pb-4 border-b border-[var(--azul-profundo)]/10 text-center uppercase tracking-widest">Sobre este Axé</h2>
                         <div 
-                            className="prose max-w-none font-lato text-[var(--azul-profundo)]/80 text-lg leading-relaxed text-left"
+                            className="prose max-w-full w-full font-lato text-[var(--azul-profundo)]/80 text-base md:text-lg leading-relaxed text-left break-words [word-break:break-word] overflow-hidden"
                             dangerouslySetInnerHTML={{ __html: product.description || '' }}
                         />
                     </section>
