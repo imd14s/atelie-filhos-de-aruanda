@@ -35,6 +35,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
+@org.springframework.transaction.annotation.Transactional(readOnly = true)
 public class AnalyticsService {
 
     private final OrderRepository orderRepository;
@@ -159,7 +160,7 @@ public class AnalyticsService {
 
         BigDecimal averageTicket = BigDecimal.ZERO;
         long totalOrders = orderJpaRepository.countByStatusNot(
-                com.atelie.ecommerce.domain.order.model.OrderStatus.CANCELED);
+                com.atelie.ecommerce.domain.order.model.OrderStatus.CANCELED.name());
         if (totalOrders > 0) {
             averageTicket = totalRevenue.divide(BigDecimal.valueOf(totalOrders), 2, RoundingMode.HALF_UP);
         }

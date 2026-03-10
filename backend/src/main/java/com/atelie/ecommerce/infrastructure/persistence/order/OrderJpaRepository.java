@@ -25,19 +25,19 @@ public interface OrderJpaRepository extends JpaRepository<OrderEntity, UUID> {
     @Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.status = 'PENDING'")
     long countPendingOrders();
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
-    long countByStatusNot(com.atelie.ecommerce.domain.order.model.OrderStatus status);
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.product.images", "items.variant", "items.variant.images", "user" })
+    long countByStatusNot(String status);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.product.images", "items.variant", "items.variant.images", "user" })
     java.util.List<OrderEntity> findByCreatedAtAfter(java.time.Instant date);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.product.images", "items.variant", "items.variant.images", "user" })
     java.util.Optional<OrderEntity> findByExternalIdAndSource(String externalId, String source);
 
     @Query("SELECT COUNT(o) > 0 FROM OrderEntity o JOIN o.items i WHERE o.user.id = :userId AND o.status = :status AND i.product.id = :productId")
     boolean existsByUserIdAndStatusAndProductId(UUID userId, String status, UUID productId);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.product.images", "items.variant", "items.variant.images", "user" })
     java.util.List<OrderEntity> findByUserIdOrderByCreatedAtDesc(UUID userId);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
@@ -59,14 +59,14 @@ public interface OrderJpaRepository extends JpaRepository<OrderEntity, UUID> {
     @Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.createdAt >= :since")
     long countAllOrdersAfter(java.time.Instant since);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.product.images", "items.variant", "items.variant.images", "user" })
     java.util.List<OrderEntity> findByUserId(UUID userId);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.product.images", "items.variant", "items.variant.images", "user" })
     @Query("SELECT o FROM OrderEntity o WHERE o.user.email = :email ORDER BY o.createdAt DESC")
     java.util.List<OrderEntity> findByUserEmailOrderByCreatedAtDesc(String email);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.product.images", "items.variant", "items.variant.images", "user" })
     @Query("SELECT o FROM OrderEntity o WHERE o.user.name LIKE %:name% ORDER BY o.createdAt DESC")
     java.util.List<OrderEntity> findByUserNameContainingOrderByCreatedAtDesc(String name);
 }
