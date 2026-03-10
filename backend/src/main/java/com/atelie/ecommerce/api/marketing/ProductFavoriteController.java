@@ -33,16 +33,24 @@ public class ProductFavoriteController {
     }
 
     private void validateOwnership(UUID userId, Authentication authentication) {
-        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new AccessDeniedException("Autenticação necessária.");
+        }
+
+        boolean isAdmin = authentication.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
         
         if (!isAdmin) {
-            if (authentication == null) {
-                throw new AccessDeniedException("Autenticação necessária.");
-            }
-            UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
-            if (!userId.toString().equals(principal.getId())) {
-                throw new AccessDeniedException("Você não tem permissão para esta ação.");
+            Object principal = authentication.getPrincipal();
+            if (principal instanceof UserPrincipal up) {
+                if (!userId.toString().equals(up.getId())) {
+                    throw new AccessDeniedException("Você não tem permissão para esta ação.");
+                }
+            } else {
+                // Se por algum motivo não for UserPrincipal (ex: fallback genérico), 
+                // comparamos pelo username (email) se o userId for compatível ou 
+                // simplesmente negamos por segurança se o ID não puder ser verificado.
+                throw new AccessDeniedException("Erro de identificação do usuário. Por favor, faça login novamente.");
             }
         }
     }
@@ -56,6 +64,33 @@ public class ProductFavoriteController {
                 .collect(Collectors.toList());
                 
         return ResponseEntity.ok(favorites);
+    }
+
+    @PostMapping("/user/{userId}/product/{productId}")
+    public ResponseEntity<FavoriteResponseDTO> toggleFavorite(@PathVariable UUID userId, @PathVariable UUID productId, Authentication authentication) {
+        validateOwnership(userId, authentication);
+        
+        var id = new ProductFavoriteEntity.FavoriteId(userId, productId);
+        var existing = favoriteRepository.findById(id);
+        
+        if (existing.isPresent()) {
+            favoriteRepository.deleteById(id);
+            return ResponseEntity.noContent().build();
+        } else {
+            var product = productRepository.findById(productId)
+                    .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("Product not found"));
+            var user = userRepository.findById(userId)
+                    .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("User not found"));
+
+            var favorite = ProductFavoriteEntity.builder()
+                    .id(id)
+                    .product(product)
+                    .user(user)
+                    .build();
+
+            favorite = favoriteRepository.save(favorite);
+            return ResponseEntity.ok(toResponseDTO(favorite));
+        }
     }
 
     @GetMapping("/ranking")

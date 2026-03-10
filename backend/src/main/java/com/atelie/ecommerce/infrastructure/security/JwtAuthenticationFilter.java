@@ -114,25 +114,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     String uid = tokenProvider.getClaimFromToken(token, claims -> claims.get("uid", String.class));
                     String name = tokenProvider.getClaimFromToken(token, claims -> claims.get("name", String.class));
 
-                    UserDetails principal;
                     if (uid != null && name != null) {
-                        principal = UserPrincipal.create(uid, name, username, authorities);
-                    } else {
-                        principal = new org.springframework.security.core.userdetails.User(username, "", authorities);
+                        UserDetails principal = UserPrincipal.create(uid, name, username, authorities);
+                        UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(principal,
+                                null, authorities);
+
+                        authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                        SecurityContextHolder.getContext().setAuthentication(authToken);
+
+                        chain.doFilter(request, response);
+                        return;
                     }
-
-                    UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(principal,
-                            null, authorities);
-
-                    authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    SecurityContextHolder.getContext().setAuthentication(authToken);
-
-                    chain.doFilter(request, response);
-                    return;
+                    // Se UID ou Name faltarem no token, cai no fallback abaixo (loadUserByUsername)
+                    // para garantir que sempre teremos um UserPrincipal com ID.
                 }
             }
 
-            // Fallback: modo antigo (depende de UserDetails/DB)
+            // Fallback: modo carregamento via DB (garante UserPrincipal completo)
             UserDetails userDetails = userDetailsService.loadUserByUsername(username);
             if (tokenProvider.validateTokenWithUserDetails(token, userDetails)) {
                 UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(userDetails,

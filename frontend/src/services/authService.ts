@@ -205,7 +205,20 @@ export const authService = {
                 const response = await api.get(`/favorites/user/${userId}`, {
                     headers: TENANT_HEADER
                 });
-                return (response.data || []).map((f: { product: Product }) => f.product);
+                // O backend retorna FavoriteResponseDTO (achatado)
+                // Mapeamos para um objeto compatível com Product
+                return (response.data || []).map((f: any) => ({
+                    id: f.productId,
+                    name: f.productName,
+                    price: f.productPrice,
+                    images: f.productImage ? [f.productImage] : [],
+                    slug: '', 
+                    description: '',
+                    stockQuantity: 0,
+                    averageRating: 0,
+                    totalReviews: 0,
+                    variants: []
+                }));
             } catch (e) {
                 console.error("[authService] Erro ao buscar favoritos da API", e);
                 return [];
@@ -214,22 +227,13 @@ export const authService = {
         toggle: async (userId: string, productId: string): Promise<boolean> => {
             if (!userId || !productId) return false;
             try {
-                const current = await authService.favorites.get(userId);
-                const isFav = current.some(p => p.id === productId);
-
-                if (isFav) {
-                    await api.delete('/favorites', {
-                        params: { userId, productId },
-                        headers: TENANT_HEADER
-                    });
-                } else {
-                    await api.post('/favorites', { userId, productId }, {
-                        headers: TENANT_HEADER
-                    });
-                }
-                return !isFav;
+                // O backend já possui lógica de toggle no POST
+                await api.post(`/favorites/user/${userId}/product/${productId}`, null, {
+                    headers: TENANT_HEADER
+                });
+                return true;
             } catch (e) {
-                console.error("[authService] Erro ao alternar favorito na API", e);
+                console.error("[authService] Erro ao alternar favorito", e);
                 throw e;
             }
         }

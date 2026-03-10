@@ -40,15 +40,14 @@ public class RealAdminAuthIntegrationTest {
         // 2. Login via Controller
         LoginRequest loginRequest = new LoginRequest(email, password);
         MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
+                .header("X-App-ID", "dashboard")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(loginRequest)))
                 .andExpect(status().isOk())
                 .andReturn();
 
-        jakarta.servlet.http.Cookie cookie = loginResult.getResponse().getCookie("auth_token");
+        jakarta.servlet.http.Cookie cookie = loginResult.getResponse().getCookie("auth_token_admin");
         String token = cookie != null ? cookie.getValue() : "";
-
-        // System.out.println("DEBUG: Generated Token: " + token);
 
         // 3. Access Admin Route
         // This is where we expect the 401/403 if the bug exists
