@@ -59,10 +59,23 @@ public class AuthService {
         this.communicationService = communicationService;
     }
 
-    public LoginResponse login(LoginRequest request) {
+    public LoginResponse login(LoginRequest request, String appId) {
         UserEntity user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException(
                         "Usuário não encontrado."));
+
+        // Validação de Role baseada no App
+        if ("dashboard".equalsIgnoreCase(appId)) {
+            boolean hasAdminAccess = "ADMIN".equalsIgnoreCase(user.getRole()) || "EMPLOYEE".equalsIgnoreCase(user.getRole());
+            if (!hasAdminAccess) {
+                throw new AccessDeniedException("Acesso negado: Este usuário não possui permissão para acessar o Dashboard.");
+            }
+        } else if ("store".equalsIgnoreCase(appId)) {
+            if (!"CUSTOMER".equalsIgnoreCase(user.getRole())) {
+                // Opcional: Permitir admin na loja? Geralmente sim, mas para separação estrita:
+                // throw new AccessDeniedException("Acesso negado: Contas administrativas devem usar o Dashboard.");
+            }
+        }
 
         if (!user.getEmailVerified()) {
             throw new com.atelie.ecommerce.api.common.exception.BusinessException(
@@ -80,7 +93,7 @@ public class AuthService {
                     com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.LOGIN,
                     com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.USER,
                     request.getEmail(),
-                    "Login realizado com sucesso via email/senha");
+                    "Login realizado com sucesso no app: " + appId);
         } catch (Exception e) {
             log.error("Failed to audit login: {}", e.getMessage());
         }

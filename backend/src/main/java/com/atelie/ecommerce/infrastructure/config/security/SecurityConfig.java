@@ -97,24 +97,25 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/config/public/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/subscription-plans/**").permitAll()
 
-                        // Carrinho: exige autenticação (fix: removido permitAll de debug)
-                        .requestMatchers("/api/cart/**").authenticated()
-
-                        // Checkout: exigem autenticação
-                        .requestMatchers("/api/checkout/**").authenticated()
+                        // Carrinho: exige ROLE_CUSTOMER
+                        .requestMatchers("/api/cart/**").hasAuthority("ROLE_CUSTOMER")
+                        
+                        // Checkout: exige ROLE_CUSTOMER
+                        .requestMatchers("/api/checkout/**").hasAuthority("ROLE_CUSTOMER")
                         .requestMatchers("/api/shipping/quote").permitAll()
-                        .requestMatchers("/api/shipping/**").authenticated()
+                        .requestMatchers("/api/shipping/**").hasAuthority("ROLE_CUSTOMER")
                         .requestMatchers("/api/newsletter/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/contact").permitAll()
 
-                        // Recursos do Usuário (exigem Auth)
-                        .requestMatchers("/api/questions/**").authenticated()
+                        // Recursos do Usuário (exigem ROLE_CUSTOMER)
+                        .requestMatchers("/api/questions/**").authenticated() // Questions can be from anyone potentially, but usually customer
                         .requestMatchers("/api/reviews/**").authenticated()
-                        .requestMatchers("/api/favorites/**").authenticated()
-                        .requestMatchers("/api/product-subscriptions/**").authenticated()
+                        .requestMatchers("/api/favorites/**").hasAuthority("ROLE_CUSTOMER")
+                        .requestMatchers("/api/history/**").hasAuthority("ROLE_CUSTOMER")
+                        .requestMatchers("/api/product-subscriptions/**").hasAuthority("ROLE_CUSTOMER")
 
-                        // Admin: exige ADMIN
-                        .requestMatchers("/api/admin/**").hasAuthority("ROLE_ADMIN")
+                        // Admin: exige ADMIN ou EMPLOYEE
+                        .requestMatchers("/api/admin/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_EMPLOYEE")
 
                         // Demais rotas: autenticado
                         .anyRequest().authenticated())

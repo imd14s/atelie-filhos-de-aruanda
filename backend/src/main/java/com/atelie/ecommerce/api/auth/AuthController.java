@@ -24,9 +24,11 @@ public class AuthController {
         this.authService = authService;
     }
 
-    private void addTokenCookie(HttpServletResponse response, String token) {
+    private void addTokenCookie(HttpServletResponse response, String token, String appId) {
         boolean isProd = "prod".equalsIgnoreCase(activeProfile);
-        ResponseCookie cookie = ResponseCookie.from("auth_token", token)
+        String cookieName = "dashboard".equalsIgnoreCase(appId) ? "auth_token_admin" : "auth_token_customer";
+        
+        ResponseCookie cookie = ResponseCookie.from(cookieName, token)
                 .httpOnly(true)
                 .secure(isProd) // Apenas HTTPS em Produção
                 .path("/")
@@ -36,9 +38,11 @@ public class AuthController {
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
 
-    private void clearTokenCookie(HttpServletResponse response) {
+    private void clearTokenCookie(HttpServletResponse response, String appId) {
         boolean isProd = "prod".equalsIgnoreCase(activeProfile);
-        ResponseCookie cookie = ResponseCookie.from("auth_token", "")
+        String cookieName = "dashboard".equalsIgnoreCase(appId) ? "auth_token_admin" : "auth_token_customer";
+        
+        ResponseCookie cookie = ResponseCookie.from(cookieName, "")
                 .httpOnly(true)
                 .secure(isProd)
                 .path("/")
@@ -61,22 +65,30 @@ public class AuthController {
     }
 
     @PostMapping("/google")
-    public ResponseEntity<LoginResponse> google(@Valid @RequestBody GoogleLoginRequest request, HttpServletResponse response) {
+    public ResponseEntity<LoginResponse> google(
+            @Valid @RequestBody GoogleLoginRequest request, 
+            @RequestHeader(value = "X-App-ID", defaultValue = "store") String appId,
+            HttpServletResponse response) {
         LoginResponse loginResponse = authService.googleLogin(request);
-        addTokenCookie(response, loginResponse.getToken());
+        addTokenCookie(response, loginResponse.getToken(), appId);
         return ResponseEntity.ok(loginResponse);
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request, HttpServletResponse response) {
-        LoginResponse loginResponse = authService.login(request);
-        addTokenCookie(response, loginResponse.getToken());
+    public ResponseEntity<LoginResponse> login(
+            @Valid @RequestBody LoginRequest request, 
+            @RequestHeader(value = "X-App-ID", defaultValue = "store") String appId,
+            HttpServletResponse response) {
+        LoginResponse loginResponse = authService.login(request, appId);
+        addTokenCookie(response, loginResponse.getToken(), appId);
         return ResponseEntity.ok(loginResponse);
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(HttpServletResponse response) {
-        clearTokenCookie(response);
+    public ResponseEntity<Void> logout(
+            @RequestHeader(value = "X-App-ID", defaultValue = "store") String appId,
+            HttpServletResponse response) {
+        clearTokenCookie(response, appId);
         return ResponseEntity.ok().build();
     }
 

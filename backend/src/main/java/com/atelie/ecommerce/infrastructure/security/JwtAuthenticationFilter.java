@@ -40,10 +40,25 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // 1. Tentar ler do Cookie (HttpOnly)
         if (request.getCookies() != null) {
+            String appId = request.getHeader("X-App-ID");
             for (jakarta.servlet.http.Cookie cookie : request.getCookies()) {
-                if ("auth_token".equals(cookie.getName())) {
+                String cookieName = cookie.getName();
+                
+                // Prioridade para o cookie do app específico
+                if ("dashboard".equalsIgnoreCase(appId) && "auth_token_admin".equals(cookieName)) {
                     token = cookie.getValue();
                     break;
+                }
+                if ("store".equalsIgnoreCase(appId) && "auth_token_customer".equals(cookieName)) {
+                    token = cookie.getValue();
+                    break;
+                }
+                
+                // Fallback para os outros nomes se o prioritário não for achado ou App-ID ausente
+                if (token == null && ("auth_token_customer".equals(cookieName) || 
+                                     "auth_token_admin".equals(cookieName) || 
+                                     "auth_token".equals(cookieName))) {
+                    token = cookie.getValue();
                 }
             }
         }
