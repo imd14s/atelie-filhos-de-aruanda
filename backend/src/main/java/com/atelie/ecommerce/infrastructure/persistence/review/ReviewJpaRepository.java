@@ -10,16 +10,24 @@ import java.util.UUID;
 
 @Repository
 public interface ReviewJpaRepository extends JpaRepository<ReviewEntity, UUID> {
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "user", "product", "media" })
     List<ReviewEntity> findByProductIdAndStatus(UUID productId, String status);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "user", "product", "media" })
     List<ReviewEntity> findByUserIdAndProductId(UUID userId, UUID productId);
     @Modifying
     @Transactional
     @Query("DELETE FROM ReviewEntity r WHERE r.user.id = :userId")
     void deleteByUserId(UUID userId);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "user", "product", "media" })
     List<ReviewEntity> findByUserIdAndOrderIdAndProductId(UUID userId, UUID orderId, UUID productId);
     boolean existsByUserIdAndOrderIdAndProductId(UUID userId, UUID orderId, UUID productId);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "user", "product", "media" })
     List<ReviewEntity> findByUserId(UUID userId);
+
+    @Override
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "user", "product", "media" })
+    List<ReviewEntity> findAll();
 }

@@ -25,6 +25,7 @@ public class AdminReviewController {
     private final ProductService productService;
 
     @GetMapping
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public ResponseEntity<List<ReviewResponse>> getAllReviews(@RequestParam(required = false) String status) {
         List<Review> reviews = reviewService.getAllReviews(status);
         return ResponseEntity.ok(reviews.stream()
