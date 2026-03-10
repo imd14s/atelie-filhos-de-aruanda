@@ -41,6 +41,8 @@ public interface ProductRepository extends JpaRepository<ProductEntity, UUID> {
         @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "images", "variants", "variants.images" })
         List<ProductEntity> findByCategory_IdAndDeletedFalse(UUID categoryId);
 
+        List<ProductEntity> findByCategory_Id(UUID categoryId);
+
         @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "images", "variants", "variants.images" })
         Page<ProductEntity> findByCategory_IdAndDeletedFalse(UUID categoryId, Pageable pageable);
 

@@ -16,16 +16,16 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
     const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files) {
             const newMediaItems: ProductMedia[] = [];
-
             for (const file of e.target.files) {
                 const isVideo = file.type.startsWith('video/');
                 const localUrl = URL.createObjectURL(file);
+                const isFirstImageInBatch = newMediaItems.find(m => m.isMain) === undefined;
 
                 newMediaItems.push({
                     id: crypto.randomUUID(),
                     url: localUrl,
                     type: isVideo ? 'VIDEO' : 'IMAGE',
-                    isMain: media.length === 0 && !isVideo,
+                    isMain: media.length === 0 && !isVideo && isFirstImageInBatch,
                     file: file
                 } as unknown as ProductMedia);
             }
@@ -85,14 +85,27 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
                                 controls
                             />
                         ) : (
+                        <>
                             <img
                                 src={getImageUrl(item.url)}
                                 alt="Media Preview"
-                                className={`w-full h-full object-cover transition-all ${item.isMain ? 'ring-4 ring-indigo-500 ring-inset scale-[0.98] rounded-lg shadow-inner' : ''}`}
+                                className={`w-full h-full object-cover transition-all duration-300 ${
+                                    item.isMain 
+                                    ? 'ring-4 ring-amber-500 ring-offset-2 scale-[0.98] rounded-lg shadow-xl shadow-amber-500/20' 
+                                    : 'opacity-90 group-hover:opacity-100'
+                                }`}
                                 onError={(e) => {
                                     (e.target as HTMLImageElement).src = 'https://placehold.co/400x400?text=Erro+Imagem';
                                 }}
                             />
+                            {/* Premium Cover Badge */}
+                            {item.isMain && (
+                                <div className="absolute top-0 left-0 bg-gradient-to-r from-amber-600 to-amber-400 text-white text-[10px] font-bold px-2 py-1 rounded-br-lg shadow-md z-20 flex items-center gap-1 uppercase tracking-wider">
+                                    <Wand2 size={10} strokeWidth={3} />
+                                    Capa Principal
+                                </div>
+                            )}
+                        </>
                         )}
 
                         {/* Overlay Actions */}

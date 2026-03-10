@@ -52,9 +52,9 @@ public class CategoryService {
         CategoryEntity category = repository.findById(id)
                 .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("Categoria não encontrada."));
 
-        // Se houver produtos vinculados, move para 'Outros'
-        List<ProductEntity> products = productRepository.findByCategory_IdAndDeletedFalse(id);
-        if (!products.isEmpty()) {
+        // Se houver produtos vinculados (ativos ou deletados), move para 'Outros'
+        List<ProductEntity> allProducts = productRepository.findByCategory_Id(id);
+        if (!allProducts.isEmpty()) {
             CategoryEntity othersCategory = repository.findByNameIgnoreCase("Outros")
                     .orElseGet(() -> {
                         CategoryEntity newCat = new CategoryEntity();
@@ -64,8 +64,8 @@ public class CategoryService {
                         return repository.save(newCat);
                     });
 
-            products.forEach(p -> p.setCategory(othersCategory));
-            productRepository.saveAll(products);
+            allProducts.forEach(p -> p.setCategory(othersCategory));
+            productRepository.saveAll(allProducts);
         }
 
         try {

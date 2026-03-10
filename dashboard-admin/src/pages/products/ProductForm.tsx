@@ -237,8 +237,8 @@ export function ProductForm() {
         addToast("A descrição do produto é obrigatória para a primeira variante (Produto Pai).", "error");
         return;
       }
-      if (getValues('weight') <= 0 || getValues('height') <= 0) {
-        addToast("Peso e dimensões são obrigatórios para a primeira variante.", "error");
+      if (Number(variantInput.weight) <= 0 || Number(variantInput.height) <= 0 || Number(variantInput.width) <= 0 || Number(variantInput.length) <= 0) {
+        addToast("Peso, Altura, Largura e Comprimento são obrigatórios para a primeira variante (Produto Pai).", "error");
         return;
       }
     }
@@ -392,6 +392,11 @@ export function ProductForm() {
       // As per backend logic, product base fields takes the first variant if price/stock are 0 
       const basePrice = variants.length > 0 ? variants[0].price : 0;
       const baseOriginalPrice = variants.length > 0 ? variants[0].originalPrice : undefined;
+      const baseWeight = variants.length > 0 ? variants[0].weight : 0;
+      const baseHeight = variants.length > 0 ? variants[0].height : 0;
+      const baseWidth = variants.length > 0 ? variants[0].width : 0;
+      const baseLength = variants.length > 0 ? variants[0].length : 0;
+
       const payload = {
         ...data,
         category: finalCategoryId,
@@ -402,10 +407,10 @@ export function ProductForm() {
         variants,
         media: sortedMedia,
         marketplaceIds: selectedMarketplaces,
-        weight: data.weight || 0,
-        height: data.height || 0,
-        width: data.width || 0,
-        length: data.length || 0,
+        weight: baseWeight,
+        height: baseHeight,
+        width: baseWidth,
+        length: baseLength,
       } as CreateProductDTO;
 
       if (id) {
@@ -649,57 +654,6 @@ export function ProductForm() {
 
         </div>
 
-        {/* Peso e Dimensões — necessário para cálculo de frete */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-4">
-          <h2 className="font-semibold text-lg text-gray-800 border-b pb-2">Peso e Dimensões</h2>
-          <p className="text-sm text-gray-500">Necessário para o cálculo de frete. Informe os valores da embalagem pronta para envio.</p>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Peso (g)</label>
-              <input
-                type="number"
-                step="any"
-                {...register('weight', { valueAsNumber: true })}
-                className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 bg-white"
-                placeholder="Ex: 300 ou 0.5"
-              />
-              {errors.weight && <p className="text-red-500 text-xs mt-1">{errors.weight.message}</p>}
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Altura (cm)</label>
-              <input
-                type="number"
-                step="any"
-                {...register('height', { valueAsNumber: true })}
-                className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 bg-white"
-                placeholder="Ex: 10"
-              />
-              {errors.height && <p className="text-red-500 text-xs mt-1">{errors.height.message}</p>}
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Largura (cm)</label>
-              <input
-                type="number"
-                step="any"
-                {...register('width', { valueAsNumber: true })}
-                className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 bg-white"
-                placeholder="Ex: 20"
-              />
-              {errors.width && <p className="text-red-500 text-xs mt-1">{errors.width.message}</p>}
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Comprimento (cm)</label>
-              <input
-                type="number"
-                step="any"
-                {...register('length', { valueAsNumber: true })}
-                className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 bg-white"
-                placeholder="Ex: 30"
-              />
-              {errors.length && <p className="text-red-500 text-xs mt-1">{errors.length.message}</p>}
-            </div>
-          </div>
-        </div>
 
         {/* Canais de Vendas */}
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
