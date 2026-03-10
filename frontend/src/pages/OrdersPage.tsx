@@ -258,101 +258,123 @@ const OrdersPage: React.FC = () => {
                         </Link>
                     </div>
                 ) : (
-                    <div className="space-y-6">
+                    <div className="space-y-12">
                         {Object.entries(groupedOrders).map(([date, dateOrders]) => (
-                            <div key={date} className="bg-white rounded-md shadow-sm border border-gray-200 overflow-hidden">
-                                <div className="flex items-center justify-between px-6 py-4 bg-gray-50 border-b border-gray-200">
-                                    <h2 className="text-sm font-semibold text-gray-800">{date}</h2>
-                                    <button
-                                        onClick={() => handleAddAllToCart(dateOrders)}
-                                        className="text-xs text-blue-500 hover:text-blue-600 font-semibold"
-                                    >
-                                        Adicionar tudo ao carrinho
-                                    </button>
+                            <div key={date} className="space-y-6">
+                                <div className="flex items-center gap-4 mb-4">
+                                    <div className="h-px bg-gray-200 flex-grow"></div>
+                                    <h2 className="text-xs font-lato uppercase tracking-[0.2em] text-[#C9A24D] font-bold shrink-0">{date}</h2>
+                                    <div className="h-px bg-gray-200 flex-grow"></div>
                                 </div>
 
-                                <div className="divide-y divide-gray-100">
-                                    {dateOrders.map(order => (
-                                        <div key={order.id} className="p-6">
-                                            {(order.items || []).map((item, idx) => (
-                                                <div key={idx} className="flex flex-col md:flex-row md:items-start justify-between gap-6">
-                                                    <div className="flex flex-1 gap-4">
-                                                        <div className="w-20 h-20 shrink-0 border border-gray-200 rounded p-1 flex items-center justify-center overflow-hidden">
-                                                            <img
-                                                                src={getImageUrl(item.productImage || (item.product?.images?.[0]) || '')}
-                                                                alt={item.productName || item.product?.name || item.name || 'Produto'}
-                                                                onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-                                                                    const target = e.target as HTMLImageElement;
-                                                                    target.src = '/images/default.png';
-                                                                }}
-                                                                className="max-w-full max-h-full object-contain"
-                                                            />
-                                                        </div>
-                                                        <div>
-                                                            <div className="flex items-center gap-2 mb-1">
-                                                                <span className={`text-sm font-bold ${
-                                                                    order.status === 'DELIVERED' ? 'text-green-600' :
-                                                                    order.status === 'CANCELED' ? 'text-red-500' :
-                                                                    order.status === 'SHIPPED' ? 'text-indigo-500' :
-                                                                    order.status === 'PAID' ? 'text-blue-500' : 'text-yellow-600'
-                                                                }`}>
-                                                                    {order.status === 'DELIVERED' ? 'Entregue' :
-                                                                        order.status === 'SHIPPED' ? 'Enviado' :
-                                                                            order.status === 'PAID' ? 'Pago' : 
-                                                                                order.status === 'CANCELED' ? 'Cancelado' : 'Pendente'}
+                                {dateOrders.map(order => (
+                                    <div key={order.id} className="bg-white rounded-sm shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow">
+                                        {/* Cabeçalho do Card de Pedido */}
+                                        <div className="px-6 py-4 bg-gray-50/50 border-b border-gray-100 flex flex-wrap items-center justify-between gap-4">
+                                            <div className="flex items-center gap-4">
+                                                <div className="flex flex-col">
+                                                    <span className="text-[10px] uppercase tracking-widest text-gray-400 font-bold">Status</span>
+                                                    <span className={`text-sm font-bold ${
+                                                        order.status === 'DELIVERED' ? 'text-green-600' :
+                                                        order.status === 'CANCELED' ? 'text-red-500' :
+                                                        order.status === 'SHIPPED' ? 'text-indigo-500' :
+                                                        order.status === 'PAID' ? 'text-blue-500' : 'text-yellow-600'
+                                                    }`}>
+                                                        {order.status === 'DELIVERED' ? 'Entregue' :
+                                                            order.status === 'SHIPPED' ? 'Enviado' :
+                                                                order.status === 'PAID' ? 'Pago' : 
+                                                                    order.status === 'CANCELED' ? 'Cancelado' : 'Pendente'}
+                                                    </span>
+                                                </div>
+                                                <div className="w-px h-8 bg-gray-200 hidden sm:block"></div>
+                                                <div className="flex flex-col">
+                                                    <span className="text-[10px] uppercase tracking-widest text-gray-400 font-bold">Pedido No</span>
+                                                    <span className="text-sm font-lato text-[var(--azul-profundo)]">#{order.id.split('-')[0].toUpperCase()}</span>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-3">
+                                                {order.status === 'SHIPPED' && (
+                                                    <button
+                                                        onClick={() => setConfirmingDelivery(order)}
+                                                        className="px-4 py-2 bg-green-600 text-white text-[11px] font-bold uppercase tracking-widest rounded-sm hover:bg-green-700 transition-colors shadow-sm"
+                                                    >
+                                                        Confirmar Recebimento
+                                                    </button>
+                                                )}
+                                                <button
+                                                    onClick={() => navigate(`/perfil/compras/${order.id}`)}
+                                                    className="px-4 py-2 border border-[var(--azul-profundo)]/20 text-[var(--azul-profundo)] text-[11px] font-bold uppercase tracking-widest rounded-sm hover:bg-[var(--azul-profundo)] hover:text-white transition-all"
+                                                >
+                                                    Ver detalhes do pedido
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        {/* Lista de Itens do Pedido */}
+                                        <div className="divide-y divide-gray-50">
+                                            {(order.items || []).map((item, idx) => {
+                                                const productId = item.productId || item.product?.id || '';
+                                                const productName = item.productName || item.product?.name || item.name || 'Produto';
+                                                const isReviewed = reviewedItems.has(`${order.id}:${productId}`);
+
+                                                return (
+                                                    <div key={idx} className="p-6 flex flex-col sm:flex-row items-center justify-between gap-6">
+                                                        <div className="flex items-center gap-4 flex-1 w-full">
+                                                            <div className="w-20 h-20 shrink-0 border border-gray-100 rounded-sm p-1 flex items-center justify-center bg-white">
+                                                                <img
+                                                                    src={getImageUrl(item.productImage || (item.product?.images?.[0]) || '')}
+                                                                    alt={productName}
+                                                                    onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
+                                                                        const target = e.target as HTMLImageElement;
+                                                                        target.src = '/images/default.png';
+                                                                    }}
+                                                                    className="max-w-full max-h-full object-contain"
+                                                                />
+                                                            </div>
+                                                            <div className="flex flex-col space-y-1">
+                                                                <p className="text-sm text-[var(--azul-profundo)] font-medium line-clamp-2 leading-tight">
+                                                                    {productName}
+                                                                </p>
+                                                                <span className="text-xs text-gray-400 font-lato">
+                                                                    Qtd: {item.quantity} · Preço Unit: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.unitPrice || item.price || 0)}
                                                                 </span>
                                                             </div>
-                                                            <p className="text-sm text-gray-800 line-clamp-2 leading-tight max-w-md">
-                                                                {item.productName || item.product?.name || item.name}
-                                                            </p>
-                                                            <p className="text-xs text-gray-400 mt-1">
-                                                                {item.quantity} un.
-                                                            </p>
                                                         </div>
-                                                    </div>
 
-                                                    <div className="w-full md:w-48 flex flex-col gap-2 shrink-0">
-                                                        <button
-                                                            onClick={() => navigate(`/perfil/compras/${order.id}`)}
-                                                            className="w-full py-2 bg-blue-500 text-white text-sm font-semibold rounded hover:bg-blue-600 transition-colors"
-                                                        >
-                                                            Ver detalhes
-                                                        </button>
-
-                                                        {order.status === 'SHIPPED' && (
-                                                            <button
-                                                                onClick={() => setConfirmingDelivery(order)}
-                                                                className="w-full py-2 bg-green-600 text-white text-sm font-bold rounded hover:bg-green-700 transition-colors shadow-sm"
-                                                            >
-                                                                Já recebi o produto
-                                                            </button>
-                                                        )}
-
-                                                        {order.status === 'DELIVERED' && !reviewedItems.has(`${order.id}:${item.productId || item.product?.id || ''}`) && (
-                                                            <button
-                                                                onClick={() => {
-                                                                    const pid = item.productId || item.product?.id;
-                                                                    const pName = item.productName || item.product?.name || item.name;
-                                                                    if (pid && pName) {
-                                                                        setReviewItem({
-                                                                            productId: pid,
-                                                                            orderId: order.id,
-                                                                            productName: pName,
-                                                                            images: item.productImage ? [item.productImage] : (item.product?.images || [])
-                                                                        });
-                                                                    }
-                                                                }}
-                                                                className="w-full py-2 border-2 border-blue-500 text-blue-500 text-xs font-bold uppercase tracking-widest rounded hover:bg-blue-50 transition-colors mt-2"
-                                                            >
-                                                                Avaliar Produto
-                                                            </button>
+                                                        {order.status === 'DELIVERED' && (
+                                                            <div className="w-full sm:w-auto shrink-0">
+                                                                {isReviewed ? (
+                                                                    <div className="flex items-center gap-2 text-green-600 bg-green-50 px-3 py-1.5 rounded-full border border-green-100">
+                                                                        <Star size={14} className="fill-current" />
+                                                                        <span className="text-[10px] font-bold uppercase tracking-widest">Produto Avaliado</span>
+                                                                    </div>
+                                                                ) : (
+                                                                    <button
+                                                                        onClick={() => {
+                                                                            if (productId && productName) {
+                                                                                setReviewItem({
+                                                                                    productId,
+                                                                                    orderId: order.id,
+                                                                                    productName,
+                                                                                    images: item.productImage ? [item.productImage] : (item.product?.images || [])
+                                                                                });
+                                                                            }
+                                                                        }}
+                                                                        className="w-full sm:w-auto px-4 py-2 border-2 border-[#C9A24D] text-[#C9A24D] text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-[#C9A24D] hover:text-white transition-all flex items-center justify-center gap-2"
+                                                                    >
+                                                                        <MessageCircle size={14} />
+                                                                        Avaliar Produto
+                                                                    </button>
+                                                                )}
+                                                            </div>
                                                         )}
                                                     </div>
-                                                </div>
-                                            ))}
+                                                );
+                                            })}
                                         </div>
-                                    ))}
-                                </div>
+                                    </div>
+                                ))}
                             </div>
                         ))}
                     </div>
