@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Outlet, useNavigate, Link, useLocation } from 'react-router-dom';
 import { Menu, ShoppingBag, Tag, Star, User as UserIcon, ChevronDown, MessageCircle, CreditCard, LucideIcon } from 'lucide-react';
 import SEO from '../components/SEO';
+import { authService } from '../services/authService';
 import { User } from '../types';
 
 interface NavItem {
@@ -18,16 +19,10 @@ const UserLayout: React.FC = () => {
     const [user, setUser] = useState<User | null>(null);
 
     useEffect(() => {
-        const refreshUser = () => {
-            const userData = localStorage.getItem('user');
-            if (userData) {
-                try {
-                    setUser(JSON.parse(userData));
-                } catch (e) {
-                    console.error("Erro ao parsear usuário do localStorage", e);
-                    setUser(null);
-                    navigate('/', { replace: true });
-                }
+        const refreshUser = async () => {
+            const currentUser = await authService.fetchMe();
+            if (currentUser) {
+                setUser(currentUser);
             } else {
                 setUser(null);
                 navigate('/', { replace: true });

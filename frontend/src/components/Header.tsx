@@ -145,7 +145,7 @@ const Header: React.FC = () => {
 
                                         <Link to="/perfil/assinaturas" className="block px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors border-b border-gray-100">Assinaturas</Link>
 
-                                        <button onClick={handleLogout} className="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors rounded-b-md">Sair</button>
+                                        <button onClick={handleLogout} className="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors rounded-b-md cursor-pointer">Sair</button>
                                     </div>
                                 </div>
                              ) : (
@@ -201,7 +201,7 @@ const Header: React.FC = () => {
                             <span className="text-xs uppercase tracking-widest">Entrar / Cadastrar</span>
                         </button>
                     ) : (
-                        <button onClick={handleLogout} className="w-full py-3 bg-red-50 text-red-800 rounded flex items-center justify-center gap-2">
+                        <button onClick={handleLogout} className="w-full py-3 bg-red-50 text-red-800 rounded flex items-center justify-center gap-2 cursor-pointer">
                             <LogOut size={18} />
                             <span className="text-xs uppercase tracking-widest">Sair</span>
                         </button>
