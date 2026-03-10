@@ -8,10 +8,13 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "subscription_plan_products")
-@Data
+@Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@ToString(exclude = "plan")
+@EqualsAndHashCode(exclude = "plan")
 public class SubscriptionPlanProductEntity {
 
     @EmbeddedId

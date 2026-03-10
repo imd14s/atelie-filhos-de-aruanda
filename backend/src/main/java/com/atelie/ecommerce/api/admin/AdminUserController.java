@@ -14,6 +14,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/admin/users")
@@ -36,8 +37,10 @@ public class AdminUserController {
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<org.springframework.data.domain.Page<AdminUserResponse>> listEmployees(org.springframework.data.domain.Pageable pageable) {
-        return ResponseEntity.ok(userRepository.findAll(pageable).map(AdminUserResponse::fromEntity));
+    public ResponseEntity<List<AdminUserResponse>> listEmployees() {
+        return ResponseEntity.ok(userRepository.findAll().stream()
+                .map(AdminUserResponse::fromEntity)
+                .collect(Collectors.toList()));
     }
 
     @PutMapping("/{id}")
@@ -45,6 +48,11 @@ public class AdminUserController {
     public ResponseEntity<AdminUserResponse> updateEmployee(@PathVariable java.util.UUID id, @RequestBody AdminUserUpdateRequest details) {
         return userRepository.findById(id)
                 .map(user -> {
+                    // Verifica conflito de e-mail se estiver mudando
+                    if (!user.getEmail().equalsIgnoreCase(details.getEmail()) && 
+                        userRepository.existsByEmail(details.getEmail())) {
+                        throw new com.atelie.ecommerce.api.common.exception.ConflictException("Este e-mail já está em uso por outro usuário.");
+                    }
                     user.setName(details.getName());
                     user.setEmail(details.getEmail());
                     user.setRole(details.getRole());

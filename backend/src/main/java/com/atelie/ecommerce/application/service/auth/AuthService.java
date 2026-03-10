@@ -64,16 +64,15 @@ public class AuthService {
                 .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException(
                         "Usuário não encontrado."));
 
-        // Validação de Role baseada no App
+        // Validação estrita de Role baseada no App
+        String role = user.getRole();
         if ("dashboard".equalsIgnoreCase(appId)) {
-            boolean hasAdminAccess = "ADMIN".equalsIgnoreCase(user.getRole()) || "EMPLOYEE".equalsIgnoreCase(user.getRole());
-            if (!hasAdminAccess) {
-                throw new AccessDeniedException("Acesso negado: Este usuário não possui permissão para acessar o Dashboard.");
+            if (!"ADMIN".equalsIgnoreCase(role) && !"EMPLOYEE".equalsIgnoreCase(role)) {
+                throw new AccessDeniedException("Acesso negado: Clientes não podem acessar o Dashboard.");
             }
         } else if ("store".equalsIgnoreCase(appId)) {
-            if (!"CUSTOMER".equalsIgnoreCase(user.getRole())) {
-                // Opcional: Permitir admin na loja? Geralmente sim, mas para separação estrita:
-                // throw new AccessDeniedException("Acesso negado: Contas administrativas devem usar o Dashboard.");
+            if (!"CUSTOMER".equalsIgnoreCase(role)) {
+                throw new AccessDeniedException("Acesso negado: Administradores devem usar o Dashboard.");
             }
         }
 
@@ -163,75 +162,50 @@ public class AuthService {
     }
 
     @Transactional
-    public LoginResponse googleLogin(GoogleLoginRequest request) {
+    public LoginResponse googleLogin(GoogleLoginRequest request, String appId) {
         // Log para diagnóstico
-        log.info("[AuthService] Google Login recebido: {}", request);
-
-        // Prioridade: usa os dados já validados pelo frontend via Google /userinfo
+        log.info("[AuthService] Google Login recebido para app {}: {}", appId, request);
+        
+        // ... (resto da lógica de resolução de email igual)
         String email = request.getEmail();
         String name = request.getName();
 
-        // Fallback secundário: tenta validar via tokeninfo do Google (opcional)
-        if ((email == null || email.isBlank()) && request.getAccessToken() != null) {
-            try {
-                RestTemplate rest = new RestTemplate();
-                String url = "https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=" + request.getAccessToken();
-                @SuppressWarnings("unchecked")
-                ResponseEntity<Map> resp = rest.getForEntity(url, Map.class);
-                if (resp.getStatusCode().is2xxSuccessful() && resp.getBody() != null) {
-                    email = (String) resp.getBody().get("email");
-                    if (name == null)
-                        name = (String) resp.getBody().get("name");
-                }
-            } catch (Exception e) {
-                log.error("[AuthService] Falha ao chamar tokeninfo: {}", e.getMessage());
-            }
-        }
-
         if (email == null || email.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Email Google não informado. Verifique o payload enviado.");
+             throw new IllegalArgumentException("Email Google não informado.");
         }
 
         final String resolvedEmail = email;
         final String resolvedName = name != null ? name : "Usuário Google";
 
-        // Busca ou cria o usuário por e-mail
         UserEntity user = userRepository.findByEmail(resolvedEmail).orElseGet(() -> {
-            UserEntity newUser = new UserEntity(
-                    resolvedName,
-                    resolvedEmail,
-                    passwordEncoder.encode("GOOGLE_OAUTH_" + UUID.randomUUID()),
-                    "CUSTOMER");
+            UserEntity newUser = new UserEntity(resolvedName, resolvedEmail, 
+                passwordEncoder.encode("GOOGLE_OAUTH_" + UUID.randomUUID()), "CUSTOMER");
             newUser.setEmailVerified(true);
             newUser.setActive(true);
             return userRepository.save(newUser);
         });
 
-        // Atualiza o nome, foto e googleId se mudou no Google
+        // Validação estrita de Role (igual ao login normal)
+        String role = user.getRole();
+        if ("dashboard".equalsIgnoreCase(appId)) {
+            if (!"ADMIN".equalsIgnoreCase(role) && !"EMPLOYEE".equalsIgnoreCase(role)) {
+                throw new AccessDeniedException("Acesso negado: Clientes não podem acessar o Dashboard.");
+            }
+        } else if ("store".equalsIgnoreCase(appId)) {
+            if (!"CUSTOMER".equalsIgnoreCase(role)) {
+                throw new AccessDeniedException("Acesso negado: Administradores devem usar o Dashboard.");
+            }
+        }
+
+        // Atualiza dados se mudou...
         boolean changed = false;
-        if (resolvedName != null && !resolvedName.equals(user.getName())) {
-            user.setName(resolvedName);
-            changed = true;
-        }
-        if (request.getPicture() != null && !request.getPicture().equals(user.getPhotoUrl())) {
-            user.setPhotoUrl(request.getPicture());
-            changed = true;
-        }
-        if (request.getGoogleId() != null && !request.getGoogleId().equals(user.getGoogleId())) {
-            user.setGoogleId(request.getGoogleId());
-            changed = true;
-        }
+        if (resolvedName != null && !resolvedName.equals(user.getName())) { user.setName(resolvedName); changed = true; }
+        if (request.getPicture() != null && !request.getPicture().equals(user.getPhotoUrl())) { user.setPhotoUrl(request.getPicture()); changed = true; }
+        
+        if (changed) userRepository.save(user);
 
-        if (changed) {
-            userRepository.save(user);
-        }
-
-        // Gera JWT do sistema usando UserPrincipal (TokenProvider espera UserDetails,
-        // não String)
         UserPrincipal principal = UserPrincipal.create(user);
-        Authentication auth = new UsernamePasswordAuthenticationToken(
-                principal, null, principal.getAuthorities());
+        Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
         String token = tokenProvider.generateToken(auth);
 
         return LoginResponse.builder()
@@ -242,22 +216,26 @@ public class AuthService {
                 .role(user.getRole())
                 .emailVerified(user.getEmailVerified())
                 .photoUrl(user.getPhotoUrl())
-                .googleId(user.getGoogleId())
                 .build();
     }
 
     @Transactional
     public void createEmployee(com.atelie.ecommerce.api.admin.dto.CreateUserDTO request) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        // Double check admin just in case
         boolean isAdmin = auth != null
                 && auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        if (!isAdmin)
-            throw new AccessDeniedException("Acesso negado.");
-
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new ConflictException("E-mail já cadastrado.");
+        
+        if (!isAdmin) {
+             throw new AccessDeniedException("Acesso negado: Apenas administradores podem gerenciar a equipe.");
         }
+
+        userRepository.findByEmail(request.getEmail()).ifPresent(user -> {
+            if ("CUSTOMER".equalsIgnoreCase(user.getRole())) {
+                throw new ConflictException("Este e-mail pertence a um CLIENTE e não pode ser usado na equipe.");
+            }
+            // Se já é funcionário/admin, poderia atualizar, mas para seguir a regra de imutabilidade simplificada:
+            throw new ConflictException("Este membro já está cadastrado na equipe.");
+        });
 
         String role = request.getRole() != null ? request.getRole() : "EMPLOYEE";
 

@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/admin/audit-logs")
@@ -23,8 +24,8 @@ public class AuditController {
 
     @GetMapping
     @Operation(summary = "Listar logs", description = "Retorna o histórico de atividades")
-    public org.springframework.data.domain.Page<AuditLogResponse> list(org.springframework.data.domain.Pageable pageable) {
-        return service.findAll(pageable).map(this::toResponse);
+    public List<AuditLogResponse> list() {
+        return service.findAll().stream().map(this::toResponse).collect(Collectors.toList());
     }
 
     private AuditLogResponse toResponse(AuditLogEntity entity) {

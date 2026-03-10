@@ -57,9 +57,13 @@ export function TeamPage() {
             setNewUser({ id: '', name: '', email: '', password: '', role: 'EMPLOYEE' });
             setIsEditMode(false);
             loadUsers();
-        } catch (error) {
+        } catch (error: any) {
             console.error('Erro ao salvar usuário', error);
-            alert(`Erro ao ${isEditMode ? 'atualizar' : 'criar'} usuário.`);
+            if (error.response?.status === 409) {
+                alert('Este e-mail já está em uso por outro membro da equipe.');
+            } else {
+                alert(`Erro ao ${isEditMode ? 'atualizar' : 'criar'} usuário.`);
+            }
         }
     };
 

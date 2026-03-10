@@ -25,4 +25,6 @@ public class SubscriptionPlanResponse {
     private Boolean active;
     private List<SubscriptionFrequencyRuleResponse> frequencyRules;
     private List<SubscriptionPlanProductResponse> products;
+    private java.time.LocalDateTime createdAt;
+    private java.time.LocalDateTime updatedAt;
 }

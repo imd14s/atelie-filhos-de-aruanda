@@ -10,4 +10,5 @@ public class SubscriptionPlanProductResponse {
     private UUID id;
     private UUID productId;
     private String productName;
+    private Integer quantity;
 }

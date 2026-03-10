@@ -10,10 +10,13 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "subscription_plans")
-@Data
+@Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@ToString(exclude = {"frequencyRules", "products"})
+@EqualsAndHashCode(exclude = {"frequencyRules", "products"})
 public class SubscriptionPlanEntity {
 
     @Id
@@ -66,10 +69,12 @@ public class SubscriptionPlanEntity {
     private Boolean active = true;
 
     @Builder.Default
+    @org.hibernate.annotations.BatchSize(size = 20)
     @OneToMany(mappedBy = "plan", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SubscriptionFrequencyRuleEntity> frequencyRules = new ArrayList<>();
 
     @Builder.Default
+    @org.hibernate.annotations.BatchSize(size = 20)
     @OneToMany(mappedBy = "plan", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SubscriptionPlanProductEntity> products = new ArrayList<>();
 

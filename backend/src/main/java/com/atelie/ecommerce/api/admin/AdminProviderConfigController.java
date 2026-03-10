@@ -31,7 +31,7 @@ public class AdminProviderConfigController {
         return repository.findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, env)
                 .map(this::toResponse)
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElse(ResponseEntity.noContent().build());
     }
 
     @PostMapping

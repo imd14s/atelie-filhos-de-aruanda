@@ -2,7 +2,13 @@ package com.atelie.ecommerce.api.subscription;
 
 import com.atelie.ecommerce.application.service.subscription.SubscriptionPlanService;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanEntity;
-import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionFrequencyRuleEntity;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanProductEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import com.atelie.ecommerce.api.subscription.dto.SubscriptionPlanRequest;
+import com.atelie.ecommerce.api.subscription.dto.SubscriptionPlanResponse;
+import com.atelie.ecommerce.api.subscription.dto.SubscriptionFrequencyRuleResponse;
+import com.atelie.ecommerce.api.subscription.dto.SubscriptionPlanProductResponse;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -10,22 +16,19 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
-
+import java.util.Collections;
 import java.util.stream.Collectors;
-import com.atelie.ecommerce.api.subscription.dto.SubscriptionPlanResponse;
-import com.atelie.ecommerce.api.subscription.dto.SubscriptionFrequencyRuleResponse;
-import com.atelie.ecommerce.api.subscription.dto.SubscriptionPlanProductResponse;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @RestController
 @RequestMapping("/api/subscription-plans")
 public class SubscriptionPlanController {
 
     private final SubscriptionPlanService planService;
-    private final MediaStorageService mediaStorageService;
 
-    public SubscriptionPlanController(SubscriptionPlanService planService, MediaStorageService mediaStorageService) {
+    public SubscriptionPlanController(SubscriptionPlanService planService) {
         this.planService = planService;
-        this.mediaStorageService = mediaStorageService;
     }
 
     @GetMapping
@@ -49,24 +52,69 @@ public class SubscriptionPlanController {
 
     @PostMapping(consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
     public ResponseEntity<SubscriptionPlanResponse> create(
-            @RequestPart("plan") SubscriptionPlanEntity plan,
+            @RequestPart("plan") SubscriptionPlanRequest request,
             @RequestPart(value = "image", required = false) MultipartFile image) {
-        return ResponseEntity.ok(toResponse(planService.save(plan, image)));
+        return ResponseEntity.ok(toResponse(planService.save(toEntity(request), image)));
     }
 
     @PutMapping(value = "/{id}", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
     public ResponseEntity<SubscriptionPlanResponse> update(
             @PathVariable UUID id,
-            @RequestPart("plan") SubscriptionPlanEntity plan,
+            @RequestPart("plan") SubscriptionPlanRequest request,
             @RequestPart(value = "image", required = false) MultipartFile image) {
-        plan.setId(id);
-        return ResponseEntity.ok(toResponse(planService.save(plan, image)));
+        SubscriptionPlanEntity entity = toEntity(request);
+        entity.setId(id);
+        return ResponseEntity.ok(toResponse(planService.save(entity, image)));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         planService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private SubscriptionPlanEntity toEntity(SubscriptionPlanRequest request) {
+        if (request == null) return null;
+        SubscriptionPlanEntity entity = SubscriptionPlanEntity.builder()
+                .name(request.getName())
+                .type(request.getType())
+                .description(request.getDescription())
+                .detailedDescription(request.getDetailedDescription())
+                .basePrice(request.getBasePrice())
+                .minProducts(request.getMinProducts())
+                .maxProducts(request.getMaxProducts())
+                .isCouponPack(request.getIsCouponPack())
+                .couponBundleCount(request.getCouponBundleCount())
+                .couponDiscountPercentage(request.getCouponDiscountPercentage())
+                .couponValidityDays(request.getCouponValidityDays())
+                .active(request.getActive())
+                .build();
+
+        if (request.getFrequencyRules() != null) {
+            entity.setFrequencyRules(request.getFrequencyRules().stream()
+                    .map(r -> SubscriptionFrequencyRuleEntity.builder()
+                            .frequency(r.getFrequency())
+                            .discountPercentage(r.getDiscountPercentage())
+                            .plan(entity)
+                            .build())
+                    .collect(Collectors.toList()));
+        }
+
+        if (request.getProducts() != null) {
+            entity.setProducts(request.getProducts().stream()
+                    .map(p -> {
+                        ProductEntity product = new ProductEntity();
+                        product.setId(p.getProductId());
+                        return SubscriptionPlanProductEntity.builder()
+                            .product(product)
+                            .quantity(p.getQuantity())
+                            .plan(entity)
+                            .build();
+                    })
+                    .collect(Collectors.toList()));
+        }
+
+        return entity;
     }
 
     private SubscriptionPlanResponse toResponse(SubscriptionPlanEntity entity) {
@@ -97,8 +145,11 @@ public class SubscriptionPlanController {
                         .map(p -> SubscriptionPlanProductResponse.builder()
                                 .productId(p.getProduct() != null ? p.getProduct().getId() : null)
                                 .productName(p.getProduct() != null ? p.getProduct().getName() : null)
+                                .quantity(p.getQuantity())
                                 .build())
                         .collect(Collectors.toList()) : java.util.Collections.emptyList())
+                .createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt())
                 .build();
     }
 }

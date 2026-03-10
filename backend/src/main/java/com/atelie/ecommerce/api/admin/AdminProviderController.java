@@ -3,12 +3,14 @@ package com.atelie.ecommerce.api.admin;
 import com.atelie.ecommerce.api.admin.dto.ServiceProviderRequest;
 import com.atelie.ecommerce.api.admin.dto.ServiceProviderResponse;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
+import com.atelie.ecommerce.infrastructure.persistence.service.jpa.ServiceProviderConfigJpaRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.ServiceProviderJpaRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -19,10 +21,14 @@ import java.util.stream.Collectors;
 public class AdminProviderController {
 
     private final ServiceProviderJpaRepository repository;
+    private final ServiceProviderConfigJpaRepository configRepository;
     private final ServiceProviderGateway gateway; // Injeta o gateway para chamar o refresh
 
-    public AdminProviderController(ServiceProviderJpaRepository repository, ServiceProviderGateway gateway) {
+    public AdminProviderController(ServiceProviderJpaRepository repository, 
+                                 ServiceProviderConfigJpaRepository configRepository,
+                                 ServiceProviderGateway gateway) {
         this.repository = repository;
+        this.configRepository = configRepository;
         this.gateway = gateway;
     }
 
@@ -96,10 +102,15 @@ public class AdminProviderController {
     }
 
     @DeleteMapping("/{id}")
+    @Transactional
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         if (!repository.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
+        
+        // --- LIMPEZA DE CONFIGURAÇÕES ÓRFÃS (Evita Erro 500 de FK) ---
+        configRepository.deleteByProviderId(id);
+        
         repository.deleteById(id);
         gateway.refresh(); // Limpa cache
         return ResponseEntity.noContent().build();

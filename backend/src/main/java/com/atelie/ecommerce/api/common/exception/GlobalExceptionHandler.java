@@ -186,6 +186,26 @@ public class GlobalExceptionHandler {
         }
 
         /**
+         * Trata AccessDeniedException do Spring Security.
+         * Retorna 403 Forbidden.
+         */
+        @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+        public ResponseEntity<ErrorResponse> handleAccessDenied(
+                        org.springframework.security.access.AccessDeniedException ex,
+                        HttpServletRequest request) {
+
+                ErrorResponse response = new ErrorResponse(
+                                "about:blank",
+                                "Acesso Negado",
+                                HttpStatus.FORBIDDEN.value(),
+                                "Você não tem permissão para acessar este recurso.",
+                                request.getRequestURI());
+
+                error4xxCounter.increment();
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+        }
+
+        /**
          * Trata credenciais inválidas.
          * Retorna 401 Unauthorized.
          */

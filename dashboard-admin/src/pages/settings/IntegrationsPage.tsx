@@ -110,7 +110,9 @@ export function IntegrationsPage() {
                     serviceType: 'MARKETPLACE',
                     driverKey: definedChannel.code.toLowerCase(),
                     active: true,
-                    enabled: true
+                    enabled: true,
+                    priority: 0,
+                    healthEnabled: true
                 });
             }
 
@@ -147,7 +149,9 @@ export function IntegrationsPage() {
                         serviceType: 'MARKETPLACE',
                         driverKey: channel.code.toLowerCase(),
                         active: true,
-                        enabled: true
+                        enabled: true,
+                        priority: 0,
+                        healthEnabled: true
                     });
                 }
                 alert(`${channel.name} conectada com sucesso!`);

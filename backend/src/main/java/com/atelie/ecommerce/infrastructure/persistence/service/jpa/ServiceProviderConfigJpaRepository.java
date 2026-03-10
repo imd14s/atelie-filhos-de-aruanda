@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface ServiceProviderConfigJpaRepository extends JpaRepository<ServiceProviderConfigEntity, UUID> {
     Optional<ServiceProviderConfigEntity> findTopByProviderIdAndEnvironmentOrderByVersionDesc(UUID providerId, String environment);
+
+    void deleteByProviderId(UUID providerId);
 }

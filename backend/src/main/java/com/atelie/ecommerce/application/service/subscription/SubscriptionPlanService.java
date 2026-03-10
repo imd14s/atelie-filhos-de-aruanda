@@ -24,18 +24,39 @@ public class SubscriptionPlanService {
         this.mediaStorageService = mediaStorageService;
     }
 
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public List<SubscriptionPlanEntity> listAll() {
-        return planRepository.findAll();
+        List<SubscriptionPlanEntity> plans = planRepository.findAll();
+        plans.forEach(this::initializePlan);
+        return plans;
     }
 
     @Cacheable("subscription-plans")
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public List<SubscriptionPlanEntity> listActive() {
-        return planRepository.findByActiveTrue();
+        List<SubscriptionPlanEntity> plans = planRepository.findByActiveTrue();
+        plans.forEach(this::initializePlan);
+        return plans;
     }
 
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public SubscriptionPlanEntity getById(UUID id) {
-        return planRepository.findById(id)
+        SubscriptionPlanEntity plan = planRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Plano não encontrado"));
+        initializePlan(plan);
+        return plan;
+    }
+
+    private void initializePlan(SubscriptionPlanEntity plan) {
+        if (plan.getFrequencyRules() != null) plan.getFrequencyRules().size();
+        if (plan.getProducts() != null) {
+            plan.getProducts().size();
+            plan.getProducts().forEach(p -> {
+                if (p.getProduct() != null) {
+                    p.getProduct().getName();
+                }
+            });
+        }
     }
 
     @CacheEvict(value = "subscription-plans", allEntries = true)

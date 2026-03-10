@@ -148,7 +148,7 @@ class AuthServiceTest {
         
         org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(adminAuth);
         
-        when(userRepository.existsByEmail(anyString())).thenReturn(false);
+        when(userRepository.findByEmail(anyString())).thenReturn(java.util.Optional.empty());
         when(passwordEncoder.encode(anyString())).thenReturn("encoded");
 
         // Act
@@ -192,7 +192,7 @@ class AuthServiceTest {
         when(tokenProvider.generateToken(any())).thenReturn("mock-jwt");
 
         // Act
-        LoginResponse response = authService.googleLogin(request);
+        LoginResponse response = authService.googleLogin(request, "store");
 
         // Assert
         assertNotNull(response);
@@ -216,7 +216,7 @@ class AuthServiceTest {
         when(tokenProvider.generateToken(any())).thenReturn("mock-jwt");
 
         // Act
-        LoginResponse response = authService.googleLogin(request);
+        LoginResponse response = authService.googleLogin(request, "store");
 
         // Assert
         assertNotNull(response);

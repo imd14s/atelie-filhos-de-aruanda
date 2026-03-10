@@ -8,10 +8,13 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "subscription_frequency_rules")
-@Data
+@Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@ToString(exclude = "plan")
+@EqualsAndHashCode(exclude = "plan")
 public class SubscriptionFrequencyRuleEntity {
 
     @Id

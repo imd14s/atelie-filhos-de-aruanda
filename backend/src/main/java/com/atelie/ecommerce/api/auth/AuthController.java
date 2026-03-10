@@ -69,7 +69,7 @@ public class AuthController {
             @Valid @RequestBody GoogleLoginRequest request, 
             @RequestHeader(value = "X-App-ID", defaultValue = "store") String appId,
             HttpServletResponse response) {
-        LoginResponse loginResponse = authService.googleLogin(request);
+        LoginResponse loginResponse = authService.googleLogin(request, appId);
         addTokenCookie(response, loginResponse.getToken(), appId);
         return ResponseEntity.ok(loginResponse);
     }

@@ -26,8 +26,8 @@ public class CouponController {
     }
 
     @GetMapping
-    public org.springframework.data.domain.Page<Coupon> getAll(org.springframework.data.domain.Pageable pageable) {
-        return repository.findAll(pageable);
+    public List<Coupon> getAll() {
+        return repository.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt"));
     }
 
     @PostMapping

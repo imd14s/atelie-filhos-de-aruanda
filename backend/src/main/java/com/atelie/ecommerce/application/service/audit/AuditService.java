@@ -66,7 +66,7 @@ public class AuditService {
         auditLogRepository.save(log);
     }
 
-    public org.springframework.data.domain.Page<AuditLogEntity> findAll(org.springframework.data.domain.Pageable pageable) {
-        return auditLogRepository.findAll(pageable);
+    public List<AuditLogEntity> findAll() {
+        return auditLogRepository.findAll();
     }
 }
