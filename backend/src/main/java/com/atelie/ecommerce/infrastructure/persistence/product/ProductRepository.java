@@ -66,4 +66,6 @@ public interface ProductRepository extends JpaRepository<ProductEntity, UUID> {
                         Pageable pageable);
 
         long countByActiveTrueAndDeletedFalse();
+
+        boolean existsBySlug(String slug);
 }

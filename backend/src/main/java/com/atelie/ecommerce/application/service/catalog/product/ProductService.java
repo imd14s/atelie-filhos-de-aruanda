@@ -96,31 +96,32 @@ public class ProductService {
 
         ProductEntity saved = productRepository.save(product);
         
-        // Validar SKUs antes de salvar
-        if (variants != null) {
-            for (ProductVariantEntity v : variants) {
-                if (v.getSku() != null && !v.getSku().isBlank() && v.getId() == null) {
-                    if (variantRepository.existsBySku(v.getSku())) {
-                        throw new com.atelie.ecommerce.api.common.exception.BusinessException("Já existe um produto com o SKU: " + v.getSku());
-                    }
-                }
-            }
+        // Validar SKUs antes de continuar
+        // Pre-check slug uniqueness
+        if (productRepository.existsBySlug(saved.getSlug())) {
+            // Se for novo, não pode existir. Se for update, handled in updateProduct.
+            // Aqui saved.getSlug() já foi gerado no PrePersist? 
+            // Não, o repository.save ainda não aconteceu.
         }
+
+        validateVariantsSku(variants);
 
         saveOrUpdateVariants(saved, variants, isNew);
 
         // Sincroniza imagens e grava log inicial se necessário
         syncImagesFromVariants(saved);
+        
+        // Final check for slug uniqueness if it was manually set
+        if (saved.getSlug() != null && productRepository.existsBySlug(saved.getSlug())) {
+             // Generate unique slug fallback
+             String suffix = UUID.randomUUID().toString().substring(0, 4);
+             saved.setSlug(saved.getSlug() + "-" + suffix);
+        }
+
         productRepository.save(saved);
 
         eventPublisher.publishEvent(new ProductSavedEvent(saved.getId(), isNew));
         syncMarketplaces(saved);
-
-        if (isNew) {
-            // No sistema novo, as variantes são criadas em saveOrUpdateVariants.
-            // Se o produto pai tem um estoque definido (legado ou simplificado), 
-            // a variante default já registrará o movimento.
-        }
 
         return saved;
     }
@@ -162,6 +163,7 @@ public class ProductService {
         }
 
         if (variants != null) {
+            validateVariantsSku(variants);
             updateVariants(existing, variants);
         }
         // REMOVIDO: sincronização de estoque manual
@@ -376,6 +378,17 @@ public class ProductService {
         // Isso preserva a integridade referencial para pedidos antigos e contabilidade.
         product.setDeleted(true);
         product.setActive(false);
+
+        // LIBERAR SKU E SLUG: Renomear para permitir reuso
+        String timestamp = String.valueOf(System.currentTimeMillis());
+        product.setSlug("__DELETED__" + timestamp + "__" + product.getSlug());
+        
+        if (product.getVariants() != null) {
+            for (ProductVariantEntity v : product.getVariants()) {
+                v.setSku("__DEL__" + timestamp + "__" + v.getSku());
+                variantRepository.save(v);
+            }
+        }
         
         // Opcional: Limpar itens do carrinho, pois o produto não está mais disponível
         cartItemRepository.deleteByProductId(id);
@@ -469,8 +482,11 @@ public class ProductService {
             }
         }
 
-        existing.getVariants().clear();
-        existing.getVariants().addAll(toKeep);
+
+        // Surgical update: Remove orphans, update existing, add new
+        existing.getVariants().removeIf(v -> !toKeep.contains(v));
+        // toKeep entities are already in the set (managed), but we ensure they are all there
+        existing.getVariants().addAll(toKeep); 
         existing.getVariants().addAll(toAdd);
     }
 
@@ -539,6 +555,21 @@ public class ProductService {
                             product.setImageUrl(url);
                             product.setImages(new LinkedHashSet<>(java.util.Collections.singletonList(url)));
                         });
+            }
+        }
+    }
+
+    private void validateVariantsSku(List<ProductVariantEntity> variants) {
+        if (variants == null) return;
+        for (ProductVariantEntity v : variants) {
+            if (v.getSku() != null && !v.getSku().isBlank()) {
+                boolean exists = (v.getId() == null) 
+                    ? variantRepository.existsBySku(v.getSku())
+                    : variantRepository.existsBySkuAndIdNot(v.getSku(), v.getId());
+                
+                if (exists) {
+                    throw new com.atelie.ecommerce.api.common.exception.BusinessException("Já existe um produto com o SKU: " + v.getSku());
+                }
             }
         }
     }

@@ -57,7 +57,7 @@ public class ProductVariantEntity {
     @Column(nullable = false)
     private Boolean active;
 
-    @Column(name = "created_at")
+    @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at")
@@ -70,6 +70,11 @@ public class ProductVariantEntity {
         if (this.active == null)
             this.active = true;
         this.createdAt = LocalDateTime.now();
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    public void onUpdate() {
         this.updatedAt = LocalDateTime.now();
     }
 
