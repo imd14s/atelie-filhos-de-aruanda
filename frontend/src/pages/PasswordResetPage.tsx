@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Lock, CheckCircle, AlertCircle, Loader2, ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { Lock, CheckCircle, AlertCircle, Loader2, ArrowLeft } from 'lucide-react';
 import { authService } from '../services/authService';
 import SEO from '../components/SEO';
+import { Input } from '../components/ui/Input';
 
 const PasswordResetPage: React.FC = () => {
     const [searchParams] = useSearchParams();
@@ -14,8 +15,6 @@ const PasswordResetPage: React.FC = () => {
     const [loading, setLoading] = useState<boolean>(false);
     const [status, setStatus] = useState<'IDLE' | 'SUCCESS' | 'ERROR'>('IDLE');
     const [message, setMessage] = useState<string>('');
-    const [showPassword, setShowPassword] = useState<boolean>(false);
-    const [showConfirmPassword, setShowConfirmPassword] = useState<boolean>(false);
 
     useEffect(() => {
         if (!token) {
@@ -75,54 +74,30 @@ const PasswordResetPage: React.FC = () => {
                         <p className="text-[10px] text-gray-400">Você será redirecionado para o início em instantes...</p>
                     </div>
                 ) : (
-                    <form onSubmit={handleSubmit} className="space-y-6">
-                        <div>
-                            <label className="block text-[10px] uppercase tracking-widest text-gray-400 mb-2 font-lato">Nova Senha</label>
-                            <div className="relative">
-                                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-300" size={18} />
-                                <input
-                                    data-testid="password-input"
-                                    type={showPassword ? "text" : "password"}
-                                    required
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    className="w-full bg-gray-50 border border-gray-100 py-4 pl-10 pr-12 text-sm focus:border-[var(--dourado-suave)] outline-none transition-colors"
-                                    placeholder="********"
-                                    minLength={6}
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[var(--azul-profundo)] transition-colors"
-                                >
-                                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                                </button>
-                            </div>
-                        </div>
+                    <form onSubmit={handleSubmit} className="space-y-6 text-left">
+                        <Input
+                            label="Nova Senha"
+                            type="password"
+                            required
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            placeholder="********"
+                            minLength={6}
+                            icon={<Lock size={18} className="text-gray-300" />}
+                            showPasswordToggle
+                        />
 
-                        <div>
-                            <label className="block text-[10px] uppercase tracking-widest text-gray-400 mb-2 font-lato">Confirmar Nova Senha</label>
-                            <div className="relative">
-                                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-300" size={18} />
-                                <input
-                                    data-testid="confirm-password-input"
-                                    type={showConfirmPassword ? "text" : "password"}
-                                    required
-                                    value={confirmPassword}
-                                    onChange={(e) => setConfirmPassword(e.target.value)}
-                                    className="w-full bg-gray-50 border border-gray-100 py-4 pl-10 pr-12 text-sm focus:border-[var(--dourado-suave)] outline-none transition-colors"
-                                    placeholder="********"
-                                    minLength={6}
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[var(--azul-profundo)] transition-colors"
-                                >
-                                    {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                                </button>
-                            </div>
-                        </div>
+                        <Input
+                            label="Confirmar Nova Senha"
+                            type="password"
+                            required
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            placeholder="********"
+                            minLength={6}
+                            icon={<Lock size={18} className="text-gray-300" />}
+                            showPasswordToggle
+                        />
 
                         {status === 'ERROR' && (
                             <div className="flex items-start gap-2 text-red-600 bg-red-50 p-4 border border-red-100 italic text-xs font-lato">

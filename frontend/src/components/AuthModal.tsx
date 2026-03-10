@@ -3,6 +3,7 @@ import { X, Mail, Lock, User, Key, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useGoogleLogin, TokenResponse } from "@react-oauth/google";
 import { authService } from "../services/authService";
 import Button from "./ui/Button";
+import { Input } from "./ui/Input";
 import { useToast } from "../context/ToastContext";
 
 interface GoogleLoginButtonProps {
@@ -205,40 +206,24 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                     {/* VIEW: LOGIN */}
                     {view === "LOGIN" && (
                         <form onSubmit={handleLogin} className="space-y-5">
-                            <div>
-                                <div className="relative">
-                                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0f2A44]/30" size={16} aria-hidden="true" />
-                                    <input
-                                        type="email"
-                                        required
-                                        value={email}
-                                        onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
-                                        className="w-full bg-white border border-[#0f2A44]/10 py-3 pl-10 pr-4 text-sm focus:border-[#C9A24D] outline-none transition-colors"
-                                        placeholder="E-mail"
-                                    />
-                                </div>
-                            </div>
-                            <div>
-                                <div className="relative">
-                                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0f2A44]/30" size={16} aria-hidden="true" />
-                                    <input
-                                        type={showPassword ? "text" : "password"}
-                                        required
-                                        value={password}
-                                        onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
-                                        className="w-full bg-white border border-[#0f2A44]/10 py-3 pl-10 pr-12 text-sm focus:border-[#C9A24D] outline-none transition-colors"
-                                        placeholder="Senha"
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowPassword(!showPassword)}
-                                        aria-label={showPassword ? "Esconder senha" : "Mostrar senha"}
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#0f2A44]/30 hover:text-[#C9A24D] transition-colors"
-                                    >
-                                        {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
-                                    </button>
-                                </div>
-                            </div>
+                            <Input
+                                type="email"
+                                required
+                                value={email}
+                                onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
+                                placeholder="E-mail"
+                                icon={<Mail className="text-[#0f2A44]/30" size={16} />}
+                            />
+
+                            <Input
+                                type="password"
+                                required
+                                value={password}
+                                onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
+                                placeholder="Senha"
+                                icon={<Lock className="text-[#0f2A44]/30" size={16} />}
+                                showPasswordToggle
+                            />
 
                             <div className="flex justify-end">
                                 <span onClick={() => { setView("RECOVERY"); setError(null); }} className="text-[11px] text-[#C9A24D] cursor-pointer hover:underline font-lato">Esqueci minha senha</span>
@@ -284,52 +269,33 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                     {/* VIEW: REGISTER */}
                     {view === "REGISTER" && (
                         <form onSubmit={handleRegister} className="space-y-5">
-                            <div>
-                                <div className="relative">
-                                    <User className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0f2A44]/30" size={16} />
-                                    <input
-                                        type="text"
-                                        required
-                                        value={name}
-                                        onChange={(e: ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
-                                        className="w-full bg-white border border-[#0f2A44]/10 py-3 pl-10 pr-4 text-sm focus:border-[#C9A24D] outline-none transition-colors"
-                                        placeholder="Nome Completo"
-                                    />
-                                </div>
-                            </div>
-                            <div>
-                                <div className="relative">
-                                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0f2A44]/30" size={16} />
-                                    <input
-                                        type="email"
-                                        required
-                                        value={email}
-                                        onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
-                                        className="w-full bg-white border border-[#0f2A44]/10 py-3 pl-10 pr-4 text-sm focus:border-[#C9A24D] outline-none transition-colors"
-                                        placeholder="E-mail"
-                                    />
-                                </div>
-                            </div>
-                            <div>
-                                <div className="relative">
-                                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0f2A44]/30" size={16} />
-                                    <input
-                                        type={showPassword ? "text" : "password"}
-                                        required
-                                        value={password}
-                                        onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
-                                        className="w-full bg-white border border-[#0f2A44]/10 py-3 pl-10 pr-12 text-sm focus:border-[#C9A24D] outline-none transition-colors"
-                                        placeholder="Senha"
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowPassword(!showPassword)}
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#0f2A44]/30 hover:text-[#C9A24D] transition-colors"
-                                    >
-                                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                                    </button>
-                                </div>
-                            </div>
+                            <Input
+                                type="text"
+                                required
+                                value={name}
+                                onChange={(e: ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
+                                placeholder="Nome Completo"
+                                icon={<User className="text-[#0f2A44]/30" size={16} />}
+                            />
+
+                            <Input
+                                type="email"
+                                required
+                                value={email}
+                                onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
+                                placeholder="E-mail"
+                                icon={<Mail className="text-[#0f2A44]/30" size={16} />}
+                            />
+
+                            <Input
+                                type="password"
+                                required
+                                value={password}
+                                onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
+                                placeholder="Senha"
+                                icon={<Lock className="text-[#0f2A44]/30" size={16} />}
+                                showPasswordToggle
+                            />
 
                             {error && <p className="text-red-600 text-[11px] font-lato italic">{error}</p>}
 
