@@ -37,17 +37,14 @@ const AboutPage: React.FC = () => {
 
             {/* Hero Section */}
             <section className="relative h-[60vh] flex items-center justify-center overflow-hidden bg-[#0f2A44]">
-                <picture className="absolute inset-0 z-0">
-                    <source srcSet="/images/hero-about.webp" type="image/webp" />
-                    <img 
-                        src="/images/wallpaper.jpg" 
-                        alt="Artesanato Umbanda Background"
-                        fetchPriority="high"
-                        width={1920}
-                        height={1080}
-                        className="w-full h-full object-cover opacity-40 select-none pointer-events-none"
-                    />
-                </picture>
+                <img 
+                    src="/images/wallpaper.jpg" 
+                    alt="Artesanato Umbanda Background"
+                    fetchpriority="high"
+                    width={1920}
+                    height={1080}
+                    className="w-full h-full object-cover opacity-40 select-none pointer-events-none"
+                />
                 <div className="relative z-10 text-center px-4 max-w-4xl">
                     <h1 className="font-playfair text-5xl md:text-7xl text-white mb-6">Nossa História</h1>
                     <div className="w-24 h-1 bg-[#C9A24D] mx-auto mb-8"></div>
@@ -141,15 +138,12 @@ const AboutPage: React.FC = () => {
 
             {/* Imagem de Rodapé */}
             <section className="h-96 w-full relative overflow-hidden">
-                <picture>
-                    <source srcSet="/images/about/footer_ocean_sunset.webp" type="image/webp" />
-                    <img 
-                        src="/images/about/footer_ocean_sunset_1772830663230.png" 
-                        alt="Footer Background Ocean Sunset"
-                        loading="lazy"
-                        className="w-full h-full object-cover object-center"
-                    />
-                </picture>
+                <img 
+                    src="/images/about/footer_ocean_sunset_1772830663230.png" 
+                    alt="Footer Background Ocean Sunset"
+                    loading="lazy"
+                    className="w-full h-full object-cover object-center"
+                />
             </section>
         </main>
     );
