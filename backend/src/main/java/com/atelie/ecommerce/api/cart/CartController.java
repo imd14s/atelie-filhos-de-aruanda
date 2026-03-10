@@ -14,9 +14,12 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.transaction.annotation.Transactional;
+
 @RestController
 @RequestMapping("/api/cart")
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class CartController {
 
     private final CartService cartService;

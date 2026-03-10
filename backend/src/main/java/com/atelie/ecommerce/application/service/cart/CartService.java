@@ -29,7 +29,7 @@ public class CartService {
 
     @Transactional
     public CartEntity getCartByUserId(UUID userId) {
-        return cartRepository.findByUserId(userId)
+        return cartRepository.findDistinctByUserId(userId)
                 .orElseGet(() -> {
                     UserEntity user = userRepository.findById(userId)
                             .orElseThrow(() -> new BusinessException("Usuário não encontrado: " + userId));
@@ -72,7 +72,7 @@ public class CartService {
 
     @Transactional
     public void clearCart(UUID userId) {
-        cartRepository.findByUserId(userId).ifPresent(cart -> {
+        cartRepository.findDistinctByUserId(userId).ifPresent(cart -> {
             cart.getItems().clear();
             cartRepository.save(cart);
         });
