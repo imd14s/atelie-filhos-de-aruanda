@@ -33,7 +33,7 @@ const AboutPage: React.FC = () => {
                 })}
             </script>
             
-            <Breadcrumbs />
+            <Breadcrumbs hideVisually />
 
             {/* Hero Section */}
             <section className="relative h-[60vh] flex items-center justify-center overflow-hidden bg-[#0f2A44]">

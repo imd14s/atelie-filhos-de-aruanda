@@ -51,7 +51,7 @@ const ContactPage: React.FC = () => {
                 description="Entre em contato com o Ateliê Filhos de Aruanda. Estamos aqui para tirar suas dúvidas sobre produtos, pedidos e nossa arte."
             />
 
-            <Breadcrumbs />
+            <Breadcrumbs hideVisually />
 
                 {/* Header */}
                 <section className="bg-[#0f2A44] py-20 text-center px-4">

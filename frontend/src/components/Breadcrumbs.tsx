@@ -2,7 +2,11 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronRight, Home } from 'lucide-react';
 
-const Breadcrumbs: React.FC = () => {
+interface BreadcrumbsProps {
+    hideVisually?: boolean;
+}
+
+const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ hideVisually = false }) => {
     const location = useLocation();
     const pathnames = location.pathname.split('/').filter((x) => x);
 
@@ -24,7 +28,10 @@ const Breadcrumbs: React.FC = () => {
     };
 
     return (
-        <nav aria-label="Breadcrumb" className="max-w-7xl mx-auto px-4 py-4">
+        <nav 
+            aria-label="Breadcrumb" 
+            className={`max-w-7xl mx-auto px-4 py-4 ${hideVisually ? 'sr-only' : ''}`}
+        >
             <ol className="flex items-center space-x-2 text-[10px] md:text-xs font-lato uppercase tracking-widest text-[var(--azul-profundo)]/40">
                 <li className="flex items-center">
                     <Link to="/" className="hover:text-[var(--dourado-suave)] transition-colors flex items-center gap-1">
