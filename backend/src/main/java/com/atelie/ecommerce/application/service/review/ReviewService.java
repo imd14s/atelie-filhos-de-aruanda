@@ -148,6 +148,7 @@ public class ReviewService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional
     public void approveReview(String reviewId) {
         Review review = reviewRepository.findById(reviewId)
                 .orElseThrow(() -> new BusinessException("Avaliação não encontrada."));
@@ -168,6 +169,7 @@ public class ReviewService {
         reviewRepository.save(updated);
     }
 
+    @Transactional
     public void replyReview(String reviewId, String reply) {
         Review review = reviewRepository.findById(reviewId)
                 .orElseThrow(() -> new BusinessException("Avaliação não encontrada."));
