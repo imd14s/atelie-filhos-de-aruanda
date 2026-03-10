@@ -413,26 +413,43 @@ export function ProductForm() {
         length: baseLength,
       } as CreateProductDTO;
 
-      if (id) {
-        await ProductService.update(id, payload as Parameters<typeof ProductService.update>[1]);
-      } else {
-        await ProductService.create(payload);
-      }
-      navigate('/products');
+      try {
+        if (id) {
+          await ProductService.update(id, payload);
+          addToast('Produto atualizado com sucesso!', 'success');
+        } else {
+          await ProductService.create(payload);
+          addToast('Produto criado com sucesso!', 'success');
+        }
+        navigate('/products');
+      } catch (error: any) {
+        console.error('Erro ao salvar produto', error);
 
-    } catch (error: unknown) {
-      console.error('Erro ao salvar produto', error);
-      const err = error as { response?: { status?: number, data?: { error?: string, message?: string } }, message?: string };
-      
-      const status = err.response?.status;
-      const msg = err.response?.data?.error || err.response?.data?.message || err.message || 'Erro interno da API';
+        const status = error.response?.status;
+        const backendMsg = error.response?.data?.message || error.response?.data?.error || error.message || '';
+        
+        // Tratamento para erro 409 (Conflict)
+        if (status === 409) {
+          let userFriendlyMsg = `Conflito de dados: ${backendMsg}`;
 
-      if (status === 409) {
-        addToast(`Conflito de dados: ${msg}. Verifique se o SKU ou Slug já estão em uso.`, 'error');
-      } else {
-        addToast(`Erro ao ${id ? 'atualizar' : 'criar'} produto: ${msg}`, 'error');
+          if (backendMsg.toLowerCase().includes('sku')) {
+            userFriendlyMsg = 'Este SKU já está em uso por outro produto ou variante.';
+          } else if (backendMsg.toLowerCase().includes('slug')) {
+            userFriendlyMsg = 'O link (slug) deste produto já existe. Tente mudar o nome.';
+          } else if (backendMsg.toLowerCase().includes('categoria')) {
+            userFriendlyMsg = 'Conflito com a categoria selecionada.';
+          }
+
+          addToast(userFriendlyMsg, 'error');
+        } else {
+          addToast(`Erro ao salvar produto: ${backendMsg || 'Verifique os campos e tente novamente.'}`, 'error');
+        }
+      } finally {
+        setIsSaving(false);
       }
-    } finally {
+    } catch (error) {
+      console.error('Erro na preparação do formulário', error);
+      addToast('Ocorreu um erro ao preparar os dados do produto.', 'error');
       setIsSaving(false);
     }
   };
@@ -512,7 +529,7 @@ export function ProductForm() {
             </div>
           </div>
 
-          {/* Dados Específicos da Variante (Limpados após Adicionar) */}
+                    {/* Dados Específicos da Variante (Limpados após Adicionar) */}
           <div className="grid grid-cols-2 md:grid-cols-6 gap-3 pt-2">
             <div className="col-span-1 border-l-2 border-indigo-200 pl-2">
               <label htmlFor="variant-color" className="text-xs text-gray-500 mb-1 block">Cor <span className="text-gray-400 italic font-mono">(ex: Ouro)</span></label>
@@ -521,7 +538,7 @@ export function ProductForm() {
                 className="w-full p-2 text-sm border rounded bg-white"
                 value={variantInput.color}
                 onChange={e => setVariantInput({ ...variantInput, color: e.target.value })}
-                placeholder="Deixe vazio p/ herdar"
+                placeholder="Vazio p/ herdar"
               />
             </div>
             <div className="col-span-1 border-l-2 border-indigo-200 pl-2">
@@ -531,7 +548,7 @@ export function ProductForm() {
                 className="w-full p-2 text-sm border rounded bg-white"
                 value={variantInput.size}
                 onChange={e => setVariantInput({ ...variantInput, size: e.target.value })}
-                placeholder="Deixe vazio p/ herdar"
+                placeholder="Vazio p/ herdar"
               />
             </div>
             <div className="col-span-1 border-l-2 border-amber-200 pl-2">
@@ -622,7 +639,7 @@ export function ProductForm() {
               />
             </div>
 
-            <div className="col-span-2 md:col-span-5 flex justify-end mt-2 items-center gap-3">
+            <div className="col-span-2 md:col-span-2 flex justify-end mt-2 items-center gap-3">
               {editingVariantId && (
                 <Button
                   type="button"
@@ -633,16 +650,17 @@ export function ProductForm() {
                   }}
                   variant="ghost"
                 >
-                  Cancelar Edição
+                  Cancelar
                 </Button>
               )}
               <Button
                 type="button"
                 onClick={handleAddVariant}
                 variant="primary"
+                size="sm"
               >
-                {editingVariantId ? <Save size={18} /> : <Plus size={18} />}
-                {editingVariantId ? 'Salvar Alteração' : 'Adicionar Variante'}
+                {editingVariantId ? <Save size={16} /> : <Plus size={16} />}
+                {editingVariantId ? 'Salvar' : 'Adicionar'}
               </Button>
             </div>
           </div>

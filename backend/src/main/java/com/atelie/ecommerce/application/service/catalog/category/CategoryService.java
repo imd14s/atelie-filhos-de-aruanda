@@ -52,6 +52,11 @@ public class CategoryService {
         CategoryEntity category = repository.findById(id)
                 .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("Categoria não encontrada."));
 
+        // Se for a própria categoria 'Outros', não permite deletar para manter a integridade do sistema
+        if ("Outros".equalsIgnoreCase(category.getName())) {
+            throw new com.atelie.ecommerce.api.common.exception.BusinessException("A categoria padrão 'Outros' não pode ser excluída.");
+        }
+
         // Se houver produtos vinculados (ativos ou deletados), move para 'Outros'
         List<ProductEntity> allProducts = productRepository.findByCategory_Id(id);
         if (!allProducts.isEmpty()) {
@@ -66,13 +71,15 @@ public class CategoryService {
 
             allProducts.forEach(p -> p.setCategory(othersCategory));
             productRepository.saveAll(allProducts);
+            productRepository.flush(); // Garante a atualização antes da deleção da categoria
         }
 
         try {
             repository.delete(category);
+            repository.flush();
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
-            throw new com.atelie.ecommerce.api.common.exception.DuplicateResourceException(
-                    "Não foi possível excluir a categoria mesmo após tentativa de migração. Verifique restrições de integridade.");
+            throw new com.atelie.ecommerce.api.common.exception.BusinessException(
+                    "Não foi possível excluir a categoria: existem restrições de integridade pendentes.");
         }
     }
 }

@@ -16,16 +16,20 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
     const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files) {
             const newMediaItems: ProductMedia[] = [];
-            for (const file of e.target.files) {
+            const filesArray = Array.from(e.target.files);
+
+            for (const file of filesArray) {
                 const isVideo = file.type.startsWith('video/');
                 const localUrl = URL.createObjectURL(file);
-                const isFirstImageInBatch = newMediaItems.find(m => m.isMain) === undefined;
+                // Apenas define como capa se a galeria estiver vazia E for a primeira imagem do lote
+                const batchAlreadyHasMain = newMediaItems.some(m => m.isMain);
+                const isMain = media.length === 0 && !isVideo && !batchAlreadyHasMain;
 
                 newMediaItems.push({
                     id: crypto.randomUUID(),
                     url: localUrl,
                     type: isVideo ? 'VIDEO' : 'IMAGE',
-                    isMain: media.length === 0 && !isVideo && isFirstImageInBatch,
+                    isMain: isMain,
                     file: file
                 } as unknown as ProductMedia);
             }
@@ -34,7 +38,6 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
                 onChange([...media, ...newMediaItems]);
             }
 
-            // Resetar o valor do input para permitir selecionar o mesmo arquivo novamente
             if (fileInputRef.current) {
                 fileInputRef.current.value = '';
             }
@@ -46,7 +49,10 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
     };
 
     const setMain = (id: string) => {
-        onChange(media.map(m => ({ ...m, isMain: m.id === id })));
+        onChange(media.map(m => ({
+            ...m,
+            isMain: m.id === id
+        })));
     };
 
     const handleMagicRemoveBg = async () => {
@@ -58,7 +64,7 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
             <h3 className="font-semibold text-gray-700">Galeria de Mídia</h3>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {/* Upload Button */}
+                {/* Botão de Upload */}
                 <label className="border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center h-40 cursor-pointer hover:border-indigo-500 hover:bg-indigo-50 transition relative">
                     <div className="text-center w-full px-4">
                         <Upload className="text-gray-400 mb-2 mx-auto" />
@@ -74,44 +80,46 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
                     />
                 </label>
 
-
-                {/* Media List */}
-                {media.map(item => (
+                {/* Lista de Mídia */}
+                {media.map((item) => (
                     <div key={item.id} className="relative group rounded-lg overflow-hidden border h-40 bg-gray-100">
-                        {item.type === 'VIDEO' || (item.url && (item.url.endsWith('.mp4') || item.url.endsWith('.webm'))) ? (
+                        {item.type === 'VIDEO' ? (
                             <video
                                 src={getImageUrl(item.url)}
                                 className="w-full h-full object-cover"
                                 controls
                             />
                         ) : (
-                        <>
-                            <img
-                                src={getImageUrl(item.url)}
-                                alt="Media Preview"
-                                className={`w-full h-full object-cover transition-all duration-300 ${
-                                    item.isMain 
-                                    ? 'ring-4 ring-amber-500 ring-offset-2 scale-[0.98] rounded-lg shadow-xl shadow-amber-500/20' 
-                                    : 'opacity-90 group-hover:opacity-100'
-                                }`}
-                                onError={(e) => {
-                                    (e.target as HTMLImageElement).src = 'https://placehold.co/400x400?text=Erro+Imagem';
-                                }}
-                            />
-                            {/* Premium Cover Badge */}
-                            {item.isMain && (
-                                <div className="absolute top-0 left-0 bg-gradient-to-r from-amber-600 to-amber-400 text-white text-[10px] font-bold px-2 py-1 rounded-br-lg shadow-md z-20 flex items-center gap-1 uppercase tracking-wider">
-                                    <Wand2 size={10} strokeWidth={3} />
-                                    Capa Principal
-                                </div>
-                            )}
-                        </>
+                            <>
+                                <img
+                                    src={getImageUrl(item.url)}
+                                    alt="Media Preview"
+                                    className={`w-full h-full object-cover transition-all duration-300 ${
+                                        item.isMain
+                                            ? 'ring-4 ring-amber-500 ring-offset-2 scale-[0.98] rounded-lg shadow-xl shadow-amber-500/20'
+                                            : 'opacity-90 group-hover:opacity-100'
+                                    }`}
+                                    onError={(e) => {
+                                        (e.target as HTMLImageElement).src = 'https://placehold.co/400x400?text=Erro+Imagem';
+                                    }}
+                                />
+                                {item.isMain && (
+                                    <div className="absolute top-0 left-0 bg-gradient-to-r from-amber-600 to-amber-400 text-white text-[10px] font-bold px-2 py-1 rounded-br-lg shadow-md z-20 flex items-center gap-1 uppercase tracking-wider">
+                                        <Wand2 size={10} strokeWidth={3} />
+                                        Capa Principal
+                                    </div>
+                                )}
+                            </>
                         )}
 
-                        {/* Overlay Actions */}
+                        {/* Ações Overlay */}
                         <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-2 pointer-events-none group-hover:pointer-events-auto">
                             <div className="flex justify-end">
-                                <button type="button" onClick={() => removeMedia(item.id)} className="text-white hover:text-red-400 z-10">
+                                <button
+                                    type="button"
+                                    onClick={() => removeMedia(item.id)}
+                                    className="text-white hover:text-red-400 z-10"
+                                >
                                     <X size={16} />
                                 </button>
                             </div>
@@ -121,7 +129,11 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
                                         <button
                                             type="button"
                                             onClick={() => setMain(item.id)}
-                                            className={`text-xs px-2 py-1 rounded ${item.isMain ? 'bg-indigo-600 text-white' : 'bg-white/20 text-white hover:bg-white/40'}`}
+                                            className={`text-xs px-2 py-1 rounded ${
+                                                item.isMain
+                                                    ? 'bg-indigo-600 text-white'
+                                                    : 'bg-white/20 text-white hover:bg-white/40'
+                                            }`}
                                         >
                                             {item.isMain ? 'Capa' : 'Definir Capa'}
                                         </button>

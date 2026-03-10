@@ -75,9 +75,27 @@ export function CreatableCategorySelect({ categories, value, onChange, error }: 
                         '&:hover': {
                             borderColor: error ? '#ef4444' : state.isFocused ? '#6366f1' : '#d1d5db',
                         },
-                        padding: '2px',
                         borderRadius: '0.5rem',
-                        backgroundColor: 'white'
+                        backgroundColor: 'white',
+                        cursor: 'pointer'
+                    }),
+                    menu: (base) => ({
+                        ...base,
+                        backgroundColor: 'white',
+                        zIndex: 50,
+                        borderRadius: '0.5rem',
+                        boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+                        border: '1px solid #e5e7eb',
+                        overflow: 'hidden'
+                    }),
+                    option: (base, state) => ({
+                        ...base,
+                        cursor: 'pointer',
+                        backgroundColor: state.isFocused ? '#f3f4f6' : 'transparent',
+                        color: state.isFocused ? '#111827' : '#374151',
+                        '&:active': {
+                            backgroundColor: '#e5e7eb'
+                        }
                     })
                 }}
             />

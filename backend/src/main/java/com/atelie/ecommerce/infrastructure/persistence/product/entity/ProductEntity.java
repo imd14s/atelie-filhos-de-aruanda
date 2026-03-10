@@ -244,15 +244,19 @@ public class ProductEntity {
     private void generateSlug() {
         if (this.slug == null || this.slug.isEmpty()) {
             if (this.name != null) {
-                String safeName = this.name.toLowerCase().replaceAll("[^a-z0-9]", "-").replaceAll("-+", "-");
-                // Fallback to avoid empty slugs or collision risk (though simple)
+                // Remove acentos e caracteres especiais, converte para minúsculo e substitui espaços por hifen
+                String normalized = java.text.Normalizer.normalize(this.name, java.text.Normalizer.Form.NFD)
+                        .replaceAll("\\p{M}", "")
+                        .toLowerCase();
+                String safeName = normalized.replaceAll("[^a-z0-9]", "-").replaceAll("-+", "-").replaceAll("^-|-$", "");
+                
                 if (safeName.isEmpty())
-                    safeName = "product";
-                // Append first 4 chars of ID to ensure uniqueness or just use UUID if name is
-                // empty
-                String suffix = (this.id != null) ? this.id.toString().substring(0, 4)
-                        : UUID.randomUUID().toString().substring(0, 4);
-                this.slug = safeName + "-" + suffix;
+                    safeName = "produto";
+                    
+                // Sufixo sempre incluído para garantir unicidade em nomes comuns ou conflitos com deletados
+                String suffix = (this.id != null) ? this.id.toString().substring(0, 6)
+                        : UUID.randomUUID().toString().substring(0, 6);
+                this.slug = safeName + "-" + suffix.toLowerCase();
             }
         }
     }
