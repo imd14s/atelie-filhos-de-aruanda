@@ -27,13 +27,16 @@ public class AuthController {
     private void addTokenCookie(HttpServletResponse response, String token, String appId) {
         boolean isProd = "prod".equalsIgnoreCase(activeProfile);
         String cookieName = "dashboard".equalsIgnoreCase(appId) ? "auth_token_admin" : "auth_token_customer";
-        
+        // Cross-origin (Vercel↔Koyeb): SameSite=None + Secure obrigatório
+        // Dev (localhost same-origin): SameSite=Lax é suficiente
+        String sameSite = isProd ? "None" : "Lax";
+
         ResponseCookie cookie = ResponseCookie.from(cookieName, token)
                 .httpOnly(true)
                 .secure(isProd) // Apenas HTTPS em Produção
                 .path("/")
                 .maxAge(7 * 24 * 60 * 60) // 7 dias
-                .sameSite("Strict") // Proteção contra CSRF
+                .sameSite(sameSite)
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
@@ -41,13 +44,14 @@ public class AuthController {
     private void clearTokenCookie(HttpServletResponse response, String appId) {
         boolean isProd = "prod".equalsIgnoreCase(activeProfile);
         String cookieName = "dashboard".equalsIgnoreCase(appId) ? "auth_token_admin" : "auth_token_customer";
-        
+        String sameSite = isProd ? "None" : "Lax";
+
         ResponseCookie cookie = ResponseCookie.from(cookieName, "")
                 .httpOnly(true)
                 .secure(isProd)
                 .path("/")
                 .maxAge(0) // Remove o cookie
-                .sameSite("Strict") // Proteção contra CSRF
+                .sameSite(sameSite)
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
