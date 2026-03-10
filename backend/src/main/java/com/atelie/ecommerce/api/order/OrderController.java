@@ -110,9 +110,16 @@ public class OrderController {
     }
 
     @PutMapping("/{id}/delivered")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> markAsDelivered(@PathVariable UUID id) {
-        orderService.markAsDelivered(id);
+    public ResponseEntity<Void> markAsDelivered(@PathVariable UUID id, Authentication authentication) {
+        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        
+        String requesterId = null;
+        if (authentication != null && authentication.getPrincipal() instanceof UserPrincipal) {
+            requesterId = ((UserPrincipal) authentication.getPrincipal()).getId();
+        }
+
+        orderService.markAsDelivered(id, requesterId, isAdmin);
         return ResponseEntity.ok().build();
     }
 

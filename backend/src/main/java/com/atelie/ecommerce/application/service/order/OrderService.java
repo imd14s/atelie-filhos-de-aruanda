@@ -461,10 +461,14 @@ public class OrderService {
     }
  
     @Transactional
-    public void markAsDelivered(UUID orderId) {
+    public void markAsDelivered(UUID orderId, String requesterId, boolean isAdmin) {
         Order order = orderRepository.findById(orderId.toString())
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
  
+        if (!isAdmin && (requesterId == null || !requesterId.equals(order.getUserId()))) {
+            throw new com.atelie.ecommerce.api.common.exception.ForbiddenException("Você não tem permissão para confirmar a entrega deste pedido.");
+        }
+
         if (!OrderStatus.SHIPPED.equals(order.getStatus()) && !OrderStatus.OUT_FOR_DELIVERY.equals(order.getStatus())) {
             throw new IllegalStateException("Pedido precisa estar ENVIADO ou SAIU PARA ENTREGA para ser marcado como entregue");
         }
