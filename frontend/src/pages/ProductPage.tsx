@@ -579,36 +579,8 @@ const ProductPage: React.FC = () => {
                                         )}
                                     </div>
 
-                                    {paymentLoading ? (
+                                    {paymentLoading && (
                                         <div className="h-5 w-32 bg-gray-100 animate-pulse rounded mt-1" />
-                                    ) : (
-                                        <>
-                                            <span className="text-sm font-lato text-[var(--azul-profundo)]">
-                                                {settings?.mercadoPago?.enabled ? (
-                                                    (() => {
-                                                        const card = settings.mercadoPago.methods.card;
-                                                        const max = card.maxInstallments || 12;
-                                                        const interestFree = card.interestFree || 1;
-                                                        const installmentValue = displayPrice / max;
-
-                                                        return (
-                                                            <>
-                                                                {max}x {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(installmentValue)}
-                                                                {interestFree >= max && <span className="ml-1 text-[#00a650] font-bold">sem juros</span>}
-                                                            </>
-                                                        );
-                                                    })()
-                                                ) : (
-                                                    `1x ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(displayPrice)}`
-                                                )}
-                                            </span>
-                                            <button
-                                                onClick={() => setIsPaymentModalOpen(true)}
-                                                className="text-[var(--azul-claro)] text-sm font-lato hover:underline text-left mt-1"
-                                            >
-                                                Ver os meios de pagamento
-                                            </button>
-                                        </>
                                     )}
                                 </div>
 
