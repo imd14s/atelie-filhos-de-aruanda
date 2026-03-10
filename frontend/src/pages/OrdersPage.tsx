@@ -223,38 +223,49 @@ const OrdersPage: React.FC = () => {
             )}
 
             <div className="max-w-5xl mx-auto px-4 pt-8">
-                <h1 className="text-2xl font-bold text-gray-800 mb-6">Compras</h1>
+                <div className="mb-10">
+                    <h1 className="text-3xl font-playfair font-bold text-[var(--azul-profundo)] mb-2">Minhas Compras</h1>
+                    <p className="text-gray-500 font-lato text-sm">Acompanhe seus pedidos e avalie seus produtos sagrados.</p>
+                </div>
 
-                {/* Busca */}
-                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6">
-                    <div className="relative w-full md:w-1/2 lg:w-1/3">
+                {/* Busca e Filtros */}
+                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-10 pb-6 border-b border-gray-100">
+                    <div className="relative w-full md:w-1/2 lg:w-1/3 group">
                         <input
                             type="text"
-                            placeholder="Busque por produto..."
+                            placeholder="Buscar por produto..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2 bg-white border border-gray-300 rounded-full text-sm focus:outline-none focus:border-blue-500 shadow-sm"
+                            className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-sm text-sm font-lato focus:outline-none focus:border-[var(--azul-profundo)] focus:ring-1 focus:ring-[var(--azul-profundo)]/10 shadow-sm transition-all"
                         />
-                        <Search className="absolute left-3 top-2.5 text-gray-400" size={18} />
+                        <Search className="absolute left-3 top-3.5 text-gray-300 group-focus-within:text-[var(--azul-profundo)]" size={18} />
                     </div>
-                    <span className="text-gray-400 text-sm">{filteredOrders.length} compras</span>
+                    <div className="flex items-center gap-2 px-3 py-1 bg-gray-50 rounded-sm border border-gray-100">
+                        <Package size={14} className="text-[#C9A24D]" />
+                        <span className="text-gray-400 text-[10px] uppercase font-bold tracking-widest">{filteredOrders.length} compras encontradas</span>
+                    </div>
                 </div>
 
                 {loading ? (
-                    <div className="flex justify-center py-20">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+                    <div className="flex flex-col items-center justify-center py-24 space-y-4">
+                        <div className="w-12 h-12 border-4 border-gray-100 border-t-[var(--azul-profundo)] rounded-full animate-spin"></div>
+                        <p className="text-xs uppercase tracking-widest text-gray-400 font-lato">Buscando histórico...</p>
                     </div>
                 ) : filteredOrders.length === 0 ? (
-                    <div className="text-center py-20 bg-white rounded-md border border-gray-200 shadow-sm mt-4">
-                        <Package className="mx-auto text-gray-300 mb-4" size={48} strokeWidth={1.5} />
-                        <h3 className="text-lg font-semibold text-gray-700 mb-2">
-                            {searchTerm ? 'Nenhuma compra encontrada' : 'Você ainda não fez compras'}
+                    <div className="text-center py-20 bg-white rounded-sm border border-gray-100 shadow-sm mt-4">
+                        <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6 border border-gray-100 italic">
+                            <Package className="text-gray-200" size={40} strokeWidth={1} />
+                        </div>
+                        <h3 className="font-playfair text-2xl text-[var(--azul-profundo)] mb-2">
+                            {searchTerm ? 'Nenhuma compra encontrada' : 'Ainda sem compras por aqui'}
                         </h3>
-                        <p className="text-gray-500 text-sm mb-6">
-                            {searchTerm ? 'Tente buscar com outros termos.' : 'Seus pedidos aparecerão aqui assim que você concluir uma compra.'}
+                        <p className="font-lato text-gray-500 text-sm mb-8 max-w-xs mx-auto">
+                            {searchTerm ? 'Tente buscar com outros termos mais genéricos.' : 'Seus pedidos aparecerão aqui assim que você concluir uma compra sagrada em nossa loja.'}
                         </p>
-                        <Link to="/store" className="bg-blue-500 text-white px-6 py-2.5 rounded text-sm font-semibold hover:bg-blue-600 transition-colors">
-                            Ir para a loja
+                        <Link to="/store">
+                            <Button variant="gold" className="px-10 py-4 uppercase text-[10px] tracking-widest font-bold">
+                                Explorar Loja
+                            </Button>
                         </Link>
                     </div>
                 ) : (
@@ -274,11 +285,11 @@ const OrdersPage: React.FC = () => {
                                             <div className="flex items-center gap-4">
                                                 <div className="flex flex-col">
                                                     <span className="text-[10px] uppercase tracking-widest text-gray-400 font-bold">Status</span>
-                                                    <span className={`text-sm font-bold ${
-                                                        order.status === 'DELIVERED' ? 'text-green-600' :
-                                                        order.status === 'CANCELED' ? 'text-red-500' :
-                                                        order.status === 'SHIPPED' ? 'text-indigo-500' :
-                                                        order.status === 'PAID' ? 'text-blue-500' : 'text-yellow-600'
+                                                    <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-sm ${
+                                                        order.status === 'DELIVERED' ? 'bg-green-50 text-green-700 border border-green-100' :
+                                                        order.status === 'CANCELED' ? 'bg-red-50 text-red-600 border border-red-100' :
+                                                        order.status === 'SHIPPED' ? 'bg-indigo-50 text-indigo-600 border border-indigo-100' :
+                                                        order.status === 'PAID' ? 'bg-blue-50 text-blue-600 border border-blue-100' : 'bg-yellow-50 text-yellow-700 border border-yellow-100'
                                                     }`}>
                                                         {order.status === 'DELIVERED' ? 'Entregue' :
                                                             order.status === 'SHIPPED' ? 'Enviado' :
@@ -286,10 +297,10 @@ const OrdersPage: React.FC = () => {
                                                                     order.status === 'CANCELED' ? 'Cancelado' : 'Pendente'}
                                                     </span>
                                                 </div>
-                                                <div className="w-px h-8 bg-gray-200 hidden sm:block"></div>
+                                                <div className="w-px h-8 bg-gray-100 hidden sm:block"></div>
                                                 <div className="flex flex-col">
-                                                    <span className="text-[10px] uppercase tracking-widest text-gray-400 font-bold">Pedido No</span>
-                                                    <span className="text-sm font-lato text-[var(--azul-profundo)]">#{order.id.split('-')[0].toUpperCase()}</span>
+                                                    <span className="text-[9px] uppercase tracking-widest text-gray-400 font-bold mb-0.5">Nº do Pedido</span>
+                                                    <span className="text-xs font-bold text-[var(--azul-profundo)]">#{order.id.split('-')[0].toUpperCase()}</span>
                                                 </div>
                                             </div>
 
@@ -297,16 +308,17 @@ const OrdersPage: React.FC = () => {
                                                 {order.status === 'SHIPPED' && (
                                                     <button
                                                         onClick={() => setConfirmingDelivery(order)}
-                                                        className="px-4 py-2 bg-green-600 text-white text-[11px] font-bold uppercase tracking-widest rounded-sm hover:bg-green-700 transition-colors shadow-sm"
+                                                        className="px-4 py-2 bg-[var(--azul-profundo)] text-white text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-[#0a1e33] transition-all shadow-md active:scale-95"
                                                     >
                                                         Confirmar Recebimento
                                                     </button>
                                                 )}
                                                 <button
                                                     onClick={() => navigate(`/perfil/compras/${order.id}`)}
-                                                    className="px-4 py-2 border border-[var(--azul-profundo)]/20 text-[var(--azul-profundo)] text-[11px] font-bold uppercase tracking-widest rounded-sm hover:bg-[var(--azul-profundo)] hover:text-white transition-all"
+                                                    className="px-4 py-2 border border-[var(--azul-profundo)]/10 text-[var(--azul-profundo)] text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-gray-50 transition-all flex items-center gap-2"
                                                 >
-                                                    Ver detalhes do pedido
+                                                    Detalhes
+                                                    <Zap size={12} className="text-[#C9A24D]" />
                                                 </button>
                                             </div>
                                         </div>
@@ -319,9 +331,9 @@ const OrdersPage: React.FC = () => {
                                                 const isReviewed = reviewedItems.has(`${order.id}:${productId}`);
 
                                                 return (
-                                                    <div key={idx} className="p-6 flex flex-col sm:flex-row items-center justify-between gap-6">
-                                                        <div className="flex items-center gap-4 flex-1 w-full">
-                                                            <div className="w-20 h-20 shrink-0 border border-gray-100 rounded-sm p-1 flex items-center justify-center bg-white">
+                                                    <div key={idx} className="p-6 flex flex-col sm:flex-row items-center justify-between gap-6 group/item">
+                                                        <div className="flex items-center gap-6 flex-1 w-full">
+                                                            <div className="w-24 h-24 shrink-0 border border-gray-100 rounded-sm p-2 flex items-center justify-center bg-white shadow-sm group-hover/item:border-[#C9A24D]/30 transition-colors">
                                                                 <img
                                                                     src={getImageUrl(item.productImage || (item.product?.images?.[0]) || '')}
                                                                     alt={productName}
@@ -332,22 +344,26 @@ const OrdersPage: React.FC = () => {
                                                                     className="max-w-full max-h-full object-contain"
                                                                 />
                                                             </div>
-                                                            <div className="flex flex-col space-y-1">
-                                                                <p className="text-sm text-[var(--azul-profundo)] font-medium line-clamp-2 leading-tight">
+                                                            <div className="flex flex-col space-y-2">
+                                                                <p className="text-sm text-[var(--azul-profundo)] font-bold font-playfair leading-tight group-hover/item:text-[#C9A24D] transition-colors">
                                                                     {productName}
                                                                 </p>
-                                                                <span className="text-xs text-gray-400 font-lato">
-                                                                    Qtd: {item.quantity} · Preço Unit: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.unitPrice || item.price || 0)}
-                                                                </span>
+                                                                <div className="flex items-center gap-3">
+                                                                    <span className="text-[10px] uppercase tracking-widest text-[#C9A24D] font-bold">Qtd: {item.quantity}</span>
+                                                                    <span className="w-1 h-1 bg-gray-200 rounded-full"></span>
+                                                                    <span className="text-[11px] text-gray-500 font-lato">
+                                                                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.unitPrice || item.price || 0)}
+                                                                    </span>
+                                                                </div>
                                                             </div>
                                                         </div>
 
                                                         {order.status === 'DELIVERED' && (
                                                             <div className="w-full sm:w-auto shrink-0">
                                                                 {isReviewed ? (
-                                                                    <div className="flex items-center gap-2 text-green-600 bg-green-50 px-3 py-1.5 rounded-full border border-green-100">
+                                                                    <div className="flex items-center gap-2 text-green-700 bg-green-50 px-4 py-2 rounded-sm border border-green-100 shadow-sm">
                                                                         <Star size={14} className="fill-current" />
-                                                                        <span className="text-[10px] font-bold uppercase tracking-widest">Produto Avaliado</span>
+                                                                        <span className="text-[9px] font-bold uppercase tracking-widest">Avaliado</span>
                                                                     </div>
                                                                 ) : (
                                                                     <button
@@ -361,10 +377,10 @@ const OrdersPage: React.FC = () => {
                                                                                 });
                                                                             }
                                                                         }}
-                                                                        className="w-full sm:w-auto px-4 py-2 border-2 border-[#C9A24D] text-[#C9A24D] text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-[#C9A24D] hover:text-white transition-all flex items-center justify-center gap-2"
+                                                                        className="w-full sm:w-auto px-5 py-3 border border-[#C9A24D] text-[#C9A24D] text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-[#C9A24D] hover:text-white transition-all flex items-center justify-center gap-2 shadow-sm"
                                                                     >
                                                                         <MessageCircle size={14} />
-                                                                        Avaliar Produto
+                                                                        Avaliar Sagrado
                                                                     </button>
                                                                 )}
                                                             </div>

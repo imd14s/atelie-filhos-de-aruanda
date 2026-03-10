@@ -54,7 +54,8 @@ class UserProfileControllerIntegrationTest {
                                 "test@example.com",
                                 "encoded-password",
                                 true,
-                                List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")));
+                                List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")),
+                                null);
 
                 ChangePasswordRequest request = new ChangePasswordRequest("old-password", "new-password",
                                 "new-password");

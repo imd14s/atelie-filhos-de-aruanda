@@ -3,8 +3,8 @@ package com.atelie.ecommerce.infrastructure.persistence.order;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Set;
+import java.util.LinkedHashSet;
 import java.util.UUID;
 
 @Entity
@@ -56,7 +56,7 @@ public class OrderEntity {
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @org.hibernate.annotations.BatchSize(size = 20)
-    private List<OrderItemEntity> items = new ArrayList<>();
+    private Set<OrderItemEntity> items = new LinkedHashSet<>();
 
     @Column(name = "created_at")
     private Instant createdAt; // Corrigido de LocalDateTime para Instant
@@ -202,11 +202,11 @@ public class OrderEntity {
     public String getUtmCampaign() { return utmCampaign; }
     public void setUtmCampaign(String utmCampaign) { this.utmCampaign = utmCampaign; }
 
-    public List<OrderItemEntity> getItems() {
+    public Set<OrderItemEntity> getItems() {
         return items;
     }
 
-    public void setItems(List<OrderItemEntity> items) {
+    public void setItems(Set<OrderItemEntity> items) {
         this.items = items;
         if (items != null) {
             items.forEach(item -> item.setOrder(this));
