@@ -5,21 +5,21 @@ import com.atelie.ecommerce.api.catalog.category.dto.CreateCategoryRequest;
 import com.atelie.ecommerce.api.common.exception.DuplicateResourceException;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
 
 @Service
+@lombok.RequiredArgsConstructor
 public class CategoryService {
-
     private final CategoryRepository repository;
-
-    public CategoryService(CategoryRepository repository) {
-        this.repository = repository;
-    }
+    private final ProductRepository productRepository;
 
     @CacheEvict(value = "categories", allEntries = true)
     public CategoryResponse create(CreateCategoryRequest request) {
@@ -47,15 +47,32 @@ public class CategoryService {
     }
 
     @CacheEvict(value = "categories", allEntries = true)
+    @Transactional
     public void delete(UUID id) {
-        if (!repository.existsById(id)) {
-            throw new com.atelie.ecommerce.api.common.exception.NotFoundException("Categoria não encontrada.");
+        CategoryEntity category = repository.findById(id)
+                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("Categoria não encontrada."));
+
+        // Se houver produtos vinculados, move para 'Outros'
+        List<ProductEntity> products = productRepository.findByCategory_IdAndDeletedFalse(id);
+        if (!products.isEmpty()) {
+            CategoryEntity othersCategory = repository.findByNameIgnoreCase("Outros")
+                    .orElseGet(() -> {
+                        CategoryEntity newCat = new CategoryEntity();
+                        newCat.setId(UUID.randomUUID());
+                        newCat.setName("Outros");
+                        newCat.setActive(true);
+                        return repository.save(newCat);
+                    });
+
+            products.forEach(p -> p.setCategory(othersCategory));
+            productRepository.saveAll(products);
         }
+
         try {
-            repository.deleteById(id);
+            repository.delete(category);
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
             throw new com.atelie.ecommerce.api.common.exception.DuplicateResourceException(
-                    "Não é possível excluir a categoria pois existem produtos associados a ela.");
+                    "Não foi possível excluir a categoria mesmo após tentativa de migração. Verifique restrições de integridade.");
         }
     }
 }

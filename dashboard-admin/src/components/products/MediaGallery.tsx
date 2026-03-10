@@ -88,7 +88,7 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
                             <img
                                 src={getImageUrl(item.url)}
                                 alt="Media Preview"
-                                className="w-full h-full object-cover"
+                                className={`w-full h-full object-cover transition-all ${item.isMain ? 'ring-4 ring-indigo-500 ring-inset scale-[0.98] rounded-lg shadow-inner' : ''}`}
                                 onError={(e) => {
                                     (e.target as HTMLImageElement).src = 'https://placehold.co/400x400?text=Erro+Imagem';
                                 }}

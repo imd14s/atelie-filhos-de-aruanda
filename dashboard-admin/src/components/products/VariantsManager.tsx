@@ -41,11 +41,18 @@ export function VariantsManager({ variants, onChange, onEdit }: VariantsManagerP
                         </span>
                         <div className="flex flex-col">
                             <span className="text-gray-900 font-medium">
-                                {[variant.attributes?.size, variant.attributes?.color].filter(Boolean).join(' - ') || 'Sem atributos'}
+                                {variant.title || [variant.attributes?.size, variant.attributes?.color].filter(Boolean).join(' - ') || 'Sem atributos'}
                             </span>
-                            <span className="text-gray-500 text-xs">
-                                {variant.stock} unidades
-                            </span>
+                            <div className="flex gap-2 items-center">
+                                <span className="text-gray-500 text-xs">
+                                    {variant.stock} unidades
+                                </span>
+                                {(variant.weight || 0) > 0 && (
+                                    <span className="text-gray-400 text-[10px] bg-gray-50 px-1 border rounded">
+                                        {variant.weight}g | {variant.height}x{variant.width}x{variant.length}cm
+                                    </span>
+                                )}
+                            </div>
                         </div>
                         <div className="flex flex-col ml-auto text-right">
                             {variant.originalPrice && variant.originalPrice > variant.price && (

@@ -36,7 +36,10 @@ export function CategoriesPage() {
     };
     // ... deleting/saving logic
     const handleDelete = async (id: string) => {
-        const confirmed = window.confirm('Tem certeza que deseja excluir esta categoria?');
+        const confirmed = window.confirm(
+            'Tem certeza que deseja excluir esta categoria? \n\n' +
+            'IMPORTANTE: Todos os produtos vinculados a esta categoria serão movidos automaticamente para a categoria "Outros".'
+        );
         if (!confirmed) return;
 
         setDeletingId(id);

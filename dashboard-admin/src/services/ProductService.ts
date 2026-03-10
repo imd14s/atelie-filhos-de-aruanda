@@ -93,6 +93,9 @@ export const ProductService = {
 
     const productToSave = {
       ...product,
+      marketplaceIds: (product.marketplaceIds || []).filter(id => 
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+      ),
       media: processMedia((product.media as unknown as Record<string, unknown>[]) || []),
       variants: (product.variants || []).map(v => {
         const processedMedia = processMedia((v.media as unknown as Record<string, unknown>[]) || []);
@@ -138,6 +141,9 @@ export const ProductService = {
 
     const productToUpdate = {
       ...product,
+      marketplaceIds: (product.marketplaceIds || []).filter(id => 
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+      ),
       media: processMedia((product.media as unknown as Record<string, unknown>[]) || []),
       variants: (product.variants || []).map(v => {
         const processedMedia = processMedia((v.media as unknown as Record<string, unknown>[]) || []);

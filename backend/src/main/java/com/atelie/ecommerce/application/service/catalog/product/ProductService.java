@@ -95,6 +95,18 @@ public class ProductService {
         // REMOVIDO: validação de estoque pai (agora é calculado das variantes)
 
         ProductEntity saved = productRepository.save(product);
+        
+        // Validar SKUs antes de salvar
+        if (variants != null) {
+            for (ProductVariantEntity v : variants) {
+                if (v.getSku() != null && !v.getSku().isBlank() && v.getId() == null) {
+                    if (variantRepository.existsBySku(v.getSku())) {
+                        throw new com.atelie.ecommerce.api.common.exception.BusinessException("Já existe um produto com o SKU: " + v.getSku());
+                    }
+                }
+            }
+        }
+
         saveOrUpdateVariants(saved, variants, isNew);
 
         // Sincroniza imagens e grava log inicial se necessário
@@ -520,11 +532,12 @@ public class ProductService {
             if ((product.getImages() == null || product.getImages().isEmpty())
                     && (product.getImageUrl() == null || product.getImageUrl().isEmpty())) {
                 product.getVariants().stream()
-                        .filter(v -> v.getActive() != null && v.getActive() && v.getImageUrl() != null)
+                        .filter(v -> v.getActive() != null && v.getActive() && v.getImageUrl() != null && !v.getImageUrl().isBlank())
                         .findFirst()
                         .ifPresent(v -> {
-                            product.setImageUrl(v.getImageUrl());
-                            product.setImages(new LinkedHashSet<>(List.of(v.getImageUrl())));
+                            String url = v.getImageUrl();
+                            product.setImageUrl(url);
+                            product.setImages(new LinkedHashSet<>(java.util.Collections.singletonList(url)));
                         });
             }
         }

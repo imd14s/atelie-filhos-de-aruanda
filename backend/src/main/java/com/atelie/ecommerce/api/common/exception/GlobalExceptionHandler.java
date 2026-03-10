@@ -266,6 +266,35 @@ public class GlobalExceptionHandler {
         }
 
         /**
+         * Trata violações de integridade de dados (ex: persistência de SKU duplicado).
+         * Retorna 409 Conflict.
+         */
+        @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+        public ResponseEntity<ErrorResponse> handleDataIntegrity(
+                        org.springframework.dao.DataIntegrityViolationException ex,
+                        HttpServletRequest request) {
+                
+                log.warn("Violação de integridade de dados: {}", ex.getMessage());
+                
+                String message = "Erro de integridade de dados. Possível valor duplicado (ex: SKU ou Slug).";
+                if (ex.getMessage() != null && ex.getMessage().contains("ux_product_variants_sku")) {
+                    message = "Já existe um produto ou variante com este SKU.";
+                } else if (ex.getMessage() != null && ex.getMessage().contains("products_slug_key")) {
+                    message = "Não foi possível gerar um link exclusivo para este produto. Tente alterar o título.";
+                }
+
+                ErrorResponse response = new ErrorResponse(
+                                "about:blank",
+                                "Conflito de Dados",
+                                HttpStatus.CONFLICT.value(),
+                                message,
+                                request.getRequestURI());
+
+                error4xxCounter.increment();
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+        }
+
+        /**
          * Trata exceções genéricas não capturadas.
          * Retorna 500 Internal Server Error.
          */

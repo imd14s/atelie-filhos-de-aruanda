@@ -9,10 +9,16 @@ export interface ProductMedia {
 export interface ProductVariant {
     id: string;
     sku: string;
+    title?: string;
+    description?: string;
     price: number;
     promotionalPrice?: number;
     originalPrice?: number;
     stock: number;
+    weight?: number;
+    height?: number;
+    width?: number;
+    length?: number;
     attributes: Record<string, string>;
     imageUrl?: string;
     media?: ProductMedia[];
