@@ -50,3 +50,61 @@
     white-space: nowrap;
     border-width: 0;
 }
+
+/* Typography for Rich Text content */
+.prose {
+    color: var(--azul-profundo);
+    max-width: none;
+}
+
+.prose ul {
+    list-style-type: none;
+    margin-left: 1.5rem;
+    margin-bottom: 1.25rem;
+    padding-left: 0;
+}
+
+.prose ul li {
+    position: relative;
+    padding-left: 1.5rem;
+    margin-bottom: 0.75rem;
+    line-height: 1.6;
+}
+
+.prose ul li::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    color: var(--dourado-suave);
+    font-weight: bold;
+    font-size: 1.5rem;
+    line-height: 1;
+    top: -0.1rem;
+}
+
+.prose ol {
+    list-style-type: decimal;
+    margin-left: 2rem;
+    margin-bottom: 1.25rem;
+    color: var(--azul-profundo);
+}
+
+.prose li {
+    margin-bottom: 0.75rem;
+}
+
+.prose p {
+    margin-bottom: 1.25rem;
+}
+
+.prose strong, .prose b {
+    font-weight: 700;
+    color: var(--azul-profundo);
+}
+
+.prose h1, .prose h2, .prose h3 {
+    font-family: var(--main-font);
+    margin-top: 1.5rem;
+    margin-bottom: 1rem;
+    color: var(--azul-profundo);
+}

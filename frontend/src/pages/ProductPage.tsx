@@ -8,6 +8,7 @@ import SEO from '../components/SEO';
 import { useFavorites } from '../context/FavoritesContext';
 import { ShoppingBag, ShieldCheck, Truck, RefreshCcw, ChevronLeft, Play, X, Maximize2, Heart } from 'lucide-react';
 import { getImageUrl } from '../utils/imageUtils';
+import { stripHtml } from '../utils/stringUtils';
 import { trackViewItem, trackAddToCart } from '../utils/gtag';
 import { usePayment } from '../context/PaymentContext';
 import ReviewSection from '../components/ReviewSection';
@@ -247,7 +248,7 @@ const ProductPage: React.FC = () => {
             "@type": "Product",
             "name": product.name,
             "image": product.images || [],
-            "description": product.description || `Compre ${product.name} no Ateliê Filhos de Aruanda.`,
+            "description": stripHtml(product.description) || `Compre ${product.name} no Ateliê Filhos de Aruanda.`,
             "sku": product.id,
             "offers": {
                 "@type": "Offer",
@@ -394,7 +395,7 @@ const ProductPage: React.FC = () => {
             {product && (
                 <SEO
                     title={product.name}
-                    description={product.description || `Compre ${product.name} no Ateliê Filhos de Aruanda.`}
+                    description={stripHtml(product.description) || `Compre ${product.name} no Ateliê Filhos de Aruanda.`}
                     image={mainMedia ? getImageUrl(mainMedia) : undefined}
                     type="product"
                     schemaString={productSchema || undefined}
@@ -764,9 +765,10 @@ const ProductPage: React.FC = () => {
                 <div className="mt-24 space-y-24">
                     <section className="max-w-4xl mx-auto">
                         <h2 className="font-playfair text-2xl text-[var(--azul-profundo)] mb-8 pb-4 border-b border-[var(--azul-profundo)]/10 text-center uppercase tracking-widest">Sobre este Axé</h2>
-                        <div className="prose prose-slate max-w-none font-lato text-[var(--azul-profundo)]/70 text-lg leading-relaxed text-center italic">
-                            {product.description}
-                        </div>
+                        <div 
+                            className="prose max-w-none font-lato text-[var(--azul-profundo)]/80 text-lg leading-relaxed text-left"
+                            dangerouslySetInnerHTML={{ __html: product.description || '' }}
+                        />
                     </section>
 
                     <section className="space-y-12">
