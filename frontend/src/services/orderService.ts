@@ -122,10 +122,9 @@ export const orderService = {
 
     // --- HISTÓRICO ---
     history: {
-        get: async (userId: string): Promise<Product[]> => {
-            if (!userId) return [];
+        get: async (): Promise<Product[]> => {
             try {
-                const response = await api.get(`/history/user/${userId}`, {
+                const response = await api.get('/history/my', {
                     headers: TENANT_HEADER
                 });
                 return (response.data || []).map((h: { product: Product }) => h.product);
@@ -134,20 +133,20 @@ export const orderService = {
                 return [];
             }
         },
-        add: async (userId: string, productId: string): Promise<void> => {
-            if (!userId || !productId) return;
+        add: async (productId: string): Promise<void> => {
+            if (!productId) return;
             try {
-                await api.post('/history', { userId, productId }, {
+                // O backend identifica o usuário pelo token JWT
+                await api.post('/history', { productId }, {
                     headers: TENANT_HEADER
                 });
             } catch (e) {
                 console.error("[orderService] Erro ao salvar histórico na API", e);
             }
         },
-        clear: async (userId: string): Promise<void> => {
-            if (!userId) return;
+        clear: async (): Promise<void> => {
             try {
-                await api.delete(`/history/user/${userId}`, {
+                await api.delete('/history/my', {
                     headers: TENANT_HEADER
                 });
             } catch (e) {

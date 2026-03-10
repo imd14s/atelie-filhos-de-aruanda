@@ -29,12 +29,23 @@ public class ProductViewHistoryController {
         this.userRepository = userRepository;
     }
 
-    @GetMapping("/my")
-    public List<ProductViewHistoryResponse> getMyHistory(Authentication authentication) {
+    private UUID getUserId(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {
             throw new RuntimeException("User not authenticated");
         }
-        UUID userId = UUID.fromString(authentication.getName());
+        
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof com.atelie.ecommerce.infrastructure.security.UserPrincipal userPrincipal) {
+            return UUID.fromString(userPrincipal.getId());
+        }
+        
+        // Em casos de teste ou outros tipos de principal, tenta o name como fallback
+        return UUID.fromString(authentication.getName());
+    }
+
+    @GetMapping("/my")
+    public List<ProductViewHistoryResponse> getMyHistory(Authentication authentication) {
+        UUID userId = getUserId(authentication);
         return historyRepository.findByUserIdOrderByViewedAtDesc(userId).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());
@@ -42,10 +53,7 @@ public class ProductViewHistoryController {
 
     @PostMapping
     public ResponseEntity<ProductViewHistoryResponse> recordView(@RequestBody HistoryRequest request, Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
-            return ResponseEntity.status(401).build();
-        }
-        UUID authUserId = UUID.fromString(authentication.getName());
+        UUID authUserId = getUserId(authentication);
 
         var product = productRepository.findById(request.productId())
                 .orElseThrow(() -> new RuntimeException("Product not found"));
@@ -64,10 +72,7 @@ public class ProductViewHistoryController {
 
     @DeleteMapping("/my")
     public ResponseEntity<Void> clearHistory(Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
-            return ResponseEntity.status(401).build();
-        }
-        UUID authUserId = UUID.fromString(authentication.getName());
+        UUID authUserId = getUserId(authentication);
 
         var userHistory = historyRepository.findByUserIdOrderByViewedAtDesc(authUserId);
         historyRepository.deleteAll(userHistory);

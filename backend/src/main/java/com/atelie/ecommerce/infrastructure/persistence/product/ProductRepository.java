@@ -17,9 +17,14 @@ import java.util.Optional;
 @Repository
 public interface ProductRepository extends JpaRepository<ProductEntity, UUID> {
 
+        @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "images", "variants", "variants.images" })
         @Lock(LockModeType.PESSIMISTIC_WRITE)
         @Query("SELECT p FROM ProductEntity p WHERE p.id = :id")
         Optional<ProductEntity> findByIdWithLock(@org.springframework.data.repository.query.Param("id") UUID id);
+
+        @Override
+        @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "images", "variants", "variants.images" })
+        Optional<ProductEntity> findById(UUID id);
 
         @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "images", "variants", "variants.images" })
         Page<ProductEntity> findByActiveTrue(Pageable pageable);

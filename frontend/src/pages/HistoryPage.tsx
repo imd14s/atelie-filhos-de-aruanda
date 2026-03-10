@@ -17,10 +17,9 @@ const HistoryPage: React.FC = () => {
 
     useEffect(() => {
         const fetchHistory = async () => {
-            const userId = user?.id || user?.googleId;
-            if (userId) {
+            if (user) {
                 setLoading(true);
-                const data = await orderService.history.get(userId);
+                const data = await orderService.history.get();
                 setHistory(data);
                 setLoading(false);
             } else {
@@ -32,9 +31,8 @@ const HistoryPage: React.FC = () => {
     }, [user]);
 
     const handleClearHistory = async () => {
-        const userId = user?.id || user?.googleId;
-        if (userId && window.confirm("Deseja limpar todo o seu histórico de navegação?")) {
-            await orderService.history.clear(userId);
+        if (user && window.confirm("Deseja limpar todo o seu histórico de navegação?")) {
+            await orderService.history.clear();
             setHistory([]);
         }
     };

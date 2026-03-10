@@ -70,7 +70,7 @@ const ProductPage: React.FC = () => {
                 // Registrar no histórico de navegação via API se o usuário estiver logado
                 const currentUser = await authService.fetchMe();
                 if (currentUser?.id) {
-                    orderService.history.add(currentUser.id, data.id);
+                    orderService.history.add(data.id);
                 }
 
                 if (data?.variants && data.variants.length > 0) {
