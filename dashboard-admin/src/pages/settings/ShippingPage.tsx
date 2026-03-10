@@ -3,9 +3,9 @@ import { Truck, AlertCircle, Plus, LayoutGrid, ShieldCheck, Trash2, Code, Save }
 
 import { AdminProviderService } from '../../services/AdminProviderService';
 import type { AdminServiceProvider } from '../../types/store-settings';
-import { MelhorEnvioConfig } from '../../components/shipping/MelhorEnvioConfig';
-import { MandaBemConfig } from '../../components/shipping/MandaBemConfig';
-import { J3FlexConfig } from '../../components/shipping/J3FlexConfig';
+import { MelhorEnvioConfig, type MelhorEnvioConfigData } from '../../components/shipping/MelhorEnvioConfig';
+import { MandaBemConfig, type MandaBemConfigData } from '../../components/shipping/MandaBemConfig';
+import { J3FlexConfig, type J3Config } from '../../components/shipping/J3FlexConfig';
 import BaseModal from '../../components/ui/BaseModal';
 import Button from '../../components/ui/Button';
 import { useToast } from '../../context/ToastContext';
@@ -21,7 +21,7 @@ export function ShippingPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [editingProvider, setEditingProvider] = useState<AdminServiceProvider | null>(null);
-    const [configData, setConfigData] = useState<any>({});
+    const [configData, setConfigData] = useState<MelhorEnvioConfigData | MandaBemConfigData | J3Config | Record<string, unknown>>({});
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [newProvider, setNewProvider] = useState({ name: '', code: '', driverKey: '' });
     const { addToast } = useToast();
@@ -49,7 +49,7 @@ export function ShippingPage() {
             await AdminProviderService.toggleProvider(id, !currentStatus);
             setProviders((prev: AdminServiceProvider[]) => prev.map(p => p.id === id ? { ...p, enabled: !currentStatus } : p));
             addToast('Status atualizado com sucesso!', 'success');
-        } catch (err) {
+        } catch {
             addToast('Erro ao atualizar status', 'error');
         }
     };
@@ -61,7 +61,7 @@ export function ShippingPage() {
             setProviders((prev: AdminServiceProvider[]) => prev.filter(p => p.id !== id));
             if (editingProvider?.id === id) setEditingProvider(null);
             addToast('Provedor removido!', 'success');
-        } catch (err) {
+        } catch {
             addToast('Erro ao remover provedor.', 'error');
         }
     };
@@ -80,7 +80,7 @@ export function ShippingPage() {
             setNewProvider({ name: '', code: '', driverKey: '' });
             addToast('Provedor criado com sucesso!', 'success');
             loadData();
-        } catch (err) {
+        } catch {
             addToast('Erro ao criar provedor.', 'error');
         }
     };
@@ -90,11 +90,14 @@ export function ShippingPage() {
             setEditingProvider(null);
             return;
         }
-        const config = await AdminProviderService.getProviderConfig(provider.id);
-        setEditingProvider(provider);
+        
         try {
-            setConfigData(config ? JSON.parse(config.configJson) : {});
-        } catch (e) {
+            const config = await AdminProviderService.getProviderConfig(provider.id);
+            setEditingProvider(provider);
+            setConfigData(config && config.configJson ? JSON.parse(config.configJson) : {});
+        } catch (err) {
+            console.error('Erro ao carregar configuração:', err);
+            setEditingProvider(provider);
             setConfigData({});
         }
     };
@@ -109,7 +112,7 @@ export function ShippingPage() {
             });
             addToast('Configuração de frete salva!', 'success');
             setEditingProvider(null);
-        } catch (err) {
+        } catch {
             addToast('Erro ao salvar configuração.', 'error');
         }
     };
@@ -213,18 +216,18 @@ export function ShippingPage() {
                                 <div className="p-8 pt-0 animate-slide-down space-y-4">
                                     {provider.code === 'MELHOR_ENVIO' ? (
                                         <MelhorEnvioConfig
-                                            config={configData}
-                                            onChange={setConfigData}
+                                            config={configData as MelhorEnvioConfigData}
+                                            onChange={setConfigData as (newConfig: MelhorEnvioConfigData) => void}
                                         />
                                     ) : provider.code === 'MANDA_BEM' ? (
                                         <MandaBemConfig
-                                            config={configData}
-                                            onChange={setConfigData}
+                                            config={configData as MandaBemConfigData}
+                                            onChange={setConfigData as (newConfig: MandaBemConfigData) => void}
                                         />
                                     ) : provider.code === 'J3_FLEX' ? (
                                         <J3FlexConfig
-                                            config={configData}
-                                            onChange={setConfigData}
+                                            config={configData as J3Config}
+                                            onChange={setConfigData as (newConfig: J3Config) => void}
                                         />
                                     ) : (
                                         <div className="bg-gray-50 p-6 rounded-2xl border border-gray-200 space-y-3">
@@ -234,7 +237,9 @@ export function ShippingPage() {
                                             <textarea
                                                 value={JSON.stringify(configData, null, 2)}
                                                 onChange={(e) => {
-                                                    try { setConfigData(JSON.parse(e.target.value)); } catch (e) { }
+                                                    try { setConfigData(JSON.parse(e.target.value)); } catch {
+                                                        // Ignora erro de parsing JSON parcial
+                                                    }
                                                 }}
                                                 className="w-full h-48 p-4 font-mono text-sm border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none shadow-inner"
                                                 placeholder='{ "apiKey": "...", "token": "..." }'

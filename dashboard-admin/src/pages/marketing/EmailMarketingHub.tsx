@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
     LayoutDashboard, Mail, PenTool, Settings,
     RefreshCcw, AlertCircle, CheckCircle, Clock,
@@ -268,24 +268,10 @@ export default function EmailMarketingHub() {
     };
 
     // --- Effects: Data Loading ---
-    useEffect(() => {
-        if (activeTab === 'analytics') loadAnalytics();
-        if (activeTab === 'design') {
-            loadDesignData();
-            if (activeDesignSubTab === 'campaigns') loadCampaigns();
-        }
-        if (activeTab === 'config') loadSMTPConfigs();
-    }, [activeTab, activeDesignSubTab]);
 
-    useEffect(() => {
-        const interval = setInterval(() => {
-            if (activeTab === 'analytics') loadAnalytics(false);
-        }, 30000);
-        return () => clearInterval(interval);
-    }, [activeTab]);
 
     // --- Logic: Analytics ---
-    const loadAnalytics = async (showLoading = true) => {
+    const loadAnalytics = useCallback(async (showLoading = true) => {
         if (showLoading) setLoadingAnalytics(true);
         try {
             const [metricsRes, queueRes] = await Promise.all([
@@ -306,7 +292,7 @@ export default function EmailMarketingHub() {
         } finally {
             setLoadingAnalytics(false);
         }
-    };
+    }, []);
 
     const handleRetryEmail = async (id: string) => {
         try {
@@ -338,7 +324,7 @@ export default function EmailMarketingHub() {
     };
 
     // --- Logic: Design (Templates) ---
-    const loadDesignData = async () => {
+    const loadDesignData = useCallback(async () => {
         try {
             const [templatesRes, signaturesRes] = await Promise.all([
                 api.get('/marketing/email-templates'),
@@ -371,12 +357,15 @@ export default function EmailMarketingHub() {
             setSignatures(normalizedSignatures);
 
             if (normalizedSignatures.length > 0 && !selectedSignatureId) {
-                handleSelectSignature(normalizedSignatures[0]);
+                // handleSelectSignature is defined below, so we need to move its definition up or use it carefully
+                // But wait, handleselectsignature just sets state.
+                setSelectedSignatureId(normalizedSignatures[0].id || null);
+                setSignatureForm(normalizedSignatures[0]);
             }
         } catch (error) {
             console.error('Error loading design data:', error);
         }
-    };
+    }, [selectedSignatureId]);
 
     const handleSaveTemplate = async () => {
         if (!editingTemplate) return;
@@ -440,7 +429,7 @@ export default function EmailMarketingHub() {
     };
 
     // --- Logic: Campaigns ---
-    const loadCampaigns = async () => {
+    const loadCampaigns = useCallback(async () => {
         try {
             const res = await api.get('/marketing/campaigns');
             // Normalizar campanhas para garantir que estados controlados não recebam null
@@ -455,7 +444,7 @@ export default function EmailMarketingHub() {
         } catch (error) {
             console.error('Error loading campaigns:', error);
         }
-    };
+    }, []);
 
     const handleCreateCampaign = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -660,7 +649,7 @@ export default function EmailMarketingHub() {
     };
 
     // --- Logic: Config (SMTP) ---
-    const loadSMTPConfigs = async () => {
+    const loadSMTPConfigs = useCallback(async () => {
         try {
             const res = await api.get('/marketing/email-settings');
             if (res.data) {
@@ -678,7 +667,7 @@ export default function EmailMarketingHub() {
         } catch (error) {
             console.error('Error loading SMTP configs:', error);
         }
-    };
+    }, []);
 
     const handleApplyProvider = (p: typeof SMTP_PROVIDERS[0]) => {
         if (p.name === 'Custom') {
@@ -713,6 +702,23 @@ export default function EmailMarketingHub() {
     };
 
     const filteredQueue = queue.filter(e => queueFilter === 'ALL' || e.status === queueFilter);
+
+    // --- Effects: Data Loading ---
+    useEffect(() => {
+        if (activeTab === 'analytics') loadAnalytics();
+        if (activeTab === 'design') {
+            loadDesignData();
+            if (activeDesignSubTab === 'campaigns') loadCampaigns();
+        }
+        if (activeTab === 'config') loadSMTPConfigs();
+    }, [activeTab, activeDesignSubTab, loadAnalytics, loadDesignData, loadCampaigns, loadSMTPConfigs]);
+
+    useEffect(() => {
+        const interval = setInterval(() => {
+            if (activeTab === 'analytics') loadAnalytics(false);
+        }, 30000);
+        return () => clearInterval(interval);
+    }, [activeTab, loadAnalytics]);
 
     // --- RENDERS ---
 
@@ -849,7 +855,7 @@ export default function EmailMarketingHub() {
                 ].map(st => (
                     <button
                         key={st.id}
-                        onClick={() => setActiveDesignSubTab(st.id as any)}
+                        onClick={() => setActiveDesignSubTab(st.id as 'templates' | 'signatures' | 'campaigns')}
                         className={clsx(
                             "px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition",
                             activeDesignSubTab === st.id ? "bg-white text-indigo-600 shadow-sm" : "text-gray-500 hover:text-gray-700"
@@ -1481,7 +1487,7 @@ export default function EmailMarketingHub() {
                     ].map(tab => (
                         <button
                             key={tab.id}
-                            onClick={() => setActiveTab(tab.id as any)}
+                            onClick={() => setActiveTab(tab.id as 'analytics' | 'design' | 'config')}
                             className={clsx(
                                 "flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all",
                                 activeTab === tab.id ? "bg-indigo-600 text-white shadow-lg" : "text-gray-500 hover:bg-gray-50"

@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from '../../test-utils';
 import { ProductsPage } from './ProductsPage';
 import { ProductService } from '../../services/ProductService';
 import { StockAlertService } from '../../services/StockAlertService';
+import type { Product } from '../../types/product';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -33,8 +34,12 @@ describe('ProductsPage Component', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        vi.mocked(ProductService.getAll).mockResolvedValue(mockProducts as any);
-        vi.mocked(StockAlertService.getSettings).mockResolvedValue({ threshold: 10, email: '', enabled: true, priorities: [] });
+        vi.mocked(ProductService.getAll).mockResolvedValue(mockProducts as unknown as Product[]);
+        vi.mocked(StockAlertService.getSettings).mockResolvedValue({ 
+            threshold: 10, 
+            messageTemplate: 'O produto {product} atingiu o estoque baixo de {stock} unidades.',
+            priorities: [] 
+        });
     });
 
     const renderWithRouter = () => {

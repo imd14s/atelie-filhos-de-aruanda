@@ -102,7 +102,7 @@ class OrderControllerIntegrationTest {
         }
 
         @Test
-        @WithMockUser
+        @WithMockUser(authorities = {"ROLE_CUSTOMER"})
         void createOrder_ValidRequest_ShouldSucceed() throws Exception {
                 CreateOrderItemRequest itemReq = new CreateOrderItemRequest(product.getId(), variant.getId(), 2);
                 CreateOrderRequest request = new CreateOrderRequest(
@@ -134,7 +134,7 @@ class OrderControllerIntegrationTest {
         }
 
         @Test
-        @WithMockUser
+        @WithMockUser(authorities = {"ROLE_CUSTOMER"})
         void createOrder_WithUserId_ShouldAssociateUser() throws Exception {
                 // 1. Criar um usuário de teste
                 var user = new com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity(

@@ -41,7 +41,7 @@ public class CheckoutControllerTest {
     private com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient mpCustomerClient;
 
     @Test
-    @org.springframework.security.test.context.support.WithMockUser(username = "user")
+    @org.springframework.security.test.context.support.WithMockUser(username = "user", authorities = {"ROLE_CUSTOMER"})
     void process_ShouldReturnStatusBadRequest_WhenItemsMissing() throws Exception {
         // DTO sem items → validação deve rejeitar com 400
         CheckoutProcessRequest request = new CheckoutProcessRequest(
@@ -60,7 +60,7 @@ public class CheckoutControllerTest {
     }
 
     @Test
-    @org.springframework.security.test.context.support.WithMockUser(username = "user")
+    @org.springframework.security.test.context.support.WithMockUser(username = "user", authorities = {"ROLE_CUSTOMER"})
     void process_ShouldReturnStatusBadRequest_WhenCustomerNameMissing() throws Exception {
         CheckoutItemRequest item = new CheckoutItemRequest(UUID.randomUUID(), null, 1);
         CheckoutProcessRequest request = new CheckoutProcessRequest(

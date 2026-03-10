@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
 import type { Tenant } from '../types/tenant';
 import { TenantService } from '../services/TenantService';
 import { api } from '../api/axios';
@@ -18,11 +18,14 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     const [currentTenant, setCurrentTenant] = useState<Tenant | null>(null);
     const [isLoading, setIsLoading] = useState(true);
 
-    useEffect(() => {
-        loadTenants();
+    const selectTenant = useCallback((tenant: Tenant) => {
+        setCurrentTenant(tenant);
+        localStorage.setItem('current_tenant_id', tenant.id);
+        // Configurar header global para futuras requisições
+        api.defaults.headers.common['X-Tenant-ID'] = tenant.id;
     }, []);
 
-    const loadTenants = async () => {
+    const loadTenants = useCallback(async () => {
         try {
             const data = await TenantService.getAll();
             setTenants(data);
@@ -39,14 +42,11 @@ export function TenantProvider({ children }: { children: ReactNode }) {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [selectTenant]);
 
-    const selectTenant = (tenant: Tenant) => {
-        setCurrentTenant(tenant);
-        localStorage.setItem('current_tenant_id', tenant.id);
-        // Configurar header global para futuras requisições
-        api.defaults.headers.common['X-Tenant-ID'] = tenant.id;
-    };
+    useEffect(() => {
+        loadTenants();
+    }, [loadTenants]);
 
     const switchTenant = (tenantId: string) => {
         const tenant = tenants.find(t => t.id === tenantId);

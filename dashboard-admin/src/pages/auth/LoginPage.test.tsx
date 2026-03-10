@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor, api } from '../../test-utils';
 import { LoginPage } from './LoginPage';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
 describe('LoginPage Component', () => {
     it('should render login form correctly', () => {
@@ -12,7 +12,7 @@ describe('LoginPage Component', () => {
     });
 
     it('should show error message on invalid credentials', async () => {
-        (api.post as any).mockRejectedValueOnce({ response: { status: 401 } });
+        vi.mocked(api.post).mockRejectedValueOnce({ response: { status: 401 } });
 
         render(<LoginPage />);
 
@@ -26,7 +26,7 @@ describe('LoginPage Component', () => {
     });
 
     it('should call login and redirected on success', async () => {
-        (api.post as any).mockResolvedValueOnce({
+        vi.mocked(api.post).mockResolvedValueOnce({
             data: { token: 'mock-token-123' }
         });
 

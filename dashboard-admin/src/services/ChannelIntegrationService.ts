@@ -24,7 +24,7 @@ export const ChannelIntegrationService = {
         return response.data;
     },
 
-    async createProvider(providerData: { name: string, code: string, serviceType: string, driverKey: string, active: boolean, enabled?: boolean }) {
+    async createProvider(providerData: { name: string, code: string, serviceType: string, driverKey: string, active: boolean, enabled?: boolean, priority?: number, healthEnabled?: boolean }) {
         const response = await api.post('/admin/providers', providerData);
         return response.data;
     },

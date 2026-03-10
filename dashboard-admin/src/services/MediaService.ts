@@ -23,11 +23,11 @@ export const MediaService = {
         return data;
     },
 
-    removeBackground: async (_mediaId: string): Promise<string> => {
+    removeBackground: async (): Promise<string> => {
         throw new Error('COMING_SOON');
     },
 
-    generateMockup: async (_mediaId: string, _modelId: string): Promise<string> => {
+    generateMockup: async (): Promise<string> => {
         throw new Error('COMING_SOON');
     }
 };

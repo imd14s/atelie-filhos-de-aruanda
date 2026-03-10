@@ -99,21 +99,21 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/subscription-plans/**").permitAll()
 
                         // Carrinho: exige ROLE_CUSTOMER
-                        .requestMatchers("/api/cart/**").hasAuthority("ROLE_CUSTOMER")
+                        .requestMatchers("/api/cart/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
                         
                         // Checkout: exige ROLE_CUSTOMER
-                        .requestMatchers("/api/checkout/**").hasAuthority("ROLE_CUSTOMER")
+                        .requestMatchers("/api/checkout/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
                         .requestMatchers("/api/shipping/quote").permitAll()
-                        .requestMatchers("/api/shipping/**").hasAuthority("ROLE_CUSTOMER")
+                        .requestMatchers("/api/shipping/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
                         .requestMatchers("/api/newsletter/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/contact").permitAll()
 
                         // Recursos do Usuário (exigem ROLE_CUSTOMER)
                         .requestMatchers("/api/questions/**").authenticated() // Questions can be from anyone potentially, but usually customer
                         .requestMatchers("/api/reviews/**").authenticated()
-                        .requestMatchers("/api/favorites/**").hasAuthority("ROLE_CUSTOMER")
-                        .requestMatchers("/api/history/**").hasAuthority("ROLE_CUSTOMER")
-                        .requestMatchers("/api/product-subscriptions/**").hasAuthority("ROLE_CUSTOMER")
+                        .requestMatchers("/api/favorites/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
+                        .requestMatchers("/api/history/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
+                        .requestMatchers("/api/product-subscriptions/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
 
                         // Admin: exige ADMIN ou EMPLOYEE
                         .requestMatchers("/api/admin/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_EMPLOYEE")

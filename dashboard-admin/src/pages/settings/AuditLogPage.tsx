@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { AuditService } from '../../services/AuditService';
 import type { AuditLog } from '../../types/audit';
 
@@ -7,11 +7,7 @@ export function AuditLogPage() {
     const [loading, setLoading] = useState(true);
     const [filterAction, setFilterAction] = useState('');
 
-    useEffect(() => {
-        loadLogs();
-    }, [filterAction]);
-
-    const loadLogs = async () => {
+    const loadLogs = useCallback(async () => {
         setLoading(true);
         try {
             const data = await AuditService.getAll({
@@ -23,7 +19,11 @@ export function AuditLogPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [filterAction]);
+
+    useEffect(() => {
+        loadLogs();
+    }, [loadLogs]);
 
     return (
         <div className="space-y-6">

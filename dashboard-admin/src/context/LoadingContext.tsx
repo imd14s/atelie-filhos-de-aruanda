@@ -18,16 +18,22 @@ const LoadingContext = createContext<LoadingContextType | undefined>(undefined);
 // Listeners externos para o Axios
 let updateIsGlobalLoading: (val: boolean) => void = () => { };
 
-export const startLoading = (isGlobal = false) => {
+// Internal loaders used by the provider to bridge to listeners
+const internalStartLoading = (isGlobal = false) => {
     nprogress.start();
     if (isGlobal) {
         updateIsGlobalLoading(true);
     }
 };
 
-export const stopLoading = () => {
+const internalStopLoading = () => {
     nprogress.done();
     updateIsGlobalLoading(false);
+};
+
+export const loadingControl = {
+    start: internalStartLoading,
+    stop: internalStopLoading
 };
 
 export const LoadingProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {

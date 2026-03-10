@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { DollarSign, Clock, Info, Truck } from 'lucide-react';
 
-interface J3Config {
+export interface J3Config {
     cost?: string | number;
     delivery_days?: string | number;
     display_name?: string;
@@ -23,7 +23,7 @@ export function J3FlexConfig({ config, onChange }: J3FlexConfigProps) {
             delivery_days: deliveryDays ? parseInt(deliveryDays) : 3,
             display_name: displayName,
         });
-    }, [cost, deliveryDays, displayName]);
+    }, [cost, deliveryDays, displayName, onChange]);
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500">

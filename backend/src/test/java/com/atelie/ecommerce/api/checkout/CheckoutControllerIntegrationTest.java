@@ -32,7 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@WithMockUser
+@WithMockUser(authorities = {"ROLE_CUSTOMER"})
 @ActiveProfiles("test")
 class CheckoutControllerIntegrationTest {
 

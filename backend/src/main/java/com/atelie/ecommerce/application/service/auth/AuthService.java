@@ -68,12 +68,17 @@ public class AuthService {
         String role = user.getRole();
         if ("dashboard".equalsIgnoreCase(appId)) {
             if (!"ADMIN".equalsIgnoreCase(role) && !"EMPLOYEE".equalsIgnoreCase(role)) {
+                log.warn("[AuthService] Tentativa de acesso negado ao Dashboard por CLIENTE: {}", request.getEmail());
                 throw new AccessDeniedException("Acesso negado: Clientes não podem acessar o Dashboard.");
             }
         } else if ("store".equalsIgnoreCase(appId)) {
             if (!"CUSTOMER".equalsIgnoreCase(role)) {
-                throw new AccessDeniedException("Acesso negado: Administradores devem usar o Dashboard.");
+                log.warn("[AuthService] Tentativa de acesso negado à Loja por ADMIN/EMPLOYEE: {}", request.getEmail());
+                throw new AccessDeniedException("Acesso negado: Administradores e funcionários devem usar o Dashboard.");
             }
+        } else {
+            // Se appId for inválido ou ausente, bloqueia por segurança
+            throw new AccessDeniedException("Identificador de aplicação inválido.");
         }
 
         if (!user.getEmailVerified()) {
@@ -178,6 +183,7 @@ public class AuthService {
         final String resolvedName = name != null ? name : "Usuário Google";
 
         UserEntity user = userRepository.findByEmail(resolvedEmail).orElseGet(() -> {
+            log.info("[AuthService] Criando novo usuário via Google: {} (CUSTOMER)", resolvedEmail);
             UserEntity newUser = new UserEntity(resolvedName, resolvedEmail, 
                 passwordEncoder.encode("GOOGLE_OAUTH_" + UUID.randomUUID()), "CUSTOMER");
             newUser.setEmailVerified(true);
@@ -189,12 +195,16 @@ public class AuthService {
         String role = user.getRole();
         if ("dashboard".equalsIgnoreCase(appId)) {
             if (!"ADMIN".equalsIgnoreCase(role) && !"EMPLOYEE".equalsIgnoreCase(role)) {
+                log.warn("[AuthService] Google Login negado para Dashboard (CLIENTE): {}", resolvedEmail);
                 throw new AccessDeniedException("Acesso negado: Clientes não podem acessar o Dashboard.");
             }
         } else if ("store".equalsIgnoreCase(appId)) {
             if (!"CUSTOMER".equalsIgnoreCase(role)) {
-                throw new AccessDeniedException("Acesso negado: Administradores devem usar o Dashboard.");
+                log.warn("[AuthService] Google Login negado para Loja (ADMIN/EMPLOYEE): {}", resolvedEmail);
+                throw new AccessDeniedException("Acesso negado: Administradores e funcionários devem usar o Dashboard.");
             }
+        } else {
+            throw new AccessDeniedException("Identificador de aplicação inválido.");
         }
 
         // Atualiza dados se mudou...

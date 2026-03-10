@@ -21,7 +21,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Se der erro de rede, ou 401, cai no catch e desloga
         await api.get('/health');
         setIsAuthenticated(true);
-      } catch (error) {
+      } catch {
         setIsAuthenticated(false);
       } finally {
         setIsLoading(false);
@@ -38,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = async () => {
     try {
       await api.post('/auth/logout');
-    } catch(e) { /* ignore */ }
+    } catch { /* ignore */ }
     
     setIsAuthenticated(false);
     window.location.href = '/login';

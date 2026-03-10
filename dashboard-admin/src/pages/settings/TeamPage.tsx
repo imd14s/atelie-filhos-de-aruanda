@@ -1,3 +1,5 @@
+import { api } from '../../api/axios';
+import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { UserService } from '../../services/UserService';
 import type { User } from '../../types/user';
@@ -7,7 +9,7 @@ export function TeamPage() {
     const [users, setUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [newUser, setNewUser] = useState({ id: '', name: '', email: '', password: '', role: 'EMPLOYEE' as any });
+    const [newUser, setNewUser] = useState({ id: '', name: '', email: '', password: '', role: 'EMPLOYEE' as User['role'] });
     const [isEditMode, setIsEditMode] = useState(false);
 
     useEffect(() => {
@@ -29,7 +31,7 @@ export function TeamPage() {
     };
 
     const handleEdit = (user: User) => {
-        setNewUser({ ...user, password: '' } as any);
+        setNewUser({ ...user, password: '' });
         setIsEditMode(true);
         setIsModalOpen(true);
     };
@@ -57,9 +59,9 @@ export function TeamPage() {
             setNewUser({ id: '', name: '', email: '', password: '', role: 'EMPLOYEE' });
             setIsEditMode(false);
             loadUsers();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Erro ao salvar usuário', error);
-            if (error.response?.status === 409) {
+            if (axios.isAxiosError(error) && error.response?.status === 409) {
                 alert('Este e-mail já está em uso por outro membro da equipe.');
             } else {
                 alert(`Erro ao ${isEditMode ? 'atualizar' : 'criar'} usuário.`);
@@ -190,7 +192,7 @@ export function TeamPage() {
                                 <select
                                     className="w-full border rounded p-2"
                                     value={newUser.role}
-                                    onChange={e => setNewUser({ ...newUser, role: e.target.value as any })}
+                                    onChange={e => setNewUser({ ...newUser, role: e.target.value as User['role'] })}
                                 >
                                     <option value="EMPLOYEE">Funcionário</option>
                                     <option value="ADMIN">Administrador</option>

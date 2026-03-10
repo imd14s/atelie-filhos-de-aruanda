@@ -20,7 +20,7 @@ export function LoginPage() {
       login(res.data.token);
       addToast('Bem-vindo ao painel!', 'success');
       navigate('/');
-    } catch (err: unknown) {
+    } catch {
       addToast('Credenciais inválidas. Tente novamente.', 'error');
     } finally {
       setIsLoading(false);

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Shield, MapPin, Truck, Plus, Trash2, Info } from 'lucide-react';
 
-interface MelhorEnvioConfigData {
+export interface MelhorEnvioConfigData {
     token?: string;
     zipCode?: string;
     allowedCarriers?: string[];
@@ -55,7 +55,7 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
     }
 
     function generateSpel(rule: Rule) {
-        let parts = [];
+        const parts = [];
         if (rule.state !== 'TODOS') parts.push(`region == '${rule.state}'`);
         const amount = parseFloat(rule.minAmount || '0');
         if (amount > 0) parts.push(`total >= ${amount}`);
@@ -74,7 +74,7 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
             allowedCarriers,
             rules: rulesObj
         });
-    }, [token, zipCode, allowedCarriers, rules]);
+    }, [token, zipCode, allowedCarriers, rules, onChange]);
 
     const handleCarrierToggle = (id: string) => {
         setAllowedCarriers(prev =>

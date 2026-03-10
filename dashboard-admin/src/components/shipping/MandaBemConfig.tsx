@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Shield, MapPin, Package, Clock, DollarSign, Info } from 'lucide-react';
 
-interface MandaBemConfigData {
+export interface MandaBemConfigData {
     apiKey?: string;
     apiSecret?: string;
     zipCode?: string;
@@ -35,7 +35,7 @@ export function MandaBemConfig({ config, onChange }: MandaBemConfigProps) {
             freeShippingMinAmount: freeShippingMinAmount ? parseFloat(freeShippingMinAmount) : undefined,
             sandbox,
         });
-    }, [apiKey, apiSecret, zipCode, defaultWeight, estimatedDays, freeShippingMinAmount, sandbox]);
+    }, [apiKey, apiSecret, zipCode, defaultWeight, estimatedDays, freeShippingMinAmount, sandbox, onChange]);
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500">

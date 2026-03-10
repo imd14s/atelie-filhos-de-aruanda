@@ -1,0 +1,27 @@
+/* GlobalStyles.css - Ateliê Filhos de Aruanda */
+
+/* Hero Gradient for Subscribe Page */
+.hero-subscribe-pattern {
+    background-image: radial-gradient(circle at 20% 80%, rgba(201,162,77,0.3) 0%, transparent 50%), 
+                      radial-gradient(circle at 80% 20%, rgba(201,162,77,0.2) 0%, transparent 50%);
+}
+
+/* Dynamic progress bar using CSS variable */
+.progress-bar-fill {
+    width: var(--progress-width, 0%);
+}
+
+/* Rating clip using CSS variable */
+.rating-star-clip {
+    clip-path: inset(0 var(--star-clip, 100%) 0 0);
+}
+
+/* Base animations for premium feel */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+    animation: fadeIn 0.5s ease-out forwards;
+}

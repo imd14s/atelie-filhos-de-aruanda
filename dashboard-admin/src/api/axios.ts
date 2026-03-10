@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { startLoading, stopLoading } from '../context/LoadingContext';
+import { loadingControl } from '../context/LoadingContext';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -17,22 +17,22 @@ api.interceptors.request.use(
     // Escritas (POST, PUT, DELETE) mostram overlay global
     // Leituras (GET) mostram apenas barra de progresso
     const isWriteOperation = ['post', 'put', 'delete', 'patch'].includes(config.method?.toLowerCase() || '');
-    startLoading(isWriteOperation);
+    loadingControl.start(isWriteOperation);
     return config;
   },
   (error) => {
-    stopLoading();
+    loadingControl.stop();
     return Promise.reject(error);
   }
 );
 
 api.interceptors.response.use(
   (response) => {
-    stopLoading();
+    loadingControl.stop();
     return response;
   },
   (error) => {
-    stopLoading();
+    loadingControl.stop();
     if (error.response?.status === 401) {
       console.warn('Sessão expirada ou não autorizada. Redirecionando para login.');
       // Só redireciona se não estiver já na página de login

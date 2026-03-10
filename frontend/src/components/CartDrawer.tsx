@@ -84,6 +84,14 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
                                     <div
                                         key={`${item.id}-${item.variantId}`}
                                         onClick={() => { onClose(); navigate(`/produto/${item.id}`); }}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                onClose(); navigate(`/produto/${item.id}`);
+                                            }
+                                        }}
+                                        tabIndex={0}
+                                        role="link"
+                                        aria-label={`Ver detalhes de ${item.name}`}
                                         className="flex gap-4 group cursor-pointer hover:bg-white p-2 -mx-2 rounded transition-colors"
                                     >
                                         <div className="w-20 h-24 bg-[#F7F7F4] flex-shrink-0 overflow-hidden block">
@@ -101,9 +109,17 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
                                             </p>
                                             <div className="flex items-center justify-between mt-auto">
                                                 <div className="flex items-center border border-[#0f2A44]/10 bg-white" onClick={(e) => e.stopPropagation()}>
-                                                    <button onClick={() => updateQuantity(item.id, item.quantity - 1, item.variantId)} className="px-2 py-1 text-[#0f2A44]">-</button>
-                                                    <span className="px-2 text-xs font-lato">{item.quantity}</span>
-                                                    <button onClick={() => updateQuantity(item.id, item.quantity + 1, item.variantId)} className="px-2 py-1 text-[#0f2A44]">+</button>
+                                                    <button 
+                                                        onClick={() => updateQuantity(item.id, item.quantity - 1, item.variantId)} 
+                                                        className="px-2 py-1 text-[#0f2A44] hover:bg-gray-100 transition-colors"
+                                                        aria-label={`Diminuir quantidade de ${item.name}`}
+                                                    >-</button>
+                                                    <span className="px-2 text-xs font-lato" aria-live="polite">{item.quantity}</span>
+                                                    <button 
+                                                        onClick={() => updateQuantity(item.id, item.quantity + 1, item.variantId)} 
+                                                        className="px-2 py-1 text-[#0f2A44] hover:bg-gray-100 transition-colors"
+                                                        aria-label={`Aumentar quantidade de ${item.name}`}
+                                                    >+</button>
                                                 </div>
                                                 <button onClick={(e) => { e.stopPropagation(); removeItem(item.id, item.variantId); }} aria-label={`Remover ${item.name}`} className="text-[#0f2A44]/30 hover:text-red-800 transition-colors z-10 relative p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 rounded">
                                                     <Trash2 size={16} />
@@ -130,6 +146,7 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
                                     <input
                                         type="text"
                                         placeholder="00000-000"
+                                        aria-label="CEP para cálculo de frete"
                                         value={cep}
                                         onChange={(e: ChangeEvent<HTMLInputElement>) => setCep(e.target.value.replace(/\D/g, '').replace(/(\d{5})(\d)/, '$1-$2').substring(0, 9))}
                                         className="flex-1 border border-[#0f2A44]/10 px-3 py-2 font-lato text-xs focus:border-[#C9A24D] outline-none"

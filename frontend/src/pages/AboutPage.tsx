@@ -5,7 +5,7 @@ import Breadcrumbs from '../components/Breadcrumbs';
 
 const AboutPage: React.FC = () => {
     return (
-        <main className="min-h-screen bg-[var(--branco-off-white)] pb-24">
+        <main className="min-h-screen bg-[var(--branco-off-white)]">
             <SEO
                 title="Nossa História | Ateliê Filhos de Aruanda"
                 description="Conheça a história, a missão e os valores por trás do Ateliê Filhos de Aruanda. Artesanato com alma, fé e axé."
@@ -37,13 +37,10 @@ const AboutPage: React.FC = () => {
 
             {/* Hero Section */}
             <section className="relative h-[60vh] flex items-center justify-center overflow-hidden bg-[#0f2A44]">
-                <img 
-                    src="/images/wallpaper.jpg" 
-                    alt="Artesanato Umbanda Background"
-                    fetchpriority="high"
-                    width={1920}
-                    height={1080}
-                    className="w-full h-full object-cover opacity-40 select-none pointer-events-none"
+                <div 
+                    className="absolute inset-0 bg-[url('/images/wallpaper.jpg')] bg-fixed bg-center bg-cover opacity-40 select-none pointer-events-none"
+                    aria-label="Artesanato Umbanda Background"
+                    role="img"
                 />
                 <div className="relative z-10 text-center px-4 max-w-4xl">
                     <h1 className="font-playfair text-5xl md:text-7xl text-white mb-6">Nossa História</h1>
@@ -138,11 +135,10 @@ const AboutPage: React.FC = () => {
 
             {/* Imagem de Rodapé */}
             <section className="h-96 w-full relative overflow-hidden">
-                <img 
-                    src="/images/about/footer_ocean_sunset_1772830663230.png" 
-                    alt="Footer Background Ocean Sunset"
-                    loading="lazy"
-                    className="w-full h-full object-cover object-center"
+                <div 
+                    className="absolute inset-0 bg-[url('/images/about/footer_ocean_sunset_1772830663230.png')] bg-fixed bg-center bg-cover"
+                    aria-label="Footer Background Ocean Sunset"
+                    role="img"
                 />
             </section>
         </main>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -9,7 +9,7 @@ import { VariantsManager } from '../../components/products/VariantsManager';
 import { MediaGallery } from '../../components/products/MediaGallery';
 import { CreatableCategorySelect } from '../../components/products/CreatableCategorySelect';
 import { ChevronLeft, Save, Plus, Wand2 } from 'lucide-react';
-import type { ProductMedia, ProductVariant } from '../../types/product';
+import type { ProductMedia, ProductVariant, CreateProductDTO } from '../../types/product';
 import type { Category } from '../../types/category';
 import type { AdminServiceProvider } from '../../types/store-settings';
 import { AdminProviderService } from '../../services/AdminProviderService';
@@ -77,31 +77,7 @@ export function ProductForm() {
     'LOJA_VIRTUAL': '/logo.png'
   };
 
-  useEffect(() => {
-    loadCategories();
-    loadMarketplaces();
-    if (id) {
-      loadProduct();
-    } else {
-      // Limpa TODO o estado ao criar novo produto
-      reset({
-        title: '',
-        description: '',
-        category: '',
-        tenantId: '1',
-        marketplaceIds: [],
-      });
-      setVariants([]);
-      setCurrentMedia([]);
-      setAllMedia([]);
-      setSelectedMarketplaces([]);
-      setEditingVariantId(null);
-      setNewCategoryName(null);
-      setVariantInput({ color: '', size: '', sku: '', originalPrice: '', price: '', stock: '' });
-    }
-  }, [id]);
-
-  const loadMarketplaces = async () => {
+  const loadMarketplaces = useCallback(async () => {
     try {
       const data = await AdminProviderService.listProviders();
       const dbMarketplaces = data.filter(p => p.serviceType === 'MARKETPLACE' && p.enabled);
@@ -116,18 +92,18 @@ export function ProductForm() {
     } catch (error) {
       console.error('Erro ao carregar marketplaces', error);
     }
-  };
+  }, [id]);
 
-  const loadCategories = async () => {
+  const loadCategories = useCallback(async () => {
     try {
       const data = await CategoryService.getAll();
       setCategories(data);
     } catch (error) {
       console.error('Erro ao carregar categorias:', error);
     }
-  };
+  }, []);
 
-  const loadProduct = async () => {
+  const loadProduct = useCallback(async () => {
     if (!id) return;
     try {
       const product = await ProductService.getById(id);
@@ -150,7 +126,31 @@ export function ProductForm() {
     } catch (error) {
       console.error('Erro ao carregar produto', error);
     }
-  };
+  }, [id, reset]);
+
+  useEffect(() => {
+    loadCategories();
+    loadMarketplaces();
+    if (id) {
+      loadProduct();
+    } else {
+      // Limpa TODO o estado ao criar novo produto
+      reset({
+        title: '',
+        description: '',
+        category: '',
+        tenantId: '1',
+        marketplaceIds: [],
+      });
+      setVariants([]);
+      setCurrentMedia([]);
+      setAllMedia([]);
+      setSelectedMarketplaces([]);
+      setEditingVariantId(null);
+      setNewCategoryName(null);
+      setVariantInput({ color: '', size: '', sku: '', originalPrice: '', price: '', stock: '' });
+    }
+  }, [id, loadCategories, loadMarketplaces, loadProduct, reset]);
 
   const handleGenerateDescription = async () => {
     const title = getValues('title');
@@ -353,7 +353,7 @@ export function ProductForm() {
         height: data.height || 0,
         width: data.width || 0,
         length: data.length || 0,
-      } as Parameters<typeof ProductService.create>[0];
+      } as CreateProductDTO;
 
       if (id) {
         await ProductService.update(id, payload as Parameters<typeof ProductService.update>[1]);

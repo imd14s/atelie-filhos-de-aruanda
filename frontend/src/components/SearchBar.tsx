@@ -25,6 +25,7 @@ const SearchBar: React.FC<SearchBarProps> = ({ searchTerm, setSearchTerm, onSear
                 onChange={(e: ChangeEvent<HTMLInputElement>) => setSearchTerm(e.target.value)}
                 placeholder={isMobile ? "O QUE VOCÊ BUSCA?" : "Busque por axé e energia..."}
                 className={isMobile ? mobileClasses : desktopClasses}
+                aria-label="Campo de busca"
             />
 
             <button

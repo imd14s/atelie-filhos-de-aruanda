@@ -93,11 +93,30 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<LoginResponse> me() {
+    public ResponseEntity<LoginResponse> me(@RequestHeader(value = "X-App-ID", defaultValue = "store") String appId) {
         org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
         
         if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        String role = auth.getAuthorities().stream()
+                .findFirst()
+                .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+                .orElse("ROLE_CUSTOMER")
+                .replace("ROLE_", "");
+
+        // Validação estrita de Role baseada no X-App-ID
+        if ("dashboard".equalsIgnoreCase(appId)) {
+            if (!"ADMIN".equalsIgnoreCase(role) && !"EMPLOYEE".equalsIgnoreCase(role)) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+        } else if ("store".equalsIgnoreCase(appId)) {
+            if (!"CUSTOMER".equalsIgnoreCase(role)) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+        } else {
+             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
         if (auth.getPrincipal() instanceof com.atelie.ecommerce.infrastructure.security.UserPrincipal principal) {
@@ -105,14 +124,14 @@ public class AuthController {
                 .id(java.util.UUID.fromString(principal.getId()))
                 .name(principal.getName())
                 .email(principal.getUsername())
-                .role(auth.getAuthorities().stream().findFirst().map(org.springframework.security.core.GrantedAuthority::getAuthority).orElse("ROLE_CUSTOMER").replace("ROLE_", ""))
+                .role(role)
                 .emailVerified(true) // assume verified if they got a token
                 .build());
         } else if (auth.getPrincipal() instanceof org.springframework.security.core.userdetails.UserDetails userDetails) {
              return ResponseEntity.ok(LoginResponse.builder()
                 .name(userDetails.getUsername())
                 .email(userDetails.getUsername())
-                .role(auth.getAuthorities().stream().findFirst().map(org.springframework.security.core.GrantedAuthority::getAuthority).orElse("ROLE_CUSTOMER").replace("ROLE_", ""))
+                .role(role)
                 .build());
         }
 

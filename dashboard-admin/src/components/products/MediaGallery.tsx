@@ -49,7 +49,7 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
         onChange(media.map(m => ({ ...m, isMain: m.id === id })));
     };
 
-    const handleMagicRemoveBg = async (_id: string) => {
+    const handleMagicRemoveBg = async () => {
         setShowComingSoon(true);
     };
 
@@ -114,7 +114,7 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => handleMagicRemoveBg(item.id)}
+                                            onClick={() => handleMagicRemoveBg()}
                                             title="Remover Fundo (IA)"
                                             className="bg-purple-600 text-white p-1 rounded hover:bg-purple-700"
                                         >

@@ -40,7 +40,7 @@ export const PaymentProvider: React.FC<{ children: ReactNode }> = ({ children })
                 const response = await api.get('/config/public/mercado-pago/public-key', { headers: TENANT_HEADER });
                 const config = response.data;
 
-                if (config && config.publicKey) {
+                if (config?.publicKey) {
                     setSettings({
                         mercadoPago: {
                             enabled: true, // Se o endpoint retornou, assumimos habilitado ou validamos pelo config
@@ -60,11 +60,20 @@ export const PaymentProvider: React.FC<{ children: ReactNode }> = ({ children })
                             }
                         }
                     });
+                } else {
+                    // Pagamento não configurado pelo admin — estado esperado, não é erro
+                    setSettings(null);
                 }
                 setError(null);
             } catch (err) {
-                console.error('Error fetching payment settings:', err);
-                setError('Não foi possível carregar as configurações de pagamento.');
+                // 404 = config não existe no banco, estado esperado (fallback clássico)
+                const axiosErr = err as { response?: { status?: number } };
+                if (axiosErr.response?.status === 404) {
+                    setSettings(null);
+                } else {
+                    console.error('Error fetching payment settings:', err);
+                    setError('Não foi possível carregar as configurações de pagamento.');
+                }
             } finally {
                 setLoading(false);
             }

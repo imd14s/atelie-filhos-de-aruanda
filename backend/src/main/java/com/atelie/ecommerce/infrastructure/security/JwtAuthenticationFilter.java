@@ -52,11 +52,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 else if ("auth_token".equals(name)) genericCookie = cookie;
             }
 
-            // Seleção baseada no App-ID
-            if ("dashboard".equalsIgnoreCase(appId) && adminCookie != null) {
-                token = adminCookie.getValue();
-            } else if ("store".equalsIgnoreCase(appId) && customerCookie != null) {
-                token = customerCookie.getValue();
+            // Seleção estrita baseada no App-ID para evitar Cross-App Cookie Leak
+            if ("dashboard".equalsIgnoreCase(appId)) {
+                token = adminCookie != null ? adminCookie.getValue() : null;
+            } else if ("store".equalsIgnoreCase(appId)) {
+                token = customerCookie != null ? customerCookie.getValue() : null;
             } else {
                 // Fallback ou ausência de App-ID
                 if (adminCookie != null && customerCookie != null) {

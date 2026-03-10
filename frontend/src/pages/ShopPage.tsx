@@ -4,6 +4,7 @@ import { productService } from '../services/productService';
 import ProductCard from '../components/ProductCard';
 import FilterSidebar from '../components/FilterSidebar';
 import SEO from '../components/SEO';
+import EmptyState from '../components/ui/EmptyState';
 import { Loader2, LayoutGrid } from 'lucide-react';
 import { Product, Category } from '../types';
 
@@ -91,6 +92,7 @@ const ShopPage: React.FC = () => {
                     <button
                         onClick={() => setIsFilterOpen(true)}
                         className="lg:hidden flex items-center gap-2 border border-[var(--azul-profundo)]/10 px-4 py-2 text-[10px] uppercase tracking-widest hover:bg-[var(--azul-profundo)] hover:text-white transition-all shadow-sm"
+                        aria-label="Abrir filtros"
                     >
                         Filtros
                     </button>
@@ -107,24 +109,16 @@ const ShopPage: React.FC = () => {
                         ))}
                     </div>
                 ) : (
-                    <div className="text-center py-20 bg-white shadow-sm border border-[var(--azul-profundo)]/5 rounded-sm flex flex-col items-center">
-                        <div className="w-20 h-20 bg-[var(--azul-profundo)]/5 rounded-full flex items-center justify-center mb-6">
-                            <LayoutGrid className="text-[var(--azul-profundo)]/20" size={36} />
-                        </div>
-                        <h2 className="font-playfair text-3xl text-[var(--azul-profundo)] mb-3">Nenhum Axé encontrado</h2>
-                        <p className="font-lato text-sm text-[var(--azul-profundo)]/60 mb-10 max-w-sm px-4">
-                            Não encontramos itens que correspondam aos seus filtros no momento. Tente buscar por outra categoria.
-                        </p>
-                        <button
-                            onClick={() => {
-                                setSearchParams({});
-                                setIsFilterOpen(false);
-                            }}
-                            className="font-lato text-[11px] uppercase tracking-[0.2em] text-[var(--azul-profundo)] px-8 py-4 border border-[var(--azul-profundo)] hover:bg-[var(--azul-profundo)] hover:text-white transition-all"
-                        >
-                            Limpar Todos os Filtros
-                        </button>
-                    </div>
+                    <EmptyState
+                        icon={<LayoutGrid size={48} />}
+                        title="Nenhum Axé encontrado"
+                        description="Não encontramos itens que correspondam aos seus filtros no momento. Tente buscar por outra categoria ou limpe os filtros."
+                        actionLabel="Limpar Todos os Filtros"
+                        onAction={() => {
+                            setSearchParams({});
+                            setIsFilterOpen(false);
+                        }}
+                    />
                 )}
             </main>
         </div>

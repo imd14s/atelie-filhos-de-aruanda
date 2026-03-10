@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Save, AlertCircle, Zap } from 'lucide-react';
 import { api } from '../../api/axios';
 
@@ -19,29 +19,32 @@ export function AiConfigPage() {
         prePrompt: 'Gere um título otimizado e uma descrição atrativa para o seguinte produto. Retorne apenas JSON com as chaves "title" e "description".'
     });
 
-    useEffect(() => {
-        loadConfig();
-    }, []);
 
-    const loadConfig = async () => {
+
+    const loadConfig = useCallback(async () => {
         try {
             setIsLoading(true);
             const { data } = await api.get('/configs/ai');
             const geminiConfig = Array.isArray(data) ? data.find((c: { nomeIa?: string }) => c.nomeIa === 'Gemini') : undefined;
 
             if (geminiConfig) {
-                setFormData({
+                setFormData(prev => ({
+                    ...prev,
                     nomeIa: geminiConfig.nomeIa,
                     apiKey: geminiConfig.apiKey,
-                    prePrompt: geminiConfig.prePrompt || formData.prePrompt
-                });
+                    prePrompt: geminiConfig.prePrompt || prev.prePrompt
+                }));
             }
         } catch (error) {
             console.error('Erro ao carregar configurações de IA:', error);
         } finally {
             setIsLoading(false);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        loadConfig();
+    }, [loadConfig]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;

@@ -56,7 +56,10 @@ public class PublicConfigController {
 
                         if (publicKey == null || publicKey.isBlank()) {
                             log.warn("[DEBUG] Chave pública encontrada está vazia ou nula no JSON");
-                            return ResponseEntity.notFound().<Map<String, Object>>build();
+                            Map<String, Object> empty = new HashMap<>();
+                            empty.put("enabled", false);
+                            empty.put("reason", "PUBLIC_KEY_EMPTY");
+                            return ResponseEntity.ok(empty);
                         }
 
                         boolean pixActive = false;
@@ -98,10 +101,11 @@ public class PublicConfigController {
                 .orElseGet(() -> {
                     log.warn(
                             "[DEBUG] Configuração MERCADO_PAGO/PRODUCTION não encontrada no banco. O administrador ainda não configurou as chaves.");
-                    Map<String, Object> errorMap = new HashMap<>();
-                    errorMap.put("error", "CONFIG_MISSING");
-                    errorMap.put("message", "A configuração de pagamento ainda não foi realizada pelo administrador.");
-                    return ResponseEntity.status(404).body(errorMap);
+                    Map<String, Object> fallback = new HashMap<>();
+                    fallback.put("enabled", false);
+                    fallback.put("reason", "CONFIG_MISSING");
+                    fallback.put("message", "A configuração de pagamento ainda não foi realizada pelo administrador.");
+                    return ResponseEntity.ok(fallback);
                 });
     }
 

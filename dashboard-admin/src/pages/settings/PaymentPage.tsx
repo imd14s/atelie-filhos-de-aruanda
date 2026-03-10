@@ -3,7 +3,7 @@ import { CreditCard, AlertCircle, Plus, LayoutGrid, ShieldCheck, Trash2 } from '
 
 import { AdminProviderService } from '../../services/AdminProviderService';
 import { MercadoPagoForm } from './components/MercadoPagoForm';
-import type { AdminServiceProvider } from '../../types/store-settings';
+import type { AdminServiceProvider, MercadoPagoConfig } from '../../types/store-settings';
 import BaseModal from '../../components/ui/BaseModal';
 import Button from '../../components/ui/Button';
 import { useToast } from '../../context/ToastContext';
@@ -19,7 +19,7 @@ export function PaymentPage() {
     const [editingProvider, setEditingProvider] = useState<AdminServiceProvider | null>(null);
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [newProvider, setNewProvider] = useState({ name: '', code: '', driverKey: '' });
-    const [configData, setConfigData] = useState<any>({});
+    const [configData, setConfigData] = useState<Partial<MercadoPagoConfig>>({});
     const [configLoading, setConfigLoading] = useState(false);
     const { addToast } = useToast();
 
@@ -47,7 +47,7 @@ export function PaymentPage() {
             await AdminProviderService.toggleProvider(id, !currentStatus);
             setProviders(prev => prev.map(p => p.id === id ? { ...p, enabled: !currentStatus } : p));
             addToast('Status atualizado com sucesso!', 'success');
-        } catch (err) {
+        } catch {
             addToast('Erro ao atualizar status', 'error');
         }
     };
@@ -59,7 +59,7 @@ export function PaymentPage() {
             setProviders(prev => prev.filter(p => p.id !== id));
             if (editingProvider?.id === id) setEditingProvider(null);
             addToast('Provedor removido com sucesso!', 'success');
-        } catch (err) {
+        } catch {
             addToast('Erro ao remover provedor.', 'error');
         }
     };
@@ -78,7 +78,7 @@ export function PaymentPage() {
             setNewProvider({ name: '', code: '', driverKey: '' });
             addToast('Provedor criado com sucesso!', 'success');
             loadData();
-        } catch (err) {
+        } catch {
             addToast('Erro ao criar provedor.', 'error');
         }
     };
@@ -106,7 +106,7 @@ export function PaymentPage() {
         }
     };
 
-    const handleSaveConfig = async (config: any) => {
+    const handleSaveConfig = async (config: MercadoPagoConfig) => {
         if (!editingProvider) return;
         try {
             await AdminProviderService.saveProviderConfig({
@@ -117,7 +117,7 @@ export function PaymentPage() {
             addToast('Configuração salva com sucesso!', 'success');
             setEditingProvider(null);
             loadData();
-        } catch (err) {
+        } catch {
             addToast('Erro ao salvar configuração profissional.', 'error');
         }
     };
@@ -226,7 +226,7 @@ export function PaymentPage() {
                                         </div>
                                     ) : provider.code === 'MERCADO_PAGO' ? (
                                         <MercadoPagoForm
-                                            initialConfig={configData}
+                                            initialConfig={configData as MercadoPagoConfig}
                                             onSave={handleSaveConfig}
                                             onCancel={() => setEditingProvider(null)}
                                         />

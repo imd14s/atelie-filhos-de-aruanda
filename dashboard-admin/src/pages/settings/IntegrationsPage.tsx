@@ -88,7 +88,7 @@ export function IntegrationsPage() {
         try {
             await ChannelIntegrationService.testConnection(selectedProvider, { appId, appSecret });
             alert('Conexão testada com sucesso!');
-        } catch (error) {
+        } catch {
             alert('Falha ao testar conexão. Verifique as credenciais.');
         } finally {
             setTestingConnection(false);
@@ -127,7 +127,7 @@ export function IntegrationsPage() {
 
             // 3. Redirecionar para OAuth
             window.location.href = url;
-        } catch (error) {
+        } catch {
             alert('Erro ao configurar integração. Verifique as credenciais.');
         } finally {
             setSaving(false);
@@ -156,7 +156,7 @@ export function IntegrationsPage() {
                 }
                 alert(`${channel.name} conectada com sucesso!`);
                 loadData();
-            } catch (error) {
+            } catch {
                 alert(`Erro ao adicionar ${channel.name}.`);
             }
         } else {
@@ -171,7 +171,7 @@ export function IntegrationsPage() {
             await ChannelIntegrationService.deleteProvider(providerId);
             alert(`${providerName} foi desconectado.`);
             loadData();
-        } catch (error) {
+        } catch {
             alert('Erro ao desconectar o canal.');
         }
     };

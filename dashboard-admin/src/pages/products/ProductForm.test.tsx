@@ -3,6 +3,8 @@ import { ProductForm } from './ProductForm';
 import { CategoryService } from '../../services/CategoryService';
 import { ProductService } from '../../services/ProductService';
 import { AdminProviderService } from '../../services/AdminProviderService';
+import type { AdminServiceProvider } from '../../types/store-settings';
+import type { Product } from '../../types/product';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '../../context/ToastContext';
@@ -60,11 +62,11 @@ describe('ProductForm Component', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        vi.mocked(CategoryService.getAll).mockResolvedValue(mockCategories);
-        vi.mocked(AdminProviderService.listProviders).mockResolvedValue(mockMarketplaces as any);
-        vi.mocked(ProductService.getById).mockResolvedValue(mockProduct as any);
-        vi.mocked(ProductService.create).mockResolvedValue({} as any);
-        vi.mocked(ProductService.update).mockResolvedValue({} as any);
+        vi.mocked(CategoryService.getAll).mockResolvedValue(mockCategories as never);
+        vi.mocked(AdminProviderService.listProviders).mockResolvedValue(mockMarketplaces as AdminServiceProvider[]);
+        vi.mocked(ProductService.getById).mockResolvedValue(mockProduct as unknown as Product);
+        vi.mocked(ProductService.create).mockResolvedValue({} as never);
+        vi.mocked(ProductService.update).mockResolvedValue({} as never);
     });
 
     const renderWithRouter = (initialEntries = ['/products/new']) => {
@@ -107,7 +109,7 @@ describe('ProductForm Component', () => {
             tenantId: '1'
         };
 
-        vi.mocked(ProductService.getById).mockResolvedValue(mockProduct as any);
+        vi.mocked(ProductService.getById).mockResolvedValue(mockProduct as unknown as Product);
 
         renderWithRouter(['/products/edit/p123']);
 

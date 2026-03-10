@@ -2,6 +2,7 @@
 import React, { type ReactElement } from 'react';
 import { render, type RenderOptions } from '@testing-library/react';
 import { AuthProvider } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
 import { TenantProvider } from './context/TenantContext';
 import { vi } from 'vitest';
 
@@ -48,12 +49,6 @@ vi.mock('./services/ProductService', () => ({
     }
 }));
 
-vi.mock('./services/AdminProviderService', () => ({
-    AdminProviderService: {
-        listProviders: vi.fn(() => Promise.resolve([])),
-    }
-}));
-
 vi.mock('./services/StockAlertService', () => ({
     StockAlertService: {
         getSettings: vi.fn(() => Promise.resolve({ threshold: 10, email: '', enabled: true, priorities: [] })),
@@ -65,7 +60,9 @@ const AllTheProviders = ({ children }: { children: React.ReactNode }) => {
     return (
         <AuthProvider>
             <TenantProvider>
-                {children}
+                <ToastProvider>
+                    {children}
+                </ToastProvider>
             </TenantProvider>
         </AuthProvider>
     );

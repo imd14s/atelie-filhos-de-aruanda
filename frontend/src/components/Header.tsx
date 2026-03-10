@@ -71,7 +71,7 @@ const Header: React.FC = () => {
                         {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
                     </button>
 
-                    <Link to="/" className="text-center md:text-left md:w-1/3 group">
+                    <Link to="/" className="text-center md:text-left md:w-1/3 group" aria-label="Ateliê Filhos de Aruanda - Página Inicial">
                         <div className="font-playfair text-xl md:text-2xl text-[var(--azul-profundo)] leading-tight">
                             Ateliê
                             <span className="block text-[10px] md:text-sm font-lato tracking-[0.2em] uppercase text-[var(--dourado-suave)] group-hover:tracking-[0.3em] transition-all duration-300">
@@ -148,8 +148,12 @@ const Header: React.FC = () => {
                                         <button onClick={handleLogout} className="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors rounded-b-md">Sair</button>
                                     </div>
                                 </div>
-                            ) : (
-                                <button onClick={() => setIsAuthOpen(true)} className="flex items-center gap-2 hover:text-[var(--dourado-suave)] transition-all">
+                             ) : (
+                                <button 
+                                    onClick={() => setIsAuthOpen(true)} 
+                                    className="flex items-center gap-2 hover:text-[var(--dourado-suave)] transition-all p-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]"
+                                    aria-label="Entrar ou Cadastrar"
+                                >
                                     <User size={19} strokeWidth={1.5} />
                                     <span className="text-[10px] uppercase font-lato tracking-[0.2em]">Entrar</span>
                                 </button>

@@ -46,7 +46,7 @@ class CartControllerTest {
     @BeforeEach
     void setUp() {
         userId = UUID.randomUUID();
-        userPrincipal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", Collections.emptyList());
+        userPrincipal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")));
     }
 
     private void mockAuthentication(UserPrincipal principal) {

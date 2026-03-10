@@ -10,6 +10,7 @@ import { HelmetProvider } from 'react-helmet-async'
 import { GoogleOAuthProvider } from '@react-oauth/google'
 import { ToastProvider } from "./context/ToastContext";
 import './index.css'
+import './styles/GlobalStyles.css'
 import App from './App'
 import { captureUTM } from './utils/utm'
 import { onCLS, onINP, onLCP, onFCP, onTTFB } from 'web-vitals';

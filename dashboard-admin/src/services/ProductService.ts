@@ -43,7 +43,7 @@ export const ProductService = {
 
       // Parse attributesJson string to attributes object
       variants: (res.variants || []).map((vMap) => {
-        const v = vMap as { stockQuantity?: number, attributesJson?: string, attributes?: Record<string, unknown>, images?: string[] };
+        const v = vMap as { stockQuantity?: number; stock?: number; attributesJson?: string; attributes?: Record<string, unknown>; images?: string[] };
         return {
         ...v,
         stock: v.stockQuantity !== undefined ? v.stockQuantity : (v.stock || 0), // Map variant stock

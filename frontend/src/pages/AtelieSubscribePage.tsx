@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Repeat, Package, ShieldCheck, Percent, ChevronRight, Sparkles, Heart, Clock } from 'lucide-react';
 import SEO from '../components/SEO';
+import Button from '../components/ui/Button';
+import Spinner from '../components/ui/Spinner';
 import subscriptionService from '../services/subscriptionService';
 import { SubscriptionPlan } from '../types';
 
@@ -39,9 +41,7 @@ const AtelieSubscribePage: React.FC = () => {
 
             {/* Hero */}
             <section className="relative bg-gradient-to-br from-[var(--azul-profundo)] via-[#1a3a5c] to-[var(--azul-profundo)] text-white py-24 px-4 overflow-hidden">
-                <div className="absolute inset-0 opacity-10" style={{
-                    backgroundImage: 'radial-gradient(circle at 20% 80%, rgba(201,162,77,0.3) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(201,162,77,0.2) 0%, transparent 50%)'
-                }} />
+                <div className="absolute inset-0 opacity-10 hero-subscribe-pattern" />
                 <div className="max-w-4xl mx-auto text-center relative z-10">
                     <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-4 py-1.5 mb-6 text-sm tracking-wider uppercase">
                         <Sparkles size={14} className="text-[var(--dourado-ancestral)]" />
@@ -92,7 +92,7 @@ const AtelieSubscribePage: React.FC = () => {
 
                     {loading ? (
                         <div className="flex justify-center py-12">
-                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--azul-profundo)]" />
+                            <Spinner size={32} className="text-[var(--azul-profundo)]" />
                         </div>
                     ) : plans.length === 0 ? (
                         <div className="text-center py-12 text-gray-500">
@@ -154,16 +154,16 @@ const AtelieSubscribePage: React.FC = () => {
                                                                 ))}
                                                             </div>
                                                         )}
-                                                        <button
+                                                        <Button
                                                             onClick={(e) => handlePlanClick(e, plan.id)}
-                                                            className="w-full group relative overflow-hidden bg-gradient-to-r from-[var(--dourado-suave)] to-[#b8860b] hover:from-[#b8860b] hover:to-[var(--dourado-suave)] text-[var(--azul-profundo)] py-3 px-4 rounded-lg font-bold uppercase tracking-[0.2em] text-xs transition-all duration-300 shadow-[0_4px_15px_rgba(212,175,55,0.2)] hover:shadow-[0_6px_20px_rgba(212,175,55,0.4)] hover:-translate-y-0.5"
+                                                            className="w-full group overflow-hidden bg-gradient-to-r from-[var(--dourado-suave)] to-[#b8860b] hover:from-[#b8860b] hover:to-[var(--dourado-suave)] text-[var(--azul-profundo)] py-3 px-4 rounded-lg font-bold shadow-[0_4px_15px_rgba(212,175,55,0.2)] hover:shadow-[0_6px_20px_rgba(212,175,55,0.4)] hover:-translate-y-0.5"
                                                         >
                                                             <div className="absolute inset-0 bg-white/20 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 ease-in-out"></div>
-                                                            <div className="flex items-center justify-center gap-2 relative z-10">
+                                                            <div className="flex items-center justify-center gap-2 relative z-10 w-full">
                                                                 <span>Quero este plano</span>
-                                                                <ChevronRight size={14} className="group-hover:scale-110 transition-transform" />
+                                                                <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
                                                             </div>
-                                                        </button>
+                                                        </Button>
                                                     </div>
                                                 </div>
                                             </div>
@@ -216,16 +216,16 @@ const AtelieSubscribePage: React.FC = () => {
                                                                 ))}
                                                             </div>
                                                         )}
-                                                        <button
+                                                        <Button
                                                             onClick={(e) => handlePlanClick(e, plan.id)}
-                                                            className="w-full group relative overflow-hidden bg-gradient-to-r from-purple-600 to-purple-800 hover:from-purple-800 hover:to-purple-600 text-white py-3 px-4 rounded-lg font-bold uppercase tracking-[0.2em] text-xs transition-all duration-300 shadow-[0_4px_15px_rgba(126,34,206,0.2)] hover:shadow-[0_6px_20px_rgba(126,34,206,0.4)] hover:-translate-y-0.5"
+                                                            className="w-full group overflow-hidden bg-gradient-to-r from-purple-600 to-purple-800 hover:from-purple-800 hover:to-purple-600 text-white py-3 px-4 rounded-lg font-bold shadow-[0_4px_15px_rgba(126,34,206,0.2)] hover:shadow-[0_6_20px_rgba(126,34,206,0.4)] hover:-translate-y-0.5"
                                                         >
                                                             <div className="absolute inset-0 bg-white/10 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 ease-in-out"></div>
-                                                            <div className="flex items-center justify-center gap-2 relative z-10">
+                                                            <div className="flex items-center justify-center gap-2 relative z-10 w-full">
                                                                 <span>Montar meu kit</span>
-                                                                <ChevronRight size={14} className="group-hover:scale-110 transition-transform" />
+                                                                <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
                                                             </div>
-                                                        </button>
+                                                        </Button>
                                                     </div>
                                                 </div>
                                             </div>

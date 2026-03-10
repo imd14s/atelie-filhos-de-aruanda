@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
 import SEO from "../components/SEO";
 import { Loader2, ChevronLeft, Sparkles, Wind } from "lucide-react";
 import { productService } from '../services/productService';
+import EmptyState from "../components/ui/EmptyState";
 import { Product, Category } from "../types";
 
 const CategoryPage: React.FC = () => {
     const { slug } = useParams<{ slug: string }>();
+    const navigate = useNavigate();
     const [products, setProducts] = useState<Product[]>([]);
     const [collection, setCollection] = useState<Category | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
@@ -130,12 +132,13 @@ const CategoryPage: React.FC = () => {
                         ))}
                     </div>
                 ) : (
-                    <div className="text-center py-20 bg-white/50 border border-dashed border-[var(--azul-profundo)]/10 rounded-lg">
-                        <Wind className="mx-auto text-[var(--azul-profundo)]/20 mb-4" size={40} />
-                        <p className="font-lato text-[11px] uppercase tracking-widest text-[var(--azul-profundo)]/40">
-                            Nenhum item disponível nesta categoria no momento.
-                        </p>
-                    </div>
+                    <EmptyState
+                        icon={<Wind size={48} />}
+                        title="Nenhum item disponível"
+                        description="Esta categoria ainda não possui produtos cadastrados. Explore outras vertentes abaixo ou volte para a loja."
+                        actionLabel="Voltar para a Loja"
+                        onAction={() => navigate('/loja')}
+                    />
                 )}
             </section>
 

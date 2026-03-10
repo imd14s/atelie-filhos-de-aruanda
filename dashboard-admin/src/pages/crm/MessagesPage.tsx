@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import MessageService, { type CustomerMessage } from '../../services/MessageService';
 import ReviewService from '../../services/ReviewService';
 import { type Review } from '../../types/product';
@@ -21,15 +21,7 @@ const MessagesPage: React.FC = () => {
     const [viewerImage, setViewerImage] = useState<string | null>(null);
     const { addToast } = useToast();
 
-    useEffect(() => {
-        if (activeTab === 'messages') {
-            fetchMessages();
-        } else {
-            fetchReviews();
-        }
-    }, [filter, activeTab]);
-
-    const fetchMessages = async () => {
+    const fetchMessages = useCallback(async () => {
         setLoading(true);
         try {
             const data = await MessageService.getMessages(filter === 'all' ? undefined : filter === 'replied');
@@ -40,9 +32,9 @@ const MessagesPage: React.FC = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [filter, addToast]);
 
-    const fetchReviews = async () => {
+    const fetchReviews = useCallback(async () => {
         setLoading(true);
         try {
             const data = await ReviewService.getReviews(filter);
@@ -53,7 +45,15 @@ const MessagesPage: React.FC = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [filter, addToast]);
+
+    useEffect(() => {
+        if (activeTab === 'messages') {
+            fetchMessages();
+        } else {
+            fetchReviews();
+        }
+    }, [activeTab, fetchMessages, fetchReviews]);
 
     const handleReply = async () => {
         if (!selectedMessage || !reply.trim()) return;
@@ -84,7 +84,7 @@ const MessagesPage: React.FC = () => {
             addToast("Avaliação aprovada!", "success");
             setReviews(prev => prev.filter(r => r.id !== reviewId));
             setSelectedReview(null);
-        } catch (error) {
+        } catch {
             addToast("Erro ao aprovar avaliação.", "error");
         } finally {
             setSending(false);
@@ -100,7 +100,7 @@ const MessagesPage: React.FC = () => {
             setReply('');
             setReviews(prev => prev.filter(r => r.id !== selectedReview.id));
             setSelectedReview(null);
-        } catch (error) {
+        } catch {
             addToast("Erro ao responder avaliação.", "error");
         } finally {
             setSending(false);

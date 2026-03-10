@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '../../test-utils';
 import { OrdersPage } from './OrdersList';
 import { OrderService } from '../../services/OrderService';
+import type { Order } from '../../types/order';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Mock OrderService
@@ -19,7 +20,7 @@ describe('OrdersPage Component', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        (OrderService.getAll as any).mockResolvedValue(mockOrders);
+        vi.mocked(OrderService.getAll).mockResolvedValue(mockOrders as unknown as Order[]);
     });
 
     it('should render orders list correctly', async () => {
@@ -34,7 +35,7 @@ describe('OrdersPage Component', () => {
     });
 
     it('should open cancel modal and cancel order', async () => {
-        (OrderService.cancel as any).mockResolvedValue({});
+        vi.mocked(OrderService.cancel).mockResolvedValue({} as never);
         render(<OrdersPage />);
 
         const cancelButtons = await screen.findAllByTitle('Cancelar Pedido');

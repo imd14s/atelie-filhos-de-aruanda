@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { AnalyticsService } from '../../services/AnalyticsService';
 import type {
     DashboardMetrics,
@@ -52,11 +52,7 @@ export function DashboardHome() {
     const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
     const [orderLoading, setOrderLoading] = useState(false);
 
-    useEffect(() => {
-        loadData();
-    }, [period]);
-
-    const loadData = async () => {
+    const loadData = useCallback(async () => {
         try {
             setLoading(true);
             const [dashData, funnelData, retentionData, perfData] = await Promise.all([
@@ -74,9 +70,13 @@ export function DashboardHome() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [period]);
 
-    const handleSearch = async () => {
+    useEffect(() => {
+        loadData();
+    }, [loadData]);
+
+    const handleSearch = useCallback(async () => {
         if (!searchQuery.trim()) return;
         setSearchLoading(true);
         setSearchError('');
@@ -93,12 +93,12 @@ export function DashboardHome() {
         } finally {
             setSearchLoading(false);
         }
-    };
+    }, [searchQuery]);
 
     const fmt = (value: number) =>
         new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
-    const handleOrderClick = async (orderId: string) => {
+    const handleOrderClick = useCallback(async (orderId: string) => {
         try {
             setOrderLoading(true);
             const fullOrder = await OrderService.getById(orderId);
@@ -110,7 +110,7 @@ export function DashboardHome() {
         } finally {
             setOrderLoading(false);
         }
-    };
+    }, []);
 
     const fmtNum = (value: number) =>
         new Intl.NumberFormat('pt-BR').format(value);

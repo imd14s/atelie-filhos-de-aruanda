@@ -60,7 +60,7 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
             await onSave(formData);
             addToast(initialData ? 'Cupom atualizado com sucesso!' : 'Cupom criado com sucesso!', 'success');
             onClose();
-        } catch (error) {
+        } catch {
             addToast(initialData ? 'Erro ao atualizar cupom' : 'Erro ao criar cupom', 'error');
         } finally {
             setLoading(false);

@@ -5,7 +5,7 @@ export interface FiscalIntegration {
     providerName: string;
     apiKey: string;
     apiUrl?: string;
-    settings?: Record<string, any>;
+    settings?: Record<string, unknown>;
     active: boolean;
 }
 

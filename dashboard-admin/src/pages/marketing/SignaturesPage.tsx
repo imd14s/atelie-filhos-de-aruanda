@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { PenTool, Save, Trash2, Eye, Plus, CheckCircle, Info, Upload, RefreshCcw } from 'lucide-react';
 import { api } from '../../api/axios';
 import { MediaService } from '../../services/MediaService';
@@ -37,23 +37,27 @@ export function SignaturesPage() {
         motto: 'Arte e Espiritualidade guiando nossos caminhos.'
     });
 
-    useEffect(() => {
-        loadSignatures();
-    }, []);
 
-    const loadSignatures = async () => {
+
+    const loadSignatures = useCallback(async () => {
         try {
             const { data } = await api.get('/marketing/signatures');
             setSignatures(data);
             if (data.length > 0 && !selectedId) {
-                handleSelect(data[0]);
+                // handleSelect(data[0]);
+                setSelectedId(data[0].id || null);
+                setFormData(data[0]);
             }
         } catch (error) {
             console.error('Erro ao carregar assinaturas', error);
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [selectedId]);
+
+    useEffect(() => {
+        loadSignatures();
+    }, [loadSignatures]);
 
     const handleSelect = (sig: Signature) => {
         setSelectedId(sig.id || null);

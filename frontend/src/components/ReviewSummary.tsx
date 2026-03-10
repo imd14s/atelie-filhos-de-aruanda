@@ -44,8 +44,8 @@ const ReviewSummary: React.FC<ReviewSummaryProps> = ({ reviews = [] }) => {
                         <span className="text-xs font-lato text-gray-500 w-4">{star}</span>
                         <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
                             <div
-                                className="h-full bg-[var(--azul-profundo)] group-hover:bg-[#C9A24D] transition-all duration-500 ease-out"
-                                style={{ width: `${percentage}%` }}
+                                className="h-full bg-[var(--azul-profundo)] group-hover:bg-[#C9A24D] transition-all duration-500 ease-out progress-bar-fill"
+                                style={{ '--progress-width': `${percentage}%` } as React.CSSProperties}
                             />
                         </div>
                         <span className="text-[10px] font-lato text-gray-400 w-8 text-right">

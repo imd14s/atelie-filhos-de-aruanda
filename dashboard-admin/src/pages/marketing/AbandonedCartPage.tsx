@@ -50,7 +50,7 @@ export function AbandonedCartPage() {
             setSaving(true);
             await MarketingService.updateAbandonedCartSettings(settings);
             addToast('Motor de recuperação atualizado com sucesso! 🚀', 'success');
-        } catch (err) {
+        } catch {
             addToast('Erro ao salvar configurações', 'error');
         } finally {
             setSaving(false);
