@@ -54,7 +54,7 @@ class CartServiceTest {
     @Test
     void getCartByUserId_ShouldReturnExistingCart() {
         CartEntity cart = new CartEntity();
-        when(cartRepository.findByUserId(userId)).thenReturn(Optional.of(cart));
+        when(cartRepository.findDistinctByUserId(userId)).thenReturn(Optional.of(cart));
 
         CartEntity result = cartService.getCartByUserId(userId);
 
@@ -64,7 +64,7 @@ class CartServiceTest {
 
     @Test
     void getCartByUserId_ShouldCreateNewCartIfNotFound() {
-        when(cartRepository.findByUserId(userId)).thenReturn(Optional.empty());
+        when(cartRepository.findDistinctByUserId(userId)).thenReturn(Optional.empty());
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(cartRepository.save(any(CartEntity.class))).thenAnswer(i -> i.getArguments()[0]);
 
@@ -77,7 +77,7 @@ class CartServiceTest {
 
     @Test
     void getCartByUserId_ShouldThrowExceptionIfUserNotFound() {
-        when(cartRepository.findByUserId(userId)).thenReturn(Optional.empty());
+        when(cartRepository.findDistinctByUserId(userId)).thenReturn(Optional.empty());
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
         assertThrows(BusinessException.class, () -> cartService.getCartByUserId(userId));
@@ -86,7 +86,7 @@ class CartServiceTest {
     @Test
     void syncCart_ShouldSyncItemsSuccessfully() {
         CartEntity cart = CartEntity.builder().items(new ArrayList<>()).build();
-        when(cartRepository.findByUserId(userId)).thenReturn(Optional.of(cart));
+        when(cartRepository.findDistinctByUserId(userId)).thenReturn(Optional.of(cart));
         
         UUID productId = UUID.randomUUID();
         ProductEntity product = new ProductEntity(productId, "Prod", "Desc", BigDecimal.TEN, null, true);
@@ -115,7 +115,7 @@ class CartServiceTest {
     @Test
     void syncCart_ShouldHandleItemsWithoutVariant() {
         CartEntity cart = CartEntity.builder().items(new ArrayList<>()).build();
-        when(cartRepository.findByUserId(userId)).thenReturn(Optional.of(cart));
+        when(cartRepository.findDistinctByUserId(userId)).thenReturn(Optional.of(cart));
         
         UUID productId = UUID.randomUUID();
         ProductEntity product = new ProductEntity(productId, "Prod", "Desc", BigDecimal.TEN, null, true);
@@ -140,7 +140,7 @@ class CartServiceTest {
     @Test
     void syncCart_ShouldThrowIfProductNotFound() {
         CartEntity cart = CartEntity.builder().items(new ArrayList<>()).build();
-        when(cartRepository.findByUserId(userId)).thenReturn(Optional.of(cart));
+        when(cartRepository.findDistinctByUserId(userId)).thenReturn(Optional.of(cart));
         
         UUID productId = UUID.randomUUID();
         when(productRepository.findById(productId)).thenReturn(Optional.empty());
@@ -157,7 +157,7 @@ class CartServiceTest {
         CartEntity cart = new CartEntity();
         cart.setItems(new ArrayList<>(List.of(new CartItemEntity())));
         
-        when(cartRepository.findByUserId(userId)).thenReturn(Optional.of(cart));
+        when(cartRepository.findDistinctByUserId(userId)).thenReturn(Optional.of(cart));
 
         cartService.clearCart(userId);
 
@@ -167,7 +167,7 @@ class CartServiceTest {
 
     @Test
     void clearCart_ShouldDoNothingIfCartNotFound() {
-        when(cartRepository.findByUserId(userId)).thenReturn(Optional.empty());
+        when(cartRepository.findDistinctByUserId(userId)).thenReturn(Optional.empty());
 
         cartService.clearCart(userId);
 

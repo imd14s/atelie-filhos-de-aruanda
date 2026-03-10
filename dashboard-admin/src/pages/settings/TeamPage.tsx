@@ -1,4 +1,3 @@
-import { api } from '../../api/axios';
 import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { UserService } from '../../services/UserService';

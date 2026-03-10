@@ -15,6 +15,10 @@ public interface CouponRepository extends JpaRepository<Coupon, UUID> {
     @EntityGraph(attributePaths = "validProductIds")
     Optional<Coupon> findDistinctByCode(String code);
 
+    default Optional<Coupon> findByCode(String code) {
+        return findDistinctByCode(code);
+    }
+
     @EntityGraph(attributePaths = "validProductIds")
     List<Coupon> findAll(Sort sort);
 

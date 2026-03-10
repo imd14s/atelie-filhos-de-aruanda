@@ -126,7 +126,7 @@ class OrderServiceTest {
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
         when(variantRepository.decrementStock(any(), anyInt())).thenReturn(1);
-        when(couponRepository.findByCode("PROMO10")).thenReturn(Optional.of(coupon));
+        when(couponRepository.findDistinctByCode("PROMO10")).thenReturn(Optional.of(coupon));
         when(orderRepository.save(any(Order.class))).thenAnswer(i -> i.getArguments()[0]);
 
         Order result = orderService.createOrder(request);
@@ -188,7 +188,7 @@ class OrderServiceTest {
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
         when(variantRepository.decrementStock(any(), anyInt())).thenReturn(1);
-        when(couponRepository.findByCode("OLD")).thenReturn(Optional.of(coupon));
+        when(couponRepository.findDistinctByCode("OLD")).thenReturn(Optional.of(coupon));
 
         assertThrows(IllegalStateException.class, () -> orderService.createOrder(request));
     }
@@ -209,7 +209,7 @@ class OrderServiceTest {
         Coupon coupon = Coupon.builder().code("PROMO").usedCount(5).build();
 
         when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
-        when(couponRepository.findByCode("PROMO")).thenReturn(Optional.of(coupon));
+        when(couponRepository.findDistinctByCode("PROMO")).thenReturn(Optional.of(coupon));
 
         orderService.approveOrder(UUID.fromString(order.getId()));
 
