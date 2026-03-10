@@ -30,50 +30,51 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 class UserProfileControllerIntegrationTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+        @Autowired
+        private MockMvc mockMvc;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+        @Autowired
+        private ObjectMapper objectMapper;
 
-    @MockBean
-    private UserProfileService userProfileService;
+        @MockBean
+        private UserProfileService userProfileService;
 
-    @MockBean
-    private UserRepository userRepository;
+        @MockBean
+        private UserRepository userRepository;
 
-    @MockBean
-    private UserDeletionService userDeletionService;
+        @MockBean
+        private UserDeletionService userDeletionService;
 
-    @Test
-    void changePassword_ValidRequest_ShouldReturnOk() throws Exception {
-        UUID userId = UUID.randomUUID();
-        UserPrincipal principal = new UserPrincipal(
-                userId.toString(),
-                "Test User",
-                "test@example.com",
-                "encoded-password",
-                true,
-                List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER"))
-        );
+        @Test
+        void changePassword_ValidRequest_ShouldReturnOk() throws Exception {
+                UUID userId = UUID.randomUUID();
+                UserPrincipal principal = new UserPrincipal(
+                                userId.toString(),
+                                "Test User",
+                                "test@example.com",
+                                "encoded-password",
+                                true,
+                                List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")));
 
-        ChangePasswordRequest request = new ChangePasswordRequest("old-password", "new-password", "new-password");
-        doNothing().when(userProfileService).changePassword(any(UUID.class), any(ChangePasswordRequest.class));
+                ChangePasswordRequest request = new ChangePasswordRequest("old-password", "new-password",
+                                "new-password");
+                doNothing().when(userProfileService).changePassword(any(UUID.class), any(ChangePasswordRequest.class));
 
-        mockMvc.perform(post("/api/users/profile/password")
-                .with(user(principal))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk());
-    }
+                mockMvc.perform(post("/api/users/profile/password")
+                                .with(user(principal))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isOk());
+        }
 
-    @Test
-    void changePassword_Unauthenticated_ShouldReturnUnauthorized() throws Exception {
-        ChangePasswordRequest request = new ChangePasswordRequest("old-password", "new-password", "new-password");
+        @Test
+        void changePassword_Unauthenticated_ShouldReturnUnauthorized() throws Exception {
+                ChangePasswordRequest request = new ChangePasswordRequest("old-password", "new-password",
+                                "new-password");
 
-        mockMvc.perform(post("/api/users/profile/password")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isUnauthorized());
-    }
+                mockMvc.perform(post("/api/users/profile/password")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isUnauthorized());
+        }
 }

@@ -126,8 +126,8 @@ const ProfilePage: React.FC = () => {
 
     return (
         <div className="w-full pb-12 font-lato relative">
-            <SEO 
-                title={`Meu Perfil | ${user.name || 'Ateliê Filhos de Aruanda'}`} 
+            <SEO
+                title={`Meu Perfil | ${user.name || 'Ateliê Filhos de Aruanda'}`}
                 description="Gerencie sua conta, endereços e pedidos no Ateliê Filhos de Aruanda."
             />
             <div className="max-w-4xl mx-auto px-4 pt-8">
@@ -136,10 +136,10 @@ const ProfilePage: React.FC = () => {
                     <div className="relative group">
                         <div className="w-24 h-24 rounded-full bg-[var(--azul-profundo)] text-[var(--dourado-suave)] flex items-center justify-center text-3xl font-bold font-playfair shadow-lg overflow-hidden border-2 border-[var(--dourado-suave)]">
                             {user.photoUrl ? (
-                                <img 
-                                    src={user.photoUrl} 
-                                    alt={user.name} 
-                                    className="w-full h-full object-cover" 
+                                <img
+                                    src={user.photoUrl}
+                                    alt={user.name}
+                                    className="w-full h-full object-cover"
                                     referrerPolicy="no-referrer"
                                 />
                             ) : (
@@ -279,8 +279,8 @@ const ProfilePage: React.FC = () => {
                             <div>
                                 <h2 className="text-xl font-bold mb-4 text-gray-800">Segurança da Conta</h2>
                                 <p className="text-sm text-gray-600 mb-6">Mantenha sua conta protegida atualizando sua senha regularmente.</p>
-                                
-                                <PasswordChangeForm 
+
+                                <PasswordChangeForm
                                     onSuccess={() => {
                                         setModal(null);
                                         setActionMsg('Senha alterada com sucesso!');
