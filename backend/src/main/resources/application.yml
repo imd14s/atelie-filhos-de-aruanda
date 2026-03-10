@@ -69,8 +69,17 @@ server:
       min-spare: 20
 
 # --- SEGURANÇA (JWT) ---
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:***REMOVED***}
+      expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+      roles-claim: ${JWT_ROLES_CLAIM:roles}
+  upload:
+    allowed-mime-types: ${ALLOWED_IMAGE_MIME:image/png,image/jpeg,image/webp}
+    max-size-mb: ${MAX_UPLOAD_MB:50}
+
 # Em produção, estas variáveis DEVEM ser providas pelo Ambiente (Docker/K8s).
-# Se ausentes, o Spring falhará corretamente com "Could not resolve placeholder".
 
 # --- MEDIA / UPLOADS ---
 # --- INTEGRAÇÕES ---
@@ -86,11 +95,6 @@ springdoc:
     tags-sorter: alpha
     operations-sorter: alpha
 
-# --- MEDIA / UPLOADS ---
-app:
-  upload:
-    allowed-mime-types: ${ALLOWED_IMAGE_MIME:image/png,image/jpeg,image/webp}
-    max-size-mb: ${MAX_UPLOAD_MB:50}
 
 # --- LOGGING ---
 logging:

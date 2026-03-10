@@ -40,15 +40,15 @@ public class AuthControllerIntegrationTest {
         void login_ValidCredentials_ShouldReturnToken() throws Exception {
                 LoginRequest request = new LoginRequest("test@example.com", "password");
 
-                given(authService.login(any(LoginRequest.class))).willReturn(new LoginResponse("mock-jwt-token"));
+                given(authService.login(any(LoginRequest.class), any(String.class))).willReturn(new LoginResponse("mock-jwt-token"));
 
                 mockMvc.perform(post("/api/auth/login")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(request)))
                                 .andExpect(status().isOk())
-                                .andExpect(cookie().exists("auth_token"))
-                                .andExpect(cookie().value("auth_token", "mock-jwt-token"))
-                                .andExpect(cookie().httpOnly("auth_token", true));
+                                .andExpect(cookie().exists("auth_token_customer"))
+                                .andExpect(cookie().value("auth_token_customer", "mock-jwt-token"))
+                                .andExpect(cookie().httpOnly("auth_token_customer", true));
         }
 
         @Test
@@ -56,7 +56,7 @@ public class AuthControllerIntegrationTest {
                 LoginRequest request = new LoginRequest("wrong@example.com", "wrongpass");
 
                 // Simulating standard Spring Security behaviors
-                given(authService.login(any(LoginRequest.class)))
+                given(authService.login(any(LoginRequest.class), any(String.class)))
                                 .willThrow(new BadCredentialsException("Invalid credentials"));
 
                 mockMvc.perform(post("/api/auth/login")

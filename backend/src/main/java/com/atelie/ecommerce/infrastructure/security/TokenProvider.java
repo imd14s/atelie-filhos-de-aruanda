@@ -19,15 +19,15 @@ import java.util.function.Function;
 @Component
 public class TokenProvider {
 
-    @Value("${JWT_SECRET}")
+    @Value("${app.security.jwt.secret}")
     private String secret;
 
     // ENV: JWT_EXPIRATION_MS (ex: 86400000)
-    @Value("${JWT_EXPIRATION_MS:86400000}")
+    @Value("${app.security.jwt.expiration-ms:86400000}")
     private long expirationMs;
 
     // ENV: JWT_ROLES_CLAIM (default "roles")
-    @Value("${JWT_ROLES_CLAIM:roles}")
+    @Value("${app.security.jwt.roles-claim:roles}")
     private String rolesClaim;
 
     private Key key;
