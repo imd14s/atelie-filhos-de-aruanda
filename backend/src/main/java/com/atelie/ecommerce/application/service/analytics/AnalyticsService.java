@@ -182,10 +182,10 @@ public class AnalyticsService {
 
         List<OrderEntity> orders;
         if (user != null) {
-            orders = orderJpaRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
+            orders = orderJpaRepository.findDistinctByUserIdOrderByCreatedAtDesc(user.getId());
         } else {
             // Buscar por nome
-            orders = orderJpaRepository.findByUserNameContainingOrderByCreatedAtDesc(query.trim());
+            orders = orderJpaRepository.findDistinctByUserNameContainingOrderByCreatedAtDesc(query.trim());
             if (!orders.isEmpty() && orders.get(0).getUser() != null) {
                 user = orders.get(0).getUser();
             }

@@ -13,7 +13,7 @@ import java.util.UUID;
 public interface ProductFavoriteRepository
                 extends JpaRepository<ProductFavoriteEntity, ProductFavoriteEntity.FavoriteId> {
 @EntityGraph(attributePaths = {"product", "product.images", "user"})
-        List<ProductFavoriteEntity> findByUserId(UUID userId);
+        List<ProductFavoriteEntity> findDistinctByUserId(UUID userId);
 
         List<ProductFavoriteEntity> findByProductId(UUID productId);
 

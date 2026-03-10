@@ -32,7 +32,7 @@ public class JpaOrderRepository implements OrderRepository {
 
     @Override
     public List<Order> findByUserId(String userId) {
-        return jpaRepository.findByUserIdOrderByCreatedAtDesc(UUID.fromString(userId))
+        return jpaRepository.findDistinctByUserIdOrderByCreatedAtDesc(UUID.fromString(userId))
                 .stream()
                 .map(this::toDomain)
                 .collect(Collectors.toList());
@@ -60,7 +60,7 @@ public class JpaOrderRepository implements OrderRepository {
 
     @Override
     public List<Order> findByCreatedAtAfter(java.time.Instant date) {
-        return jpaRepository.findByCreatedAtAfter(date).stream()
+        return jpaRepository.findDistinctByCreatedAtAfter(date).stream()
                 .map(this::toDomain)
                 .collect(Collectors.toList());
     }
@@ -74,7 +74,7 @@ public class JpaOrderRepository implements OrderRepository {
 
     @Override
     public List<Order> findByUserIdOrderByCreatedAtDesc(String userId) {
-        return jpaRepository.findByUserIdOrderByCreatedAtDesc(UUID.fromString(userId)).stream()
+        return jpaRepository.findDistinctByUserIdOrderByCreatedAtDesc(UUID.fromString(userId)).stream()
                 .map(this::toDomain)
                 .collect(Collectors.toList());
     }

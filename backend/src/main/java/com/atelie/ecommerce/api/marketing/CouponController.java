@@ -32,7 +32,7 @@ public class CouponController {
 
     @PostMapping
     public ResponseEntity<Coupon> create(@RequestBody Coupon coupon) {
-        if (repository.findByCode(coupon.getCode()).isPresent()) {
+        if (repository.findDistinctByCode(coupon.getCode()).isPresent()) {
             return ResponseEntity.badRequest().build(); // Code already exists
         }
         Coupon saved = repository.save(coupon);
@@ -69,7 +69,7 @@ public class CouponController {
 
     @GetMapping("/my-coupons")
     public ResponseEntity<List<Coupon>> getMyCoupons(@RequestParam UUID userId) {
-        return ResponseEntity.ok(repository.findByOwnerIdOrOwnerIdIsNullAndActiveTrue(userId));
+        return ResponseEntity.ok(repository.findDistinctByOwnerIdOrOwnerIdIsNullAndActiveTrue(userId));
     }
 
     @PostMapping("/validate")
@@ -78,7 +78,7 @@ public class CouponController {
         java.util.UUID userId = request.userId();
         BigDecimal cartTotal = request.cartTotal();
 
-        return repository.findByCode(code).map(coupon -> {
+        return repository.findDistinctByCode(code).map(coupon -> {
             // 1. Expiry
             if (coupon.getEndDate() != null && coupon.getEndDate().isBefore(java.time.LocalDateTime.now())) {
                 return ResponseEntity.badRequest().body(Map.of("message", "Este cupom expirou."));

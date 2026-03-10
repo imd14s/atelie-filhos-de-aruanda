@@ -29,7 +29,7 @@ public interface OrderJpaRepository extends JpaRepository<OrderEntity, UUID> {
     long countByStatusNot(String status);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.product.images", "items.variant", "items.variant.images", "user" })
-    java.util.List<OrderEntity> findByCreatedAtAfter(java.time.Instant date);
+    java.util.List<OrderEntity> findDistinctByCreatedAtAfter(java.time.Instant date);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.product.images", "items.variant", "items.variant.images", "user" })
     java.util.Optional<OrderEntity> findByExternalIdAndSource(String externalId, String source);
@@ -38,10 +38,10 @@ public interface OrderJpaRepository extends JpaRepository<OrderEntity, UUID> {
     boolean existsByUserIdAndStatusAndProductId(UUID userId, String status, UUID productId);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.product.images", "items.variant", "items.variant.images", "user" })
-    java.util.List<OrderEntity> findByUserIdOrderByCreatedAtDesc(UUID userId);
+    java.util.List<OrderEntity> findDistinctByUserIdOrderByCreatedAtDesc(UUID userId);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
-    @Query("SELECT o FROM OrderEntity o WHERE o.documentExpiryDate <= :now")
+    @Query("SELECT DISTINCT o FROM OrderEntity o WHERE o.documentExpiryDate <= :now")
     java.util.List<OrderEntity> findOrdersWithExpiredDocuments(java.time.Instant now);
 
     // --- Analytics Queries ---
@@ -60,13 +60,13 @@ public interface OrderJpaRepository extends JpaRepository<OrderEntity, UUID> {
     long countAllOrdersAfter(java.time.Instant since);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.product.images", "items.variant", "items.variant.images", "user" })
-    java.util.List<OrderEntity> findByUserId(UUID userId);
+    java.util.List<OrderEntity> findDistinctByUserId(UUID userId);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.product.images", "items.variant", "items.variant.images", "user" })
-    @Query("SELECT o FROM OrderEntity o WHERE o.user.email = :email ORDER BY o.createdAt DESC")
-    java.util.List<OrderEntity> findByUserEmailOrderByCreatedAtDesc(String email);
+    @Query("SELECT DISTINCT o FROM OrderEntity o WHERE o.user.email = :email ORDER BY o.createdAt DESC")
+    java.util.List<OrderEntity> findDistinctByUserEmailOrderByCreatedAtDesc(String email);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.product.images", "items.variant", "items.variant.images", "user" })
-    @Query("SELECT o FROM OrderEntity o WHERE o.user.name LIKE %:name% ORDER BY o.createdAt DESC")
-    java.util.List<OrderEntity> findByUserNameContainingOrderByCreatedAtDesc(String name);
+    @Query("SELECT DISTINCT o FROM OrderEntity o WHERE o.user.name LIKE %:name% ORDER BY o.createdAt DESC")
+    java.util.List<OrderEntity> findDistinctByUserNameContainingOrderByCreatedAtDesc(String name);
 }

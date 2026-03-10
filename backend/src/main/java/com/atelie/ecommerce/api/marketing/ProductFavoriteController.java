@@ -61,7 +61,7 @@ public class ProductFavoriteController {
     public ResponseEntity<List<FavoriteResponseDTO>> getMyFavorites(@PathVariable UUID userId, Authentication authentication) {
         validateOwnership(userId, authentication);
         
-        List<FavoriteResponseDTO> favorites = favoriteRepository.findByUserId(userId).stream()
+        List<FavoriteResponseDTO> favorites = favoriteRepository.findDistinctByUserId(userId).stream()
                 .map(this::toResponseDTO)
                 .collect(Collectors.toList());
                 

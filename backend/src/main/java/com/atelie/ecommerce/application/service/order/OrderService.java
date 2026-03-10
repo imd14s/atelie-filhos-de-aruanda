@@ -266,7 +266,7 @@ public class OrderService {
         // --- Coupon Logic & Strict Validation ---
         BigDecimal finalDiscount = BigDecimal.ZERO;
         if (request.couponCode() != null && !request.couponCode().isBlank()) {
-            Coupon coupon = couponRepository.findByCode(request.couponCode())
+            Coupon coupon = couponRepository.findDistinctByCode(request.couponCode())
                     .orElseThrow(() -> new IllegalArgumentException("Cupom inválido: " + request.couponCode()));
 
             // 1. Basic checks
@@ -368,7 +368,7 @@ public class OrderService {
 
         // Increment Coupon Usage
         if (order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
-            couponRepository.findByCode(order.getCouponCode()).ifPresent(coupon -> {
+            couponRepository.findDistinctByCode(order.getCouponCode()).ifPresent(coupon -> {
                 coupon.setUsedCount(coupon.getUsedCount() + 1);
                 couponRepository.save(coupon);
                 log.info("Incremented usedCount for coupon: {}", coupon.getCode());
@@ -525,7 +525,7 @@ public class OrderService {
 
         // Decrement Coupon Usage if it was already PAID
         if (order.getCouponCode() != null && !order.getCouponCode().isBlank() && OrderStatus.PAID.equals(order.getStatus())) {
-            couponRepository.findByCode(order.getCouponCode()).ifPresent(coupon -> {
+            couponRepository.findDistinctByCode(order.getCouponCode()).ifPresent(coupon -> {
                 if (coupon.getUsedCount() > 0) {
                     coupon.setUsedCount(coupon.getUsedCount() - 1);
                     couponRepository.save(coupon);

@@ -13,11 +13,11 @@ import java.util.UUID;
 @Repository
 public interface CouponRepository extends JpaRepository<Coupon, UUID> {
     @EntityGraph(attributePaths = "validProductIds")
-    Optional<Coupon> findByCode(String code);
+    Optional<Coupon> findDistinctByCode(String code);
 
     @EntityGraph(attributePaths = "validProductIds")
     List<Coupon> findAll(Sort sort);
 
     @EntityGraph(attributePaths = "validProductIds")
-    List<Coupon> findByOwnerIdOrOwnerIdIsNullAndActiveTrue(UUID ownerId);
+    List<Coupon> findDistinctByOwnerIdOrOwnerIdIsNullAndActiveTrue(UUID ownerId);
 }
