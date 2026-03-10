@@ -53,6 +53,7 @@ public class TokenProvider {
         if (userPrincipal instanceof UserPrincipal up) {
             builder.claim("uid", up.getId());
             builder.claim("name", up.getName());
+            builder.claim("photoUrl", up.getPhotoUrl());
         }
 
         return builder.signWith(key, SignatureAlgorithm.HS256).compact();

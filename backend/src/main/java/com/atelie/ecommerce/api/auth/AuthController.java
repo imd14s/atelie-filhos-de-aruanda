@@ -125,6 +125,7 @@ public class AuthController {
                 .name(principal.getName())
                 .email(principal.getUsername())
                 .role(role)
+                .photoUrl(principal.getPhotoUrl())
                 .emailVerified(true) // assume verified if they got a token
                 .build());
         } else if (auth.getPrincipal() instanceof org.springframework.security.core.userdetails.UserDetails userDetails) {

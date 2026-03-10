@@ -97,8 +97,8 @@ const ProfilePage: React.FC = () => {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
 
-            // 2. A url retornada pode ser o id da mídia. 
-            const photoUrl = `${api.defaults.baseURL}/media/public/${uploadResp.data.id}`;
+            // 2. A url retornada direta do Cloudinary (storageKey)
+            const photoUrl = uploadResp.data.url;
 
             // 3. Atualizar o perfil do usuário
             await api.patch('/users/profile/photo', { photoUrl });

@@ -16,13 +16,15 @@ public class UserPrincipal implements UserDetails {
     private final String password;
     private final Collection<? extends GrantedAuthority> authorities;
     private final boolean active;
+    private final String photoUrl;
 
-    public UserPrincipal(String id, String name, String email, String password, boolean active,
+    public UserPrincipal(String id, String name, String email, String password, String photoUrl, boolean active,
             Collection<? extends GrantedAuthority> authorities) {
         this.id = id;
         this.name = name;
         this.email = email;
         this.password = password;
+        this.photoUrl = photoUrl;
         this.active = active;
         this.authorities = authorities;
     }
@@ -38,13 +40,14 @@ public class UserPrincipal implements UserDetails {
                 user.getName(),
                 user.getEmail(),
                 user.getPassword(),
+                user.getPhotoUrl(),
                 Boolean.TRUE.equals(user.getActive()),
                 List.of(new SimpleGrantedAuthority(roleName)));
     }
 
-    public static UserPrincipal create(String id, String name, String email,
+    public static UserPrincipal create(String id, String name, String email, String photoUrl,
             Collection<? extends GrantedAuthority> authorities) {
-        return new UserPrincipal(id, name, email, null, true, authorities);
+        return new UserPrincipal(id, name, email, null, photoUrl, true, authorities);
     }
 
     public String getId() {
@@ -57,6 +60,10 @@ public class UserPrincipal implements UserDetails {
 
     public String getEmail() {
         return email;
+    }
+
+    public String getPhotoUrl() {
+        return photoUrl;
     }
 
     @Override

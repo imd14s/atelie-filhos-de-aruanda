@@ -78,13 +78,14 @@ public class CartController {
                     String finalImage = variantImage != null ? variantImage
                             : (item.getProduct().getImageUrl() != null ? item.getProduct().getImageUrl() : "");
 
-                    return Map.of(
-                        "id", item.getProduct().getId(),
-                        "name", item.getProduct().getName(),
-                        "price", item.getProduct().getPrice(),
-                        "images", finalImage.isEmpty() ? List.of() : List.of(finalImage),
-                        "quantity", item.getQuantity(),
-                        "variantId", item.getVariant() != null ? item.getVariant().getId().toString() : "");
+                    java.util.Map<String, Object> itemMap = new java.util.HashMap<>();
+                    itemMap.put("id", item.getProduct().getId());
+                    itemMap.put("name", item.getProduct().getName() != null ? item.getProduct().getName() : "Produto sem nome");
+                    itemMap.put("price", item.getProduct().getPrice() != null ? item.getProduct().getPrice() : java.math.BigDecimal.ZERO);
+                    itemMap.put("images", finalImage.isEmpty() ? List.of() : List.of(finalImage));
+                    itemMap.put("quantity", item.getQuantity() != null ? item.getQuantity() : 0);
+                    itemMap.put("variantId", item.getVariant() != null ? item.getVariant().getId().toString() : "");
+                    return itemMap;
                 }).collect(Collectors.toList()));
     }
 }

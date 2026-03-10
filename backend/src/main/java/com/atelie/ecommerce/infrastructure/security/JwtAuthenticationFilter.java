@@ -113,9 +113,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                     String uid = tokenProvider.getClaimFromToken(token, claims -> claims.get("uid", String.class));
                     String name = tokenProvider.getClaimFromToken(token, claims -> claims.get("name", String.class));
+                    String photoUrl = tokenProvider.getClaimFromToken(token, claims -> claims.get("photoUrl", String.class));
 
                     if (uid != null && name != null) {
-                        UserDetails principal = UserPrincipal.create(uid, name, username, authorities);
+                        UserDetails principal = UserPrincipal.create(uid, name, username, photoUrl, authorities);
                         UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(principal,
                                 null, authorities);
 
