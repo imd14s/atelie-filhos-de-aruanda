@@ -108,6 +108,7 @@ export const authService = {
             googleId: data.googleId
         };
         currentUser = userObj;
+        localStorage.setItem('user', JSON.stringify(userObj));
     },
 
     logout: async (): Promise<void> => {
@@ -117,6 +118,7 @@ export const authService = {
             // Se falhar, limpa localmente de qualquer forma
         }
         currentUser = null;
+        localStorage.removeItem('user');
         window.dispatchEvent(new Event('auth-changed'));
         window.location.href = '/';
     },

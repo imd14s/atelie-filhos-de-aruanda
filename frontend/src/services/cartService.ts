@@ -151,23 +151,27 @@ export const cartService = {
         try {
             const guestCartJson = localStorage.getItem('cart_guest');
             const guestCart: CartItem[] = guestCartJson ? JSON.parse(guestCartJson) : [];
+            
             if (guestCart.length === 0) return;
 
-            let userCart = await cartService.get();
+            // Busca o carrinho remotamente ANTES de migrar para garantir que temos o estado mais atual do usuário
+            const currentCart = await cartService.get();
+            const mergedCart = [...currentCart];
 
             guestCart.forEach(guestItem => {
-                const existingItem = userCart.find(item =>
+                const existingItem = mergedCart.find(item =>
                     item.id === guestItem.id && item.variantId === guestItem.variantId
                 );
                 if (existingItem) {
                     existingItem.quantity += guestItem.quantity;
                 } else {
-                    userCart.push(guestItem);
+                    mergedCart.push(guestItem);
                 }
             });
 
-            await cartService.save(userCart);
+            await cartService.save(mergedCart);
             localStorage.removeItem('cart_guest');
+            console.log(`[cartService] Carrinho do convidado migrado para usuário: ${userId}`);
         } catch (e) {
             console.error("[cartService] Erro ao migrar carrinho", e);
         }
