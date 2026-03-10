@@ -86,39 +86,31 @@ public class ProductService {
         product.setCategory(category);
 
         boolean isNew = product.getId() == null;
-        if (isNew)
+        if (isNew) {
             product.setId(UUID.randomUUID());
+        }
 
         sanitizeAndMapEntityImages(product, variants, cidMap);
         handleMarketplaces(product);
 
-        // REMOVIDO: validação de estoque pai (agora é calculado das variantes)
-
-        ProductEntity saved = productRepository.save(product);
-        
-        // Validar SKUs antes de continuar
-        // Pre-check slug uniqueness
-        if (productRepository.existsBySlug(saved.getSlug())) {
-            // Se for novo, não pode existir. Se for update, handled in updateProduct.
-            // Aqui saved.getSlug() já foi gerado no PrePersist? 
-            // Não, o repository.save ainda não aconteceu.
-        }
-
+        // Pre-validação de SKUs (permite nulo/vazio pois será auto-gerado)
         validateVariantsSku(variants);
 
-        saveOrUpdateVariants(saved, variants, isNew);
+        // Processar variantes com herança ANTES de salvar o produto para garantir consistência
+        prepareVariantsWithInheritance(product, variants, isNew);
 
-        // Sincroniza imagens e grava log inicial se necessário
-        syncImagesFromVariants(saved);
-        
-        // Final check for slug uniqueness if it was manually set
-        if (saved.getSlug() != null && productRepository.existsBySlug(saved.getSlug())) {
-             // Generate unique slug fallback
-             String suffix = UUID.randomUUID().toString().substring(0, 4);
-             saved.setSlug(saved.getSlug() + "-" + suffix);
+        // Ajustar slug se necessário (o PrePersist da entidate cuidará do básico, 
+        // mas aqui garantimos que não haja conflitos se já existir)
+        if (product.getSlug() != null && productRepository.existsBySlug(product.getSlug())) {
+            String suffix = UUID.randomUUID().toString().substring(0, 4);
+            product.setSlug(product.getSlug() + "-" + suffix);
         }
 
-        productRepository.save(saved);
+        // Sincroniza imagens das variantes para o pai se o pai estiver vazio
+        syncImagesFromVariants(product);
+
+        // Um único save consolida tudo (CascadeType.ALL deve estar na entidade)
+        ProductEntity saved = productRepository.save(product);
 
         eventPublisher.publishEvent(new ProductSavedEvent(saved.getId(), isNew));
         syncMarketplaces(saved);
@@ -303,36 +295,68 @@ public class ProductService {
         }
     }
 
-    private void saveOrUpdateVariants(ProductEntity saved, List<ProductVariantEntity> variants, boolean isNew) {
-        if (variants != null && !variants.isEmpty()) {
-            if (saved.getVariants() == null) {
-                saved.setVariants(new LinkedHashSet<>());
-            } else {
-                saved.getVariants().clear();
-            }
+    /**
+     * Prepara as variantes aplicando a lógica de herança:
+     * A primeira variante é a base. Se as seguintes tiverem campos vazios, herdam dela.
+     */
+    private void prepareVariantsWithInheritance(ProductEntity product, List<ProductVariantEntity> variants, boolean isNew) {
+        if (variants == null || variants.isEmpty()) {
+            if (isNew) createDefaultVariant(product);
+            return;
+        }
 
-            for (ProductVariantEntity variant : variants) {
-                variant.setProduct(saved);
-                if (variant.getSku() == null || variant.getSku().isBlank()) {
-                    variant.setSku("SKU-" + saved.getId().toString().substring(0, 8).toUpperCase() + "-"
-                            + UUID.randomUUID().toString().substring(0, 4));
-                }
-                if (variant.getGtin() == null) {
-                    variant.setGtin(gtinGenerator.generateInternalEan13());
-                }
-                if (variant.getPrice() == null || variant.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
-                    variant.setPrice(saved.getPrice());
-                }
-                if (variant.getStockQuantity() == null)
-                    variant.setStockQuantity(0);
-                if (variant.getStockQuantity() < 0)
-                    throw new com.atelie.ecommerce.api.common.exception.BusinessException("Estoque de variante negativo");
-
-                saved.getVariants().add(variant);
-                variantRepository.save(variant);
-            }
+        if (product.getVariants() == null) {
+            product.setVariants(new LinkedHashSet<>());
         } else if (isNew) {
-            createDefaultVariant(saved);
+            product.getVariants().clear();
+        }
+
+        ProductVariantEntity firstVariant = variants.get(0);
+        
+        // Garantir que a primeira variante tenha o básico
+        if (firstVariant.getPrice() == null || firstVariant.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
+            if (product.getPrice() != null && product.getPrice().compareTo(BigDecimal.ZERO) > 0) {
+                firstVariant.setPrice(product.getPrice());
+            }
+        }
+
+        for (int i = 0; i < variants.size(); i++) {
+            ProductVariantEntity v = variants.get(i);
+            v.setProduct(product);
+
+            // Regra SKU: Se vazio, gera automático
+            if (v.getSku() == null || v.getSku().isBlank()) {
+                v.setSku("SKU-" + product.getId().toString().substring(0, 8).toUpperCase() + "-" + (i + 1) + "-" 
+                        + UUID.randomUUID().toString().substring(0, 4).toUpperCase());
+            }
+
+            // Regras de Herança para variantes subsequentes (i > 0)
+            if (i > 0) {
+                if (v.getPrice() == null || v.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
+                    v.setPrice(firstVariant.getPrice());
+                }
+                if (v.getStockQuantity() == null) {
+                    v.setStockQuantity(firstVariant.getStockQuantity());
+                }
+                if ((v.getImageUrl() == null || v.getImageUrl().isBlank()) && (v.getImages() == null || v.getImages().isEmpty())) {
+                    v.setImageUrl(firstVariant.getImageUrl());
+                    if (firstVariant.getImages() != null) {
+                        v.setImages(new LinkedHashSet<>(firstVariant.getImages()));
+                    }
+                }
+                // Preço original (De R$) NÃO HERDA conforme especificação ("exeto SKU e De (R$)")
+            }
+
+            // Fallback final para preço se ainda for nulo
+            if (v.getPrice() == null || v.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
+                v.setPrice(product.getPrice());
+            }
+
+            if (v.getStockQuantity() == null) v.setStockQuantity(0);
+            if (v.getGtin() == null) v.setGtin(gtinGenerator.generateInternalEan13());
+            if (v.getActive() == null) v.setActive(true);
+
+            product.getVariants().add(v);
         }
     }
 
@@ -422,6 +446,9 @@ public class ProductService {
             existing.setVariants(new LinkedHashSet<>());
         }
 
+        // Aplicar herança nas novas variantes recebidas antes de processar o merge
+        applyInheritanceToVariants(existing, newVariants);
+
         Map<UUID, ProductVariantEntity> existingMap = existing.getVariants().stream()
                 .filter(v -> v.getId() != null)
                 .collect(Collectors.toMap(ProductVariantEntity::getId, v -> v, (v1, v2) -> v1));
@@ -437,9 +464,7 @@ public class ProductService {
                 int newVStock = v.getStockQuantity() != null ? v.getStockQuantity() : 0;
 
                 existingVariant.setSku(v.getSku());
-                existingVariant.setPrice(
-                        (v.getPrice() == null || v.getPrice().compareTo(BigDecimal.ZERO) <= 0) ? existing.getPrice()
-                                : v.getPrice());
+                existingVariant.setPrice(v.getPrice());
                 existingVariant.setStockQuantity(newVStock);
                 existingVariant.setAttributesJson(v.getAttributesJson());
                 existingVariant.setImageUrl(v.getImageUrl());
@@ -459,20 +484,8 @@ public class ProductService {
                 v.setProduct(existing);
                 if (v.getId() == null)
                     v.setId(UUID.randomUUID());
-                v.setCreatedAt(LocalDateTime.now());
-                v.setUpdatedAt(LocalDateTime.now());
-                if (v.getStockQuantity() == null)
-                    v.setStockQuantity(0);
-                if (v.getActive() == null)
-                    v.setActive(true);
-                if (v.getSku() == null || v.getSku().isBlank()) {
-                    v.setSku("SKU-" + existing.getId().toString().substring(0, 8).toUpperCase() + "-"
-                            + UUID.randomUUID().toString().substring(0, 4));
-                }
-                if (v.getGtin() == null)
-                    v.setGtin(gtinGenerator.generateInternalEan13());
-                if (v.getPrice() == null || v.getPrice().compareTo(BigDecimal.ZERO) <= 0)
-                    v.setPrice(existing.getPrice());
+                
+                // Os campos já devem estar preenchidos via applyInheritanceToVariants
                 
                 // Persiste antes de chamar o inventoryService
                 variantRepository.save(v);
@@ -482,12 +495,46 @@ public class ProductService {
             }
         }
 
-
         // Surgical update: Remove orphans, update existing, add new
-        existing.getVariants().removeIf(v -> !toKeep.contains(v));
-        // toKeep entities are already in the set (managed), but we ensure they are all there
-        existing.getVariants().addAll(toKeep); 
+        existing.getVariants().removeIf(v -> !toKeep.contains(v) && !toAdd.contains(v));
         existing.getVariants().addAll(toAdd);
+    }
+
+    private void applyInheritanceToVariants(ProductEntity product, List<ProductVariantEntity> variants) {
+        if (variants == null || variants.isEmpty()) return;
+
+        ProductVariantEntity firstVariant = variants.get(0);
+        
+        for (int i = 0; i < variants.size(); i++) {
+            ProductVariantEntity v = variants.get(i);
+            
+            if (v.getSku() == null || v.getSku().isBlank()) {
+                v.setSku("SKU-" + product.getId().toString().substring(0, 8).toUpperCase() + "-" + (i + 1) + "-" 
+                    + UUID.randomUUID().toString().substring(0, 4).toUpperCase());
+            }
+
+            if (i > 0) {
+                if (v.getPrice() == null || v.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
+                    v.setPrice(firstVariant.getPrice());
+                }
+                if (v.getStockQuantity() == null) {
+                    v.setStockQuantity(firstVariant.getStockQuantity());
+                }
+                if ((v.getImageUrl() == null || v.getImageUrl().isBlank()) && (v.getImages() == null || v.getImages().isEmpty())) {
+                    v.setImageUrl(firstVariant.getImageUrl());
+                    if (firstVariant.getImages() != null) {
+                        v.setImages(new LinkedHashSet<>(firstVariant.getImages()));
+                    }
+                }
+                // originalPrice NÃO HERDA
+            }
+
+            if (v.getPrice() == null || v.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
+                v.setPrice(product.getPrice());
+            }
+            if (v.getStockQuantity() == null) v.setStockQuantity(0);
+            if (v.getActive() == null) v.setActive(true);
+        }
     }
 
     @Transactional
