@@ -59,7 +59,7 @@ spring:
             enable: false
 
 cloudinary:
-  url: ${CLOUDINARY_URL}
+  url: ${CLOUDINARY_URL:}
 
 server:
   port: ${SERVER_PORT:8080}

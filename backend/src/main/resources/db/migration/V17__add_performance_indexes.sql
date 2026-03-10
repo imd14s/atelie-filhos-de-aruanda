@@ -10,10 +10,12 @@ CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id);
 CREATE INDEX IF NOT EXISTS idx_order_items_product_id ON order_items(product_id);
 
 -- Índice para busca de logs de auditoria por data (Cleanup jobs e Dashboard)
-CREATE INDEX IF NOT EXISTS idx_audit_log_created_at ON audit_log(created_at);
+CREATE INDEX IF NOT EXISTS idx_audit_log_timestamp ON audit_logs(timestamp);
+
 
 -- Índice para busca de mensagens de clientes por e-mail (CRM)
-CREATE INDEX IF NOT EXISTS idx_customer_messages_email ON customer_messages(customer_email);
+CREATE INDEX IF NOT EXISTS idx_customer_messages_email ON customer_messages(email);
+
 
 -- Índice para cupons ativos e datas de validade
 CREATE INDEX IF NOT EXISTS idx_coupons_active_dates ON coupons(active, start_date, end_date);

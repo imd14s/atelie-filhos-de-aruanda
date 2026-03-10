@@ -85,7 +85,7 @@ STORE_PID=$!
 
 # ── 6. Backend ──
 log "BACKEND" "Compilando e iniciando (porta 8080)..."
-(cd "$ROOT_DIR/backend" && mvn spring-boot:run -DskipTests) > "$BACKEND_LOG" 2>&1 &
+(cd "$ROOT_DIR/backend" && set -a && [ -f .env ] && source .env && set +a && mvn spring-boot:run -DskipTests) > "$BACKEND_LOG" 2>&1 &
 BACKEND_PID=$!
 
 # ── 7. Aguardar e validar ──

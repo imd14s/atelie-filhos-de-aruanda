@@ -16,11 +16,20 @@ public class CloudinaryService {
 
     private final Cloudinary cloudinary;
 
-    public CloudinaryService(@Value("${cloudinary.url}") String cloudinaryUrl) {
-        this.cloudinary = new Cloudinary(cloudinaryUrl);
+    public CloudinaryService(@Value("${cloudinary.url:}") String cloudinaryUrl) {
+        if (cloudinaryUrl != null && cloudinaryUrl.startsWith("cloudinary://")) {
+            this.cloudinary = new Cloudinary(cloudinaryUrl);
+        } else {
+            log.warn("Cloudinary URL não configurada ou inválida. O serviço de upload operará em modo 'No-Op'.");
+            this.cloudinary = null;
+        }
     }
 
     public String upload(MultipartFile file) {
+        if (cloudinary == null) {
+            log.warn("Tentativa de upload ignorada: Cloudinary não configurado.");
+            return "https://via.placeholder.com/150?text=Cloudinary+Not+Configured";
+        }
         try {
             return upload(file.getBytes());
         } catch (IOException e) {
@@ -29,6 +38,10 @@ public class CloudinaryService {
     }
 
     public String upload(byte[] bytes) {
+        if (cloudinary == null) {
+            log.warn("Tentativa de upload ignorada: Cloudinary não configurado.");
+            return "https://via.placeholder.com/150?text=Cloudinary+Not+Configured";
+        }
         try {
             Map uploadResult = cloudinary.uploader().upload(bytes, ObjectUtils.asMap(
                     "resource_type", "auto",
@@ -40,6 +53,7 @@ public class CloudinaryService {
             throw new RuntimeException("Falha ao fazer upload para o Cloudinary", e);
         }
     }
+
 
     public String delete(String publicId) {
         try {

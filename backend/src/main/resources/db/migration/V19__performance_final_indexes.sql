@@ -7,7 +7,7 @@
 CREATE INDEX IF NOT EXISTS idx_email_queue_status ON email_queue(status);
 
 -- Índice para busca por usuário nos logs de auditoria (painel admin)
-CREATE INDEX IF NOT EXISTS idx_audit_log_performed_by ON audit_log(performed_by_user_id);
+CREATE INDEX IF NOT EXISTS idx_audit_log_performed_by ON audit_logs(performed_by_user_id);
 
 -- Índice para busca por código de cupom (otimiza validação no checkout)
 -- Nota: O campo 'code' já pode ter um índice UNIQUE, mas este garante performance em buscas variadas.
