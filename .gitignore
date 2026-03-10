@@ -29,3 +29,17 @@ _audit/
 
 client_secret.json
 
+# --- TEST & COV ---
+frontend/coverage/
+dashboard-admin/coverage/
+.vitest-result/
+
+# --- LOGS & TEMP ---
+backend/logs/java_error_in_*.log
+*.tmp
+*.temp
+.project
+.classpath
+.settings/
+bin/
+

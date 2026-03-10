@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.api.serviceengine.driver.payment;
+package com.atelie.ecommerce.infrastructure.service.payment;
 
 import com.atelie.ecommerce.api.serviceengine.ServiceDriver;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
@@ -81,7 +81,11 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
                     .body(mpRequest)
                     .retrieve()
                     .onStatus(HttpStatusCode::isError, (req, res) -> {
-                        throw new RuntimeException("HTTP Error: " + res.getStatusCode());
+                        String responseBody = "";
+                        try {
+                            responseBody = new String(res.getBody().readAllBytes());
+                        } catch (Exception ignore) {}
+                        throw new RuntimeException("Mercado Pago API Error: " + res.getStatusCode() + " - " + responseBody);
                     })
                     .body(Map.class);
 
@@ -115,7 +119,11 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
                     .headers(h -> h.setBearerAuth(accessToken))
                     .retrieve()
                     .onStatus(HttpStatusCode::isError, (req, res) -> {
-                        throw new RuntimeException("HTTP Error: " + res.getStatusCode());
+                        String responseBody = "";
+                        try {
+                            responseBody = new String(res.getBody().readAllBytes());
+                        } catch (Exception ignore) {}
+                        throw new RuntimeException("Mercado Pago API Refund Error: " + res.getStatusCode() + " - " + responseBody);
                     })
                     .body(Map.class);
 

@@ -47,6 +47,7 @@ public class ProductController {
     }
 
     @GetMapping
+    @Transactional(readOnly = true)
     public ResponseEntity<?> getAll(
             @RequestParam(required = false) String slug,
             @RequestParam(required = false) UUID categoryId,
@@ -81,6 +82,7 @@ public class ProductController {
     }
 
     @GetMapping("/{id}")
+    @Transactional(readOnly = true)
     public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
         return productRepository.findById(id)
                 .map(this::toResponse)

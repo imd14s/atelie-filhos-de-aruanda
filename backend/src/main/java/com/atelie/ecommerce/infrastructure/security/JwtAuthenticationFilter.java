@@ -41,24 +41,33 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         // 1. Tentar ler do Cookie (HttpOnly)
         if (request.getCookies() != null) {
             String appId = request.getHeader("X-App-ID");
+            jakarta.servlet.http.Cookie customerCookie = null;
+            jakarta.servlet.http.Cookie adminCookie = null;
+            jakarta.servlet.http.Cookie genericCookie = null;
+
             for (jakarta.servlet.http.Cookie cookie : request.getCookies()) {
-                String cookieName = cookie.getName();
-                
-                // Prioridade para o cookie do app específico
-                if ("dashboard".equalsIgnoreCase(appId) && "auth_token_admin".equals(cookieName)) {
-                    token = cookie.getValue();
-                    break;
-                }
-                if ("store".equalsIgnoreCase(appId) && "auth_token_customer".equals(cookieName)) {
-                    token = cookie.getValue();
-                    break;
-                }
-                
-                // Fallback para os outros nomes se o prioritário não for achado ou App-ID ausente
-                if (token == null && ("auth_token_customer".equals(cookieName) || 
-                                     "auth_token_admin".equals(cookieName) || 
-                                     "auth_token".equals(cookieName))) {
-                    token = cookie.getValue();
+                String name = cookie.getName();
+                if ("auth_token_customer".equals(name)) customerCookie = cookie;
+                else if ("auth_token_admin".equals(name)) adminCookie = cookie;
+                else if ("auth_token".equals(name)) genericCookie = cookie;
+            }
+
+            // Seleção baseada no App-ID
+            if ("dashboard".equalsIgnoreCase(appId) && adminCookie != null) {
+                token = adminCookie.getValue();
+            } else if ("store".equalsIgnoreCase(appId) && customerCookie != null) {
+                token = customerCookie.getValue();
+            } else {
+                // Fallback ou ausência de App-ID
+                if (adminCookie != null && customerCookie != null) {
+                    logger.warn("Ambiguous authentication: both customer and admin cookies present without X-App-ID header. Defaulting to Admin for safety.");
+                    token = adminCookie.getValue();
+                } else if (adminCookie != null) {
+                    token = adminCookie.getValue();
+                } else if (customerCookie != null) {
+                    token = customerCookie.getValue();
+                } else if (genericCookie != null) {
+                    token = genericCookie.getValue();
                 }
             }
         }
