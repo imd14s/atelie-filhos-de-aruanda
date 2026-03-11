@@ -16,6 +16,7 @@ O projeto é composto por 3 projetos principais:
 
 # Padrões de Projeto e Arquitetura
 - O projeto deve seguir a Arquitetura Limpa (Clean Architecture) para garantir o desacoplamento entre as regras de negócio e os frameworks.
+- O projeto nunca ira ultilizar fallback para adivinha retornos de api, sempre ira mapear e validar os retornos de api. atraves de typagem solida.
 
 # Ambientes de Implantação
 - O projeto terá apenas 2 ambientes: 
@@ -26,6 +27,7 @@ O projeto é composto por 3 projetos principais:
 O projeto terá cobertura de testes automatizados abrangendo diferentes camadas:
 
 - **Metodologia Base:** - **TDD (Test-Driven Development):** Orientará o desenvolvimento da lógica de negócios e dos casos de uso, garantindo que o código já nasça testado e focado nos requisitos.
+sempre ira fazer teste cobrindo varios case de uso, e prevenção de erros.
 
 - **Testes de Frontend (Garantia de Design, Layout e Experiência):**
   - **Testes de Regressão Visual (Visual Regression Testing):** Automatizam a captura de screenshots de componentes e páginas, comparando-os com uma versão base para impedir qualquer alteração não intencional de CSS, layout ou quebra de design. *Playwright*.

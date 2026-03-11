@@ -377,6 +377,19 @@ export function ProductForm() {
     setCurrentMedia([]);
   };
 
+  const handleVariantsChange = (newVariants: ProductVariant[]) => {
+    setVariants(newVariants);
+    
+    // Se a variante pai foi removida ou não está mais na lista, limpa ou redefine para a primeira disponível
+    if (parentVariantId && !newVariants.some(v => v.id === parentVariantId)) {
+      if (newVariants.length > 0) {
+        setParentVariantId(newVariants[0].id);
+      } else {
+        setParentVariantId(undefined);
+      }
+    }
+  };
+
   const onCategoryChange = (val: string, newName?: string) => {
     if (val.startsWith('NEW_') && newName) {
       setNewCategoryName(newName);
@@ -754,7 +767,7 @@ export function ProductForm() {
             <VariantsManager 
               variants={variants} 
               parentVariantId={parentVariantId}
-              onChange={setVariants} 
+              onChange={handleVariantsChange} 
               onEdit={handleEditVariant}
               onSetParent={setParentVariantId}
             />

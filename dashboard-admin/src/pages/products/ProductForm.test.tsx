@@ -641,9 +641,41 @@ describe('ProductForm Component', () => {
         fireEvent.change(screen.getByTestId('description'), { target: { value: 'Mock desc VALID' } });
 
         // Change parent to v2
-        const starBtns = screen.getAllByTitle(/Definir como Variante Pai/i);
+        const starBtns = await screen.findAllByTitle(/Definir como Variante Pai/i);
         fireEvent.click(starBtns[0]); 
         
         await waitFor(() => expect(screen.getByTitle(/Variante Pai Selecionada/i)).toBeInTheDocument());
+    });
+
+    it('should update parentVariantId when the parent variant is removed', async () => {
+        const mockP = {
+            id: 'p1', title: 'Test Title', description: 'Test Description', category: '1',
+            variants: [
+                { id: 'v1', sku: 'S1', price: 10, stock: 5, attributes: { color: 'Red' }, media: [] },
+                { id: 'v2', sku: 'S2', price: 20, stock: 3, attributes: { color: 'Blue' }, media: [] }
+            ],
+            parentVariantId: 'v1'
+        };
+        (ProductService.getById as jest.Mock).mockResolvedValue(mockP);
+        renderWithRouter(['/products/edit/p1']);
+        
+        await waitFor(() => screen.getByText('S1'));
+        
+        // Ensure v1 is currently parent (Crown in VariantsManager)
+        expect(screen.getByTitle(/Variante Pai Selecionada/i)).toBeInTheDocument();
+
+        // Remove v1 (the parent)
+        const removeButtons = screen.getAllByTitle(/Remover variante/i);
+        fireEvent.click(removeButtons[0]); 
+
+        // S1 should be gone
+        expect(screen.queryByText('S1')).not.toBeInTheDocument();
+
+        // parentVariantId should have shifted to v2 (next available)
+        // In the UI, v2's button should now be the Crown (Selected)
+        await waitFor(() => {
+            const crownButtons = screen.queryAllByTitle(/Variante Pai Selecionada/i);
+            expect(crownButtons).toHaveLength(1);
+        });
     });
 });

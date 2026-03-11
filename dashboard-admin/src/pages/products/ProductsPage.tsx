@@ -211,39 +211,55 @@ export function ProductsPage() {
                 <tr key={product.id} className="hover:bg-gray-50 transition">
                   <td className="p-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-gray-200 rounded-lg flex items-center justify-center text-gray-500 overflow-hidden border border-gray-100 flex-shrink-0">
-                        {(() => {
-                           const mainImg = product.media?.find(m => m.isMain)?.url || product.media?.[0]?.url;
-                           const variantImg = product.variants?.[0]?.imageUrl || product.variants?.[0]?.media?.[0]?.url;
-                           const rawImg = 'images' in product && Array.isArray((product as Record<string, unknown>).images) && ((product as Record<string, unknown>).images as unknown[]).length > 0 ? (((product as Record<string, unknown>).images as unknown[])[0] as string) : null;
-                          const finalImg = mainImg || variantImg || rawImg;
+                      {(() => {
+                        const parentVariant = product.variants?.find(v => v.id === product.parentVariantId);
+                        const hasIntegrityError = product.parentVariantId && !parentVariant;
+                        
+                        const imageUrl = parentVariant?.imageUrl || parentVariant?.media?.[0]?.url;
+                        const title = parentVariant?.title || "Título Indisponível";
+                        const description = parentVariant?.description || "Sem descrição na variante pai";
 
-                          return finalImg ? (
-                            <img
-                              src={getImageUrl(finalImg)}
-                              alt={product.title}
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                (e.target as HTMLImageElement).style.display = 'none';
-                                (e.target as HTMLImageElement).parentElement!.classList.add('bg-gray-200');
-                                (e.target as HTMLImageElement).parentElement!.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-package"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22v-10"/></svg>';
-                              }}
-                            />
-                          ) : (
-                            <Package size={20} />
-                          );
-                        })()}
-                      </div>
-                      <div className="overflow-hidden">
-                        <p
-                          className="font-medium text-gray-800 truncate"
-                          style={{ maxWidth: '250px' }}
-                          title={product.title}
-                        >
-                          {product.title}
-                        </p>
-                        <p className="text-xs text-gray-500 truncate max-w-[250px]">{product.description}</p>
-                      </div>
+                        return (
+                          <>
+                            <div className={clsx(
+                              "w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden border flex-shrink-0",
+                              hasIntegrityError ? "bg-red-50 border-red-200 text-red-500" : "bg-gray-100 border-gray-100 text-gray-400"
+                            )}>
+                              {hasIntegrityError ? (
+                                <Bell size={20} title="Erro de Integridade: Variante Pai não encontrada" />
+                              ) : imageUrl ? (
+                                <img
+                                  src={getImageUrl(imageUrl)}
+                                  alt={title}
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    (e.target as HTMLImageElement).style.display = 'none';
+                                    (e.target as HTMLImageElement).parentElement!.classList.add('bg-gray-100');
+                                    (e.target as HTMLImageElement).parentElement!.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-package"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22v-10"/></svg>';
+                                  }}
+                                />
+                              ) : (
+                                <Package size={20} />
+                              )}
+                            </div>
+                            <div className="overflow-hidden">
+                              <p
+                                className={clsx(
+                                  "font-medium truncate",
+                                  hasIntegrityError ? "text-red-600" : "text-gray-800"
+                                )}
+                                style={{ maxWidth: '250px' }}
+                                title={hasIntegrityError ? "Erro: Variante Pai Órfã" : title}
+                              >
+                                {hasIntegrityError ? `ERRO: ${title}` : title}
+                              </p>
+                              <p className="text-xs text-gray-500 truncate max-w-[250px]">
+                                {hasIntegrityError ? "Verifique as configurações deste produto selecionando uma nova variante pai." : description}
+                              </p>
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
                   </td>
                   <td className="p-4 font-medium text-gray-700">

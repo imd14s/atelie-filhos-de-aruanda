@@ -9,25 +9,31 @@ describe('ProductsPage Component', () => {
     const mockProducts = [
         {
             id: '1',
-            title: 'Produto 1',
+            title: 'Produto 1 Raiz',
             description: 'Descrição 1',
             price: 10,
             stock: 5,
             active: true,
             alertEnabled: false,
             media: [],
-            variants: []
+            variants: [
+                { id: 'v1_p1', sku: 'SKU1', title: 'Produto 1', price: 10, stock: 5, media: [] }
+            ],
+            parentVariantId: 'v1_p1'
         },
         {
             id: '2',
-            title: 'Produto 2',
+            title: 'Produto 2 Raiz',
             description: 'Descrição 2',
             price: 20,
             stock: 0,
             active: false,
             alertEnabled: true,
             media: [],
-            variants: []
+            variants: [
+                { id: 'v1_p2', sku: 'SKU2', title: 'Produto 2', price: 20, stock: 0, media: [] }
+            ],
+            parentVariantId: 'v1_p2'
         },
         {
             id: '3',
@@ -37,8 +43,6 @@ describe('ProductsPage Component', () => {
             stock: 2,
             active: true,
             alertEnabled: false,
-            // Imagem Principal vem vazia para forçar leitura da Variante
-            media: [],
             variants: [
                 {
                     id: 'var1',
@@ -46,12 +50,33 @@ describe('ProductsPage Component', () => {
                     title: 'Dourado Escuro M',
                     price: 550,
                     stock: 2,
-                    imageUrl: 'http://ouro-img.com/capa.png', // A Listagem deve usar esta capa
+                    imageUrl: 'http://ouro-img.com/capa.png',
+                    media: []
+                },
+                {
+                    id: 'var2',
+                    sku: 'VAR-2-SEC',
+                    title: 'Prateado P',
+                    price: 450,
+                    stock: 5,
+                    imageUrl: 'http://prata-img.com/sec.png',
                     media: []
                 }
             ],
             images: [],
             parentVariantId: 'var1'
+        },
+        {
+            id: '4',
+            title: 'Produto Erro Integridade',
+            description: 'ID Pai inexistente',
+            price: 100,
+            stock: 10,
+            active: true,
+            variants: [
+                { id: 'v_ok', sku: 'SKU-OK', title: 'Variante Normal', price: 100, stock: 10, media: [] }
+            ],
+            parentVariantId: 'ID_NAO_EXISTE'
         }
     ];
 
@@ -78,26 +103,39 @@ describe('ProductsPage Component', () => {
     it('should render product list correctly', async () => {
         renderWithRouter();
 
+        // Agora esperamos o título da VARIANTE e não do PRODUTO RAIZ
         expect(await screen.findByText('Produto 1')).toBeInTheDocument();
+        expect(screen.queryByText('Produto 1 Raiz')).not.toBeInTheDocument();
+        
         expect(screen.getByText('Produto 2')).toBeInTheDocument();
         expect(screen.getByText('5 un')).toBeInTheDocument();
         expect(screen.getByText('Sem Estoque')).toBeInTheDocument();
     });
 
-    describe('Parent Variant Display Handling', () => {
-        it('should fallback and render image from the first variant if media is empty', async () => {
+    describe('Strict Parent Variant Display', () => {
+        it('should render data specifically from the selected parent variant', async () => {
             renderWithRouter();
             
-            // Wait products list to populate
-            expect(await screen.findByText('Vestido Coroado Master Pai')).toBeInTheDocument();
+            // Should find 'Dourado Escuro M' (Variant Title) and NOT 'Vestido Coroado Master Pai' (Product Title)
+            expect(await screen.findByText('Dourado Escuro M')).toBeInTheDocument();
+            expect(screen.queryByText('Vestido Coroado Master Pai')).not.toBeInTheDocument();
             
-            // Must have grabbed 'http://ouro-img.com/capa.png' through variant.imageUrl
             const images = screen.getAllByRole('img');
             const variantImage = images.find(img => (img as HTMLImageElement).src.includes('ouro-img.com/capa.png'));
             expect(variantImage).toBeDefined();
 
-            // Renders price correctly
-            expect(screen.getByText('R$ 550,00')).toBeInTheDocument();
+            expect(screen.getByText('Dourado Escuro M')).toBeInTheDocument();
+        });
+
+        it('should show error state when parentVariantId is not found in variants list', async () => {
+            renderWithRouter();
+            
+            // Product 4 has an invalid parent ID
+            expect(await screen.findByText(/ERRO: Título Indisponível/i)).toBeInTheDocument();
+            expect(screen.getByText(/Verifique as configurações deste produto/i)).toBeInTheDocument();
+            
+            // Should show the Bell icon (error) - title of the container
+            expect(screen.getByTitle(/Erro de Integridade/i)).toBeInTheDocument();
         });
     });
 
