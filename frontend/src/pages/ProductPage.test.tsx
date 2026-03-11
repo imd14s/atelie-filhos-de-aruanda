@@ -2,41 +2,41 @@ import { render, screen, fireEvent, waitFor, act } from '../test-utils';
 import ProductPage from './ProductPage';
 import { productService } from '../services/productService';
 import { cartService } from '../services/cartService';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+
 import React from 'react';
 
 // Mocks
-vi.mock('../services/productService', () => ({
+jest.mock('../services/productService', () => ({
     productService: {
-        getProductById: vi.fn(),
-        getProducts: vi.fn().mockResolvedValue([])
+        getProductById: jest.fn(),
+        getProducts: jest.fn().mockResolvedValue([])
     }
 }));
 
-vi.mock('../services/cartService', () => ({
+jest.mock('../services/cartService', () => ({
     cartService: {
-        add: vi.fn(),
-        get: vi.fn().mockResolvedValue([])
+        add: jest.fn(),
+        get: jest.fn().mockResolvedValue([])
     }
 }));
 
-vi.mock('../services/authService', () => ({
+jest.mock('../services/authService', () => ({
     authService: {
-        getUser: vi.fn().mockReturnValue(null),
-        fetchMe: vi.fn().mockResolvedValue(null)
+        getUser: jest.fn().mockReturnValue(null),
+        fetchMe: jest.fn().mockResolvedValue(null)
     }
 }));
 
-// Mock contexts that are not in test-utils
-vi.mock('../context/FavoritesContext', () => ({
-    useFavorites: vi.fn(() => ({
-        isFavorite: vi.fn().mockReturnValue(false),
-        toggleFavorite: vi.fn()
+// jest.jest.Mock contexts that are not in test-utils
+jest.mock('../context/FavoritesContext', () => ({
+    useFavorites: jest.fn(() => ({
+        isFavorite: jest.fn().mockReturnValue(false),
+        toggleFavorite: jest.fn()
     }))
 }));
 
-vi.mock('../context/PaymentContext', () => ({
-    usePayment: vi.fn(() => ({
+jest.mock('../context/PaymentContext', () => ({
+    usePayment: jest.fn(() => ({
         settings: {
             mercadoPago: {
                 enabled: true,
@@ -47,20 +47,20 @@ vi.mock('../context/PaymentContext', () => ({
     }))
 }));
 
-// Mock react-router-dom hooks
-vi.mock('react-router-dom', async () => {
-    const actual = await vi.importActual('react-router-dom');
+// jest.jest.Mock react-router-dom hooks
+jest.mock('react-router-dom', async () => {
+    const actual = jest.requireActual('react-router-dom');
     return {
         ...actual,
         useParams: () => ({ id: 'prod-1' }),
-        useNavigate: () => vi.fn()
+        useNavigate: () => jest.fn()
     };
 });
 
-// Mock gtag
-vi.mock('../utils/gtag', () => ({
-    trackViewItem: vi.fn(),
-    trackAddToCart: vi.fn()
+// jest.jest.Mock gtag
+jest.mock('../utils/gtag', () => ({
+    trackViewItem: jest.fn(),
+    trackAddToCart: jest.fn()
 }));
 
 const mockProduct = {
@@ -97,7 +97,7 @@ const mockProduct = {
 
 describe('ProductPage', () => {
     beforeEach(() => {
-        vi.clearAllMocks();
+        jest.clearAllMocks();
         (productService.getProductById as any).mockResolvedValue(mockProduct);
     });
 

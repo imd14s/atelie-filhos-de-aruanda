@@ -1,16 +1,29 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { type ReactElement } from 'react';
+// Mock URL and crypto for JSDOM
+if (typeof window !== 'undefined') {
+    window.URL.createObjectURL = jest.fn(() => 'blob:mock-url');
+    window.URL.revokeObjectURL = jest.fn();
+}
+
+const g = (globalThis as any);
+if (!g.crypto) {
+    g.crypto = {
+        randomUUID: () => `mock-uuid-${Math.random()}`
+    };
+} else if (!g.crypto.randomUUID) {
+    g.crypto.randomUUID = () => `mock-uuid-${Math.random()}`;
+}
 import { render, type RenderOptions } from '@testing-library/react';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { TenantProvider } from './context/TenantContext';
-import { vi } from 'vitest';
 
 // Mock API
-vi.mock('./api/axios', () => ({
+jest.mock('./api/axios', () => ({
     api: {
-        post: vi.fn(),
-        get: vi.fn(),
+        post: jest.fn(),
+        get: jest.fn(),
         defaults: {
             headers: {
                 common: {}
@@ -19,40 +32,63 @@ vi.mock('./api/axios', () => ({
     }
 }));
 
+// Mock ImageUtils to avoid import.meta errors in Jest
+jest.mock('./utils/imageUtils', () => ({
+    getImageUrl: jest.fn((url) => url),
+}));
+
+// Mock RichTextEditor to avoid ESM/Lodash-es issues in Jest
+jest.mock('./components/common/RichTextEditor', () => ({
+    RichTextEditor: ({ value, onChange, label }: any) => {
+        const id = label ? `editor-${label.toLowerCase().replace(/\s+/g, '-')}` : 'description';
+        return (
+            <div>
+                {label && <label htmlFor={id}>{label}</label>}
+                <textarea 
+                    id={id}
+                    data-testid={id}
+                    value={value || ''} 
+                    onChange={(e) => onChange(e.target.value)} 
+                />
+            </div>
+        );
+    },
+}));
+
 // Mock Services
-vi.mock('./services/TenantService', () => ({
+jest.mock('./services/TenantService', () => ({
     TenantService: {
-        getAll: vi.fn(() => Promise.resolve([])),
-        getById: vi.fn(),
-        create: vi.fn(),
-        update: vi.fn(),
-        delete: vi.fn(),
+        getAll: jest.fn(() => Promise.resolve([])),
+        getById: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+        delete: jest.fn(),
     }
 }));
 
-vi.mock('./services/CategoryService', () => ({
+jest.mock('./services/CategoryService', () => ({
     CategoryService: {
-        getAll: vi.fn(() => Promise.resolve([])),
+        getAll: jest.fn(() => Promise.resolve([])),
     }
 }));
 
-vi.mock('./services/ProductService', () => ({
+jest.mock('./services/ProductService', () => ({
     ProductService: {
-        getAll: vi.fn(() => Promise.resolve([])),
-        getById: vi.fn(),
-        create: vi.fn(),
-        update: vi.fn(),
-        delete: vi.fn(),
-        toggleActive: vi.fn(),
-        toggleAlert: vi.fn(),
-        generateDescription: vi.fn(),
+        getAll: jest.fn(() => Promise.resolve([])),
+        getById: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+        delete: jest.fn(),
+        toggleActive: jest.fn(),
+        toggleAlert: jest.fn(),
+        generateDescription: jest.fn(),
     }
 }));
 
-vi.mock('./services/StockAlertService', () => ({
+jest.mock('./services/StockAlertService', () => ({
     StockAlertService: {
-        getSettings: vi.fn(() => Promise.resolve({ threshold: 10, email: '', enabled: true, priorities: [] })),
-        updateSettings: vi.fn(),
+        getSettings: jest.fn(() => Promise.resolve({ threshold: 10, email: '', enabled: true, priorities: [] })),
+        updateSettings: jest.fn(),
     }
 }));
 
@@ -75,7 +111,7 @@ const customRender = (
 
 // Re-export mocked API
 import { api } from './api/axios';
-const mockedApi = vi.mocked(api, true);
+const mockedApi = api as jest.Mocked<typeof api>;
 
 export * from '@testing-library/react';
 export { customRender as render };

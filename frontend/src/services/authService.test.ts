@@ -1,30 +1,30 @@
-import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
+
 import { authService } from './authService';
 import api from './api';
 import { cartService } from './cartService';
 
-// Mock api and cartService
-vi.mock('./api', () => ({
+// jest.jest.Mock api and cartService
+jest.mock('./api', () => ({
     default: {
-        post: vi.fn(),
-        get: vi.fn(),
+        post: jest.fn(),
+        get: jest.fn(),
     },
 }));
 
-vi.mock('./cartService', () => ({
+jest.mock('./cartService', () => ({
     cartService: {
-        migrate: vi.fn(),
+        migrate: jest.fn(),
     },
 }));
 
 describe('authService', () => {
     beforeEach(() => {
-        vi.clearAllMocks();
+        jest.clearAllMocks();
     });
 
     it('should call register endpoint with user data', async () => {
         const userData = { email: 'test@example.com', name: 'Test', password: 'pass' };
-        (api.post as Mock).mockResolvedValueOnce({ data: null });
+        (api.post as jest.Mock).mockResolvedValueOnce({ data: null });
 
         await authService.register(userData);
 
@@ -32,7 +32,7 @@ describe('authService', () => {
     });
 
     it('should call verify endpoint with email and code', async () => {
-        (api.post as Mock).mockResolvedValueOnce({ data: null });
+        (api.post as jest.Mock).mockResolvedValueOnce({ data: null });
 
         await authService.verify('test@example.com', '123456');
 
@@ -41,8 +41,8 @@ describe('authService', () => {
 
     it('should login and migrate cart on success', async () => {
         const loginData = { id: 'user-123', email: 'test@example.com', name: 'Test' };
-        (api.post as Mock).mockResolvedValueOnce({ data: loginData });
-        (cartService.migrate as Mock).mockResolvedValueOnce(undefined);
+        (api.post as jest.Mock).mockResolvedValueOnce({ data: loginData });
+        (cartService.migrate as jest.Mock).mockResolvedValueOnce(undefined);
 
         const result = await authService.login('test@example.com', 'password');
 
@@ -54,7 +54,7 @@ describe('authService', () => {
 
     it('should handle fetchMe success and update session', async () => {
         const userData = { id: 'user-123', email: 'test@example.com', name: 'Test' };
-        (api.get as Mock).mockResolvedValueOnce({ data: userData });
+        (api.get as jest.Mock).mockResolvedValueOnce({ data: userData });
 
         const result = await authService.fetchMe(true);
 
@@ -69,9 +69,9 @@ describe('authService', () => {
         authService.setSession(userData as any);
         expect(authService.isAuthenticated()).toBe(true);
 
-        (api.post as Mock).mockResolvedValueOnce({ data: null });
+        (api.post as jest.Mock).mockResolvedValueOnce({ data: null });
         
-        // Mock window.location.href
+        // jest.jest.Mock window.location.href
         const originalLocation = window.location;
         Object.defineProperty(window, 'location', {
             value: { ...originalLocation, href: '' },
@@ -91,7 +91,7 @@ describe('authService', () => {
     });
 
     it('should call requestPasswordReset endpoint with email', async () => {
-        (api.post as Mock).mockResolvedValueOnce({ data: null });
+        (api.post as jest.Mock).mockResolvedValueOnce({ data: null });
         
         await authService.requestPasswordReset('test@example.com');
         
@@ -99,7 +99,7 @@ describe('authService', () => {
     });
 
     it('should call resetPassword endpoint with token and new password', async () => {
-        (api.post as Mock).mockResolvedValueOnce({ data: null });
+        (api.post as jest.Mock).mockResolvedValueOnce({ data: null });
         
         await authService.resetPassword('valid-token', 'newPassword123');
         

@@ -3,7 +3,6 @@ import { ProductsPage } from './ProductsPage';
 import { ProductService } from '../../services/ProductService';
 import { StockAlertService } from '../../services/StockAlertService';
 import type { Product } from '../../types/product';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 
 describe('ProductsPage Component', () => {
@@ -29,13 +28,39 @@ describe('ProductsPage Component', () => {
             alertEnabled: true,
             media: [],
             variants: []
+        },
+        {
+            id: '3',
+            title: 'Vestido Coroado Master Pai',
+            description: 'Descrição de Vestido Herdando',
+            price: 550,
+            stock: 2,
+            active: true,
+            alertEnabled: false,
+            // Imagem Principal vem vazia para forçar leitura da Variante
+            media: [],
+            variants: [
+                {
+                    id: 'var1',
+                    sku: 'VAR-1-PAI',
+                    title: 'Dourado Escuro M',
+                    price: 550,
+                    stock: 2,
+                    imageUrl: 'http://ouro-img.com/capa.png', // A Listagem deve usar esta capa
+                    media: []
+                }
+            ],
+            images: [],
+            parentVariantId: 'var1'
         }
     ];
 
     beforeEach(() => {
-        vi.clearAllMocks();
-        vi.mocked(ProductService.getAll).mockResolvedValue(mockProducts as unknown as Product[]);
-        vi.mocked(StockAlertService.getSettings).mockResolvedValue({ 
+        jest.clearAllMocks();
+        (ProductService.getAll as jest.Mock).mockResolvedValue(mockProducts as unknown as Product[]);
+        (ProductService.toggleActive as jest.Mock).mockResolvedValue(undefined);
+        (ProductService.delete as jest.Mock).mockResolvedValue(undefined);
+        (StockAlertService.getSettings as jest.Mock).mockResolvedValue({ 
             threshold: 10, 
             messageTemplate: 'O produto {product} atingiu o estoque baixo de {stock} unidades.',
             priorities: [] 
@@ -57,6 +82,23 @@ describe('ProductsPage Component', () => {
         expect(screen.getByText('Produto 2')).toBeInTheDocument();
         expect(screen.getByText('5 un')).toBeInTheDocument();
         expect(screen.getByText('Sem Estoque')).toBeInTheDocument();
+    });
+
+    describe('Parent Variant Display Handling', () => {
+        it('should fallback and render image from the first variant if media is empty', async () => {
+            renderWithRouter();
+            
+            // Wait products list to populate
+            expect(await screen.findByText('Vestido Coroado Master Pai')).toBeInTheDocument();
+            
+            // Must have grabbed 'http://ouro-img.com/capa.png' through variant.imageUrl
+            const images = screen.getAllByRole('img');
+            const variantImage = images.find(img => (img as HTMLImageElement).src.includes('ouro-img.com/capa.png'));
+            expect(variantImage).toBeDefined();
+
+            // Renders price correctly
+            expect(screen.getByText('R$ 550,00')).toBeInTheDocument();
+        });
     });
 
     it('should filter products by search term', async () => {
@@ -86,7 +128,7 @@ describe('ProductsPage Component', () => {
 
     it('should handle delete product', async () => {
         // Mock confirm
-        vi.spyOn(window, 'confirm').mockReturnValue(true);
+        jest.spyOn(window, 'confirm').mockReturnValue(true);
         
         renderWithRouter();
 

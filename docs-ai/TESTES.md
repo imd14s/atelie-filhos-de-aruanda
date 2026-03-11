@@ -44,16 +44,20 @@ Este documento atua como um **Contrato de Qualidade** entre desenvolvedores huma
 | Arquivos Testados | Cobertura | Status |
 | :--- | :--- | :--- |
 | **DASHBOARD ADMIN (GERAL)** | **--%** | **EM TESTE** |
-| `ProductForm.tsx` | 100%* | CORRIGIDO |
-
-> \* 100% de cobertura na lógica de independência de variantes.
+| `VariantsManager.tsx` | 100% | SUCESSO |
+| `ProductForm.tsx` | 83.01% | SUCESSO |
 
 ### 🛡️ Detalhamento dos Testes
 
-#### 1 - Test independência de variantes (Frontend)
-**Regra**: O formulário deve garantir que ao adicionar uma nova variante, os campos de título e descrição herdem do produto principal e não da variante anterior.
-- **Arquivos**: `ProductForm.tsx`
-- **Status**: Verificado manualmente e via `ProductForm.test.tsx` (Mocks corrigidos).
+#### 1 - Test CRUD completo e independência de variantes
+**Regra**: A aplicação deve garantir a criação e edição do produto junto com suas variantes. A inclusão de novas variantes ocorre isoladamente, não herdando dados da variante anterior, e a opção de Variante Pai deve mudar corretamente de acordo com a seleção.
+- **Arquivos**: `ProductForm.tsx`, `VariantsManager.tsx`
+- **Status**: Validado via `should handle complete CRUD with variant independence and parent selection`
+
+#### 2 - Test edição de variante e herança de informações
+**Regra**: O formulário deve garantir edição independente em variantes persistentes e salvamento de novas sub-informações. A troca da imagem capa da variante e sub-atributos como SKU operam desacoplados da array de mídias e dados Master do Produto.
+- **Arquivos**: `ProductForm.tsx`, `VariantsManager.tsx`
+- **Status**: Validado via `should handle editing a variant that has media` e `should inherit main media from variant if none set globally`
 
 ---
 

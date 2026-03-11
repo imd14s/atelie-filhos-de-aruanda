@@ -209,6 +209,7 @@ export function ProductForm() {
   };
 
   const handleEditVariant = (variant: ProductVariant) => {
+    console.log('HANDLE_EDIT_VARIANT_CALLED', variant.id);
     setEditingVariantId(variant.id!);
     setVariantInput({
       title: variant.title || '',
@@ -379,14 +380,15 @@ export function ProductForm() {
   const onCategoryChange = (val: string, newName?: string) => {
     if (val.startsWith('NEW_') && newName) {
       setNewCategoryName(newName);
-      setValue('category', val); // Temporary ID
+      setValue('category', val, { shouldValidate: true }); // Temporary ID
     } else {
       setNewCategoryName(null);
-      setValue('category', val);
+      setValue('category', val, { shouldValidate: true });
     }
   };
 
   const onSubmit = async (data: FormData) => {
+    console.log('HOOK FORM PASSED');
     setIsSaving(true);
     try {
       let finalCategoryId = data.category;
@@ -534,7 +536,7 @@ export function ProductForm() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={handleSubmit(onSubmit, (err) => console.log('REACT_HOOK_FORM_FAILS', err))} className="space-y-6">
 
         {/* Passo 1 - Mídia & Imagens */}
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">

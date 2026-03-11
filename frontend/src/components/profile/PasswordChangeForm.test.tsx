@@ -1,21 +1,21 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { vi, describe, it, expect, beforeEach } from 'vitest';
+
 import PasswordChangeForm from './PasswordChangeForm';
 import api from '../../services/api';
 
-// Mock the api module
-vi.mock('../../services/api', () => ({
+// jest.jest.Mock the api module
+jest.mock('../../services/api', () => ({
     default: {
-        post: vi.fn()
+        post: jest.fn()
     }
 }));
 
 describe('PasswordChangeForm', () => {
-    const mockOnSuccess = vi.fn();
-    const mockOnCancel = vi.fn();
+    const mockOnSuccess = jest.fn();
+    const mockOnCancel = jest.fn();
 
     beforeEach(() => {
-        vi.clearAllMocks();
+        jest.clearAllMocks();
     });
 
     it('renders the form correctly', () => {

@@ -1,14 +1,14 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+
 import { cartService } from './cartService';
 import { Product, CartItem } from '../types';
 import api from './api';
 
-// Mock do módulo API
-vi.mock('./api', () => ({
+// jest.jest.Mock do módulo API
+jest.mock('./api', () => ({
     default: {
-        get: vi.fn(),
-        post: vi.fn(),
-        delete: vi.fn()
+        get: jest.fn(),
+        post: jest.fn(),
+        delete: jest.fn()
     }
 }));
 
@@ -30,8 +30,8 @@ describe('cartService', () => {
 
     beforeEach(() => {
         localStorage.clear();
-        vi.clearAllMocks();
-        // Mock default for api calls
+        jest.clearAllMocks();
+        // jest.jest.Mock default for api calls
         (api.get as any).mockResolvedValue({ data: { items: [] } });
         (api.post as any).mockResolvedValue({ data: {} });
         (api.delete as any).mockResolvedValue({ data: {} });

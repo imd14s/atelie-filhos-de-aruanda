@@ -1,35 +1,35 @@
 import { render, screen, fireEvent, waitFor } from '../test-utils';
 import AuthModal from './AuthModal';
 import { authService } from '../services/authService';
-import { describe, it, expect, vi, beforeEach, afterEach, Mock } from 'vitest';
+
 import React from 'react';
 
-// Mock authService
-vi.mock('../services/authService', () => ({
+// jest.jest.Mock authService
+jest.mock('../services/authService', () => ({
     authService: {
-        login: vi.fn(),
-        register: vi.fn(),
-        verify: vi.fn(),
-        googleLogin: vi.fn(),
+        login: jest.fn(),
+        register: jest.fn(),
+        verify: jest.fn(),
+        googleLogin: jest.fn(),
     },
 }));
 
-vi.mock('../context/ToastContext', async () => {
-    const actual = await vi.importActual<typeof import('../context/ToastContext')>('../context/ToastContext');
+jest.mock('../context/ToastContext', async () => {
+    const actual = jest.requireActual<typeof import('../context/ToastContext')>('../context/ToastContext');
     return {
         ...actual,
-        useToast: vi.fn(() => ({ addToast: vi.fn(), removeToast: vi.fn() }))
+        useToast: jest.fn(() => ({ addToast: jest.fn(), removeToast: jest.fn() }))
     };
 });
 
-// Mock window.location.reload
+// jest.jest.Mock window.location.reload
 const originalLocation = window.location;
 beforeEach(() => {
     Object.defineProperty(window, 'location', {
-        value: { reload: vi.fn(), assign: vi.fn(), replace: vi.fn(), hostname: 'localhost', pathname: '/' },
+        value: { reload: jest.fn(), assign: jest.fn(), replace: jest.fn(), hostname: 'localhost', pathname: '/' },
         writable: true
     });
-    vi.clearAllMocks();
+    jest.clearAllMocks();
 });
 afterEach(() => {
     Object.defineProperty(window, 'location', {
@@ -40,13 +40,13 @@ afterEach(() => {
 
 describe('AuthModal Component', () => {
     it('should not render when isOpen is false', () => {
-        const handleClose = vi.fn();
+        const handleClose = jest.fn();
         render(<AuthModal isOpen={false} onClose={handleClose} />);
         expect(screen.queryByText('Bem-vindo')).toBeNull();
     });
 
     it('should render login view by default', () => {
-        const handleClose = vi.fn();
+        const handleClose = jest.fn();
         render(<AuthModal isOpen={true} onClose={handleClose} />);
         expect(screen.getByText('Bem-vindo')).toBeInTheDocument();
         expect(screen.getByPlaceholderText('E-mail')).toBeInTheDocument();
@@ -55,7 +55,7 @@ describe('AuthModal Component', () => {
     });
 
     it('should switch to register view', () => {
-        const handleClose = vi.fn();
+        const handleClose = jest.fn();
         render(<AuthModal isOpen={true} onClose={handleClose} />);
 
         const registerLink = screen.getByText('Cadastre-se');
@@ -67,8 +67,8 @@ describe('AuthModal Component', () => {
     });
 
     it('should call login service on form submission', async () => {
-        const handleClose = vi.fn();
-        (authService.login as Mock).mockResolvedValue({ token: 'fake-token' });
+        const handleClose = jest.fn();
+        (authService.login as jest.Mock).mockResolvedValue({ token: 'fake-token' });
 
         render(<AuthModal isOpen={true} onClose={handleClose} />);
 
@@ -85,8 +85,8 @@ describe('AuthModal Component', () => {
     });
 
     it('should display error message on login failure', async () => {
-        const handleClose = vi.fn();
-        (authService.login as Mock).mockRejectedValue(new Error('Invalid credentials'));
+        const handleClose = jest.fn();
+        (authService.login as jest.Mock).mockRejectedValue(new Error('Invalid credentials'));
 
         render(<AuthModal isOpen={true} onClose={handleClose} />);
 
@@ -101,8 +101,8 @@ describe('AuthModal Component', () => {
     });
 
     it('should call register service and switch to verify view', async () => {
-        const handleClose = vi.fn();
-        (authService.register as Mock).mockResolvedValue(undefined);
+        const handleClose = jest.fn();
+        (authService.register as jest.Mock).mockResolvedValue(undefined);
 
         render(<AuthModal isOpen={true} onClose={handleClose} />);
 
@@ -128,9 +128,9 @@ describe('AuthModal Component', () => {
     });
 
     it('should call verify service and return to login view on success', async () => {
-        const handleClose = vi.fn();
-        (authService.register as Mock).mockResolvedValue(undefined);
-        (authService.verify as Mock).mockResolvedValue(undefined);
+        const handleClose = jest.fn();
+        (authService.register as jest.Mock).mockResolvedValue(undefined);
+        (authService.verify as jest.Mock).mockResolvedValue(undefined);
 
         render(<AuthModal isOpen={true} onClose={handleClose} />);
 

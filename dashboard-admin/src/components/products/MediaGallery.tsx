@@ -118,7 +118,8 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
                                 <button
                                     type="button"
                                     onClick={() => removeMedia(item.id)}
-                                    className="text-white hover:text-red-400 z-10"
+                                    title="Remover"
+                                    className="absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition shadow-lg hover:bg-red-600 z-30"
                                 >
                                     <X size={16} />
                                 </button>

@@ -1,22 +1,22 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import PasswordResetPage from './PasswordResetPage';
 import { authService } from '../services/authService';
 
-vi.mock('../services/authService', () => ({
+jest.mock('../services/authService', () => ({
     authService: {
-        resetPassword: vi.fn().mockResolvedValue(undefined)
+        resetPassword: jest.fn().mockResolvedValue(undefined)
     }
 }));
 
-// Mock window.dispatchEvent
-const mockDispatchEvent = vi.spyOn(window, 'dispatchEvent');
+// jest.jest.Mock window.dispatchEvent
+const mockDispatchEvent = jest.spyOn(window, 'dispatchEvent');
 
 describe('PasswordResetPage', () => {
     beforeEach(() => {
-        vi.clearAllMocks();
+        jest.clearAllMocks();
     });
 
     it('renders error state when no token is provided', () => {

@@ -2,21 +2,21 @@ import { render, screen, fireEvent, waitFor } from '../test-utils';
 import CartDrawer from './CartDrawer';
 import { cartService } from '../services/cartService';
 import { orderService } from '../services/orderService';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+
 import React from 'react';
 import { CartItem } from '../types';
 
 // Mocks
-vi.mock('../services/cartService', () => ({
+jest.mock('../services/cartService', () => ({
     cartService: {
-        remove: vi.fn(),
-        updateQuantity: vi.fn()
+        remove: jest.fn(),
+        updateQuantity: jest.fn()
     }
 }));
 
-vi.mock('../services/orderService', () => ({
+jest.mock('../services/orderService', () => ({
     orderService: {
-        calculateShipping: vi.fn()
+        calculateShipping: jest.fn()
     }
 }));
 
@@ -32,11 +32,11 @@ const mockItems: CartItem[] = [
 ];
 
 describe('CartDrawer', () => {
-    const onUpdateCart = vi.fn();
-    const onClose = vi.fn();
+    const onUpdateCart = jest.fn();
+    const onClose = jest.fn();
 
     beforeEach(() => {
-        vi.clearAllMocks();
+        jest.clearAllMocks();
     });
 
     it('should not render when isOpen is false', () => {

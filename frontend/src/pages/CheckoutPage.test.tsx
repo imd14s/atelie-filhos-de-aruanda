@@ -4,86 +4,86 @@ import { cartService } from '../services/cartService';
 import { orderService } from '../services/orderService';
 import { authService } from '../services/authService';
 import marketingService from '../services/marketingService';
-import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
+
 import React from 'react';
 import { useLocation } from 'react-router-dom';
 import * as MP from '../hooks/useMercadoPago';
 
 // Mocks consolidados
-vi.mock('../services/authService', () => ({
+jest.mock('../services/authService', () => ({
     authService: {
-        address: { get: vi.fn(), create: vi.fn() },
-        cards: { get: vi.fn() }
+        address: { get: jest.fn(), create: jest.fn() },
+        cards: { get: jest.fn() }
     }
 }));
-vi.mock('../services/cartService', () => ({
-    cartService: { get: vi.fn(), clear: vi.fn() },
+jest.mock('../services/cartService', () => ({
+    cartService: { get: jest.fn(), clear: jest.fn() },
 }));
-vi.mock('../services/marketingService', () => ({
-    default: { validateCoupon: vi.fn() },
+jest.mock('../services/marketingService', () => ({
+    default: { validateCoupon: jest.fn() },
 }));
-vi.mock('../services/orderService', () => ({
-    orderService: { calculateShipping: vi.fn(), createOrder: vi.fn() },
+jest.mock('../services/orderService', () => ({
+    orderService: { calculateShipping: jest.fn(), createOrder: jest.fn() },
 }));
-vi.mock('../context/ToastContext', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../context/ToastContext')>();
-    return { ...actual, useToast: vi.fn(() => ({ addToast: vi.fn(), removeToast: vi.fn() })) };
+jest.mock('../context/ToastContext', () => {
+    const actual = jest.requireActual('../context/ToastContext');
+    return { ...actual, useToast: jest.fn(() => ({ addToast: jest.fn(), removeToast: jest.fn() })) };
 });
 // AuthContext was removed, using authService directly or localStorage as per project patterns
-vi.mock('../hooks/useMercadoPago');
-vi.mock('../utils/imageUtils', () => ({
-    getImageUrl: vi.fn((u) => u),
-    isVideoUrl: vi.fn(() => false),
-    getFirstImageFromList: vi.fn((l) => l?.[0])
+jest.mock('../hooks/useMercadoPago');
+jest.mock('../utils/imageUtils', () => ({
+    getImageUrl: jest.fn((u) => u),
+    isVideoUrl: jest.fn(() => false),
+    getFirstImageFromList: jest.fn((l) => l?.[0])
 }));
-vi.mock('../utils/gtag', () => ({
-    trackBeginCheckout: vi.fn(),
-    trackPurchase: vi.fn()
+jest.mock('../utils/gtag', () => ({
+    trackBeginCheckout: jest.fn(),
+    trackPurchase: jest.fn()
 }));
 
-vi.mock('react-router-dom', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('react-router-dom')>();
+jest.mock('react-router-dom', () => {
+    const actual = jest.requireActual('react-router-dom');
     return { 
         ...actual, 
-        useNavigate: () => vi.fn(), 
-        useLocation: vi.fn() 
+        useNavigate: () => jest.fn(), 
+        useLocation: jest.fn() 
     };
 });
 
-vi.stubGlobal('fetch', vi.fn());
+globalThis.fetch = jest.fn() as jest.Mock;
 
 describe('CheckoutPage - 100% Coverage Final Suite', () => {
     const mockItem = { id: '1', name: 'Item Axé Especial', price: 20, quantity: 1, images: ['img1.jpg'] };
     const mockShip = { provider: 'Correios', price: 10, days: 3 };
 
     beforeEach(() => {
-        vi.clearAllMocks();
+        jest.clearAllMocks();
         localStorage.clear();
         const userStr = JSON.stringify({ id: 'user-123', name: 'Maria Silva', email: 'test@example.com' });
         localStorage.setItem('user', userStr);
-        vi.spyOn(Storage.prototype, 'getItem').mockImplementation((key) => {
+        jest.spyOn(Storage.prototype, 'getItem').mockImplementation((key) => {
             if (key === 'user') return userStr;
             return null;
         });
         
-        (cartService.get as Mock).mockResolvedValue([mockItem]);
-        (orderService.calculateShipping as Mock).mockResolvedValue([mockShip]);
-        (authService.address.get as Mock).mockResolvedValue([]);
-        (authService.cards.get as Mock).mockResolvedValue([]);
-        (useLocation as Mock).mockReturnValue({ state: { cep: '01001000' } });
-        (vi.mocked(MP.useMercadoPago) as Mock).mockReturnValue({
-            mp: { cardForm: vi.fn(() => ({ getCardFormData: vi.fn(() => ({ token: 't' })) })) },
+        (cartService.get as jest.Mock).mockResolvedValue([mockItem]);
+        (orderService.calculateShipping as jest.Mock).mockResolvedValue([mockShip]);
+        (authService.address.get as jest.Mock).mockResolvedValue([]);
+        (authService.cards.get as jest.Mock).mockResolvedValue([]);
+        (useLocation as jest.Mock).mockReturnValue({ state: { cep: '01001000' } });
+        (jest.mocked(MP.useMercadoPago) as jest.Mock).mockReturnValue({
+            mp: { cardForm: jest.fn(() => ({ getCardFormData: jest.fn(() => ({ token: 't' })) })) },
             loading: false, isConfigured: true, error: null,
             config: { pixActive: true, cardActive: true, maxInstallments: 12, interestFree: 3, pixDiscountPercent: 5 }
         });
-        (fetch as Mock).mockResolvedValue({
+        (fetch as jest.Mock).mockResolvedValue({
             json: () => Promise.resolve({ logradouro: 'Rua Axé', bairro: 'Centro', localidade: 'C', uf: 'SP' })
         });
     });
 
     it('should apply saved address and prefill fields', async () => {
         const addr = { id: 'a1', street: 'Rua Magica', number: '7', zipCode: '01001000', city: 'S', state: 'SP', neighborhood: 'N' };
-        (authService.address.get as Mock).mockResolvedValue([addr]);
+        (authService.address.get as jest.Mock).mockResolvedValue([addr]);
 
         render(<CheckoutPage />);
         expect(await screen.findByText(/Item/i, {}, { timeout: 10000 })).toBeInTheDocument();
@@ -97,8 +97,8 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     });
 
     it('should show warnings for maintenance and config missing', async () => {
-        (orderService.calculateShipping as Mock).mockResolvedValue([{ provider: 'CONFIG_MISSING', price: 0, days: 0 }]);
-        (vi.mocked(MP.useMercadoPago) as Mock).mockReturnValue({
+        (orderService.calculateShipping as jest.Mock).mockResolvedValue([{ provider: 'CONFIG_MISSING', price: 0, days: 0 }]);
+        (jest.mocked(MP.useMercadoPago) as jest.Mock).mockReturnValue({
             mp: null, loading: false, isConfigured: false, error: 'Config Error', config: null
         });
 
@@ -113,7 +113,7 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     }, 20000);
 
     it('should process manual checkout successfully', async () => {
-        (orderService.createOrder as Mock).mockResolvedValue({ id: 'ORD-123' });
+        (orderService.createOrder as jest.Mock).mockResolvedValue({ id: 'ORD-123' });
         render(<CheckoutPage />);
         await screen.findByText(/Item/i, {}, { timeout: 10000 });
 
@@ -141,13 +141,13 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         const applyBtn = screen.getByText(/Aplicar/i);
 
         // Test Error
-        (marketingService.validateCoupon as Mock).mockRejectedValue(new Error('Cupom inválido'));
+        (marketingService.validateCoupon as jest.Mock).mockRejectedValue(new Error('Cupom inválido'));
         fireEvent.change(couponInput, { target: { value: 'INVALIDO' } });
         fireEvent.click(applyBtn);
         expect(await screen.findByText(/inválido/i)).toBeInTheDocument();
 
         // Test Success
-        (marketingService.validateCoupon as Mock).mockResolvedValue({ id: 'c1', code: 'PROMO10', value: 10, type: 'PERCENTAGE' });
+        (marketingService.validateCoupon as jest.Mock).mockResolvedValue({ id: 'c1', code: 'PROMO10', value: 10, type: 'PERCENTAGE' });
         fireEvent.change(couponInput, { target: { value: 'PROMO10' } });
         fireEvent.click(applyBtn);
         expect(await screen.findByText(/aplicado/i)).toBeInTheDocument();
@@ -165,11 +165,11 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     });
 
     it('should open auth modal for visitors', async () => {
-        (Storage.prototype.getItem as Mock).mockImplementation((key) => {
+        (Storage.prototype.getItem as jest.Mock).mockImplementation((key) => {
             if (key === 'user' || key === 'token') return null;
             return null;
         });
-        const dispatchSpy = vi.spyOn(window, 'dispatchEvent');
+        const dispatchSpy = jest.spyOn(window, 'dispatchEvent');
 
         render(<CheckoutPage />);
         await screen.findByText(/Item/i);
@@ -184,8 +184,8 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
 
     it('should select a saved card and process payment', async () => {
         const card = { id: 'c1', last_four_digits: '4444', payment_method: { id: 'visa' }, expiration_month: 12, expiration_year: 2025 };
-        (authService.cards.get as Mock).mockResolvedValue([card]);
-        (orderService.createOrder as Mock).mockResolvedValue({ id: 'ORD-CARD-SAVED' });
+        (authService.cards.get as jest.Mock).mockResolvedValue([card]);
+        (orderService.createOrder as jest.Mock).mockResolvedValue({ id: 'ORD-CARD-SAVED' });
 
         render(<CheckoutPage />);
         await screen.findByText(/Item/i);
@@ -237,8 +237,8 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     });
 
     it('should handle order creation errors from API', async () => {
-        (orderService.createOrder as Mock).mockRejectedValue(new Error('Saldo insuficiente ou erro de rede'));
-        const dispatchSpy = vi.spyOn(window, 'dispatchEvent');
+        (orderService.createOrder as jest.Mock).mockRejectedValue(new Error('Saldo insuficiente ou erro de rede'));
+        const dispatchSpy = jest.spyOn(window, 'dispatchEvent');
 
         render(<CheckoutPage />);
         await screen.findByText(/Item/i);
@@ -257,13 +257,13 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     });
 
     it('should show empty cart message', async () => {
-        (cartService.get as Mock).mockResolvedValue([]);
+        (cartService.get as jest.Mock).mockResolvedValue([]);
         render(<CheckoutPage />);
         expect(await screen.findByText(/vazia/i)).toBeInTheDocument();
     });
 
     it('should show success screen after order creation', async () => {
-        (orderService.createOrder as Mock).mockResolvedValue({ id: 'ORD-SUCCESS' });
+        (orderService.createOrder as jest.Mock).mockResolvedValue({ id: 'ORD-SUCCESS' });
         render(<CheckoutPage />);
         await screen.findByText(/Item/i);
 
@@ -278,7 +278,7 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     });
 
     it('should handle ViaCEP error', async () => {
-        (fetch as Mock).mockRejectedValue(new Error('Network error'));
+        (fetch as jest.Mock).mockRejectedValue(new Error('Network error'));
         render(<CheckoutPage />);
         await screen.findByText(/Item/i);
 
@@ -291,8 +291,8 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     });
 
     it('should handle navigate from cart items', async () => {
-        const navigate = vi.fn();
-        vi.mocked(useLocation).mockReturnValue({ state: {} } as any);
+        const navigate = jest.fn();
+        jest.mocked(useLocation).mockReturnValue({ state: {} } as any);
         // We need to mock useNavigate specifically here if we want to test the click
         render(<CheckoutPage />);
         await screen.findByText(/Item/i);

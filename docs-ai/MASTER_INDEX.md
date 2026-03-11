@@ -7,7 +7,7 @@
 4. **Comandos Estritos:**
    - Se o usuário usar `/plano [feature]`, liste APENAS os arquivos que serão criados/modificados com base na arquitetura. Sem código.
    - Se o usuário usar `/codigo [arquivo]`, gere APENAS o código daquele arquivo.
-5. **Testes:** Sempre leia o arquivo `/docs-ai/TESTES.md` ele sera o mapa de arquivos testado mantenha ele atualizado.
+5. **Testes:** Sempre leia o arquivo `/docs-ai/TESTES.md` e mantenha-o sempre atualizado.
 6. **Proibido** Não usamos sistema de fallback usamos apenas uma linha de código para cada campo, unico lugar permitido fallback no projeto frontend loja com imagens defalt caso a imagem do produto quebre.
 
 ## 🧭 Roteamento de Módulos (Mapas)
