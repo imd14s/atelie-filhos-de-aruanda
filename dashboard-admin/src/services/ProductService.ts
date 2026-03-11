@@ -107,18 +107,28 @@ export const ProductService = {
       ),
       media: processMedia((product.media as unknown as Record<string, unknown>[]) || []),
       variants: (product.variants || []).map(v => {
-        const processedMedia = processMedia((v.media as unknown as Record<string, unknown>[]) || []);
-        // Se a imageUrl for um blob (nova imagem) e estiver no processMedia
+        const originalMedia = (v.media as unknown as Record<string, unknown>[]) || [];
+        const processedMedia = processMedia(originalMedia);
+        
+        // Se a imageUrl for um blob (nova imagem), encontramos qual item da mídia original tinha esse blob
         let finalImageUrl = v.imageUrl;
         if (v.imageUrl && v.imageUrl.startsWith('blob:')) {
-          const matchingMedia = processedMedia.find(m => m.url.startsWith('cid:'));
-          if (matchingMedia) finalImageUrl = matchingMedia.url;
+          const index = originalMedia.findIndex(m => (m as { url: string }).url === v.imageUrl);
+          if (index !== -1) {
+            finalImageUrl = processedMedia[index].url; // será cid:id
+          }
         }
+
+        // Garantir que a media correspondente à finalImageUrl esteja marcada como isMain: true
+        const finalMedia = processedMedia.map(m => ({
+          ...m,
+          isMain: m.url === finalImageUrl
+        }));
 
         return {
           ...v,
           imageUrl: finalImageUrl,
-          media: processedMedia
+          media: finalMedia
         };
       })
     };
@@ -155,18 +165,28 @@ export const ProductService = {
       ),
       media: processMedia((product.media as unknown as Record<string, unknown>[]) || []),
       variants: (product.variants || []).map(v => {
-        const processedMedia = processMedia((v.media as unknown as Record<string, unknown>[]) || []);
-        // Se a imageUrl for um blob (nova imagem) e estiver no processMedia
+        const originalMedia = (v.media as unknown as Record<string, unknown>[]) || [];
+        const processedMedia = processMedia(originalMedia);
+        
+        // Se a imageUrl for um blob (nova imagem), encontramos qual item da mídia original tinha esse blob
         let finalImageUrl = v.imageUrl;
         if (v.imageUrl && v.imageUrl.startsWith('blob:')) {
-          const matchingMedia = processedMedia.find(m => m.url.startsWith('cid:')); // busca a cid correspondente
-          if (matchingMedia) finalImageUrl = matchingMedia.url;
+          const index = originalMedia.findIndex(m => (m as { url: string }).url === v.imageUrl);
+          if (index !== -1) {
+            finalImageUrl = processedMedia[index].url; // será cid:id
+          }
         }
+
+        // Garantir que a media correspondente à finalImageUrl esteja marcada como isMain: true
+        const finalMedia = processedMedia.map(m => ({
+          ...m,
+          isMain: m.url === finalImageUrl
+        }));
 
         return {
           ...v,
           imageUrl: finalImageUrl,
-          media: processedMedia
+          media: finalMedia
         };
       })
     };

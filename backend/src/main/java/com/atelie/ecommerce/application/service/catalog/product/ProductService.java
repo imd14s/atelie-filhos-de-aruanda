@@ -242,8 +242,10 @@ public class ProductService {
         if (variants != null) {
             for (ProductVariantEntity v : variants) {
                 if (v.getImageUrl() != null) {
-                    v.setImageUrl(replaceCid(v.getImageUrl(), cidMap));
-                    if (v.getImageUrl().startsWith("blob:") || v.getImageUrl().startsWith("data:")) {
+                    String replaced = replaceCid(v.getImageUrl(), cidMap);
+                    v.setImageUrl(replaced);
+                    // Apenas anula se for uma URL que deveria ter sido substituída (blob:/data:) mas não foi
+                    if (replaced.startsWith("blob:") || replaced.startsWith("data:")) {
                         v.setImageUrl(null);
                     }
                 }
@@ -375,6 +377,14 @@ public class ProductService {
             if (v.getStockQuantity() == null) v.setStockQuantity(0);
             if (v.getGtin() == null) v.setGtin(gtinGenerator.generateInternalEan13());
             if (v.getActive() == null) v.setActive(true);
+
+            // Fallback de imagem: se ainda estiver vazia, herda do produto
+            if ((v.getImageUrl() == null || v.getImageUrl().isBlank()) && (v.getImages() == null || v.getImages().isEmpty())) {
+                v.setImageUrl(product.getImageUrl());
+                if (product.getImages() != null) {
+                    v.setImages(new LinkedHashSet<>(product.getImages()));
+                }
+            }
 
             product.getVariants().add(v);
         }
@@ -583,6 +593,14 @@ public class ProductService {
                     }
                 }
                 // originalPrice NÃO HERDA
+            }
+
+            // Fallback final: se ainda não tem imagem (mesmo após herdar do pai ou se for o pai), herda do produto
+            if ((v.getImageUrl() == null || v.getImageUrl().isBlank()) && (v.getImages() == null || v.getImages().isEmpty())) {
+                v.setImageUrl(product.getImageUrl());
+                if (product.getImages() != null) {
+                    v.setImages(new LinkedHashSet<>(product.getImages()));
+                }
             }
 
             if (v.getName() == null || v.getName().isBlank()) v.setName(product.getName());

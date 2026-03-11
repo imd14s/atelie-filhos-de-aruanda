@@ -7,6 +7,7 @@
 
     arquivos impactados e porcentagem de cobertura
      - backend/src/main/java/br/com/atelie/filhosdearuanda/backend/services/UserService.java - 100% - (linha exemplo)
+
 # Frontend Dashboard
 
 # Frontend E-commerce

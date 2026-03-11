@@ -563,29 +563,6 @@ export function ProductForm() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pb-2 border-b border-gray-100">
-            <div className="col-span-1">
-              <label htmlFor="variant-title" className="text-xs text-gray-500 mb-1 block">Título da Variante <span className="text-gray-400 italic">(Vazio = Produto Pai)</span></label>
-              <input
-                id="variant-title"
-                className="w-full p-2 text-sm border rounded bg-white font-medium"
-                value={variantInput.title}
-                onChange={e => setVariantInput({ ...variantInput, title: e.target.value })}
-                placeholder="Ex: Corrente de Ouro 18k"
-              />
-            </div>
-            <div className="col-span-1">
-              <label htmlFor="variant-description" className="text-xs text-gray-500 mb-1 block">Descrição da Variante <span className="text-gray-400 italic">(Vazio = Produto Pai)</span></label>
-              <textarea
-                id="variant-description"
-                rows={1}
-                className="w-full p-2 text-sm border rounded bg-white"
-                value={variantInput.description}
-                onChange={e => setVariantInput({ ...variantInput, description: e.target.value })}
-                placeholder="Detalhes específicos desta variação..."
-              />
-            </div>
-          </div>
 
           {/* Dados Específicos da Variante (Preservados após Adicionar) */}
           <div className="grid grid-cols-2 md:grid-cols-6 gap-3 pt-2">
