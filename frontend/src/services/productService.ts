@@ -57,20 +57,19 @@ export const normalizeProduct = (p: RawProduct | null | undefined): Product => {
         averageRating: p.averageRating ?? null,
         totalReviews: Number(p.totalReviews ?? 0),
         parentVariantId: p.parentVariantId ? String(p.parentVariantId) : undefined,
+        imageUrl: p.imageUrl || undefined,
         images: Array.isArray(p.images) && p.images.length > 0
             ? p.images.map(String)
             : (p.image ? [p.image.includes(',') ? String(p.image).split(',')[0].trim() : String(p.image)] : []),
         variants: (Array.isArray(p.variants) ? p.variants : []).map((v: RawVariant): Variant => {
-            const variantImages = Array.isArray(v.images) && v.images.length > 0
-                ? v.images.map(String)
-                : (v.imageUrl ? [v.imageUrl.includes(',') ? String(v.imageUrl).split(',')[0].trim() : String(v.imageUrl)] : []);
             return {
                 ...v,
                 id: String(v.id || ''),
                 name: String(v.name || ''),
                 price: Number(v.price || 0),
                 stockQuantity: Number(v.stockQuantity ?? v.stock ?? 0),
-                images: variantImages
+                imageUrl: v.imageUrl || undefined,
+                images: Array.isArray(v.images) ? v.images.map(String) : []
             } as Variant;
         })
     } as unknown as Product;

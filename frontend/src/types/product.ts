@@ -71,6 +71,7 @@ export interface Product {
     originalPrice?: number;
     discountPercentage?: number;
     images: string[];
+    imageUrl?: string;
     media?: { url: string }[];
     stockQuantity: number;
     stock?: number;

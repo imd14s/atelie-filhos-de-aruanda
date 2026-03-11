@@ -303,6 +303,10 @@ public class ProductService {
      * Prepara as variantes aplicando a lógica de herança:
      * A primeira variante é a base. Se as seguintes tiverem campos vazios, herdam dela.
      */
+    /**
+     * Prepara as variantes para persistência.
+     * SKU é auto-gerado se estiver vazio para garantir integridade.
+     */
     private void prepareVariantsWithInheritance(ProductEntity product, List<ProductVariantEntity> variants, boolean isNew) {
         if (variants == null || variants.isEmpty()) {
             if (isNew) createDefaultVariant(product);
@@ -315,70 +319,31 @@ public class ProductService {
             product.getVariants().clear();
         }
 
-        ProductVariantEntity firstVariant = variants.get(0);
-        
-        // Garantir que a primeira variante tenha o básico
-        if (firstVariant.getPrice() == null || firstVariant.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
-            if (product.getPrice() != null && product.getPrice().compareTo(BigDecimal.ZERO) > 0) {
-                firstVariant.setPrice(product.getPrice());
-            }
-        }
-
         for (int i = 0; i < variants.size(); i++) {
             ProductVariantEntity v = variants.get(i);
             v.setProduct(product);
 
-            // Regra SKU: Se vazio, gera automático
+            // Regra SKU: Se vazio, gera automático (necessário para integridade de BD)
             if (v.getSku() == null || v.getSku().isBlank()) {
                 v.setSku("SKU-" + product.getId().toString().substring(0, 8).toUpperCase() + "-" + (i + 1) + "-" 
                         + UUID.randomUUID().toString().substring(0, 4).toUpperCase());
             }
 
-            // Regras de Herança para variantes subsequentes (i > 0)
-            if (i > 0) {
-                if (v.getName() == null || v.getName().isBlank()) {
-                    v.setName(firstVariant.getName());
-                }
-                if (v.getDescription() == null || v.getDescription().isBlank()) {
-                    v.setDescription(firstVariant.getDescription());
-                }
-                if (v.getPrice() == null || v.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
-                    v.setPrice(firstVariant.getPrice());
-                }
-                if (v.getStockQuantity() == null) {
-                    v.setStockQuantity(firstVariant.getStockQuantity());
-                }
-                
-                // Dimensões herdam se estiverem zeradas
-                if (v.getWeight() == null || v.getWeight().compareTo(BigDecimal.ZERO) <= 0) v.setWeight(firstVariant.getWeight());
-                if (v.getHeight() == null || v.getHeight().compareTo(BigDecimal.ZERO) <= 0) v.setHeight(firstVariant.getHeight());
-                if (v.getWidth() == null || v.getWidth().compareTo(BigDecimal.ZERO) <= 0) v.setWidth(firstVariant.getWidth());
-                if (v.getLength() == null || v.getLength().compareTo(BigDecimal.ZERO) <= 0) v.setLength(firstVariant.getLength());
-
-                if ((v.getImageUrl() == null || v.getImageUrl().isBlank()) && (v.getImages() == null || v.getImages().isEmpty())) {
-                    v.setImageUrl(firstVariant.getImageUrl());
-                    if (firstVariant.getImages() != null) {
-                        v.setImages(new LinkedHashSet<>(firstVariant.getImages()));
-                    }
-                }
-            }
-
-            // Fallback final para dados básicos se ainda for nulo (primeira variante ou se não houve herança)
+            // Fallbacks de segurança mínimos (Nome e Descrição do Produto se a variante for nova e estiver zerada)
+            // Mas seguindo a regra de "Certeza Absoluta", garantimos que apenas os dados enviados sejam usados.
             if (v.getName() == null || v.getName().isBlank()) v.setName(product.getName());
             if (v.getDescription() == null || v.getDescription().isBlank()) v.setDescription(product.getDescription());
+            
             if (v.getPrice() == null || v.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
                 v.setPrice(product.getPrice());
             }
-            if (v.getWeight() == null || v.getWeight().compareTo(BigDecimal.ZERO) <= 0) v.setWeight(product.getWeight());
-            if (v.getHeight() == null || v.getHeight().compareTo(BigDecimal.ZERO) <= 0) v.setHeight(product.getHeight());
-            if (v.getWidth() == null || v.getWidth().compareTo(BigDecimal.ZERO) <= 0) v.setWidth(product.getWidth());
-            if (v.getLength() == null || v.getLength().compareTo(BigDecimal.ZERO) <= 0) v.setLength(product.getLength());
-
+            
             if (v.getStockQuantity() == null) v.setStockQuantity(0);
             if (v.getGtin() == null) v.setGtin(gtinGenerator.generateInternalEan13());
             if (v.getActive() == null) v.setActive(true);
 
-            // Fallback de imagem: se ainda estiver vazia, herda do produto
+            // IMPORTANTE: Imagens agora são persistidas exatamente como enviadas.
+            // O fallback para a imagem do produto pai só ocorre se a variante chegar sem NENHUMA imagem.
             if ((v.getImageUrl() == null || v.getImageUrl().isBlank()) && (v.getImages() == null || v.getImages().isEmpty())) {
                 v.setImageUrl(product.getImageUrl());
                 if (product.getImages() != null) {
@@ -547,76 +512,24 @@ public class ProductService {
     private void applyInheritanceToVariants(ProductEntity product, List<ProductVariantEntity> variants) {
         if (variants == null || variants.isEmpty()) return;
 
-        // Tenta encontrar a variante pai explicitamente definida
-        ProductVariantEntity parentVariant = null;
-        if (product.getParentVariantId() != null) {
-            parentVariant = variants.stream()
-                .filter(v -> v.getId() != null && v.getId().equals(product.getParentVariantId()))
-                .findFirst()
-                .orElse(null);
-        }
-        
-        // Se não houver pai definido ou não encontrado na lista, usa a primeira variante (retrocompatibilidade)
-        if (parentVariant == null) {
-            parentVariant = variants.get(0);
-        }
-        
         for (int i = 0; i < variants.size(); i++) {
             ProductVariantEntity v = variants.get(i);
             
+            // SKU é o único campo com regra de sistema se estiver nulo
             if (v.getSku() == null || v.getSku().isBlank()) {
                 v.setSku("SKU-" + product.getId().toString().substring(0, 8).toUpperCase() + "-" + (i + 1) + "-" 
                     + UUID.randomUUID().toString().substring(0, 4).toUpperCase());
             }
 
-            // Não aplica herança se a variante atual FOR o próprio pai
-            if (v != parentVariant) {
-                if (v.getName() == null || v.getName().isBlank()) v.setName(parentVariant.getName());
-                if (v.getDescription() == null || v.getDescription().isBlank()) v.setDescription(parentVariant.getDescription());
-                if (v.getPrice() == null || v.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
-                    v.setPrice(parentVariant.getPrice());
-                }
-                if (v.getStockQuantity() == null) {
-                    v.setStockQuantity(parentVariant.getStockQuantity());
-                }
-
-                // Dimensões herdam se estiverem zeradas
-                if (v.getWeight() == null || v.getWeight().compareTo(BigDecimal.ZERO) <= 0) v.setWeight(parentVariant.getWeight());
-                if (v.getHeight() == null || v.getHeight().compareTo(BigDecimal.ZERO) <= 0) v.setHeight(parentVariant.getHeight());
-                if (v.getWidth() == null || v.getWidth().compareTo(BigDecimal.ZERO) <= 0) v.setWidth(parentVariant.getWidth());
-                if (v.getLength() == null || v.getLength().compareTo(BigDecimal.ZERO) <= 0) v.setLength(parentVariant.getLength());
-
-                if ((v.getImageUrl() == null || v.getImageUrl().isBlank()) && (v.getImages() == null || v.getImages().isEmpty())) {
-                    v.setImageUrl(parentVariant.getImageUrl());
-                    if (parentVariant.getImages() != null) {
-                        v.setImages(new LinkedHashSet<>(parentVariant.getImages()));
-                    }
-                }
-                // originalPrice NÃO HERDA
-            }
-
-            // Fallback final: se ainda não tem imagem (mesmo após herdar do pai ou se for o pai), herda do produto
+            // Se a variante chegar sem imagens, mantemos o que foi enviado (certeza absoluta).
+            // Removida a herança implícita do pai para permitir que variantes fiquem sem imagem se desejado.
+            // Mas por segurança de UI, se TUDO estiver nulo, usamos do produto.
             if ((v.getImageUrl() == null || v.getImageUrl().isBlank()) && (v.getImages() == null || v.getImages().isEmpty())) {
                 v.setImageUrl(product.getImageUrl());
                 if (product.getImages() != null) {
                     v.setImages(new LinkedHashSet<>(product.getImages()));
                 }
             }
-
-            if (v.getName() == null || v.getName().isBlank()) v.setName(product.getName());
-            if (v.getDescription() == null || v.getDescription().isBlank()) v.setDescription(product.getDescription());
-            if (v.getPrice() == null || v.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
-                v.setPrice(product.getPrice());
-            }
-            if (v.getWeight() == null || v.getWeight().compareTo(BigDecimal.ZERO) <= 0) v.setWeight(product.getWeight());
-            if (v.getHeight() == null || v.getHeight().compareTo(BigDecimal.ZERO) <= 0) v.setHeight(product.getHeight());
-            if (v.getWidth() == null || v.getWidth().compareTo(BigDecimal.ZERO) <= 0) v.setWidth(product.getWidth());
-            if (v.getLength() == null || v.getLength().compareTo(BigDecimal.ZERO) <= 0) v.setLength(product.getLength());
-            if (v.getStockQuantity() == null) v.setStockQuantity(0);
-            if (v.getGtin() == null) {
-                v.setGtin(gtinGenerator.generateInternalEan13());
-            }
-            if (v.getActive() == null) v.setActive(true);
         }
     }
 

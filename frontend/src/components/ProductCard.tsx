@@ -61,8 +61,15 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
     const isOutOfStock = (product.stockQuantity || 0) <= 0;
 
-    // Resolução unificada: usa exclusivamente o array de imagens
-    const imageUrl = getImageUrl(getFirstImageFromList(product.variants?.[0]?.images) ?? getFirstImageFromList(product.images) ?? '');
+    // Resolução de Certeza Absoluta: Prioriza o campo imageUrl (capa) explícito
+    const imageUrl = getImageUrl(
+        product.imageUrl || 
+        product.variants?.find(v => v.id === product.parentVariantId)?.imageUrl ||
+        product.variants?.[0]?.imageUrl ||
+        getFirstImageFromList(product.images) ||
+        getFirstImageFromList(product.variants?.[0]?.images) ||
+        ''
+    );
 
     // Calculate discount
     const originalPrice = product.originalPrice || product.price;

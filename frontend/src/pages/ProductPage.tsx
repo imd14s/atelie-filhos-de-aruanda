@@ -56,7 +56,9 @@ const ProductPage: React.FC = () => {
             try {
                 const data = await productService.getProductById(id);
                 setProduct(data);
-                if (data?.images && data.images.length > 0) {
+                if (data?.imageUrl) {
+                    setMainMedia(data.imageUrl);
+                } else if (data?.images && data.images.length > 0) {
                     setMainMedia(data.images[0]);
                 }
 
@@ -86,12 +88,14 @@ const ProductPage: React.FC = () => {
                             setSelectedOptions(attrs);
                             setCurrentVariant(firstActiveVariant);
 
-                            // Prioriza o imageUrl que é o campo que contém a imagem marcada como principal
+                            // Resolução de Certeza Absoluta: Prioriza imageUrl da variante
                             const variantImg = firstActiveVariant.imageUrl || 
                                               (firstActiveVariant.images && firstActiveVariant.images.length > 0 ? firstActiveVariant.images[0] : null);
 
                             if (variantImg) {
                                 setMainMedia(variantImg);
+                            } else if (data?.imageUrl) {
+                                setMainMedia(data.imageUrl);
                             } else if (data?.images?.[0]) {
                                 setMainMedia(data.images[0]);
                             }
@@ -195,6 +199,8 @@ const ProductPage: React.FC = () => {
 
                 if (variantImg) {
                     setMainMedia(variantImg);
+                } else if (product?.imageUrl) {
+                    setMainMedia(product.imageUrl);
                 } else if (product?.images?.[0]) {
                     setMainMedia(product.images[0]);
                 }
