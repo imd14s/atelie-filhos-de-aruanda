@@ -3,7 +3,7 @@ import { Search, MessageSquare, CornerDownRight } from 'lucide-react';
 import SEO from '../components/SEO';
 import { useOutletContext, Link } from 'react-router-dom';
 import api from '../services/api';
-import { getImageUrl } from '../utils/imageUtils';
+import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
 import { User, ProductQuestion } from '../types';
 
 interface UserContext {
@@ -89,7 +89,7 @@ const QuestionsPage: React.FC = () => {
                                 <div className="p-4 border-b border-gray-100 bg-gray-50/50 flex items-center gap-4">
                                     <div className="w-12 h-12 shrink-0 border border-gray-200 rounded p-1 bg-white">
                                         <img
-                                            src={getImageUrl(item.product?.images?.[0] || '')}
+                                            src={getImageUrl(resolveMainMedia(item.product || { images: [] }))}
                                             alt={item.product?.name || 'Produto'}
                                             onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                                 const target = e.target as HTMLImageElement;

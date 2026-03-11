@@ -18,9 +18,43 @@ export function getFirstImageFromList(
     mediaUrls: string[] | null | undefined,
     fallback?: string
 ): string | undefined {
-    if (!mediaUrls || mediaUrls.length === 0) return fallback;
+    if (!mediaUrls || !mediaUrls.length) return fallback;
     const firstImage = mediaUrls.find(url => !isVideoUrl(url));
     return firstImage ?? mediaUrls[0] ?? fallback;
+}
+
+/**
+ * Resolução de Certeza Absoluta para Imagem Principal:
+ * Centraliza a lógica de prioridade para exibição de mídias em toda a Storefront.
+ * Prioridade:
+ * 1. imageUrl da Variante (Capa explícita da variante)
+ * 2. imageUrl do Produto (Capa explícita do produto)
+ * 3. Primeira imagem da lista da Variante (que não seja vídeo)
+ * 4. Primeira imagem da lista do Produto (que não seja vídeo)
+ */
+export function resolveMainMedia(
+    product?: { imageUrl?: string; images?: string[] } | null,
+    variant?: { imageUrl?: string; images?: string[] } | null
+): string {
+    // 1. Prioridade absoluta: Imagem de capa explicitamente definida na variante
+    if (variant?.imageUrl) return variant.imageUrl;
+
+    // 2. Segunda prioridade: Imagem de capa definida no produto pai
+    if (product?.imageUrl) return product.imageUrl;
+
+    // 3. Terceira prioridade: Primeira imagem da galeria da variante (não vídeo)
+    if (variant?.images && variant.images.length > 0) {
+        const firstVariantImg = getFirstImageFromList(variant.images);
+        if (firstVariantImg) return firstVariantImg;
+    }
+
+    // 4. Última prioridade: Primeira imagem da galeria do produto (não vídeo)
+    if (product?.images && product.images.length > 0) {
+        const firstProductImg = getFirstImageFromList(product.images);
+        if (firstProductImg) return firstProductImg;
+    }
+
+    return '';
 }
 
 export function getImageUrl(url?: string | null): string {

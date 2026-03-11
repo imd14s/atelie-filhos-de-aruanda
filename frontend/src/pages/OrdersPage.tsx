@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
-import { Search, Zap, MessageCircle, Star, Package, X } from 'lucide-react';
+import { Search, ShoppingBag, Package, Zap, MessageCircle, Star, X, MapPin } from 'lucide-react';
 import SEO from '../components/SEO';
 import ReviewForm from '../components/ReviewForm';
 import Button from '../components/ui/Button';
 import api from '../services/api';
 import { cartService } from '../services/cartService';
-import { getImageUrl } from '../utils/imageUtils';
+import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
 import { User, Order } from '../types';
 
 interface UserContext {
@@ -166,7 +166,7 @@ const OrdersPage: React.FC = () => {
                             <div className="mb-6 flex items-center gap-4 border-b border-[#0f2A44]/10 pb-6">
                                 <div className="w-16 h-16 shrink-0 border border-[#0f2A44]/10 rounded-sm p-1 flex items-center justify-center bg-white shadow-sm">
                                     <img
-                                        src={getImageUrl(reviewItem.images?.[0] || '')}
+                                        src={getImageUrl(resolveMainMedia({ images: reviewItem.images || [] }))}
                                         alt={reviewItem.productName}
                                         onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                             const target = e.target as HTMLImageElement;
@@ -335,7 +335,7 @@ const OrdersPage: React.FC = () => {
                                                         <div className="flex items-center gap-6 flex-1 w-full">
                                                             <div className="w-24 h-24 shrink-0 border border-gray-100 rounded-sm p-2 flex items-center justify-center bg-white shadow-sm group-hover/item:border-[#C9A24D]/30 transition-colors">
                                                                 <img
-                                                                    src={getImageUrl(item.productImage || (item.product?.images?.[0]) || '')}
+                                                                    src={getImageUrl(item.productImage || resolveMainMedia(item.product || { images: [] }))}
                                                                     alt={productName}
                                                                     onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                                                         const target = e.target as HTMLImageElement;

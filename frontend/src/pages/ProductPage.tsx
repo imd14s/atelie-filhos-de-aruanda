@@ -7,7 +7,7 @@ import { orderService } from '../services/orderService';
 import SEO from '../components/SEO';
 import { useFavorites } from '../context/FavoritesContext';
 import { ShoppingBag, ShieldCheck, Truck, RefreshCcw, ChevronLeft, Play, X, Maximize2, Heart } from 'lucide-react';
-import { getImageUrl } from '../utils/imageUtils';
+import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
 import { stripHtml } from '../utils/stringUtils';
 import { trackViewItem, trackAddToCart } from '../utils/gtag';
 import { usePayment } from '../context/PaymentContext';
@@ -56,10 +56,8 @@ const ProductPage: React.FC = () => {
             try {
                 const data = await productService.getProductById(id);
                 setProduct(data);
-                if (data?.imageUrl) {
-                    setMainMedia(data.imageUrl);
-                } else if (data?.images && data.images.length > 0) {
-                    setMainMedia(data.images[0]);
+                if (data) {
+                    setMainMedia(resolveMainMedia(data));
                 }
 
                 // GA4: Evento view_item
@@ -88,16 +86,10 @@ const ProductPage: React.FC = () => {
                             setSelectedOptions(attrs);
                             setCurrentVariant(firstActiveVariant);
 
-                            // Resolução de Certeza Absoluta: Prioriza imageUrl da variante
-                            const variantImg = firstActiveVariant.imageUrl || 
-                                              (firstActiveVariant.images && firstActiveVariant.images.length > 0 ? firstActiveVariant.images[0] : null);
-
-                            if (variantImg) {
-                                setMainMedia(variantImg);
-                            } else if (data?.imageUrl) {
-                                setMainMedia(data.imageUrl);
-                            } else if (data?.images?.[0]) {
-                                setMainMedia(data.images[0]);
+                            // Resolução de Certeza Absoluta
+                            const mainImg = resolveMainMedia(data, firstActiveVariant);
+                            if (mainImg) {
+                                setMainMedia(mainImg);
                             }
                         } catch (e) {
                             console.error("Error parsing variant attributes", e);
@@ -195,14 +187,9 @@ const ProductPage: React.FC = () => {
 
             if (matched) {
                 setCurrentVariant(matched);
-                const variantImg = matched.imageUrl || ((matched.images && matched.images.length > 0) ? matched.images[0] : null);
-
+                const variantImg = resolveMainMedia(product, matched);
                 if (variantImg) {
                     setMainMedia(variantImg);
-                } else if (product?.imageUrl) {
-                    setMainMedia(product.imageUrl);
-                } else if (product?.images?.[0]) {
-                    setMainMedia(product.images[0]);
                 }
             } else {
                 setCurrentVariant(null);
@@ -317,10 +304,8 @@ const ProductPage: React.FC = () => {
             return;
         }
 
-        // Resolução unificada: usa exclusivamente o array de imagens
-        const variantImage = (currentVariant?.images && currentVariant.images.length > 0)
-            ? currentVariant.images[0]
-            : (product.images?.[0] || "");
+        // Resolução unificada: prioritiza imageUrl (capa explícita)
+        const variantImage = resolveMainMedia(product, currentVariant);
 
         const cartProduct = {
             id: product.id,
@@ -651,13 +636,9 @@ const ProductPage: React.FC = () => {
                                                         onClick={() => {
                                                             setCurrentVariant(variant);
                                                             setSelectedOptions(variantAttrs);
-
-                                                            const variantImg = (variant.images && variant.images.length > 0) ? variant.images[0] : null;
-
+                                                            const variantImg = resolveMainMedia(product, variant);
                                                             if (variantImg) {
                                                                 setMainMedia(variantImg);
-                                                            } else if (product?.images?.[0]) {
-                                                                setMainMedia(product.images[0]);
                                                             }
                                                         }}
                                                         className={`shrink-0 w-[64px] h-[64px] rounded-md overflow-hidden border-2 transition-all duration-200 focus:outline-none

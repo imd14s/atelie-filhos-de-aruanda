@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { X, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
 import { cartService } from '../services/cartService';
 import { orderService } from '../services/orderService';
-import { getImageUrl } from '../utils/imageUtils';
+import { getImageUrl, getFirstImageFromList, resolveMainMedia } from '../utils/imageUtils';
 import Button from './ui/Button';
 import { useToast } from '../context/ToastContext';
 import { CartItem, ShippingOption } from '../types';

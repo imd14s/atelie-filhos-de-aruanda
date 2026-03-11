@@ -4,7 +4,7 @@ import SEO from '../components/SEO';
 import { useOutletContext } from 'react-router-dom';
 import ReviewForm from '../components/ReviewForm';
 import api from '../services/api';
-import { getImageUrl } from '../utils/imageUtils';
+import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
 import { User, Review, Product } from '../types';
 
 interface UserContext {
@@ -81,7 +81,7 @@ const ReviewsPage: React.FC = () => {
                             <div className="mb-6 flex items-center gap-4 border-b border-[#0f2A44]/10 pb-6">
                                 <div className="w-16 h-16 shrink-0 border border-[#0f2A44]/10 rounded-sm p-1 flex items-center justify-center bg-white shadow-sm">
                                     <img
-                                        src={getImageUrl(reviewItem.images?.[0] || '')}
+                                        src={getImageUrl(resolveMainMedia({ images: reviewItem.images || [] }))}
                                         alt={reviewItem.name}
                                         onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                             const target = e.target as HTMLImageElement;
@@ -165,7 +165,7 @@ const ReviewsPage: React.FC = () => {
                                                 onClick={(e) => e.stopPropagation()}
                                             >
                                                 <img
-                                                    src={getImageUrl(item.images?.[0] || '')}
+                                                    src={getImageUrl(resolveMainMedia({ images: item.images || [] }))}
                                                     alt={item.name}
                                                     onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                                         const target = e.target as HTMLImageElement;
@@ -216,7 +216,7 @@ const ReviewsPage: React.FC = () => {
                                             className="w-16 h-16 shrink-0 border border-gray-100 rounded p-1 flex items-center justify-center bg-gray-50 hover:border-blue-300 transition-colors"
                                         >
                                             <img
-                                                src={getImageUrl(review.productImage || review.mediaUrls?.[0] || '/images/default.png')} 
+                                                src={getImageUrl(review.productImage || resolveMainMedia({ images: review.mediaUrls || [] }) || '/images/default.png')} 
                                                 alt={review.productName || 'Produto'}
                                                 onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                                     const target = e.target as HTMLImageElement;

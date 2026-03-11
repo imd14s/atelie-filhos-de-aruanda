@@ -5,7 +5,7 @@ import { cartService } from '../services/cartService';
 import { authService } from '../services/authService';
 import { orderService } from '../services/orderService';
 import marketingService from '../services/marketingService';
-import { getImageUrl } from '../utils/imageUtils';
+import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
 import { trackBeginCheckout, trackPurchase } from '../utils/gtag';
 import { getUTM } from '../utils/utm';
 import SEO from '../components/SEO';
@@ -1049,10 +1049,10 @@ const CheckoutPage: React.FC = () => {
                                             <div className="flex gap-4">
                                                 <div className="w-12 h-16 bg-[#F7F7F4] overflow-hidden flex-shrink-0 block">
                                                     <img
-                                                        src={getImageUrl(item.images?.[0] || '')}
+                                                        src={getImageUrl(resolveMainMedia({ images: item.images || [] }))}
                                                         alt={item.name}
+                                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                                                         onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => { e.currentTarget.src = '/images/default.png'; }}
-                                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                                                     />
                                                 </div>
                                                 <div>

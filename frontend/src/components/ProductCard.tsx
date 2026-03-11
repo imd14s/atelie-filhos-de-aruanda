@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { cartService } from '../services/cartService';
 import { useFavorites } from '../context/FavoritesContext';
 import { ShoppingBag, Check, Heart } from 'lucide-react';
-import { getImageUrl, getFirstImageFromList } from '../utils/imageUtils';
+import { getImageUrl, getFirstImageFromList, resolveMainMedia } from '../utils/imageUtils';
 import Button from './ui/Button';
 import Spinner from './ui/Spinner';
 import { useToast } from '../context/ToastContext';
@@ -42,12 +42,13 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         setLoading(true);
 
         const firstVariant = product.variants?.[0];
+        const mainImage = resolveMainMedia(product, firstVariant);
 
         const cartProduct = {
             id: product.id,
             name: product.name,
             price: product.price || firstVariant?.price || 0,
-            images: [getFirstImageFromList(product.images) ?? getFirstImageFromList(firstVariant?.images) ?? ''].filter(Boolean),
+            images: [mainImage].filter(Boolean),
         };
 
         setTimeout(() => {
@@ -61,15 +62,8 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
     const isOutOfStock = (product.stockQuantity || 0) <= 0;
 
-    // Resolução de Certeza Absoluta: Prioriza o campo imageUrl (capa) explícito
-    const imageUrl = getImageUrl(
-        product.imageUrl || 
-        product.variants?.find(v => v.id === product.parentVariantId)?.imageUrl ||
-        product.variants?.[0]?.imageUrl ||
-        getFirstImageFromList(product.images) ||
-        getFirstImageFromList(product.variants?.[0]?.images) ||
-        ''
-    );
+    // Resolução de Certeza Absoluta: Centralizada no imageUtils
+    const imageUrl = getImageUrl(resolveMainMedia(product, product.variants?.find(v => v.id === product.parentVariantId) || product.variants?.[0]));
 
     // Calculate discount
     const originalPrice = product.originalPrice || product.price;
