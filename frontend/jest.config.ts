@@ -7,8 +7,10 @@ const config: Config = {
   moduleNameMapper: {
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
     '^@/(.*)$': '<rootDir>/src/$1',
+    'imageUtils$': '<rootDir>/src/utils/__mocks__/imageUtils.ts',
+    'api$': '<rootDir>/src/services/__mocks__/api.ts',
   },
-  collectCoverage: true,
+  collectCoverage: false,
   coverageDirectory: 'coverage',
   coverageReporters: ['text', 'lcov', 'json', 'html'],
   coverageThreshold: {

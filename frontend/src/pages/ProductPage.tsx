@@ -75,25 +75,34 @@ const ProductPage: React.FC = () => {
                 }
 
                 if (data?.variants && data.variants.length > 0) {
-                    // Prioriza a Variante Pai definida explicitamente, senão busca a primeira ativa/com estoque
                     const parentVariantId = data.parentVariantId;
                     const parentVariant = parentVariantId ? data.variants.find(v => v.id === parentVariantId) : null;
-                    const firstActiveVariant = parentVariant || data.variants.find(v => (v.active !== false) && v.stockQuantity > 0) || data.variants[0];
                     
-                    if (firstActiveVariant && firstActiveVariant.attributesJson) {
+                    // Zero Fallback: Se tem variantes, o pai deve ser o ponto de partida.
+                    // Se não houver pai definido, o sistema está em estado de inconsistência.
+                    const initialVariant = parentVariant;
+                    
+                    if (initialVariant && initialVariant.attributesJson) {
                         try {
-                            const attrs = JSON.parse(firstActiveVariant.attributesJson);
+                            const attrs = JSON.parse(initialVariant.attributesJson);
                             setSelectedOptions(attrs);
-                            setCurrentVariant(firstActiveVariant);
+                            setCurrentVariant(initialVariant);
 
                             // Resolução de Certeza Absoluta
-                            const mainImg = resolveMainMedia(data, firstActiveVariant);
+                            const mainImg = resolveMainMedia(data, initialVariant);
                             if (mainImg) {
                                 setMainMedia(mainImg);
                             }
                         } catch (e) {
                             console.error("Error parsing variant attributes", e);
                         }
+                    } else if (!parentVariant) {
+                        console.warn(`[ProductPage] Produto ${id} possui variantes mas nenhuma variante pai válida foi encontrada.`);
+                        // Opcionalmente podemos selecionar a primeira como fallback APENAS se o usuário permitir, 
+                        // mas a regra "Zero Fallback" tende a não fazer nada ou mostrar erro.
+                        // Para evitar quebrar a página totalmente na loja, vamos apenas não selecionar variante, 
+                        // o que forçará o usuário a escolher uma se quiser comprar (visto que handleAddToCart valida).
+                        setCurrentVariant(null);
                     }
                 }
 

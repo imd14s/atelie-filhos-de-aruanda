@@ -678,4 +678,61 @@ describe('ProductForm Component', () => {
             expect(crownButtons).toHaveLength(1);
         });
     });
+
+    it('should load all variant data correctly into the form when switching between variants for editing', async () => {
+        renderWithRouter();
+
+        // 1. Fill basic root info
+        fireEvent.change(screen.getByLabelText(/Título do Produto/i), { target: { value: 'Produto Principal' } });
+        fireEvent.change(screen.getByLabelText(/Descrição/i), { target: { value: 'Descrição padrão do produto.' } });
+        
+        // Select category
+        const categoryInput = screen.getByTestId('category-select');
+        fireEvent.change(categoryInput, { target: { value: '1' } });
+
+        const dimensionInputs = screen.getAllByPlaceholderText(/Herança/i);
+        fireEvent.change(dimensionInputs[0], { target: { value: '500' } }); // Peso
+        fireEvent.change(dimensionInputs[1], { target: { value: '10' } }); // Altura
+        fireEvent.change(dimensionInputs[2], { target: { value: '10' } }); // Largura
+        fireEvent.change(dimensionInputs[3], { target: { value: '10' } }); // Comprimento
+
+        // 2. Add Variant A (Simple, inherits title/desc)
+        fireEvent.change(screen.getByLabelText(/Cor/i), { target: { value: 'Azul' } });
+        fireEvent.change(screen.getByLabelText(/Tamanho/i), { target: { value: 'G' } });
+        fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: 'SKU-A' } });
+        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '100' } });
+        fireEvent.click(screen.getByRole('button', { name: /Adicionar/i }));
+
+        // 3. Add Variant B (Custom title/desc)
+        fireEvent.change(screen.getByLabelText(/Cor/i), { target: { value: 'Verde' } });
+        fireEvent.change(screen.getByLabelText(/Tamanho/i), { target: { value: 'P' } });
+        fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: 'SKU-B' } });
+        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '150' } });
+        
+        fireEvent.change(screen.getByLabelText(/Título do Produto/i), { target: { value: 'Título Custom B' } });
+        fireEvent.change(screen.getByLabelText(/Descrição/i), { target: { value: 'Descrição Custom B' } });
+        
+        fireEvent.click(screen.getByRole('button', { name: /Adicionar/i }));
+
+        // 4. Test Switching back to A
+        const editButtons = await screen.findAllByTitle(/Editar variante/i);
+        fireEvent.click(editButtons[0]); // Variant A
+
+        await waitFor(() => {
+            expect(screen.getByLabelText(/Título do Produto/i)).toHaveValue('Produto Principal');
+            expect(screen.getByLabelText(/Descrição/i)).toHaveValue('Descrição padrão do produto.');
+            expect(screen.getByLabelText(/Cor/i)).toHaveValue('Azul');
+            expect(screen.getByLabelText(/SKU/i)).toHaveValue('SKU-A');
+        });
+
+        // 5. Test Switching back to B
+        fireEvent.click(editButtons[1]); // Variant B
+
+        await waitFor(() => {
+            expect(screen.getByLabelText(/Título do Produto/i)).toHaveValue('Título Custom B');
+            expect(screen.getByLabelText(/Descrição/i)).toHaveValue('Descrição Custom B');
+            expect(screen.getByLabelText(/Cor/i)).toHaveValue('Verde');
+            expect(screen.getByLabelText(/SKU/i)).toHaveValue('SKU-B');
+        });
+    });
 });

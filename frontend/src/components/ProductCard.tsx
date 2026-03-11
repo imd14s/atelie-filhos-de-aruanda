@@ -41,33 +41,63 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         e.stopPropagation();
         setLoading(true);
 
-        const firstVariant = product.variants?.[0];
-        const mainImage = resolveMainMedia(product, firstVariant);
+        const parentVariant = product.variants?.find(v => v.id === product.parentVariantId);
+        
+        // Regra de Ouro: Se tem variantes, DEVE ter um pai válido.
+        if (product.variants && product.variants.length > 0 && !parentVariant) {
+            addToast("Erro de integridade: Variante pai não encontrada.", "error");
+            setLoading(false);
+            return;
+        }
+
+        const mainImage = resolveMainMedia(product, parentVariant);
+        
+        let displayName = product.name;
+        if (parentVariant && parentVariant.attributesJson) {
+            try {
+                const attrs = JSON.parse(parentVariant.attributesJson);
+                const attrValues = Object.values(attrs).join(', ');
+                if (attrValues) displayName += ` (${attrValues})`;
+            } catch (e) {
+                console.error("Error parsing parent attributes", e);
+            }
+        }
 
         const cartProduct = {
             id: product.id,
-            name: product.name,
-            price: product.price || firstVariant?.price || 0,
-            images: [mainImage].filter(Boolean),
+            name: displayName,
+            price: parentVariant?.price ?? product.price ?? 0,
+            images: [mainImage].filter(Boolean) as string[],
         };
 
         setTimeout(() => {
-            cartService.add(cartProduct, 1, firstVariant?.id ?? null);
-            addToast(`${product.name} adicionado!`, "success");
+            cartService.add(cartProduct, 1, parentVariant?.id ?? null);
+            addToast(`${displayName} adicionado!`, "success");
             setAdded(true);
             setLoading(false);
             setTimeout(() => setAdded(false), 2000);
         }, 300);
     };
 
-    const isOutOfStock = (product.stockQuantity || 0) <= 0;
+    // Resolução de Certeza Absoluta: Variante Pai ou primeira se for produto simples (sem variantes)
+    const parentVariantForDisplay = product.variants?.find(v => v.id === product.parentVariantId);
+    
+    const stockToConsider = parentVariantForDisplay 
+        ? parentVariantForDisplay.stockQuantity 
+        : (product.stockQuantity ?? 0);
 
-    // Resolução de Certeza Absoluta: Centralizada no imageUtils
-    const imageUrl = getImageUrl(resolveMainMedia(product, product.variants?.find(v => v.id === product.parentVariantId) || product.variants?.[0]));
+    const isOutOfStock = stockToConsider <= 0;
+    const imageUrl = getImageUrl(resolveMainMedia(product, parentVariantForDisplay));
 
     // Calculate discount
-    const originalPrice = product.originalPrice || product.price;
-    const currentPrice = product.price;
+    const originalPrice = parentVariantForDisplay 
+        ? (parentVariantForDisplay.originalPrice || parentVariantForDisplay.price) 
+        : (product.originalPrice || product.price);
+    
+    const currentPrice = parentVariantForDisplay 
+        ? parentVariantForDisplay.price 
+        : (product.price || 0);
+
     const hasDiscount = originalPrice > currentPrice;
     const discountPercentage = product.discountPercentage || (hasDiscount
         ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)

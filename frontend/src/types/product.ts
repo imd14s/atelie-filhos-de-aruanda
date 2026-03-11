@@ -18,6 +18,7 @@ export interface Variant {
     id: string;
     name: string;
     price: number;
+    originalPrice?: number;
     stockQuantity: number;
     sku?: string;
     color?: string;

@@ -45,7 +45,7 @@ Este documento atua como um **Contrato de Qualidade** entre desenvolvedores huma
 | :--- | :--- | :--- |
 | **DASHBOARD ADMIN (GERAL)** | **--%** | **EM TESTE** |
 | `VariantsManager.tsx` | 100% | SUCESSO |
-| `ProductForm.tsx` | 83.01% | SUCESSO |
+| `ProductForm.tsx` | 84.28% | SUCESSO |
 
 ### 🛡️ Detalhamento dos Testes
 
@@ -58,6 +58,16 @@ Este documento atua como um **Contrato de Qualidade** entre desenvolvedores huma
 **Regra**: O formulário deve garantir edição independente em variantes persistentes e salvamento de novas sub-informações. A troca da imagem capa da variante e sub-atributos como SKU operam desacoplados da array de mídias e dados Master do Produto.
 - **Arquivos**: `ProductForm.tsx`, `VariantsManager.tsx`
 - **Status**: Validado via `should handle editing a variant that has media` e `should inherit main media from variant if none set globally`
+
+#### 3 - Test sincronização de dados Root e Variantes
+**Regra**: Alterações no título e descrição do produto (root) devem ser refletidas automaticamente em todas as variantes que não possuem personalização própria (herança), garantindo que a informação correta seja persistida sem necessidade de preenchimento manual redundante.
+- **Arquivos**: `ProductForm.tsx`
+- **Status**: Validado via `should synchronize root title and description changes to inherited variants`
+
+#### 4 - Test persistência de Variante Pai e Dimensões
+**Regra**: A aplicação deve garantir que a primeira variante adicionada seja marcada como pai automaticamente e que essa seleção persista mesmo após a adição de múltiplas variantes. Além disso, valida a herança correta de dimensões e pesos.
+- **Arquivos**: `ProductForm.tsx`
+- **Status**: Validado via `should maintain parentVariantId when adding multiple variants without manual change` e `should show error for incomplete dimensions`
 
 ---
 
