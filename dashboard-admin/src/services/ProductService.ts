@@ -48,7 +48,7 @@ export const ProductService = {
         ...v,
         stock: v.stockQuantity !== undefined ? v.stockQuantity : (v.stock || 0), // Map variant stock
         attributes: v.attributesJson ? JSON.parse(v.attributesJson) : (v.attributes || {}),
-        media: (v.images || []).map((url: string, index: number) => {
+        media: ((v as { media?: unknown[] }).media || (v.images || []).map((url: string, index: number) => {
           const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
           return {
             id: crypto.randomUUID(), // Generate temp ID for frontend key
@@ -56,20 +56,29 @@ export const ProductService = {
             type: isVideo ? 'VIDEO' : 'IMAGE',
             isMain: index === 0 && !isVideo
         };
+        })).map((m) => {
+          const mediaItem = m as { id?: string; url?: string };
+          return {
+            ...mediaItem,
+            id: mediaItem.id || mediaItem.url
+          };
         })
       } as unknown as Product['variants'][0];
     }),
 
-      // Map simple string[] images to full ProductMedia[]
-      media: (res.images || []).map((url: string, index: number) => {
+      // Map simple string[] images to full ProductMedia[] or use structured media from API
+      media: (res.media || (res.images || []).map((url: string, index: number) => {
         const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
         return {
-          id: crypto.randomUUID(), // Generate temp ID for frontend key
+          id: crypto.randomUUID(),
           url: url,
           type: isVideo ? 'VIDEO' : 'IMAGE',
           isMain: index === 0 && !isVideo
         };
-      })
+      })).map((m: { id?: string; url?: string }) => ({
+        ...m,
+        id: m.id || m.url // Garantir ID para mídias existentes
+      }))
     } as unknown as Product;
 
     return product;

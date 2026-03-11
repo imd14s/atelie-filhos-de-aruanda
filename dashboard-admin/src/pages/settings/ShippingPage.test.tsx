@@ -38,7 +38,7 @@ describe('ShippingPage Component', () => {
     });
 
     it('should toggle provider status', async () => {
-        vi.mocked(AdminProviderService.toggleProvider).mockResolvedValue({ data: { ...mockProviders[0], enabled: false } } as any);
+        vi.mocked(AdminProviderService.toggleProvider).mockResolvedValue({ data: { ...mockProviders[0], enabled: false } } as unknown as { data: AdminServiceProvider });
         render(<ShippingPage />);
 
         const toggles = await screen.findAllByRole('checkbox');

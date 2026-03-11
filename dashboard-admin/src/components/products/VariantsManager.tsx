@@ -1,14 +1,16 @@
-import { Trash2, Pencil, Image as ImageIcon } from 'lucide-react';
+import { Trash2, Pencil, Image as ImageIcon, Crown, Star } from 'lucide-react';
 import type { ProductVariant } from '../../types/product';
 import { getImageUrl } from '../../utils/imageUtils';
 
 interface VariantsManagerProps {
     variants: ProductVariant[];
+    parentVariantId?: string;
     onChange: (variants: ProductVariant[]) => void;
     onEdit?: (variant: ProductVariant) => void;
+    onSetParent?: (id: string) => void;
 }
 
-export function VariantsManager({ variants, onChange, onEdit }: VariantsManagerProps) {
+export function VariantsManager({ variants, parentVariantId, onChange, onEdit, onSetParent }: VariantsManagerProps) {
     const removeVariant = (id: string) => {
         onChange(variants.filter(v => v.id !== id));
     };
@@ -67,6 +69,16 @@ export function VariantsManager({ variants, onChange, onEdit }: VariantsManagerP
                     </div>
 
                     <div className="flex gap-1 ml-4 py-1">
+                        {onSetParent && (
+                            <button
+                                type="button"
+                                onClick={() => onSetParent(variant.id!)}
+                                className={`p-2 rounded transition-colors ${variant.id === parentVariantId ? 'text-amber-500 bg-amber-50 hover:bg-amber-100' : 'text-gray-400 hover:bg-gray-100'}`}
+                                title={variant.id === parentVariantId ? "Variante Pai Selecionada" : "Definir como Variante Pai"}
+                            >
+                                {variant.id === parentVariantId ? <Crown size={18} fill="currentColor" /> : <Star size={18} />}
+                            </button>
+                        )}
                         {onEdit && (
                             <button
                                 type="button"

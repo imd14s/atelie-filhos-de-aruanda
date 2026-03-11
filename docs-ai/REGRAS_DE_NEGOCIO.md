@@ -1,0 +1,38 @@
+### Regras de Negócio
+
+# Arquitetura do Sistema
+O projeto é composto por 3 projetos principais:
+- Backend (API REST com Spring Boot)
+- Frontend (E-commerce com React)
+- Dashboard Admin (Painel de Gestão com React)
+
+# Variáveis de Ambiente e Credenciais
+- O Banco de Dados deverá armazenar de forma segura as credenciais de serviços dinâmicos: 
+  - Pagamento (Mercado Pago, Pagar.me, etc.)
+  - Envio (Correios, J3Flex, etc.)
+  - E-mail (SMTP, SendGrid, etc.)
+  - Rastreamento (Google Analytics GA4, Google Ads GADS)
+- No arquivo `.env` ficarão apenas as demais credenciais e variáveis de infraestrutura estáticas.
+
+# Padrões de Projeto e Arquitetura
+- O projeto deve seguir a Arquitetura Limpa (Clean Architecture) para garantir o desacoplamento entre as regras de negócio e os frameworks.
+
+# Ambientes de Implantação
+- O projeto terá apenas 2 ambientes: 
+  - Teste (Test)
+  - Produção (Prod)
+
+# Metodologias e Estratégias de Teste
+O projeto terá cobertura de testes automatizados abrangendo diferentes camadas:
+
+- **Metodologia Base:** - **TDD (Test-Driven Development):** Orientará o desenvolvimento da lógica de negócios e dos casos de uso, garantindo que o código já nasça testado e focado nos requisitos.
+
+- **Testes de Frontend (Garantia de Design, Layout e Experiência):**
+  - **Testes de Regressão Visual (Visual Regression Testing):** Automatizam a captura de screenshots de componentes e páginas, comparando-os com uma versão base para impedir qualquer alteração não intencional de CSS, layout ou quebra de design. *Cypress Visual Regression*.
+  - **Testes de Snapshot:** Validação da árvore de renderização (HTML gerado) dos componentes React para evitar mudanças acidentais na estrutura do DOM. *Jest*.
+  - **Testes E2E (End-to-End):** Validação dos fluxos críticos do usuário final no E-commerce (ex: jornada de compra) e no Dashboard.
+
+- **Testes de Backend / API (Garantia de Segurança e Integração):**
+  - **SAST (Static Application Security Testing):** Análise estática contínua do código e das bibliotecas para identificar vulnerabilidades conhecidas, senhas expostas no código ou dependências desatualizadas no Spring Boot. * OWASP Dependency-Check*.
+  - **DAST (Dynamic Application Security Testing):** Testes de penetração automatizados executados contra a API rodando no ambiente de "Teste" para identificar brechas como injeção de SQL, falhas de autenticação e Cross-Site Scripting (XSS). *OWASP ZAP*.
+  - **Testes de Contrato (Contract Testing):** Garantem que a estrutura do JSON trocado entre o Frontend e o Backend permaneça compatível, evitando que uma atualização na API quebre silenciosamente o E-commerce.

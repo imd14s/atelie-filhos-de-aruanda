@@ -3,6 +3,9 @@ package com.atelie.ecommerce.api.catalog.product.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -38,9 +41,11 @@ public class CreateProductRequest {
     private BigDecimal width;
     private BigDecimal length;
 
+    private String imageUrl;
     private List<MediaItem> media;
     private List<VariantRequest> variants;
     private List<UUID> marketplaceIds;
+    private UUID parentVariantId;
 
     public CreateProductRequest() {}
 
@@ -78,6 +83,9 @@ public class CreateProductRequest {
     public BigDecimal getLength() { return length; }
     public void setLength(BigDecimal length) { this.length = length; }
 
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+
     public List<MediaItem> getMedia() { return media; }
     public void setMedia(List<MediaItem> media) { this.media = media; }
 
@@ -87,16 +95,57 @@ public class CreateProductRequest {
     public List<UUID> getMarketplaceIds() { return marketplaceIds; }
     public void setMarketplaceIds(List<UUID> marketplaceIds) { this.marketplaceIds = marketplaceIds; }
 
-    public static record MediaItem(String url, String type, Boolean isMain) {}
+    public UUID getParentVariantId() { return parentVariantId; }
+    public void setParentVariantId(UUID parentVariantId) { this.parentVariantId = parentVariantId; }
 
-    public static record VariantRequest(
-        UUID id,
-        String sku,
-        BigDecimal price,
-        BigDecimal originalPrice,
-        Integer stock,
-        Map<String, String> attributes,
-        String imageUrl,
-        List<MediaItem> media
-    ) {}
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class MediaItem {
+        private String url;
+        private String type;
+        private Boolean isMain;
+
+        public String url() { return url; }
+        public String type() { return type; }
+        public Boolean isMain() { return isMain != null && isMain; }
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class VariantRequest {
+        private UUID id;
+        private String sku;
+        @JsonProperty("title")
+        private String name;
+        private String description;
+        private java.math.BigDecimal price;
+        private java.math.BigDecimal originalPrice;
+        private Integer stock;
+        private java.math.BigDecimal weight;
+        private java.math.BigDecimal height;
+        private java.math.BigDecimal width;
+        private java.math.BigDecimal length;
+        private java.util.Map<String, String> attributes;
+        private String imageUrl;
+        private java.util.List<MediaItem> media;
+        
+        // Mantendo compatibilidade com código que usa estilo record (accessor methods)
+        public UUID id() { return id; }
+        public String sku() { return sku; }
+        public String name() { return name; }
+        public String description() { return description; }
+        public java.math.BigDecimal price() { return price; }
+        public java.math.BigDecimal originalPrice() { return originalPrice; }
+        public Integer stock() { return stock; }
+        public java.math.BigDecimal weight() { return weight; }
+        public java.math.BigDecimal height() { return height; }
+        public java.math.BigDecimal width() { return width; }
+        public java.math.BigDecimal length() { return length; }
+        public java.util.Map<String, String> attributes() { return attributes; }
+        public String imageUrl() { return imageUrl; }
+        public java.util.List<MediaItem> media() { return media; }
+        public Boolean isMain() { return false; } // Para segurança se usado erroneamente
+    }
 }

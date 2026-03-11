@@ -140,7 +140,9 @@ public class ProductService {
         existing.setHeight(details.getHeight());
         existing.setWidth(details.getWidth());
         existing.setLength(details.getLength());
+        existing.setImageUrl(details.getImageUrl());
         existing.setImages(details.getImages());
+        existing.setParentVariantId(details.getParentVariantId());
 
         if (details.getCategoryId() != null) {
             CategoryEntity category = categoryRepository.findById(details.getCategoryId())
@@ -332,25 +334,43 @@ public class ProductService {
 
             // Regras de Herança para variantes subsequentes (i > 0)
             if (i > 0) {
+                if (v.getName() == null || v.getName().isBlank()) {
+                    v.setName(firstVariant.getName());
+                }
+                if (v.getDescription() == null || v.getDescription().isBlank()) {
+                    v.setDescription(firstVariant.getDescription());
+                }
                 if (v.getPrice() == null || v.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
                     v.setPrice(firstVariant.getPrice());
                 }
                 if (v.getStockQuantity() == null) {
                     v.setStockQuantity(firstVariant.getStockQuantity());
                 }
+                
+                // Dimensões herdam se estiverem zeradas
+                if (v.getWeight() == null || v.getWeight().compareTo(BigDecimal.ZERO) <= 0) v.setWeight(firstVariant.getWeight());
+                if (v.getHeight() == null || v.getHeight().compareTo(BigDecimal.ZERO) <= 0) v.setHeight(firstVariant.getHeight());
+                if (v.getWidth() == null || v.getWidth().compareTo(BigDecimal.ZERO) <= 0) v.setWidth(firstVariant.getWidth());
+                if (v.getLength() == null || v.getLength().compareTo(BigDecimal.ZERO) <= 0) v.setLength(firstVariant.getLength());
+
                 if ((v.getImageUrl() == null || v.getImageUrl().isBlank()) && (v.getImages() == null || v.getImages().isEmpty())) {
                     v.setImageUrl(firstVariant.getImageUrl());
                     if (firstVariant.getImages() != null) {
                         v.setImages(new LinkedHashSet<>(firstVariant.getImages()));
                     }
                 }
-                // Preço original (De R$) NÃO HERDA conforme especificação ("exeto SKU e De (R$)")
             }
 
-            // Fallback final para preço se ainda for nulo
+            // Fallback final para dados básicos se ainda for nulo (primeira variante ou se não houve herança)
+            if (v.getName() == null || v.getName().isBlank()) v.setName(product.getName());
+            if (v.getDescription() == null || v.getDescription().isBlank()) v.setDescription(product.getDescription());
             if (v.getPrice() == null || v.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
                 v.setPrice(product.getPrice());
             }
+            if (v.getWeight() == null || v.getWeight().compareTo(BigDecimal.ZERO) <= 0) v.setWeight(product.getWeight());
+            if (v.getHeight() == null || v.getHeight().compareTo(BigDecimal.ZERO) <= 0) v.setHeight(product.getHeight());
+            if (v.getWidth() == null || v.getWidth().compareTo(BigDecimal.ZERO) <= 0) v.setWidth(product.getWidth());
+            if (v.getLength() == null || v.getLength().compareTo(BigDecimal.ZERO) <= 0) v.setLength(product.getLength());
 
             if (v.getStockQuantity() == null) v.setStockQuantity(0);
             if (v.getGtin() == null) v.setGtin(gtinGenerator.generateInternalEan13());
@@ -365,11 +385,20 @@ public class ProductService {
                 product,
                 "SKU-" + product.getId().toString().substring(0, 8).toUpperCase(),
                 gtinGenerator.generateInternalEan13(),
-                null,
+                product.getPrice(),
                 0, // Estoque inicial sempre 0 em variante default nova
                 "{\"default\": true}",
                 true);
-        variantRepository.save(defaultVariant);
+
+        defaultVariant.setImageUrl(product.getImageUrl());
+        if (product.getImages() != null) {
+            defaultVariant.setImages(new LinkedHashSet<>(product.getImages()));
+        }
+
+        if (product.getVariants() == null) {
+            product.setVariants(new LinkedHashSet<>());
+        }
+        product.getVariants().add(defaultVariant);
     }
 
     @Transactional
@@ -410,7 +439,7 @@ public class ProductService {
         if (product.getVariants() != null) {
             for (ProductVariantEntity v : product.getVariants()) {
                 v.setSku("__DEL__" + timestamp + "__" + v.getSku());
-                variantRepository.save(v);
+                // variantRepository.save(v) removido: CascadeType.ALL no ProductEntity + @Transactional
             }
         }
         
@@ -464,11 +493,17 @@ public class ProductService {
                 int newVStock = v.getStockQuantity() != null ? v.getStockQuantity() : 0;
 
                 existingVariant.setSku(v.getSku());
+                existingVariant.setName(v.getName());
+                existingVariant.setDescription(v.getDescription());
                 existingVariant.setPrice(v.getPrice());
                 existingVariant.setStockQuantity(newVStock);
                 existingVariant.setAttributesJson(v.getAttributesJson());
                 existingVariant.setImageUrl(v.getImageUrl());
                 existingVariant.setOriginalPrice(v.getOriginalPrice());
+                existingVariant.setWeight(v.getWeight());
+                existingVariant.setHeight(v.getHeight());
+                existingVariant.setWidth(v.getWidth());
+                existingVariant.setLength(v.getLength());
                 if (v.getImages() != null)
                     existingVariant.setImages(new LinkedHashSet<>(v.getImages()));
                 existingVariant.setActive(v.getActive());
@@ -487,8 +522,7 @@ public class ProductService {
                 
                 // Os campos já devem estar preenchidos via applyInheritanceToVariants
                 
-                // Persiste antes de chamar o inventoryService
-                variantRepository.save(v);
+                // Removido save explícito para permitir cascade ALL via ProductEntity
                 toAdd.add(v);
 
                 inventoryService.addMovement(v.getId(), MovementType.IN, v.getStockQuantity(), "Nova variante adicionada", "ProductService");
@@ -503,7 +537,19 @@ public class ProductService {
     private void applyInheritanceToVariants(ProductEntity product, List<ProductVariantEntity> variants) {
         if (variants == null || variants.isEmpty()) return;
 
-        ProductVariantEntity firstVariant = variants.get(0);
+        // Tenta encontrar a variante pai explicitamente definida
+        ProductVariantEntity parentVariant = null;
+        if (product.getParentVariantId() != null) {
+            parentVariant = variants.stream()
+                .filter(v -> v.getId() != null && v.getId().equals(product.getParentVariantId()))
+                .findFirst()
+                .orElse(null);
+        }
+        
+        // Se não houver pai definido ou não encontrado na lista, usa a primeira variante (retrocompatibilidade)
+        if (parentVariant == null) {
+            parentVariant = variants.get(0);
+        }
         
         for (int i = 0; i < variants.size(); i++) {
             ProductVariantEntity v = variants.get(i);
@@ -513,26 +559,45 @@ public class ProductService {
                     + UUID.randomUUID().toString().substring(0, 4).toUpperCase());
             }
 
-            if (i > 0) {
+            // Não aplica herança se a variante atual FOR o próprio pai
+            if (v != parentVariant) {
+                if (v.getName() == null || v.getName().isBlank()) v.setName(parentVariant.getName());
+                if (v.getDescription() == null || v.getDescription().isBlank()) v.setDescription(parentVariant.getDescription());
                 if (v.getPrice() == null || v.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
-                    v.setPrice(firstVariant.getPrice());
+                    v.setPrice(parentVariant.getPrice());
                 }
                 if (v.getStockQuantity() == null) {
-                    v.setStockQuantity(firstVariant.getStockQuantity());
+                    v.setStockQuantity(parentVariant.getStockQuantity());
                 }
+
+                // Dimensões herdam se estiverem zeradas
+                if (v.getWeight() == null || v.getWeight().compareTo(BigDecimal.ZERO) <= 0) v.setWeight(parentVariant.getWeight());
+                if (v.getHeight() == null || v.getHeight().compareTo(BigDecimal.ZERO) <= 0) v.setHeight(parentVariant.getHeight());
+                if (v.getWidth() == null || v.getWidth().compareTo(BigDecimal.ZERO) <= 0) v.setWidth(parentVariant.getWidth());
+                if (v.getLength() == null || v.getLength().compareTo(BigDecimal.ZERO) <= 0) v.setLength(parentVariant.getLength());
+
                 if ((v.getImageUrl() == null || v.getImageUrl().isBlank()) && (v.getImages() == null || v.getImages().isEmpty())) {
-                    v.setImageUrl(firstVariant.getImageUrl());
-                    if (firstVariant.getImages() != null) {
-                        v.setImages(new LinkedHashSet<>(firstVariant.getImages()));
+                    v.setImageUrl(parentVariant.getImageUrl());
+                    if (parentVariant.getImages() != null) {
+                        v.setImages(new LinkedHashSet<>(parentVariant.getImages()));
                     }
                 }
                 // originalPrice NÃO HERDA
             }
 
+            if (v.getName() == null || v.getName().isBlank()) v.setName(product.getName());
+            if (v.getDescription() == null || v.getDescription().isBlank()) v.setDescription(product.getDescription());
             if (v.getPrice() == null || v.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
                 v.setPrice(product.getPrice());
             }
+            if (v.getWeight() == null || v.getWeight().compareTo(BigDecimal.ZERO) <= 0) v.setWeight(product.getWeight());
+            if (v.getHeight() == null || v.getHeight().compareTo(BigDecimal.ZERO) <= 0) v.setHeight(product.getHeight());
+            if (v.getWidth() == null || v.getWidth().compareTo(BigDecimal.ZERO) <= 0) v.setWidth(product.getWidth());
+            if (v.getLength() == null || v.getLength().compareTo(BigDecimal.ZERO) <= 0) v.setLength(product.getLength());
             if (v.getStockQuantity() == null) v.setStockQuantity(0);
+            if (v.getGtin() == null) {
+                v.setGtin(gtinGenerator.generateInternalEan13());
+            }
             if (v.getActive() == null) v.setActive(true);
         }
     }
@@ -590,19 +655,41 @@ public class ProductService {
 
     private void syncImagesFromVariants(ProductEntity product) {
         if (product.getVariants() != null && !product.getVariants().isEmpty()) {
-            // Sincronização de Capas: Produto pai usa imagem da primeira variante se não
-            // tiver imagens próprias
-            if ((product.getImages() == null || product.getImages().isEmpty())
-                    && (product.getImageUrl() == null || product.getImageUrl().isEmpty())) {
-                product.getVariants().stream()
+            // Tenta encontrar a variante pai
+            ProductVariantEntity parentVariant = null;
+            if (product.getParentVariantId() != null) {
+                parentVariant = product.getVariants().stream()
+                    .filter(v -> v.getId() != null && v.getId().equals(product.getParentVariantId()))
+                    .findFirst()
+                    .orElse(null);
+            }
+
+            // Se não houver pai definido, usa a primeira variante ativa com imagem
+            if (parentVariant == null) {
+                parentVariant = product.getVariants().stream()
                         .filter(v -> v.getActive() != null && v.getActive() && v.getImageUrl() != null && !v.getImageUrl().isBlank())
                         .findFirst()
-                        .ifPresent(v -> {
-                            String url = v.getImageUrl();
-                            product.setImageUrl(url);
-                            product.setImages(new LinkedHashSet<>(java.util.Collections.singletonList(url)));
-                        });
+                        .orElse(product.getVariants().iterator().next());
             }
+
+            // Sincroniza dados do produto base com a variante pai
+            product.setImageUrl(parentVariant.getImageUrl());
+            if (parentVariant.getImages() != null) {
+                product.setImages(new LinkedHashSet<>(parentVariant.getImages()));
+            } else if (parentVariant.getImageUrl() != null) {
+                product.setImages(new LinkedHashSet<>(Collections.singletonList(parentVariant.getImageUrl())));
+            }
+            
+            // Sincroniza também preço e estoque total (baseado na soma das variantes)
+            product.setPrice(parentVariant.getPrice());
+            product.setOriginalPrice(parentVariant.getOriginalPrice());
+            
+            // Peso e dimensões também podem vir do pai se necessário, mas por ora vamos focar no visual e preço
+            
+            int totalStock = product.getVariants().stream()
+                .mapToInt(v -> v.getStockQuantity() != null ? v.getStockQuantity() : 0)
+                .sum();
+            product.setStockQuantity(totalStock);
         }
     }
 

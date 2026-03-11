@@ -82,4 +82,25 @@ public class CategoryService {
                     "Não foi possível excluir a categoria: existem restrições de integridade pendentes.");
         }
     }
+
+    @CacheEvict(value = "categories", allEntries = true)
+    @Transactional
+    public CategoryResponse update(UUID id, CreateCategoryRequest request) {
+        CategoryEntity entity = repository.findById(id)
+                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("Categoria não encontrada."));
+
+        // Validar nome duplicado (se mudou o nome)
+        if (!entity.getName().equalsIgnoreCase(request.getName()) && repository.existsByNameIgnoreCase(request.getName())) {
+            throw new DuplicateResourceException(
+                    "Já existe uma categoria com o nome '" + request.getName() + "'");
+        }
+
+        entity.setName(request.getName());
+        if (request.getActive() != null) {
+            entity.setActive(request.getActive());
+        }
+
+        repository.save(entity);
+        return new CategoryResponse(entity.getId(), entity.getName(), entity.getActive());
+    }
 }

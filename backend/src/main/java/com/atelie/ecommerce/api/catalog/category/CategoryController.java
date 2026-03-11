@@ -56,4 +56,15 @@ public class CategoryController {
     public void delete(@PathVariable java.util.UUID id) {
         service.delete(id);
     }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Atualizar categoria", description = "Atualiza os dados de uma categoria existente")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Categoria atualizada com sucesso"),
+            @ApiResponse(responseCode = "404", description = "Categoria não encontrada"),
+            @ApiResponse(responseCode = "409", description = "Nome de categoria já em uso")
+    })
+    public CategoryResponse update(@PathVariable java.util.UUID id, @Valid @RequestBody CreateCategoryRequest request) {
+        return service.update(id, request);
+    }
 }

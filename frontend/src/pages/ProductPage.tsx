@@ -75,14 +75,20 @@ const ProductPage: React.FC = () => {
                 }
 
                 if (data?.variants && data.variants.length > 0) {
-                    const firstActiveVariant = data.variants.find(v => (v.active !== false) && v.stockQuantity > 0) || data.variants[0];
+                    // Prioriza a Variante Pai definida explicitamente, senão busca a primeira ativa/com estoque
+                    const parentVariantId = data.parentVariantId;
+                    const parentVariant = parentVariantId ? data.variants.find(v => v.id === parentVariantId) : null;
+                    const firstActiveVariant = parentVariant || data.variants.find(v => (v.active !== false) && v.stockQuantity > 0) || data.variants[0];
+                    
                     if (firstActiveVariant && firstActiveVariant.attributesJson) {
                         try {
                             const attrs = JSON.parse(firstActiveVariant.attributesJson);
                             setSelectedOptions(attrs);
                             setCurrentVariant(firstActiveVariant);
 
-                            const variantImg = (firstActiveVariant.images && firstActiveVariant.images.length > 0) ? firstActiveVariant.images[0] : null;
+                            // Prioriza o imageUrl que é o campo que contém a imagem marcada como principal
+                            const variantImg = firstActiveVariant.imageUrl || 
+                                              (firstActiveVariant.images && firstActiveVariant.images.length > 0 ? firstActiveVariant.images[0] : null);
 
                             if (variantImg) {
                                 setMainMedia(variantImg);
@@ -136,30 +142,37 @@ const ProductPage: React.FC = () => {
         return result;
     }, [product]);
 
-    // Mídias da variante selecionada
     const variantMedias = useMemo(() => {
         const isDefaultImage = (url: string) => !url || url.includes('default.png');
+        const seen = new Set<string>();
+        const imgs: string[] = [];
+
+        const addUnique = (url: string | undefined) => {
+            if (!url) return;
+            const urlsToProcess = url.includes(',') ? url.split(',').map(u => u.trim()) : [url];
+            urlsToProcess.forEach(u => {
+                if (u && !seen.has(u) && !isDefaultImage(u)) {
+                    seen.add(u);
+                    imgs.push(u);
+                }
+            });
+        };
 
         if (currentVariant) {
-            const seen = new Set<string>();
-            const imgs: string[] = [];
-
-            const addUnique = (url: string | undefined) => {
-                if (!url) return;
-                const urlsToProcess = url.includes(',') ? url.split(',').map(u => u.trim()) : [url];
-
-                urlsToProcess.forEach(u => {
-                    if (u && !seen.has(u) && !isDefaultImage(u)) {
-                        seen.add(u);
-                        imgs.push(u);
-                    }
-                });
-            };
-
+            // Prioriza a imagem principal da variante (imageUrl vinda do backend)
+            addUnique(currentVariant.imageUrl);
+            // Adiciona a galeria específica da variante
             (currentVariant.images || []).forEach(addUnique);
-            return imgs.length > 0 ? imgs : (product?.images?.filter(img => !isDefaultImage(img)).slice(0, 1) ?? []);
+
+            // Se a variante não tiver nenhuma mídia, herda a galeria do produto pai
+            if (imgs.length === 0 && product?.images) {
+                product.images.forEach(addUnique);
+            }
+        } else if (product?.images) {
+            product.images.forEach(addUnique);
         }
-        return (product?.images || []).filter(img => !isDefaultImage(img));
+
+        return imgs;
     }, [currentVariant, product]);
 
     const handleOptionSelect = (key: string, value: string) => {
@@ -178,7 +191,7 @@ const ProductPage: React.FC = () => {
 
             if (matched) {
                 setCurrentVariant(matched);
-                const variantImg = (matched.images && matched.images.length > 0) ? matched.images[0] : null;
+                const variantImg = matched.imageUrl || ((matched.images && matched.images.length > 0) ? matched.images[0] : null);
 
                 if (variantImg) {
                     setMainMedia(variantImg);

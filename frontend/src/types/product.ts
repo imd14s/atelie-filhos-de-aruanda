@@ -25,6 +25,7 @@ export interface Variant {
     attributesJson?: string;
     active?: boolean;
     images: string[];
+    imageUrl?: string;
 }
 
 export interface Review {
@@ -78,6 +79,7 @@ export interface Product {
     averageRating: number | null;
     totalReviews: number;
     variants: Variant[];
+    parentVariantId?: string;
     active?: boolean;
 }
 

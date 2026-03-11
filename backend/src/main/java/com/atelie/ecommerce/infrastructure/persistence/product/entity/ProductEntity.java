@@ -16,6 +16,8 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 
 @Entity
+@Getter
+@Setter
 @Table(name = "products", indexes = {
     @Index(name = "idx_products_active", columnList = "active"),
     @Index(name = "idx_products_category", columnList = "category_id")
@@ -66,6 +68,9 @@ public class ProductEntity {
 
     @Column(name = "image_url")
     private String imageUrl;
+
+    @Column(name = "parent_variant_id")
+    private UUID parentVariantId;
 
     @Transient
     @JsonProperty("discountPercentage")
@@ -447,5 +452,13 @@ public class ProductEntity {
 
     public void setLastNotifiedPrice(BigDecimal lastNotifiedPrice) {
         this.lastNotifiedPrice = lastNotifiedPrice;
+    }
+
+    public UUID getParentVariantId() {
+        return parentVariantId;
+    }
+
+    public void setParentVariantId(UUID parentVariantId) {
+        this.parentVariantId = parentVariantId;
     }
 }

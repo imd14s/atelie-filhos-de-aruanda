@@ -41,6 +41,7 @@ public class ProductResponse {
     @JsonProperty("category")
     private UUID categoryId;
     private List<String> images;
+    private List<ProductMediaResponse> media;
     private List<ProductVariantResponse> variants;
     private List<UUID> marketplaceIds;
     private Boolean active;
@@ -48,4 +49,5 @@ public class ProductResponse {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private String slug;
+    private UUID parentVariantId;
 }

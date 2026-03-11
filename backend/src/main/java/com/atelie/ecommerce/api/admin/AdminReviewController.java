@@ -38,12 +38,21 @@ public class AdminReviewController {
         String productImage = null;
 
         try {
-            if (review.getProductId() != null) {
-                ProductEntity product = productService.findById(UUID.fromString(review.getProductId()));
-                if (product != null) {
-                    productName = product.getName();
-                    productImage = product.getImages() != null && !product.getImages().isEmpty() 
-                        ? product.getImages().stream().findFirst().orElse(null) : null;
+            if (review.getProductId() != null && !review.getProductId().trim().isEmpty()) {
+                UUID productId = null;
+                try {
+                    productId = UUID.fromString(review.getProductId());
+                } catch (IllegalArgumentException e) {
+                    // ID não é um UUID válido
+                }
+
+                if (productId != null) {
+                    ProductEntity product = productService.findById(productId);
+                    if (product != null) {
+                        productName = product.getName();
+                        productImage = product.getImages() != null && !product.getImages().isEmpty() 
+                            ? product.getImages().stream().findFirst().orElse(null) : null;
+                    }
                 }
             }
         } catch (Exception e) {

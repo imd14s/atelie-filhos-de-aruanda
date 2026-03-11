@@ -2,11 +2,12 @@
 
 ## 🛑 Regras Globais de Engajamento (Leitura Obrigatória)
 1. **Zero Suposição:** NUNCA adivinhe a estrutura de diretórios ou padrões arquiteturais. Você DEVE usar este índice para localizar os mapas específicos antes de propor qualquer mudança.
-2. **Economia de Tokens:** Não reescreva arquivos inteiros a menos que solicitado. Use substituições parciais sempre que possível.
+2. **Regras de Negócio:** Sempre Leia o arquivo `/docs-ai/REGRAS_DE_NEGOCIO.md` para entender as regras de negócio da aplicação.
 3. **Proibido Novas Libs:** Não adicione dependências no `pom.xml` ou `package.json` sem aprovação prévia do usuário.
 4. **Comandos Estritos:**
    - Se o usuário usar `/plano [feature]`, liste APENAS os arquivos que serão criados/modificados com base na arquitetura. Sem código.
    - Se o usuário usar `/codigo [arquivo]`, gere APENAS o código daquele arquivo.
+5. **Testes:** Sempre leia o arquivo `/docs-ai/TESTES.md` ele sera o mapa de arquivos testado mantenha ele atualizado.
 
 ## 🧭 Roteamento de Módulos (Mapas)
 Identifique em qual área o usuário quer trabalhar e leia o respectivo mapa ANTES de agir:
@@ -22,15 +23,4 @@ Identifique em qual área o usuário quer trabalhar e leia o respectivo mapa ANT
 - **Dashboard Admin (Painel de Gestão - React/Vite):**
   - Diretório raiz: `/dashboard-admin/`
   - *Mapa em construção...*
-
-## 📚 Mapas de Variaves e credencias
-
-# banco de dados
-as credencias do Mercado pago estão localizadas no banco de dados são configuradas via projeto dashboard-admin.
-
-credencias do google analytics estão localizadas no banco de dados são configuradas via projeto dashboard-admin.
-
-credencias do google ads estão localizadas no banco de dados são configuradas via projeto dashboard-admin.
-
-# arquivo .env
  

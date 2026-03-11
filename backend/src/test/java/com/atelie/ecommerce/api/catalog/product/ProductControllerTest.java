@@ -161,11 +161,19 @@ public class ProductControllerTest {
                 existing.setName("Base Product");
                 existing.setPrice(BigDecimal.TEN);
                 existing.setCategory(categoryRepository.findById(categoryId).get());
+                
+                com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity initialVariant = new com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity();
+                initialVariant.setSku("INITIAL-SKU");
+                initialVariant.setPrice(BigDecimal.TEN);
+                initialVariant.setStockQuantity(10);
+                initialVariant.setProduct(existing);
+                existing.getVariants().add(initialVariant);
+                
                 ProductEntity saved = productRepository.save(existing);
 
                 var updatePayload = createBaseRequest("Base Product");
                 var variantRequest = new com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest.VariantRequest(
-                                null, "SKU-UPDATE-1", BigDecimal.valueOf(150.00), null, 20,
+                                saved.getVariants().iterator().next().getId(), "SKU-UPDATE-1", BigDecimal.valueOf(150.00), null, 20,
                                 Map.of("size", "XL"), null, null
                 );
                 updatePayload.setVariants(List.of(variantRequest));
@@ -177,13 +185,9 @@ public class ProductControllerTest {
                                 "application/json",
                                 objectMapper.writeValueAsString(updatePayload).getBytes());
 
-                mockMvc.perform(multipart("/api/products/" + saved.getId())
+                mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(org.springframework.http.HttpMethod.PUT, "/api/products/" + saved.getId())
                                 .file(updatePart)
-                                .with(request -> {
-                                        request.setMethod("PUT");
-                                        return request;
-                                })
-                                .contentType(MediaType.MULTIPART_FORM_DATA))
+                                .contentType(org.springframework.http.MediaType.MULTIPART_FORM_DATA))
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.variants", hasSize(1)))
                                 .andExpect(jsonPath("$.variants[0].sku", is("SKU-UPDATE-1")))

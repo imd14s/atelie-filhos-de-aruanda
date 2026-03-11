@@ -47,8 +47,11 @@ export function ProductForm() {
   const [currentMedia, setCurrentMedia] = useState<ProductMedia[]>([]);
   const [newCategoryName, setNewCategoryName] = useState<string | null>(null); // holds the typed name if dynamic
   const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
+  const [parentVariantId, setParentVariantId] = useState<string | undefined>(undefined);
 
   const [variantInput, setVariantInput] = useState({
+    title: '',
+    description: '',
     color: '',
     size: '',
     sku: '',
@@ -128,6 +131,7 @@ export function ProductForm() {
         setAllMedia(product.media);
       }
       if (product.marketplaceIds) setSelectedMarketplaces(product.marketplaceIds);
+      if (product.parentVariantId) setParentVariantId(product.parentVariantId);
     } catch (error) {
       console.error('Erro ao carregar produto', error);
     }
@@ -148,7 +152,21 @@ export function ProductForm() {
         marketplaceIds: [],
       });
       setVariants([]);
-      setVariantInput({ color: '', size: '', sku: '', originalPrice: '', price: '', stock: '', weight: '', height: '', width: '', length: '' });
+      setParentVariantId(undefined);
+      setVariantInput({
+        title: '',
+        description: '',
+        color: '',
+        size: '',
+        sku: '',
+        originalPrice: '',
+        price: '',
+        stock: '',
+        weight: '',
+        height: '',
+        width: '',
+        length: '',
+      });
       setEditingVariantId(null);
       setCurrentMedia([]);
       setAllMedia([]);
@@ -193,6 +211,8 @@ export function ProductForm() {
   const handleEditVariant = (variant: ProductVariant) => {
     setEditingVariantId(variant.id!);
     setVariantInput({
+      title: variant.title || '',
+      description: variant.description || '',
       color: variant.attributes?.color || '',
       size: variant.attributes?.size || '',
       sku: variant.sku || '',
@@ -280,15 +300,15 @@ export function ProductForm() {
     const variant: ProductVariant = {
       id: editingVariantId || crypto.randomUUID(),
       sku: skuTrimmed, // SKU NUNCA HERDA DO PAI automaticamente para evitar duplicatas 409
-      title: isFirstVariant ? getValues('title') : (firstVariant?.title),
-      description: isFirstVariant ? getValues('description') : (firstVariant?.description),
+      title: variantInput.title.trim() || (isFirstVariant ? getValues('title') : (firstVariant?.title || getValues('title'))),
+      description: variantInput.description.trim() || (isFirstVariant ? getValues('description') : (firstVariant?.description || getValues('description'))),
       price: finalPrice,
       originalPrice: finalOriginalPrice,
       stock: finalStock,
-      weight: variantInput.weight === '' ? (isFirstVariant ? getValues('weight') : (firstVariant?.weight || 0)) : Number(variantInput.weight),
-      height: variantInput.height === '' ? (isFirstVariant ? getValues('height') : (firstVariant?.height || 0)) : Number(variantInput.height),
-      width: variantInput.width === '' ? (isFirstVariant ? getValues('width') : (firstVariant?.width || 0)) : Number(variantInput.width),
-      length: variantInput.length === '' ? (isFirstVariant ? getValues('length') : (firstVariant?.length || 0)) : Number(variantInput.length),
+      weight: variantInput.weight === '' ? (isFirstVariant ? Number(getValues('weight')) : (firstVariant?.weight || 0)) : Number(variantInput.weight),
+      height: variantInput.height === '' ? (isFirstVariant ? Number(getValues('height')) : (firstVariant?.height || 0)) : Number(variantInput.height),
+      width: variantInput.width === '' ? (isFirstVariant ? Number(getValues('width')) : (firstVariant?.width || 0)) : Number(variantInput.width),
+      length: variantInput.length === '' ? (isFirstVariant ? Number(getValues('length')) : (firstVariant?.length || 0)) : Number(variantInput.length),
       attributes: { size: finalSize || 'Unico', color: finalColor || '' },
       imageUrl: mainImage ? mainImage.url : '',
       media: currentMedia.map(m => ({ ...m }))
@@ -307,11 +327,18 @@ export function ProductForm() {
       setVariants(prev => prev.map(v => v.id === editingVariantId ? variant : v));
       setEditingVariantId(null);
     } else {
-      setVariants(prev => [...prev, variant]);
+      setVariants(prev => {
+        const newVariants = [...prev, variant];
+        // Se for a primeira variante sendo adicionada, define ela como pai automaticamente
+        if (newVariants.length === 1 && !parentVariantId) {
+          setParentVariantId(variant.id);
+        }
+        return newVariants;
+      });
     }
 
-    // Clear variant inputs and media
-    setVariantInput({ color: '', size: '', sku: '', originalPrice: '', price: '', stock: '', weight: '', height: '', width: '', length: '' });
+    // Clear variant inputs and media - EXREPT title/desc/price/dims as per specs
+    setVariantInput({ ...variantInput, sku: '', originalPrice: '' });
     setCurrentMedia([]);
   };
 
@@ -397,6 +424,10 @@ export function ProductForm() {
       const baseWidth = variants.length > 0 ? variants[0].width : 0;
       const baseLength = variants.length > 0 ? variants[0].length : 0;
 
+      // Identifica a URL da imagem de capa (isMain)
+      const mainMedia = sortedMedia.find(m => m.isMain);
+      const mainImageUrl = mainMedia ? mainMedia.url : (sortedMedia.length > 0 ? sortedMedia[0].url : '');
+
       const payload = {
         ...data,
         category: finalCategoryId,
@@ -405,12 +436,14 @@ export function ProductForm() {
         active: true,
         stock: 0,
         variants,
+        imageUrl: mainImageUrl, // Campo adicionado explicitamente
         media: sortedMedia,
         marketplaceIds: selectedMarketplaces,
         weight: baseWeight,
         height: baseHeight,
         width: baseWidth,
         length: baseLength,
+        parentVariantId: parentVariantId,
       } as CreateProductDTO;
 
       try {
@@ -422,11 +455,12 @@ export function ProductForm() {
           addToast('Produto criado com sucesso!', 'success');
         }
         navigate('/products');
-      } catch (error: any) {
+      } catch (error: unknown) {
         console.error('Erro ao salvar produto', error);
 
-        const status = error.response?.status;
-        const backendMsg = error.response?.data?.message || error.response?.data?.error || error.message || '';
+        const axiosError = error as { response?: { status?: number; data?: { message?: string; error?: string } }; message?: string };
+        const status = axiosError.response?.status;
+        const backendMsg = axiosError.response?.data?.message || axiosError.response?.data?.error || axiosError.message || '';
         
         // Tratamento para erro 409 (Conflict)
         if (status === 409) {
@@ -529,7 +563,31 @@ export function ProductForm() {
             </div>
           </div>
 
-                    {/* Dados Específicos da Variante (Limpados após Adicionar) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pb-2 border-b border-gray-100">
+            <div className="col-span-1">
+              <label htmlFor="variant-title" className="text-xs text-gray-500 mb-1 block">Título da Variante <span className="text-gray-400 italic">(Vazio = Produto Pai)</span></label>
+              <input
+                id="variant-title"
+                className="w-full p-2 text-sm border rounded bg-white font-medium"
+                value={variantInput.title}
+                onChange={e => setVariantInput({ ...variantInput, title: e.target.value })}
+                placeholder="Ex: Corrente de Ouro 18k"
+              />
+            </div>
+            <div className="col-span-1">
+              <label htmlFor="variant-description" className="text-xs text-gray-500 mb-1 block">Descrição da Variante <span className="text-gray-400 italic">(Vazio = Produto Pai)</span></label>
+              <textarea
+                id="variant-description"
+                rows={1}
+                className="w-full p-2 text-sm border rounded bg-white"
+                value={variantInput.description}
+                onChange={e => setVariantInput({ ...variantInput, description: e.target.value })}
+                placeholder="Detalhes específicos desta variação..."
+              />
+            </div>
+          </div>
+
+          {/* Dados Específicos da Variante (Preservados após Adicionar) */}
           <div className="grid grid-cols-2 md:grid-cols-6 gap-3 pt-2">
             <div className="col-span-1 border-l-2 border-indigo-200 pl-2">
               <label htmlFor="variant-color" className="text-xs text-gray-500 mb-1 block">Cor <span className="text-gray-400 italic font-mono">(ex: Ouro)</span></label>
@@ -645,7 +703,20 @@ export function ProductForm() {
                   type="button"
                   onClick={() => {
                     setEditingVariantId(null);
-                    setVariantInput({ color: '', size: '', sku: '', originalPrice: '', price: '', stock: '', weight: '', height: '', width: '', length: '' });
+                    setVariantInput({
+                      title: '',
+                      description: '',
+                      color: '',
+                      size: '',
+                      sku: '',
+                      originalPrice: '',
+                      price: '',
+                      stock: '',
+                      weight: '',
+                      height: '',
+                      width: '',
+                      length: '',
+                    });
                     setCurrentMedia([]);
                   }}
                   variant="ghost"
@@ -667,7 +738,13 @@ export function ProductForm() {
 
           {/* Componente Puro de Lista */}
           <div className="pt-4 border-t">
-            <VariantsManager variants={variants} onChange={setVariants} onEdit={handleEditVariant} />
+            <VariantsManager 
+              variants={variants} 
+              parentVariantId={parentVariantId}
+              onChange={setVariants} 
+              onEdit={handleEditVariant}
+              onSetParent={setParentVariantId}
+            />
           </div>
 
         </div>

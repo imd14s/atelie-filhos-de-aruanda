@@ -19,14 +19,14 @@ vi.mock('../../services/AdminProviderService', () => ({
 
 // Mock MercadoPagoForm to avoid deep testing it here
 vi.mock('./components/MercadoPagoForm', () => ({
-    MercadoPagoForm: ({ onSave }: { onSave: (config: any) => void }) => (
+    MercadoPagoForm: ({ onSave }: { onSave: (config: Record<string, unknown>) => void }) => (
         <button onClick={() => onSave({ 
             identification: { name: 'test', active: true, currency: 'BRL', market: 'BR' },
             webhooks: { url: '', secret: '', events: [], validateSignature: false },
             methods: { discovered: [], enabled: { card: { active: true, maxInstallments: 12, interestFree: 0, binaryMode: false, autoCapture: true }, pix: { active: true, expirationMinutes: 30, discountPercent: 0 }, boleto: { active: false, daysToExpiration: 3 } } },
             globalRules: { idempotency: true, strategy: 'uuid_per_attempt' },
             payerData: { name: 'optional', document: 'optional' }
-        } as any)}>
+        } as Record<string, unknown>)}>
             Mock Save MP Config
         </button>
     )

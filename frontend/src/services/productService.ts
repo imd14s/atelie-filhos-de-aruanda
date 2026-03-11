@@ -56,6 +56,7 @@ export const normalizeProduct = (p: RawProduct | null | undefined): Product => {
         categoryId: p.categoryId || (typeof p.category === 'string' ? p.category : p.category?.id) || null,
         averageRating: p.averageRating ?? null,
         totalReviews: Number(p.totalReviews ?? 0),
+        parentVariantId: p.parentVariantId ? String(p.parentVariantId) : undefined,
         images: Array.isArray(p.images) && p.images.length > 0
             ? p.images.map(String)
             : (p.image ? [p.image.includes(',') ? String(p.image).split(',')[0].trim() : String(p.image)] : []),

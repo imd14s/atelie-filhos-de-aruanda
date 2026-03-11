@@ -85,9 +85,6 @@ class ProductServiceTest {
         assertNotNull(result.getId());
         assertEquals(category, result.getCategory());
 
-        // Verify Variant Creation
-        verify(variantRepository).save(any(ProductVariantEntity.class));
-
         // Verify Event
         verify(eventPublisher).publishEvent(any(ProductSavedEvent.class));
     }

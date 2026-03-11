@@ -50,10 +50,12 @@ export interface Product {
     originalPrice?: number;
     stock: number;
     variants: ProductVariant[];
+    imageUrl?: string;
     media: ProductMedia[];
     marketplaceIds?: string[];
     dimensions?: ProductDimensions;
     seo?: ProductSEO;
+    parentVariantId?: string;
     tenantId: string;
     createdAt: string;
     updatedAt: string;
@@ -61,6 +63,8 @@ export interface Product {
 
 export type CreateProductDTO = Omit<Product, 'id' | 'createdAt' | 'updatedAt' | 'active'> & {
     active?: boolean;
+    imageUrl?: string;
+    parentVariantId?: string;
 };
 
 export interface Review {

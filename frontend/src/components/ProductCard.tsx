@@ -46,8 +46,8 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         const cartProduct = {
             id: product.id,
             name: product.name,
-            price: firstVariant?.price ?? product.price,
-            images: [getFirstImageFromList(product.variants?.[0]?.images) ?? getFirstImageFromList(product.images) ?? ''].filter(Boolean),
+            price: product.price || firstVariant?.price || 0,
+            images: [getFirstImageFromList(product.images) ?? getFirstImageFromList(firstVariant?.images) ?? ''].filter(Boolean),
         };
 
         setTimeout(() => {

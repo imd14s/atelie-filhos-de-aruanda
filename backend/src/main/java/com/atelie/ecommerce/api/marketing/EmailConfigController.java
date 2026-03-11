@@ -21,7 +21,7 @@ public class EmailConfigController {
     public ResponseEntity<EmailConfig> getConfig() {
         List<EmailConfig> configs = repository.findAll();
         if (configs.isEmpty()) {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.ok(new EmailConfig());
         }
         return ResponseEntity.ok(configs.get(0));
     }

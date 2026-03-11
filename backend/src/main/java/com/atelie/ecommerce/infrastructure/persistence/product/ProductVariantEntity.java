@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 import java.util.Set;
 import java.util.LinkedHashSet;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 @Entity
 @Table(name = "product_variants", indexes = {
@@ -41,6 +42,17 @@ public class ProductVariantEntity {
 
     @Column(name = "stock_quantity", nullable = false)
     private Integer stockQuantity;
+
+    @JsonProperty("title")
+    private String name;
+
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
+    private BigDecimal weight;
+    private BigDecimal height;
+    private BigDecimal width;
+    private BigDecimal length;
 
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
     @Column(name = "attributes_json", columnDefinition = "jsonb")
@@ -183,7 +195,55 @@ public class ProductVariantEntity {
         this.images = images;
     }
 
-    // Manual constructor for builder fallback
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public BigDecimal getWeight() {
+        return weight;
+    }
+
+    public void setWeight(BigDecimal weight) {
+        this.weight = weight;
+    }
+
+    public BigDecimal getHeight() {
+        return height;
+    }
+
+    public void setHeight(BigDecimal height) {
+        this.height = height;
+    }
+
+    public BigDecimal getWidth() {
+        return width;
+    }
+
+    public void setWidth(BigDecimal width) {
+        this.width = width;
+    }
+
+    public BigDecimal getLength() {
+        return length;
+    }
+
+    public void setLength(BigDecimal length) {
+        this.length = length;
+    }
+
+    // Manual constructor for builder fallback and default creation
     public ProductVariantEntity(ProductEntity product, String sku, String gtin, BigDecimal price, Integer stockQuantity,
             String attributesJson, Boolean active) {
         this.product = product;
@@ -192,6 +252,25 @@ public class ProductVariantEntity {
         this.price = price;
         this.stockQuantity = stockQuantity;
         this.attributesJson = attributesJson;
+        this.active = active;
+        this.createdAt = LocalDateTime.now();
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    // Complete constructor for more robust object creation
+    public ProductVariantEntity(ProductEntity product, String sku, String name, String description,
+            BigDecimal price, Integer stockQuantity, BigDecimal weight, BigDecimal height,
+            BigDecimal width, BigDecimal length, Boolean active) {
+        this.product = product;
+        this.sku = sku;
+        this.name = name;
+        this.description = description;
+        this.price = price;
+        this.stockQuantity = stockQuantity;
+        this.weight = weight;
+        this.height = height;
+        this.width = width;
+        this.length = length;
         this.active = active;
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
