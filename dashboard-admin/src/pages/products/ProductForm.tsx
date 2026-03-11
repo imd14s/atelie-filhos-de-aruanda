@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useForm, Controller, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -131,10 +131,6 @@ export function ProductForm() {
         setAllMedia(product.media);
       }
       
-      // Update sync refs to match current data to avoid accidental sync on load
-      previousTitle.current = product.title || '';
-      previousDescription.current = product.description || '';
-      
       if (product.marketplaceIds) setSelectedMarketplaces(product.marketplaceIds);
       if (product.parentVariantId) setParentVariantId(product.parentVariantId);
     } catch (error) {
@@ -155,6 +151,10 @@ export function ProductForm() {
         category: '',
         tenantId: '1',
         marketplaceIds: [],
+        weight: 0,
+        height: 0,
+        width: 0,
+        length: 0,
       });
       setVariants([]);
       setParentVariantId(undefined);
@@ -178,38 +178,10 @@ export function ProductForm() {
       setAllMedia([]);
       setSelectedMarketplaces([]);
     }
-  }, [id, loadCategories, loadMarketplaces, loadProduct, reset, setValue]);
+  }, [id, loadCategories, loadMarketplaces, loadProduct, reset]);
 
-  // Sincronização de Título e Descrição Raiz -> Variantes (Herança)
-  const previousTitle = useRef(getValues('title'));
-  const previousDescription = useRef(getValues('description'));
-
-  const handleTitleSync = (newTitle: string) => {
-    // Sincroniza apenas se houver uma variante SENDO EDITADA no momento
-    // Isso evita que alterações no form preparem o próximo "Add" mas destruam 
-    // variantes já adicionadas anteriormente.
-    if (editingVariantId) {
-      setVariants(prev => prev.map(v => {
-        if (v.id === editingVariantId) {
-          return { ...v, title: newTitle };
-        }
-        return v;
-      }));
-    }
-    previousTitle.current = newTitle;
-  };
-
-  const handleDescriptionSync = (newDescription: string) => {
-    if (editingVariantId) {
-      setVariants(prev => prev.map(v => {
-        if (v.id === editingVariantId) {
-          return { ...v, description: newDescription };
-        }
-        return v;
-      }));
-    }
-    previousDescription.current = newDescription;
-  };
+  // Sincronização Raiz -> Variantes (Herança) removida em favor de independência total de títulos/descrições
+  // conforme solicitado. O formulário principal agora atua como o editor da variante selecionada.
 
   const handleGenerateDescription = async () => {
     const title = getValues('title');
@@ -262,14 +234,9 @@ export function ProductForm() {
       length: variant.length?.toString() || ''
     });
 
-    // Atualiza os campos principais do formulário para refletir os dados desta variante
+    // Atualiza os campos principais do formulário para refletir os dados DESTA variante
     setValue('title', variant.title || '');
     setValue('description', variant.description || '');
-    
-    // Atualiza as refs de sincronização para evitar que o "novo" título/descrição 
-    // seja propagado de volta para as variantes imediatamente
-    previousTitle.current = variant.title || '';
-    previousDescription.current = variant.description || '';
 
     if (variant.media && variant.media.length > 0) {
       // Garante que, se houver um imageUrl no objeto da variante, 
@@ -312,7 +279,8 @@ export function ProductForm() {
         addToast("O título do produto é obrigatório para a primeira variante (Produto Pai).", "error");
         return;
       }
-      if (!getValues('description')?.trim()) {
+      const gVDescription = getValues('description');
+      if (!gVDescription?.trim()) {
         addToast("A descrição do produto é obrigatória para a primeira variante (Produto Pai).", "error");
         return;
       }
@@ -359,28 +327,45 @@ export function ProductForm() {
       ? (firstVariant ? firstVariant.attributes?.size : '')
       : variantInput.size.trim();
 
-    // Fallback inteligente para imagem capa: 
-    // 1. Tenta a que está marcada como isMain
-    // 2. Senão, tenta a primeira que seja 'IMAGE'
-    // 3. Senão, pega a primeira disponível
+    // Validação de Título e Descrição (Obrigatórios para todas as variantes)
+    if (!variantInput.title.trim() && (!isFirstVariant || !getValues('title')?.trim())) {
+      addToast("O título é obrigatório para cada variante.", "error");
+      return;
+    }
+
+    // Validação de Mídia
+    if (currentMedia.length === 0) {
+      addToast("Pelo menos uma imagem deve ser marcada como principal.", "error");
+      return;
+    }
+
     let mainImage = currentMedia.find(m => m.isMain);
-    if (!mainImage && currentMedia.length > 0) {
-      mainImage = currentMedia.find(m => m.type === 'IMAGE') || currentMedia[0];
+    if (!mainImage) {
+      mainImage = currentMedia.find(m => m.type === 'IMAGE');
+      if (!mainImage) {
+        addToast("Pelo menos uma imagem deve ser marcada como principal.", "error");
+        return;
+      }
+    }
+
+    if (mainImage.type === 'VIDEO') {
+      addToast("Um vídeo não pode ser definido como imagem de capa.", "error");
+      return;
     }
 
     // Herdando dimensões e info básica se vazio
     const variant: ProductVariant = {
-      id: editingVariantId || crypto.randomUUID(),
-      sku: skuTrimmed, // SKU NUNCA HERDA DO PAI automaticamente para evitar duplicatas 409
-      title: variantInput.title.trim() || getValues('title'),
-      description: variantInput.description.trim() || getValues('description'),
+      id: editingVariantId || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 9)),
+      sku: skuTrimmed,
+      title: variantInput.title.trim() || (isFirstVariant ? getValues('title') || '' : ''),
+      description: variantInput.description.trim() || (isFirstVariant ? getValues('description') || '' : ''),
       price: finalPrice,
       originalPrice: finalOriginalPrice,
       stock: finalStock,
       weight: variantInput.weight === '' ? (isFirstVariant ? Number(getValues('weight')) : (firstVariant?.weight || 0)) : Number(variantInput.weight),
       height: variantInput.height === '' ? (isFirstVariant ? Number(getValues('height')) : (firstVariant?.height || 0)) : Number(variantInput.height),
       width: variantInput.width === '' ? (isFirstVariant ? Number(getValues('width')) : (firstVariant?.width || 0)) : Number(variantInput.width),
-      length: variantInput.length === '' ? (isFirstVariant ? Number(getValues('height')) : (firstVariant?.length || 0)) : Number(variantInput.length),
+      length: variantInput.length === '' ? (isFirstVariant ? Number(getValues('length')) : (firstVariant?.length || 0)) : Number(variantInput.length),
       attributes: { size: finalSize || 'Unico', color: finalColor || '' },
       imageUrl: mainImage ? mainImage.url : '',
       media: currentMedia.map(m => ({ 
@@ -425,6 +410,7 @@ export function ProductForm() {
       originalPrice: '' 
     });
     setCurrentMedia([]);
+    setEditingVariantId(null);
   };
 
   const handleVariantsChange = (newVariants: ProductVariant[]) => {
@@ -523,16 +509,7 @@ export function ProductForm() {
       const baseWidth = variants.length > 0 ? variants[0].width : 0;
       const baseLength = variants.length > 0 ? variants[0].length : 0;
 
-      // Sincronização de Título e Descrição para variantes que estão herdando
-      const finalVariants = variants.map(v => {
-        const isInheritingTitle = v.title === previousTitle.current || !v.title;
-        const isInheritingDesc = v.description === previousDescription.current || !v.description;
-        return {
-          ...v,
-          title: isInheritingTitle ? data.title : v.title,
-          description: isInheritingDesc ? data.description : v.description,
-        };
-      });
+      const finalVariants = variants;
 
       // Identifica a URL da imagem de capa (isMain)
       const mainMedia = sortedMedia.find(m => m.isMain);
@@ -631,9 +608,7 @@ export function ProductForm() {
               <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-1">Título do Produto</label>
               <input 
                 id="title" 
-                {...register('title', {
-                  onChange: (e) => handleTitleSync(e.target.value)
-                })} 
+                {...register('title')} 
                 className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 bg-white" 
                 placeholder="Ex: Vestido Amarelo Ogum" 
               />
@@ -673,7 +648,6 @@ export function ProductForm() {
                     value={field.value}
                     onChange={(val) => {
                       field.onChange(val);
-                      handleDescriptionSync(val);
                     }}
                     placeholder="Descreva os detalhes gerais da peça com formatação..."
                   />
