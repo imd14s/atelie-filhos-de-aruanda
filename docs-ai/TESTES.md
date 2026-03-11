@@ -1,10 +1,10 @@
 ## Metodologia de Trabalho (Humano & IA)
 
 > [!IMPORTANT]
-> **Diretiva de Veracidade**: Todas as informações contidas neste documento devem ser rigorosamente verídicas e baseadas em relatórios técnicos (JaCoCo para Backend, Vitest para Frontend). É proibido inflar porcentagens manualmente.
+> **Diretiva de Veracidade**: Todas as informações contidas neste documento devem ser rigorosamente verídicas e baseadas em relatórios técnicos (JaCoCo para Backend, Istanbul/Jest para Frontend). É proibido inflar porcentagens manualmente.
 
 Este documento atua como um **Contrato de Qualidade** entre desenvolvedores humanos e agentes de IA:
-1.  **Validação Quantitativa**: A cobertura é medida pelo JaCoCo (Backend) e Vitest (Frontend), focando em instruções e ramificações (branches).
+1.  **Validação Quantitativa**: A cobertura é medida pelo JaCoCo (Backend) e Istanbul (Frontend), focando em instruções e ramificações (branches).
 2.  **Validação Qualitativa**: Além dos números, cada teste deve garantir a conformidade com as Regras de Negócio.
 3.  **Fluxo de Trabalho**: Antes de concluir qualquer tarefa, a IA deve rodar os testes, gerar os relatórios e atualizar as planilhas abaixo.
 

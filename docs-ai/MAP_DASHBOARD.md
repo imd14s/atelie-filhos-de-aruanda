@@ -32,8 +32,13 @@
 - **Regras Estritas:**
   - Lógica complexa de formulários ou validações deve ser mantida aqui ou em hooks específicos, consumindo os serviços tipados.
 
+### 5. Isolamento de Testes (TDD & E2E)
+- **Testes Unitários/Componente:** Arquivos `.test.tsx` devem residir dentro de uma pasta `__tests__` localizada no mesmo nível do arquivo que está sendo testado (ex: `src/components/ui/__tests__/Button.test.tsx`). Devem usar Jest + React Testing Library.
+- **Testes E2E (Playwright):** Devem residir em uma pasta isolada `/e2e` na raiz do projeto do Dashboard, separados do código fonte da aplicação, focando nos fluxos administrativos críticos.
+
 ## 🔄 Fluxo Obrigatório para Nova Feature (Exemplo: "Configuração de Frete")
 1. Defina a interface em `src/types/store-settings.ts`.
 2. Adicione os métodos CRUD no serviço `src/services/ShippingService.ts`.
-3. Crie os sub-componentes visuais tipados em `src/components/shipping/`.
-4. Monte a tela interativa em `src/pages/settings/ShippingPage.tsx`.
+3. Crie os testes falhos em `__tests__` baseados nas regras de negócio da nova funcionalidade.
+4. Crie os sub-componentes visuais tipados em `src/components/shipping/` iterando até os testes passarem.
+5. Monte a tela interativa em `src/pages/settings/ShippingPage.tsx` e valide o fluxo com testes E2E se for um fluxo crítico.

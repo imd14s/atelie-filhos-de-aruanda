@@ -37,8 +37,13 @@
 - **Regras Estritas:**
   - O contexto e seus provedores devem ter tipagem estrita para os valores que exportam.
 
+### 6. Isolamento de Testes (TDD & E2E)
+- **Testes Unitários/Componente:** Arquivos `.test.tsx` devem residir dentro de uma pasta `__tests__` localizada no mesmo nível do arquivo que está sendo testado (ex: `src/components/__tests__/ProductCard.test.tsx`).
+- **Testes E2E (Playwright):** Devem residir em uma pasta isolada `/e2e` na raiz do projeto Frontend, separados do código fonte da aplicação.
+
 ## 🔄 Fluxo Obrigatório para Nova Feature (Exemplo: "Página de Promoções")
 1. Defina a interface em `src/types/marketing.ts` (espelhando o DTO do Java).
 2. Adicione os métodos no serviço `src/services/marketingService.ts` retornando o tipo correto.
-3. Crie componentes visuais puros e tipados em `src/components/` (ex: `PromoBanner.tsx`).
-4. Monte a página em `src/pages/PromotionsPage.tsx` chamando o serviço e passando dados para os componentes.
+3. Crie os testes falhos em `__tests__` baseados nos requisitos.
+4. Crie componentes visuais puros e tipados em `src/components/` (ex: `PromoBanner.tsx`) até o teste passar.
+5. Monte a página em `src/pages/PromotionsPage.tsx` chamando o serviço e passando dados para os componentes.

@@ -37,6 +37,11 @@ O backend está no pacote `com.atelie.ecommerce`. A violação destas regras cau
   - `infrastructure/security/`: Filtros JWT, configurações de WebSecurity.
   - `infrastructure/service/`: Implementação de gateways, clientes externos (MelhorEnvio, MercadoPago, etc).
 
+## 🧪 Estrutura de Testes (src/test/java)
+- **Testes Unitários:** Devem espelhar a estrutura de pacotes principal. A camada `domain/` e `application/` devem ser testadas exclusivamente com JUnit 5 + Mockito, sem contexto Spring.
+- **Testes de Integração:** Destinados à `infrastructure/` (repositórios JPA), utilizando Testcontainers para levantar bancos de dados isolados.
+- **Testes E2E:** Destinados à `api/`, utilizando REST Assured para simular chamadas HTTP completas aos Controllers.
+
 ## 🧩 Domínios Principais Existentes (Silos)
 Quando criar features, siga o isolamento dos diretórios abaixo. Não misture contextos.
 - `admin` (Gestão e regras de tenant)
@@ -53,8 +58,9 @@ Quando criar features, siga o isolamento dos diretórios abaixo. Não misture co
 
 ## 🔄 Fluxo Obrigatório para Nova Feature (Exemplo: "Banner")
 1. Crie a interface de persistência pura em `domain/banner/BannerRepository.java`.
-2. Crie a Entidade JPA em `infrastructure/persistence/banner/BannerEntity.java`.
-3. Crie o Repositório JPA em `infrastructure/persistence/banner/JpaBannerRepository.java` (implementando `BannerRepository`).
-4. Crie a lógica em `application/service/banner/BannerService.java`.
-5. Crie DTOs em `api/banner/dto/`.
-6. Crie o EndPoint em `api/banner/BannerController.java`.
+2. Escreva testes isolados e falhos em `src/test/java/.../domain/banner/`.
+3. Crie a Entidade JPA em `infrastructure/persistence/banner/BannerEntity.java`.
+4. Crie o Repositório JPA em `infrastructure/persistence/banner/JpaBannerRepository.java` (implementando `BannerRepository`).
+5. Crie a lógica em `application/service/banner/BannerService.java` iterando até os testes unitários passarem.
+6. Crie DTOs em `api/banner/dto/`.
+7. Crie o EndPoint em `api/banner/BannerController.java` e valide com testes REST Assured.

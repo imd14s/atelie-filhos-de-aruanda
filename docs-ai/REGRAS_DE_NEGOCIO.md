@@ -28,11 +28,11 @@ O projeto terá cobertura de testes automatizados abrangendo diferentes camadas:
 - **Metodologia Base:** - **TDD (Test-Driven Development):** Orientará o desenvolvimento da lógica de negócios e dos casos de uso, garantindo que o código já nasça testado e focado nos requisitos.
 
 - **Testes de Frontend (Garantia de Design, Layout e Experiência):**
-  - **Testes de Regressão Visual (Visual Regression Testing):** Automatizam a captura de screenshots de componentes e páginas, comparando-os com uma versão base para impedir qualquer alteração não intencional de CSS, layout ou quebra de design. *Cypress Visual Regression*.
-  - **Testes de Snapshot:** Validação da árvore de renderização (HTML gerado) dos componentes React para evitar mudanças acidentais na estrutura do DOM. *Jest*.
-  - **Testes E2E (End-to-End):** Validação dos fluxos críticos do usuário final no E-commerce (ex: jornada de compra) e no Dashboard.
+  - **Testes de Regressão Visual (Visual Regression Testing):** Automatizam a captura de screenshots de componentes e páginas, comparando-os com uma versão base para impedir qualquer alteração não intencional de CSS, layout ou quebra de design. *Playwright*.
+  - **Testes de Snapshot e Componente:** Validação da árvore de renderização (HTML gerado) e interações dos componentes React para evitar mudanças acidentais. *Jest + React Testing Library*.
+  - **Testes E2E (End-to-End):** Validação dos fluxos críticos do usuário final no E-commerce (ex: jornada de compra) e no Dashboard. *Playwright*.
 
 - **Testes de Backend / API (Garantia de Segurança e Integração):**
-  - **SAST (Static Application Security Testing):** Análise estática contínua do código e das bibliotecas para identificar vulnerabilidades conhecidas, senhas expostas no código ou dependências desatualizadas no Spring Boot. * OWASP Dependency-Check*.
+  - **SAST (Static Application Security Testing):** Análise estática contínua do código e das bibliotecas para identificar vulnerabilidades conhecidas, senhas expostas no código ou dependências desatualizadas no Spring Boot. *OWASP Dependency-Check*.
   - **DAST (Dynamic Application Security Testing):** Testes de penetração automatizados executados contra a API rodando no ambiente de "Teste" para identificar brechas como injeção de SQL, falhas de autenticação e Cross-Site Scripting (XSS). *OWASP ZAP*.
   - **Testes de Contrato (Contract Testing):** Garantem que a estrutura do JSON trocado entre o Frontend e o Backend permaneça compatível, evitando que uma atualização na API quebre silenciosamente o E-commerce.
