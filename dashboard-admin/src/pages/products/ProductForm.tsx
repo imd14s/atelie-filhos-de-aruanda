@@ -226,7 +226,23 @@ export function ProductForm() {
     });
 
     if (variant.media && variant.media.length > 0) {
-      setCurrentMedia(variant.media);
+      // Garante que, se houver um imageUrl no objeto da variante, 
+      // o item correspondente na lista de mídias esteja marcado como isMain
+      const mediaWithMain = variant.media.map(m => ({
+        ...m,
+        isMain: variant.imageUrl ? m.url === variant.imageUrl : m.isMain
+      }));
+      
+      // Se ainda não houver um isMain, tenta encontrar a primeira imagem (não vídeo)
+      const hasMain = mediaWithMain.some(m => m.isMain);
+      if (!hasMain) {
+        const firstImageIndex = mediaWithMain.findIndex(m => m.type === 'IMAGE');
+        if (firstImageIndex !== -1) {
+          mediaWithMain[firstImageIndex].isMain = true;
+        }
+      }
+      
+      setCurrentMedia(mediaWithMain);
     } else if (variant.imageUrl) {
       const existingMedia = allMedia.find(m => m.url === variant.imageUrl);
       if (existingMedia) {
@@ -294,7 +310,14 @@ export function ProductForm() {
       ? (firstVariant ? firstVariant.attributes?.size : '')
       : variantInput.size.trim();
 
-    const mainImage = currentMedia.find(m => m.isMain) || currentMedia[0];
+    // Fallback inteligente para imagem capa: 
+    // 1. Tenta a que está marcada como isMain
+    // 2. Senão, tenta a primeira que seja 'IMAGE'
+    // 3. Senão, pega a primeira disponível
+    let mainImage = currentMedia.find(m => m.isMain);
+    if (!mainImage && currentMedia.length > 0) {
+      mainImage = currentMedia.find(m => m.type === 'IMAGE') || currentMedia[0];
+    }
 
     // Herdando dimensões e info básica se vazio
     const variant: ProductVariant = {
@@ -311,7 +334,11 @@ export function ProductForm() {
       length: variantInput.length === '' ? (isFirstVariant ? Number(getValues('length')) : (firstVariant?.length || 0)) : Number(variantInput.length),
       attributes: { size: finalSize || 'Unico', color: finalColor || '' },
       imageUrl: mainImage ? mainImage.url : '',
-      media: currentMedia.map(m => ({ ...m }))
+      media: currentMedia.map(m => ({ 
+        ...m, 
+        // Garante que o isMain da lista de mídia seja o mesmo que definimos no imageUrl da variante
+        isMain: mainImage ? m.url === mainImage.url : false
+      }))
     };
 
     // Store media securely for final payload

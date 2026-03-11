@@ -14,11 +14,13 @@ export const ProductService = {
       stock: p.stockQuantity !== undefined ? p.stockQuantity : (p.stock || 0),
       media: (p.images || []).map((url: string, index: number) => {
         const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
+        // Fallback para isMain: se for a primeira imagem (não vídeo)
+        const isMain = index === 0 && !isVideo;
         return {
           id: `temp-${index}-${p.id}`,
           url: url,
           type: isVideo ? 'VIDEO' : 'IMAGE',
-          isMain: index === 0
+          isMain
         };
       })
     } as unknown as Product;
@@ -40,27 +42,35 @@ export const ProductService = {
       price: (data.price || 0) as number,
       active: (data.active !== false),
       stock: res.stockQuantity !== undefined ? res.stockQuantity : (res.stock || 0),
+      parentVariantId: (data.parentVariantId || data.parent_variant_id) as string | undefined,
 
       // Parse attributesJson string to attributes object
       variants: (res.variants || []).map((vMap) => {
-        const v = vMap as { stockQuantity?: number; stock?: number; attributesJson?: string; attributes?: Record<string, unknown>; images?: string[] };
+        const v = vMap as { stockQuantity?: number; stock?: number; attributesJson?: string; attributes?: Record<string, unknown>; images?: string[]; imageUrl?: string };
+        const vImageUrl = v.imageUrl || '';
+        
         return {
         ...v,
-        stock: v.stockQuantity !== undefined ? v.stockQuantity : (v.stock || 0), // Map variant stock
+        stock: v.stockQuantity !== undefined ? v.stockQuantity : (v.stock || 0),
         attributes: v.attributesJson ? JSON.parse(v.attributesJson) : (v.attributes || {}),
         media: ((v as { media?: unknown[] }).media || (v.images || []).map((url: string, index: number) => {
           const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
+          // Se houver vImageUrl, marca ela como isMain. Caso contrário, fallback para a primeira imagem.
+          const isMain = vImageUrl ? url === vImageUrl : (index === 0 && !isVideo);
+          
           return {
-            id: crypto.randomUUID(), // Generate temp ID for frontend key
+            id: crypto.randomUUID(),
             url: url,
             type: isVideo ? 'VIDEO' : 'IMAGE',
-            isMain: index === 0 && !isVideo
+            isMain
         };
         })).map((m) => {
-          const mediaItem = m as { id?: string; url?: string };
+          const mediaItem = m as { id?: string; url?: string; isMain?: boolean; type?: string };
+          // Garante consistência do ID e do isMain caso venha de media estruturada
           return {
             ...mediaItem,
-            id: mediaItem.id || mediaItem.url
+            id: mediaItem.id || mediaItem.url,
+            isMain: vImageUrl ? mediaItem.url === vImageUrl : mediaItem.isMain
           };
         })
       } as unknown as Product['variants'][0];
@@ -69,16 +79,23 @@ export const ProductService = {
       // Map simple string[] images to full ProductMedia[] or use structured media from API
       media: (res.media || (res.images || []).map((url: string, index: number) => {
         const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
+        const pImageUrl = (data.imageUrl as string) || '';
+        const isMain = pImageUrl ? url === pImageUrl : (index === 0 && !isVideo);
+        
         return {
           id: crypto.randomUUID(),
           url: url,
           type: isVideo ? 'VIDEO' : 'IMAGE',
-          isMain: index === 0 && !isVideo
+          isMain
         };
-      })).map((m: { id?: string; url?: string }) => ({
-        ...m,
-        id: m.id || m.url // Garantir ID para mídias existentes
-      }))
+      })).map((m: { id?: string; url?: string; isMain?: boolean }) => {
+        const pImageUrl = (data.imageUrl as string) || '';
+        return {
+          ...m,
+          id: m.id || m.url, // Garantir ID para mídias existentes
+          isMain: pImageUrl ? m.url === pImageUrl : m.isMain
+        };
+      })
     } as unknown as Product;
 
     return product;
