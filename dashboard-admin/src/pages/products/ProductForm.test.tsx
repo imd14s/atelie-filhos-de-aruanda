@@ -9,6 +9,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '../../context/ToastContext';
 
+vi.mock('../../services/CategoryService');
+vi.mock('../../services/ProductService');
+vi.mock('../../services/AdminProviderService');
+
+
 // Mock matchMedia for components that might use it
 Object.defineProperty(window, 'matchMedia', {
     writable: true,

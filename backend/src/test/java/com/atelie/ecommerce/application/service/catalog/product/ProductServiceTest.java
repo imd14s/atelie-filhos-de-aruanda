@@ -20,6 +20,7 @@ import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -75,7 +76,7 @@ class ProductServiceTest {
                 p.setId(UUID.randomUUID()); // Simulate DB generation
             return p;
         });
-        when(gtinGenerator.generateInternalEan13()).thenReturn("1234567890123");
+        lenient().when(gtinGenerator.generateInternalEan13()).thenReturn("1234567890123");
         when(providerRepository.findByCode(any())).thenReturn(Optional.empty());
 
         // Act
@@ -148,7 +149,7 @@ class ProductServiceTest {
 
         when(productRepository.findByIdWithLock(productId)).thenReturn(Optional.of(existing));
         when(productRepository.save(any(ProductEntity.class))).thenAnswer(i -> i.getArgument(0));
-        when(gtinGenerator.generateInternalEan13()).thenReturn("1234567890123");
+        lenient().when(gtinGenerator.generateInternalEan13()).thenReturn("1234567890123");
 
         // Act
         ProductEntity result = productService.updateProduct(productId, existing, newVariantsList, null);
@@ -167,6 +168,51 @@ class ProductServiceTest {
         
         verify(inventoryService).addMovement(eq(existingVariant.getId()), eq(MovementType.IN), eq(5), anyString(), anyString());
         verify(inventoryService).addMovement(any(UUID.class), eq(MovementType.IN), eq(20), anyString(), anyString());
+    }
+
+    @Test
+    void saveProduct_WithMultipleVariants_ShouldMaintainIndependence() {
+        // Arrange
+        UUID categoryId = UUID.randomUUID();
+        ProductEntity product = new ProductEntity();
+        product.setName("Main Product");
+        product.setDescription("Main Description");
+        product.setPrice(BigDecimal.TEN);
+
+        CategoryEntity category = new CategoryEntity();
+        category.setId(categoryId);
+
+        ProductVariantEntity v1 = new ProductVariantEntity();
+        v1.setSku("SKU-1");
+        v1.setName("Variant A Title");
+        v1.setDescription("Variant A Description");
+        v1.setPrice(BigDecimal.valueOf(15));
+
+        ProductVariantEntity v2 = new ProductVariantEntity();
+        v2.setSku("SKU-2");
+        v2.setName("Variant B Title");
+        v2.setDescription("Variant B Description");
+        v2.setPrice(BigDecimal.valueOf(20));
+
+        when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(category));
+        when(productRepository.save(any(ProductEntity.class))).thenAnswer(i -> i.getArgument(0));
+        when(gtinGenerator.generateInternalEan13()).thenReturn("123");
+        when(providerRepository.findByCode(any())).thenReturn(Optional.empty());
+
+        // Act
+        ProductEntity result = productService.saveProduct(product, categoryId, List.of(v1, v2), null);
+
+        // Assert
+        List<ProductVariantEntity> resultVariants = new ArrayList<>(result.getVariants());
+        assertEquals(2, resultVariants.size());
+        
+        ProductVariantEntity rv1 = resultVariants.stream().filter(v -> v.getSku().equals("SKU-1")).findFirst().get();
+        ProductVariantEntity rv2 = resultVariants.stream().filter(v -> v.getSku().equals("SKU-2")).findFirst().get();
+
+        assertEquals("Variant A Title", rv1.getName());
+        assertEquals("Variant A Description", rv1.getDescription());
+        assertEquals("Variant B Title", rv2.getName());
+        assertEquals("Variant B Description", rv2.getDescription());
     }
 
     @Test

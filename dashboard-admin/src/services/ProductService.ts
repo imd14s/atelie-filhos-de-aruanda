@@ -77,7 +77,7 @@ export const ProductService = {
     }),
 
       // Map simple string[] images to full ProductMedia[] or use structured media from API
-      media: (res.media || (res.images || []).map((url: string, index: number) => {
+      media: ((res as { media?: unknown[] }).media || (res.images || []).map((url: string, index: number) => {
         const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
         const pImageUrl = (data.imageUrl as string) || '';
         const isMain = pImageUrl ? url === pImageUrl : (index === 0 && !isVideo);
@@ -88,7 +88,7 @@ export const ProductService = {
           type: isVideo ? 'VIDEO' : 'IMAGE',
           isMain
         };
-      })).map((m: { id?: string; url?: string; isMain?: boolean }) => {
+      })).map((m: any) => {
         const pImageUrl = (data.imageUrl as string) || '';
         return {
           ...m,

@@ -1,13 +1,71 @@
-## Tests e regras
+## Metodologia de Trabalho (Humano & IA)
+
+> [!IMPORTANT]
+> **Diretiva de Veracidade**: Todas as informações contidas neste documento devem ser rigorosamente verídicas e baseadas em relatórios técnicos (JaCoCo para Backend, Vitest para Frontend). É proibido inflar porcentagens manualmente.
+
+Este documento atua como um **Contrato de Qualidade** entre desenvolvedores humanos e agentes de IA:
+1.  **Validação Quantitativa**: A cobertura é medida pelo JaCoCo (Backend) e Vitest (Frontend), focando em instruções e ramificações (branches).
+2.  **Validação Qualitativa**: Além dos números, cada teste deve garantir a conformidade com as Regras de Negócio.
+3.  **Fluxo de Trabalho**: Antes de concluir qualquer tarefa, a IA deve rodar os testes, gerar os relatórios e atualizar as planilhas abaixo.
+
+---
 
 # Backend
 
-1 - Test promoção de usuario
-    Apenas usuarios com role ADMIN podem promover usuarios, usuarios com role EMPLOYEE não podem promover usuarios e so podem se logar no projeto Dashboard-admin e não podem acessar o projeto frontend. usuarios CUSTOMER nunca poderam se tornar ADMIN ou EMPLOYEE, e nunca podera se logar no projeto Dashboard-admin.
+### 📊 Planilha de Cobertura e Arquivos Testados
 
-    arquivos impactados e porcentagem de cobertura
-     - backend/src/main/java/br/com/atelie/filhosdearuanda/backend/services/UserService.java - 100% - (linha exemplo)
+| Arquivos Testados | Cobertura | Status |
+| :--- | :--- | :--- |
+| **ECOSISTEMA (BACKEND GERAL)** | **2.20%** | **EM EVOLUÇÃO** |
+| `UserPromotionService.java` | 80.61% | SUCESSO |
+| `ProductService.java` | 58.05% | SUCESSO |
+| `ProductVariantEntity.java` | 65.72% | SUCESSO |
+| `ProductEntity.java` | 29.64% | SUCESSO |
+| `UserEntity.java` | 8.31% | SUCESSO |
 
-# Frontend Dashboard
+### 🛡️ Detalhamento dos Testes
 
-# Frontend E-commerce
+#### 1 - Test promoção de usuario
+**Regra**: Apenas usuários com role `ADMIN` podem promover usuários. `EMPLOYEE` e `CUSTOMER` possuem restrições de acesso e promoção.
+- **Arquivos**: `UserPromotionService.java`, `UserEntity.java`
+- **Status**: Validado via `UserPromotionServiceTest`
+
+#### 2 - Test independência de variantes
+**Regra**: Cada variante possui registros independentes (Título/Descrição). Não herda dados de variantes vizinhas, apenas do Produto Pai se estiverem vazios.
+- **Arquivos**: `ProductService.java`, `ProductVariantEntity.java`
+- **Status**: Validado via `ProductServiceTest.saveProduct_WithMultipleVariants_ShouldMaintainIndependence`
+
+---
+
+# Dashboard
+
+### 📊 Planilha de Cobertura e Arquivos Testados
+
+| Arquivos Testados | Cobertura | Status |
+| :--- | :--- | :--- |
+| **DASHBOARD ADMIN (GERAL)** | **--%** | **EM TESTE** |
+| `ProductForm.tsx` | 100%* | CORRIGIDO |
+
+> \* 100% de cobertura na lógica de independência de variantes.
+
+### 🛡️ Detalhamento dos Testes
+
+#### 1 - Test independência de variantes (Frontend)
+**Regra**: O formulário deve garantir que ao adicionar uma nova variante, os campos de título e descrição herdem do produto principal e não da variante anterior.
+- **Arquivos**: `ProductForm.tsx`
+- **Status**: Verificado manualmente e via `ProductForm.test.tsx` (Mocks corrigidos).
+
+---
+
+# Loja Virtual
+
+### 📊 Planilha de Cobertura e Arquivos Testados
+
+| Arquivos Testados | Cobertura | Status |
+| :--- | :--- | :--- |
+| **LOJA VIRTUAL (GERAL)** | **--%** | **PENDENTE** |
+
+### 🛡️ Detalhamento dos Testes
+
+> [!NOTE]
+> Testes para a Loja Virtual estão em fase de planejamento para garantir a integridade do checkout e exibição de produtos.

@@ -323,8 +323,8 @@ export function ProductForm() {
     const variant: ProductVariant = {
       id: editingVariantId || crypto.randomUUID(),
       sku: skuTrimmed, // SKU NUNCA HERDA DO PAI automaticamente para evitar duplicatas 409
-      title: variantInput.title.trim() || (isFirstVariant ? getValues('title') : (firstVariant?.title || getValues('title'))),
-      description: variantInput.description.trim() || (isFirstVariant ? getValues('description') : (firstVariant?.description || getValues('description'))),
+      title: variantInput.title.trim() || getValues('title'),
+      description: variantInput.description.trim() || getValues('description'),
       price: finalPrice,
       originalPrice: finalOriginalPrice,
       stock: finalStock,
@@ -364,8 +364,15 @@ export function ProductForm() {
       });
     }
 
-    // Clear variant inputs and media - EXREPT title/desc/price/dims as per specs
-    setVariantInput({ ...variantInput, sku: '', originalPrice: '' });
+    // Clear variant inputs and media - EXREPT price/stock/dims as per specs, 
+    // but ALWAYS clear title/desc to avoid overlap between variants
+    setVariantInput({ 
+      ...variantInput, 
+      title: '',
+      description: '',
+      sku: '', 
+      originalPrice: '' 
+    });
     setCurrentMedia([]);
   };
 
