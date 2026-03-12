@@ -2,8 +2,7 @@ package com.atelie.ecommerce.api.catalog.product;
 
 import com.atelie.ecommerce.application.service.ai.AiContentService;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.atelie.ecommerce.domain.catalog.model.Product;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,19 +15,16 @@ public class ProductAiController {
 
     private final AiContentService aiService;
     private final ProductService productService;
-    private final JpaProductRepository productRepository;
 
     public ProductAiController(AiContentService aiService, 
-                               ProductService productService,
-                               JpaProductRepository productRepository) {
+                               ProductService productService) {
         this.aiService = aiService;
         this.productService = productService;
-        this.productRepository = productRepository;
     }
 
     @PostMapping("/{id}/ai/generate-description")
     public ResponseEntity<Map<String, String>> generateDescription(@PathVariable UUID id) {
-        ProductEntity product = productService.findById(id);
+        Product product = productService.findById(id);
         
         // Pega atributos técnicos do JSONB ou nome
         String context = "Produto do Ateliê Filhos de Aruanda";
@@ -42,7 +38,7 @@ public class ProductAiController {
 
     @PostMapping("/{id}/ai/remove-background")
     public ResponseEntity<Map<String, String>> removeBackground(@PathVariable UUID id) {
-        ProductEntity product = productService.findById(id);
+        Product product = productService.findById(id);
         
         if (product.getImageUrl() == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "Produto não tem imagem"));
@@ -50,9 +46,7 @@ public class ProductAiController {
 
         String newUrl = aiService.removeImageBackground(product.getImageUrl());
         
-        // Atualiza automático
-        product.setImageUrl(newUrl);
-        productRepository.save(product); // Dispara evento de sync também!
+        productService.updateImageUrl(id, newUrl);
 
         return ResponseEntity.ok(Map.of("newImageUrl", newUrl));
     }

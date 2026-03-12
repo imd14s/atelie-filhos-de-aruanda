@@ -69,98 +69,170 @@ public class ProductService {
 
     @Cacheable(value = "products", key = "#id")
     @Transactional(readOnly = true)
-    public ProductEntity findById(UUID id) {
+    public com.atelie.ecommerce.domain.catalog.model.Product findById(UUID id) {
         return productRepository.findByIdAndDeletedFalse(id)
+                .map(this::mapToDomain)
                 .orElseThrow(() -> new NotFoundException("Product not found with ID: " + id));
     }
 
-    @CacheEvict(value = "products", key = "#product.id")
+    @Transactional(readOnly = true)
+    public com.atelie.ecommerce.domain.catalog.model.Product findBySlug(String slug) {
+        return productRepository.findBySlugAndDeletedFalse(slug)
+                .map(this::mapToDomain)
+                .orElseThrow(() -> new NotFoundException("Product not found with slug: " + slug));
+    }
+
+    public com.atelie.ecommerce.domain.catalog.model.Product mapToDomain(ProductEntity entity) {
+        if (entity == null) return null;
+        
+        return com.atelie.ecommerce.domain.catalog.model.Product.builder()
+                .id(entity.getId())
+                .name(entity.getName())
+                .description(entity.getDescription())
+                .slug(entity.getSlug())
+                .price(entity.getPrice())
+                .originalPrice(entity.getOriginalPrice())
+                .imageUrl(entity.getImageUrl())
+                .stockQuantity(entity.getStockQuantity())
+                .discountPercentage(entity.getDiscountPercentage())
+                .categoryId(entity.getCategoryId())
+                .active(entity.getActive())
+                .deleted(entity.getDeleted())
+                .alertEnabled(entity.getAlertEnabled())
+                .parentVariantId(entity.getParentVariantId())
+                .images(entity.getImages() != null ? new ArrayList<>(entity.getImages()) : new ArrayList<>())
+                .marketplaceIds(entity.getMarketplaceIds() != null ? new ArrayList<>(entity.getMarketplaceIds()) : new ArrayList<>())
+                .weight(entity.getWeight())
+                .height(entity.getHeight())
+                .width(entity.getWidth())
+                .length(entity.getLength())
+                .createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt())
+                .variants(entity.getVariants() != null ? entity.getVariants().stream().map(this::mapVariantToDomain).collect(Collectors.toList()) : new ArrayList<>())
+                .build();
+    }
+
+    private com.atelie.ecommerce.domain.catalog.model.ProductVariant mapVariantToDomain(ProductVariantEntity entity) {
+        if (entity == null) return null;
+        
+        return com.atelie.ecommerce.domain.catalog.model.ProductVariant.builder()
+                .id(entity.getId())
+                .productId(entity.getProduct() != null ? entity.getProduct().getId() : null)
+                .sku(entity.getSku())
+                .gtin(entity.getGtin())
+                .name(entity.getName())
+                .description(entity.getDescription())
+                .price(entity.getPrice())
+                .originalPrice(entity.getOriginalPrice())
+                .stockQuantity(entity.getStockQuantity())
+                .color(entity.getColor())
+                .size(entity.getSize())
+                .active(entity.getActive())
+                .imageUrl(entity.getImageUrl())
+                .images(entity.getImages() != null ? new ArrayList<>(entity.getImages()) : new ArrayList<>())
+                .weight(entity.getWeight())
+                .height(entity.getHeight())
+                .width(entity.getWidth())
+                .length(entity.getLength())
+                .createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt())
+                .build();
+    }
+
+    @CacheEvict(value = "products", allEntries = true)
     @Transactional
-    public ProductEntity saveProduct(ProductEntity product, UUID categoryId, List<ProductVariantEntity> variants,
+    public com.atelie.ecommerce.domain.catalog.model.Product saveProduct(com.atelie.ecommerce.domain.catalog.model.Product product,
             MultipartFile[] images) {
 
         Map<String, String> cidMap = uploadAndMapImages(images);
 
-        CategoryEntity category = categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new NotFoundException("Categoria com ID " + categoryId + " não foi encontrada"));
-        product.setCategory(category);
-
-        boolean isNew = product.getId() == null;
+        ProductEntity entity = product.getId() != null ? 
+            productRepository.findById(product.getId()).orElse(new ProductEntity()) : new ProductEntity();
+        
+        boolean isNew = entity.getId() == null;
         if (isNew) {
-            product.setId(UUID.randomUUID());
+            entity.setId(product.getId() != null ? product.getId() : UUID.randomUUID());
+            entity.setCreatedAt(LocalDateTime.now());
+        }
+        entity.setUpdatedAt(LocalDateTime.now());
+
+        // Mapear campos do domínio para entidade
+        mapToEntity(product, entity);
+
+        if (product.getCategoryId() != null) {
+            CategoryEntity category = categoryRepository.findById(product.getCategoryId())
+                    .orElseThrow(() -> new NotFoundException("Categoria com ID " + product.getCategoryId() + " não foi encontrada"));
+            entity.setCategory(category);
         }
 
-        sanitizeAndMapEntityImages(product, variants, cidMap);
-        handleMarketplaces(product);
+        sanitizeAndMapEntityImages(entity, entity.getVariants() != null ? new ArrayList<>(entity.getVariants()) : null, cidMap);
+        handleMarketplaces(entity);
 
-        // Pre-validação de SKUs (permite nulo/vazio pois será auto-gerado)
-        validateVariantsSku(variants);
+        // Pre-validação de SKUs
+        validateVariantsSku(entity.getVariants() != null ? new ArrayList<>(entity.getVariants()) : null);
 
-        // Processar variantes com herança ANTES de salvar o produto para garantir consistência
-        prepareVariantsWithInheritance(product, variants, isNew);
+        // Processar variantes com herança
+        prepareVariantsWithInheritance(entity, entity.getVariants() != null ? new ArrayList<>(entity.getVariants()) : null, isNew);
 
-        // Ajustar slug se necessário (o PrePersist da entidate cuidará do básico, 
-        // mas aqui garantimos que não haja conflitos se já existir)
-        if (product.getSlug() != null && productRepository.existsBySlug(product.getSlug())) {
+        // Ajustar slug se necessário
+        if (entity.getSlug() != null && productRepository.existsBySlug(entity.getSlug()) && isNew) {
             String suffix = UUID.randomUUID().toString().substring(0, 4);
-            product.setSlug(product.getSlug() + "-" + suffix);
+            entity.setSlug(entity.getSlug() + "-" + suffix);
         }
 
         // Sincroniza imagens das variantes para o pai se o pai estiver vazio
-        syncImagesFromVariants(product);
+        syncImagesFromVariants(entity);
 
-        // Um único save consolida tudo (CascadeType.ALL deve estar na entidade)
-        ProductEntity saved = productRepository.save(product);
+        ProductEntity saved = productRepository.save(entity);
 
         eventPublisher.publishEvent(new ProductSavedEvent(saved.getId(), isNew));
         syncMarketplaces(saved);
 
-        return saved;
+        return mapToDomain(saved);
     }
 
-    @CacheEvict(value = "products", key = "#id")
+    @CacheEvict(value = "products", allEntries = true)
     @Transactional
-    public ProductEntity updateProduct(UUID id, ProductEntity details, List<ProductVariantEntity> variants,
+    public com.atelie.ecommerce.domain.catalog.model.Product updateProduct(UUID id, com.atelie.ecommerce.domain.catalog.model.Product product,
             MultipartFile[] images) {
-        // Usa LOCK PESSIMISTA para evitar condições de corrida no estoque
+        
         ProductEntity existing = productRepository.findByIdWithLock(id)
                 .orElseThrow(() -> new NotFoundException("Produto não encontrado: " + id));
 
-        // REMOVIDO: oldStock legado
         Set<String> oldUrls = collectAllImageUrls(existing);
         Set<ServiceProviderEntity> oldMarketplaces = new HashSet<>(existing.getMarketplaces());
 
         Map<String, String> cidMap = uploadAndMapImages(images);
-        sanitizeAndMapEntityImages(details, variants, cidMap);
+        
+        // Mapear campos do domínio para entidade existente
+        mapToEntity(product, existing);
 
-        existing.setName(details.getName());
-        existing.setDescription(details.getDescription());
-        existing.setPrice(details.getPrice());
-        existing.setWeight(details.getWeight());
-        existing.setHeight(details.getHeight());
-        existing.setWidth(details.getWidth());
-        existing.setLength(details.getLength());
-        existing.setImageUrl(details.getImageUrl());
-        existing.setImages(details.getImages());
-        existing.setParentVariantId(details.getParentVariantId());
-
-        if (details.getCategoryId() != null) {
-            CategoryEntity category = categoryRepository.findById(details.getCategoryId())
-                    .orElseThrow(() -> new NotFoundException("Categoria não encontrada: " + details.getCategoryId()));
+        if (product.getCategoryId() != null) {
+            CategoryEntity category = categoryRepository.findById(product.getCategoryId())
+                    .orElseThrow(() -> new NotFoundException("Categoria não encontrada: " + product.getCategoryId()));
             existing.setCategory(category);
         }
 
-        if (details.getMarketplaceIds() != null) {
+        if (product.getMarketplaceIds() != null) {
             Set<ServiceProviderEntity> providers = new HashSet<>(
-                    providerRepository.findAllById(details.getMarketplaceIds()));
+                    providerRepository.findAllById(product.getMarketplaceIds()));
             existing.setMarketplaces(providers);
         }
 
-        if (variants != null) {
-            validateVariantsSku(variants);
-            updateVariants(existing, variants);
+        sanitizeAndMapEntityImages(existing, existing.getVariants() != null ? new ArrayList<>(existing.getVariants()) : null, cidMap);
+
+        if (product.getVariants() != null) {
+            List<ProductVariantEntity> variantEntities = product.getVariants().stream()
+                .map(v -> {
+                    ProductVariantEntity ve = new ProductVariantEntity();
+                    mapVariantToEntity(v, ve);
+                    return ve;
+                }).collect(Collectors.toList());
+            
+            validateVariantsSku(variantEntities);
+            updateVariants(existing, variantEntities);
         }
-        // REMOVIDO: sincronização de estoque manual
+
         syncImagesFromVariants(existing);
 
         Set<String> newUrls = collectAllImageUrls(existing);
@@ -171,13 +243,52 @@ public class ProductService {
         existing.setUpdatedAt(LocalDateTime.now());
         ProductEntity saved = productRepository.save(existing);
 
-        // Auditoria unificada via InventoryService se não houver variantes (LEGADO - agora toda ação é por variante)
-
         eventPublisher.publishEvent(new ProductSavedEvent(saved.getId(), false));
         handleRemovedMarketplaces(oldMarketplaces, saved);
         syncMarketplaces(saved);
 
-        return saved;
+        return mapToDomain(saved);
+    }
+
+    private void mapToEntity(com.atelie.ecommerce.domain.catalog.model.Product domain, ProductEntity entity) {
+        entity.setName(domain.getName());
+        entity.setDescription(domain.getDescription());
+        entity.setPrice(domain.getPrice());
+        entity.setOriginalPrice(domain.getOriginalPrice());
+        entity.setSlug(domain.getSlug());
+        entity.setActive(domain.getActive());
+        entity.setDeleted(domain.getDeleted() != null ? domain.getDeleted() : false);
+        entity.setAlertEnabled(domain.getAlertEnabled());
+        entity.setWeight(domain.getWeight());
+        entity.setHeight(domain.getHeight());
+        entity.setWidth(domain.getWidth());
+        entity.setLength(domain.getLength());
+        entity.setMarketplaceIds(domain.getMarketplaceIds() != null ? new ArrayList<>(domain.getMarketplaceIds()) : new ArrayList<>());
+        if (domain.getImages() != null) {
+            entity.setImages(new LinkedHashSet<>(domain.getImages()));
+        }
+    }
+
+    private void mapVariantToEntity(com.atelie.ecommerce.domain.catalog.model.ProductVariant domain, ProductVariantEntity entity) {
+        entity.setId(domain.getId());
+        entity.setSku(domain.getSku());
+        entity.setGtin(domain.getGtin());
+        entity.setName(domain.getName());
+        entity.setDescription(domain.getDescription());
+        entity.setPrice(domain.getPrice());
+        entity.setOriginalPrice(domain.getOriginalPrice());
+        entity.setStockQuantity(domain.getStockQuantity());
+        entity.setColor(domain.getColor());
+        entity.setSize(domain.getSize());
+        entity.setActive(domain.getActive());
+        entity.setImageUrl(domain.getImageUrl());
+        entity.setWeight(domain.getWeight());
+        entity.setHeight(domain.getHeight());
+        entity.setWidth(domain.getWidth());
+        entity.setLength(domain.getLength());
+        if (domain.getImages() != null) {
+            entity.setImages(new LinkedHashSet<>(domain.getImages()));
+        }
     }
 
     private void handleRemovedMarketplaces(Set<ServiceProviderEntity> oldMarketplaces, ProductEntity currentProduct) {
@@ -377,31 +488,25 @@ public class ProductService {
         product.getVariants().add(defaultVariant);
     }
 
-    @Transactional
-    public ProductEntity saveProduct(ProductEntity product, UUID categoryId, List<ProductVariantEntity> variants) {
-        return saveProduct(product, categoryId, variants, null);
+    private ProductEntity findEntityById(UUID id) {
+        return productRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new NotFoundException("Produto não encontrado com ID: " + id));
     }
 
     @Transactional
-    public ProductEntity saveProduct(ProductEntity product, UUID categoryId) {
-        return saveProduct(product, categoryId, null);
+    public com.atelie.ecommerce.domain.catalog.model.Product saveProduct(com.atelie.ecommerce.domain.catalog.model.Product product) {
+        return saveProduct(product, null);
     }
 
     @Transactional
-    public ProductEntity updateProduct(UUID id, ProductEntity details, List<ProductVariantEntity> variants) {
-        return updateProduct(id, details, variants, null);
-    }
-
-    @Transactional
-    public ProductEntity updateProduct(UUID id, ProductEntity details) {
-        return updateProduct(id, details, null);
+    public com.atelie.ecommerce.domain.catalog.model.Product updateProduct(UUID id, com.atelie.ecommerce.domain.catalog.model.Product product) {
+        return updateProduct(id, product, null);
     }
 
     @CacheEvict(value = "products", key = "#id")
     @Transactional
     public void deleteProduct(UUID id) {
-        ProductEntity product = productRepository.findByIdAndDeletedFalse(id)
-                .orElseThrow(() -> new NotFoundException("Produto não encontrado com ID: " + id));
+        ProductEntity product = findEntityById(id);
 
         // SOFT DELETE: Apenas marcamos como deletado e desativamos.
         // Isso preserva a integridade referencial para pedidos antigos e contabilidade.
@@ -415,7 +520,6 @@ public class ProductService {
         if (product.getVariants() != null) {
             for (ProductVariantEntity v : product.getVariants()) {
                 v.setSku("__DEL__" + timestamp + "__" + v.getSku());
-                // variantRepository.save(v) removido: CascadeType.ALL no ProductEntity + @Transactional
             }
         }
         
@@ -429,8 +533,7 @@ public class ProductService {
     @CacheEvict(value = "products", key = "#id")
     @Transactional
     public void toggleProductActive(UUID id) {
-        ProductEntity product = productRepository.findByIdAndDeletedFalse(id)
-                .orElseThrow(() -> new NotFoundException("Produto não encontrado: " + id));
+        ProductEntity product = findEntityById(id);
         product.setActive(product.getActive() == null || !product.getActive());
         productRepository.save(product);
     }
@@ -537,7 +640,7 @@ public class ProductService {
 
     @Transactional
     public void toggleAlert(UUID id) {
-        ProductEntity product = findById(id);
+        ProductEntity product = findEntityById(id);
         boolean current = product.getAlertEnabled() != null ? product.getAlertEnabled() : false;
         product.setAlertEnabled(!current);
         productRepository.save(product);
@@ -552,19 +655,37 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ProductEntity> getAllActiveProducts(Pageable pageable) {
-        return productRepository.findByActiveTrueAndDeletedFalse(pageable);
+    public Page<com.atelie.ecommerce.domain.catalog.model.Product> getAllActiveProducts(UUID categoryId, String marketplace, Pageable pageable) {
+        Page<ProductEntity> results;
+        if (categoryId != null && marketplace != null) {
+            results = productRepository.findByMarketplaces_CodeAndCategory_IdAndActiveTrueAndDeletedFalse(marketplace, categoryId, pageable);
+        } else if (categoryId != null) {
+            results = productRepository.findByCategory_IdAndDeletedFalse(categoryId, pageable);
+        } else if (marketplace != null) {
+            results = productRepository.findByMarketplaces_CodeAndActiveTrueAndDeletedFalse(marketplace, pageable);
+        } else {
+            results = productRepository.findByActiveTrueAndDeletedFalse(pageable);
+        }
+        return results.map(this::mapToDomain);
     }
 
     @Transactional(readOnly = true)
-    public Page<ProductEntity> searchProducts(String query, Pageable pageable) {
+    public Page<com.atelie.ecommerce.domain.catalog.model.Product> searchProducts(String query, Pageable pageable) {
         // Full-text search com stemming pt-BR (velas → vela, ervas → erva)
         Page<ProductEntity> results = productRepository.fullTextSearch(query, pageable);
         // Fallback: busca parcial por substring caso o full-text não retorne resultados
         if (results.isEmpty()) {
             results = productRepository.findByNameContainingIgnoreCaseAndDeletedFalse(query, pageable);
         }
-        return results;
+        return results.map(this::mapToDomain);
+    }
+
+    @Transactional
+    public void updateImageUrl(UUID id, String imageUrl) {
+        ProductEntity product = findEntityById(id);
+        product.setImageUrl(imageUrl);
+        productRepository.save(product);
+        eventPublisher.publishEvent(new ProductSavedEvent(product.getId(), false));
     }
 
     private void syncMarketplaces(ProductEntity product) {

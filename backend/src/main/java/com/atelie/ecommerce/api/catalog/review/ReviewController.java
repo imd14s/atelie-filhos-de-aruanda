@@ -4,7 +4,7 @@ import com.atelie.ecommerce.api.catalog.dto.ReviewResponse;
 import com.atelie.ecommerce.application.service.review.ReviewService;
 import com.atelie.ecommerce.application.service.review.ReviewService.PendingReviewProduct;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.Review;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -71,7 +71,7 @@ public class ReviewController {
 
         try {
             if (review.getProductId() != null) {
-                ProductEntity product = productService.findById(UUID.fromString(review.getProductId()));
+                Product product = productService.findById(UUID.fromString(review.getProductId()));
                 if (product != null) {
                     productName = product.getName();
                     productImage = product.getImages() != null && !product.getImages().isEmpty() 

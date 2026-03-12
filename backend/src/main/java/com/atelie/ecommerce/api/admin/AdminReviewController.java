@@ -3,7 +3,7 @@ package com.atelie.ecommerce.api.admin;
 import com.atelie.ecommerce.api.catalog.dto.ReviewResponse;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.application.service.review.ReviewService;
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.Review;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -47,7 +47,7 @@ public class AdminReviewController {
                 }
 
                 if (productId != null) {
-                    ProductEntity product = productService.findById(productId);
+                    Product product = productService.findById(productId);
                     if (product != null) {
                         productName = product.getName();
                         productImage = product.getImages() != null && !product.getImages().isEmpty() 

@@ -22,27 +22,27 @@ public class CategoryService {
     private final JpaProductRepository productRepository;
 
     @CacheEvict(value = "categories", allEntries = true)
-    public CategoryResponse create(CreateCategoryRequest request) {
+    public com.atelie.ecommerce.domain.catalog.model.Category create(CreateCategoryRequest request) {
         // Validar se já existe categoria com o mesmo nome
         if (repository.existsByNameIgnoreCase(request.getName())) {
             throw new DuplicateResourceException(
                     "Já existe uma categoria com o nome '" + request.getName() + "'");
         }
 
-        CategoryEntity entity = new CategoryEntity();
-        entity.setId(UUID.randomUUID());
-        entity.setName(request.getName());
-        entity.setActive(request.getActive() != null ? request.getActive() : true);
+        CategoryEntity entity = new CategoryEntity(
+                request.getName(),
+                request.getActive() != null ? request.getActive() : true
+        );
 
-        repository.save(entity);
+        entity = repository.save(entity);
 
-        return new CategoryResponse(entity.getId(), entity.getName(), entity.getActive());
+        return mapToDomain(entity);
     }
 
     @Cacheable("categories")
-    public List<CategoryResponse> list() {
+    public List<com.atelie.ecommerce.domain.catalog.model.Category> list() {
         return repository.findAll().stream()
-                .map(c -> new CategoryResponse(c.getId(), c.getName(), c.getActive()))
+                .map(this::mapToDomain)
                 .collect(java.util.stream.Collectors.toList());
     }
 
@@ -62,10 +62,7 @@ public class CategoryService {
         if (!allProducts.isEmpty()) {
             CategoryEntity othersCategory = repository.findByNameIgnoreCase("Outros")
                     .orElseGet(() -> {
-                        CategoryEntity newCat = new CategoryEntity();
-                        newCat.setId(UUID.randomUUID());
-                        newCat.setName("Outros");
-                        newCat.setActive(true);
+                        CategoryEntity newCat = new CategoryEntity("Outros", true);
                         return repository.save(newCat);
                     });
 
@@ -85,7 +82,7 @@ public class CategoryService {
 
     @CacheEvict(value = "categories", allEntries = true)
     @Transactional
-    public CategoryResponse update(UUID id, CreateCategoryRequest request) {
+    public com.atelie.ecommerce.domain.catalog.model.Category update(UUID id, CreateCategoryRequest request) {
         CategoryEntity entity = repository.findById(id)
                 .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("Categoria não encontrada."));
 
@@ -99,8 +96,19 @@ public class CategoryService {
         if (request.getActive() != null) {
             entity.setActive(request.getActive());
         }
+        entity.setUpdatedAt(java.time.LocalDateTime.now());
 
-        repository.save(entity);
-        return new CategoryResponse(entity.getId(), entity.getName(), entity.getActive());
+        entity = repository.save(entity);
+        return mapToDomain(entity);
+    }
+
+    private com.atelie.ecommerce.domain.catalog.model.Category mapToDomain(CategoryEntity entity) {
+        return com.atelie.ecommerce.domain.catalog.model.Category.builder()
+                .id(entity.getId())
+                .name(entity.getName())
+                .active(entity.getActive())
+                .createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt())
+                .build();
     }
 }

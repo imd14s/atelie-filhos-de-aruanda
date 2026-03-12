@@ -36,14 +36,17 @@ public class CategoryController {
             @ApiResponse(responseCode = "409", description = "Categoria com este nome já existe", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     public CategoryResponse create(@Valid @RequestBody CreateCategoryRequest request) {
-        return service.create(request);
+        com.atelie.ecommerce.domain.catalog.model.Category category = service.create(request);
+        return mapToResponse(category);
     }
 
     @GetMapping
     @Operation(summary = "Listar categorias", description = "Retorna todas as categorias cadastradas")
     @ApiResponse(responseCode = "200", description = "Lista de categorias retornada com sucesso")
     public List<CategoryResponse> list() {
-        return service.list();
+        return service.list().stream()
+                .map(this::mapToResponse)
+                .collect(java.util.stream.Collectors.toList());
     }
 
     @DeleteMapping("/{id}")
@@ -65,6 +68,11 @@ public class CategoryController {
             @ApiResponse(responseCode = "409", description = "Nome de categoria já em uso")
     })
     public CategoryResponse update(@PathVariable java.util.UUID id, @Valid @RequestBody CreateCategoryRequest request) {
-        return service.update(id, request);
+        com.atelie.ecommerce.domain.catalog.model.Category category = service.update(id, request);
+        return mapToResponse(category);
+    }
+
+    private CategoryResponse mapToResponse(com.atelie.ecommerce.domain.catalog.model.Category category) {
+        return new CategoryResponse(category.getId(), category.getName(), category.getActive());
     }
 }
