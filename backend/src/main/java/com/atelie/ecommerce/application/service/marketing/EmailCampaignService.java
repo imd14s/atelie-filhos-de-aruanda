@@ -6,10 +6,10 @@ import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailCampaignRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaNewsletterSubscriberRepository;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductFavoriteRepository;
 import com.atelie.ecommerce.api.config.DynamicConfigService;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailCampaignEntity;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.NewsletterSubscriberEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
 public class EmailCampaignService {
 
     private final JpaEmailCampaignRepository campaignRepository;
-    private final JpaEmailQueueRepository emailQueueRepository;
+    private final EmailQueueService emailQueueService;
     private final JpaNewsletterSubscriberRepository subscriberRepository;
     private final JpaProductFavoriteRepository productFavoriteRepository;
     private final JpaUserRepository userRepository;
@@ -31,14 +31,14 @@ public class EmailCampaignService {
     private final DynamicConfigService configService;
 
     public EmailCampaignService(JpaEmailCampaignRepository campaignRepository,
-            JpaEmailQueueRepository emailQueueRepository,
+            EmailQueueService emailQueueService,
             JpaNewsletterSubscriberRepository subscriberRepository,
             JpaProductFavoriteRepository productFavoriteRepository,
             JpaUserRepository userRepository,
             EmailSignatureService signatureService,
             DynamicConfigService configService) {
         this.campaignRepository = campaignRepository;
-        this.emailQueueRepository = emailQueueRepository;
+        this.emailQueueService = emailQueueService;
         this.subscriberRepository = subscriberRepository;
         this.productFavoriteRepository = productFavoriteRepository;
         this.userRepository = userRepository;
@@ -49,12 +49,13 @@ public class EmailCampaignService {
     @Transactional
     public EmailCampaign createCampaign(EmailCampaign campaign) {
         campaign.setStatus(EmailCampaign.CampaignStatus.PENDING);
-        return campaignRepository.save(campaign);
+        EmailCampaignEntity entity = toEntity(campaign);
+        return toDomain(campaignRepository.save(entity));
     }
 
     @Transactional
     public EmailCampaign updateCampaign(UUID id, EmailCampaign dto) {
-        EmailCampaign existing = campaignRepository.findById(id)
+        EmailCampaignEntity existing = campaignRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Campanha não encontrada"));
         if (existing.getStatus() == EmailCampaign.CampaignStatus.SENDING
                 || existing.getStatus() == EmailCampaign.CampaignStatus.COMPLETED) {
@@ -65,36 +66,36 @@ public class EmailCampaignService {
         existing.setAudience(dto.getAudience());
         existing.setContent(dto.getContent());
         existing.setSignatureId(dto.getSignatureId());
-        return campaignRepository.save(existing);
+        return toDomain(campaignRepository.save(existing));
     }
 
     @Transactional
     public void deleteCampaign(UUID id) {
-        EmailCampaign existing = campaignRepository.findById(id)
+        EmailCampaignEntity existing = campaignRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Campanha não encontrada"));
 
         // Remove pending emails from queue to prevent sending deleted campaign emails
-        List<EmailQueue> pendingEmails = emailQueueRepository.findByCampaignIdAndStatus(id,
+        List<EmailQueue> pendingEmails = emailQueueService.findByCampaignIdAndStatus(id,
                 EmailQueue.EmailStatus.PENDING);
-        emailQueueRepository.deleteAll(pendingEmails);
+        emailQueueService.deleteAll(pendingEmails);
 
         campaignRepository.delete(existing);
     }
 
     @Transactional
     public void cancelCampaign(UUID id) {
-        EmailCampaign existing = campaignRepository.findById(id)
+        EmailCampaignEntity existing = campaignRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Campanha não encontrada"));
 
         if (existing.getStatus() != EmailCampaign.CampaignStatus.SENDING) {
             throw new IllegalStateException("Apenas campanhas em envio podem ser canceladas.");
         }
 
-        List<EmailQueue> pendingEmails = emailQueueRepository.findByCampaignIdAndStatus(id,
+        List<EmailQueue> pendingEmails = emailQueueService.findByCampaignIdAndStatus(id,
                 EmailQueue.EmailStatus.PENDING);
         for (EmailQueue q : pendingEmails) {
             q.setStatus(EmailQueue.EmailStatus.FAILED);
-            emailQueueRepository.save(q);
+            emailQueueService.save(q);
         }
 
         existing.setStatus(EmailCampaign.CampaignStatus.FAILED);
@@ -103,7 +104,7 @@ public class EmailCampaignService {
 
     @Transactional
     public void startCampaign(UUID campaignId) {
-        EmailCampaign campaign = campaignRepository.findById(campaignId)
+        EmailCampaignEntity campaign = campaignRepository.findById(campaignId)
                 .orElseThrow(() -> new IllegalArgumentException("Campanha não encontrada"));
 
         if (campaign.getStatus() != EmailCampaign.CampaignStatus.PENDING) {
@@ -157,17 +158,20 @@ public class EmailCampaignService {
             email.setCampaignId(campaignId);
             email.setType("CAMPAIGN");
             email.setStatus(EmailQueue.EmailStatus.PENDING);
-            emailQueueRepository.save(email);
+            emailQueueService.save(email);
         }
     }
 
     public EmailCampaign getCampaignStatus(UUID campaignId) {
         return campaignRepository.findById(campaignId)
+                .map(this::toDomain)
                 .orElseThrow(() -> new IllegalArgumentException("Campanha não encontrada"));
     }
 
     public List<EmailCampaign> listAll() {
-        return campaignRepository.findAll();
+        return campaignRepository.findAll().stream()
+                .map(this::toDomain)
+                .collect(Collectors.toList());
     }
 
     private record RecipientInfo(String email, String token) {
@@ -206,7 +210,9 @@ public class EmailCampaignService {
         systemCampaign.setContent(content);
         systemCampaign.setAudience(audience);
         systemCampaign.setStatus(EmailCampaign.CampaignStatus.SENDING);
-        EmailCampaign saved = campaignRepository.save(systemCampaign);
+        
+        EmailCampaignEntity entity = toEntity(systemCampaign);
+        EmailCampaignEntity saved = campaignRepository.save(entity);
 
         List<RecipientInfo> recipients = fetchRecipients(audience);
         saved.setTotalRecipients(recipients.size());
@@ -229,7 +235,54 @@ public class EmailCampaignService {
             email.setCampaignId(saved.getId());
             email.setType("AUTOMATION");
             email.setStatus(EmailQueue.EmailStatus.PENDING);
-            emailQueueRepository.save(email);
+            emailQueueService.save(email);
         }
+    }
+
+    @Transactional
+    public void updateCampaignProgress(UUID campaignId) {
+        campaignRepository.findById(campaignId).ifPresent(campaignEntity -> {
+            long totalSent = emailQueueService.countByCampaignIdAndStatus(campaignId, EmailQueue.EmailStatus.SENT);
+            campaignEntity.setSentCount((int) totalSent);
+
+            if (totalSent >= campaignEntity.getTotalRecipients()) {
+                campaignEntity.setStatus(EmailCampaign.CampaignStatus.COMPLETED);
+            }
+            campaignRepository.save(campaignEntity);
+        });
+    }
+
+    private EmailCampaign toDomain(EmailCampaignEntity entity) {
+        return EmailCampaign.builder()
+                .id(entity.getId())
+                .name(entity.getName())
+                .subject(entity.getSubject())
+                .content(entity.getContent())
+                .status(entity.getStatus())
+                .totalRecipients(entity.getTotalRecipients())
+                .sentCount(entity.getSentCount())
+                .audience(entity.getAudience())
+                .signatureId(entity.getSignatureId())
+                .scheduledAt(entity.getScheduledAt())
+                .createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt())
+                .build();
+    }
+
+    private EmailCampaignEntity toEntity(EmailCampaign domain) {
+        return EmailCampaignEntity.builder()
+                .id(domain.getId())
+                .name(domain.getName())
+                .subject(domain.getSubject())
+                .content(domain.getContent())
+                .status(domain.getStatus())
+                .totalRecipients(domain.getTotalRecipients())
+                .sentCount(domain.getSentCount())
+                .audience(domain.getAudience())
+                .signatureId(domain.getSignatureId())
+                .scheduledAt(domain.getScheduledAt())
+                .createdAt(domain.getCreatedAt())
+                .updatedAt(domain.getUpdatedAt())
+                .build();
     }
 }

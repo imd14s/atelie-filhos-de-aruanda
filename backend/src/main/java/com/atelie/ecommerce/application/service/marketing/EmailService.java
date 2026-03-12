@@ -1,17 +1,16 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import com.atelie.ecommerce.api.config.DynamicConfigService;
+import com.atelie.ecommerce.domain.marketing.model.EmailConfig;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
-
-import com.atelie.ecommerce.api.config.DynamicConfigService;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailConfigRepository;
-import org.springframework.mail.javamail.JavaMailSenderImpl;
 
 import java.io.UnsupportedEncodingException;
 import java.util.Properties;
@@ -22,22 +21,21 @@ public class EmailService {
     private static final Logger log = LoggerFactory.getLogger(EmailService.class);
     private final DynamicConfigService configService;
     private final EmailSignatureService signatureService;
-    private final JpaEmailConfigRepository emailConfigRepository;
+    private final EmailConfigService emailConfigService;
 
     public EmailService(DynamicConfigService configService,
             EmailSignatureService signatureService,
-            JpaEmailConfigRepository emailConfigRepository) {
+            EmailConfigService emailConfigService) {
         this.configService = configService;
         this.signatureService = signatureService;
-        this.emailConfigRepository = emailConfigRepository;
+        this.emailConfigService = emailConfigService;
     }
 
     private JavaMailSender createDynamicMailSender() {
-        var configs = emailConfigRepository.findAll();
-        if (configs.isEmpty()) {
+        EmailConfig config = emailConfigService.getConfig();
+        if (config == null) {
             throw new IllegalStateException("SMTP Configuration not found in database.");
         }
-        var config = configs.get(0);
 
         JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
         mailSender.setHost(config.getMailHost());
@@ -56,9 +54,7 @@ public class EmailService {
 
     public void sendEmail(EmailQueue email) throws MessagingException {
         JavaMailSender mailSender = createDynamicMailSender();
-
-        var configs = emailConfigRepository.findAll();
-        var emailSettings = configs.get(0);
+        EmailConfig emailSettings = emailConfigService.getConfig();
 
         log.info("Sending email to {} - Subject: {}", email.getRecipient(), email.getSubject());
 

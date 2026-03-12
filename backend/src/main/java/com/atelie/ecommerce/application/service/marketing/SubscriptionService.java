@@ -3,7 +3,6 @@ package com.atelie.ecommerce.application.service.marketing;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import com.atelie.ecommerce.domain.marketing.model.Subscription;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaMarketingSubscriptionRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,14 +22,14 @@ public class SubscriptionService {
 
     private final JpaMarketingSubscriptionRepository subscriptionRepository;
     private final CouponService couponService;
-    private final JpaEmailQueueRepository emailQueueRepository;
+    private final EmailQueueService emailQueueService;
 
     public SubscriptionService(JpaMarketingSubscriptionRepository subscriptionRepository,
             CouponService couponService,
-            JpaEmailQueueRepository emailQueueRepository) {
+            EmailQueueService emailQueueService) {
         this.subscriptionRepository = subscriptionRepository;
         this.couponService = couponService;
-        this.emailQueueRepository = emailQueueRepository;
+        this.emailQueueService = emailQueueService;
     }
 
     @Scheduled(cron = "0 0 1 * * ?") // Runs every day at 01:00 AM
@@ -109,7 +108,7 @@ public class SubscriptionService {
                 .type("SUBSCRIPTION_UPDATE")
                 .scheduledAt(LocalDateTime.now())
                 .build();
-        emailQueueRepository.save(email);
+        emailQueueService.save(email);
     }
 
     private LocalDateTime calculateNextBilling(Subscription sub) {

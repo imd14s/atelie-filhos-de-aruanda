@@ -2,7 +2,6 @@ package com.atelie.ecommerce.application.service.marketing;
 
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductFavoriteRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailTemplateRepository;
 import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,7 +19,7 @@ public class PriceDropNotificationService {
 
     private final JpaProductFavoriteRepository favoriteRepository;
     private final EmailCampaignService campaignService;
-    private final JpaEmailTemplateRepository templateRepository;
+    private final EmailTemplateService templateService;
 
     private final DynamicConfigService configService;
 
@@ -39,10 +38,8 @@ public class PriceDropNotificationService {
         String discountPercentage = String.format("%.0f", discount);
 
         // Buscar template padrão de baixa de preço
-        EmailTemplate template = templateRepository
-                .findByAutomationTypeAndIsActiveTrue(
-                        com.atelie.ecommerce.domain.marketing.model.AutomationType.PRODUCT_PRICE_DROP)
-                .orElse(null);
+        EmailTemplate template = templateService.getByAutomationType(
+                        com.atelie.ecommerce.domain.marketing.model.AutomationType.PRODUCT_PRICE_DROP);
 
         String subject = "Baixou o preço! " + product.getName() + " com " + discountPercentage + "% OFF";
         String content;

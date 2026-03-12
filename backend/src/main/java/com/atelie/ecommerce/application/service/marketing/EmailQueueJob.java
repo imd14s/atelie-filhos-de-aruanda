@@ -1,8 +1,7 @@
 package com.atelie.ecommerce.application.service.marketing;
 
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailCampaignRepository;
+import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -20,15 +19,16 @@ public class EmailQueueJob {
     private static final int DAILY_LIMIT = 450;
     private static final int BATCH_SIZE = 20;
 
-    private final JpaEmailQueueRepository emailQueueRepository;
+    private final EmailQueueService emailQueueService;
     private final EmailService emailService;
-    private final JpaEmailCampaignRepository campaignRepository;
+    private final EmailCampaignService campaignService;
 
-    public EmailQueueJob(JpaEmailQueueRepository emailQueueRepository, EmailService emailService,
-            JpaEmailCampaignRepository campaignRepository) {
-        this.emailQueueRepository = emailQueueRepository;
+    public EmailQueueJob(EmailQueueService emailQueueService, 
+            EmailService emailService,
+            EmailCampaignService campaignService) {
+        this.emailQueueService = emailQueueService;
         this.emailService = emailService;
-        this.campaignRepository = campaignRepository;
+        this.campaignService = campaignService;
     }
 
     @Scheduled(fixedDelay = 60000)
@@ -37,7 +37,7 @@ public class EmailQueueJob {
         log.debug("[DEBUG-NEWSLETTER] EmailQueueJob.processQueue() executado em {}", LocalDateTime.now());
 
         LocalDateTime today = LocalDateTime.now().withHour(0).withMinute(0).withSecond(0).withNano(0);
-        long sentToday = emailQueueRepository.countByStatusAndSentAtAfter(EmailQueue.EmailStatus.SENT, today);
+        long sentToday = emailQueueService.countByStatusAndSentAtAfter(EmailQueue.EmailStatus.SENT, today);
 
         if (sentToday >= DAILY_LIMIT) {
             log.warn("Daily email limit reached ({}/{}). Skipping queue processing.", sentToday, DAILY_LIMIT);
@@ -48,7 +48,7 @@ public class EmailQueueJob {
         int limit = Math.min(BATCH_SIZE, remainingQuota);
 
         LocalDateTime retryThreshold = LocalDateTime.now().minusMinutes(5);
-        List<EmailQueue> pendingEmails = emailQueueRepository.findPendingEmails(LocalDateTime.now(), retryThreshold);
+        List<EmailQueue> pendingEmails = emailQueueService.findPendingEmails(LocalDateTime.now(), retryThreshold);
 
         if (pendingEmails.isEmpty()) {
             return;
@@ -66,7 +66,7 @@ public class EmailQueueJob {
                 email.setSentAt(LocalDateTime.now());
 
                 if (email.getCampaignId() != null) {
-                    updateCampaignProgress(email.getCampaignId());
+                    campaignService.updateCampaignProgress(email.getCampaignId());
                 }
             } catch (Exception e) {
                 log.error("Failed to send email to {}: {}", email.getRecipient(), e.getMessage());
@@ -76,9 +76,9 @@ public class EmailQueueJob {
                     email.setStatus(EmailQueue.EmailStatus.FAILED);
                 }
             }
-            emailQueueRepository.save(email);
+            emailQueueService.save(email);
 
-            // Skip delay for HIGH priority emails to meet the < 2s requirement
+            // Skip delay for HIGH priority emails
             if (email.getPriority() != EmailQueue.EmailPriority.HIGH) {
                 try {
                     Thread.sleep(2000);
@@ -90,15 +90,4 @@ public class EmailQueueJob {
         }
     }
 
-    private void updateCampaignProgress(UUID campaignId) {
-        campaignRepository.findById(campaignId).ifPresent(campaign -> {
-            long totalSent = emailQueueRepository.countByCampaignIdAndStatus(campaignId, EmailQueue.EmailStatus.SENT);
-            campaign.setSentCount((int) totalSent);
-
-            if (totalSent >= campaign.getTotalRecipients()) {
-                campaign.setStatus(com.atelie.ecommerce.domain.marketing.model.EmailCampaign.CampaignStatus.COMPLETED);
-            }
-            campaignRepository.save(campaign);
-        });
-    }
 }
