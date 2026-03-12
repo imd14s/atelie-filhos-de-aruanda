@@ -20,6 +20,8 @@ public class OrderItemEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "order_id")
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private OrderEntity order;
 
     // Relacionamento real com Produto (não apenas ID)

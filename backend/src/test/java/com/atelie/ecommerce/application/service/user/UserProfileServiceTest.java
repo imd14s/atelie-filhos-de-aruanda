@@ -5,8 +5,9 @@ import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.api.user.dto.ChangePasswordRequest;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
-import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.domain.auth.UserRepository;
+import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.domain.auth.model.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,7 +27,7 @@ import static org.mockito.Mockito.*;
 class UserProfileServiceTest {
 
     @Mock
-    private JpaUserRepository userRepository;
+    private UserRepository userRepository;
 
     @Mock
     private PasswordEncoder passwordEncoder;
@@ -37,14 +38,19 @@ class UserProfileServiceTest {
     @InjectMocks
     private UserProfileService userProfileService;
 
-    private UserEntity user;
+    private User user;
     private UUID userId;
 
     @BeforeEach
     void setUp() {
         userId = UUID.randomUUID();
-        user = new UserEntity("Test User", "test@example.com", "encoded-old-password", "CUSTOMER");
-        user.setId(userId);
+        user = User.builder()
+            .name("Test User")
+            .email("test@example.com")
+            .password("encoded-old-password")
+            .role(Role.CUSTOMER)
+            .id(userId)
+            .build();
     }
 
     @Test

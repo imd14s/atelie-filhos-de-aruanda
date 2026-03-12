@@ -118,15 +118,9 @@ public class ProductControllerIntegrationTest {
 
     @Test
     void searchProducts_BySlug_ShouldReturnOne() throws Exception {
-        ProductEntity product = new ProductEntity();
-        product.setId(UUID.randomUUID());
-        product.setName("Slug Product");
-        product.setDescription("Desc");
-        product.setPrice(BigDecimal.TEN);
+        ProductEntity product = new ProductEntity(UUID.randomUUID(), "Slug Product", "Desc", BigDecimal.TEN, category, true);
         product.setStockQuantity(10); // Ensure valid state
-        product.setCategory(category);
         product.setSlug("slug-product");
-        product.setActive(true);
         productRepository.save(product);
 
         mockMvc.perform(get("/api/products")
@@ -141,14 +135,8 @@ public class ProductControllerIntegrationTest {
 
     @Test
     void searchProducts_ByCategory_ShouldReturnList() throws Exception {
-        ProductEntity product = new ProductEntity();
-        product.setId(UUID.randomUUID());
-        product.setName("Category Product");
-        product.setDescription("Desc");
-        product.setPrice(BigDecimal.TEN);
+        ProductEntity product = new ProductEntity(UUID.randomUUID(), "Category Product", "Desc", BigDecimal.TEN, category, true);
         product.setStockQuantity(10);
-        product.setCategory(category);
-        product.setActive(true);
         productRepository.save(product);
 
         mockMvc.perform(get("/api/products")

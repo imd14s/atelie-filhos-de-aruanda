@@ -130,8 +130,17 @@ class CartControllerTest {
         UUID variantId = UUID.randomUUID();
         ProductVariantEntity variant = new ProductVariantEntity();
         variant.setId(variantId);
-        variant.setImages(new LinkedHashSet<>(List.of("var-img.mp4", "var-img.png")));
         
+        com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity m1 = new com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity();
+        m1.setUrl("var-img.mp4");
+        m1.setType("VIDEO");
+        com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity m2 = new com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity();
+        m2.setUrl("var-img.png");
+        m2.setType("IMAGE");
+        m2.setIsCover(false);
+        variant.getMedia().add(m1);
+        variant.getMedia().add(m2);
+
         ProductEntity product = new ProductEntity(UUID.randomUUID(), "Prod 1", "D", BigDecimal.valueOf(10.0), null, true);
         
         CartEntity cart = CartEntity.builder()
@@ -159,7 +168,11 @@ class CartControllerTest {
         
         ProductVariantEntity variant = new ProductVariantEntity();
         variant.setId(UUID.randomUUID());
-        variant.setImageUrl("fallback-var.png");
+        com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity m1 = new com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity();
+        m1.setUrl("fallback-var.png");
+        m1.setType("IMAGE");
+        m1.setIsCover(true);
+        variant.getMedia().add(m1);
         
         ProductEntity product = new ProductEntity(UUID.randomUUID(), "P", "D", BigDecimal.ONE, null, true);
         
@@ -186,7 +199,11 @@ class CartControllerTest {
         mockAuthentication(userPrincipal);
         
         ProductEntity product = new ProductEntity(UUID.randomUUID(), "P", "D", BigDecimal.ONE, null, true);
-        product.setImageUrl("prod-only.png");
+        com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity m1 = new com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity();
+        m1.setUrl("prod-only.png");
+        m1.setType("IMAGE");
+        m1.setIsCover(true);
+        product.getMedia().add(m1);
         
         CartEntity cart = CartEntity.builder()
                 .id(UUID.randomUUID())

@@ -4,8 +4,9 @@ import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.api.config.DynamicConfigService;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
-import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.domain.auth.UserRepository;
+import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.domain.auth.model.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,7 +26,7 @@ import static org.mockito.Mockito.*;
 class PasswordResetServiceTest {
 
     @Mock
-    private JpaUserRepository userRepository;
+    private UserRepository userRepository;
 
     @Mock
     private CommunicationService communicationService;
@@ -39,11 +40,16 @@ class PasswordResetServiceTest {
     @InjectMocks
     private PasswordResetService passwordResetService;
 
-    private UserEntity user;
+    private User user;
 
     @BeforeEach
     void setUp() {
-        user = new UserEntity("Test User", "test@example.com", "old-password", "CUSTOMER");
+        user = User.builder()
+            .name("Test User")
+            .email("test@example.com")
+            .password("old-password")
+            .role(Role.CUSTOMER)
+            .build();
     }
 
     @Test

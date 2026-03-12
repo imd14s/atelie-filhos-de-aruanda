@@ -208,6 +208,7 @@ class AuthServiceTest {
             .password("encoded")
             .role(Role.CUSTOMER)
             .id(UUID.randomUUID())
+            .emailVerified(true)
             .build();
         when(userRepository.save(any(User.class))).thenReturn(savedUser);
         
@@ -236,6 +237,7 @@ class AuthServiceTest {
             .password("pass")
             .role(Role.CUSTOMER)
             .id(UUID.randomUUID())
+            .emailVerified(true)
             .build();
         
         when(userRepository.findByEmail(request.getEmail())).thenReturn(Optional.of(existingUser));

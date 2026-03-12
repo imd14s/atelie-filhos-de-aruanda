@@ -165,6 +165,21 @@ public class ProductService {
             entity.setCategory(category);
         }
 
+        if (product.getVariants() != null && !product.getVariants().isEmpty()) {
+            List<ProductVariantEntity> variantEntities = product.getVariants().stream()
+                .map(v -> {
+                    ProductVariantEntity ve = new ProductVariantEntity();
+                    mapVariantToEntity(v, ve);
+                    return ve;
+                }).collect(Collectors.toList());
+            if (entity.getVariants() == null) {
+                entity.setVariants(new LinkedHashSet<>());
+            } else {
+                entity.getVariants().clear();
+            }
+            entity.getVariants().addAll(variantEntities);
+        }
+
         sanitizeAndMapEntityImages(entity, entity.getVariants() != null ? new ArrayList<>(entity.getVariants()) : null, cidMap);
         handleMarketplaces(entity);
 
