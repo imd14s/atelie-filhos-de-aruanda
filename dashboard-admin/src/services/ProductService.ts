@@ -52,7 +52,8 @@ export const ProductService = {
         return {
         ...v,
         stock: v.stockQuantity !== undefined ? v.stockQuantity : (v.stock || 0),
-        attributes: v.attributesJson ? JSON.parse(v.attributesJson) : (v.attributes || {}),
+        color: (vMap as any).color || '',
+        size: (vMap as any).size || '',
         media: ((v as { media?: unknown[] }).media || (v.images || []).map((url: string, index: number) => {
           const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
           // Se houver vImageUrl, marca ela como isMain. Caso contrário, fallback para a primeira imagem.

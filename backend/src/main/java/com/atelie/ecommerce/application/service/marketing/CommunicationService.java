@@ -3,8 +3,8 @@ package com.atelie.ecommerce.application.service.marketing;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.EmailQueueRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.EmailTemplateRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailTemplateRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -20,8 +20,8 @@ import java.util.concurrent.CompletableFuture;
 @Slf4j
 public class CommunicationService {
 
-    private final EmailQueueRepository emailQueueRepository;
-    private final EmailTemplateRepository emailTemplateRepository;
+    private final JpaEmailQueueRepository emailQueueRepository;
+    private final JpaEmailTemplateRepository emailTemplateRepository;
     private final EmailService emailService;
 
     @Transactional

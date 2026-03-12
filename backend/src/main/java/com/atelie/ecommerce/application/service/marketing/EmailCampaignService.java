@@ -4,12 +4,13 @@ import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.EmailCampaignRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.EmailQueueRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.NewsletterSubscriberRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.ProductFavoriteRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailCampaignRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaNewsletterSubscriberRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductFavoriteRepository;
 import com.atelie.ecommerce.api.config.DynamicConfigService;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.NewsletterSubscriberEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,19 +22,19 @@ import java.util.stream.Collectors;
 @Service
 public class EmailCampaignService {
 
-    private final EmailCampaignRepository campaignRepository;
-    private final EmailQueueRepository emailQueueRepository;
-    private final NewsletterSubscriberRepository subscriberRepository;
-    private final ProductFavoriteRepository productFavoriteRepository;
-    private final UserRepository userRepository;
+    private final JpaEmailCampaignRepository campaignRepository;
+    private final JpaEmailQueueRepository emailQueueRepository;
+    private final JpaNewsletterSubscriberRepository subscriberRepository;
+    private final JpaProductFavoriteRepository productFavoriteRepository;
+    private final JpaUserRepository userRepository;
     private final EmailSignatureService signatureService;
     private final DynamicConfigService configService;
 
-    public EmailCampaignService(EmailCampaignRepository campaignRepository,
-            EmailQueueRepository emailQueueRepository,
-            NewsletterSubscriberRepository subscriberRepository,
-            ProductFavoriteRepository productFavoriteRepository,
-            UserRepository userRepository,
+    public EmailCampaignService(JpaEmailCampaignRepository campaignRepository,
+            JpaEmailQueueRepository emailQueueRepository,
+            JpaNewsletterSubscriberRepository subscriberRepository,
+            JpaProductFavoriteRepository productFavoriteRepository,
+            JpaUserRepository userRepository,
             EmailSignatureService signatureService,
             DynamicConfigService configService) {
         this.campaignRepository = campaignRepository;
@@ -175,7 +176,7 @@ public class EmailCampaignService {
     private List<RecipientInfo> fetchRecipients(String audience) {
         if ("NEWSLETTER_SUBSCRIBERS".equals(audience)) {
             return subscriberRepository.findAll().stream()
-                    .filter(NewsletterSubscriber::getEmailVerified)
+                    .filter(sub -> Boolean.TRUE.equals(sub.getEmailVerified()))
                     .map(sub -> new RecipientInfo(sub.getEmail(), sub.getVerificationToken()))
                     .collect(Collectors.toList());
         } else if ("ALL_CUSTOMERS".equals(audience)) {

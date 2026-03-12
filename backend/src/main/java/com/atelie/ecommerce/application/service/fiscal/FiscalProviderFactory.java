@@ -5,7 +5,7 @@ import com.atelie.ecommerce.application.service.fiscal.strategy.BlingFiscalStrat
 import com.atelie.ecommerce.application.service.fiscal.strategy.ENotasFiscalStrategy;
 import com.atelie.ecommerce.application.service.fiscal.strategy.TinyFiscalStrategy;
 import com.atelie.ecommerce.domain.fiscal.model.FiscalProvider;
-import com.atelie.ecommerce.infrastructure.persistence.fiscal.FiscalIntegrationRepository;
+import com.atelie.ecommerce.infrastructure.persistence.fiscal.JpaFiscalIntegrationRepository;
 import com.atelie.ecommerce.infrastructure.persistence.fiscal.entity.FiscalIntegrationEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -17,10 +17,10 @@ import java.util.Optional;
 @Service
 public class FiscalProviderFactory {
 
-    private final FiscalIntegrationRepository repository;
+    private final JpaFiscalIntegrationRepository repository;
     private final Map<String, AbstractFiscalStrategy> strategies = new HashMap<>();
 
-    public FiscalProviderFactory(FiscalIntegrationRepository repository, RestTemplate restTemplate) {
+    public FiscalProviderFactory(JpaFiscalIntegrationRepository repository, RestTemplate restTemplate) {
         this.repository = repository;
 
         // Registrar as estratégias disponíveis

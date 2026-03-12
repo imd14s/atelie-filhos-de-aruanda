@@ -59,6 +59,7 @@ class AuthServiceTest {
         registerRequest.setName("João Silva");
         registerRequest.setEmail("joao@example.com");
         registerRequest.setPassword("password123");
+        registerRequest.setPhone("11999999999");
     }
 
     @Test
@@ -71,11 +72,13 @@ class AuthServiceTest {
         authService.registerCustomer(registerRequest);
 
         // Assert
-        verify(userRepository, times(1)).save(any(UserEntity.class));
+        verify(userRepository, times(1)).save(argThat(user -> 
+            user.getPhone().equals("11999999999")
+        ));
         verify(communicationService, times(1)).sendAutomation(
-                eq(AutomationType.USER_VERIFY),
-                eq(registerRequest.getEmail()),
-                anyMap()
+            eq(AutomationType.USER_VERIFY),
+            eq(registerRequest.getEmail()),
+            anyMap()
         );
     }
 
@@ -141,6 +144,7 @@ class AuthServiceTest {
         employeeRequest.setEmail("emp@example.com");
         employeeRequest.setPassword("pass");
         employeeRequest.setRole("EMPLOYEE");
+        employeeRequest.setPhone("11888888888");
 
         org.springframework.security.core.Authentication adminAuth = mock(org.springframework.security.core.Authentication.class);
         org.springframework.security.core.GrantedAuthority adminAuthority = () -> "ROLE_ADMIN";
@@ -155,7 +159,9 @@ class AuthServiceTest {
         authService.createEmployee(employeeRequest);
 
         // Assert
-        verify(userRepository, times(1)).save(any(UserEntity.class));
+        verify(userRepository, times(1)).save(argThat(user -> 
+            user.getPhone().equals("11888888888")
+        ));
         
         org.springframework.security.core.context.SecurityContextHolder.clearContext();
     }

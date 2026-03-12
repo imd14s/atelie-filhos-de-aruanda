@@ -100,7 +100,7 @@ public class ProductControllerTest {
                 var request = createBaseRequest("Product with Variants");
                 var variantRequest = new com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest.VariantRequest(
                                 null, "SKU-VAR-1", null, null, BigDecimal.valueOf(150.00), null, 10,
-                                null, null, null, null, Map.of("color", "Red"), null, null
+                                null, null, null, null, "Red", null, null, null
                 );
                 request.setVariants(List.of(variantRequest));
 
@@ -174,7 +174,7 @@ public class ProductControllerTest {
                 var updatePayload = createBaseRequest("Base Product");
                 var variantRequest = new com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest.VariantRequest(
                                 saved.getVariants().iterator().next().getId(), "SKU-UPDATE-1", null, null, BigDecimal.valueOf(150.00), null, 20,
-                                null, null, null, null, Map.of("size", "XL"), null, null
+                                null, null, null, null, null, "XL", null, null
                 );
                 updatePayload.setVariants(List.of(variantRequest));
 

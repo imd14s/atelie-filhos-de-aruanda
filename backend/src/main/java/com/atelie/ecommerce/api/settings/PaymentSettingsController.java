@@ -1,9 +1,10 @@
 package com.atelie.ecommerce.api.settings;
 
 import com.atelie.ecommerce.domain.payment.model.PaymentProvider;
-import com.atelie.ecommerce.infrastructure.persistence.payment.PaymentProviderRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import com.atelie.ecommerce.infrastructure.persistence.payment.JpaPaymentProviderRepository;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -15,9 +16,9 @@ public class PaymentSettingsController {
     private static final Set<String> SENSITIVE_KEYS = Set.of(
             "accessToken", "secretKey", "secret_key", "access_token", "privateKey", "private_key");
 
-    private final PaymentProviderRepository repository;
+    private final JpaPaymentProviderRepository repository;
 
-    public PaymentSettingsController(PaymentProviderRepository repository) {
+    public PaymentSettingsController(JpaPaymentProviderRepository repository) {
         this.repository = repository;
     }
 

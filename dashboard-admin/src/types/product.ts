@@ -3,6 +3,7 @@ export interface ProductMedia {
     url: string;
     type: 'IMAGE' | 'VIDEO';
     isMain: boolean;
+    isCover: boolean;
     file?: File; // Para upload diferido
 }
 
@@ -19,8 +20,10 @@ export interface ProductVariant {
     height?: number;
     width?: number;
     length?: number;
-    attributes: Record<string, string>;
+    color?: string;
+    size?: string;
     imageUrl?: string;
+    isMain?: boolean;
     media?: ProductMedia[];
 }
 

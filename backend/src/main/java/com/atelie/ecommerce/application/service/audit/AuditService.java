@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.application.service.audit;
 
-import com.atelie.ecommerce.infrastructure.persistence.audit.AuditLogRepository;
+import com.atelie.ecommerce.infrastructure.persistence.audit.JpaAuditLogRepository;
 import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction;
 import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditLogEntity;
 import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource;
@@ -21,9 +21,9 @@ import java.util.List;
 @Slf4j
 public class AuditService {
 
-    private final AuditLogRepository auditLogRepository;
+    private final JpaAuditLogRepository auditLogRepository;
 
-    public AuditService(AuditLogRepository auditLogRepository) {
+    public AuditService(JpaAuditLogRepository auditLogRepository) {
         this.auditLogRepository = auditLogRepository;
     }
 

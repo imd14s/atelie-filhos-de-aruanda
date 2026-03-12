@@ -43,7 +43,7 @@ export function VariantsManager({ variants, parentVariantId, onChange, onEdit, o
                         </span>
                         <div className="flex flex-col">
                             <span className="text-gray-900 font-medium">
-                                {variant.title || [variant.attributes?.size, variant.attributes?.color].filter(Boolean).join(' - ') || 'Sem atributos'}
+                                {variant.title || [variant.size, variant.color].filter(Boolean).join(' - ') || 'Sem atributos'}
                             </span>
                             <div className="flex gap-2 items-center">
                                 <span className="text-gray-500 text-xs">

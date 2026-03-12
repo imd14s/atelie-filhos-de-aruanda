@@ -2,7 +2,7 @@ package com.atelie.ecommerce.application.service.marketing;
 
 import com.atelie.ecommerce.domain.catalog.event.ProductSavedEvent;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
@@ -16,7 +16,7 @@ import java.math.BigDecimal;
 @Slf4j
 public class PriceDropListener {
 
-    private final ProductRepository productRepository;
+    private final JpaProductRepository productRepository;
     private final PriceDropNotificationService notificationService;
 
     @EventListener

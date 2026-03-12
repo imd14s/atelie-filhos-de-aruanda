@@ -23,7 +23,8 @@ public class ProductVariantResponse {
     
     @JsonProperty("stock")
     private Integer stockQuantity;
-    private String attributesJson;
+    private String color;
+    private String size;
     private String imageUrl;
     private List<String> images;
     private List<ProductMediaResponse> media;

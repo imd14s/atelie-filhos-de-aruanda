@@ -2,7 +2,7 @@ package com.atelie.ecommerce.api.dashboard;
 
 import com.atelie.ecommerce.api.catalog.product.dto.ProductResponse;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -13,9 +13,9 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/dashboard/products")
 public class ProductManagementController {
 
-    private final ProductRepository productRepository;
+    private final JpaProductRepository productRepository;
 
-    public ProductManagementController(ProductRepository productRepository) {
+    public ProductManagementController(JpaProductRepository productRepository) {
         this.productRepository = productRepository;
     }
 

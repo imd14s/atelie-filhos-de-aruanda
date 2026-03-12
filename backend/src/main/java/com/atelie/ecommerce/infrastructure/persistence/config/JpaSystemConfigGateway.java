@@ -2,6 +2,7 @@ package com.atelie.ecommerce.infrastructure.persistence.config;
 
 import com.atelie.ecommerce.domain.config.SystemConfig;
 import com.atelie.ecommerce.domain.config.SystemConfigGateway;
+import com.atelie.ecommerce.infrastructure.persistence.config.JpaSystemConfigRepository;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Repository;
@@ -18,9 +19,9 @@ import java.util.Optional;
 @Repository
 public class JpaSystemConfigGateway implements SystemConfigGateway {
 
-    private final SystemConfigRepository repository;
+    private final JpaSystemConfigRepository repository;
 
-    public JpaSystemConfigGateway(SystemConfigRepository repository) {
+    public JpaSystemConfigGateway(JpaSystemConfigRepository repository) {
         this.repository = repository;
     }
 

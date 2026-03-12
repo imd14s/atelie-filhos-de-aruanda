@@ -4,9 +4,9 @@ import com.atelie.ecommerce.api.catalog.product.dto.CreateVariantRequest;
 import com.atelie.ecommerce.api.common.exception.ConflictException;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.domain.inventory.MovementType;
 import org.springframework.stereotype.Service;
@@ -19,13 +19,13 @@ import java.math.BigDecimal;
 @Service
 public class ProductVariantService {
 
-    private final ProductRepository productRepository;
-    private final ProductVariantRepository variantRepository;
+    private final JpaProductRepository productRepository;
+    private final JpaProductVariantRepository variantRepository;
     private final GtinGeneratorService gtinGenerator;
     private final InventoryService inventoryService;
 
-    public ProductVariantService(ProductRepository productRepository,
-            ProductVariantRepository variantRepository,
+    public ProductVariantService(JpaProductRepository productRepository,
+            JpaProductVariantRepository variantRepository,
             GtinGeneratorService gtinGenerator,
             InventoryService inventoryService) {
         this.productRepository = productRepository;
@@ -76,7 +76,8 @@ public class ProductVariantService {
                 gtin,
                 price,
                 stock,
-                request.attributesJson(),
+                request.color(),
+                request.size(),
                 true);
 
         ProductVariantEntity saved = variantRepository.save(variant);

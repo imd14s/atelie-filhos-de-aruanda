@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.EmailQueueRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -14,9 +14,9 @@ import java.util.UUID;
 @RequestMapping("/api/marketing/email-queue")
 public class EmailQueueController {
 
-    private final EmailQueueRepository repository;
+    private final JpaEmailQueueRepository repository;
 
-    public EmailQueueController(EmailQueueRepository repository) {
+    public EmailQueueController(JpaEmailQueueRepository repository) {
         this.repository = repository;
     }
 

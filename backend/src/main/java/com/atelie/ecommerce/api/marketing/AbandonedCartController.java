@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.AbandonedCartConfigRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaAbandonedCartConfigRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -11,9 +11,9 @@ import java.util.List;
 @RequestMapping("/api/marketing/abandoned-carts")
 public class AbandonedCartController {
 
-    private final AbandonedCartConfigRepository repository;
+    private final JpaAbandonedCartConfigRepository repository;
 
-    public AbandonedCartController(AbandonedCartConfigRepository repository) {
+    public AbandonedCartController(JpaAbandonedCartConfigRepository repository) {
         this.repository = repository;
     }
 

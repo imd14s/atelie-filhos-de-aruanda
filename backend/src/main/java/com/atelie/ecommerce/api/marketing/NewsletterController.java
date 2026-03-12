@@ -1,54 +1,30 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.domain.marketing.model.AutomationType;
-import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
+import com.atelie.ecommerce.application.service.marketing.NewsletterService;
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
-import com.atelie.ecommerce.application.service.marketing.CommunicationService;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.EmailQueueRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.NewsletterSubscriberRepository;
-import com.atelie.ecommerce.api.config.DynamicConfigService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.http.ResponseEntity;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 
-import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.NoSuchElementException;
 import java.util.UUID;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/newsletter")
+@RequiredArgsConstructor
 public class NewsletterController {
 
-    private static final Logger log = LoggerFactory.getLogger(NewsletterController.class);
-
-    private final NewsletterSubscriberRepository subscriberRepository;
-    private final EmailQueueRepository emailQueueRepository;
-    private final DynamicConfigService configService;
-    private final CommunicationService communicationService;
-    private final UserRepository userRepository;
-
-    public NewsletterController(NewsletterSubscriberRepository subscriberRepository,
-            EmailQueueRepository emailQueueRepository,
-            DynamicConfigService configService,
-            CommunicationService communicationService,
-            UserRepository userRepository) {
-        this.subscriberRepository = subscriberRepository;
-        this.emailQueueRepository = emailQueueRepository;
-        this.configService = configService;
-        this.communicationService = communicationService;
-        this.userRepository = userRepository;
-    }
+    private final NewsletterService newsletterService;
 
     @PostMapping("/subscribe")
-    @Transactional
     public ResponseEntity<?> subscribe() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
@@ -59,37 +35,7 @@ public class NewsletterController {
         String email = auth.getName();
 
         try {
-            // 1. Sincronizar na entidade User
-            UserEntity user = userRepository.findByEmail(email).orElse(null);
-            String subscriberName = user != null ? user.getName() : "Inscrito";
-            if (user != null) {
-                user.setSubscribedNewsletter(true);
-                userRepository.save(user);
-            }
-
-            // 2. Garantir registro no NewsletterSubscriber para compatibilidade de
-            // campanhas
-            NewsletterSubscriber subscriber = subscriberRepository.findByEmail(email)
-                    .orElseGet(() -> NewsletterSubscriber.builder()
-                            .email(email)
-                            .active(true)
-                            .emailVerified(true)
-                            .verificationToken(java.util.UUID.randomUUID().toString())
-                            .build());
-
-            subscriber.setActive(true);
-            subscriberRepository.save(subscriber);
-
-            // 3. Agendar e-mail de boas-vindas via CommunicationService
-            try {
-                communicationService.sendAutomation(
-                        AutomationType.NEWSLETTER_CONFIRM,
-                        email,
-                        Map.of("email", email, "name", subscriberName));
-            } catch (Exception e) {
-                log.error("Erro ao enviar e-mail de boas-vindas: {}", e.getMessage());
-            }
-
+            newsletterService.subscribe(email);
             return ResponseEntity.ok(Map.of(
                     "message", "Assinatura realizada com sucesso! Você receberá nossas novidades por e-mail.",
                     "email", email));
@@ -101,7 +47,6 @@ public class NewsletterController {
     }
 
     @PostMapping("/verify")
-    @Transactional
     public ResponseEntity<?> verify(@RequestBody Map<String, String> request) {
         String token = request.get("token");
         if (token == null || token.isEmpty()) {
@@ -109,22 +54,10 @@ public class NewsletterController {
         }
 
         try {
-            var subscriber = subscriberRepository.findByVerificationToken(token)
-                    .orElse(null);
-
-            if (subscriber == null) {
-                return ResponseEntity.status(404).body(Map.of("message", "Token inválido ou expirado."));
-            }
-
-            if (Boolean.TRUE.equals(subscriber.getEmailVerified())) {
-                return ResponseEntity.ok(Map.of("message", "E-mail já verificado anteriormente. Obrigado!"));
-            }
-
-            subscriber.setEmailVerified(true);
-            subscriber.setActive(true);
-            subscriberRepository.save(subscriber);
-
-            return ResponseEntity.ok(Map.of("message", "Inscrição confirmada com sucesso! Bem-vindo(a) ao Ateliê."));
+            String message = newsletterService.verify(token);
+            return ResponseEntity.ok(Map.of("message", message));
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
             log.error("Error verifying token {}: {}", token, e.getMessage());
             return ResponseEntity.internalServerError().body(Map.of("message", "Erro ao verificar inscrição."));
@@ -132,7 +65,6 @@ public class NewsletterController {
     }
 
     @PostMapping("/unsubscribe")
-    @Transactional
     public ResponseEntity<?> unsubscribe(@RequestBody Map<String, String> request) {
         String token = request.get("token");
         if (token == null || token.isEmpty()) {
@@ -140,22 +72,10 @@ public class NewsletterController {
         }
 
         try {
-            var subscriber = subscriberRepository.findByVerificationToken(token)
-                    .orElse(null);
-
-            if (subscriber == null) {
-                return ResponseEntity.status(404).body(Map.of("message", "Assinatura não encontrada."));
-            }
-
-            if (Boolean.FALSE.equals(subscriber.getActive())) {
-                return ResponseEntity.ok(Map.of("message", "Sua inscrição já estava cancelada. Sentiremos sua falta!"));
-            }
-
-            subscriber.setActive(false);
-            subscriberRepository.save(subscriber);
-
-            return ResponseEntity
-                    .ok(Map.of("message", "Inscrição cancelada com sucesso. Você não receberá mais nossos e-mails."));
+            String message = newsletterService.unsubscribe(token);
+            return ResponseEntity.ok(Map.of("message", message));
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
             log.error("Error unsubscribing token {}: {}", token, e.getMessage());
             return ResponseEntity.internalServerError().body(Map.of("message", "Erro ao cancelar inscrição."));
@@ -163,19 +83,17 @@ public class NewsletterController {
     }
 
     @GetMapping("/subscribers")
-    public org.springframework.data.domain.Page<NewsletterSubscriber> getAllSubscribers(org.springframework.data.domain.Pageable pageable) {
-        return subscriberRepository.findAll(pageable);
+    public Page<NewsletterSubscriber> getAllSubscribers(Pageable pageable) {
+        return newsletterService.getAllSubscribers(pageable);
     }
 
     @DeleteMapping("/subscribers/{id}")
-    @Transactional
     public ResponseEntity<?> deleteSubscriber(@PathVariable UUID id) {
         try {
-            if (!subscriberRepository.existsById(id)) {
-                return ResponseEntity.status(404).body(Map.of("message", "Inscrito não encontrado."));
-            }
-            subscriberRepository.deleteById(id);
+            newsletterService.deleteSubscriber(id);
             return ResponseEntity.ok(Map.of("message", "Inscrito removido com sucesso."));
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Inscrito não encontrado."));
         } catch (Exception e) {
             log.error("Error deleting subscriber {}: {}", id, e.getMessage());
             return ResponseEntity.internalServerError().body(Map.of("message", "Erro ao remover inscrito."));

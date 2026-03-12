@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.catalog.product;
 
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
 import com.atelie.ecommerce.api.common.exception.BusinessException;
@@ -35,11 +35,11 @@ import com.atelie.ecommerce.api.catalog.product.dto.ProductMediaResponse;
 @RequestMapping("/api/products")
 public class ProductController {
 
-    private final ProductRepository productRepository;
+    private final JpaProductRepository productRepository;
     private final ProductService productService;
     private final MediaStorageService mediaStorageService;
 
-    public ProductController(ProductRepository productRepository,
+    public ProductController(JpaProductRepository productRepository,
             ProductService productService,
             MediaStorageService mediaStorageService) {
         this.productRepository = productRepository;
@@ -182,14 +182,8 @@ public class ProductController {
             variant.setDescription(v.description());
             variant.setActive(true);
             
-            // Attributes map to JSON
-            if (v.attributes() != null) {
-                try {
-                    variant.setAttributesJson(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(v.attributes()));
-                } catch (Exception e) {
-                    variant.setAttributesJson("{}");
-                }
-            }
+            variant.setColor(v.color());
+            variant.setSize(v.size());
             
             variant.setImageUrl(v.imageUrl());
             if (v.media() != null) {
@@ -287,7 +281,8 @@ public class ProductController {
                 .price(variant.getPrice())
                 .originalPrice(variant.getOriginalPrice())
                 .stockQuantity(variant.getStockQuantity())
-                .attributesJson(variant.getAttributesJson())
+                .color(variant.getColor())
+                .size(variant.getSize())
                 .imageUrl(variant.getImageUrl())
                 .images(images)
                 .media(buildMediaResponse(variant.getImageUrl(), images))

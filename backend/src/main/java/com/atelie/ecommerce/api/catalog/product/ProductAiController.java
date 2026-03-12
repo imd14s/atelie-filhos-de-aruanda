@@ -3,7 +3,7 @@ package com.atelie.ecommerce.api.catalog.product;
 import com.atelie.ecommerce.application.service.ai.AiContentService;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,11 +16,11 @@ public class ProductAiController {
 
     private final AiContentService aiService;
     private final ProductService productService;
-    private final ProductRepository productRepository;
+    private final JpaProductRepository productRepository;
 
     public ProductAiController(AiContentService aiService, 
                                ProductService productService,
-                               ProductRepository productRepository) {
+                               JpaProductRepository productRepository) {
         this.aiService = aiService;
         this.productService = productService;
         this.productRepository = productRepository;

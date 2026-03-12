@@ -2,8 +2,8 @@ package com.atelie.ecommerce.infrastructure.service;
 
 import com.atelie.ecommerce.api.config.DynamicConfigService;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
-import com.atelie.ecommerce.infrastructure.persistence.service.jpa.ServiceProviderConfigJpaRepository;
-import com.atelie.ecommerce.infrastructure.persistence.service.jpa.ServiceProviderJpaRepository;
+import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderConfigRepository;
+import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -20,8 +20,8 @@ public class JpaServiceProviderConfigGateway implements ServiceProviderConfigGat
 
     private static final Logger log = LoggerFactory.getLogger(JpaServiceProviderConfigGateway.class);
 
-    private final ServiceProviderJpaRepository providerRepo;
-    private final ServiceProviderConfigJpaRepository configRepo;
+    private final JpaServiceProviderRepository providerRepo;
+    private final JpaServiceProviderConfigRepository configRepo;
     private final DynamicConfigService dynamicConfigService;
     private final Clock clock;
 
@@ -29,8 +29,8 @@ public class JpaServiceProviderConfigGateway implements ServiceProviderConfigGat
     private LocalDateTime lastUpdate = LocalDateTime.MIN;
 
     public JpaServiceProviderConfigGateway(
-            ServiceProviderJpaRepository providerRepo,
-            ServiceProviderConfigJpaRepository configRepo,
+            JpaServiceProviderRepository providerRepo,
+            JpaServiceProviderConfigRepository configRepo,
             DynamicConfigService dynamicConfigService,
             Clock clock
     ) {

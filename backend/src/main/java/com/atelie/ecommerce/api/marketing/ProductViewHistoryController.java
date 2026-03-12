@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.api.marketing.dto.ProductViewHistoryResponse;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.ProductViewHistoryRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductViewHistoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductViewHistoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -17,13 +17,13 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/history")
 public class ProductViewHistoryController {
 
-    private final ProductViewHistoryRepository historyRepository;
-    private final ProductRepository productRepository;
-    private final UserRepository userRepository;
+    private final JpaProductViewHistoryRepository historyRepository;
+    private final JpaProductRepository productRepository;
+    private final JpaUserRepository userRepository;
 
-    public ProductViewHistoryController(ProductViewHistoryRepository historyRepository,
-            ProductRepository productRepository,
-            UserRepository userRepository) {
+    public ProductViewHistoryController(JpaProductViewHistoryRepository historyRepository,
+            JpaProductRepository productRepository,
+            JpaUserRepository userRepository) {
         this.historyRepository = historyRepository;
         this.productRepository = productRepository;
         this.userRepository = userRepository;

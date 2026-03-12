@@ -3,7 +3,7 @@ package com.atelie.ecommerce.application.integration.tiktok;
 import com.atelie.ecommerce.application.integration.IMarketplaceAdapter;
 import com.atelie.ecommerce.infrastructure.persistence.integration.entity.MarketplaceIntegrationEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductIntegrationRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductIntegrationRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductIntegrationEntity;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
@@ -34,12 +34,12 @@ public class TikTokShopAdapter implements IMarketplaceAdapter {
 
     private final ObjectMapper objectMapper;
     private final RestTemplate restTemplate;
-    private final ProductIntegrationRepository integrationRepository;
+    private final JpaProductIntegrationRepository integrationRepository;
     private final OrderService orderService;
     private final com.atelie.ecommerce.infrastructure.security.EncryptionUtility encryptionUtility;
 
     public TikTokShopAdapter(ObjectMapper objectMapper, RestTemplate restTemplate,
-            ProductIntegrationRepository integrationRepository, OrderService orderService,
+            JpaProductIntegrationRepository integrationRepository, OrderService orderService,
             com.atelie.ecommerce.infrastructure.security.EncryptionUtility encryptionUtility) {
         this.objectMapper = objectMapper;
         this.restTemplate = restTemplate;

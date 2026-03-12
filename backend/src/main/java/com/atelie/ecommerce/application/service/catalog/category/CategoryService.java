@@ -3,9 +3,9 @@ package com.atelie.ecommerce.application.service.catalog.category;
 import com.atelie.ecommerce.api.catalog.category.dto.CategoryResponse;
 import com.atelie.ecommerce.api.catalog.category.dto.CreateCategoryRequest;
 import com.atelie.ecommerce.api.common.exception.DuplicateResourceException;
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryRepository;
+import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -18,8 +18,8 @@ import java.util.UUID;
 @Service
 @lombok.RequiredArgsConstructor
 public class CategoryService {
-    private final CategoryRepository repository;
-    private final ProductRepository productRepository;
+    private final JpaCategoryRepository repository;
+    private final JpaProductRepository productRepository;
 
     @CacheEvict(value = "categories", allEntries = true)
     public CategoryResponse create(CreateCategoryRequest request) {
@@ -43,7 +43,7 @@ public class CategoryService {
     public List<CategoryResponse> list() {
         return repository.findAll().stream()
                 .map(c -> new CategoryResponse(c.getId(), c.getName(), c.getActive()))
-                .toList();
+                .collect(java.util.stream.Collectors.toList());
     }
 
     @CacheEvict(value = "categories", allEntries = true)

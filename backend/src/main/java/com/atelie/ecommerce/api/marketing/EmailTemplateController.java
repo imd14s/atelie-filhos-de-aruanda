@@ -2,7 +2,7 @@ package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.EmailTemplateRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailTemplateRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,9 +13,9 @@ import java.util.UUID;
 @RequestMapping("/api/marketing/email-templates")
 public class EmailTemplateController {
 
-    private final EmailTemplateRepository repository;
+    private final JpaEmailTemplateRepository repository;
 
-    public EmailTemplateController(EmailTemplateRepository repository) {
+    public EmailTemplateController(JpaEmailTemplateRepository repository) {
         this.repository = repository;
     }
 

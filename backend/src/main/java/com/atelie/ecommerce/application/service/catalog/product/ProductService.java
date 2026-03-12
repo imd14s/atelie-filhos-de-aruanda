@@ -3,23 +3,23 @@ package com.atelie.ecommerce.application.service.catalog.product;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.domain.catalog.event.ProductSavedEvent;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryRepository;
+import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import com.atelie.ecommerce.api.config.DynamicConfigService;
 import com.atelie.ecommerce.application.integration.MarketplaceIntegrationFactory;
 import com.atelie.ecommerce.application.service.ai.GeminiIntegrationService;
 import com.atelie.ecommerce.infrastructure.persistence.integration.entity.MarketplaceIntegrationEntity;
-import com.atelie.ecommerce.infrastructure.persistence.integration.repository.MarketplaceIntegrationRepository;
+import com.atelie.ecommerce.infrastructure.persistence.integration.repository.JpaMarketplaceIntegrationRepository;
 import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
-import com.atelie.ecommerce.infrastructure.persistence.cart.CartItemRepository;
+import com.atelie.ecommerce.infrastructure.persistence.cart.JpaCartItemRepository;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity;
-import com.atelie.ecommerce.infrastructure.persistence.service.jpa.ServiceProviderJpaRepository;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderItemRepository;
+import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
+import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderItemRepository;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
@@ -50,20 +50,20 @@ import java.util.Collections;
 @RequiredArgsConstructor
 public class ProductService {
 
-    private final ProductRepository productRepository;
-    private final CategoryRepository categoryRepository;
-    private final ProductVariantRepository variantRepository;
+    private final JpaProductRepository productRepository;
+    private final JpaCategoryRepository categoryRepository;
+    private final JpaProductVariantRepository variantRepository;
     private final GtinGeneratorService gtinGenerator;
-    private final ServiceProviderJpaRepository providerRepository;
+    private final JpaServiceProviderRepository providerRepository;
     private final DynamicConfigService configService;
     private final ApplicationEventPublisher eventPublisher;
     private final MarketplaceIntegrationFactory marketplaceFactory;
-    private final MarketplaceIntegrationRepository marketplaceRepository;
+    private final JpaMarketplaceIntegrationRepository marketplaceRepository;
     private final GeminiIntegrationService geminiIntegrationService;
     private final CloudinaryService cloudinaryService;
     private final InventoryService inventoryService;
-    private final OrderItemRepository orderItemRepository;
-    private final CartItemRepository cartItemRepository;
+    private final JpaOrderItemRepository orderItemRepository;
+    private final JpaCartItemRepository cartItemRepository;
 
 
 
@@ -362,7 +362,8 @@ public class ProductService {
                 gtinGenerator.generateInternalEan13(),
                 product.getPrice(),
                 0, // Estoque inicial sempre 0 em variante default nova
-                "{\"default\": true}",
+                null, // color
+                null, // size
                 true);
 
         defaultVariant.setImageUrl(product.getImageUrl());
@@ -472,7 +473,8 @@ public class ProductService {
                 existingVariant.setDescription(v.getDescription());
                 existingVariant.setPrice(v.getPrice());
                 existingVariant.setStockQuantity(newVStock);
-                existingVariant.setAttributesJson(v.getAttributesJson());
+                existingVariant.setColor(v.getColor());
+                existingVariant.setSize(v.getSize());
                 existingVariant.setImageUrl(v.getImageUrl());
                 existingVariant.setOriginalPrice(v.getOriginalPrice());
                 existingVariant.setWeight(v.getWeight());

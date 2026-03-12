@@ -16,6 +16,7 @@ Identifique em qual área o usuário quer trabalhar e leia o respectivo mapa ANT
 - **Backend (Java, Spring Boot, Clean Architecture):**
   - Diretório raiz: `/backend/`
   - Mapa Arquitetural: Leia `-> /docs-ai/MAP_BACKEND.md`
+  - Schema do Banco de Dados: Leia `-> /docs-ai/DATABASE_SCHEMA.md`
 
 - **Frontend (E-commerce Cliente - React/Vite):**
   - Diretório raiz: `/frontend/`

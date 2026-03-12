@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.admin.dto;
 
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.domain.auth.model.User;
 import lombok.Builder;
 import lombok.Data;
 
@@ -15,19 +15,38 @@ public class AdminUserResponse {
     private String email;
     private String role;
     private Boolean active;
+    private String phone;
+    private String cellphone;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     
-    public static AdminUserResponse fromEntity(UserEntity entity) {
-        if (entity == null) return null;
+    public static AdminUserResponse fromDomain(User user) {
+        if (user == null) return null;
         return AdminUserResponse.builder()
-                .id(entity.getId())
-                .name(entity.getName())
-                .email(entity.getEmail())
-                .role(entity.getRole())
-                .active(entity.getActive())
-                .createdAt(entity.getCreatedAt())
-                .updatedAt(entity.getUpdatedAt())
+                .id(user.getId())
+                .name(user.getName())
+                .email(user.getEmail())
+                .role(user.getRole() != null ? user.getRole().name() : null)
+                .active(user.getActive())
+                .phone(user.getPhone())
+                .cellphone(user.getCellphone())
+                .createdAt(user.getCreatedAt())
+                .updatedAt(user.getUpdatedAt())
+                .build();
+    }
+
+    public static AdminUserResponse fromEntity(com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity user) {
+        if (user == null) return null;
+        return AdminUserResponse.builder()
+                .id(user.getId())
+                .name(user.getName())
+                .email(user.getEmail())
+                .role(user.getRole())
+                .active(user.getActive())
+                .phone(user.getPhone())
+                .cellphone(user.getCellphone())
+                .createdAt(user.getCreatedAt())
+                .updatedAt(user.getUpdatedAt())
                 .build();
     }
 }

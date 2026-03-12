@@ -50,14 +50,14 @@ Este documento atua como um **Contrato de Qualidade** entre desenvolvedores huma
 ### 🛡️ Detalhamento dos Testes
 
 #### 1 - Test CRUD completo e independência de variantes
-**Regra**: A aplicação deve garantir a criação e edição do produto junto com suas variantes. A inclusão de novas variantes ocorre isoladamente, não herdando dados da variante anterior, e a opção de Variante Pai deve mudar corretamente de acordo com a seleção.
+**Regra**: A aplicação deve garantir a criação e edição do produto junto com suas variantes. A inclusão de novas variantes ocorre isoladamente, não herdando dados da variante anterior (exceto quando explicitamente definido como herança do Pai). Cada variante agora possui campos fixos de `Cor` e `Tamanho`.
 - **Arquivos**: `ProductForm.tsx`, `VariantsManager.tsx`
-- **Status**: Validado via `should handle complete CRUD with variant independence and parent selection`
+- **Status**: Validado via `should handle complete CRUD with variant independence and parent selection` e testes de atributos fixos.
 
-#### 2 - Test edição de variante e herança de informações
-**Regra**: O formulário deve garantir edição independente em variantes persistentes e salvamento de novas sub-informações. A troca da imagem capa da variante e sub-atributos como SKU operam desacoplados da array de mídias e dados Master do Produto.
-- **Arquivos**: `ProductForm.tsx`, `VariantsManager.tsx`
-- **Status**: Validado via `should handle editing a variant that has media` e `should inherit main media from variant if none set globally`
+#### 2 - Test edição de variante e migração de atributos fixos
+**Regra**: O formulário deve garantir edição independente em variantes persistentes e salvamento de novas sub-informações. Atributos antes em JSON (`attributes_json`) agora são colunas fixas `color` e `size`, operando desacoplados de dados Master do Produto.
+- **Arquivos**: `ProductForm.tsx`, `ProductVariantEntity.java`, `V27 migration`
+- **Status**: Validado via `should load all variant data correctly into the form when switching between variants for editing`.
 
 #### 3 - Test sincronização de dados Root e Variantes
 **Regra**: Alterações no título e descrição do produto (root) devem ser refletidas automaticamente em todas as variantes que não possuem personalização própria (herança), garantindo que a informação correta seja persistida sem necessidade de preenchimento manual redundante.

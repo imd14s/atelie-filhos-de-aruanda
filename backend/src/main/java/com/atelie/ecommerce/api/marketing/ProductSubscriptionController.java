@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.api.marketing.dto.ProductSubscriptionResponse;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.ProductSubscriptionRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductSubscriptionRepository;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductSubscriptionEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -18,13 +18,13 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/product-subscriptions")
 public class ProductSubscriptionController {
 
-    private final ProductSubscriptionRepository subscriptionRepository;
-    private final ProductRepository productRepository;
-    private final UserRepository userRepository;
+    private final JpaProductSubscriptionRepository subscriptionRepository;
+    private final JpaProductRepository productRepository;
+    private final JpaUserRepository userRepository;
 
-    public ProductSubscriptionController(ProductSubscriptionRepository subscriptionRepository,
-            ProductRepository productRepository,
-            UserRepository userRepository) {
+    public ProductSubscriptionController(JpaProductSubscriptionRepository subscriptionRepository,
+            JpaProductRepository productRepository,
+            JpaUserRepository userRepository) {
         this.subscriptionRepository = subscriptionRepository;
         this.productRepository = productRepository;
         this.userRepository = userRepository;

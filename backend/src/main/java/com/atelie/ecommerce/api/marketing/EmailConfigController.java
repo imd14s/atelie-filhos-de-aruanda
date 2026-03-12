@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.domain.marketing.model.EmailConfig;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.EmailConfigRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailConfigRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -11,9 +11,9 @@ import java.util.List;
 @RequestMapping("/api/marketing/email-settings")
 public class EmailConfigController {
 
-    private final EmailConfigRepository repository;
+    private final JpaEmailConfigRepository repository;
 
-    public EmailConfigController(EmailConfigRepository repository) {
+    public EmailConfigController(JpaEmailConfigRepository repository) {
         this.repository = repository;
     }
 

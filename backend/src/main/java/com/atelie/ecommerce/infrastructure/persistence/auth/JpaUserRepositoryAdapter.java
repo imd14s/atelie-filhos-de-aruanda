@@ -1,0 +1,110 @@
+package com.atelie.ecommerce.infrastructure.persistence.auth;
+
+import com.atelie.ecommerce.domain.auth.UserRepository;
+import com.atelie.ecommerce.domain.auth.model.Role;
+import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import org.springframework.stereotype.Component;
+
+import java.util.Optional;
+import java.util.UUID;
+
+@Component
+public class JpaUserRepositoryAdapter implements UserRepository {
+
+    private final JpaUserRepository jpaUserRepository;
+
+    public JpaUserRepositoryAdapter(JpaUserRepository jpaUserRepository) {
+        this.jpaUserRepository = jpaUserRepository;
+    }
+
+    @Override
+    public Optional<User> findByEmail(String email) {
+        return jpaUserRepository.findByEmail(email).map(this::toDomain);
+    }
+
+    @Override
+    public boolean existsByEmail(String email) {
+        return jpaUserRepository.existsByEmail(email);
+    }
+
+    @Override
+    public Optional<User> findByResetPasswordToken(String token) {
+        return jpaUserRepository.findByResetPasswordToken(token).map(this::toDomain);
+    }
+
+    @Override
+    public long countByRole(String role) {
+        return jpaUserRepository.countByRole(role);
+    }
+
+    @Override
+    public long countByRoleAndEmailVerifiedTrue(String role) {
+        return jpaUserRepository.countByRoleAndEmailVerifiedTrue(role);
+    }
+
+    @Override
+    public User save(User user) {
+        UserEntity entity = toEntity(user);
+        UserEntity saved = jpaUserRepository.save(entity);
+        return toDomain(saved);
+    }
+
+    @Override
+    public Optional<User> findById(UUID id) {
+        return jpaUserRepository.findById(id).map(this::toDomain);
+    }
+
+    @Override
+    public void deleteById(UUID id) {
+        jpaUserRepository.deleteById(id);
+    }
+
+    private User toDomain(UserEntity entity) {
+        if (entity == null) return null;
+        return User.builder()
+                .id(entity.getId())
+                .name(entity.getName())
+                .email(entity.getEmail())
+                .password(entity.getPassword())
+                .role(entity.getRole() != null ? Role.valueOf(entity.getRole()) : null)
+                .emailVerified(entity.getEmailVerified())
+                .verificationCode(entity.getVerificationCode())
+                .resetPasswordToken(entity.getResetPasswordToken())
+                .resetPasswordExpiresAt(entity.getResetPasswordExpiresAt())
+                .createdAt(entity.getCreatedAt())
+                .active(entity.getActive())
+                .updatedAt(entity.getUpdatedAt())
+                .mpCustomerId(entity.getMpCustomerId())
+                .subscribedNewsletter(entity.getSubscribedNewsletter())
+                .photoUrl(entity.getPhotoUrl())
+                .googleId(entity.getGoogleId())
+                .phone(entity.getPhone())
+                .cellphone(entity.getCellphone())
+                .build();
+    }
+
+    private UserEntity toEntity(User user) {
+        if (user == null) return null;
+        UserEntity entity = new UserEntity();
+        entity.setId(user.getId());
+        entity.setName(user.getName());
+        entity.setEmail(user.getEmail());
+        entity.setPassword(user.getPassword());
+        entity.setRole(user.getRole() != null ? user.getRole().name() : null);
+        entity.setEmailVerified(user.getEmailVerified());
+        entity.setVerificationCode(user.getVerificationCode());
+        entity.setResetPasswordToken(user.getResetPasswordToken());
+        entity.setResetPasswordExpiresAt(user.getResetPasswordExpiresAt());
+        entity.setCreatedAt(user.getCreatedAt());
+        entity.setActive(user.getActive());
+        entity.setUpdatedAt(user.getUpdatedAt());
+        entity.setMpCustomerId(user.getMpCustomerId());
+        entity.setSubscribedNewsletter(user.getSubscribedNewsletter());
+        entity.setPhotoUrl(user.getPhotoUrl());
+        entity.setGoogleId(user.getGoogleId());
+        entity.setPhone(user.getPhone());
+        entity.setCellphone(user.getCellphone());
+        return entity;
+    }
+}

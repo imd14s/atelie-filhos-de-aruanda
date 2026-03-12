@@ -5,8 +5,8 @@ import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.api.user.dto.ChangePasswordRequest;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.domain.auth.UserRepository;
+import com.atelie.ecommerce.domain.auth.model.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -29,7 +29,7 @@ public class UserProfileService {
             throw new BusinessException("A nova senha e a confirmação não coincidem.");
         }
 
-        UserEntity user = userRepository.findById(userId)
+        User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
         if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {

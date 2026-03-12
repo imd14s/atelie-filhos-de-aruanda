@@ -14,6 +14,8 @@ public record CreateVariantRequest(
 
         @PositiveOrZero Integer initialStock,
 
-        String attributesJson // JSON String: '{"tamanho": "M"}'
+        String color,
+
+        String size
 ) {
 }

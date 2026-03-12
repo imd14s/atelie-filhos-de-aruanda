@@ -5,20 +5,22 @@ import { BrowserRouter } from 'react-router-dom';
 import { ToastProvider } from './context/ToastContext';
 import { HelmetProvider } from 'react-helmet-async';
 import { GoogleOAuthProvider } from '@react-oauth/google';
+import { FavoritesProvider } from './context/FavoritesContext';
+import { PaymentProvider } from './context/PaymentContext';
 // Mock AuthContext if needed or import real one if logic is simple
 // For now, we'll wrap with basic providers
 
 const AllTheProviders = ({ children }: { children: React.ReactNode }) => {
     return (
-        <GoogleOAuthProvider clientId="test-client-id">
-            <HelmetProvider>
-                <BrowserRouter>
+        <HelmetProvider>
+            <PaymentProvider>
+                <FavoritesProvider>
                     <ToastProvider>
                         {children}
                     </ToastProvider>
-                </BrowserRouter>
-            </HelmetProvider>
-        </GoogleOAuthProvider>
+                </FavoritesProvider>
+            </PaymentProvider>
+        </HelmetProvider>
     );
 };
 

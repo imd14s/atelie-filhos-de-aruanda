@@ -1,9 +1,10 @@
 package com.atelie.ecommerce.api.settings;
 
 import com.atelie.ecommerce.domain.shipping.model.ShippingProvider;
-import com.atelie.ecommerce.infrastructure.persistence.shipping.ShippingProviderRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import com.atelie.ecommerce.infrastructure.persistence.shipping.JpaShippingProviderRepository;
 
 import java.util.List;
 import java.util.Map;
@@ -13,9 +14,9 @@ import java.util.UUID;
 @RequestMapping("/api/settings/shipping")
 public class ShippingSettingsController {
 
-    private final ShippingProviderRepository repository;
+    private final JpaShippingProviderRepository repository;
 
-    public ShippingSettingsController(ShippingProviderRepository repository) {
+    public ShippingSettingsController(JpaShippingProviderRepository repository) {
         this.repository = repository;
     }
 

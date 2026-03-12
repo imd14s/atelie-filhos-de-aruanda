@@ -2,10 +2,10 @@ package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.api.marketing.dto.FavoriteRankingDTO;
 import com.atelie.ecommerce.api.marketing.dto.FavoriteResponseDTO;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.ProductFavoriteRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductFavoriteRepository;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductFavoriteEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -22,13 +22,13 @@ import java.util.stream.Collectors;
 @Transactional
 public class ProductFavoriteController {
 
-    private final ProductFavoriteRepository favoriteRepository;
-    private final ProductRepository productRepository;
-    private final UserRepository userRepository;
+    private final JpaProductFavoriteRepository favoriteRepository;
+    private final JpaProductRepository productRepository;
+    private final JpaUserRepository userRepository;
 
-    public ProductFavoriteController(ProductFavoriteRepository favoriteRepository,
-            ProductRepository productRepository,
-            UserRepository userRepository) {
+    public ProductFavoriteController(JpaProductFavoriteRepository favoriteRepository,
+            JpaProductRepository productRepository,
+            JpaUserRepository userRepository) {
         this.favoriteRepository = favoriteRepository;
         this.productRepository = productRepository;
         this.userRepository = userRepository;

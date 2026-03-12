@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.application.listener;
 
 import com.atelie.ecommerce.domain.catalog.event.ProductSavedEvent;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -13,9 +13,9 @@ public class MultichannelSyncListener {
 
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(MultichannelSyncListener.class);
 
-    private final ProductRepository productRepository;
+    private final JpaProductRepository productRepository;
 
-    public MultichannelSyncListener(ProductRepository productRepository) {
+    public MultichannelSyncListener(JpaProductRepository productRepository) {
         this.productRepository = productRepository;
     }
 

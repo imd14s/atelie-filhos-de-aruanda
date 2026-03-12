@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.application.service.payment;
 
 import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.domain.auth.UserRepository;
+import com.atelie.ecommerce.domain.auth.model.User;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -55,7 +55,7 @@ public class MercadoPagoCustomerClient {
         return this.restClient;
     }
 
-    public String getOrCreateCustomerId(UserEntity user) {
+    public String getOrCreateCustomerId(User user) {
         if (user.getMpCustomerId() != null && !user.getMpCustomerId().isBlank()) {
             return user.getMpCustomerId();
         }

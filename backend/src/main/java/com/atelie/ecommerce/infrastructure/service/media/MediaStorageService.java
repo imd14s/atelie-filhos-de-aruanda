@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.infrastructure.service.media;
 
 import com.atelie.ecommerce.api.common.util.ReflectionPropertyUtils;
-import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetRepository;
+import com.atelie.ecommerce.infrastructure.persistence.media.JpaMediaAssetRepository;
 import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetEntity;
 import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetType;
 import org.springframework.core.env.Environment;
@@ -16,12 +16,12 @@ import java.util.*;
 @Service
 public class MediaStorageService {
 
-    private final MediaAssetRepository repo;
+    private final JpaMediaAssetRepository repo;
     private final CloudinaryService cloudinaryService;
     private final long maxUploadBytes;
     private final List<String> allowedImageMime;
 
-    public MediaStorageService(MediaAssetRepository repo, CloudinaryService cloudinaryService, Environment env) {
+    public MediaStorageService(JpaMediaAssetRepository repo, CloudinaryService cloudinaryService, Environment env) {
         this.repo = repo;
         this.cloudinaryService = cloudinaryService;
         this.maxUploadBytes = Long.parseLong(requireEnv(env, "MAX_UPLOAD_MB", "50")) * 1024L * 1024L;

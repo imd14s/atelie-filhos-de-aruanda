@@ -3,7 +3,7 @@ package com.atelie.ecommerce.api.admin;
 import com.atelie.ecommerce.api.admin.dto.FeatureFlagRequest;
 import com.atelie.ecommerce.api.admin.dto.FeatureFlagResponse;
 import com.atelie.ecommerce.infrastructure.persistence.feature.FeatureFlagEntity;
-import com.atelie.ecommerce.infrastructure.persistence.feature.FeatureFlagRepository;
+import com.atelie.ecommerce.infrastructure.persistence.feature.JpaFeatureFlagRepository;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -12,9 +12,9 @@ import java.util.List;
 @RequestMapping("/api/admin/features")
 public class AdminFeatureFlagController {
 
-    private final FeatureFlagRepository repository;
+    private final JpaFeatureFlagRepository repository;
 
-    public AdminFeatureFlagController(FeatureFlagRepository repository) {
+    public AdminFeatureFlagController(JpaFeatureFlagRepository repository) {
         this.repository = repository;
     }
 

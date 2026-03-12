@@ -2,7 +2,7 @@ package com.atelie.ecommerce.application.service.user;
 
 import com.atelie.ecommerce.api.common.exception.BusinessException;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -14,7 +14,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class UserPromotionService {
 
-    private final UserRepository userRepository;
+    private final JpaUserRepository userRepository;
 
     /**
      * Promove um usuário para um novo papel.

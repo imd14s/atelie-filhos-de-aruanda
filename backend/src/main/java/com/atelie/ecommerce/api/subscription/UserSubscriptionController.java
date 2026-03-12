@@ -13,7 +13,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import com.atelie.ecommerce.api.subscription.dto.UserSubscriptionResponse;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -26,9 +26,9 @@ public class UserSubscriptionController {
     private static final Logger log = LoggerFactory.getLogger(UserSubscriptionController.class);
 
     private final UserSubscriptionService subscriptionService;
-    private final UserRepository userRepository;
+    private final JpaUserRepository userRepository;
 
-    public UserSubscriptionController(UserSubscriptionService subscriptionService, UserRepository userRepository) {
+    public UserSubscriptionController(UserSubscriptionService subscriptionService, JpaUserRepository userRepository) {
         this.subscriptionService = subscriptionService;
         this.userRepository = userRepository;
     }

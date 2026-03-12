@@ -18,6 +18,23 @@ public class CreateUserDTO {
         this.role = role;
     }
 
+    public CreateUserDTO(String name, String email, String password, String role, String phone) {
+        this.name = name;
+        this.email = email;
+        this.password = password;
+        this.role = role;
+        this.phone = phone;
+    }
+
+    public CreateUserDTO(String name, String email, String password, String role, String phone, String cellphone) {
+        this.name = name;
+        this.email = email;
+        this.password = password;
+        this.role = role;
+        this.phone = phone;
+        this.cellphone = cellphone;
+    }
+
     @NotBlank
     private String name;
 
@@ -30,6 +47,9 @@ public class CreateUserDTO {
 
     // Optional role, defaults to EMPLOYEE in controller logic if null
     private String role;
+
+    private String phone;
+    private String cellphone;
 
     // Explicit getters/setters for build compatibility
     public String getName() {
@@ -63,4 +83,21 @@ public class CreateUserDTO {
     public void setRole(String role) {
         this.role = role;
     }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public String getCellphone() {
+        return cellphone;
+    }
+
+    public void setCellphone(String cellphone) {
+        this.cellphone = cellphone;
+    }
 }
+

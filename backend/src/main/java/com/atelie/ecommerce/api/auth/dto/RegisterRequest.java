@@ -17,6 +17,9 @@ public class RegisterRequest {
     @NotBlank
     private String password;
 
+    private String phone;
+    private String cellphone;
+
     /**
      * Role do novo usuário: USER ou ADMIN. Só outro admin pode definir ADMIN. Se
      * omitido, default USER.
@@ -54,5 +57,21 @@ public class RegisterRequest {
 
     public void setRole(String role) {
         this.role = role;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public String getCellphone() {
+        return cellphone;
+    }
+
+    public void setCellphone(String cellphone) {
+        this.cellphone = cellphone;
     }
 }

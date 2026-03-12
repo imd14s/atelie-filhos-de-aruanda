@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.application.service.marketing;
 
 import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.EmailSignatureRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailSignatureRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,9 +11,9 @@ import java.util.UUID;
 @Service
 public class EmailSignatureService {
 
-    private final EmailSignatureRepository repository;
+    private final JpaEmailSignatureRepository repository;
 
-    public EmailSignatureService(EmailSignatureRepository repository) {
+    public EmailSignatureService(JpaEmailSignatureRepository repository) {
         this.repository = repository;
     }
 

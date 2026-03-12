@@ -8,9 +8,10 @@ import com.atelie.ecommerce.api.admin.dto.CreateUserDTO;
 import com.atelie.ecommerce.api.common.exception.ConflictException;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.EmailQueueRepository;
+import com.atelie.ecommerce.domain.auth.UserRepository;
+import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.domain.auth.model.Role;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
 import com.atelie.ecommerce.infrastructure.security.TokenProvider;
 import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
@@ -38,16 +39,15 @@ public class AuthService {
     private final TokenProvider tokenProvider;
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
-    private final EmailQueueRepository emailQueueRepository;
+    private final JpaEmailQueueRepository emailQueueRepository;
     private final CommunicationService communicationService;
-
     private final com.atelie.ecommerce.application.service.audit.AuditService auditService;
 
     public AuthService(AuthenticationManager authenticationManager,
             TokenProvider tokenProvider,
             PasswordEncoder passwordEncoder,
             UserRepository userRepository,
-            EmailQueueRepository emailQueueRepository,
+            JpaEmailQueueRepository emailQueueRepository,
             com.atelie.ecommerce.application.service.audit.AuditService auditService,
             CommunicationService communicationService) {
         this.authenticationManager = authenticationManager;
@@ -60,28 +60,27 @@ public class AuthService {
     }
 
     public LoginResponse login(LoginRequest request, String appId) {
-        UserEntity user = userRepository.findByEmail(request.getEmail())
+        User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException(
                         "Usuário não encontrado."));
 
         // Validação estrita de Role baseada no App
-        String role = user.getRole();
+        Role role = user.getRole();
         if ("dashboard".equalsIgnoreCase(appId)) {
-            if (!"ADMIN".equalsIgnoreCase(role) && !"EMPLOYEE".equalsIgnoreCase(role)) {
+            if (role != Role.ADMIN && role != Role.EMPLOYEE) {
                 log.warn("[AuthService] Tentativa de acesso negado ao Dashboard por CLIENTE: {}", request.getEmail());
                 throw new AccessDeniedException("Acesso negado: Clientes não podem acessar o Dashboard.");
             }
         } else if ("store".equalsIgnoreCase(appId)) {
-            if (!"CUSTOMER".equalsIgnoreCase(role)) {
+            if (role != Role.CUSTOMER) {
                 log.warn("[AuthService] Tentativa de acesso negado à Loja por ADMIN/EMPLOYEE: {}", request.getEmail());
                 throw new AccessDeniedException("Acesso negado: Administradores e funcionários devem usar o Dashboard.");
             }
         } else {
-            // Se appId for inválido ou ausente, bloqueia por segurança
             throw new AccessDeniedException("Identificador de aplicação inválido.");
         }
 
-        if (!user.getEmailVerified()) {
+        if (Boolean.FALSE.equals(user.getEmailVerified())) {
             throw new com.atelie.ecommerce.api.common.exception.BusinessException(
                     "Por favor, verifique seu e-mail antes de realizar o login.");
         }
@@ -107,7 +106,7 @@ public class AuthService {
                 .id(user.getId())
                 .name(user.getName())
                 .email(user.getEmail())
-                .role(user.getRole())
+                .role(user.getRole().name())
                 .emailVerified(user.getEmailVerified())
                 .photoUrl(user.getPhotoUrl())
                 .googleId(user.getGoogleId())
@@ -122,18 +121,20 @@ public class AuthService {
 
         String code = String.valueOf((int) (Math.random() * 900000) + 100000); // 6 digits
 
-        UserEntity newUser = new UserEntity(
-                request.getName(),
-                request.getEmail(),
-                passwordEncoder.encode(request.getPassword()),
-                "CUSTOMER");
-        newUser.setActive(false);
-        newUser.setEmailVerified(false);
-        newUser.setVerificationCode(code);
+        User newUser = User.builder()
+                .name(request.getName())
+                .email(request.getEmail())
+                .password(passwordEncoder.encode(request.getPassword()))
+                .role(Role.CUSTOMER)
+                .active(false)
+                .emailVerified(false)
+                .verificationCode(code)
+                .phone(request.getPhone())
+                .cellphone(request.getCellphone())
+                .build();
 
         userRepository.save(newUser);
 
-        // Send Automation Email using CommunicationService
         communicationService.sendAutomation(
                 AutomationType.USER_VERIFY,
                 request.getEmail(),
@@ -142,7 +143,7 @@ public class AuthService {
 
     @Transactional
     public String verifyCustomer(com.atelie.ecommerce.api.auth.dto.VerifyRequest request) {
-        UserEntity user = userRepository.findByEmail(request.getEmail())
+        User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException(
                         "Usuário não encontrado."));
 
@@ -155,23 +156,13 @@ public class AuthService {
         user.setVerificationCode(null);
         userRepository.save(user);
 
-        // Auto-login logic could be here, but for now we return a token
-        Authentication auth = new UsernamePasswordAuthenticationToken(user.getEmail(), null,
-                java.util.Collections.emptyList());
-        // Note: For full auto-login we might need to bypass password check or use a
-        // special token generation
-        // For simplicity, let's just return "Verified" and force user to login, or
-        // generate token if we can construct UserDetails
-
         return "Conta verificada com sucesso.";
     }
 
     @Transactional
     public LoginResponse googleLogin(GoogleLoginRequest request, String appId) {
-        // Log para diagnóstico
         log.info("[AuthService] Google Login recebido para app {}: {}", appId, request);
         
-        // ... (resto da lógica de resolução de email igual)
         String email = request.getEmail();
         String name = request.getName();
 
@@ -182,24 +173,27 @@ public class AuthService {
         final String resolvedEmail = email;
         final String resolvedName = name != null ? name : "Usuário Google";
 
-        UserEntity user = userRepository.findByEmail(resolvedEmail).orElseGet(() -> {
+        User user = userRepository.findByEmail(resolvedEmail).orElseGet(() -> {
             log.info("[AuthService] Criando novo usuário via Google: {} (CUSTOMER)", resolvedEmail);
-            UserEntity newUser = new UserEntity(resolvedName, resolvedEmail, 
-                passwordEncoder.encode("GOOGLE_OAUTH_" + UUID.randomUUID()), "CUSTOMER");
-            newUser.setEmailVerified(true);
-            newUser.setActive(true);
+            User newUser = User.builder()
+                    .name(resolvedName)
+                    .email(resolvedEmail)
+                    .password(passwordEncoder.encode("GOOGLE_OAUTH_" + UUID.randomUUID()))
+                    .role(Role.CUSTOMER)
+                    .emailVerified(true)
+                    .active(true)
+                    .build();
             return userRepository.save(newUser);
         });
 
-        // Validação estrita de Role (igual ao login normal)
-        String role = user.getRole();
+        Role role = user.getRole();
         if ("dashboard".equalsIgnoreCase(appId)) {
-            if (!"ADMIN".equalsIgnoreCase(role) && !"EMPLOYEE".equalsIgnoreCase(role)) {
+            if (role != Role.ADMIN && role != Role.EMPLOYEE) {
                 log.warn("[AuthService] Google Login negado para Dashboard (CLIENTE): {}", resolvedEmail);
                 throw new AccessDeniedException("Acesso negado: Clientes não podem acessar o Dashboard.");
             }
         } else if ("store".equalsIgnoreCase(appId)) {
-            if (!"CUSTOMER".equalsIgnoreCase(role)) {
+            if (role != Role.CUSTOMER) {
                 log.warn("[AuthService] Google Login negado para Loja (ADMIN/EMPLOYEE): {}", resolvedEmail);
                 throw new AccessDeniedException("Acesso negado: Administradores e funcionários devem usar o Dashboard.");
             }
@@ -207,7 +201,6 @@ public class AuthService {
             throw new AccessDeniedException("Identificador de aplicação inválido.");
         }
 
-        // Atualiza dados se mudou...
         boolean changed = false;
         if (resolvedName != null && !resolvedName.equals(user.getName())) { user.setName(resolvedName); changed = true; }
         if (request.getPicture() != null && !request.getPicture().equals(user.getPhotoUrl())) { user.setPhotoUrl(request.getPicture()); changed = true; }
@@ -223,7 +216,7 @@ public class AuthService {
                 .id(user.getId())
                 .name(user.getName())
                 .email(user.getEmail())
-                .role(user.getRole())
+                .role(user.getRole().name())
                 .emailVerified(user.getEmailVerified())
                 .photoUrl(user.getPhotoUrl())
                 .build();
@@ -240,42 +233,37 @@ public class AuthService {
         }
 
         userRepository.findByEmail(request.getEmail()).ifPresent(user -> {
-            if ("CUSTOMER".equalsIgnoreCase(user.getRole())) {
+            if (user.getRole() == Role.CUSTOMER) {
                 throw new ConflictException("Este e-mail pertence a um CLIENTE e não pode ser usado na equipe.");
             }
-            // Se já é funcionário/admin, poderia atualizar, mas para seguir a regra de imutabilidade simplificada:
             throw new ConflictException("Este membro já está cadastrado na equipe.");
         });
 
-        String role = request.getRole() != null ? request.getRole() : "EMPLOYEE";
+        Role role = request.getRole() != null ? Role.valueOf(request.getRole().toUpperCase()) : Role.EMPLOYEE;
 
-        UserEntity newUser = new UserEntity(
-                request.getName(),
-                request.getEmail(),
-                passwordEncoder.encode(request.getPassword()),
-                role);
-        newUser.setEmailVerified(true);
-        newUser.setActive(true);
+        User newUser = User.builder()
+                .name(request.getName())
+                .email(request.getEmail())
+                .password(passwordEncoder.encode(request.getPassword()))
+                .role(role)
+                .emailVerified(true)
+                .active(true)
+                .phone(request.getPhone())
+                .cellphone(request.getCellphone())
+                .build();
 
         userRepository.save(newUser);
     }
 
-    /**
-     * Legacy register (kept for compatibility if needed, using old logic but
-     * refined)
-     */
     @Transactional
     public void register(RegisterRequest request) {
-        // Redirect to customer register if no auth (Public)
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         boolean isAdmin = auth != null
                 && auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
 
         if (isAdmin) {
-            // Admin creating generic user?
-            // Map to createEmployee logic or just old logic
             CreateUserDTO dto = new CreateUserDTO(request.getName(), request.getEmail(), request.getPassword(),
-                    request.getRole());
+                    request.getRole(), request.getPhone(), request.getCellphone());
             createEmployee(dto);
         } else {
             registerCustomer(request);

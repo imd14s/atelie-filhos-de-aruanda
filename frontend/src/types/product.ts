@@ -23,8 +23,13 @@ export interface Variant {
     sku?: string;
     color?: string;
     size?: string;
-    attributesJson?: string;
     active?: boolean;
+    description?: string;
+    weight?: number;
+    height?: number;
+    width?: number;
+    length?: number;
+    isMain?: boolean;
     images: string[];
     imageUrl?: string;
 }
@@ -73,7 +78,11 @@ export interface Product {
     discountPercentage?: number;
     images: string[];
     imageUrl?: string;
-    media?: { url: string }[];
+    media?: { 
+        url: string;
+        type: 'IMAGE' | 'VIDEO';
+        isCover: boolean;
+    }[];
     stockQuantity: number;
     stock?: number;
     categoryId: string | null;

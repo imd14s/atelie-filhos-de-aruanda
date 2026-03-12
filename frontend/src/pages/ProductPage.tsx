@@ -82,19 +82,18 @@ const ProductPage: React.FC = () => {
                     // Se não houver pai definido, o sistema está em estado de inconsistência.
                     const initialVariant = parentVariant;
                     
-                    if (initialVariant && initialVariant.attributesJson) {
-                        try {
-                            const attrs = JSON.parse(initialVariant.attributesJson);
-                            setSelectedOptions(attrs);
-                            setCurrentVariant(initialVariant);
+                    if (initialVariant) {
+                        const attrs: Record<string, string> = {};
+                        if (initialVariant.color) attrs.cor = initialVariant.color;
+                        if (initialVariant.size) attrs.tamanho = initialVariant.size;
+                        
+                        setSelectedOptions(attrs);
+                        setCurrentVariant(initialVariant);
 
-                            // Resolução de Certeza Absoluta
-                            const mainImg = resolveMainMedia(data, initialVariant);
-                            if (mainImg) {
-                                setMainMedia(mainImg);
-                            }
-                        } catch (e) {
-                            console.error("Error parsing variant attributes", e);
+                        // Resolução de Certeza Absoluta
+                        const mainImg = resolveMainMedia(data, initialVariant);
+                        if (mainImg) {
+                            setMainMedia(mainImg);
                         }
                     } else if (!parentVariant) {
                         console.warn(`[ProductPage] Produto ${id} possui variantes mas nenhuma variante pai válida foi encontrada.`);
@@ -134,13 +133,14 @@ const ProductPage: React.FC = () => {
         const attrs: Record<string, Set<string>> = {};
         product.variants.forEach(variant => {
             if (variant.active === false) return;
-            try {
-                const parsed = JSON.parse(variant.attributesJson || '{}');
-                Object.entries(parsed).forEach(([key, value]) => {
-                    if (!attrs[key]) attrs[key] = new Set();
-                    attrs[key].add(String(value));
-                });
-            } catch (e) { }
+            if (variant.color) {
+                if (!attrs['cor']) attrs['cor'] = new Set();
+                attrs['cor'].add(variant.color);
+            }
+            if (variant.size) {
+                if (!attrs['tamanho']) attrs['tamanho'] = new Set();
+                attrs['tamanho'].add(variant.size);
+            }
         });
         const result: Record<string, string[]> = {};
         Object.keys(attrs).forEach(k => result[k] = Array.from(attrs[k]));
@@ -186,12 +186,9 @@ const ProductPage: React.FC = () => {
 
         if (product?.variants) {
             const matched = product.variants.find(v => {
-                try {
-                    const attrs = JSON.parse(v.attributesJson || '{}');
-                    return Object.entries(newOptions).every(([k, val]) => attrs[k] === val);
-                } catch (e) {
-                    return false;
-                }
+                const colorMatch = !newOptions['cor'] || v.color === newOptions['cor'];
+                const sizeMatch = !newOptions['tamanho'] || v.size === newOptions['tamanho'];
+                return colorMatch && sizeMatch;
             });
 
             if (matched) {
@@ -632,11 +629,7 @@ const ProductPage: React.FC = () => {
                                                 const variantImg = (variant.images && variant.images.length > 0) ? variant.images[0] : null;
                                                 const thumbSrc = variantImg || (product.images?.[0] || '/images/default.png');
 
-                                                let variantAttrs: Record<string, string> = {};
-                                                try { variantAttrs = JSON.parse(variant.attributesJson || '{}'); } catch { /* noop */ }
-                                                const tooltipLabel = Object.entries(variantAttrs)
-                                                    .map(([k, v]) => `${k}: ${v}`)
-                                                    .join(' | ') || `Variante ${variant.id}`;
+                                                const tooltipLabel = [variant.color, variant.size].filter(Boolean).join(' | ') || `Variante ${variant.id}`;
 
                                                 return (
                                                     <button
@@ -644,7 +637,10 @@ const ProductPage: React.FC = () => {
                                                         title={tooltipLabel}
                                                         onClick={() => {
                                                             setCurrentVariant(variant);
-                                                            setSelectedOptions(variantAttrs);
+                                                            const attrs: Record<string, string> = {};
+                                                            if (variant.color) attrs.cor = variant.color;
+                                                            if (variant.size) attrs.tamanho = variant.size;
+                                                            setSelectedOptions(attrs);
                                                             const variantImg = resolveMainMedia(product, variant);
                                                             if (variantImg) {
                                                                 setMainMedia(variantImg);

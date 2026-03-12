@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.application.service.marketing;
 
-import com.atelie.ecommerce.infrastructure.persistence.marketing.ProductFavoriteRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductFavoriteRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.EmailTemplateRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailTemplateRepository;
 import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,9 +18,9 @@ import java.util.HashMap;
 @Slf4j
 public class PriceDropNotificationService {
 
-    private final ProductFavoriteRepository favoriteRepository;
+    private final JpaProductFavoriteRepository favoriteRepository;
     private final EmailCampaignService campaignService;
-    private final EmailTemplateRepository templateRepository;
+    private final JpaEmailTemplateRepository templateRepository;
 
     private final DynamicConfigService configService;
 

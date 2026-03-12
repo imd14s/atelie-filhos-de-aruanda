@@ -127,7 +127,8 @@ public class CreateProductRequest {
         private java.math.BigDecimal height;
         private java.math.BigDecimal width;
         private java.math.BigDecimal length;
-        private java.util.Map<String, String> attributes;
+        private String color;
+        private String size;
         private String imageUrl;
         private java.util.List<MediaItem> media;
         
@@ -143,7 +144,8 @@ public class CreateProductRequest {
         public java.math.BigDecimal height() { return height; }
         public java.math.BigDecimal width() { return width; }
         public java.math.BigDecimal length() { return length; }
-        public java.util.Map<String, String> attributes() { return attributes; }
+        public String color() { return color; }
+        public String size() { return size; }
         public String imageUrl() { return imageUrl; }
         public java.util.List<MediaItem> media() { return media; }
         public Boolean isMain() { return false; } // Para segurança se usado erroneamente

@@ -138,47 +138,14 @@ export function ProductForm() {
     }
   }, [id, reset]);
 
+
   useEffect(() => {
     loadCategories();
     loadMarketplaces();
     if (id) {
       loadProduct();
-    } else {
-      // Limpa TODO o estado ao criar novo produto
-      reset({
-        title: '',
-        description: '',
-        category: '',
-        tenantId: '1',
-        marketplaceIds: [],
-        weight: 0,
-        height: 0,
-        width: 0,
-        length: 0,
-      });
-      setVariants([]);
-      setParentVariantId(undefined);
-      setVariantInput({
-        title: '',
-        description: '',
-        color: '',
-        size: '',
-        sku: '',
-        originalPrice: '',
-        price: '',
-        stock: '',
-        weight: '',
-        height: '',
-        width: '',
-        length: '',
-      });
-      
-      setEditingVariantId(null);
-      setCurrentMedia([]);
-      setAllMedia([]);
-      setSelectedMarketplaces([]);
     }
-  }, [id, loadCategories, loadMarketplaces, loadProduct, reset]);
+  }, [id, loadCategories, loadMarketplaces, loadProduct]);
 
   // Sincronização Raiz -> Variantes (Herança) removida em favor de independência total de títulos/descrições
   // conforme solicitado. O formulário principal agora atua como o editor da variante selecionada.
@@ -222,8 +189,8 @@ export function ProductForm() {
     setVariantInput({
       title: variant.title || '',
       description: variant.description || '',
-      color: variant.attributes?.color || '',
-      size: variant.attributes?.size || '',
+      color: variant.color || '',
+      size: variant.size || '',
       sku: variant.sku || '',
       originalPrice: variant.originalPrice?.toString() || '',
       price: variant.price?.toString() || '',
@@ -234,10 +201,7 @@ export function ProductForm() {
       length: variant.length?.toString() || ''
     });
 
-    // Atualiza os campos principais do formulário para refletir os dados DESTA variante
-    setValue('title', variant.title || '');
-    setValue('description', variant.description || '');
-
+    // Atualiza apenas as mídias específicas da variante
     if (variant.media && variant.media.length > 0) {
       // Garante que, se houver um imageUrl no objeto da variante, 
       // o item correspondente na lista de mídias esteja marcado como isMain
@@ -261,7 +225,7 @@ export function ProductForm() {
       if (existingMedia) {
         setCurrentMedia([{ ...existingMedia, isMain: true }]);
       } else {
-        setCurrentMedia([{ id: variant.imageUrl, url: variant.imageUrl, isMain: true, type: 'IMAGE' }]);
+        setCurrentMedia([{ id: variant.imageUrl, url: variant.imageUrl, isMain: true, type: 'IMAGE', isCover: false }]);
       }
     } else {
       setCurrentMedia([]);
@@ -271,7 +235,7 @@ export function ProductForm() {
   const handleAddVariant = () => {
     // Inheritance logic
     const firstVariant = variants.length > 0 ? variants[0] : null;
-    const isFirstVariant = variants.length === 0;
+    const isFirstVariant = variants.length === 0 || (editingVariantId != null && variants.length > 0 && variants[0].id === editingVariantId);
 
     // Se for a primeira variante (Pai), título e descrição são obrigatórios se não estiverem no form
     if (isFirstVariant) {
@@ -320,11 +284,11 @@ export function ProductForm() {
       : Number(variantInput.stock);
 
     const finalColor = variantInput.color.trim() === ''
-      ? (firstVariant ? firstVariant.attributes?.color : '')
+      ? (firstVariant ? firstVariant.color : '')
       : variantInput.color.trim();
 
     const finalSize = variantInput.size.trim() === ''
-      ? (firstVariant ? firstVariant.attributes?.size : '')
+      ? (firstVariant ? firstVariant.size : '')
       : variantInput.size.trim();
 
     // Validação de Título e Descrição (Obrigatórios para todas as variantes)
@@ -366,7 +330,8 @@ export function ProductForm() {
       height: variantInput.height === '' ? (isFirstVariant ? Number(getValues('height')) : (firstVariant?.height || 0)) : Number(variantInput.height),
       width: variantInput.width === '' ? (isFirstVariant ? Number(getValues('width')) : (firstVariant?.width || 0)) : Number(variantInput.width),
       length: variantInput.length === '' ? (isFirstVariant ? Number(getValues('length')) : (firstVariant?.length || 0)) : Number(variantInput.length),
-      attributes: { size: finalSize || 'Unico', color: finalColor || '' },
+      size: finalSize || 'Unico',
+      color: finalColor || '',
       imageUrl: mainImage ? mainImage.url : '',
       media: currentMedia.map(m => ({ 
         ...m, 
@@ -575,6 +540,7 @@ export function ProductForm() {
     }
   };
 
+
   return (
     <div className="space-y-6 pb-20">
       <div className="flex items-center gap-4">
@@ -627,7 +593,7 @@ export function ProductForm() {
 
             <div className="col-span-2">
               <div className="flex justify-between items-center mb-1">
-                <label htmlFor="description" className="block text-sm font-medium text-gray-700">Descrição</label>
+                <label htmlFor="description" className="block text-sm font-medium text-gray-700">Descrição do Produto</label>
                 <Button
                   type="button"
                   onClick={handleGenerateDescription}
@@ -660,13 +626,36 @@ export function ProductForm() {
 
           {/* Dados Específicos da Variante (Preservados após Adicionar) */}
           <div className="grid grid-cols-2 md:grid-cols-6 gap-3 pt-2">
+            <div className="col-span-2 md:col-span-3 border-l-2 border-indigo-200 pl-2">
+              <label htmlFor="variant-title" className="text-xs text-gray-500 mb-1 block">Título da Variante <span className="text-gray-400 italic font-mono">(ex: Vestido Azul G)</span></label>
+              <input
+                id="variant-title"
+                className="w-full p-2 text-sm border rounded bg-white"
+                value={variantInput.title}
+                onChange={e => setVariantInput({ ...variantInput, title: e.target.value })}
+                placeholder="Vazio p/ herdar do mestre"
+              />
+            </div>
+            <div className="col-span-2 md:col-span-3 border-l-2 border-indigo-200 pl-2">
+              <label htmlFor="variant-description" className="text-xs text-gray-500 mb-1 block">Descrição da Variante <span className="text-gray-400 italic font-mono">(detalhes específicos)</span></label>
+              <input
+                id="variant-description"
+                className="w-full p-2 text-sm border rounded bg-white"
+                value={variantInput.description}
+                onChange={e => setVariantInput({ ...variantInput, description: e.target.value })}
+                placeholder="Vazio p/ herdar do mestre"
+              />
+            </div>
+
             <div className="col-span-1 border-l-2 border-indigo-200 pl-2">
               <label htmlFor="variant-color" className="text-xs text-gray-500 mb-1 block">Cor <span className="text-gray-400 italic font-mono">(ex: Ouro)</span></label>
               <input
                 id="variant-color"
                 className="w-full p-2 text-sm border rounded bg-white"
                 value={variantInput.color}
-                onChange={e => setVariantInput({ ...variantInput, color: e.target.value })}
+                onChange={e => {
+                  setVariantInput({ ...variantInput, color: e.target.value });
+                }}
                 placeholder="Vazio p/ herdar"
               />
             </div>
@@ -800,9 +789,10 @@ export function ProductForm() {
                 onClick={handleAddVariant}
                 variant="primary"
                 size="sm"
+                data-testid="save-variant-btn"
               >
                 {editingVariantId ? <Save size={16} /> : <Plus size={16} />}
-                {editingVariantId ? 'Salvar' : 'Adicionar'}
+                {editingVariantId ? 'Atualizar Variante' : 'Adicionar Variante'}
               </Button>
             </div>
           </div>

@@ -2,14 +2,15 @@ package com.atelie.ecommerce.application.service.subscription;
 
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.api.subscription.dto.SubscriptionRequestDTO;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.customer.repository.UserAddressRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.customer.repository.JpaUserAddressRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionItemEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.SubscriptionPlanRepository;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.SubscriptionRepository;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionPlanRepository;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionRepository;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -25,17 +26,17 @@ public class UserSubscriptionService {
 
         private static final Logger log = LoggerFactory.getLogger(UserSubscriptionService.class);
 
-        private final SubscriptionRepository subscriptionRepository;
-        private final SubscriptionPlanRepository planRepository;
-        private final UserRepository userRepository;
-        private final ProductRepository productRepository;
-        private final UserAddressRepository addressRepository;
+        private final JpaSubscriptionRepository subscriptionRepository;
+        private final JpaSubscriptionPlanRepository planRepository;
+        private final JpaUserRepository userRepository;
+        private final JpaProductRepository productRepository;
+        private final JpaUserAddressRepository addressRepository;
 
-        public UserSubscriptionService(SubscriptionRepository subscriptionRepository,
-                        SubscriptionPlanRepository planRepository,
-                        UserRepository userRepository,
-                        ProductRepository productRepository,
-                        UserAddressRepository addressRepository) {
+        public UserSubscriptionService(JpaSubscriptionRepository subscriptionRepository,
+                        JpaSubscriptionPlanRepository planRepository,
+                        JpaUserRepository userRepository,
+                        JpaProductRepository productRepository,
+                        JpaUserAddressRepository addressRepository) {
                 this.subscriptionRepository = subscriptionRepository;
                 this.planRepository = planRepository;
                 this.userRepository = userRepository;

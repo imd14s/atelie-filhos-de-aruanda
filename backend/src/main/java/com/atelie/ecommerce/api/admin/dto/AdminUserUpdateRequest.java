@@ -12,4 +12,6 @@ public class AdminUserUpdateRequest {
     private String email;
     private String role;
     private Boolean active;
+    private String phone;
+    private String cellphone;
 }

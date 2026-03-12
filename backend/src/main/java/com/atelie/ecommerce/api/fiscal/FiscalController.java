@@ -3,7 +3,7 @@ package com.atelie.ecommerce.api.fiscal;
 import com.atelie.ecommerce.api.fiscal.dto.FiscalIntegrationRequest;
 import com.atelie.ecommerce.api.fiscal.dto.FiscalIntegrationResponse;
 import com.atelie.ecommerce.infrastructure.persistence.fiscal.entity.FiscalIntegrationEntity;
-import com.atelie.ecommerce.infrastructure.persistence.fiscal.FiscalIntegrationRepository;
+import com.atelie.ecommerce.infrastructure.persistence.fiscal.JpaFiscalIntegrationRepository;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class FiscalController {
 
-    private final FiscalIntegrationRepository repository;
+    private final JpaFiscalIntegrationRepository repository;
 
     @GetMapping
     public org.springframework.data.domain.Page<FiscalIntegrationResponse> getAll(org.springframework.data.domain.Pageable pageable) {

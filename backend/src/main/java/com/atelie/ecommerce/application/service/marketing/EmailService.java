@@ -10,7 +10,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 import com.atelie.ecommerce.api.config.DynamicConfigService;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.EmailConfigRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailConfigRepository;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 
 import java.io.UnsupportedEncodingException;
@@ -22,11 +22,11 @@ public class EmailService {
     private static final Logger log = LoggerFactory.getLogger(EmailService.class);
     private final DynamicConfigService configService;
     private final EmailSignatureService signatureService;
-    private final EmailConfigRepository emailConfigRepository;
+    private final JpaEmailConfigRepository emailConfigRepository;
 
     public EmailService(DynamicConfigService configService,
             EmailSignatureService signatureService,
-            EmailConfigRepository emailConfigRepository) {
+            JpaEmailConfigRepository emailConfigRepository) {
         this.configService = configService;
         this.signatureService = signatureService;
         this.emailConfigRepository = emailConfigRepository;

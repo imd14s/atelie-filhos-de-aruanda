@@ -3,8 +3,8 @@ package com.atelie.ecommerce.api.admin;
 import com.atelie.ecommerce.api.admin.dto.ServiceProviderRequest;
 import com.atelie.ecommerce.api.admin.dto.ServiceProviderResponse;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
-import com.atelie.ecommerce.infrastructure.persistence.service.jpa.ServiceProviderConfigJpaRepository;
-import com.atelie.ecommerce.infrastructure.persistence.service.jpa.ServiceProviderJpaRepository;
+import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderConfigRepository;
+import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -20,12 +20,12 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/admin/providers")
 public class AdminProviderController {
 
-    private final ServiceProviderJpaRepository repository;
-    private final ServiceProviderConfigJpaRepository configRepository;
+    private final JpaServiceProviderRepository repository;
+    private final JpaServiceProviderConfigRepository configRepository;
     private final ServiceProviderGateway gateway; // Injeta o gateway para chamar o refresh
 
-    public AdminProviderController(ServiceProviderJpaRepository repository, 
-                                 ServiceProviderConfigJpaRepository configRepository,
+    public AdminProviderController(JpaServiceProviderRepository repository, 
+                                 JpaServiceProviderConfigRepository configRepository,
                                  ServiceProviderGateway gateway) {
         this.repository = repository;
         this.configRepository = configRepository;

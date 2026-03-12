@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.application.integration;
 
 import com.atelie.ecommerce.infrastructure.persistence.integration.entity.MarketplaceIntegrationEntity;
-import com.atelie.ecommerce.infrastructure.persistence.integration.repository.MarketplaceIntegrationRepository;
+import com.atelie.ecommerce.infrastructure.persistence.integration.repository.JpaMarketplaceIntegrationRepository;
 import com.atelie.ecommerce.infrastructure.security.EncryptionUtility;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
@@ -14,10 +14,10 @@ import java.util.UUID;
 import java.util.HashSet;
 import java.util.Set;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.service.jpa.ServiceProviderJpaRepository;
+import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 
@@ -27,20 +27,20 @@ public class MarketplaceCoreService {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(MarketplaceCoreService.class);
 
     private final MarketplaceIntegrationFactory factory;
-    private final MarketplaceIntegrationRepository repository;
+    private final JpaMarketplaceIntegrationRepository repository;
     private final EncryptionUtility encryptionUtility;
     private final ObjectMapper objectMapper;
-    private final ProductRepository productRepository;
-    private final CategoryRepository categoryRepository;
-    private final ServiceProviderJpaRepository providerRepository;
+    private final JpaProductRepository productRepository;
+    private final JpaCategoryRepository categoryRepository;
+    private final JpaServiceProviderRepository providerRepository;
 
     public MarketplaceCoreService(MarketplaceIntegrationFactory factory,
-            MarketplaceIntegrationRepository repository,
+            JpaMarketplaceIntegrationRepository repository,
             EncryptionUtility encryptionUtility,
             ObjectMapper objectMapper,
-            ProductRepository productRepository,
-            CategoryRepository categoryRepository,
-            ServiceProviderJpaRepository providerRepository) {
+            JpaProductRepository productRepository,
+            JpaCategoryRepository categoryRepository,
+            JpaServiceProviderRepository providerRepository) {
         this.factory = factory;
         this.repository = repository;
         this.encryptionUtility = encryptionUtility;

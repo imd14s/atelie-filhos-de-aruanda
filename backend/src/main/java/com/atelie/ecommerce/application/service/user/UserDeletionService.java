@@ -1,16 +1,16 @@
 package com.atelie.ecommerce.application.service.user;
 
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import com.atelie.ecommerce.infrastructure.persistence.cart.CartRepository;
-import com.atelie.ecommerce.infrastructure.persistence.customer.repository.UserAddressRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.ProductFavoriteRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.ProductQuestionRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.ProductSubscriptionRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.ProductViewHistoryRepository;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderJpaRepository;
-import com.atelie.ecommerce.infrastructure.persistence.review.ReviewJpaRepository;
+import com.atelie.ecommerce.infrastructure.persistence.cart.JpaCartRepository;
+import com.atelie.ecommerce.infrastructure.persistence.customer.repository.JpaUserAddressRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductFavoriteRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductQuestionRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductSubscriptionRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductViewHistoryRepository;
+import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderRepository;
+import com.atelie.ecommerce.infrastructure.persistence.review.JpaReviewRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -23,15 +23,15 @@ import java.util.UUID;
 @Slf4j
 public class UserDeletionService {
 
-    private final UserRepository userRepository;
-    private final UserAddressRepository addressRepository;
-    private final ProductFavoriteRepository favoriteRepository;
-    private final CartRepository cartRepository;
-    private final OrderJpaRepository orderRepository;
-    private final ReviewJpaRepository reviewRepository;
-    private final ProductQuestionRepository questionRepository;
-    private final ProductSubscriptionRepository subscriptionRepository;
-    private final ProductViewHistoryRepository viewHistoryRepository;
+    private final JpaUserRepository userRepository;
+    private final JpaUserAddressRepository addressRepository;
+    private final JpaProductFavoriteRepository favoriteRepository;
+    private final JpaCartRepository cartRepository;
+    private final JpaOrderRepository orderRepository;
+    private final JpaReviewRepository reviewRepository;
+    private final JpaProductQuestionRepository questionRepository;
+    private final JpaProductSubscriptionRepository subscriptionRepository;
+    private final JpaProductViewHistoryRepository viewHistoryRepository;
 
     /**
      * Exclui um usuário e limpa seus dados relacionados.

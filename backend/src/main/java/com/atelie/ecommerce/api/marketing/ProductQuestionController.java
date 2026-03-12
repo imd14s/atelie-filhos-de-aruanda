@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.api.marketing.dto.ProductQuestionResponse;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.ProductQuestionRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductQuestionRepository;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductQuestionEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -18,13 +18,13 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/questions")
 public class ProductQuestionController {
 
-    private final ProductQuestionRepository questionRepository;
-    private final ProductRepository productRepository;
-    private final UserRepository userRepository;
+    private final JpaProductQuestionRepository questionRepository;
+    private final JpaProductRepository productRepository;
+    private final JpaUserRepository userRepository;
 
-    public ProductQuestionController(ProductQuestionRepository questionRepository,
-            ProductRepository productRepository,
-            UserRepository userRepository) {
+    public ProductQuestionController(JpaProductQuestionRepository questionRepository,
+            JpaProductRepository productRepository,
+            JpaUserRepository userRepository) {
         this.questionRepository = questionRepository;
         this.productRepository = productRepository;
         this.userRepository = userRepository;

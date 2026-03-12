@@ -3,7 +3,7 @@ package com.atelie.ecommerce.application.integration.mercadolivre;
 import com.atelie.ecommerce.application.integration.IMarketplaceAdapter;
 import com.atelie.ecommerce.infrastructure.persistence.integration.entity.MarketplaceIntegrationEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductIntegrationEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductIntegrationRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductIntegrationRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -31,11 +31,11 @@ public class MercadoLivreAdapter implements IMarketplaceAdapter {
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
     private final Environment env;
-    private final ProductIntegrationRepository integrationRepository;
+    private final JpaProductIntegrationRepository integrationRepository;
     private final OrderService orderService;
 
     public MercadoLivreAdapter(RestTemplate restTemplate, ObjectMapper objectMapper, Environment env,
-            ProductIntegrationRepository integrationRepository, OrderService orderService) {
+            JpaProductIntegrationRepository integrationRepository, OrderService orderService) {
         this.restTemplate = restTemplate;
         this.objectMapper = objectMapper;
         this.env = env;

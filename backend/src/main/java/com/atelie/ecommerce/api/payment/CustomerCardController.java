@@ -2,8 +2,8 @@ package com.atelie.ecommerce.api.payment;
 
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.domain.auth.UserRepository;
+import com.atelie.ecommerce.domain.auth.model.User;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -29,7 +29,7 @@ public class CustomerCardController {
      */
     @GetMapping
     public ResponseEntity<List<Map<String, Object>>> listCards(@AuthenticationPrincipal UserDetails userDetails) {
-        UserEntity user = findUser(userDetails);
+        User user = findUser(userDetails);
         String customerId = mpClient.getOrCreateCustomerId(user);
         if (customerId == null) {
             return ResponseEntity.ok(java.util.Collections.emptyList());
@@ -47,7 +47,7 @@ public class CustomerCardController {
     public ResponseEntity<Map<String, Object>> saveCard(
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestBody Map<String, String> body) {
-        UserEntity user = findUser(userDetails);
+        User user = findUser(userDetails);
         String cardToken = body.get("token");
         if (cardToken == null || cardToken.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("error", "Token do cartão é obrigatório."));
@@ -64,13 +64,13 @@ public class CustomerCardController {
     public ResponseEntity<Void> deleteCard(
             @AuthenticationPrincipal UserDetails userDetails,
             @PathVariable String cardId) {
-        UserEntity user = findUser(userDetails);
+        User user = findUser(userDetails);
         String customerId = mpClient.getOrCreateCustomerId(user);
         mpClient.deleteCard(customerId, cardId);
         return ResponseEntity.noContent().build();
     }
 
-    private UserEntity findUser(UserDetails userDetails) {
+    private User findUser(UserDetails userDetails) {
         return userRepository.findByEmail(userDetails.getUsername())
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
     }

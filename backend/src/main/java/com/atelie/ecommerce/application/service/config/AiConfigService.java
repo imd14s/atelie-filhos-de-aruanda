@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.application.service.config;
 
 import com.atelie.ecommerce.infrastructure.persistence.config.AiConfigEntity;
-import com.atelie.ecommerce.infrastructure.persistence.config.AiConfigRepository;
+import com.atelie.ecommerce.infrastructure.persistence.config.JpaAiConfigRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,9 +13,9 @@ import java.util.UUID;
 @Service
 public class AiConfigService {
 
-    private final AiConfigRepository aiConfigRepository;
+    private final JpaAiConfigRepository aiConfigRepository;
 
-    public AiConfigService(AiConfigRepository aiConfigRepository) {
+    public AiConfigService(JpaAiConfigRepository aiConfigRepository) {
         this.aiConfigRepository = aiConfigRepository;
     }
 

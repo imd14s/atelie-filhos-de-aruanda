@@ -4,8 +4,9 @@ import com.atelie.ecommerce.api.admin.dto.CreateUserDTO;
 import com.atelie.ecommerce.api.admin.dto.AdminUserResponse;
 import com.atelie.ecommerce.api.admin.dto.AdminUserUpdateRequest;
 import com.atelie.ecommerce.application.service.auth.AuthService;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
+import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.domain.auth.model.Role;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,9 +22,9 @@ import java.util.stream.Collectors;
 public class AdminUserController {
 
     private final AuthService authService;
-    private final UserRepository userRepository;
+    private final JpaUserRepository userRepository;
 
-    public AdminUserController(AuthService authService, UserRepository userRepository) {
+    public AdminUserController(AuthService authService, JpaUserRepository userRepository) {
         this.authService = authService;
         this.userRepository = userRepository;
     }
@@ -45,18 +46,21 @@ public class AdminUserController {
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<AdminUserResponse> updateEmployee(@PathVariable java.util.UUID id, @RequestBody AdminUserUpdateRequest details) {
+    public ResponseEntity<AdminUserResponse> updateEmployee(@PathVariable UUID id, @RequestBody AdminUserUpdateRequest details) {
         return userRepository.findById(id)
                 .map(user -> {
-                    // Verifica conflito de e-mail se estiver mudando
                     if (!user.getEmail().equalsIgnoreCase(details.getEmail()) && 
                         userRepository.existsByEmail(details.getEmail())) {
                         throw new com.atelie.ecommerce.api.common.exception.ConflictException("Este e-mail já está em uso por outro usuário.");
                     }
                     user.setName(details.getName());
                     user.setEmail(details.getEmail());
-                    user.setRole(details.getRole());
+                    if (details.getRole() != null) {
+                        user.setRole(details.getRole().toUpperCase());
+                    }
                     user.setActive(details.getActive());
+                    user.setPhone(details.getPhone());
+                    user.setCellphone(details.getCellphone());
                     return ResponseEntity.ok(AdminUserResponse.fromEntity(userRepository.save(user)));
                 })
                 .orElse(ResponseEntity.notFound().build());
@@ -64,7 +68,7 @@ public class AdminUserController {
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> deleteUser(@PathVariable java.util.UUID id) {
+    public ResponseEntity<Void> deleteUser(@PathVariable UUID id) {
         if (userRepository.existsById(id)) {
             userRepository.deleteById(id);
             return ResponseEntity.noContent().build();

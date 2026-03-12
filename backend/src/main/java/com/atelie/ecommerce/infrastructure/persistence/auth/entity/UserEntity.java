@@ -63,6 +63,12 @@ public class UserEntity {
     @Column(name = "google_id")
     private String googleId;
 
+    @Column(name = "phone")
+    private String phone;
+
+    @Column(name = "cellphone")
+    private String cellphone;
+
     // --- CONSTRUTOR DE COMPATIBILIDADE (Resgate) ---
     // Necessário para AuthService e AdminBootstrap funcionarem sem refatoração
     // profunda
@@ -216,5 +222,21 @@ public class UserEntity {
 
     public void setGoogleId(String googleId) {
         this.googleId = googleId;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public String getCellphone() {
+        return cellphone;
+    }
+
+    public void setCellphone(String cellphone) {
+        this.cellphone = cellphone;
     }
 }

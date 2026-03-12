@@ -1,9 +1,9 @@
 package com.atelie.ecommerce.application.service.common;
 
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.NewsletterSubscriberRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaNewsletterSubscriberRepository;
 import com.atelie.ecommerce.api.config.DynamicConfigService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -16,12 +16,12 @@ import java.time.LocalDateTime;
 @Slf4j
 public class CleanupJob {
 
-    private final UserRepository userRepository;
-    private final NewsletterSubscriberRepository subscriberRepository;
+    private final JpaUserRepository userRepository;
+    private final JpaNewsletterSubscriberRepository subscriberRepository;
     private final DynamicConfigService configService;
 
-    public CleanupJob(UserRepository userRepository,
-            NewsletterSubscriberRepository subscriberRepository,
+    public CleanupJob(JpaUserRepository userRepository,
+            JpaNewsletterSubscriberRepository subscriberRepository,
             DynamicConfigService configService) {
         this.userRepository = userRepository;
         this.subscriberRepository = subscriberRepository;

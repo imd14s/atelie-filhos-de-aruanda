@@ -3,9 +3,8 @@ package com.atelie.ecommerce.application.service.marketing;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import com.atelie.ecommerce.domain.marketing.model.Subscription;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.CouponRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.EmailQueueRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.MarketingSubscriptionRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaMarketingSubscriptionRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -22,15 +21,15 @@ public class SubscriptionService {
 
     private static final Logger log = LoggerFactory.getLogger(SubscriptionService.class);
 
-    private final MarketingSubscriptionRepository subscriptionRepository;
-    private final CouponRepository couponRepository;
-    private final EmailQueueRepository emailQueueRepository;
+    private final JpaMarketingSubscriptionRepository subscriptionRepository;
+    private final CouponService couponService;
+    private final JpaEmailQueueRepository emailQueueRepository;
 
-    public SubscriptionService(MarketingSubscriptionRepository subscriptionRepository,
-            CouponRepository couponRepository,
-            EmailQueueRepository emailQueueRepository) {
+    public SubscriptionService(JpaMarketingSubscriptionRepository subscriptionRepository,
+            CouponService couponService,
+            JpaEmailQueueRepository emailQueueRepository) {
         this.subscriptionRepository = subscriptionRepository;
-        this.couponRepository = couponRepository;
+        this.couponService = couponService;
         this.emailQueueRepository = emailQueueRepository;
     }
 
@@ -92,7 +91,7 @@ public class SubscriptionService {
                     .ownerId(userId)
                     .active(true)
                     .build();
-            couponRepository.save(coupon);
+            couponService.createCoupon(coupon);
         }
     }
 

@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.application.service.marketing;
 
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.EmailQueueRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.EmailCampaignRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailCampaignRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -20,12 +20,12 @@ public class EmailQueueJob {
     private static final int DAILY_LIMIT = 450;
     private static final int BATCH_SIZE = 20;
 
-    private final EmailQueueRepository emailQueueRepository;
+    private final JpaEmailQueueRepository emailQueueRepository;
     private final EmailService emailService;
-    private final EmailCampaignRepository campaignRepository;
+    private final JpaEmailCampaignRepository campaignRepository;
 
-    public EmailQueueJob(EmailQueueRepository emailQueueRepository, EmailService emailService,
-            EmailCampaignRepository campaignRepository) {
+    public EmailQueueJob(JpaEmailQueueRepository emailQueueRepository, EmailService emailService,
+            JpaEmailCampaignRepository campaignRepository) {
         this.emailQueueRepository = emailQueueRepository;
         this.emailService = emailService;
         this.campaignRepository = campaignRepository;

@@ -3,10 +3,10 @@ package com.atelie.ecommerce.application.service.catalog.product;
 import com.atelie.ecommerce.api.catalog.product.dto.LinkIntegrationRequest;
 import com.atelie.ecommerce.api.common.exception.ConflictException;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
-import com.atelie.ecommerce.infrastructure.persistence.integration.repository.MarketplaceIntegrationRepository;
+import com.atelie.ecommerce.infrastructure.persistence.integration.repository.JpaMarketplaceIntegrationRepository;
 import com.atelie.ecommerce.infrastructure.persistence.integration.entity.MarketplaceIntegrationEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductIntegrationRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductIntegrationRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductIntegrationEntity;
 import org.springframework.stereotype.Service;
@@ -16,13 +16,13 @@ import java.util.UUID;
 @Service
 public class ProductIntegrationService {
 
-        private final ProductRepository productRepository;
-        private final ProductIntegrationRepository integrationRepository;
-        private final MarketplaceIntegrationRepository marketplaceIntegrationRepository;
+        private final JpaProductRepository productRepository;
+        private final JpaProductIntegrationRepository integrationRepository;
+        private final JpaMarketplaceIntegrationRepository marketplaceIntegrationRepository;
 
-        public ProductIntegrationService(ProductRepository productRepository,
-                        ProductIntegrationRepository integrationRepository,
-                        MarketplaceIntegrationRepository marketplaceIntegrationRepository) {
+        public ProductIntegrationService(JpaProductRepository productRepository,
+                        JpaProductIntegrationRepository integrationRepository,
+                        JpaMarketplaceIntegrationRepository marketplaceIntegrationRepository) {
                 this.productRepository = productRepository;
                 this.integrationRepository = integrationRepository;
                 this.marketplaceIntegrationRepository = marketplaceIntegrationRepository;

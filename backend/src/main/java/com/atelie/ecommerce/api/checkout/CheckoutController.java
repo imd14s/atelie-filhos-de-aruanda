@@ -8,7 +8,7 @@ import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
-import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -91,11 +91,11 @@ public class CheckoutController {
                                 request.utm_source(), request.utm_medium(), request.utm_campaign(),
                                 request.customerDocument(), request.installments());
 
-                Order order = orderService.createOrder(orderRequest);
+                OrderEntity order = orderService.createOrder(orderRequest);
 
                 // 4. Gerar o pagamento (card_token é single-use no MP)
                 PaymentResponse payment = paymentService.processPayment(
-                                UUID.fromString(order.getId()),
+                                UUID.fromString(order.getId().toString()),
                                 request.customerName(),
                                 request.customerEmail(),
                                 order.getTotalAmount(),
@@ -107,7 +107,7 @@ public class CheckoutController {
 
                 // 5. Salva ID externo do pagamento para estornos futuros
                 if (payment.metadata() != null && payment.metadata().get("external_id") != null) {
-                        orderService.updatePaymentInfo(UUID.fromString(order.getId()),
+                        orderService.updatePaymentInfo(UUID.fromString(order.getId().toString()),
                                         payment.metadata().get("external_id").toString());
                 }
 
@@ -134,8 +134,8 @@ public class CheckoutController {
 
                 // 7. Retornar dados combinados
                 return ResponseEntity.ok(Map.of(
-                                "orderId", order.getId(),
-                                "status", order.getStatus(),
+                                "orderId", order.getId().toString(),
+                                "status", (order.getStatus() != null ? order.getStatus().name() : "PENDING"),
                                 "payment", payment));
         }
 

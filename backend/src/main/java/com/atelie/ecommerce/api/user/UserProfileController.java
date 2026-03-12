@@ -4,8 +4,8 @@ import com.atelie.ecommerce.api.user.dto.ChangePasswordRequest;
 import com.atelie.ecommerce.api.user.dto.UserProfileResponse;
 import com.atelie.ecommerce.application.service.user.UserDeletionService;
 import com.atelie.ecommerce.application.service.user.UserProfileService;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.domain.auth.UserRepository;
+import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -31,17 +31,19 @@ public class UserProfileController {
             return ResponseEntity.status(401).build();
         }
 
-        UserEntity user = userRepository.findById(UUID.fromString(principal.getId()))
+        User user = userRepository.findById(UUID.fromString(principal.getId()))
                 .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
 
         return ResponseEntity.ok(UserProfileResponse.builder()
                 .id(user.getId())
                 .name(user.getName())
                 .email(user.getEmail())
-                .role(user.getRole())
+                .role(user.getRole() != null ? user.getRole().name() : null)
                 .photoUrl(user.getPhotoUrl())
                 .googleId(user.getGoogleId())
                 .emailVerified(user.getEmailVerified())
+                .phone(user.getPhone())
+                .cellphone(user.getCellphone())
                 .build());
     }
 
@@ -53,7 +55,7 @@ public class UserProfileController {
         }
 
         String photoUrl = payload.get("photoUrl");
-        UserEntity user = userRepository.findById(UUID.fromString(principal.getId()))
+        User user = userRepository.findById(UUID.fromString(principal.getId()))
                 .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
 
         user.setPhotoUrl(photoUrl);

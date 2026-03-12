@@ -4,7 +4,7 @@ import com.atelie.ecommerce.api.admin.dto.ServiceRoutingRuleRequest;
 import com.atelie.ecommerce.api.admin.dto.ServiceRoutingRuleResponse;
 import com.atelie.ecommerce.domain.service.model.ServiceType; // IMPORT ADICIONADO
 import com.atelie.ecommerce.domain.service.port.ServiceRoutingRuleGateway;
-import com.atelie.ecommerce.infrastructure.persistence.service.jpa.ServiceRoutingRuleJpaRepository;
+import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceRoutingRuleRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceRoutingRuleEntity;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -23,12 +23,12 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/admin/rules")
 public class AdminRuleController {
 
-    private final ServiceRoutingRuleJpaRepository repository;
+    private final JpaServiceRoutingRuleRepository repository;
     private final ServiceRoutingRuleGateway gateway;
     private final ExpressionParser parser = new SpelExpressionParser();
     private final ObjectMapper mapper = new ObjectMapper();
 
-    public AdminRuleController(ServiceRoutingRuleJpaRepository repository, ServiceRoutingRuleGateway gateway) {
+    public AdminRuleController(JpaServiceRoutingRuleRepository repository, ServiceRoutingRuleGateway gateway) {
         this.repository = repository;
         this.gateway = gateway;
     }

@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.infrastructure.security;
 
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.domain.auth.model.User;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -27,6 +28,22 @@ public class UserPrincipal implements UserDetails {
         this.photoUrl = photoUrl;
         this.active = active;
         this.authorities = authorities;
+    }
+
+    public static UserPrincipal create(User user) {
+        String roleName = user.getRole() == null ? "USER" : user.getRole().name().toUpperCase();
+        if (!roleName.startsWith("ROLE_")) {
+            roleName = "ROLE_" + roleName;
+        }
+
+        return new UserPrincipal(
+                user.getId().toString(),
+                user.getName(),
+                user.getEmail(),
+                user.getPassword(),
+                user.getPhotoUrl(),
+                Boolean.TRUE.equals(user.getActive()),
+                List.of(new SimpleGrantedAuthority(roleName)));
     }
 
     public static UserPrincipal create(UserEntity user) {

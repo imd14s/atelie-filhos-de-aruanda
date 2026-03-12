@@ -3,7 +3,7 @@ package com.atelie.ecommerce.api.admin;
 import com.atelie.ecommerce.api.admin.dto.ServiceProviderConfigRequest;
 import com.atelie.ecommerce.api.admin.dto.ServiceProviderConfigResponse;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
-import com.atelie.ecommerce.infrastructure.persistence.service.jpa.ServiceProviderConfigJpaRepository;
+import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderConfigRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderConfigEntity;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -17,10 +17,10 @@ import java.util.UUID;
 @RequestMapping("/api/admin/provider-configs")
 public class AdminProviderConfigController {
 
-    private final ServiceProviderConfigJpaRepository repository;
+    private final JpaServiceProviderConfigRepository repository;
     private final ServiceProviderConfigGateway gateway; // Injeta o gateway para limpar cache
 
-    public AdminProviderConfigController(ServiceProviderConfigJpaRepository repository,
+    public AdminProviderConfigController(JpaServiceProviderConfigRepository repository,
             ServiceProviderConfigGateway gateway) {
         this.repository = repository;
         this.gateway = gateway;

@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.config;
 
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,7 +22,7 @@ import java.util.UUID;
 @Slf4j
 public class AdminBootstrap implements CommandLineRunner {
 
-    private final UserRepository userRepository;
+    private final JpaUserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
     /**
@@ -35,7 +35,7 @@ public class AdminBootstrap implements CommandLineRunner {
     @Value("${ADMIN_PASSWORD:}")
     private String adminPassword;
 
-    public AdminBootstrap(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public AdminBootstrap(JpaUserRepository userRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
     }

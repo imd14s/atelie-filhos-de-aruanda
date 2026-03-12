@@ -14,10 +14,10 @@ import java.util.UUID;
 public class IntegrationsController {
 
     private final MarketplaceCoreService coreService;
-    private final com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository productRepository;
+    private final com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository productRepository;
 
     public IntegrationsController(MarketplaceCoreService coreService,
-            com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository productRepository) {
+            com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository productRepository) {
         this.coreService = coreService;
         this.productRepository = productRepository;
     }

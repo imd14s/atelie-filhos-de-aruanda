@@ -88,6 +88,7 @@ public class AuthControllerIntegrationTest {
                 request.setName("New User");
                 request.setEmail("newuser@example.com");
                 request.setPassword("password");
+                request.setPhone("11999999999");
 
                 // Act & Assert
                 // In the new configuration, registration is public (permitAll), so even an

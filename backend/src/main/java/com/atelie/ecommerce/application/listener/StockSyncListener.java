@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.application.listener;
 
 import com.atelie.ecommerce.domain.inventory.event.InventoryChangedEvent;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductIntegrationRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductIntegrationRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Async;
@@ -13,9 +13,9 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class StockSyncListener {
 
     private static final Logger log = LoggerFactory.getLogger(StockSyncListener.class);
-    private final ProductIntegrationRepository integrationRepository;
+    private final JpaProductIntegrationRepository integrationRepository;
 
-    public StockSyncListener(ProductIntegrationRepository integrationRepository) {
+    public StockSyncListener(JpaProductIntegrationRepository integrationRepository) {
         this.integrationRepository = integrationRepository;
     }
 

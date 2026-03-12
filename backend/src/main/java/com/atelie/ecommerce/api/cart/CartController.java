@@ -69,7 +69,7 @@ public class CartController {
                     // Prioriza imagem da variante (filtrando vídeos); fallback para imagem do produto
                     String variantImage = (item.getVariant() != null && item.getVariant().getImages() != null && !item.getVariant().getImages().isEmpty())
                             ? item.getVariant().getImages().stream()
-                                    .filter(url -> !com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity.isVideoUrl(url))
+                                    .filter(url -> !item.getProduct().isVideoUrl(url))
                                     .findFirst()
                                     .orElse(item.getVariant().getImages().stream().findFirst().orElse(null))
                             : (item.getVariant() != null && item.getVariant().getImageUrl() != null)

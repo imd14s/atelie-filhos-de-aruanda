@@ -5,9 +5,9 @@ import com.atelie.ecommerce.api.serviceengine.util.DriverConfigReader;
 import com.atelie.ecommerce.domain.provider.RouteContext;
 import com.atelie.ecommerce.domain.provider.RuleMatcher;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.shipping.ShippingProviderRepository;
+import com.atelie.ecommerce.infrastructure.persistence.shipping.JpaShippingProviderRepository;
 import com.atelie.ecommerce.domain.shipping.model.ShippingProvider;
 import com.atelie.ecommerce.infrastructure.shipping.melhorenvio.MelhorEnvioClient;
 import org.springframework.stereotype.Component;
@@ -21,12 +21,12 @@ import java.util.stream.Collectors;
 public class MelhorEnvioDriver implements ServiceDriver {
 
     private final MelhorEnvioClient client;
-    private final ProductRepository productRepository;
-    private final ShippingProviderRepository shippingProviderRepository;
+    private final JpaProductRepository productRepository;
+    private final JpaShippingProviderRepository shippingProviderRepository;
     private final RuleMatcher ruleMatcher;
 
-    public MelhorEnvioDriver(MelhorEnvioClient client, ProductRepository productRepository,
-            ShippingProviderRepository shippingProviderRepository, RuleMatcher ruleMatcher) {
+    public MelhorEnvioDriver(MelhorEnvioClient client, JpaProductRepository productRepository,
+            JpaShippingProviderRepository shippingProviderRepository, RuleMatcher ruleMatcher) {
         this.client = client;
         this.productRepository = productRepository;
         this.shippingProviderRepository = shippingProviderRepository;

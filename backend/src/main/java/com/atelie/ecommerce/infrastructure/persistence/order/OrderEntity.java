@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.infrastructure.persistence.order;
 
+import lombok.*;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -14,6 +15,10 @@ import java.util.UUID;
     @Index(name = "idx_orders_external", columnList = "external_id"),
     @Index(name = "idx_orders_created", columnList = "created_at")
 })
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class OrderEntity {
 
     @Id
@@ -29,7 +34,8 @@ public class OrderEntity {
     @JoinColumn(name = "user_id")
     private com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity user;
 
-    private String status;
+    @Enumerated(EnumType.STRING)
+    private com.atelie.ecommerce.domain.order.model.OrderStatus status;
 
     @Column(name = "total_amount")
     private BigDecimal totalAmount;
@@ -56,6 +62,7 @@ public class OrderEntity {
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @org.hibernate.annotations.BatchSize(size = 20)
+    @Builder.Default
     private Set<OrderItemEntity> items = new LinkedHashSet<>();
 
     @Column(name = "created_at")
@@ -129,8 +136,7 @@ public class OrderEntity {
     @Column(name = "coupon_code")
     private String couponCode;
 
-    public OrderEntity() {
-    }
+
 
     // Getters e Setters Completos
     public UUID getId() {
@@ -165,11 +171,11 @@ public class OrderEntity {
         this.user = user;
     }
 
-    public String getStatus() {
+    public com.atelie.ecommerce.domain.order.model.OrderStatus getStatus() {
         return status;
     }
 
-    public void setStatus(String status) {
+    public void setStatus(com.atelie.ecommerce.domain.order.model.OrderStatus status) {
         this.status = status;
     }
 

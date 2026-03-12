@@ -1,36 +1,36 @@
 package com.atelie.ecommerce.application.service.crm;
 
-import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.domain.crm.model.CustomerMessage;
-import com.atelie.ecommerce.domain.crm.repository.CustomerMessageRepository;
+import com.atelie.ecommerce.infrastructure.persistence.crm.CustomerMessageEntity;
+import com.atelie.ecommerce.infrastructure.persistence.crm.JpaCustomerMessageRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
-import java.util.HashMap;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class CustomerMessageService {
 
-    private final CustomerMessageRepository messageRepository;
-    private final CommunicationService communicationService;
+    private final JpaCustomerMessageRepository messageRepository;
+    private final com.atelie.ecommerce.application.service.marketing.CommunicationService communicationService;
 
     @Transactional
     public CustomerMessage receiveContactForm(CustomerMessage message) {
-        CustomerMessage toSave = CustomerMessage.builder()
-                .name(message.getName())
-                .email(message.getEmail())
-                .subject(message.getSubject())
-                .message(message.getMessage())
-                .createdAt(LocalDateTime.now())
-                .replied(false)
-                .build();
+        CustomerMessageEntity entity = new CustomerMessageEntity();
+        entity.setId(UUID.randomUUID());
+        entity.setName(message.getName());
+        entity.setEmail(message.getEmail());
+        entity.setSubject(message.getSubject());
+        entity.setMessage(message.getMessage());
+        entity.setCreatedAt(LocalDateTime.now());
+        entity.setReplied(false);
         
-        CustomerMessage saved = messageRepository.save(toSave);
+        CustomerMessageEntity saved = messageRepository.save(entity);
 
         // Notifica o administrador sobre o novo contato
         java.util.Map<String, Object> context = new java.util.HashMap<>();
@@ -45,35 +45,27 @@ public class CustomerMessageService {
                 context
         );
 
-        return saved;
+        return toDomain(saved);
     }
 
     public List<CustomerMessage> getAllMessages() {
-        return messageRepository.findAll();
+        return messageRepository.findAll().stream().map(this::toDomain).collect(Collectors.toList());
     }
 
     public List<CustomerMessage> getPendingMessages() {
-        return messageRepository.findByReplied(false);
+        return messageRepository.findByReplied(false).stream().map(this::toDomain).collect(Collectors.toList());
     }
 
     @Transactional
     public CustomerMessage replyToMessage(String id, String reply) {
-        CustomerMessage message = messageRepository.findById(id)
+        CustomerMessageEntity entity = messageRepository.findById(UUID.fromString(id))
                 .orElseThrow(() -> new RuntimeException("Mensagem não encontrada"));
 
-        CustomerMessage repliedMessage = CustomerMessage.builder()
-                .id(message.getId())
-                .name(message.getName())
-                .email(message.getEmail())
-                .subject(message.getSubject())
-                .message(message.getMessage())
-                .reply(reply)
-                .replied(true)
-                .createdAt(message.getCreatedAt())
-                .repliedAt(LocalDateTime.now())
-                .build();
+        entity.setReply(reply);
+        entity.setReplied(true);
+        entity.setRepliedAt(LocalDateTime.now());
 
-        CustomerMessage saved = messageRepository.save(repliedMessage);
+        CustomerMessageEntity saved = messageRepository.save(entity);
 
         // Dispara email para o cliente usando automação CRM_REPLY
         java.util.Map<String, Object> context = new java.util.HashMap<>();
@@ -88,6 +80,20 @@ public class CustomerMessageService {
                 context
         );
 
-        return saved;
+        return toDomain(saved);
+    }
+
+    private CustomerMessage toDomain(CustomerMessageEntity entity) {
+        return CustomerMessage.builder()
+                .id(entity.getId().toString())
+                .name(entity.getName())
+                .email(entity.getEmail())
+                .subject(entity.getSubject())
+                .message(entity.getMessage())
+                .reply(entity.getReply())
+                .createdAt(entity.getCreatedAt())
+                .repliedAt(entity.getRepliedAt())
+                .replied(entity.isReplied())
+                .build();
     }
 }

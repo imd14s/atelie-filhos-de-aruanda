@@ -4,16 +4,16 @@ import com.atelie.ecommerce.api.config.DynamicConfigService;
 import com.atelie.ecommerce.domain.service.model.ServiceRoutingRule;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
 import com.atelie.ecommerce.domain.service.port.ServiceRoutingRuleGateway;
-import com.atelie.ecommerce.infrastructure.persistence.service.jpa.ServiceRoutingRuleJpaRepository;
+import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceRoutingRuleRepository;
 import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.util.List;
 
 @Component
 public class JpaServiceRoutingRuleGateway extends BaseCachingGateway implements ServiceRoutingRuleGateway {
-    private final ServiceRoutingRuleJpaRepository repository;
+    private final JpaServiceRoutingRuleRepository repository;
 
-    public JpaServiceRoutingRuleGateway(ServiceRoutingRuleJpaRepository repository, DynamicConfigService configService, Clock clock) {
+    public JpaServiceRoutingRuleGateway(JpaServiceRoutingRuleRepository repository, DynamicConfigService configService, Clock clock) {
         super(configService, clock);
         this.repository = repository;
     }

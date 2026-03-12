@@ -7,15 +7,15 @@ import com.atelie.ecommerce.api.analytics.dto.PerformanceMetricsResponse;
 import com.atelie.ecommerce.api.analytics.dto.RetentionMetricsResponse;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import com.atelie.ecommerce.infrastructure.persistence.cart.CartRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.ProductViewHistoryRepository;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderItemRepository;
+import com.atelie.ecommerce.infrastructure.persistence.cart.JpaCartRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductViewHistoryRepository;
+import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderItemRepository;
 import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderJpaRepository;
+import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderRepository;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -39,18 +39,18 @@ import java.util.stream.Collectors;
 public class AnalyticsService {
 
     private final OrderRepository orderRepository;
-    private final ProductRepository productRepository;
-    private final OrderItemRepository orderItemRepository;
-    private final OrderJpaRepository orderJpaRepository;
-    private final CartRepository cartRepository;
-    private final ProductViewHistoryRepository viewHistoryRepository;
-    private final UserRepository userRepository;
+    private final JpaProductRepository productRepository;
+    private final JpaOrderItemRepository orderItemRepository;
+    private final JpaOrderRepository orderJpaRepository;
+    private final JpaCartRepository cartRepository;
+    private final JpaProductViewHistoryRepository viewHistoryRepository;
+    private final JpaUserRepository userRepository;
     private final MeterRegistry meterRegistry;
 
-    public AnalyticsService(OrderRepository orderRepository, ProductRepository productRepository,
-            OrderItemRepository orderItemRepository, OrderJpaRepository orderJpaRepository,
-            CartRepository cartRepository, ProductViewHistoryRepository viewHistoryRepository,
-            UserRepository userRepository, MeterRegistry meterRegistry) {
+    public AnalyticsService(OrderRepository orderRepository, JpaProductRepository productRepository,
+            JpaOrderItemRepository orderItemRepository, JpaOrderRepository orderJpaRepository,
+            JpaCartRepository cartRepository, JpaProductViewHistoryRepository viewHistoryRepository,
+            JpaUserRepository userRepository, MeterRegistry meterRegistry) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.orderItemRepository = orderItemRepository;
@@ -160,7 +160,7 @@ public class AnalyticsService {
 
         BigDecimal averageTicket = BigDecimal.ZERO;
         long totalOrders = orderJpaRepository.countByStatusNot(
-                com.atelie.ecommerce.domain.order.model.OrderStatus.CANCELED.name());
+                com.atelie.ecommerce.domain.order.model.OrderStatus.CANCELED);
         if (totalOrders > 0) {
             averageTicket = totalRevenue.divide(BigDecimal.valueOf(totalOrders), 2, RoundingMode.HALF_UP);
         }
@@ -196,13 +196,13 @@ public class AnalyticsService {
         }
 
         BigDecimal totalSpent = orders.stream()
-                .filter(o -> !"CANCELED".equals(o.getStatus()))
+                .filter(o -> !OrderStatus.CANCELED.equals(o.getStatus()))
                 .map(OrderEntity::getTotalAmount)
                 .filter(java.util.Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         long validOrderCount = orders.stream()
-                .filter(o -> !"CANCELED".equals(o.getStatus()))
+                .filter(o -> !OrderStatus.CANCELED.equals(o.getStatus()))
                 .count();
 
         BigDecimal avgTicket = validOrderCount > 0
@@ -217,7 +217,7 @@ public class AnalyticsService {
                 .map(o -> new CustomerProfileResponse.CustomerOrder(
                         o.getId().toString(),
                         o.getCreatedAt() != null ? dtf.format(o.getCreatedAt()) : "—",
-                        o.getStatus(),
+                        (o.getStatus() != null ? o.getStatus().name() : "PENDING"),
                         o.getTotalAmount() != null ? o.getTotalAmount() : BigDecimal.ZERO,
                         o.getItems() != null ? o.getItems().size() : 0,
                         o.getDiscount() != null ? o.getDiscount() : BigDecimal.ZERO))

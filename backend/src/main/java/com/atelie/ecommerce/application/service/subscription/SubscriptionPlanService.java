@@ -3,7 +3,7 @@ package com.atelie.ecommerce.application.service.subscription;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.SubscriptionPlanRepository;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionPlanRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -15,10 +15,10 @@ import java.util.UUID;
 @Service
 public class SubscriptionPlanService {
 
-    private final SubscriptionPlanRepository planRepository;
+    private final JpaSubscriptionPlanRepository planRepository;
     private final com.atelie.ecommerce.infrastructure.service.media.MediaStorageService mediaStorageService;
 
-    public SubscriptionPlanService(SubscriptionPlanRepository planRepository,
+    public SubscriptionPlanService(JpaSubscriptionPlanRepository planRepository,
             com.atelie.ecommerce.infrastructure.service.media.MediaStorageService mediaStorageService) {
         this.planRepository = planRepository;
         this.mediaStorageService = mediaStorageService;

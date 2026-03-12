@@ -2,8 +2,8 @@ package com.atelie.ecommerce.application.service.auth;
 
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.domain.auth.UserRepository;
+import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -36,7 +36,7 @@ public class PasswordResetService {
 
     @Transactional
     public void requestReset(String email) {
-        UserEntity user = userRepository.findByEmail(email)
+        User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
         String token = UUID.randomUUID().toString();
@@ -59,10 +59,10 @@ public class PasswordResetService {
 
     @Transactional
     public void resetPassword(String token, String newPassword) {
-        UserEntity user = userRepository.findByResetPasswordToken(token)
+        User user = userRepository.findByResetPasswordToken(token)
                 .orElseThrow(() -> new IllegalArgumentException("Token inválido ou expirado."));
 
-        if (user.getResetPasswordExpiresAt().isBefore(LocalDateTime.now())) {
+        if (user.getResetPasswordExpiresAt() != null && user.getResetPasswordExpiresAt().isBefore(LocalDateTime.now())) {
             throw new IllegalArgumentException("Token expirado.");
         }
 

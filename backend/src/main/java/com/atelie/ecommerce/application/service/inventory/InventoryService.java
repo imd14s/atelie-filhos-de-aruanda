@@ -3,8 +3,8 @@ package com.atelie.ecommerce.application.service.inventory;
 import com.atelie.ecommerce.domain.inventory.InventoryRepository;
 import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.infrastructure.persistence.inventory.entity.InventoryMovementEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,12 +15,12 @@ import java.util.UUID;
 public class InventoryService {
 
     private final InventoryRepository inventoryRepository;
-    private final ProductVariantRepository variantRepository;
-    private final ProductRepository productRepository;
+    private final JpaProductVariantRepository variantRepository;
+    private final JpaProductRepository productRepository;
 
     public InventoryService(InventoryRepository inventoryRepository,
-            ProductVariantRepository variantRepository,
-            ProductRepository productRepository) {
+            JpaProductVariantRepository variantRepository,
+            JpaProductRepository productRepository) {
         this.inventoryRepository = inventoryRepository;
         this.variantRepository = variantRepository;
         this.productRepository = productRepository;
