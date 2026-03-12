@@ -7,14 +7,12 @@ export const ProductService = {
     const content = Array.isArray(data) ? data : (data.content || []);
 
     return content.map((item) => {
-      const p = item as { id?: string; name?: string; title?: string; stockQuantity?: number; stock?: number; images?: string[] };
+      const p = item as { id: string; name: string; title: string; stockQuantity: number; stock: number; images: string[] };
       return {
       ...p,
-      title: p.name || p.title || 'Sem Título',
-      stock: p.stockQuantity !== undefined ? p.stockQuantity : (p.stock || 0),
-      media: (p.images || []).map((url: string, index: number) => {
+      stock: p.stockQuantity ?? p.stock ?? 0,
+      media: (p.images ?? []).map((url: string, index: number) => {
         const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
-        // Fallback para isMain: se for a primeira imagem (não vídeo)
         const isMain = index === 0 && !isVideo;
         return {
           id: `temp-${index}-${p.id}`,
@@ -35,14 +33,12 @@ export const ProductService = {
     const product: Product = {
       ...data,
       id,
-      title: (data.title || data.name || '') as string,
-      description: (data.description || '') as string,
-      category: (data.category as string || (data.category as { id?: string })?.id || '') as string,
-      tenantId: (data.tenantId || '1') as string,
-      price: (data.price || 0) as number,
+      category: (data.category as string ?? (data.category as { id: string })?.id ?? '') as string,
+      tenantId: (data.tenantId ?? '1') as string,
+      price: (data.price ?? 0) as number,
       active: (data.active !== false),
-      stock: res.stockQuantity !== undefined ? res.stockQuantity : (res.stock || 0),
-      parentVariantId: (data.parentVariantId || data.parent_variant_id) as string | undefined,
+      stock: res.stockQuantity ?? res.stock ?? 0,
+      parentVariantId: (data.parentVariantId ?? data.parent_variant_id) as string | undefined,
 
       // Parse attributesJson string to attributes object
       variants: (res.variants || []).map((vMap) => {

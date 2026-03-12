@@ -229,10 +229,62 @@ public class ProductVariantEntity {
     }
 
     public void setImageUrl(String url) {
-        // Compatibilidade: Adiciona à coleção media se não for nulo
+        if (url == null || url.isBlank()) return;
+        
+        // Remove capas antigas e marca esta como capa se já existir ou cria nova
+        boolean found = false;
+        for (var m : media) {
+            if (url.equals(m.getUrl())) {
+                m.setIsCover(true);
+                found = true;
+            } else if (m.getIsCover() != null && m.getIsCover()) {
+                m.setIsCover(false);
+            }
+        }
+
+        if (!found) {
+            var m = com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity.builder()
+                    .url(url)
+                    .type("IMAGE")
+                    .isCover(true)
+                    .sortOrder(0)
+                    .variant(this)
+                    .product(this.product)
+                    .build();
+            this.media.add(m);
+        }
     }
 
     public void setImages(java.util.Collection<String> images) {
-        // Compatibilidade
+        if (images == null) {
+            this.media.clear();
+            return;
+        }
+
+        // Remove o que não está na nova lista
+        this.media.removeIf(m -> !images.contains(m.getUrl()));
+
+        // Adiciona o que é novo
+        int order = 0;
+        for (String url : images) {
+            final int currentOrder = order++;
+            this.media.stream()
+                .filter(m -> url.equals(m.getUrl()))
+                .findFirst()
+                .ifPresentOrElse(
+                    m -> m.setSortOrder(currentOrder),
+                    () -> {
+                        var m = com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity.builder()
+                                .url(url)
+                                .type("IMAGE")
+                                .isCover(false)
+                                .sortOrder(currentOrder)
+                                .variant(this)
+                                .product(this.product)
+                                .build();
+                        this.media.add(m);
+                    }
+                );
+        }
     }
 }

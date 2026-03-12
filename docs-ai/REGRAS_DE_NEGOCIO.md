@@ -38,3 +38,8 @@ sempre ira fazer teste cobrindo varios case de uso, e prevenção de erros.
   - **SAST (Static Application Security Testing):** Análise estática contínua do código e das bibliotecas para identificar vulnerabilidades conhecidas, senhas expostas no código ou dependências desatualizadas no Spring Boot. *OWASP Dependency-Check*.
   - **DAST (Dynamic Application Security Testing):** Testes de penetração automatizados executados contra a API rodando no ambiente de "Teste" para identificar brechas como injeção de SQL, falhas de autenticação e Cross-Site Scripting (XSS). *OWASP ZAP*.
   - **Testes de Contrato (Contract Testing):** Garantem que a estrutura do JSON trocado entre o Frontend e o Backend permaneça compatível, evitando que uma atualização na API quebre silenciosamente o E-commerce.
+
+# Regras de Integridade de Catálogo (Produtos e Variantes)
+- **Variante Pai (Main):** Todo produto deve possuir exatamente uma variante marcada como principal (`isMain`). Se nenhuma for definida, o sistema elegerá a primeira ativa.
+- **Sucessão Automática:** Se a variante pai for removida, a próxima variante ativa assume automaticamente os dados base (preço, imagem, etc).
+- **Restrição de Mídias:** Vídeos são permitidos na galeria, mas nunca podem ser definidos como imagem de capa (`imageUrl`) do produto ou da variante.

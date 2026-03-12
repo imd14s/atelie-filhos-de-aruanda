@@ -43,8 +43,6 @@ export interface ProductDimensions {
 
 export interface Product {
     id: string;
-    title: string;
-    description: string;
     active: boolean;
     alertEnabled?: boolean;
     category: string;

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useForm, Controller, type Resolver } from 'react-hook-form';
+import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -18,8 +18,6 @@ import { useToast } from '../../context/ToastContext';
 import { RichTextEditor } from '../../components/common/RichTextEditor';
 
 const schema = z.object({
-  title: z.string().min(3, 'Título muito curto'),
-  description: z.string(),
   category: z.string().min(1, 'Categoria obrigatória'),
   tenantId: z.string(),
   marketplaceIds: z.array(z.string()).optional(),
@@ -67,7 +65,7 @@ export function ProductForm() {
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const { register, handleSubmit, reset, setValue, getValues, watch, control, formState: { errors } } = useForm<FormData>({
+  const { handleSubmit, reset, setValue, getValues, watch, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema) as unknown as Resolver<FormData>,
     defaultValues: {
       tenantId: '1',
@@ -116,15 +114,9 @@ export function ProductForm() {
     try {
       const product = await ProductService.getById(id);
       reset({
-        title: product.title || (product as unknown as Record<string, unknown>).name as string || '',
-        description: product.description || '',
         category: (product as unknown as Record<string, unknown>).categoryId as string || (typeof product.category === 'string' ? product.category : (product.category as { id?: string })?.id) || '',
         tenantId: product.tenantId || '1',
         marketplaceIds: product.marketplaceIds || [],
-        weight: (product as unknown as Record<string, unknown>).weight as number || product.dimensions?.weight || 0,
-        height: (product as unknown as Record<string, unknown>).height as number || product.dimensions?.height || 0,
-        width: (product as unknown as Record<string, unknown>).width as number || product.dimensions?.width || 0,
-        length: (product as unknown as Record<string, unknown>).length as number || product.dimensions?.length || 0,
       });
       if (product.variants) setVariants(product.variants);
       if (product.media) {
@@ -151,14 +143,12 @@ export function ProductForm() {
   // conforme solicitado. O formulário principal agora atua como o editor da variante selecionada.
 
   const handleGenerateDescription = async () => {
-    const title = getValues('title');
-    if (!title) return addToast('Preencha o título do formulário primeiro.', 'info');
+    const title = variantInput.title;
+    if (!title) return addToast('Preencha o título da variante primeiro.', 'info');
 
-    const mainImage = currentMedia.find(m => m.isMain) || currentMedia[0];
-    const imageUrl = mainImage ? mainImage.url : undefined;
+    const mainImage = currentMedia.find(m => m.isMain) ?? currentMedia[0];
+    const imageUrl = mainImage?.url;
 
-    // Frontend validation to capture missing image before sending to API 
-    // (though the Backend will also validate this as per requirements)
     if (!imageUrl) {
       addToast('É necessário adicionar uma imagem da variante atual para gerar as informações via IA.', 'info');
       return;
@@ -167,15 +157,16 @@ export function ProductForm() {
     setIsGeneratingAI(true);
     try {
       const productInfo = await ProductService.generateDescription(title, imageUrl);
-      if (!productInfo || !productInfo.description) throw new Error('Descrição vazia retornada.');
-      setValue('description', productInfo.description);
-      if (productInfo.title && productInfo.title !== title) {
-        setValue('title', productInfo.title);
-      }
+      if (!productInfo?.description) throw new Error('Descrição vazia retornada.');
+      setVariantInput(prev => ({
+        ...prev,
+        description: productInfo.description,
+        title: productInfo.title ?? prev.title
+      }));
     } catch (error: unknown) {
       console.error('Erro IA:', error);
       const err = error as { response?: { data?: { error?: string, message?: string } }, message?: string };
-      const msg = err.response?.data?.error || err.response?.data?.message || err.message || 'Erro desconhecido.';
+      const msg = err.response?.data?.error ?? err.response?.data?.message ?? err.message ?? 'Erro desconhecido.';
       if (confirm(`Atenção: ${msg}\n\nVerifique as imagens anexadas ou se a Chave IA é válida nas Configurações.\nDeseja ir para configurações agora?`)) {
         navigate('/settings/ai');
       }
@@ -237,25 +228,24 @@ export function ProductForm() {
     const firstVariant = variants.length > 0 ? variants[0] : null;
     const isFirstVariant = variants.length === 0 || (editingVariantId != null && variants.length > 0 && variants[0].id === editingVariantId);
 
-    // Se for a primeira variante (Pai), título e descrição são obrigatórios se não estiverem no form
-    if (isFirstVariant) {
-      if (!getValues('title')?.trim()) {
-        addToast("O título do produto é obrigatório para a primeira variante (Produto Pai).", "error");
+    // Se for a primeira variante (Pai), título e descrição são obrigatórios
+    if (variants.length === 0 || (editingVariantId != null && variants.length > 0 && variants[0].id === editingVariantId)) {
+      if (!variantInput.title?.trim()) {
+        addToast("O título é obrigatório para a primeira variante.", "error");
         return;
       }
-      const gVDescription = getValues('description');
-      if (!gVDescription?.trim()) {
-        addToast("A descrição do produto é obrigatória para a primeira variante (Produto Pai).", "error");
+      if (!variantInput.description?.trim()) {
+        addToast("A descrição é obrigatória para a primeira variante.", "error");
         return;
       }
       
-      const vW = variantInput.weight || getValues('weight');
-      const vH = variantInput.height || getValues('height');
-      const vWi = variantInput.width || getValues('width');
-      const vL = variantInput.length || getValues('length');
+      const vW = variantInput.weight;
+      const vH = variantInput.height;
+      const vWi = variantInput.width;
+      const vL = variantInput.length;
 
       if (!vW || Number(vW) <= 0 || !vH || Number(vH) <= 0 || !vWi || Number(vWi) <= 0 || !vL || Number(vL) <= 0) {
-        addToast("Peso, Altura, Largura e Comprimento são obrigatórios para a primeira variante (Produto Pai). Podem ser preenchidos nos dados gerais ou na variante.", "error");
+        addToast("Peso, Altura, Largura e Comprimento são obrigatórios para a primeira variante.", "error");
         return;
       }
     }
@@ -292,7 +282,7 @@ export function ProductForm() {
       : variantInput.size.trim();
 
     // Validação de Título e Descrição (Obrigatórios para todas as variantes)
-    if (!variantInput.title.trim() && (!isFirstVariant || !getValues('title')?.trim())) {
+    if (!variantInput.title.trim()) {
       addToast("O título é obrigatório para cada variante.", "error");
       return;
     }
@@ -319,10 +309,10 @@ export function ProductForm() {
 
     // Herdando dimensões e info básica se vazio
     const variant: ProductVariant = {
-      id: editingVariantId || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 9)),
+      id: editingVariantId ?? (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 9)),
       sku: skuTrimmed,
-      title: variantInput.title.trim() || (isFirstVariant ? getValues('title') || '' : ''),
-      description: variantInput.description.trim() || (isFirstVariant ? getValues('description') || '' : ''),
+      title: variantInput.title.trim(),
+      description: variantInput.description.trim(),
       price: finalPrice,
       originalPrice: finalOriginalPrice,
       stock: finalStock,
@@ -478,7 +468,7 @@ export function ProductForm() {
 
       // Identifica a URL da imagem de capa (isMain)
       const mainMedia = sortedMedia.find(m => m.isMain);
-      const mainImageUrl = mainMedia ? mainMedia.url : (sortedMedia.length > 0 ? sortedMedia[0].url : '');
+      const mainImageUrl = mainMedia?.url ?? (sortedMedia.length > 0 ? sortedMedia[0].url : '');
 
       const payload = {
         ...data,
@@ -496,7 +486,7 @@ export function ProductForm() {
         width: baseWidth,
         length: baseLength,
         parentVariantId: parentVariantId,
-      } as CreateProductDTO;
+      } as unknown as CreateProductDTO;
 
       try {
         if (id) {
@@ -571,14 +561,14 @@ export function ProductForm() {
           {/* Dados Gerais (Retidos após Adicionar) */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-gray-50 p-4 rounded border">
             <div className="col-span-2 md:col-span-1">
-              <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-1">Título do Produto</label>
+              <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-1">Título da Variante</label>
               <input 
                 id="title" 
-                {...register('title')} 
+                value={variantInput.title}
+                onChange={e => setVariantInput({ ...variantInput, title: e.target.value })}
                 className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 bg-white" 
-                placeholder="Ex: Vestido Amarelo Ogum" 
+                placeholder="Ex: Vestido Amarelo Ogum P" 
               />
-              {errors.title && <p className="text-red-500 text-xs mt-1">{errors.title.message}</p>}
             </div>
 
             <div className="col-span-2 md:col-span-1">
@@ -593,7 +583,7 @@ export function ProductForm() {
 
             <div className="col-span-2">
               <div className="flex justify-between items-center mb-1">
-                <label htmlFor="description" className="block text-sm font-medium text-gray-700">Descrição do Produto</label>
+                <label htmlFor="description" className="block text-sm font-medium text-gray-700">Descrição da Variante</label>
                 <Button
                   type="button"
                   onClick={handleGenerateDescription}
@@ -606,46 +596,19 @@ export function ProductForm() {
                   <Wand2 size={14} /> {isGeneratingAI ? 'Gerando...' : 'Gerar informações por IA'}
                 </Button>
               </div>
-              <Controller
-                name="description"
-                control={control}
-                render={({ field }) => (
-                  <RichTextEditor
-                    value={field.value}
-                    onChange={(val) => {
-                      field.onChange(val);
-                    }}
-                    placeholder="Descreva os detalhes gerais da peça com formatação..."
-                  />
-                )}
+              <RichTextEditor
+                value={variantInput.description}
+                onChange={(val) => {
+                  setVariantInput(prev => ({ ...prev, description: val }));
+                }}
+                placeholder="Descreva os detalhes específicos desta variação..."
               />
-              {errors.description && <p className="text-red-500 text-xs mt-1">{errors.description.message}</p>}
             </div>
           </div>
 
 
           {/* Dados Específicos da Variante (Preservados após Adicionar) */}
           <div className="grid grid-cols-2 md:grid-cols-6 gap-3 pt-2">
-            <div className="col-span-2 md:col-span-3 border-l-2 border-indigo-200 pl-2">
-              <label htmlFor="variant-title" className="text-xs text-gray-500 mb-1 block">Título da Variante <span className="text-gray-400 italic font-mono">(ex: Vestido Azul G)</span></label>
-              <input
-                id="variant-title"
-                className="w-full p-2 text-sm border rounded bg-white"
-                value={variantInput.title}
-                onChange={e => setVariantInput({ ...variantInput, title: e.target.value })}
-                placeholder="Vazio p/ herdar do mestre"
-              />
-            </div>
-            <div className="col-span-2 md:col-span-3 border-l-2 border-indigo-200 pl-2">
-              <label htmlFor="variant-description" className="text-xs text-gray-500 mb-1 block">Descrição da Variante <span className="text-gray-400 italic font-mono">(detalhes específicos)</span></label>
-              <input
-                id="variant-description"
-                className="w-full p-2 text-sm border rounded bg-white"
-                value={variantInput.description}
-                onChange={e => setVariantInput({ ...variantInput, description: e.target.value })}
-                placeholder="Vazio p/ herdar do mestre"
-              />
-            </div>
 
             <div className="col-span-1 border-l-2 border-indigo-200 pl-2">
               <label htmlFor="variant-color" className="text-xs text-gray-500 mb-1 block">Cor <span className="text-gray-400 italic font-mono">(ex: Ouro)</span></label>

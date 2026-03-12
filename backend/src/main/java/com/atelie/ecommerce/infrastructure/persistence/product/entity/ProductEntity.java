@@ -202,13 +202,58 @@ public class ProductEntity {
 
     // Métodos legados para compatibilidade com serviços - Devem ser evitados em novas implementações
     public void setImageUrl(String imageUrl) {
-        // Logica para manter compatibilidade: adiciona como imagem de capa se não existir
         if (imageUrl == null || imageUrl.isBlank()) return;
-        // Por ora, apenas delegamos ou ignoramos se o serviço for migrado logo em seguida
+        
+        boolean found = false;
+        for (var m : media) {
+            if (imageUrl.equals(m.getUrl())) {
+                m.setIsCover(true);
+                found = true;
+            } else if (m.getIsCover() != null && m.getIsCover()) {
+                m.setIsCover(false);
+            }
+        }
+
+        if (!found) {
+            var m = ProductMediaEntity.builder()
+                    .url(imageUrl)
+                    .type("IMAGE")
+                    .isCover(true)
+                    .sortOrder(0)
+                    .product(this)
+                    .build();
+            this.media.add(m);
+        }
     }
 
     public void setImages(Set<String> images) {
-        // Logica para manter compatibilidade
+        if (images == null) {
+            this.media.clear();
+            return;
+        }
+
+        this.media.removeIf(m -> !images.contains(m.getUrl()));
+
+        int order = 0;
+        for (String url : images) {
+            final int currentOrder = order++;
+            this.media.stream()
+                .filter(m -> url.equals(m.getUrl()))
+                .findFirst()
+                .ifPresentOrElse(
+                    m -> m.setSortOrder(currentOrder),
+                    () -> {
+                        var m = ProductMediaEntity.builder()
+                                .url(url)
+                                .type("IMAGE")
+                                .isCover(false)
+                                .sortOrder(currentOrder)
+                                .product(this)
+                                .build();
+                        this.media.add(m);
+                    }
+                );
+        }
     }
 
     public void setStockQuantity(Integer quantity) {

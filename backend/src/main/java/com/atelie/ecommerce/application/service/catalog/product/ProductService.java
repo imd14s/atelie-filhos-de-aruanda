@@ -43,6 +43,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Collection;
 import java.util.Collections;
 
 @Slf4j
@@ -130,6 +131,7 @@ public class ProductService {
                 .active(entity.getActive())
                 .imageUrl(entity.getImageUrl())
                 .images(entity.getImages() != null ? new ArrayList<>(entity.getImages()) : new ArrayList<>())
+                .isMain(entity.getIsMain())
                 .weight(entity.getWeight())
                 .height(entity.getHeight())
                 .width(entity.getWidth())
@@ -282,6 +284,7 @@ public class ProductService {
         if (domain.getImages() != null) {
             entity.setImages(new LinkedHashSet<>(domain.getImages()));
         }
+        entity.setParentVariantId(domain.getParentVariantId());
     }
 
     private void mapVariantToEntity(com.atelie.ecommerce.domain.catalog.model.ProductVariant domain, ProductVariantEntity entity) {
@@ -354,40 +357,90 @@ public class ProductService {
 
     private void sanitizeAndMapEntityImages(ProductEntity product, List<ProductVariantEntity> variants,
             Map<String, String> cidMap) {
-        if (product.getImageUrl() != null) {
-            product.setImageUrl(replaceCid(product.getImageUrl(), cidMap));
-            if (product.getImageUrl().startsWith("blob:") || product.getImageUrl().startsWith("data:")) {
-                product.setImageUrl(null);
-            }
-        }
-
-        if (product.getImages() != null) {
-            product.setImages(sanitizeUrlList(product.getImages(), cidMap));
-        }
+        
+        // Sincronizar media do Produto Pai
+        syncMedia(product, product.getImages(), product.getImageUrl(), cidMap);
 
         if (variants != null) {
             for (ProductVariantEntity v : variants) {
-                if (v.getImageUrl() != null) {
-                    String replaced = replaceCid(v.getImageUrl(), cidMap);
-                    v.setImageUrl(replaced);
-                    // Apenas anula se for uma URL que deveria ter sido substituída (blob:/data:) mas não foi
-                    if (replaced.startsWith("blob:") || replaced.startsWith("data:")) {
-                        v.setImageUrl(null);
-                    }
-                }
-                if (v.getImages() != null) {
-                    v.setImages(sanitizeUrlList(v.getImages(), cidMap));
-                }
+                syncMedia(v, v.getImages(), v.getImageUrl(), cidMap);
             }
         }
     }
 
-    private Set<String> sanitizeUrlList(Set<String> urls, Map<String, String> cidMap) {
-        return urls.stream()
+    private void syncMedia(Object target, Collection<String> images, String mainImageUrl, Map<String, String> cidMap) {
+        Set<com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity> mediaSet;
+        ProductEntity product = null;
+        ProductVariantEntity variant = null;
+
+        if (target instanceof ProductEntity p) {
+            mediaSet = p.getMedia();
+            product = p;
+        } else if (target instanceof ProductVariantEntity v) {
+            mediaSet = v.getMedia();
+            variant = v;
+            product = v.getProduct();
+        } else {
+            return;
+        }
+
+        if (images == null) return;
+
+        Set<String> processedUrls = images.stream()
                 .filter(url -> !url.startsWith("blob:") && !url.startsWith("data:"))
                 .map(url -> replaceCid(url, cidMap))
                 .filter(url -> !url.startsWith("cid:"))
-                .collect(Collectors.toCollection(LinkedHashSet::new));
+                .collect(Collectors.toCollection(() -> new LinkedHashSet<String>()));
+
+        // Remover mídias expiradas
+        mediaSet.removeIf(m -> !processedUrls.contains(m.getUrl()));
+
+        // Adicionar ou atualizar mídias
+        int order = 0;
+        String resolvedMainUrl = replaceCid(mainImageUrl, cidMap);
+        
+        for (String url : processedUrls) {
+            final String finalUrl = url;
+            var mediaEntity = mediaSet.stream()
+                    .filter(m -> m.getUrl().equals(finalUrl))
+                    .findFirst()
+                    .orElseGet(() -> {
+                        var m = com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity.builder()
+                                .url(finalUrl)
+                                .product(target instanceof ProductEntity p ? p : ((ProductVariantEntity)target).getProduct())
+                                .variant(target instanceof ProductVariantEntity v ? v : null)
+                                .build();
+                        mediaSet.add(m);
+                        return m;
+                    });
+
+            mediaEntity.setSortOrder(order++);
+            
+            // Determinar tipo
+            String lowerUrl = url.toLowerCase();
+            boolean isVideo = lowerUrl.endsWith(".mp4") || lowerUrl.endsWith(".webm") || lowerUrl.endsWith(".mov");
+            mediaEntity.setType(isVideo ? "VIDEO" : "IMAGE");
+
+            // Regra: Video NÃO pode ser capa
+            if (isVideo && url.equals(resolvedMainUrl)) {
+                log.warn("Tentativa de definir vídeo como capa abortada para URL: {}", url);
+                mediaEntity.setIsCover(false);
+            } else {
+                mediaEntity.setIsCover(url.equals(resolvedMainUrl));
+            }
+        }
+        
+        // Garantir unicidade de capa: Se houver mais de uma, mantém a primeira
+        long coverCount = mediaSet.stream().filter(m -> m.getIsCover() != null && m.getIsCover()).count();
+        if (coverCount > 1) {
+            boolean foundFirst = false;
+            for (var m : mediaSet) {
+                if (m.getIsCover()) {
+                    if (foundFirst) m.setIsCover(false);
+                    else foundFirst = true;
+                }
+            }
+        }
     }
 
     private String replaceCid(String url, Map<String, String> cidMap) {
@@ -400,14 +453,14 @@ public class ProductService {
 
     private Set<String> collectAllImageUrls(ProductEntity p) {
         Set<String> urls = new HashSet<>();
-        if (p.getImages() != null)
-            urls.addAll(p.getImages());
+        if (p.getMedia() != null) {
+            p.getMedia().forEach(m -> urls.add(m.getUrl()));
+        }
         if (p.getVariants() != null) {
             for (var v : p.getVariants()) {
-                if (v.getImageUrl() != null)
-                    urls.add(v.getImageUrl());
-                if (v.getImages() != null)
-                    urls.addAll(v.getImages());
+                if (v.getMedia() != null) {
+                    v.getMedia().forEach(m -> urls.add(m.getUrl()));
+                }
             }
         }
         return urls;
@@ -726,34 +779,46 @@ public class ProductService {
         if (product.getVariants() != null && !product.getVariants().isEmpty()) {
             // Tenta encontrar a variante pai
             ProductVariantEntity parentVariant = null;
+            
+            // Garantir que parentVariantId exista entre as variantes atuais
             if (product.getParentVariantId() != null) {
                 parentVariant = product.getVariants().stream()
-                    .filter(v -> v.getId() != null && v.getId().equals(product.getParentVariantId()))
+                    .filter(v -> v.getId() != null && v.getId().equals(product.getParentVariantId()) && Boolean.TRUE.equals(v.getActive()))
                     .findFirst()
                     .orElse(null);
             }
 
-            // Se não houver pai definido, usa a primeira variante ativa com imagem
+            // Se não houver pai definido ou o pai foi desativado/removido, o primeiro vira pai
             if (parentVariant == null) {
                 parentVariant = product.getVariants().stream()
-                        .filter(v -> v.getActive() != null && v.getActive() && v.getImageUrl() != null && !v.getImageUrl().isBlank())
+                        .filter(v -> Boolean.TRUE.equals(v.getActive()))
                         .findFirst()
                         .orElse(product.getVariants().iterator().next());
+                
+                // Atualiza o ID do pai no produto para persistência
+                product.setParentVariantId(parentVariant.getId());
             }
 
+            // Marcar variante como principal no status dela também
+            product.getVariants().forEach(v -> v.setIsMain(v.getId().equals(product.getParentVariantId())));
+
             // Sincroniza dados do produto base com a variante pai
-            product.setImageUrl(parentVariant.getImageUrl());
-            if (parentVariant.getImages() != null) {
-                product.setImages(new LinkedHashSet<>(parentVariant.getImages()));
-            } else if (parentVariant.getImageUrl() != null) {
-                product.setImages(new LinkedHashSet<>(Collections.singletonList(parentVariant.getImageUrl())));
-            }
-            
-            // Sincroniza também preço e estoque total (baseado na soma das variantes)
             product.setPrice(parentVariant.getPrice());
             product.setOriginalPrice(parentVariant.getOriginalPrice());
             
-            // Peso e dimensões também podem vir do pai se necessário, mas por ora vamos focar no visual e preço
+            // Sincroniza mídias do pai a partir do herdeiro principal
+            product.getMedia().clear();
+            if (parentVariant.getMedia() != null) {
+                for (var m : parentVariant.getMedia()) {
+                    product.getMedia().add(com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity.builder()
+                            .url(m.getUrl())
+                            .type(m.getType())
+                            .isCover(m.getIsCover())
+                            .sortOrder(m.getSortOrder())
+                            .product(product)
+                            .build());
+                }
+            }
             
             int totalStock = product.getVariants().stream()
                 .mapToInt(v -> v.getStockQuantity() != null ? v.getStockQuantity() : 0)
