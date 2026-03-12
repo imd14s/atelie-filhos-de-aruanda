@@ -42,4 +42,6 @@ backend/logs/java_error_in_*.log
 .classpath
 .settings/
 bin/
+.dev-logs/
+terminal_erro.md
 

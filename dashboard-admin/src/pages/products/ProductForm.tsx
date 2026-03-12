@@ -18,7 +18,7 @@ import { useToast } from '../../context/ToastContext';
 import { RichTextEditor } from '../../components/common/RichTextEditor';
 
 const schema = z.object({
-  category: z.string().min(1, 'Categoria obrigatória'),
+  category: z.string().min(1, 'Categoria é obrigatória'),
   tenantId: z.string(),
   marketplaceIds: z.array(z.string()).optional(),
   weight: z.number().optional().default(0),
@@ -65,10 +65,11 @@ export function ProductForm() {
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const { handleSubmit, reset, setValue, getValues, watch, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, reset, setValue, getValues, watch, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema) as unknown as Resolver<FormData>,
     defaultValues: {
       tenantId: '1',
+      category: '',
       weight: 0,
       height: 0,
       width: 0,
@@ -118,7 +119,26 @@ export function ProductForm() {
         tenantId: product.tenantId || '1',
         marketplaceIds: product.marketplaceIds || [],
       });
-      if (product.variants) setVariants(product.variants);
+      if (product.variants && product.variants.length > 0) {
+        setVariants(product.variants);
+        const firstVariant = product.variants[0];
+        setVariantInput({
+          title: firstVariant.title || '',
+          description: firstVariant.description || '',
+          price: firstVariant.price?.toString() || '',
+          originalPrice: firstVariant.originalPrice?.toString() || '',
+          sku: firstVariant.sku || '',
+          stock: firstVariant.stock?.toString() || '',
+          color: firstVariant.color || '',
+          size: firstVariant.size || '',
+          weight: firstVariant.weight?.toString() || '',
+          height: firstVariant.height?.toString() || '',
+          width: firstVariant.width?.toString() || '',
+          length: firstVariant.length?.toString() || ''
+        });
+        if (firstVariant.id) setEditingVariantId(firstVariant.id);
+        if (firstVariant.media) setCurrentMedia(firstVariant.media);
+      }
       if (product.media) {
         setAllMedia(product.media);
       }
@@ -392,7 +412,6 @@ export function ProductForm() {
   };
 
   const onSubmit = async (data: FormData) => {
-    console.log('HOOK FORM PASSED');
     setIsSaving(true);
     try {
       let finalCategoryId = data.category;
@@ -430,7 +449,36 @@ export function ProductForm() {
       }
 
       // If user forgot to add variant but filled something, alert them or auto add?
-      if (variants.length === 0) {
+      let finalVariants = [...variants];
+      
+      // Auto-sync variantInput if it has a title (avoiding lost changes in the current view)
+      if (variantInput.title) {
+        const currentId = editingVariantId || (variantInput as any).id;
+        const pendingVariant: ProductVariant = {
+          id: currentId || `temp-${Date.now()}`,
+          title: variantInput.title,
+          description: variantInput.description,
+          price: parseFloat(variantInput.price) || 0,
+          originalPrice: variantInput.originalPrice ? parseFloat(variantInput.originalPrice) : undefined,
+          sku: variantInput.sku,
+          stock: parseInt(variantInput.stock) || 0,
+          color: variantInput.color,
+          size: variantInput.size,
+          weight: parseFloat(variantInput.weight) || 0,
+          height: parseFloat(variantInput.height) || 0,
+          width: parseFloat(variantInput.width) || 0,
+          length: parseFloat(variantInput.length) || 0,
+          media: currentMedia
+        };
+
+        if (currentId && finalVariants.some(v => v.id === currentId)) {
+          finalVariants = finalVariants.map(v => v.id === currentId ? pendingVariant : v);
+        } else if (!finalVariants.some(v => v.title === pendingVariant.title)) {
+          finalVariants.push(pendingVariant);
+        }
+      }
+
+      if (finalVariants.length === 0) {
         if (!confirm("Você não adicionou nenhuma variante à lista clicando no botão 'Adicionar'. Deseja salvar um produto sem variantes ou voltar e clicar em Adicionar?")) {
           setIsSaving(false);
           return;
@@ -440,13 +488,12 @@ export function ProductForm() {
       // Preparar mídias para envio
       let sortedMedia = [...allMedia];
 
-      // Se não houver capa definida explicitamente no produto pai, 
+      // Se não houver capa definida explicitamente no produto pai,
       // tenta pegar da primeira variante que tenha imagem
       const hasExplicitMain = sortedMedia.some(m => m.isMain);
-      if (!hasExplicitMain && variants.length > 0) {
-        const firstVariantWithMedia = variants.find(v => v.media && v.media.length > 0);
+      if (!hasExplicitMain && finalVariants.length > 0) {
+        const firstVariantWithMedia = finalVariants.find(v => v.media && v.media.length > 0);
         if (firstVariantWithMedia && firstVariantWithMedia.media && firstVariantWithMedia.media[0]) {
-          // Encontra essa mídia no allMedia (pela URL ou ID se possível) ou adiciona se não estiver
           const variantMainMediaUrl = firstVariantWithMedia.media[0].url;
           const mediaIndex = sortedMedia.findIndex(m => m.url === variantMainMediaUrl);
 
@@ -456,15 +503,14 @@ export function ProductForm() {
         }
       }
 
-      // As per backend logic, product base fields takes the first variant if price/stock are 0 
-      const basePrice = variants.length > 0 ? variants[0].price : 0;
-      const baseOriginalPrice = variants.length > 0 ? variants[0].originalPrice : undefined;
-      const baseWeight = variants.length > 0 ? variants[0].weight : 0;
-      const baseHeight = variants.length > 0 ? variants[0].height : 0;
-      const baseWidth = variants.length > 0 ? variants[0].width : 0;
-      const baseLength = variants.length > 0 ? variants[0].length : 0;
-
-      const finalVariants = variants;
+      // As per backend logic, product base fields takes the first variant if price/stock are 0
+      const firstV = finalVariants.length > 0 ? finalVariants[0] : null;
+      const basePrice = firstV ? parseFloat(firstV.price?.toString() || '0') : 0;
+      const baseOriginalPrice = firstV ? (firstV.originalPrice ? parseFloat(firstV.originalPrice.toString()) : undefined) : undefined;
+      const baseWeight = firstV ? parseFloat(firstV.weight?.toString() || '0') : 0;
+      const baseHeight = firstV ? parseFloat(firstV.height?.toString() || '0') : 0;
+      const baseWidth = firstV ? parseFloat(firstV.width?.toString() || '0') : 0;
+      const baseLength = firstV ? parseFloat(firstV.length?.toString() || '0') : 0;
 
       // Identifica a URL da imagem de capa (isMain)
       const mainMedia = sortedMedia.find(m => m.isMain);
@@ -478,13 +524,13 @@ export function ProductForm() {
         active: true,
         stock: 0,
         variants: finalVariants,
-        imageUrl: mainImageUrl, // Campo adicionado explicitamente
-        media: sortedMedia,
-        marketplaceIds: selectedMarketplaces,
+        imageUrl: mainImageUrl,
         weight: baseWeight,
         height: baseHeight,
         width: baseWidth,
         length: baseLength,
+        media: sortedMedia,
+        marketplaceIds: selectedMarketplaces,
         parentVariantId: parentVariantId,
       } as unknown as CreateProductDTO;
 
@@ -572,6 +618,7 @@ export function ProductForm() {
             </div>
 
             <div className="col-span-2 md:col-span-1">
+              <input type="hidden" {...register('category')} />
               <label htmlFor="category" className="block text-sm font-medium text-gray-700 mb-1">Categoria</label>
               <CreatableCategorySelect
                 categories={categories}
@@ -579,6 +626,9 @@ export function ProductForm() {
                 onChange={onCategoryChange}
                 error={errors.category?.message}
               />
+              {errors.category && (
+                <span className="text-red-500 text-xs mt-1 block">{errors.category.message}</span>
+              )}
             </div>
 
             <div className="col-span-2">
@@ -680,8 +730,9 @@ export function ProductForm() {
 
             {/* Campos de Peso e Dimensões por Variante */}
             <div className="col-span-1 border-l-2 border-blue-500 pl-2">
-              <label className="text-xs text-gray-500 mb-1 block">Peso (g)</label>
+              <label htmlFor="variant-weight" className="text-xs text-gray-500 mb-1 block">Peso (g)</label>
               <input
+                id="variant-weight"
                 type="number"
                 className="w-full p-2 text-sm border rounded bg-white"
                 value={variantInput.weight}
@@ -690,8 +741,9 @@ export function ProductForm() {
               />
             </div>
             <div className="col-span-1 border-l-2 border-blue-200 pl-2">
-              <label className="text-xs text-gray-500 mb-1 block">Alt. (cm)</label>
+              <label htmlFor="variant-height" className="text-xs text-gray-500 mb-1 block">Alt. (cm)</label>
               <input
+                id="variant-height"
                 type="number"
                 className="w-full p-2 text-sm border rounded bg-white"
                 value={variantInput.height}
@@ -700,8 +752,9 @@ export function ProductForm() {
               />
             </div>
             <div className="col-span-1 border-l-2 border-blue-200 pl-2">
-              <label className="text-xs text-gray-500 mb-1 block">Larg. (cm)</label>
+              <label htmlFor="variant-width" className="text-xs text-gray-500 mb-1 block">Larg. (cm)</label>
               <input
+                id="variant-width"
                 type="number"
                 className="w-full p-2 text-sm border rounded bg-white"
                 value={variantInput.width}
@@ -710,8 +763,9 @@ export function ProductForm() {
               />
             </div>
             <div className="col-span-1 border-l-2 border-blue-100 pl-2">
-              <label className="text-xs text-gray-500 mb-1 block">Comp. (cm)</label>
+              <label htmlFor="variant-length" className="text-xs text-gray-500 mb-1 block">Comp. (cm)</label>
               <input
+                id="variant-length"
                 type="number"
                 className="w-full p-2 text-sm border rounded bg-white"
                 value={variantInput.length}
@@ -817,8 +871,17 @@ export function ProductForm() {
           </Button>
           <Button
             type="submit"
-            isLoading={isSaving}
             variant="primary"
+            disabled={isSaving}
+            onClick={() => {
+              if (!variantInput.title && variants.length === 0) {
+                addToast('Título é obrigatório para a primeira variante', 'error');
+              }
+              const hasMainImage = allMedia.some(m => m.isMain) || currentMedia.some(m => m.isMain);
+              if (!hasMainImage && variants.length === 0 && currentMedia.length === 0) {
+                addToast('Pelo menos uma imagem deve ser marcada como principal', 'error');
+              }
+            }}
             className="bg-emerald-600 hover:bg-emerald-700 focus:ring-emerald-500 min-w-[160px]"
           >
             {!isSaving && <Save size={20} />}
