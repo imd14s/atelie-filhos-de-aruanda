@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 public class JpaProductVariantRepositoryAdapter implements ProductVariantRepository {
 
     private final JpaProductVariantRepository jpaProductVariantRepository;
+    private final com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository jpaProductRepository;
 
     @Override
     public Optional<ProductVariant> findById(UUID id) {
@@ -25,8 +26,7 @@ public class JpaProductVariantRepositoryAdapter implements ProductVariantReposit
 
     @Override
     public Optional<ProductVariant> findBySku(String sku) {
-        // Requires findBySku in JpaProductVariantRepository
-        throw new UnsupportedOperationException("Not implemented yet");
+        return jpaProductVariantRepository.findBySku(sku).map(this::toDomain);
     }
 
     @Override
@@ -38,13 +38,39 @@ public class JpaProductVariantRepositoryAdapter implements ProductVariantReposit
 
     @Override
     public ProductVariant save(ProductVariant variant) {
-        throw new UnsupportedOperationException("Save not implemented in adapter yet");
+        ProductVariantEntity entity;
+        if (variant.getId() != null) {
+            entity = jpaProductVariantRepository.findById(variant.getId())
+                    .orElseGet(() -> {
+                        ProductVariantEntity e = new ProductVariantEntity();
+                        e.setId(variant.getId());
+                        return e;
+                    });
+        } else {
+            entity = new ProductVariantEntity();
+        }
+
+        if (entity.getProduct() == null && variant.getProductId() != null) {
+            entity.setProduct(jpaProductRepository.findById(variant.getProductId())
+                    .orElseThrow(() -> new RuntimeException("Product not found with ID: " + variant.getProductId())));
+        }
+
+        entity.setSku(variant.getSku());
+        entity.setName(variant.getName());
+        entity.setDescription(variant.getDescription());
+        entity.setPrice(variant.getPrice());
+        entity.setStockQuantity(variant.getStockQuantity());
+        entity.setActive(variant.getActive());
+        entity.setIsMain(variant.getIsMain());
+
+        ProductVariantEntity saved = jpaProductVariantRepository.save(entity);
+        return toDomain(saved);
     }
 
     private ProductVariant toDomain(ProductVariantEntity entity) {
         return ProductVariant.builder()
                 .id(entity.getId())
-                .productId(entity.getProduct().getId())
+                .productId(entity.getProduct() != null ? entity.getProduct().getId() : null)
                 .sku(entity.getSku())
                 .name(entity.getName())
                 .description(entity.getDescription())

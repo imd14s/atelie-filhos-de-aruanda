@@ -13,21 +13,32 @@ jest.mock('../services/cartService', () => ({
 }));
 
 jest.mock('../context/FavoritesContext', () => ({
+    FavoritesProvider: ({ children }: any) => <>{children}</>,
     useFavorites: jest.fn(() => ({
         favorites: [],
         addFavorite: jest.fn(),
         removeFavorite: jest.fn(),
-        isFavorite: jest.fn().mockReturnValue(false)
+        isFavorite: jest.fn().mockReturnValue(false),
+        loading: false,
+        toggleFavorite: jest.fn()
     }))
 }));
 
-jest.mock('../context/ToastContext', async () => {
-    const actual = jest.requireActual<typeof import('../context/ToastContext')>('../context/ToastContext');
-    return {
-        ...actual,
-        useToast: jest.fn(() => ({ addToast: jest.fn(), removeToast: jest.fn() }))
-    };
-});
+jest.mock('../context/ToastContext', () => ({
+    __esModule: true,
+    ToastProvider: ({ children }: any) => <>{children}</>,
+    useToast: jest.fn(() => ({ addToast: jest.fn(), removeToast: jest.fn() }))
+}));
+
+jest.mock('../context/PaymentContext', () => ({
+    PaymentProvider: ({ children }: any) => <>{children}</>,
+    usePayment: jest.fn(() => ({
+        paymentMethod: null,
+        setPaymentMethod: jest.fn(),
+        processPayment: jest.fn(),
+        loading: false
+    }))
+}));
 
 describe('ProductCard Component', () => {
     const mockProduct: Product = {
@@ -107,7 +118,7 @@ describe('ProductCard Component', () => {
         render(<ProductCard product={outOfStockProduct} />);
 
         expect(screen.getByText('Esgotado')).toBeInTheDocument();
-        const button = screen.getByRole('button', { name: /Indisponível/i });
+        const button = screen.getByText(/Indisponível/i).closest('button');
         expect(button).toBeDisabled();
         expect(button).toHaveTextContent('Indisponível');
     });

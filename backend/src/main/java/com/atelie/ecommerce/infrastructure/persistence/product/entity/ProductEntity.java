@@ -347,14 +347,18 @@ public class ProductEntity {
         generateSlug();
     }
 
-    private void generateSlug() {
+    public void generateSlug() {
         String baseName = getName();
-        if ((this.slug == null || this.slug.isEmpty()) && baseName != null) {
-            String normalized = java.text.Normalizer.normalize(baseName, java.text.Normalizer.Form.NFD)
+        if ((this.slug == null || this.slug.isEmpty())) {
+            String nameToUse = baseName != null ? baseName : tempName;
+            if (nameToUse == null || nameToUse.isBlank()) nameToUse = "produto";
+            
+            String normalized = java.text.Normalizer.normalize(nameToUse, java.text.Normalizer.Form.NFD)
                     .replaceAll("\\p{M}", "")
                     .toLowerCase();
             String safeName = normalized.replaceAll("[^a-z0-9]", "-").replaceAll("-+", "-").replaceAll("^-|-$", "");
             if (safeName.isEmpty()) safeName = "produto";
+            
             String suffix = (this.id != null) ? this.id.toString().substring(0, 6) : UUID.randomUUID().toString().substring(0, 6);
             this.slug = safeName + "-" + suffix.toLowerCase();
         }

@@ -2,6 +2,7 @@ import React, { useState, FormEvent, ChangeEvent } from "react";
 import { X, Mail, Lock, User, Key, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useGoogleLogin, TokenResponse } from "@react-oauth/google";
 import { authService } from "../services/authService";
+import { VITE_GOOGLE_CLIENT_ID } from "../config/env";
 import Button from "./ui/Button";
 import { Input } from "./ui/Input";
 import { useToast } from "../context/ToastContext";
@@ -62,7 +63,7 @@ interface AuthModalProps {
 
 type AuthView = "LOGIN" | "REGISTER" | "VERIFY" | "RECOVERY";
 
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
+const GOOGLE_CLIENT_ID = VITE_GOOGLE_CLIENT_ID;
 
 const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
     const [view, setView] = useState<AuthView>("LOGIN");

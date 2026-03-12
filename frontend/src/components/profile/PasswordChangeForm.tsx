@@ -72,6 +72,7 @@ const PasswordChangeForm: React.FC<PasswordChangeFormProps> = ({ onSuccess, onCa
                 placeholder="••••••••"
                 icon={<Lock size={16} />}
                 showPasswordToggle
+                data-testid="current-password-input"
             />
 
             <Input
@@ -83,6 +84,7 @@ const PasswordChangeForm: React.FC<PasswordChangeFormProps> = ({ onSuccess, onCa
                 placeholder="••••••••"
                 icon={<Lock size={16} />}
                 showPasswordToggle
+                data-testid="new-password-input"
             />
 
             <Input
@@ -94,6 +96,7 @@ const PasswordChangeForm: React.FC<PasswordChangeFormProps> = ({ onSuccess, onCa
                 placeholder="••••••••"
                 icon={<Lock size={16} />}
                 showPasswordToggle
+                data-testid="confirm-password-input"
             />
 
             {error && (

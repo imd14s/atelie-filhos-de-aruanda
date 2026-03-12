@@ -11,6 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
+import lombok.extern.slf4j.Slf4j;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.util.Base64;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+@Slf4j
 @Service
 public class GeminiIntegrationService {
 
@@ -83,11 +85,10 @@ public class GeminiIntegrationService {
     }
 
     private Map<String, String> callGeminiVisionApi(String apiKey, String prompt, String base64Image, String mimeType) {
-        // Models: gemini-1.5-flash or gemini-pro-vision (1.5 flash recommended for
-        // multimodality)
         String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key="
                 + apiKey;
 
+        String responseRaw = null;
         try {
             Map<String, Object> textPart = new HashMap<>();
             textPart.put("text", prompt);
@@ -116,7 +117,7 @@ public class GeminiIntegrationService {
             generationConfig.put("responseMimeType", "application/json");
             requestBody.put("generationConfig", generationConfig);
 
-            String responseRaw = restClient.post()
+            responseRaw = restClient.post()
                     .uri(url)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(requestBody)
@@ -128,8 +129,7 @@ public class GeminiIntegrationService {
 
             String generatedJsonString = textNode.asText();
 
-            // Parse the JSON string from Gemini (usually {"title": "...", "description":
-            // "..."})
+            // Parse the JSON string from Gemini (usually {"title": "...", "description": "..."})
             JsonNode resultJson = objectMapper.readTree(generatedJsonString);
 
             Map<String, String> resultMap = new HashMap<>();
@@ -138,9 +138,12 @@ public class GeminiIntegrationService {
 
             return resultMap;
 
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            log.error("Erro ao fazer parsing da resposta do Gemini. Resposta bruta: {}", responseRaw);
+            throw new BusinessException("A resposta da IA veio em formato inválido. Tente novamente.");
         } catch (Exception e) {
-            System.err.println("Erro na chamada à API Gemini: " + e.getMessage());
-            throw new BusinessException("Falha ao se comunicar com a inteligência artificial.");
+            log.error("Erro inesperado na integração com Gemini: {}", e.getMessage(), e);
+            throw new BusinessException("Falha ao se comunicar com a inteligência artificial: " + e.getMessage());
         }
     }
 

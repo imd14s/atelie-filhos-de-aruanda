@@ -9,21 +9,31 @@ import React from 'react';
 import { useLocation } from 'react-router-dom';
 import * as MP from '../hooks/useMercadoPago';
 
-// Mocks consolidados
-jest.mock('../services/authService', () => ({
-    authService: {
-        address: { get: jest.fn(), create: jest.fn() },
-        cards: { get: jest.fn() }
-    }
-}));
+// Mocks consolidados (usando os globais do setupTests.ts para serviços principais)
 jest.mock('../services/cartService', () => ({
-    cartService: { get: jest.fn(), clear: jest.fn() },
-}));
-jest.mock('../services/marketingService', () => ({
-    default: { validateCoupon: jest.fn() },
+    cartService: { get: jest.fn(), save: jest.fn(), add: jest.fn(), remove: jest.fn(), updateQuantity: jest.fn(), clear: jest.fn() }
 }));
 jest.mock('../services/orderService', () => ({
-    orderService: { calculateShipping: jest.fn(), createOrder: jest.fn() },
+    orderService: { calculateShipping: jest.fn(), createOrder: jest.fn(), getOrderById: jest.fn() }
+}));
+jest.mock('../services/authService', () => ({
+    __esModule: true,
+    authService: {
+        fetchMe: jest.fn().mockResolvedValue({ id: 'user-123', name: 'Maria Silva' }),
+        isAuthenticated: jest.fn().mockReturnValue(true),
+        getUser: jest.fn().mockReturnValue({ id: 'user-123', name: 'Maria Silva' }),
+        address: { get: jest.fn(), create: jest.fn(), delete: jest.fn() },
+        cards: { get: jest.fn(), delete: jest.fn() },
+        favorites: { get: jest.fn().mockResolvedValue([]), toggle: jest.fn() }
+    }
+}));
+jest.mock('../services/marketingService', () => ({
+    __esModule: true,
+    default: { 
+        validateCoupon: jest.fn(),
+        subscribeNewsletter: jest.fn(),
+        getAvailableCoupons: jest.fn()
+    },
 }));
 jest.mock('../context/ToastContext', () => {
     const actual = jest.requireActual('../context/ToastContext');
@@ -34,7 +44,8 @@ jest.mock('../hooks/useMercadoPago');
 jest.mock('../utils/imageUtils', () => ({
     getImageUrl: jest.fn((u) => u),
     isVideoUrl: jest.fn(() => false),
-    getFirstImageFromList: jest.fn((l) => l?.[0])
+    getFirstImageFromList: jest.fn((l) => l?.[0]),
+    resolveMainMedia: jest.fn((p) => p?.images?.[0] || '')
 }));
 jest.mock('../utils/gtag', () => ({
     trackBeginCheckout: jest.fn(),
@@ -108,7 +119,7 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         const cepInput = screen.getByPlaceholderText(/00000-000/i);
         fireEvent.change(cepInput, { target: { value: '01001000' } });
 
-        expect(await screen.findByText(/manuten/i, {}, { timeout: 10000 })).toBeInTheDocument();
+        expect(await screen.findByText(/Cálculo de frete em manutenção/i, {}, { timeout: 10000 })).toBeInTheDocument();
         expect(await screen.findByText(/Aviso/i, {}, { timeout: 10000 })).toBeInTheDocument();
     }, 20000);
 

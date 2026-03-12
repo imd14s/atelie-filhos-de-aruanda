@@ -71,12 +71,15 @@ describe('authService', () => {
 
         (api.post as jest.Mock).mockResolvedValueOnce({ data: null });
         
-        // jest.jest.Mock window.location.href
+        // Mock window.location.href safely
         const originalLocation = window.location;
-        Object.defineProperty(window, 'location', {
-            value: { ...originalLocation, href: '' },
-            writable: true
-        });
+        delete (window as any).location;
+        window.location = { 
+            href: 'http://localhost/',
+            assign: jest.fn(),
+            replace: jest.fn(),
+            reload: jest.fn()
+        } as any;
 
         await authService.logout();
 
@@ -84,10 +87,7 @@ describe('authService', () => {
         expect(authService.isAuthenticated()).toBe(false);
         expect(authService.getUser()).toBeNull();
         
-        Object.defineProperty(window, 'location', {
-            value: originalLocation,
-            writable: true
-        });
+        (window as any).location = originalLocation;
     });
 
     it('should call requestPasswordReset endpoint with email', async () => {

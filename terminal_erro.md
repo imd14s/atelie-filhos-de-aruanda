@@ -3,7 +3,7 @@
 > Gerado automaticamente pelo `start-dev.sh`.
 > Verifique os logs completos em `.dev-logs/`.
 
-**Gerado em:** 2026-03-12 02:26:44
+**Gerado em:** 2026-03-12 03:17:41
 
 ## ✅ Nenhum erro detectado
 

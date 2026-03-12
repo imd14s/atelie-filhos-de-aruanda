@@ -46,13 +46,13 @@ Este documento cataloga exaustivamente todos os testes do projeto, detalhando as
         - foi testado se ao "excluir" um produto ele apenas é marcado como inativo (soft delete)
     - `RealProductCreateIntegrationTest.java` - `shouldProcessFrontendDtoCorrectly`
         - foi testado se a estrutura de dados vinda do dashboard (React) é compatível com o backend
-    - `ProductServiceIntegrityTest.java` - `Integridade de Variants e Mídias`
-        - foi testado se ao criar produto com múltiplas variantes as IDs são preservadas (UC01)
-        - foi testado se vídeos são rejeitados automaticamente como imagem de capa (UC02)
-        - foi testado se a variante principal (`isMain`) é sincronizada com o produto pai (UC03)
-        - foi testado se a sucessão automática ocorre ao alternar ou remover variantes
-        - foi testado se o sistema impede mais de uma variante pai simultânea (UC04)
-        - foi testado se campos obrigatórios (nome, categoria) barram o salvamento (UC05)
+    - `ProductServiceIntegrityTest.java` - `Ciclo de Vida Completo (4 Variantes)`
+        - foi testado se o sistema gerencia o CRUD completo de 4 variantes simultâneas sem perda de dados
+        - foi testado se a troca de variante pai reflete instantaneamente no preço e imagem do produto base
+        - foi testado se o SKU duplicado na mesma requisição é bloqueado antes de chegar ao banco de dados
+        - foi testado se o sistema gera UUIDs automáticos para variantes novas, prevenindo NPEs
+        - foi testado se a exclusão de uma variante pai dispara a sucessão automática para o próximo index ativo
+        - foi testado se a regra de "Capa Única" é respeitada, impedindo vídeos como imagem principal
     - `CategoryIntegrationTest.java` - `shouldCreateCategory`
         - foi testado se categorias são criadas com nomes únicos
         - foi testado se nomes duplicados retornam erro de conflito

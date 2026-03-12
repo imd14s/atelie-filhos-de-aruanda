@@ -1,7 +1,8 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
+import { VITE_API_URL } from '../config/env';
 
 const api: AxiosInstance = axios.create({
-    baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8080/api',
+    baseURL: VITE_API_URL,
     headers: {
         'Content-Type': 'application/json',
         'X-App-ID': 'store',

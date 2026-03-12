@@ -73,6 +73,6 @@ public class CategoryController {
     }
 
     private CategoryResponse mapToResponse(com.atelie.ecommerce.domain.catalog.model.Category category) {
-        return new CategoryResponse(category.getId(), category.getName(), category.getActive());
+        return new CategoryResponse(category.getId(), category.getName(), category.getSlug(), category.getActive());
     }
 }

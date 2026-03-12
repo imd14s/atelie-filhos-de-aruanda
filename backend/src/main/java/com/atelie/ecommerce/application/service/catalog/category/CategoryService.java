@@ -33,6 +33,7 @@ public class CategoryService {
                 request.getName(),
                 request.getActive() != null ? request.getActive() : true
         );
+        entity.setSlug(generateSlug(request.getName()));
 
         entity = repository.save(entity);
 
@@ -93,6 +94,7 @@ public class CategoryService {
         }
 
         entity.setName(request.getName());
+        entity.setSlug(generateSlug(request.getName()));
         if (request.getActive() != null) {
             entity.setActive(request.getActive());
         }
@@ -106,9 +108,19 @@ public class CategoryService {
         return com.atelie.ecommerce.domain.catalog.model.Category.builder()
                 .id(entity.getId())
                 .name(entity.getName())
+                .slug(entity.getSlug())
                 .active(entity.getActive())
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .build();
+    }
+
+    private String generateSlug(String name) {
+        if (name == null) return null;
+        return name.toLowerCase()
+                .replaceAll("[^a-z0-9\\s]", "")
+                .replaceAll("\\s+", "-")
+                .replaceAll("-+", "-")
+                .trim();
     }
 }

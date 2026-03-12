@@ -25,12 +25,14 @@ import java.time.LocalDateTime;
 import java.util.stream.Collectors;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import lombok.extern.slf4j.Slf4j;
 import com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest;
 import com.atelie.ecommerce.api.catalog.product.dto.CreateVariantRequest;
 import com.atelie.ecommerce.api.catalog.product.dto.ProductResponse;
 import com.atelie.ecommerce.api.catalog.product.dto.ProductVariantResponse;
 import com.atelie.ecommerce.api.catalog.product.dto.ProductMediaResponse;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/products")
 public class ProductController {
@@ -263,8 +265,12 @@ public class ProductController {
         try {
             Map<String, String> desc = productService.generateProductInfo(title, imageUrl);
             return ResponseEntity.ok(desc);
+        } catch (com.atelie.ecommerce.api.common.exception.BusinessException e) {
+            return ResponseEntity.status(422).body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(Map.of("error", "Erro ao processar IA."));
+            log.error("Erro ao processar IA: {}", e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Erro ao processar IA: " + e.getMessage()));
         }
     }
 

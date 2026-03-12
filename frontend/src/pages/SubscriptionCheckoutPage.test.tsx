@@ -8,13 +8,31 @@ import React from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 
 jest.mock('../services/subscriptionService', () => ({
-    default: { getPlan: jest.fn(), subscribe: jest.fn() }
+    __esModule: true,
+    default: {
+        getPlan: jest.fn(),
+        subscribe: jest.fn(),
+        getPlans: jest.fn(),
+        getUserSubscriptions: jest.fn(),
+    }
 }));
 jest.mock('../services/productService', () => ({
     productService: { getProducts: jest.fn() }
 }));
 jest.mock('../services/addressService', () => ({
-    default: { list: jest.fn() }
+    __esModule: true,
+    default: { list: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() }
+}));
+jest.mock('../services/authService', () => ({
+    __esModule: true,
+    authService: {
+        fetchMe: jest.fn().mockResolvedValue({ id: 'user-123', name: 'Maria Silva' }),
+        isAuthenticated: jest.fn().mockReturnValue(true),
+        getUser: jest.fn().mockReturnValue({ id: 'user-123', name: 'Maria Silva' }),
+        address: { get: jest.fn(), create: jest.fn(), delete: jest.fn() },
+        cards: { get: jest.fn(), delete: jest.fn() },
+        favorites: { get: jest.fn().mockResolvedValue([]), toggle: jest.fn() }
+    }
 }));
 // AuthContext was removed
 jest.mock('../context/ToastContext', () => {
@@ -62,7 +80,7 @@ describe('SubscriptionCheckoutPage - Full Coverage Suite', () => {
         fireEvent.click(resultItem.closest('button')!);
 
         (subscriptionService.subscribe as jest.Mock).mockResolvedValue({ id: 'SUB-OK-123' });
-        const confirmBtn = screen.getByRole('button', { name: /Confirmar/i });
+        const confirmBtn = screen.getByText(/Confirmar Assinatura/i);
         fireEvent.click(confirmBtn);
 
         await waitFor(() => {
@@ -88,7 +106,8 @@ describe('SubscriptionCheckoutPage - Full Coverage Suite', () => {
         expect(await screen.findByText(/Plano Ouro/i)).toBeInTheDocument();
 
         const dispatchSpy = jest.spyOn(window, 'dispatchEvent');
-        const confirmBtn = screen.getByRole('button', { name: /Confirmar/i });
+        
+        const confirmBtn = screen.getByText(/Confirmar Assinatura/i);
         fireEvent.click(confirmBtn);
 
         expect(dispatchSpy).toHaveBeenCalled();

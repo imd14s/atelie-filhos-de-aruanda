@@ -2,11 +2,26 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 import PasswordChangeForm from './PasswordChangeForm';
 import api from '../../services/api';
+import { authService } from '../../services/authService';
 
 // jest.jest.Mock the api module
 jest.mock('../../services/api', () => ({
     default: {
         post: jest.fn()
+    }
+}));
+
+// Mock the authService module
+jest.mock('../../services/authService', () => ({
+    authService: {
+        logout: jest.fn(),
+        isAuthenticated: jest.fn(() => true),
+        getToken: jest.fn(() => 'mock-token'),
+        getRefreshToken: jest.fn(() => 'mock-refresh-token'),
+        setToken: jest.fn(),
+        setRefreshToken: jest.fn(),
+        getUserId: jest.fn(() => 'mock-user-id'),
+        getUserRole: jest.fn(() => 'user'),
     }
 }));
 
@@ -24,8 +39,8 @@ describe('PasswordChangeForm', () => {
         expect(screen.getByTestId('current-password-input')).toBeInTheDocument();
         expect(screen.getByTestId('new-password-input')).toBeInTheDocument();
         expect(screen.getByTestId('confirm-password-input')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /confirmar troca/i })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /cancelar/i })).toBeInTheDocument();
+        expect(screen.getByText(/confirmar troca/i, { selector: 'button' })).toBeInTheDocument();
+        expect(screen.getByText(/cancelar/i, { selector: 'button' })).toBeInTheDocument();
     });
 
     it('shows error if new passwords do not match', async () => {
@@ -35,7 +50,7 @@ describe('PasswordChangeForm', () => {
         fireEvent.change(screen.getByTestId('new-password-input'), { target: { value: 'newpass123' } });
         fireEvent.change(screen.getByTestId('confirm-password-input'), { target: { value: 'different' } });
         
-        fireEvent.click(screen.getByRole('button', { name: /confirmar troca/i }));
+        fireEvent.click(screen.getByText(/confirmar troca/i, { selector: 'button' }));
         
         expect(await screen.findByText(/a nova senha e a confirmação não coincidem/i)).toBeInTheDocument();
     });
@@ -47,7 +62,7 @@ describe('PasswordChangeForm', () => {
         fireEvent.change(screen.getByTestId('new-password-input'), { target: { value: '123' } });
         fireEvent.change(screen.getByTestId('confirm-password-input'), { target: { value: '123' } });
         
-        fireEvent.click(screen.getByRole('button', { name: /confirmar troca/i }));
+        fireEvent.click(screen.getByText(/confirmar troca/i, { selector: 'button' }));
         
         expect(await screen.findByText(/a nova senha deve ter pelo menos 6 caracteres/i)).toBeInTheDocument();
     });
@@ -61,7 +76,7 @@ describe('PasswordChangeForm', () => {
         fireEvent.change(screen.getByTestId('new-password-input'), { target: { value: 'newpass123' } });
         fireEvent.change(screen.getByTestId('confirm-password-input'), { target: { value: 'newpass123' } });
         
-        fireEvent.click(screen.getByRole('button', { name: /confirmar troca/i }));
+        fireEvent.click(screen.getByText(/confirmar troca/i, { selector: 'button' }));
         
         expect(await screen.findByText(/senha alterada/i)).toBeInTheDocument();
         expect(api.post).toHaveBeenCalledWith('/users/profile/password', {
@@ -84,7 +99,7 @@ describe('PasswordChangeForm', () => {
         fireEvent.change(screen.getByTestId('new-password-input'), { target: { value: 'newpass123' } });
         fireEvent.change(screen.getByTestId('confirm-password-input'), { target: { value: 'newpass123' } });
         
-        fireEvent.click(screen.getByRole('button', { name: /confirmar troca/i }));
+        fireEvent.click(screen.getByText(/confirmar troca/i, { selector: 'button' }));
         
         expect(await screen.findByText(/senha atual incorreta/i)).toBeInTheDocument();
     });
@@ -92,7 +107,7 @@ describe('PasswordChangeForm', () => {
     it('calls onCancel when cancel button is clicked', () => {
         render(<PasswordChangeForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} />);
         
-        fireEvent.click(screen.getByRole('button', { name: /cancelar/i }));
+        fireEvent.click(screen.getByText(/cancelar/i, { selector: 'button' }));
         
         expect(mockOnCancel).toHaveBeenCalled();
     });

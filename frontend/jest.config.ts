@@ -21,7 +21,7 @@ const config: Config = {
       statements: 100,
     },
   },
-  testPathIgnorePatterns: ['/node_modules/', '/e2e/'],
+  testPathIgnorePatterns: ['/node_modules/', '/tests-e2e/', '/e2e/']
 };
 
 export default config;

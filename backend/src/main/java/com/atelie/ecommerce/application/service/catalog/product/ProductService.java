@@ -185,14 +185,19 @@ public class ProductService {
         sanitizeAndMapEntityImages(entity, entity.getVariants() != null ? new ArrayList<>(entity.getVariants()) : null, cidMap);
         handleMarketplaces(entity);
 
-        // Pre-validação de SKUs
-        validateVariantsSku(entity.getVariants() != null ? new ArrayList<>(entity.getVariants()) : null);
-
-        // Processar variantes com herança
+        // Processar variantes com herança e gerar SKUs se necessário
         prepareVariantsWithInheritance(entity, entity.getVariants() != null ? new ArrayList<>(entity.getVariants()) : null, isNew);
 
-        // Ajustar slug se necessário
+        // Validação de SKUs (Acontece DEPOIS da geração para garantir que os SKUs autogerados também sejam únicos)
+        validateVariantsSku(entity.getVariants() != null ? new ArrayList<>(entity.getVariants()) : null);
+
+        // Ajustar slug se necessário (Garantir que esteja gerado antes da verificação)
+        if (entity.getSlug() == null || entity.getSlug().isEmpty()) {
+            entity.generateSlug();
+        }
+
         if (entity.getSlug() != null && productRepository.existsBySlug(entity.getSlug()) && isNew) {
+            log.info("Slug duplicado detectado para '{}': {}. Adicionando sufixo.", entity.getName(), entity.getSlug());
             String suffix = UUID.randomUUID().toString().substring(0, 4);
             entity.setSlug(entity.getSlug() + "-" + suffix);
         }
@@ -246,8 +251,9 @@ public class ProductService {
                     return ve;
                 }).collect(Collectors.toList());
             
-            validateVariantsSku(variantEntities);
             updateVariants(existing, variantEntities);
+            // Validação de SKUs (Acontece DEPOIS do update/geração)
+            validateVariantsSku(existing.getVariants() != null ? new ArrayList<>(existing.getVariants()) : null);
         }
 
         syncImagesFromVariants(existing);
@@ -501,6 +507,8 @@ public class ProductService {
         for (int i = 0; i < variants.size(); i++) {
             ProductVariantEntity v = variants.get(i);
             v.setProduct(product);
+
+            if (v.getId() == null) v.setId(UUID.randomUUID());
 
             // Regra SKU: Se vazio, gera automático (necessário para integridade de BD)
             if (v.getSku() == null || v.getSku().isBlank()) {
@@ -800,7 +808,8 @@ public class ProductService {
             }
 
             // Marcar variante como principal no status dela também
-            product.getVariants().forEach(v -> v.setIsMain(v.getId().equals(product.getParentVariantId())));
+            final ProductVariantEntity finalParent = parentVariant;
+            product.getVariants().forEach(v -> v.setIsMain(v == finalParent));
 
             // Sincroniza dados do produto base com a variante pai
             product.setPrice(parentVariant.getPrice());
@@ -829,15 +838,25 @@ public class ProductService {
 
     private void validateVariantsSku(List<ProductVariantEntity> variants) {
         if (variants == null) return;
+        
+        Set<String> seenSkus = new HashSet<>();
         for (ProductVariantEntity v : variants) {
-            if (v.getSku() != null && !v.getSku().isBlank()) {
-                boolean exists = (v.getId() == null) 
-                    ? variantRepository.existsBySku(v.getSku())
-                    : variantRepository.existsBySkuAndIdNot(v.getSku(), v.getId());
+            String sku = v.getSku();
+            if (sku == null || sku.isBlank()) continue;
+            
+            if (seenSkus.contains(sku)) {
+                log.warn("Falha ao salvar produto: SKU duplicado detectado no payload: {}", sku);
+                throw new com.atelie.ecommerce.api.common.exception.DuplicateResourceException("SKU duplicado detectado no envio: " + sku);
+            }
+            seenSkus.add(sku);
+            
+            boolean exists = (v.getId() == null) 
+                ? variantRepository.existsBySku(sku)
+                : variantRepository.existsBySkuAndIdNot(sku, v.getId());
                 
-                if (exists) {
-                    throw new com.atelie.ecommerce.api.common.exception.BusinessException("Já existe um produto com o SKU: " + v.getSku());
-                }
+            if (exists) {
+                log.warn("Falha ao salvar produto: SKU já existe no banco de dados: {}", sku);
+                throw new com.atelie.ecommerce.api.common.exception.DuplicateResourceException("Já existe um produto ou variante com este SKU: " + sku);
             }
         }
     }

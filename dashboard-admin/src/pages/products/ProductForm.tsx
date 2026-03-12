@@ -329,7 +329,7 @@ export function ProductForm() {
 
     // Herdando dimensões e info básica se vazio
     const variant: ProductVariant = {
-      id: editingVariantId ?? (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 9)),
+      id: editingVariantId ?? crypto.randomUUID(),
       sku: skuTrimmed,
       title: variantInput.title.trim(),
       description: variantInput.description.trim(),
@@ -452,15 +452,15 @@ export function ProductForm() {
       let finalVariants = [...variants];
       
       // Auto-sync variantInput if it has a title (avoiding lost changes in the current view)
-      if (variantInput.title) {
+      if (variantInput.title.trim()) {
         const currentId = editingVariantId || (variantInput as any).id;
         const pendingVariant: ProductVariant = {
-          id: currentId || `temp-${Date.now()}`,
-          title: variantInput.title,
-          description: variantInput.description,
+          id: currentId || crypto.randomUUID(),
+          title: variantInput.title.trim(),
+          description: variantInput.description.trim(),
           price: parseFloat(variantInput.price) || 0,
           originalPrice: variantInput.originalPrice ? parseFloat(variantInput.originalPrice) : undefined,
-          sku: variantInput.sku,
+          sku: variantInput.sku.trim(),
           stock: parseInt(variantInput.stock) || 0,
           color: variantInput.color,
           size: variantInput.size,
@@ -473,8 +473,30 @@ export function ProductForm() {
 
         if (currentId && finalVariants.some(v => v.id === currentId)) {
           finalVariants = finalVariants.map(v => v.id === currentId ? pendingVariant : v);
-        } else if (!finalVariants.some(v => v.title === pendingVariant.title)) {
-          finalVariants.push(pendingVariant);
+        } else {
+          // Check for SKU duplicity even in auto-sync to avoid creating a new variant with existing SKU
+          const isSkuDup = pendingVariant.sku && finalVariants.some(v => v.sku === pendingVariant.sku);
+          const isTitleDup = finalVariants.some(v => v.title === pendingVariant.title);
+          
+          if (!isSkuDup && !isTitleDup) {
+            finalVariants.push(pendingVariant);
+          } else if (currentId) {
+             // If we have an ID but it wasn't in finalVariants, we should probably add it 
+             // but title/sku checks above are safer.
+          }
+        }
+      }
+
+      // FINAL SAFETY CHECK: Duplicate SKUs in the whole list
+      const skuSet = new Set<string>();
+      for (const v of finalVariants) {
+        if (v.sku && v.sku.trim()) {
+          if (skuSet.has(v.sku.trim())) {
+            addToast(`SKU Duplicado na lista: ${v.sku}. Cada variante deve ter um SKU único.`, 'error');
+            setIsSaving(false);
+            return;
+          }
+          skuSet.add(v.sku.trim());
         }
       }
 
@@ -546,9 +568,14 @@ export function ProductForm() {
       } catch (error: unknown) {
         console.error('Erro ao salvar produto', error);
 
-        const axiosError = error as { response?: { status?: number; data?: { message?: string; error?: string } }; message?: string };
+        const axiosError = error as { response?: { status?: number; data?: any }; message?: string };
         const status = axiosError.response?.status;
-        const backendMsg = axiosError.response?.data?.message || axiosError.response?.data?.error || axiosError.message || '';
+        const data = axiosError.response?.data;
+        
+        // RFC 7807 uses 'detail', Spring Boot often uses 'message' or 'error'
+        const backendMsg = data?.detail || data?.message || data?.error || data?.title || axiosError.message || '';
+        console.error('DEBUG: Erro 409 detectado. Detalhes do backend:', backendMsg);
+        console.error('DEBUG: Corpo completo do erro:', data);
         
         // Tratamento para erro 409 (Conflict)
         if (status === 409) {

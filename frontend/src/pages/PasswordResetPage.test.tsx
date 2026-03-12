@@ -1,15 +1,36 @@
-
+import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import PasswordResetPage from './PasswordResetPage';
 import { authService } from '../services/authService';
 
+// Mock authService for PasswordResetPage.test.tsx
 jest.mock('../services/authService', () => ({
     authService: {
-        resetPassword: jest.fn().mockResolvedValue(undefined)
+        resetPassword: jest.fn(),
+        fetchMe: jest.fn(),
+        isAuthenticated: jest.fn().mockReturnValue(true),
+        getUser: jest.fn().mockReturnValue({ id: 'user-1' }),
+        favorites: { get: jest.fn().mockResolvedValue([]), toggle: jest.fn() }
     }
 }));
+
+jest.mock('../context/FavoritesContext', () => ({
+    FavoritesProvider: ({ children }: any) => <>{children}</>,
+    useFavorites: jest.fn(() => ({
+        favorites: [],
+        addFavorite: jest.fn(),
+        removeFavorite: jest.fn(),
+        isFavorite: jest.fn().mockReturnValue(false),
+        loading: false,
+        toggleFavorite: jest.fn()
+    }))
+}));
+
+jest.mock('../services/productService');
+jest.mock('../services/cartService');
+jest.mock('../utils/gtag');
 
 // jest.jest.Mock window.dispatchEvent
 const mockDispatchEvent = jest.spyOn(window, 'dispatchEvent');
@@ -31,7 +52,7 @@ describe('PasswordResetPage', () => {
         );
 
         expect(screen.getByText('Token de recuperação inválido ou ausente.')).toBeInTheDocument();
-        const submitButton = screen.getByRole('button', { name: /alterar senha/i });
+        const submitButton = screen.getByText(/alterar senha/i, { selector: 'button' });
         expect(submitButton).toBeDisabled();
     });
 
@@ -48,7 +69,7 @@ describe('PasswordResetPage', () => {
 
         expect(screen.getByTestId('password-input')).toBeInTheDocument();
         expect(screen.getByTestId('confirm-password-input')).toBeInTheDocument();
-        const submitButton = screen.getByRole('button', { name: /alterar senha/i });
+        const submitButton = screen.getByText(/alterar senha/i, { selector: 'button' });
         expect(submitButton).toBeEnabled();
     });
 
@@ -66,14 +87,14 @@ describe('PasswordResetPage', () => {
         fireEvent.change(screen.getByTestId('password-input'), { target: { value: 'password123' } });
         fireEvent.change(screen.getByTestId('confirm-password-input'), { target: { value: 'password456' } });
 
-        fireEvent.submit(screen.getByRole('button', { name: /alterar senha/i }).closest('form')!);
+        fireEvent.submit(screen.getByText(/alterar senha/i, { selector: 'button' }).closest('form')!);
 
         expect(await screen.findByText('As senhas não coincidem.')).toBeInTheDocument();
         expect(authService.resetPassword).not.toHaveBeenCalled();
     });
 
     it('calls authService and shows success state on valid submission', async () => {
-        (authService.resetPassword as any).mockImplementationOnce(() => Promise.resolve());
+        (authService.resetPassword as jest.Mock).mockImplementationOnce(() => Promise.resolve());
 
         render(
             <HelmetProvider>
@@ -89,7 +110,7 @@ describe('PasswordResetPage', () => {
         fireEvent.change(screen.getByTestId('confirm-password-input'), { target: { value: 'longnewpassword123' } });
 
         // Submit form by triggering the button directly but bypass HTML native validation warnings by using standard click bubbling
-        fireEvent.click(screen.getByRole('button', { name: /alterar /i }));
+        fireEvent.click(screen.getByText(/alterar/i, { selector: 'button' }));
 
         await waitFor(() => {
             expect(authService.resetPassword).toHaveBeenCalledWith('valid-token', 'longnewpassword123');
@@ -97,7 +118,7 @@ describe('PasswordResetPage', () => {
     });
 
     it('shows API error message when resetPassword fails', async () => {
-        (authService.resetPassword as any).mockImplementationOnce(() => Promise.reject({
+        (authService.resetPassword as jest.Mock).mockImplementationOnce(() => Promise.reject({
             response: { data: { message: 'Token expirado' } }
         }));
 
@@ -114,7 +135,7 @@ describe('PasswordResetPage', () => {
         fireEvent.change(screen.getByTestId('password-input'), { target: { value: 'longnewpassword123' } });
         fireEvent.change(screen.getByTestId('confirm-password-input'), { target: { value: 'longnewpassword123' } });
 
-        fireEvent.click(screen.getByRole('button', { name: /alterar /i }));
+        fireEvent.click(screen.getByText(/alterar/i, { selector: 'button' }));
 
         await waitFor(() => {
             expect(authService.resetPassword).toHaveBeenCalledWith('expired-token', 'longnewpassword123');

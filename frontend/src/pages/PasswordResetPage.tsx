@@ -85,6 +85,7 @@ const PasswordResetPage: React.FC = () => {
                             minLength={6}
                             icon={<Lock size={18} className="text-gray-300" />}
                             showPasswordToggle
+                            data-testid="password-input"
                         />
 
                         <Input
@@ -97,6 +98,7 @@ const PasswordResetPage: React.FC = () => {
                             minLength={6}
                             icon={<Lock size={18} className="text-gray-300" />}
                             showPasswordToggle
+                            data-testid="confirm-password-input"
                         />
 
                         {status === 'ERROR' && (

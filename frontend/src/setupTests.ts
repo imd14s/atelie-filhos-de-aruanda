@@ -1,6 +1,13 @@
 import '@testing-library/jest-dom';
 import { TextEncoder, TextDecoder } from 'node:util';
 
+jest.mock('./config/env', () => ({
+    VITE_API_URL: 'http://localhost:8080/api',
+    VITE_GOOGLE_CLIENT_ID: 'mock-google-id',
+    VITE_STRIPE_PUBLIC_KEY: 'mock-stripe-key',
+    VITE_MERCADO_PAGO_PUBLIC_KEY: 'mock-mp-key'
+}));
+
 globalThis.TextEncoder = TextEncoder;
 globalThis.TextDecoder = TextDecoder as any;
 
@@ -40,4 +47,22 @@ jest.mock('react-hot-toast', () => ({
     },
     Toaster: () => null,
 }));
+
+// Mock Global API
+jest.mock('./services/api', () => ({
+    __esModule: true,
+    default: {
+        get: jest.fn().mockResolvedValue({ data: [] }),
+        post: jest.fn().mockResolvedValue({ data: {} }),
+        put: jest.fn().mockResolvedValue({ data: {} }),
+        delete: jest.fn().mockResolvedValue({ data: {} }),
+        patch: jest.fn().mockResolvedValue({ data: {} }),
+        interceptors: {
+            request: { use: jest.fn(), eject: jest.fn() },
+            response: { use: jest.fn(), eject: jest.fn() },
+        },
+    },
+}));
+
+
 

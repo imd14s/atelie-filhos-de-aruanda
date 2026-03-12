@@ -26,6 +26,8 @@ public interface JpaProductVariantRepository extends JpaRepository<ProductVarian
 
     boolean existsBySkuAndIdNot(String sku, UUID id);
 
+    Optional<ProductVariantEntity> findBySku(String sku);
+
     // Decremento Atômico no Nível da VARIANTE
     @Modifying
     @Query("UPDATE ProductVariantEntity v SET v.stockQuantity = v.stockQuantity - :quantity WHERE v.id = :id AND v.stockQuantity >= :quantity")

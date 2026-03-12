@@ -13,7 +13,14 @@ import React from 'react';
 // Mocks
 jest.mock('../services/productService');
 jest.mock('../services/cartService');
-jest.mock('../services/authService');
+jest.mock('../services/authService', () => ({
+    authService: {
+        fetchMe: jest.fn(),
+        isAuthenticated: jest.fn().mockReturnValue(true),
+        getUser: jest.fn().mockReturnValue({ id: 'user-1' }),
+        favorites: { get: jest.fn().mockResolvedValue([]), toggle: jest.fn() }
+    }
+}));
 jest.mock('../utils/gtag');
 
 const mockProduct = {

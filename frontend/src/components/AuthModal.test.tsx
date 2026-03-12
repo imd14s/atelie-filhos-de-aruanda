@@ -4,19 +4,30 @@ import { authService } from '../services/authService';
 
 import React from 'react';
 
+jest.mock('@react-oauth/google', () => ({
+    useGoogleLogin: jest.fn(() => jest.fn()),
+    GoogleOAuthProvider: ({ children }: { children: React.ReactNode }) => <div>{children}</div>
+}));
+
 // jest.jest.Mock authService
 jest.mock('../services/authService', () => ({
+    __esModule: true,
     authService: {
         login: jest.fn(),
         register: jest.fn(),
         verify: jest.fn(),
         googleLogin: jest.fn(),
+        favorites: { get: jest.fn().mockResolvedValue([]), toggle: jest.fn() },
+        fetchMe: jest.fn().mockResolvedValue({ id: 'user-123', name: 'Maria Silva' }),
+        isAuthenticated: jest.fn().mockReturnValue(true),
+        getUser: jest.fn().mockReturnValue({ id: 'user-123', name: 'Maria Silva' }),
     },
 }));
 
-jest.mock('../context/ToastContext', async () => {
-    const actual = jest.requireActual<typeof import('../context/ToastContext')>('../context/ToastContext');
+jest.mock('../context/ToastContext', () => {
+    const actual = jest.requireActual('../context/ToastContext');
     return {
+        __esModule: true,
         ...actual,
         useToast: jest.fn(() => ({ addToast: jest.fn(), removeToast: jest.fn() }))
     };
@@ -25,17 +36,19 @@ jest.mock('../context/ToastContext', async () => {
 // jest.jest.Mock window.location.reload
 const originalLocation = window.location;
 beforeEach(() => {
-    Object.defineProperty(window, 'location', {
-        value: { reload: jest.fn(), assign: jest.fn(), replace: jest.fn(), hostname: 'localhost', pathname: '/' },
-        writable: true
-    });
+    delete (window as any).location;
+    window.location = { 
+        reload: jest.fn(), 
+        assign: jest.fn(), 
+        replace: jest.fn(), 
+        hostname: 'localhost', 
+        pathname: '/',
+        href: 'http://localhost/'
+    } as any;
     jest.clearAllMocks();
 });
 afterEach(() => {
-    Object.defineProperty(window, 'location', {
-        value: originalLocation,
-        writable: true
-    });
+    (window as any).location = originalLocation;
 });
 
 describe('AuthModal Component', () => {
@@ -61,9 +74,9 @@ describe('AuthModal Component', () => {
         const registerLink = screen.getByText('Cadastre-se');
         fireEvent.click(registerLink);
 
-        expect(screen.getByRole('heading', { name: 'Criar Conta' })).toBeInTheDocument();
+        expect(screen.getByText('Criar Conta', { selector: 'h2' })).toBeInTheDocument();
         expect(screen.getByPlaceholderText('Nome Completo')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Criar Conta' })).toBeInTheDocument();
+        expect(screen.getByText('Criar Conta', { selector: 'button' })).toBeInTheDocument();
     });
 
     it('should call login service on form submission', async () => {
@@ -114,7 +127,7 @@ describe('AuthModal Component', () => {
         fireEvent.change(screen.getByPlaceholderText('E-mail'), { target: { value: 'novo@example.com' } });
         fireEvent.change(screen.getByPlaceholderText('Senha'), { target: { value: 'senha123' } });
 
-        fireEvent.click(screen.getByRole('button', { name: 'Criar Conta' }));
+        fireEvent.click(screen.getByText('Criar Conta', { selector: 'button' }));
 
         await waitFor(() => {
             expect(authService.register).toHaveBeenCalledWith({
@@ -139,7 +152,7 @@ describe('AuthModal Component', () => {
         fireEvent.change(screen.getByPlaceholderText('Nome Completo'), { target: { value: 'Novo Usuário' } });
         fireEvent.change(screen.getByPlaceholderText('E-mail'), { target: { value: 'novo@example.com' } });
         fireEvent.change(screen.getByPlaceholderText('Senha'), { target: { value: 'senha123' } });
-        fireEvent.click(screen.getByRole('button', { name: 'Criar Conta' }));
+        fireEvent.click(screen.getByText('Criar Conta', { selector: 'button' }));
 
         await waitFor(() => {
             expect(screen.getByText('Verificação')).toBeInTheDocument();
@@ -147,11 +160,11 @@ describe('AuthModal Component', () => {
 
         // Fill verification code
         fireEvent.change(screen.getByPlaceholderText('000000'), { target: { value: '123456' } });
-        fireEvent.click(screen.getByRole('button', { name: 'Verificar E-mail' }));
+        fireEvent.click(screen.getByText('Verificar E-mail', { selector: 'button' }));
 
         await waitFor(() => {
             expect(authService.verify).toHaveBeenCalledWith('novo@example.com', '123456');
-            expect(screen.getByRole('heading', { name: 'Bem-vindo' })).toBeInTheDocument();
+            expect(screen.getByText('Bem-vindo', { selector: 'h2' })).toBeInTheDocument();
         });
     });
 });

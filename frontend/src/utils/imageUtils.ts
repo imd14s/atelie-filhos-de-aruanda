@@ -1,3 +1,5 @@
+import { VITE_API_URL } from '../config/env';
+
 const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.avi', '.mov', '.mkv', '.ogg'];
 
 /**
@@ -77,7 +79,7 @@ export function getImageUrl(url?: string | null): string {
     }
 
     // Strip /api suffix to get the host base
-    const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
+    const apiBase = VITE_API_URL;
     const hostBase = apiBase.split('/api')[0];
     
     // Garantir que o parsedUrl comece com / se nâo tiver protocolo

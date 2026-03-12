@@ -105,8 +105,8 @@ public class ReviewService {
         }
 
         boolean containsProduct = order.getItems().stream()
-                .anyMatch(item -> productId.equals(item.getProduct().getId().toString()) || 
-                                (item.getVariant() != null && productId.equals(item.getVariant().getId().toString())));
+                .anyMatch(item -> (item.getProduct() != null && productId.equals(item.getProduct().getId().toString())) || 
+                                 (item.getVariant() != null && productId.equals(item.getVariant().getId().toString())));
 
         if (!containsProduct) {
             throw new BusinessException("Este produto não faz parte deste pedido.");
@@ -123,20 +123,23 @@ public class ReviewService {
 
     public List<PendingReviewProduct> getPendingReviews(String userId) {
         List<OrderEntity> orders = orderRepository.findByUserId(UUID.fromString(userId)).stream()
-                .filter(o -> "DELIVERED".equals(o.getStatus()))
+                .filter(o -> com.atelie.ecommerce.domain.order.model.OrderStatus.DELIVERED.equals(o.getStatus()))
                 .toList();
 
         record OrderItemPair(String orderId, com.atelie.ecommerce.infrastructure.persistence.order.OrderItemEntity item) {}
 
         List<PendingReviewProduct> purchasedProducts = orders.stream()
                 .flatMap(o -> o.getItems().stream().map(i -> new OrderItemPair(o.getId().toString(), i)))
-                .filter(pair -> pair.item().getProduct() != null)
-                .map(pair -> new PendingReviewProduct(
-                        pair.item().getProduct().getId().toString(),
+                .filter(pair -> pair.item().getProduct() != null || (pair.item().getVariant() != null && pair.item().getVariant().getProduct() != null))
+                .map(pair -> {
+                    ProductEntity p = pair.item().getProduct() != null ? pair.item().getProduct() : pair.item().getVariant().getProduct();
+                    return new PendingReviewProduct(
+                        p.getId().toString(),
                         pair.orderId(),
                         pair.item().getProductName(), 
-                        (pair.item().getProduct().getImages() != null && !pair.item().getProduct().getImages().isEmpty()) 
-                            ? List.of(pair.item().getProduct().getImages().stream().findFirst().orElse("")) : List.of()))
+                        (p.getImages() != null && !p.getImages().isEmpty()) 
+                            ? List.of(p.getImages().stream().findFirst().orElse("")) : List.of());
+                })
                 .collect(Collectors.toList());
 
         return purchasedProducts.stream()

@@ -51,6 +51,7 @@ Este documento é o dicionário de dados oficial e exaustivo do banco de dados. 
 | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | **PK** | |
 | `name` | `VARCHAR(255)` | **UNIQUE**, **NOT NULL** | Nome da categoria. |
+| `slug` | `VARCHAR(255)` | **UNIQUE**, **NOT NULL** | URL Amigável. |
 | `description` | `TEXT` | | Descrição SEO. |
 | `active` | `BOOLEAN` | **DEFAULT TRUE** | Visibilidade na loja. |
 
