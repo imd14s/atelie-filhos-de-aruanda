@@ -4,6 +4,7 @@ import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import com.atelie.ecommerce.domain.marketing.model.Subscription;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaMarketingSubscriptionRepository;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -14,6 +15,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class SubscriptionService {
@@ -38,7 +40,10 @@ public class SubscriptionService {
         log.info("Starting daily subscription renewal process...");
         LocalDateTime now = LocalDateTime.now();
         List<Subscription> toRenew = subscriptionRepository.findByStatusAndNextBillingAtLessThanEqual(
-                Subscription.SubscriptionStatus.ACTIVE, now);
+                Subscription.SubscriptionStatus.ACTIVE.name(), now)
+                .stream()
+                .map(this::toDomain)
+                .collect(Collectors.toList());
 
         for (Subscription sub : toRenew) {
             try {
@@ -59,7 +64,13 @@ public class SubscriptionService {
         if (paymentSuccess) {
             // 1. Update next billing date
             sub.setNextBillingAt(calculateNextBilling(sub));
-            subscriptionRepository.save(sub);
+
+            // Must fetch the entity to update it correctly because Subscription POJO doesn't have everything
+            SubscriptionEntity entity = subscriptionRepository.findById(sub.getId())
+                    .orElseThrow(() -> new IllegalArgumentException("Assinatura não encontrada"));
+
+            entity.setNextBillingAt(sub.getNextBillingAt());
+            subscriptionRepository.save(entity);
 
             // 2. Generate 2 reward coupons
             generateRewardCoupons(sub.getUserId());
@@ -117,5 +128,19 @@ public class SubscriptionService {
         } else {
             return sub.getNextBillingAt().plusMonths(1);
         }
+    }
+
+    private Subscription toDomain(SubscriptionEntity entity) {
+        if (entity == null)
+            return null;
+        return Subscription.builder()
+                .id(entity.getId())
+                .userId(entity.getUser() != null ? entity.getUser().getId() : null)
+                .planName(entity.getPlanName())
+                .status(Subscription.SubscriptionStatus.valueOf(entity.getStatus()))
+                .frequency(Subscription.SubscriptionFrequency.valueOf(entity.getFrequency()))
+                .nextBillingAt(entity.getNextBillingAt())
+                .createdAt(entity.getCreatedAt())
+                .build();
     }
 }

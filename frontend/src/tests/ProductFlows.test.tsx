@@ -10,6 +10,7 @@ import { PaymentProvider } from '../context/PaymentContext';
 import { ToastProvider } from '../context/ToastContext';
 import { HelmetProvider } from 'react-helmet-async';
 import React from 'react';
+import { Product } from '../types/product';
 
 // Mocks
 jest.mock('../services/productService');
@@ -19,17 +20,22 @@ jest.mock('../utils/gtag');
 
 // Removidos mocks locais de framer-motion e lucide-react para usar os globais de setupTests.ts
 
-const mockProduct = {
+const mockProduct: Product = {
     id: 'p1',
     name: 'Produto Raiz',
+    slug: 'produto-raiz',
+    description: 'Descrição do produto-raiz',
     price: 100,
     stockQuantity: 10,
     parentVariantId: 'v1',
     variants: [
-        { id: 'v1', sku: 'S1', price: 90, stockQuantity: 10, active: true, color: 'Vermelho', images: [] },
-        { id: 'v2', sku: 'S2', price: 110, stockQuantity: 5, active: true, color: 'Azul', images: [] }
+        { id: 'v1', name: 'Vermelho', price: 90, stockQuantity: 10, active: true, color: 'Vermelho', images: [] },
+        { id: 'v2', name: 'Azul', price: 110, stockQuantity: 5, active: true, color: 'Azul', images: [] }
     ],
-    images: ['img-raiz.png']
+    images: ['img-raiz.png'],
+    categoryId: 'cat-1',
+    averageRating: 4.5,
+    totalReviews: 10
 };
 
 const renderWithProviders = (ui: React.ReactElement, route = '/') => {
@@ -63,14 +69,14 @@ describe('Fluxos de Produto e Carrinho - Rigor de Variantes', () => {
 
     describe('Componente: ProductCard (Vitrine)', () => {
         it('deve exibir informações estritas da Variante Pai na vitrine', () => {
-            renderWithProviders(<ProductCard product={mockProduct as any} />);
+            renderWithProviders(<ProductCard product={mockProduct} />);
 
             expect(screen.getByText(/R\$\s*90,00/i)).toBeInTheDocument();
             expect(screen.queryByText(/R\$\s*100,00/i)).not.toBeInTheDocument();
         });
 
         it('deve adicionar ao carrinho usando a variante pai e nome formatado', async () => {
-            renderWithProviders(<ProductCard product={mockProduct as any} />);
+            renderWithProviders(<ProductCard product={mockProduct} />);
             
             const buyButton = screen.getByText(/Comprar/i);
             fireEvent.click(buyButton);

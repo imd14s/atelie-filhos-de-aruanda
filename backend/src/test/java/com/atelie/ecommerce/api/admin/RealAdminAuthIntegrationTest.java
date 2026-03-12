@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.admin;
 
 import com.atelie.ecommerce.api.auth.dto.LoginRequest;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;

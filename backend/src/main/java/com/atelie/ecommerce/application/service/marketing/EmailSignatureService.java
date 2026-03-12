@@ -2,11 +2,14 @@ package com.atelie.ecommerce.application.service.marketing;
 
 import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailSignatureRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailSignatureEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class EmailSignatureService {
@@ -19,16 +22,54 @@ public class EmailSignatureService {
 
     @Transactional
     public EmailSignature save(EmailSignature signature) {
-        return repository.save(signature);
+        EmailSignatureEntity entity = toEntity(signature);
+        return toDomain(repository.save(entity));
     }
 
     public List<EmailSignature> findAll() {
-        return repository.findAll();
+        return repository.findAll().stream()
+                .map(this::toDomain)
+                .collect(Collectors.toList());
     }
 
     public EmailSignature findById(UUID id) {
         return repository.findById(id)
+                .map(this::toDomain)
                 .orElseThrow(() -> new IllegalArgumentException("Assinatura não encontrada"));
+    }
+
+    private EmailSignatureEntity toEntity(EmailSignature domain) {
+        if (domain == null) return null;
+        return EmailSignatureEntity.builder()
+                .id(domain.getId())
+                .name(domain.getName())
+                .ownerName(domain.getOwnerName())
+                .role(domain.getRole())
+                .email(domain.getEmail())
+                .whatsapp(domain.getWhatsapp())
+                .logoUrl(domain.getLogoUrl())
+                .storeName(domain.getStoreName())
+                .storeUrl(domain.getStoreUrl())
+                .motto(domain.getMotto())
+                .createdAt(domain.getCreatedAt())
+                .build();
+    }
+
+    private EmailSignature toDomain(EmailSignatureEntity entity) {
+        if (entity == null) return null;
+        return EmailSignature.builder()
+                .id(entity.getId())
+                .name(entity.getName())
+                .ownerName(entity.getOwnerName())
+                .role(entity.getRole())
+                .email(entity.getEmail())
+                .whatsapp(entity.getWhatsapp())
+                .logoUrl(entity.getLogoUrl())
+                .storeName(entity.getStoreName())
+                .storeUrl(entity.getStoreUrl())
+                .motto(entity.getMotto())
+                .createdAt(entity.getCreatedAt())
+                .build();
     }
 
     @Transactional

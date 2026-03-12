@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.catalog.product;
 
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,10 +32,10 @@ public class RealProductCreateIntegrationTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private CategoryRepository categoryRepository;
+    private JpaCategoryRepository categoryRepository;
 
     @Autowired
-    private ProductRepository productRepository;
+    private JpaProductRepository productRepository;
 
     private UUID categoryId;
 

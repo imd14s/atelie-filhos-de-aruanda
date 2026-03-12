@@ -5,8 +5,8 @@ import com.atelie.ecommerce.api.order.dto.OrderResponse;
 import com.atelie.ecommerce.api.order.dto.OrderItemResponse;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.order.ReverseLogisticsService;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderItemEntity;
+import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.model.OrderItem;
 
 import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
 import jakarta.validation.Valid;
@@ -40,7 +40,7 @@ public class OrderController {
 
     @PostMapping
     public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody CreateOrderRequest request) {
-        OrderEntity created = orderService.createOrder(request);
+        Order created = orderService.createOrder(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
     }
 
@@ -76,7 +76,7 @@ public class OrderController {
             requesterId = ((UserPrincipal) authentication.getPrincipal()).getId();
         }
 
-        OrderEntity order = orderService.getOrderById(id, requesterId, isAdmin);
+        Order order = orderService.getOrderById(id, requesterId, isAdmin);
         
         return ResponseEntity.ok(toResponse(order));
     }
@@ -137,25 +137,24 @@ public class OrderController {
     }
 
     // Mapper Simples
-    private OrderResponse toResponse(OrderEntity order) {
+    private OrderResponse toResponse(Order order) {
         var items = order.getItems().stream()
                 .map(i -> {
                     String productName = i.getProductName();
-                    UUID productId = i.getProduct().getId().toString() != null ? UUID.fromString(i.getProduct().getId().toString()) : null;
-                    String imageUrl = i.getVariant() != null && i.getVariant().getImages() != null && !i.getVariant().getImages().isEmpty() ? i.getVariant().getImages().iterator().next() : (i.getProduct() != null && i.getProduct().getImages() != null && !i.getProduct().getImages().isEmpty() ? i.getProduct().getImages().iterator().next() : null);
-                    UUID variantId = (i.getVariant() != null ? i.getVariant().getId().toString() : null) != null ? UUID.fromString((i.getVariant() != null ? i.getVariant().getId().toString() : null)) : null;
-
+                    UUID productId = UUID.fromString(i.getProductId());
+                    String imageUrl = i.getProductImage();
+                    
                     if (imageUrl == null || imageUrl.isEmpty()) {
                         imageUrl = "/images/default.png";
                     }
-
+ 
                     if (imageUrl != null && !imageUrl.startsWith("http") && !imageUrl.startsWith("/") && !imageUrl.equals("/images/default.png")) {
                         imageUrl = "/uploads/" + imageUrl;
                     }
-
-                    BigDecimal unitPrice = i.getUnitPrice();
+ 
+                    BigDecimal unitPrice = i.getPrice();
                     BigDecimal totalPrice = unitPrice.multiply(BigDecimal.valueOf(i.getQuantity()));
-
+ 
                     return new OrderItemResponse(
                             productId,
                             productName,
@@ -163,7 +162,7 @@ public class OrderController {
                             unitPrice,
                             totalPrice,
                             imageUrl,
-                            variantId);
+                            i.getProductVariantId() != null ? UUID.fromString(i.getProductVariantId()) : null);
                 })
                 .collect(Collectors.toList());
 

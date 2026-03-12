@@ -3,7 +3,7 @@ package com.atelie.ecommerce.api.user;
 import com.atelie.ecommerce.api.user.dto.ChangePasswordRequest;
 import com.atelie.ecommerce.application.service.user.UserDeletionService;
 import com.atelie.ecommerce.application.service.user.UserProfileService;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -40,7 +40,7 @@ class UserProfileControllerIntegrationTest {
         private UserProfileService userProfileService;
 
         @MockBean
-        private UserRepository userRepository;
+        private JpaUserRepository userRepository;
 
         @MockBean
         private UserDeletionService userDeletionService;

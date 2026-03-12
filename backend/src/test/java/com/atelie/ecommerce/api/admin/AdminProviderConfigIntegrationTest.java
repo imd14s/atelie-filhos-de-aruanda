@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.admin;
 
 import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
-import com.atelie.ecommerce.infrastructure.persistence.service.jpa.ServiceProviderConfigJpaRepository;
+import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderConfigRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderConfigEntity;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +34,7 @@ public class AdminProviderConfigIntegrationTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private ServiceProviderConfigJpaRepository repository;
+    private JpaServiceProviderConfigRepository repository;
 
     @Autowired
     private ObjectMapper objectMapper;

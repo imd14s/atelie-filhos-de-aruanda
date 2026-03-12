@@ -1,7 +1,8 @@
 package com.atelie.ecommerce.application.integration;
 
+import com.atelie.ecommerce.application.integration.IMarketplaceAdapter;
+import com.atelie.ecommerce.infrastructure.persistence.integration.repository.JpaMarketplaceIntegrationRepository;
 import com.atelie.ecommerce.infrastructure.persistence.integration.entity.MarketplaceIntegrationEntity;
-import com.atelie.ecommerce.infrastructure.persistence.integration.repository.MarketplaceIntegrationRepository;
 import com.atelie.ecommerce.infrastructure.security.EncryptionUtility;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,7 +28,7 @@ class MarketplaceCoreServiceTest {
     private MarketplaceIntegrationFactory factory;
 
     @Mock
-    private MarketplaceIntegrationRepository repository;
+    private JpaMarketplaceIntegrationRepository repository;
 
     @Mock
     private EncryptionUtility encryptionUtility;
@@ -36,13 +37,13 @@ class MarketplaceCoreServiceTest {
     private IMarketplaceAdapter mockAdapter;
 
     @Mock
-    private com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository productRepository;
+    private com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository productRepository;
 
     @Mock
-    private com.atelie.ecommerce.infrastructure.persistence.category.CategoryRepository categoryRepository;
+    private com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository categoryRepository;
 
     @Mock
-    private com.atelie.ecommerce.infrastructure.persistence.service.jpa.ServiceProviderJpaRepository providerRepository;
+    private com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository providerRepository;
 
     private MarketplaceCoreService coreService;
     private ObjectMapper objectMapper;

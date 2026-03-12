@@ -2,8 +2,8 @@ package com.atelie.ecommerce.api.catalog.product;
 
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,13 +38,13 @@ public class ProductControllerTest {
         private ObjectMapper objectMapper;
 
         @Autowired
-        private CategoryRepository categoryRepository;
+        private JpaCategoryRepository categoryRepository;
 
         @Autowired
-        private ProductRepository productRepository;
+        private JpaProductRepository productRepository;
 
         @Autowired
-        private com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantRepository variantRepository;
+        private com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository variantRepository;
 
         @Autowired
         private com.atelie.ecommerce.domain.inventory.InventoryRepository inventoryRepository;

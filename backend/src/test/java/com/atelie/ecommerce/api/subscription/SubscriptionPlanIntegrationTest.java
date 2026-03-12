@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.subscription;
 
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.SubscriptionPlanRepository;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionPlanRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,7 +31,7 @@ public class SubscriptionPlanIntegrationTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private SubscriptionPlanRepository planRepository;
+    private JpaSubscriptionPlanRepository planRepository;
 
     @Autowired
     private ObjectMapper objectMapper;

@@ -6,11 +6,12 @@ import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.infrastructure.persistence.inventory.entity.InventoryMovementEntity;
 import com.atelie.ecommerce.domain.inventory.InventoryRepository;
-import com.atelie.ecommerce.domain.order.model.Order;
-import com.atelie.ecommerce.domain.order.repository.OrderRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
+import com.atelie.ecommerce.infrastructure.persistence.order.OrderItemEntity;
+import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,19 +45,19 @@ class OrderControllerIntegrationTest {
         private MockMvc mockMvc;
 
         @Autowired
-        private OrderRepository orderRepository;
+        private JpaOrderRepository orderRepository;
 
         @Autowired
-        private ProductRepository productRepository;
+        private JpaProductRepository productRepository;
 
         @Autowired
-        private ProductVariantRepository variantRepository;
+        private JpaProductVariantRepository variantRepository;
 
         @Autowired
         private InventoryRepository inventoryRepository;
 
         @Autowired
-        private com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository userRepository;
+        private com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository userRepository;
 
         @Autowired
         private ObjectMapper objectMapper;
@@ -67,28 +68,22 @@ class OrderControllerIntegrationTest {
         @BeforeEach
         void setUp() {
                 orderRepository.deleteAll();
-                inventoryRepository.deleteAll(); // Assuming specific method or standard JPA
+                inventoryRepository.deleteAll();
                 variantRepository.deleteAll();
                 productRepository.deleteAll();
 
-                product = new ProductEntity(
-                                null,
-                                "Test Product",
-                                "Desc",
-                                new BigDecimal("100.00"),
-                                null,
-                                true);
+                product = new ProductEntity();
+                product.setName("Test Product");
+                product.setPrice(new BigDecimal("100.00"));
                 product.setActive(true);
                 productRepository.save(product);
 
-                variant = new ProductVariantEntity(
-                                product,
-                                "SKU-123",
-                                null,
-                                new BigDecimal("100.00"),
-                                10,
-                                null,
-                                true);
+                variant = new ProductVariantEntity();
+                variant.setProduct(product);
+                variant.setSku("SKU-123");
+                variant.setPrice(new BigDecimal("100.00"));
+                variant.setStockQuantity(10);
+                variant.setActive(true);
                 variantRepository.save(variant);
 
                 // Initial stock
@@ -123,9 +118,9 @@ class OrderControllerIntegrationTest {
                                 .andExpect(jsonPath("$.status").value("PENDING"))
                                 .andExpect(jsonPath("$.totalAmount").value(200.0));
 
-                List<Order> orders = orderRepository.findAll();
+                List<OrderEntity> orders = orderRepository.findAll();
                 assertThat(orders).hasSize(1);
-                Order order = orders.get(0);
+                OrderEntity order = orders.get(0);
                 assertThat(order.getItems()).hasSize(1);
 
                 // Verify Inventory Deduction
@@ -152,13 +147,13 @@ class OrderControllerIntegrationTest {
                                 .content(objectMapper.writeValueAsString(request)))
                                 .andExpect(status().isCreated());
 
-                List<Order> orders = orderRepository.findAll();
-                Order order = orders.stream()
+                List<OrderEntity> orders = orderRepository.findAll();
+                OrderEntity order = orders.stream()
                                 .filter(o -> "EXT-002".equals(o.getExternalId()))
                                 .findFirst().orElseThrow();
 
-                assertThat(order.getUserId()).isNotNull();
-                assertThat(order.getUserId()).isEqualTo(user.getId().toString());
+                assertThat(order.getUser()).isNotNull();
+                assertThat(order.getUser().getId()).isEqualTo(user.getId());
         }
 
         @Test
@@ -166,8 +161,8 @@ class OrderControllerIntegrationTest {
         @Transactional
         void approveOrder_WithMelhorEnvio_ShouldAutomateShipping() throws Exception {
                 // 1. Criar um pedido inicial
-                Order order = new Order();
-                order.setId(UUID.randomUUID().toString());
+                OrderEntity order = new OrderEntity();
+                order.setId(UUID.randomUUID());
                 order.setCustomerName("Test User");
                 order.setStatus(OrderStatus.PENDING);
                 order.setShippingProvider("Melhor Envio");
@@ -178,7 +173,7 @@ class OrderControllerIntegrationTest {
                                 .andExpect(status().isNoContent());
 
                 // 3. Verificar resultados
-                Order updatedOrder = orderRepository.findById(order.getId()).orElseThrow();
+                OrderEntity updatedOrder = orderRepository.findById(order.getId()).orElseThrow();
                 assertThat(updatedOrder.getStatus()).isEqualTo(OrderStatus.PAID);
 
                 // Nota: Sem token real, a automação deve apenas logar e NÃO falhar

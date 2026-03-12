@@ -1,12 +1,10 @@
 package com.atelie.ecommerce.application.service.marketing;
 
-import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
+import com.atelie.ecommerce.domain.marketing.repository.NewsletterSubscriberRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaNewsletterSubscriberRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.NewsletterSubscriberEntity;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -14,10 +12,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.NoSuchElementException;
-import java.util.Optional;
 import java.util.UUID;
 
 @Slf4j
@@ -25,7 +21,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class NewsletterService {
 
-    private final JpaNewsletterSubscriberRepository subscriberRepository;
+    private final NewsletterSubscriberRepository subscriberRepository;
     private final CommunicationService communicationService;
     private final JpaUserRepository userRepository;
 
@@ -40,8 +36,8 @@ public class NewsletterService {
         }
 
         // 2. Garantir registro no NewsletterSubscriber
-        NewsletterSubscriberEntity subscriber = subscriberRepository.findByEmail(email)
-                .orElseGet(() -> NewsletterSubscriberEntity.builder()
+        NewsletterSubscriber subscriber = subscriberRepository.findByEmail(email)
+                .orElseGet(() -> NewsletterSubscriber.builder()
                         .email(email)
                         .active(true)
                         .emailVerified(true)
@@ -64,7 +60,7 @@ public class NewsletterService {
 
     @Transactional
     public String verify(String token) {
-        NewsletterSubscriberEntity subscriber = subscriberRepository.findByVerificationToken(token)
+        NewsletterSubscriber subscriber = subscriberRepository.findByVerificationToken(token)
                 .orElseThrow(() -> new NoSuchElementException("Token inválido ou expirado."));
 
         if (Boolean.TRUE.equals(subscriber.getEmailVerified())) {
@@ -79,7 +75,7 @@ public class NewsletterService {
 
     @Transactional
     public String unsubscribe(String token) {
-        NewsletterSubscriberEntity subscriber = subscriberRepository.findByVerificationToken(token)
+        NewsletterSubscriber subscriber = subscriberRepository.findByVerificationToken(token)
                 .orElseThrow(() -> new NoSuchElementException("Assinatura não encontrada."));
 
         if (Boolean.FALSE.equals(subscriber.getActive())) {
@@ -93,7 +89,7 @@ public class NewsletterService {
 
     @Transactional(readOnly = true)
     public Page<NewsletterSubscriber> getAllSubscribers(Pageable pageable) {
-        return subscriberRepository.findAll(pageable).map(this::toDomain);
+        return subscriberRepository.findAll(pageable);
     }
 
     @Transactional
@@ -102,16 +98,5 @@ public class NewsletterService {
             throw new NoSuchElementException("Inscrito não encontrado.");
         }
         subscriberRepository.deleteById(id);
-    }
-
-    private NewsletterSubscriber toDomain(NewsletterSubscriberEntity entity) {
-        return NewsletterSubscriber.builder()
-                .id(entity.getId())
-                .email(entity.getEmail())
-                .emailVerified(entity.getEmailVerified())
-                .verificationToken(entity.getVerificationToken())
-                .active(entity.getActive())
-                .subscribedAt(entity.getSubscribedAt())
-                .build();
     }
 }

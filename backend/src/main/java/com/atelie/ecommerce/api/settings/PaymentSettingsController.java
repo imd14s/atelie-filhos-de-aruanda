@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.api.settings;
 
 import com.atelie.ecommerce.domain.payment.model.PaymentProvider;
+import com.atelie.ecommerce.infrastructure.persistence.payment.JpaPaymentProviderRepository;
+import com.atelie.ecommerce.infrastructure.persistence.payment.entity.PaymentProviderEntity;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import com.atelie.ecommerce.infrastructure.persistence.payment.JpaPaymentProviderRepository;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -25,6 +25,7 @@ public class PaymentSettingsController {
     @GetMapping
     public ResponseEntity<List<Map<String, Object>>> getAll() {
         List<Map<String, Object>> safe = repository.findAll().stream()
+                .map(this::toDomain)
                 .map(this::toSafeResponse)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(safe);
@@ -39,9 +40,10 @@ public class PaymentSettingsController {
                 provider.setConfig(payload.getConfig());
             if (payload.getInstallments() != null)
                 provider.setInstallments(payload.getInstallments());
-            if (payload.getEnabled() != null)
-                provider.setEnabled(payload.getEnabled());
-            return ResponseEntity.ok(repository.save(provider));
+            
+            provider.setEnabled(payload.isEnabled());
+            
+            return ResponseEntity.ok(toDomain(repository.save(provider)));
         }).orElse(ResponseEntity.notFound().build());
     }
 
@@ -51,7 +53,7 @@ public class PaymentSettingsController {
             if (payload.containsKey("enabled")) {
                 provider.setEnabled(payload.get("enabled"));
             }
-            return ResponseEntity.ok(repository.save(provider));
+            return ResponseEntity.ok(toDomain(repository.save(provider)));
         }).orElse(ResponseEntity.notFound().build());
     }
 
@@ -62,7 +64,7 @@ public class PaymentSettingsController {
         Map<String, Object> safe = new LinkedHashMap<>();
         safe.put("id", provider.getId());
         safe.put("name", provider.getName());
-        safe.put("enabled", provider.getEnabled());
+        safe.put("enabled", provider.isEnabled());
         safe.put("installments", provider.getInstallments());
         safe.put("createdAt", provider.getCreatedAt());
         safe.put("updatedAt", provider.getUpdatedAt());
@@ -71,6 +73,19 @@ public class PaymentSettingsController {
             safe.put("config", maskSensitiveFields(provider.getConfig()));
         }
         return safe;
+    }
+
+    private PaymentProvider toDomain(PaymentProviderEntity entity) {
+        if (entity == null) return null;
+        return PaymentProvider.builder()
+                .id(entity.getId())
+                .name(entity.getName())
+                .enabled(entity.getEnabled() != null && entity.getEnabled())
+                .config(entity.getConfig())
+                .installments(entity.getInstallments())
+                .createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt())
+                .build();
     }
 
     @SuppressWarnings("unchecked")

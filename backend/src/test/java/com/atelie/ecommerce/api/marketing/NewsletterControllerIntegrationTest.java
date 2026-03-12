@@ -1,13 +1,13 @@
 package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.NewsletterSubscriberRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.EmailQueueRepository;
+import com.atelie.ecommerce.domain.marketing.repository.NewsletterSubscriberRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
-import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailTemplateEntity;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.EmailTemplateRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailTemplateRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,13 +36,13 @@ public class NewsletterControllerIntegrationTest {
     private NewsletterSubscriberRepository repository;
 
     @Autowired
-    private EmailQueueRepository emailQueueRepository;
+    private JpaEmailQueueRepository emailQueueRepository;
 
     @Autowired
-    private EmailTemplateRepository emailTemplateRepository;
+    private JpaEmailTemplateRepository emailTemplateRepository;
 
     @Autowired
-    private UserRepository userRepository;
+    private JpaUserRepository userRepository;
 
     @BeforeEach
     void setUp() {
@@ -59,14 +59,14 @@ public class NewsletterControllerIntegrationTest {
         userRepository.save(user);
 
         // Seed a template
-        EmailTemplate template = EmailTemplate.builder()
-                .slug("NEWSLETTER_CONFIRM")
-                .name("Newsletter Confirmation")
-                .subject("Bem-vindo!")
-                .content("Obrigado por se inscrever, {{name}}!")
-                .automationType(AutomationType.NEWSLETTER_CONFIRM)
-                .isActive(true)
-                .build();
+        EmailTemplateEntity template = new EmailTemplateEntity();
+        template.setId(java.util.UUID.randomUUID());
+        template.setSlug("NEWSLETTER_CONFIRM");
+        template.setName("Newsletter Confirmation");
+        template.setSubject("Bem-vindo!");
+        template.setContent("Obrigado por se inscrever, {{name}}!");
+        template.setAutomationType(AutomationType.NEWSLETTER_CONFIRM);
+        template.setActive(true);
         emailTemplateRepository.save(template);
     }
 

@@ -1,14 +1,14 @@
 package com.atelie.ecommerce.application.service.cart;
 
 import com.atelie.ecommerce.api.common.exception.BusinessException;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.atelie.ecommerce.infrastructure.persistence.cart.CartEntity;
 import com.atelie.ecommerce.infrastructure.persistence.cart.CartItemEntity;
-import com.atelie.ecommerce.infrastructure.persistence.cart.CartItemRepository;
-import com.atelie.ecommerce.infrastructure.persistence.cart.CartRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantRepository;
+import com.atelie.ecommerce.infrastructure.persistence.cart.JpaCartItemRepository;
+import com.atelie.ecommerce.infrastructure.persistence.cart.JpaCartRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,15 +29,15 @@ import static org.mockito.Mockito.*;
 class CartServiceTest {
 
     @Mock
-    private CartRepository cartRepository;
+    private JpaCartRepository cartRepository;
     @Mock
-    private CartItemRepository cartItemRepository;
+    private JpaCartItemRepository cartItemRepository;
     @Mock
-    private ProductRepository productRepository;
+    private JpaProductRepository productRepository;
     @Mock
-    private ProductVariantRepository variantRepository;
+    private JpaProductVariantRepository variantRepository;
     @Mock
-    private UserRepository userRepository;
+    private JpaUserRepository userRepository;
 
     @InjectMocks
     private CartService cartService;

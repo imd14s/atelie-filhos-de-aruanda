@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.application.service.payment;
 
 import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -55,7 +55,7 @@ class MercadoPagoCustomerClientTest {
     private RestClient.ResponseSpec responseSpec;
 
     private ObjectMapper objectMapper = new ObjectMapper();
-    private UserEntity user;
+    private User user;
 
     @BeforeEach
     void setUp() {
@@ -64,10 +64,11 @@ class MercadoPagoCustomerClientTest {
 
         client = new MercadoPagoCustomerClient(env, userRepository, configGateway, objectMapper, restClientBuilder);
 
-        user = new UserEntity();
-        user.setId(UUID.randomUUID());
-        user.setEmail("test@example.com");
-        user.setName("Test User");
+        user = User.builder()
+                .id(UUID.randomUUID())
+                .email("test@example.com")
+                .name("Test User")
+                .build();
 
         String configJson = "{\"mode\": \"sandbox\", \"test_credentials\": {\"accessToken\": \"T\"}}";
         when(configGateway.findConfigJson(any(), any())).thenReturn(Optional.of(configJson));

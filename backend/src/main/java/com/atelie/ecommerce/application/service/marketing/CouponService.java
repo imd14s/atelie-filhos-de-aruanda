@@ -1,8 +1,7 @@
 package com.atelie.ecommerce.application.service.marketing;
 
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaCouponRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.CouponEntity;
+import com.atelie.ecommerce.domain.marketing.repository.CouponRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,34 +16,30 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class CouponService {
 
-    private final JpaCouponRepository couponRepository;
+    private final CouponRepository couponRepository;
     private final JpaProductVariantRepository variantRepository;
 
     @Transactional(readOnly = true)
     public List<Coupon> getAll() {
-        return couponRepository.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt"))
-                .stream()
-                .map(this::toDomain)
-                .collect(Collectors.toList());
+        return couponRepository.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt"));
     }
 
     @Transactional
     public Coupon create(Coupon coupon) {
-        if (couponRepository.findDistinctByCode(coupon.getCode()).isPresent()) {
+        if (couponRepository.findByCode(coupon.getCode()).isPresent()) {
             throw new IllegalArgumentException("Código de cupom já existe.");
         }
-        CouponEntity entity = toEntity(coupon);
-        return toDomain(couponRepository.save(entity));
+        return couponRepository.save(coupon);
     }
 
     @Transactional(readOnly = true)
     public Optional<Coupon> findById(UUID id) {
-        return couponRepository.findById(id).map(this::toDomain);
+        return couponRepository.findById(id);
     }
 
     @Transactional(readOnly = true)
     public Optional<Coupon> findByCode(String code) {
-        return couponRepository.findDistinctByCode(code).map(this::toDomain);
+        return couponRepository.findByCode(code);
     }
 
     @Transactional
@@ -61,7 +56,7 @@ public class CouponService {
             existing.setOwnerId(details.getOwnerId());
             existing.setActive(details.getActive());
             existing.setValidProductIds(details.getValidProductIds());
-            return toDomain(couponRepository.save(existing));
+            return couponRepository.save(existing);
         }).orElseThrow(() -> new NoSuchElementException("Cupom não encontrado."));
     }
 
@@ -76,14 +71,11 @@ public class CouponService {
 
     @Transactional(readOnly = true)
     public List<Coupon> getMyCoupons(UUID userId) {
-        return couponRepository.findDistinctByOwnerIdOrOwnerIdIsNullAndActiveTrue(userId)
-                .stream()
-                .map(this::toDomain)
-                .collect(Collectors.toList());
+        return couponRepository.findMyCoupons(userId);
     }
 
     public Map<String, Object> validate(String code, UUID userId, BigDecimal cartTotal, List<String> cartProductIds) {
-        CouponEntity coupon = couponRepository.findDistinctByCode(code)
+        Coupon coupon = couponRepository.findByCode(code)
                 .orElseThrow(() -> new NoSuchElementException("Cupom não encontrado."));
 
         // 1. Expiry
@@ -132,12 +124,12 @@ public class CouponService {
             }
         }
 
-        return Map.of("valid", true, "coupon", toDomain(coupon));
+        return Map.of("valid", true, "coupon", coupon);
     }
 
     @Transactional
     public void incrementUsage(String code) {
-        couponRepository.findDistinctByCode(code).ifPresent(coupon -> {
+        couponRepository.findByCode(code).ifPresent(coupon -> {
             coupon.setUsedCount((coupon.getUsedCount() != null ? coupon.getUsedCount() : 0) + 1);
             couponRepository.save(coupon);
         });
@@ -145,7 +137,7 @@ public class CouponService {
 
     @Transactional
     public void decrementUsage(String code) {
-        couponRepository.findDistinctByCode(code).ifPresent(coupon -> {
+        couponRepository.findByCode(code).ifPresent(coupon -> {
             if (coupon.getUsedCount() != null && coupon.getUsedCount() > 0) {
                 coupon.setUsedCount(coupon.getUsedCount() - 1);
                 couponRepository.save(coupon);
@@ -155,62 +147,13 @@ public class CouponService {
 
     @Transactional
     public Coupon createCoupon(Coupon coupon) {
-        CouponEntity entity = CouponEntity.builder()
-                .id(coupon.getId() != null ? coupon.getId() : UUID.randomUUID())
-                .code(coupon.getCode())
-                .type(coupon.getType())
-                .value(coupon.getValue())
-                .startDate(coupon.getStartDate())
-                .endDate(coupon.getEndDate())
-                .usageLimit(coupon.getUsageLimit())
-                .usedCount(coupon.getUsedCount() != null ? coupon.getUsedCount() : 0)
-                .usageLimitPerUser(coupon.getUsageLimitPerUser())
-                .minPurchaseValue(coupon.getMinPurchaseValue())
-                .ownerId(coupon.getOwnerId())
-                .validProductIds(coupon.getValidProductIds())
-                .active(coupon.getActive() != null ? coupon.getActive() : true)
-                .build();
-        
-        return toDomain(couponRepository.save(entity));
-    }
-
-    private Coupon toDomain(CouponEntity entity) {
-        return Coupon.builder()
-                .id(entity.getId())
-                .code(entity.getCode())
-                .type(entity.getType())
-                .value(entity.getValue())
-                .startDate(entity.getStartDate())
-                .endDate(entity.getEndDate())
-                .usageLimit(entity.getUsageLimit())
-                .usageLimitPerUser(entity.getUsageLimitPerUser())
-                .minPurchaseValue(entity.getMinPurchaseValue())
-                .ownerId(entity.getOwnerId())
-                .usedCount(entity.getUsedCount())
-                .active(entity.getActive())
-                .createdAt(entity.getCreatedAt())
-                .updatedAt(entity.getUpdatedAt())
-                .validProductIds(new ArrayList<>(entity.getValidProductIds()))
-                .build();
-    }
-
-    private CouponEntity toEntity(Coupon domain) {
-        return CouponEntity.builder()
-                .id(domain.getId())
-                .code(domain.getCode())
-                .type(domain.getType())
-                .value(domain.getValue())
-                .startDate(domain.getStartDate())
-                .endDate(domain.getEndDate())
-                .usageLimit(domain.getUsageLimit())
-                .usageLimitPerUser(domain.getUsageLimitPerUser())
-                .minPurchaseValue(domain.getMinPurchaseValue())
-                .ownerId(domain.getOwnerId())
-                .usedCount(domain.getUsedCount())
-                .active(domain.getActive())
-                .createdAt(domain.getCreatedAt())
-                .updatedAt(domain.getUpdatedAt())
-                .validProductIds(new ArrayList<>(domain.getValidProductIds()))
-                .build();
+        // Garantir valores padrão se necessário antes de salvar via repositório
+        if (coupon.getUsedCount() == null) {
+            coupon.setUsedCount(0);
+        }
+        if (coupon.getActive() == null) {
+            coupon.setActive(true);
+        }
+        return couponRepository.save(coupon);
     }
 }

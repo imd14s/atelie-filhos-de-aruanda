@@ -7,8 +7,9 @@ import com.atelie.ecommerce.domain.provider.RuleMatcher;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.shipping.JpaShippingProviderRepository;
 import com.atelie.ecommerce.domain.shipping.model.ShippingProvider;
+import com.atelie.ecommerce.infrastructure.persistence.shipping.JpaShippingProviderRepository;
+import com.atelie.ecommerce.infrastructure.persistence.shipping.entity.ShippingProviderEntity;
 import com.atelie.ecommerce.infrastructure.shipping.melhorenvio.MelhorEnvioClient;
 import org.springframework.stereotype.Component;
 
@@ -191,7 +192,8 @@ public class MelhorEnvioDriver implements ServiceDriver {
 
             // 3. Filtragem e Aplicação de Regras (Frete Grátis via SpEL)
             BigDecimal subtotal = DriverConfigReader.requireMoney(request.get("subtotal"), "subtotal");
-            Optional<ShippingProvider> providerOpt = shippingProviderRepository.findByName("Melhor Envio");
+            Optional<ShippingProvider> providerOpt = shippingProviderRepository.findByName("Melhor Envio")
+                    .map(this::toDomain);
 
             List<Map<String, Object>> filtered = responses.stream()
                     .filter(r -> r.get("error") == null)
@@ -254,6 +256,18 @@ public class MelhorEnvioDriver implements ServiceDriver {
         } catch (Exception e) {
             return BigDecimal.ZERO;
         }
+    }
+
+    private ShippingProvider toDomain(ShippingProviderEntity entity) {
+        if (entity == null) return null;
+        return ShippingProvider.builder()
+                .id(entity.getId())
+                .name(entity.getName())
+                .enabled(entity.getEnabled() != null && entity.getEnabled())
+                .config(entity.getConfig())
+                .rules(entity.getRules())
+                .headers(entity.getHeaders())
+                .build();
     }
 
     private Map<String, Object> error(String msg) {

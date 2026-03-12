@@ -8,10 +8,11 @@ import com.atelie.ecommerce.api.common.exception.ConflictException;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.application.service.audit.AuditService;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
+import com.atelie.ecommerce.domain.auth.model.Role;
+import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
-import com.atelie.ecommerce.infrastructure.persistence.auth.UserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.EmailQueueRepository;
+import com.atelie.ecommerce.domain.auth.UserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
 import com.atelie.ecommerce.infrastructure.security.TokenProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,7 +43,7 @@ class AuthServiceTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private EmailQueueRepository emailQueueRepository;
+    private JpaEmailQueueRepository emailQueueRepository;
     @Mock
     private AuditService auditService;
     @Mock
@@ -89,15 +90,20 @@ class AuthServiceTest {
 
         // Act & Assert
         assertThrows(ConflictException.class, () -> authService.registerCustomer(registerRequest));
-        verify(userRepository, never()).save(any(UserEntity.class));
+        verify(userRepository, never()).save(any(User.class));
     }
 
     @Test
     void verifyCustomer_Success() {
         // Arrange
         VerifyRequest verifyRequest = new VerifyRequest("joao@example.com", "123456");
-        UserEntity user = new UserEntity("João", "joao@example.com", "pass", "CUSTOMER");
-        user.setVerificationCode("123456");
+        User user = User.builder()
+            .name("João")
+            .email("joao@example.com")
+            .password("pass")
+            .role(Role.CUSTOMER)
+            .verificationCode("123456")
+            .build();
 
         when(userRepository.findByEmail(verifyRequest.getEmail())).thenReturn(Optional.of(user));
 
@@ -116,8 +122,13 @@ class AuthServiceTest {
     void verifyCustomer_InvalidCode_ThrowsIllegalArgumentException() {
         // Arrange
         VerifyRequest verifyRequest = new VerifyRequest("joao@example.com", "wrong_code");
-        UserEntity user = new UserEntity("João", "joao@example.com", "pass", "CUSTOMER");
-        user.setVerificationCode("123456");
+        User user = User.builder()
+            .name("João")
+            .email("joao@example.com")
+            .password("pass")
+            .role(Role.CUSTOMER)
+            .verificationCode("123456")
+            .build();
 
         when(userRepository.findByEmail(verifyRequest.getEmail())).thenReturn(Optional.of(user));
 
@@ -191,9 +202,14 @@ class AuthServiceTest {
         when(userRepository.findByEmail(request.getEmail())).thenReturn(Optional.empty());
         when(passwordEncoder.encode(anyString())).thenReturn("encoded");
         
-        UserEntity savedUser = new UserEntity("Google User", "google@example.com", "encoded", "CUSTOMER");
-        savedUser.setId(UUID.randomUUID());
-        when(userRepository.save(any(UserEntity.class))).thenReturn(savedUser);
+        User savedUser = User.builder()
+            .name("Google User")
+            .email("google@example.com")
+            .password("encoded")
+            .role(Role.CUSTOMER)
+            .id(UUID.randomUUID())
+            .build();
+        when(userRepository.save(any(User.class))).thenReturn(savedUser);
         
         when(tokenProvider.generateToken(any())).thenReturn("mock-jwt");
 
@@ -204,7 +220,7 @@ class AuthServiceTest {
         assertNotNull(response);
         assertEquals("mock-jwt", response.getToken());
         assertEquals("google@example.com", response.getEmail());
-        verify(userRepository, times(1)).save(any(UserEntity.class));
+        verify(userRepository, times(1)).save(any(User.class));
     }
 
     @Test
@@ -214,11 +230,16 @@ class AuthServiceTest {
         request.setEmail("existing@example.com");
         request.setName("Existing User");
 
-        UserEntity existingUser = new UserEntity("Old Name", "existing@example.com", "pass", "CUSTOMER");
-        existingUser.setId(UUID.randomUUID());
+        User existingUser = User.builder()
+            .name("Old Name")
+            .email("existing@example.com")
+            .password("pass")
+            .role(Role.CUSTOMER)
+            .id(UUID.randomUUID())
+            .build();
         
         when(userRepository.findByEmail(request.getEmail())).thenReturn(Optional.of(existingUser));
-        when(userRepository.save(any(UserEntity.class))).thenReturn(existingUser);
+        when(userRepository.save(any(User.class))).thenReturn(existingUser);
         when(tokenProvider.generateToken(any())).thenReturn("mock-jwt");
 
         // Act

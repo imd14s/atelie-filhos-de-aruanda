@@ -2,12 +2,14 @@ package com.atelie.ecommerce.api.analytics;
 
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryRepository;
-import com.atelie.ecommerce.domain.order.model.Order;
-import com.atelie.ecommerce.domain.order.model.OrderItem;
-import com.atelie.ecommerce.domain.order.repository.OrderRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
+import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
+import com.atelie.ecommerce.infrastructure.persistence.order.OrderItemEntity;
+import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,6 +25,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.*;
@@ -41,19 +44,31 @@ public class AnalyticsIntegrationTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private ProductRepository productRepository;
+    private JpaProductRepository productRepository;
 
     @Autowired
-    private OrderRepository orderRepository;
+    private JpaOrderRepository orderRepository;
 
     @Autowired
-    private CategoryRepository categoryRepository;
+    private JpaCategoryRepository categoryRepository;
+
+    @Autowired
+    private JpaUserRepository userRepository;
+
+    private UserEntity testUser;
 
     @BeforeEach
     void setUp() {
         orderRepository.deleteAll();
         productRepository.deleteAll();
         categoryRepository.deleteAll();
+        userRepository.deleteAll();
+
+        testUser = new UserEntity();
+        testUser.setEmail("customer@test.com");
+        testUser.setName("Customer");
+        testUser.setPassword("pass");
+        testUser = userRepository.save(testUser);
 
         createTestData();
     }
@@ -105,22 +120,24 @@ public class AnalyticsIntegrationTest {
     }
 
     private void createOrder(ProductEntity product, int qty, BigDecimal total, OrderStatus status) {
-        Order order = new Order();
-        order.setId(UUID.randomUUID().toString());
+        OrderEntity order = new OrderEntity();
+        order.setId(UUID.randomUUID());
         order.setStatus(status);
         order.setTotalAmount(total);
         order.setCreatedAt(java.time.Instant.now());
-        order.setCustomerName("Customer");
+        order.setUser(testUser);
         
-        OrderItem item = new OrderItem();
-        item.setId(UUID.randomUUID().toString());
-        item.setProductId(product.getId().toString());
+        OrderItemEntity item = new OrderItemEntity();
+        item.setId(UUID.randomUUID());
+        item.setOrder(order);
+        item.setProduct(product);
         item.setProductName(product.getName());
         item.setQuantity(qty);
-        item.setPrice(total.divide(BigDecimal.valueOf(qty)));
+        item.setUnitPrice(total.divide(BigDecimal.valueOf(qty)));
+        item.setTotalPrice(total);
         item.setDiscount(BigDecimal.ZERO);
         
-        order.setItems(java.util.List.of(item));
+        order.setItems(java.util.Set.of(item));
         
         orderRepository.save(order);
     }

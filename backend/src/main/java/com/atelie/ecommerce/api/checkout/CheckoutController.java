@@ -8,7 +8,7 @@ import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
+import com.atelie.ecommerce.domain.order.model.Order;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -91,7 +91,7 @@ public class CheckoutController {
                                 request.utm_source(), request.utm_medium(), request.utm_campaign(),
                                 request.customerDocument(), request.installments());
 
-                OrderEntity order = orderService.createOrder(orderRequest);
+                Order order = orderService.createOrder(orderRequest);
 
                 // 4. Gerar o pagamento (card_token é single-use no MP)
                 PaymentResponse payment = paymentService.processPayment(
