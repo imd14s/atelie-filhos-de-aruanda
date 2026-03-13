@@ -6,7 +6,7 @@ if (typeof window !== 'undefined') {
     window.URL.revokeObjectURL = jest.fn();
 }
 
-const g = (globalThis as any);
+const g = globalThis as typeof globalThis & { crypto?: { randomUUID: () => string } };
 if (!g.crypto) {
     g.crypto = {
         randomUUID: () => `mock-uuid-${Math.random()}`
@@ -37,9 +37,15 @@ jest.mock('./utils/imageUtils', () => ({
     getImageUrl: jest.fn((url) => url),
 }));
 
+interface RichTextEditorProps {
+    value: string;
+    onChange: (value: string) => void;
+    label?: string;
+}
+
 // Mock RichTextEditor to avoid ESM/Lodash-es issues in Jest
 jest.mock('./components/common/RichTextEditor', () => ({
-    RichTextEditor: ({ value, onChange, label }: any) => {
+    RichTextEditor: ({ value, onChange, label }: RichTextEditorProps) => {
         const id = label ? `editor-${label.toLowerCase().replace(/\s+/g, '-')}` : 'description';
         return (
             <div>

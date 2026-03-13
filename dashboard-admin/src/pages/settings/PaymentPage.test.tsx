@@ -2,23 +2,21 @@ import { render, screen, fireEvent, waitFor } from '../../test-utils';
 import { PaymentPage } from './PaymentPage';
 import { AdminProviderService } from '../../services/AdminProviderService';
 import type { AdminServiceProvider } from '../../types/store-settings';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-
 // Mock AdminProviderService
-vi.mock('../../services/AdminProviderService', () => ({
+jest.mock('../../services/AdminProviderService', () => ({
     AdminProviderService: {
-        listProviders: vi.fn(),
-        toggleProvider: vi.fn(),
-        getProviderConfig: vi.fn(),
-        saveProviderConfig: vi.fn(),
-        createProvider: vi.fn(),
-        deleteProvider: vi.fn(),
+        listProviders: jest.fn(),
+        toggleProvider: jest.fn(),
+        getProviderConfig: jest.fn(),
+        saveProviderConfig: jest.fn(),
+        createProvider: jest.fn(),
+        deleteProvider: jest.fn(),
     }
 }));
 
 
 // Mock MercadoPagoForm to avoid deep testing it here
-vi.mock('./components/MercadoPagoForm', () => ({
+jest.mock('./components/MercadoPagoForm', () => ({
     MercadoPagoForm: ({ onSave }: { onSave: (config: Record<string, unknown>) => void }) => (
         <button onClick={() => onSave({ 
             identification: { name: 'test', active: true, currency: 'BRL', market: 'BR' },
@@ -39,8 +37,8 @@ describe('PaymentPage Component', () => {
     ];
 
     beforeEach(() => {
-        vi.clearAllMocks();
-        vi.mocked(AdminProviderService.listProviders).mockResolvedValue(mockProviders as AdminServiceProvider[]);
+        jest.clearAllMocks();
+        (AdminProviderService.listProviders as jest.Mock).mockResolvedValue(mockProviders as AdminServiceProvider[]);
     });
 
     it('should render payment providers correctly and filter out standalone PIX', async () => {
@@ -51,8 +49,8 @@ describe('PaymentPage Component', () => {
     });
 
     it('should open MercadoPagoForm and save config', async () => {
-        vi.mocked(AdminProviderService.getProviderConfig).mockResolvedValue(null);
-        vi.mocked(AdminProviderService.saveProviderConfig).mockResolvedValue({} as never);
+        (AdminProviderService.getProviderConfig as jest.Mock).mockResolvedValue(null);
+        (AdminProviderService.saveProviderConfig as jest.Mock).mockResolvedValue({} as never);
         render(<PaymentPage />);
 
         const configButton = await screen.findByText('Configurar');

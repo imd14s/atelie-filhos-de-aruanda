@@ -11,8 +11,13 @@ jest.mock('../../services/CategoryService');
 jest.mock('../../services/ProductService');
 jest.mock('../../services/AdminProviderService');
 
+interface CategorySelectProps {
+    onChange: (value: string) => void;
+    value?: string;
+}
+
 jest.mock('../../components/products/CreatableCategorySelect', () => ({
-    CreatableCategorySelect: ({ onChange, value }: any) => (
+    CreatableCategorySelect: ({ onChange, value }: CategorySelectProps) => (
         <select data-testid="category-select" value={value || ''} onChange={(e) => onChange(e.target.value)}>
             <option value="">Selecione</option>
             <option value="1">Categoria 1</option>
@@ -20,8 +25,20 @@ jest.mock('../../components/products/CreatableCategorySelect', () => ({
     )
 }));
 
+interface MediaItem {
+    id: string;
+    url: string;
+    type: 'IMAGE' | 'VIDEO';
+    isMain: boolean;
+}
+
+interface MediaGalleryProps {
+    media: MediaItem[];
+    onChange: (media: MediaItem[]) => void;
+}
+
 jest.mock('../../components/products/MediaGallery', () => ({
-    MediaGallery: ({ media, onChange }: any) => (
+    MediaGallery: ({ media, onChange }: MediaGalleryProps) => (
         <div data-testid="media-gallery">
             <label>
                 Upload Arquivo
@@ -30,15 +47,15 @@ jest.mock('../../components/products/MediaGallery', () => ({
                     onChange={() => onChange([...media, { id: 'img-new', url: 'img-new.jpg', type: 'IMAGE', isMain: true }])} 
                 />
             </label>
-            {media.map((m: any, i: number) => (
+            {media.map((m, i: number) => (
                 <div key={i}>
                     <img src={m.url} alt="Media Preview" />
                     {!m.isMain && m.type === 'IMAGE' && (
-                        <button type="button" onClick={() => onChange(media.map((item: any, idx: number) => ({ ...item, isMain: idx === i })))}>
+                        <button type="button" onClick={() => onChange(media.map((item, idx: number) => ({ ...item, isMain: idx === i })))}>
                             Definir Capa
                         </button>
                     )}
-                    <button type="button" title="Remover" onClick={() => onChange(media.filter((_: any, idx: number) => idx !== i))}>
+                    <button type="button" title="Remover" onClick={() => onChange(media.filter((_, idx: number) => idx !== i))}>
                         Remover
                     </button>
                     <button type="button" title="Remover variante" onClick={() => {}}>Remover variante</button>
@@ -50,7 +67,7 @@ jest.mock('../../components/products/MediaGallery', () => ({
             <button type="button" onClick={() => onChange([...media, { id: 'vid1', url: 'vid1.mp4', type: 'VIDEO', isMain: true }])}>
                 Add Mock Video Main
             </button>
-             <button type="button" onClick={() => onChange(media.map((m: any) => ({ ...m, isMain: false })))}>
+             <button type="button" onClick={() => onChange(media.map((m) => ({ ...m, isMain: false })))}>
                 Clear Main
             </button>
         </div>
@@ -79,12 +96,14 @@ window.scrollTo = jest.fn();
 
 // Ensure URL mocks are present in the global scope for the test
 const mockBlob = 'blob:mock-url';
-(globalThis as any).URL.createObjectURL = jest.fn(() => mockBlob);
-(globalThis as any).URL.revokeObjectURL = jest.fn();
+if (globalThis.URL) {
+    globalThis.URL.createObjectURL = jest.fn(() => mockBlob);
+    globalThis.URL.revokeObjectURL = jest.fn();
+}
 
-if (typeof window !== 'undefined') {
-    (window as any).URL.createObjectURL = jest.fn(() => mockBlob);
-    (window as any).URL.revokeObjectURL = jest.fn();
+if (typeof window !== 'undefined' && window.URL) {
+    window.URL.createObjectURL = jest.fn(() => mockBlob);
+    window.URL.revokeObjectURL = jest.fn();
 }
 
 describe('ProductForm Component', () => {
@@ -122,7 +141,7 @@ describe('ProductForm Component', () => {
         tenantId: '1'
     });
 
-    let mockProduct: any;
+    let mockProduct: ReturnType<typeof getBaseMockProduct>;
 
     beforeEach(() => {
         jest.clearAllMocks();
@@ -285,7 +304,7 @@ describe('ProductForm Component', () => {
             expect(ProductService.create).toHaveBeenCalled();
         });
         
-        const toast = await screen.findByText(/sucesso/i);
+        await screen.findByText(/sucesso/i);
     });
 
     it('should update existing product successfully', async () => {
@@ -372,7 +391,7 @@ describe('ProductForm Component', () => {
         await waitFor(() => {
             expect(ProductService.create).toHaveBeenCalled();
         });
-        const toast = await screen.findByText(/sucesso/i);
+        await screen.findByText(/sucesso/i);
     });
 
     it('should show specific validation errors in variant addition', async () => {
@@ -659,7 +678,7 @@ describe('ProductForm Component', () => {
         
         await waitFor(() => expect(ProductService.create).toHaveBeenCalled());
         const callArgs = (ProductService.create as jest.Mock).mock.calls[0][0];
-        const hasMain = callArgs.media && callArgs.media.some((m: any) => m.isMain);
+        const hasMain = callArgs.media && callArgs.media.some((m: MediaItem) => m.isMain);
         expect(hasMain).toBe(true);
     });
 

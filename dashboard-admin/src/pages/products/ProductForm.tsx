@@ -47,7 +47,23 @@ export function ProductForm() {
   const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
   const [parentVariantId, setParentVariantId] = useState<string | undefined>(undefined);
 
-  const [variantInput, setVariantInput] = useState({
+  interface VariantInput {
+    id?: string;
+    title: string;
+    description: string;
+    color: string;
+    size: string;
+    sku: string;
+    price: string;
+    stock: string;
+    weight: string;
+    height: string;
+    width: string;
+    length: string;
+    originalPrice: string;
+  }
+
+  const [variantInput, setVariantInput] = useState<VariantInput>({
     title: '',
     description: '',
     color: '',
@@ -115,7 +131,7 @@ export function ProductForm() {
     try {
       const product = await ProductService.getById(id);
       reset({
-        category: (product as unknown as Record<string, unknown>).categoryId as string || (typeof product.category === 'string' ? product.category : (product.category as { id?: string })?.id) || '',
+        category: product.category,
         tenantId: product.tenantId || '1',
         marketplaceIds: product.marketplaceIds || [],
       });
@@ -451,13 +467,12 @@ export function ProductForm() {
       // If user forgot to add variant but filled something, alert them or auto add?
       let finalVariants = [...variants];
       
-      // Auto-sync variantInput if it has a title (avoiding lost changes in the current view)
       if (variantInput.title.trim()) {
-        const currentId = editingVariantId || (variantInput as any).id;
+        const currentId = editingVariantId || variantInput.id;
         const pendingVariant: ProductVariant = {
           id: currentId || crypto.randomUUID(),
           title: variantInput.title.trim(),
-          description: variantInput.description.trim(),
+          description: (variantInput.description || '').trim(),
           price: parseFloat(variantInput.price) || 0,
           originalPrice: variantInput.originalPrice ? parseFloat(variantInput.originalPrice) : undefined,
           sku: variantInput.sku.trim(),
@@ -568,14 +583,21 @@ export function ProductForm() {
       } catch (error: unknown) {
         console.error('Erro ao salvar produto', error);
 
-        const axiosError = error as { response?: { status?: number; data?: any }; message?: string };
+        interface BackendError {
+          detail?: string;
+          message?: string;
+          error?: string;
+          title?: string;
+        }
+
+        const axiosError = error as { response?: { status?: number; data?: BackendError }; message?: string };
         const status = axiosError.response?.status;
-        const data = axiosError.response?.data;
+        const responseData = axiosError.response?.data;
         
         // RFC 7807 uses 'detail', Spring Boot often uses 'message' or 'error'
-        const backendMsg = data?.detail || data?.message || data?.error || data?.title || axiosError.message || '';
+        const backendMsg = responseData?.detail || responseData?.message || responseData?.error || responseData?.title || axiosError.message || '';
         console.error('DEBUG: Erro 409 detectado. Detalhes do backend:', backendMsg);
-        console.error('DEBUG: Corpo completo do erro:', data);
+        console.error('DEBUG: Corpo completo do erro:', responseData);
         
         // Tratamento para erro 409 (Conflict)
         if (status === 409) {

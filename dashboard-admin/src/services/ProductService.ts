@@ -1,39 +1,77 @@
 import { api } from '../api/axios';
 import type { Product, CreateProductDTO } from '../types/product';
 
+interface BackendMedia {
+  id?: string;
+  url: string;
+  type: 'IMAGE' | 'VIDEO';
+  isMain?: boolean;
+}
+
+interface BackendVariant {
+  id: string;
+  sku: string;
+  stockQuantity?: number;
+  stock?: number;
+  attributesJson?: string;
+  attributes?: Record<string, unknown>;
+  images?: string[];
+  imageUrl?: string;
+  media?: BackendMedia[];
+  color?: string;
+  size?: string;
+}
+
+interface BackendProduct {
+  id: string;
+  title: string;
+  category: string | { id: string };
+  tenantId?: string;
+  price: number;
+  active: boolean;
+  stockQuantity?: number;
+  stock?: number;
+  parentVariantId?: string;
+  parent_variant_id?: string;
+  imageUrl?: string;
+  images?: string[];
+  variants?: BackendVariant[];
+  media?: BackendMedia[];
+}
+
 export const ProductService = {
   getAll: async (): Promise<Product[]> => {
-    const { data } = await api.get<{ content?: Record<string, unknown>[] } | Record<string, unknown>[]>('/products');
+    const { data } = await api.get<{ content?: BackendProduct[] } | BackendProduct[]>('/products');
     const content = Array.isArray(data) ? data : (data.content || []);
 
-    return content.map((item) => {
-      const p = item as { id: string; name: string; title: string; stockQuantity: number; stock: number; images: string[] };
+    return content.map((p) => {
       return {
-      ...p,
-      stock: p.stockQuantity ?? p.stock ?? 0,
-      media: (p.images ?? []).map((url: string, index: number) => {
-        const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
-        const isMain = index === 0 && !isVideo;
-        return {
-          id: `temp-${index}-${p.id}`,
-          url: url,
-          type: isVideo ? 'VIDEO' : 'IMAGE',
-          isMain
-        };
-      })
-    } as unknown as Product;
+        ...p,
+        title: p.title || '',
+        stock: p.stockQuantity ?? p.stock ?? 0,
+        media: (p.images ?? []).map((url: string, index: number) => {
+          const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
+          const isMain = index === 0 && !isVideo;
+          return {
+            id: `temp-${index}-${p.id}`,
+            url: url,
+            type: isVideo ? 'VIDEO' : 'IMAGE',
+            isMain
+          };
+        })
+      } as unknown as Product;
     });
   },
 
   getById: async (id: string): Promise<Product> => {
-    const { data } = await api.get<Record<string, unknown>>(`/products/${id}`);
-    const res = data as { stockQuantity?: number; stock?: number; variants?: Record<string, unknown>[]; images?: string[] };
+    const { data } = await api.get<BackendProduct>(`/products/${id}`);
+    const res = data;
 
     // Adapter: Transform Backend Entity to Frontend Interface
     const product: Product = {
       ...data,
       id,
-      category: (data.category as string ?? (data.category as { id: string })?.id ?? '') as string,
+      category: (typeof data.category === 'string' ? data.category : data.category?.id || '') as string,
       tenantId: (data.tenantId ?? '1') as string,
       price: (data.price ?? 0) as number,
       active: (data.active !== false),
@@ -41,40 +79,38 @@ export const ProductService = {
       parentVariantId: (data.parentVariantId ?? data.parent_variant_id) as string | undefined,
 
       // Parse attributesJson string to attributes object
-      variants: (res.variants || []).map((vMap) => {
-        const v = vMap as { stockQuantity?: number; stock?: number; attributesJson?: string; attributes?: Record<string, unknown>; images?: string[]; imageUrl?: string };
+      variants: (res.variants || []).map((v) => {
         const vImageUrl = v.imageUrl || '';
         
         return {
-        ...v,
-        stock: v.stockQuantity !== undefined ? v.stockQuantity : (v.stock || 0),
-        color: (vMap as any).color || '',
-        size: (vMap as any).size || '',
-        media: ((v as { media?: unknown[] }).media || (v.images || []).map((url: string, index: number) => {
-          const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
-          // Se houver vImageUrl, marca ela como isMain. Caso contrário, fallback para a primeira imagem.
-          const isMain = vImageUrl ? url === vImageUrl : (index === 0 && !isVideo);
-          
-          return {
-            id: crypto.randomUUID(),
-            url: url,
-            type: isVideo ? 'VIDEO' : 'IMAGE',
-            isMain
-        };
-        })).map((m) => {
-          const mediaItem = m as { id?: string; url?: string; isMain?: boolean; type?: string };
-          // Garante consistência do ID e do isMain caso venha de media estruturada
-          return {
-            ...mediaItem,
-            id: mediaItem.id || mediaItem.url,
-            isMain: vImageUrl ? mediaItem.url === vImageUrl : mediaItem.isMain
-          };
-        })
-      } as unknown as Product['variants'][0];
-    }),
+          ...v,
+          stock: v.stockQuantity !== undefined ? v.stockQuantity : (v.stock || 0),
+          color: v.color || '',
+          size: v.size || '',
+          media: (v.media || (v.images || []).map((url: string, index: number) => {
+            const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
+            // Se houver vImageUrl, marca ela como isMain. Caso contrário, fallback para a primeira imagem.
+            const isMain = vImageUrl ? url === vImageUrl : (index === 0 && !isVideo);
+            
+            return {
+              id: crypto.randomUUID(),
+              url: url,
+              type: isVideo ? 'VIDEO' : 'IMAGE',
+              isMain
+            };
+          })).map((m) => {
+            // Garante consistência do ID e do isMain caso venha de media estruturada
+            return {
+              ...m,
+              id: m.id || m.url,
+              isMain: vImageUrl ? m.url === vImageUrl : m.isMain
+            };
+          })
+        } as unknown as Product['variants'][0];
+      }),
 
       // Map simple string[] images to full ProductMedia[] or use structured media from API
-      media: ((res as { media?: unknown[] }).media || (res.images || []).map((url: string, index: number) => {
+      media: (res.media || (res.images || []).map((url: string, index: number) => {
         const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
         const pImageUrl = (data.imageUrl as string) || '';
         const isMain = pImageUrl ? url === pImageUrl : (index === 0 && !isVideo);
@@ -85,7 +121,7 @@ export const ProductService = {
           type: isVideo ? 'VIDEO' : 'IMAGE',
           isMain
         };
-      })).map((m: any) => {
+      })).map((m) => {
         const pImageUrl = (data.imageUrl as string) || '';
         return {
           ...m,

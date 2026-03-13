@@ -35,10 +35,10 @@ public class ApiContractTest {
             .body("content", hasSize(greaterThanOrEqualTo(0)))
             .body("content[0]", anyOf(nullValue(), allOf(
                 hasKey("id"),
-                hasKey("name"),
+                hasKey("title"),
                 hasKey("slug"),
                 hasKey("price"),
-                hasKey("stockQuantity"),
+                hasKey("stock"),
                 hasKey("variants")
             )));
     }

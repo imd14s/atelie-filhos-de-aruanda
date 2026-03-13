@@ -46,6 +46,7 @@ public class CreateProductRequest {
     private List<VariantRequest> variants;
     private List<UUID> marketplaceIds;
     private UUID parentVariantId;
+    private Boolean alertEnabled;
 
     public CreateProductRequest() {}
 
@@ -98,6 +99,9 @@ public class CreateProductRequest {
     public UUID getParentVariantId() { return parentVariantId; }
     public void setParentVariantId(UUID parentVariantId) { this.parentVariantId = parentVariantId; }
 
+    public Boolean getAlertEnabled() { return alertEnabled; }
+    public void setAlertEnabled(Boolean alertEnabled) { this.alertEnabled = alertEnabled; }
+
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
@@ -131,6 +135,7 @@ public class CreateProductRequest {
         private String size;
         private String imageUrl;
         private java.util.List<MediaItem> media;
+        private Boolean isMain;
         
         // Mantendo compatibilidade com código que usa estilo record (accessor methods)
         public UUID id() { return id; }
@@ -148,6 +153,6 @@ public class CreateProductRequest {
         public String size() { return size; }
         public String imageUrl() { return imageUrl; }
         public java.util.List<MediaItem> media() { return media; }
-        public Boolean isMain() { return false; } // Para segurança se usado erroneamente
+        public Boolean isMain() { return isMain != null && isMain; }
     }
 }

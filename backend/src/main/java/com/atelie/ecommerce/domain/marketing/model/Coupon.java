@@ -28,6 +28,7 @@ public class Coupon {
     private Boolean active;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    @Builder.Default
     private List<UUID> validProductIds = new ArrayList<>();
 
     public enum CouponType {

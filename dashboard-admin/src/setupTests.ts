@@ -1,26 +1,38 @@
 import '@testing-library/jest-dom';
+import { TextEncoder as UtilTextEncoder, TextDecoder as UtilTextDecoder } from 'util';
 
-const g = (globalThis as any);
+interface GlobalExtensions {
+    ResizeObserver: {
+        new (): ResizeObserver;
+        prototype: ResizeObserver;
+    };
+    TextEncoder: typeof UtilTextEncoder;
+    TextDecoder: typeof UtilTextDecoder;
+    crypto: {
+        randomUUID: () => string;
+        subtle: SubtleCrypto;
+        getRandomValues: <T extends ArrayBufferView | null>(array: T) => T;
+    };
+}
+
+const g = globalThis as unknown as GlobalExtensions & typeof globalThis;
 
 // Mock ResizeObserver
-global.ResizeObserver = class ResizeObserver {
+g.ResizeObserver = class ResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
 };
 
 // Mock window.scrollTo
-Object.defineProperty(global.window, 'scrollTo', { value: jest.fn(), writable: true });
+if (globalThis.window) {
+  Object.defineProperty(globalThis.window, 'scrollTo', { value: jest.fn(), writable: true });
+}
 
 // Mock TextEncoder/TextDecoder if missing
 if (typeof g.TextEncoder === 'undefined') {
-  try {
-    const { TextEncoder, TextDecoder } = require('util');
-    g.TextEncoder = TextEncoder;
-    g.TextDecoder = TextDecoder;
-  } catch (e) {
-    // Fallback if util is not available (rare in Node)
-  }
+  g.TextEncoder = UtilTextEncoder;
+  g.TextDecoder = UtilTextDecoder;
 }
 
 // Mock URL and crypto for JSDOM
@@ -31,22 +43,23 @@ if (typeof URL !== 'undefined') {
   try {
     Object.defineProperty(URL, 'createObjectURL', { value: mockCreateObjectURL, configurable: true, writable: true });
     Object.defineProperty(URL, 'revokeObjectURL', { value: mockRevokeObjectURL, configurable: true, writable: true });
-  } catch (e) {
-    (URL as any).createObjectURL = mockCreateObjectURL;
-    (URL as any).revokeObjectURL = mockRevokeObjectURL;
+  } catch {
+    // Silent catch
   }
 }
 
 if (typeof window !== 'undefined' && window.URL) {
-  (window.URL as any).createObjectURL = mockCreateObjectURL;
-  (window.URL as any).revokeObjectURL = mockRevokeObjectURL;
+  Object.defineProperty(window.URL, 'createObjectURL', { value: mockCreateObjectURL, configurable: true, writable: true });
+  Object.defineProperty(window.URL, 'revokeObjectURL', { value: mockRevokeObjectURL, configurable: true, writable: true });
 }
 
 if (!g.crypto) {
   g.crypto = {
-    randomUUID: () => `mock-uuid-${Math.random()}`
+    randomUUID: () => '00000000-0000-0000-0000-000000000000' as `${string}-${string}-${string}-${string}-${string}`,
+    subtle: {} as SubtleCrypto,
+    getRandomValues: <T extends ArrayBufferView | null>(array: T) => array
   };
 } else if (!g.crypto.randomUUID) {
-  g.crypto.randomUUID = () => `mock-uuid-${Math.random()}`;
+  g.crypto.randomUUID = () => '00000000-0000-0000-0000-000000000000' as `${string}-${string}-${string}-${string}-${string}`;
 }
 

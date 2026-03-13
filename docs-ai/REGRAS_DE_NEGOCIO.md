@@ -42,4 +42,11 @@ sempre ira fazer teste cobrindo varios case de uso, e prevenção de erros.
 # Regras de Integridade de Catálogo (Produtos e Variantes)
 - **Variante Pai (Main):** Todo produto deve possuir exatamente uma variante marcada como principal (`isMain`). Se nenhuma for definida, o sistema elegerá a primeira ativa.
 - **Sucessão Automática:** Se a variante pai for removida, a próxima variante ativa assume automaticamente os dados base (preço, imagem, etc).
+- **Campos Obrigatórios (Input):**
+    - **Produto:** Categoria (`category_id`).
+    - **Variante:** Nome (`name`) e Preço (`price`).
+    - **Variante Principal:** Peso e Dimensões (para cálculo de frete).
+- **Geração Automática (Opcionais no Input):**
+    - **SKU:** Se enviado vazio, o backend gera automaticamente um código único baseado no nome e timestamp. No caso de atualização, se enviado vazio, o SKU original é preservado.
+    - **GTIN/EAN:** Se enviado vazio, o backend gera um EAN interno válido.
 - **Restrição de Mídias:** Vídeos são permitidos na galeria, mas nunca podem ser definidos como imagem de capa (`imageUrl`) do produto ou da variante.

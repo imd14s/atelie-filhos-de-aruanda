@@ -269,4 +269,197 @@ class ProductServiceTest {
         verify(productRepository, never()).save(any());
         verify(eventPublisher, never()).publishEvent(any());
     }
+    @Test
+    void saveProduct_WithEmptySku_ShouldGenerateSku() {
+        // Arrange
+        UUID productId = UUID.randomUUID();
+        Product productRequest = Product.builder()
+                .id(productId)
+                .name("Product Without SKU")
+                .price(BigDecimal.TEN)
+                .variants(List.of(
+                        ProductVariant.builder().sku("").name("Variant 1").price(BigDecimal.TEN).build(),
+                        ProductVariant.builder().sku(null).name("Variant 2").price(BigDecimal.TEN).build()
+                ))
+                .build();
+
+        when(productRepository.save(any(ProductEntity.class))).thenAnswer(i -> i.getArgument(0));
+        lenient().when(gtinGenerator.generateInternalEan13()).thenReturn("123");
+        lenient().when(providerRepository.findByCode(any())).thenReturn(Optional.empty());
+
+        // Act
+        Product result = productService.saveProduct(productRequest, null);
+
+        // Assert
+        assertEquals(2, result.getVariants().size());
+        for (ProductVariant v : result.getVariants()) {
+            assertNotNull(v.getSku());
+            assertFalse(v.getSku().isBlank());
+            assertTrue(v.getSku().startsWith("SKU-"));
+        }
+    }
+
+    @Test
+    void updateProduct_WithEmptySku_ShouldMaintainOrGenerateSku() {
+        // Arrange
+        UUID productId = UUID.randomUUID();
+        ProductEntity existingEntity = new ProductEntity();
+        existingEntity.setId(productId);
+        existingEntity.setVariants(new LinkedHashSet<>());
+
+        ProductVariantEntity ve1 = new ProductVariantEntity();
+        ve1.setId(UUID.randomUUID());
+        ve1.setSku("ORIGINAL-SKU");
+        ve1.setProduct(existingEntity);
+        existingEntity.getVariants().add(ve1);
+
+        ProductVariant update1 = ProductVariant.builder()
+                .id(ve1.getId())
+                .sku("") // Enviado vazio
+                .name("Updated Name")
+                .build();
+        
+        ProductVariant update2 = ProductVariant.builder() // Nova variante sem SKU
+                .sku(null)
+                .name("New Variant")
+                .build();
+
+        Product details = Product.builder()
+                .name("Product")
+                .variants(List.of(update1, update2))
+                .build();
+
+        when(productRepository.findByIdWithLock(productId)).thenReturn(Optional.of(existingEntity));
+        when(productRepository.save(any(ProductEntity.class))).thenAnswer(i -> i.getArgument(0));
+        lenient().when(gtinGenerator.generateInternalEan13()).thenReturn("123");
+
+        // Act
+        Product result = productService.updateProduct(productId, details, null);
+
+        // Assert
+        ProductVariant v1 = result.getVariants().stream().filter(v -> v.getId().equals(ve1.getId())).findFirst().get();
+        assertEquals("ORIGINAL-SKU", v1.getSku(), "SKU original deve ser mantido se o novo for vazio");
+        
+        ProductVariant v2 = result.getVariants().stream().filter(v -> v.getName().equals("New Variant")).findFirst().get();
+        assertNotNull(v2.getSku());
+        assertTrue(v2.getSku().startsWith("SKU-"), "Nova variante deve ter SKU gerado");
+    }
+
+    @Test
+    void saveProduct_WithImages_ShouldHandleCoversCorrectyPerVariant() {
+        // Arrange
+        UUID productId = UUID.randomUUID();
+        ProductVariant v1 = ProductVariant.builder()
+                .sku("SKU-1")
+                .images(List.of("img1.jpg", "img2.jpg")) // Nenhuma marcada explicitamente
+                .build();
+        
+        ProductVariant v2 = ProductVariant.builder()
+                .sku("SKU-2")
+                .images(List.of("img3.jpg", "img4.jpg"))
+                .imageUrl("img4.jpg") // img4 é capa
+                .build();
+
+        Product productRequest = Product.builder()
+                .name("Product Cover Test")
+                .variants(List.of(v1, v2))
+                .build();
+
+        when(productRepository.save(any(ProductEntity.class))).thenAnswer(i -> {
+            ProductEntity p = i.getArgument(0);
+            p.setId(productId);
+            p.getVariants().forEach(v -> {
+                if (v.getId() == null) v.setId(UUID.randomUUID());
+            });
+            return p;
+        });
+        lenient().when(gtinGenerator.generateInternalEan13()).thenReturn("123");
+
+        // Act
+        Product result = productService.saveProduct(productRequest, null);
+
+        // Assert
+        assertEquals(2, result.getVariants().size());
+        
+        // V1: Deve ter img1 como capa (primeira automática)
+        ProductVariant rv1 = result.getVariants().stream().filter(v -> v.getSku().equals("SKU-1")).findFirst().get();
+        assertEquals("img1.jpg", rv1.getImageUrl());
+        
+        // V2: Deve ter img4 como capa (solicitada)
+        ProductVariant rv2 = result.getVariants().stream().filter(v -> v.getSku().equals("SKU-2")).findFirst().get();
+        assertEquals("img4.jpg", rv2.getImageUrl());
+    }
+
+    @Test
+    void saveProduct_MultipleVariantsSetAsMain_ShouldKeepOnlyOne() {
+        // Arrange
+        ProductVariant v1 = ProductVariant.builder().sku("SKU-1").isMain(true).build();
+        ProductVariant v2 = ProductVariant.builder().sku("SKU-2").isMain(true).build();
+
+        Product productRequest = Product.builder()
+                .name("Main Variant Test")
+                .variants(List.of(v1, v2))
+                .build();
+
+        when(productRepository.save(any(ProductEntity.class))).thenAnswer(i -> i.getArgument(0));
+        lenient().when(gtinGenerator.generateInternalEan13()).thenReturn("123");
+
+        // Act
+        Product result = productService.saveProduct(productRequest, null);
+
+        // Assert
+        long mainCount = result.getVariants().stream().filter(v -> Boolean.TRUE.equals(v.getIsMain())).count();
+        assertEquals(1, mainCount, "Deve haver exatamente uma variante principal");
+    }
+
+    @Test
+    void updateProduct_ChangeMainVariant_ShouldCorrectlyUpdateFlagsAndParentId() {
+        // Arrange
+        UUID productId = UUID.randomUUID();
+        UUID v1Id = UUID.randomUUID();
+        UUID v2Id = UUID.randomUUID();
+
+        ProductEntity existingEntity = new ProductEntity();
+        existingEntity.setId(productId);
+        existingEntity.setParentVariantId(v1Id);
+
+        ProductVariantEntity ve1 = new ProductVariantEntity();
+        ve1.setId(v1Id);
+        ve1.setSku("SKU-1");
+        ve1.setIsMain(true);
+        ve1.setProduct(existingEntity);
+
+        ProductVariantEntity ve2 = new ProductVariantEntity();
+        ve2.setId(v2Id);
+        ve2.setSku("SKU-2");
+        ve2.setIsMain(false);
+        ve2.setProduct(existingEntity);
+
+        existingEntity.setVariants(new LinkedHashSet<>(List.of(ve1, ve2)));
+
+        ProductVariant v1Update = ProductVariant.builder().id(v1Id).sku("SKU-1").isMain(false).build();
+        ProductVariant v2Update = ProductVariant.builder().id(v2Id).sku("SKU-2").isMain(true).build();
+
+        Product details = Product.builder()
+                .name("Updated Product")
+                .variants(List.of(v1Update, v2Update))
+                .build();
+
+        when(productRepository.findByIdWithLock(productId)).thenReturn(Optional.of(existingEntity));
+        when(productRepository.save(any(ProductEntity.class))).thenAnswer(i -> i.getArgument(0));
+
+        // Act
+        productService.updateProduct(productId, details, null);
+
+        // Assert
+        assertEquals(v2Id, existingEntity.getParentVariantId(), "Parent variant ID deve ser v2");
+        
+        ProductVariantEntity resultV1 = existingEntity.getVariants().stream().filter(v -> v.getId().equals(v1Id)).findFirst().get();
+        ProductVariantEntity resultV2 = existingEntity.getVariants().stream().filter(v -> v.getId().equals(v2Id)).findFirst().get();
+        
+        assertNotNull(resultV1.getIsMain());
+        assertNotNull(resultV2.getIsMain());
+        assertFalse(resultV1.getIsMain(), "V1 não deve mais ser principal");
+        assertTrue(resultV2.getIsMain(), "V2 deve ser a principal");
+    }
 }

@@ -18,6 +18,7 @@ public class AbandonedCartConfig {
 
     private UUID id;
     private Boolean enabled;
+    @Builder.Default
     private List<Map<String, Object>> triggers = new java.util.ArrayList<>();
     private Map<String, Object> metadata;
     private LocalDateTime updatedAt;

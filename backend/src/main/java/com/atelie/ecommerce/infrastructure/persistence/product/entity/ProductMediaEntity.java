@@ -33,12 +33,15 @@ public class ProductMediaEntity {
     @Column(nullable = false, length = 512)
     private String url;
 
+    @Builder.Default
     @Column(nullable = false, length = 20)
-    private String type; // IMAGE, VIDEO
+    private String type = "IMAGE"; // IMAGE, VIDEO
 
+    @Builder.Default
     @Column(name = "is_cover", nullable = false)
     private Boolean isCover = false;
 
+    @Builder.Default
     @Column(name = "sort_order")
     private Integer sortOrder = 0;
 

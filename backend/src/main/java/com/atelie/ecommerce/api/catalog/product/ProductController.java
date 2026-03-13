@@ -129,6 +129,7 @@ public class ProductController {
                 .color(v.color())
                 .size(v.size())
                 .imageUrl(v.imageUrl())
+                .isMain(v.isMain())
                 .build();
             
             if (v.media() != null) {
@@ -160,6 +161,7 @@ public class ProductController {
             .marketplaceIds(request.getMarketplaceIds() != null ? request.getMarketplaceIds() : new ArrayList<>())
             .parentVariantId(request.getParentVariantId())
             .imageUrl(request.getImageUrl())
+            .alertEnabled(request.getAlertEnabled() != null ? request.getAlertEnabled() : false)
             .variants(mapRequestVariantsToDomain(request.getVariants()))
             .build();
         

@@ -283,14 +283,38 @@ public class GlobalExceptionHandler {
                 boolean isDuplicate = lowerMsg.contains("duplicate") || lowerMsg.contains("unique constraint") || lowerMsg.contains("já existe");
                 boolean isNull = lowerMsg.contains("null value") || lowerMsg.contains("violates not-null constraint") || lowerMsg.contains("não pode ser nulo");
 
-                if (lowerMsg.contains("sku") || lowerMsg.contains("product_variants_sku")) {
+                if (lowerMsg.contains("sku") || lowerMsg.contains("product_variants_sku") || lowerMsg.contains("ux_product_variants_sku")) {
                     message = isDuplicate ? "Já existe um produto ou variante com este SKU." : "O SKU é obrigatório e não pôde ser gerado automaticamente.";
-                } else if (lowerMsg.contains("slug") || lowerMsg.contains("products_slug")) {
+                } else if (lowerMsg.contains("slug") || lowerMsg.contains("products_slug") || lowerMsg.contains("ux_products_slug")) {
                     message = isDuplicate ? "O link (slug) sugerido já existe. Tente alterar o título." : "O link (slug) é obrigatório e falhou ao ser gerado.";
+                } else if (lowerMsg.contains("idx_variant_media_cover") || lowerMsg.contains("idx_product_global_media_cover")) {
+                    message = "Cada variante do produto deve ter exatamente uma imagem de capa.";
+                } else if (lowerMsg.contains("idx_product_variant_main")) {
+                    message = "O produto deve ter exatamente uma variante marcada como principal.";
                 } else if (isDuplicate) {
-                    message = "Conflito: Já existe um registro com estes dados únicos no sistema.";
+                    // Tentar extrair o valor/campo da mensagem se possível (PostgreSQL style)
+                    if (lowerMsg.contains("key (")) {
+                        int start = lowerMsg.indexOf("key (") + 5;
+                        int end = lowerMsg.indexOf(")", start);
+                        if (start > 4 && end > start) {
+                            message = "Conflito: Já existe um registro com o valor '" + fullMessage.substring(start, end) + "' duplicado.";
+                        } else {
+                            message = "Conflito: Já existe um registro com estes dados únicos no sistema.";
+                        }
+                    } else {
+                        message = "Conflito: Já existe um registro com estes dados únicos no sistema.";
+                    }
                 } else if (isNull) {
-                    message = "Erro: Um campo obrigatório não foi preenchido corretamente.";
+                    // Tentar extrair a coluna da mensagem (ex: "column "sku" of relation "product_variants"")
+                    String columnInfo = "";
+                    if (lowerMsg.contains("column \"")) {
+                        int start = lowerMsg.indexOf("column \"") + 8;
+                        int end = lowerMsg.indexOf("\"", start);
+                        if (start > 7 && end > start) {
+                            columnInfo = " (Campo: " + fullMessage.substring(start, end) + ")";
+                        }
+                    }
+                    message = "Erro: Um campo obrigatório não foi preenchido corretamente." + columnInfo;
                 }
 
                 ErrorResponse response = new ErrorResponse(
