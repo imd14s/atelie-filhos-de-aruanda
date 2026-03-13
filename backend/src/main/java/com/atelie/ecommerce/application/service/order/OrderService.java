@@ -384,17 +384,19 @@ public class OrderService {
         if (!isAdmin && (requesterId == null || !requesterId.equals(order.getUserId()))) {
             throw new ForbiddenException("Você não tem permissão.");
         }
- 
+        if (order.getStatus() == OrderStatus.PAID) {
+            this.refundOrder(orderId);
+        }
+
         for (OrderItem item : order.getItems()) {
             if (item.getProductVariantId() != null) {
-                // The repository does not have a direct incrementStock, we will fetch and save (or leave it to InventoryService)
                 variantRepository.findById(UUID.fromString(item.getProductVariantId())).ifPresent(v -> {
                     v.setStockQuantity(v.getStockQuantity() + item.getQuantity());
                     variantRepository.save(v);
                 });
             }
         }
- 
+
         order.setStatus(OrderStatus.CANCELED);
         order.setCancelReason(reason);
         orderRepository.save(order);
@@ -443,6 +445,7 @@ public class OrderService {
  
         String refundId = String.valueOf(result.payload().getOrDefault("refund_id", UUID.randomUUID().toString()));
         order.setRefundId(refundId);
+        order.setStatus(OrderStatus.CANCELED);
         return orderRepository.save(order);
     }
 }
