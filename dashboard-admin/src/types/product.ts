@@ -1,5 +1,5 @@
 export interface ProductMedia {
-    id: string;
+    id?: string;
     url: string;
     type: 'IMAGE' | 'VIDEO';
     isMain: boolean;
@@ -8,7 +8,7 @@ export interface ProductMedia {
 }
 
 export interface ProductVariant {
-    id: string;
+    id?: string;
     sku: string;
     title?: string;
     description?: string;
@@ -46,15 +46,8 @@ export interface Product {
     active: boolean;
     alertEnabled?: boolean;
     category: string;
-    price: number;
-    promotionalPrice?: number;
-    originalPrice?: number;
-    stock: number;
     variants: ProductVariant[];
-    imageUrl?: string;
-    media: ProductMedia[];
     marketplaceIds?: string[];
-    dimensions?: ProductDimensions;
     seo?: ProductSEO;
     parentVariantId?: string;
     tenantId: string;
@@ -64,7 +57,6 @@ export interface Product {
 
 export type CreateProductDTO = Omit<Product, 'id' | 'createdAt' | 'updatedAt' | 'active'> & {
     active?: boolean;
-    imageUrl?: string;
     parentVariantId?: string;
 };
 

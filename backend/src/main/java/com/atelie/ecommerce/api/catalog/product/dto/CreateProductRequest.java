@@ -14,21 +14,6 @@ import java.util.Map;
 
 public class CreateProductRequest {
 
-    @NotBlank(message = "name is required")
-    @JsonProperty("title")
-    private String name;
-
-    @NotBlank(message = "description is required")
-    private String description;
-
-    @NotNull(message = "price is required")
-    private BigDecimal price;
-
-    private BigDecimal originalPrice;
-
-    @JsonProperty("stock")
-    private Integer stockQuantity;
-
     @NotNull(message = "categoryId is required")
     @JsonProperty("category")
     private UUID categoryId;
@@ -36,13 +21,6 @@ public class CreateProductRequest {
     @NotNull(message = "active is required")
     private Boolean active;
 
-    private BigDecimal weight;
-    private BigDecimal height;
-    private BigDecimal width;
-    private BigDecimal length;
-
-    private String imageUrl;
-    private List<MediaItem> media;
     private List<VariantRequest> variants;
     private List<UUID> marketplaceIds;
     private UUID parentVariantId;
@@ -51,44 +29,11 @@ public class CreateProductRequest {
     public CreateProductRequest() {}
 
     // Getters and Setters
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
-
-    public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
-
-    public BigDecimal getPrice() { return price; }
-    public void setPrice(BigDecimal price) { this.price = price; }
-
-    public BigDecimal getOriginalPrice() { return originalPrice; }
-    public void setOriginalPrice(BigDecimal originalPrice) { this.originalPrice = originalPrice; }
-
-    public Integer getStockQuantity() { return stockQuantity; }
-    public void setStockQuantity(Integer stockQuantity) { this.stockQuantity = stockQuantity; }
-
     public UUID getCategoryId() { return categoryId; }
     public void setCategoryId(UUID categoryId) { this.categoryId = categoryId; }
 
     public Boolean getActive() { return active; }
     public void setActive(Boolean active) { this.active = active; }
-
-    public BigDecimal getWeight() { return weight; }
-    public void setWeight(BigDecimal weight) { this.weight = weight; }
-
-    public BigDecimal getHeight() { return height; }
-    public void setHeight(BigDecimal height) { this.height = height; }
-
-    public BigDecimal getWidth() { return width; }
-    public void setWidth(BigDecimal width) { this.width = width; }
-
-    public BigDecimal getLength() { return length; }
-    public void setLength(BigDecimal length) { this.length = length; }
-
-    public String getImageUrl() { return imageUrl; }
-    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
-
-    public List<MediaItem> getMedia() { return media; }
-    public void setMedia(List<MediaItem> media) { this.media = media; }
 
     public List<VariantRequest> getVariants() { return variants; }
     public void setVariants(List<VariantRequest> variants) { this.variants = variants; }

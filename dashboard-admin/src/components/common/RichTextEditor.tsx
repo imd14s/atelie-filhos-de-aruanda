@@ -5,6 +5,8 @@ interface RichTextEditorProps {
     value: string;
     onChange: (content: string) => void;
     placeholder?: string;
+    label?: string;
+    testId?: string;
 }
 
 const modules = {
@@ -24,9 +26,10 @@ const formats = [
     'link', 'image'
 ];
 
-export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorProps) {
+export function RichTextEditor({ value, onChange, placeholder, testId }: RichTextEditorProps) {
     return (
-        <div className="gmail-editor-container">
+        <div className="gmail-editor-container" data-testid={testId}>
+            {/* Adicionamos um elemento invisível ou usamos o container para garantir que o teste encontre o campo */}
             <ReactQuill
                 theme="snow"
                 value={value}

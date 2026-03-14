@@ -24,19 +24,15 @@ interface BackendVariant {
 
 interface BackendProduct {
   id: string;
-  title: string;
   category: string | { id: string };
-  tenantId?: string;
-  price: number;
   active: boolean;
-  stockQuantity?: number;
-  stock?: number;
   parentVariantId?: string;
   parent_variant_id?: string;
-  imageUrl?: string;
-  images?: string[];
   variants?: BackendVariant[];
-  media?: BackendMedia[];
+  marketplaceIds?: string[];
+  tenantId?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export const ProductService = {
@@ -47,18 +43,11 @@ export const ProductService = {
     return content.map((p) => {
       return {
         ...p,
-        title: p.title || '',
-        stock: p.stockQuantity ?? p.stock ?? 0,
-        media: (p.images ?? []).map((url: string, index: number) => {
-          const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
-          const isMain = index === 0 && !isVideo;
-          return {
-            id: `temp-${index}-${p.id}`,
-            url: url,
-            type: isVideo ? 'VIDEO' : 'IMAGE',
-            isMain
-          };
-        })
+        category: (typeof p.category === 'string' ? p.category : p.category?.id || '') as string,
+        variants: (p.variants || []).map(v => ({
+           ...v,
+           stock: v.stockQuantity ?? v.stock ?? 0
+        }))
       } as unknown as Product;
     });
   },
@@ -73,12 +62,9 @@ export const ProductService = {
       id,
       category: (typeof data.category === 'string' ? data.category : data.category?.id || '') as string,
       tenantId: (data.tenantId ?? '1') as string,
-      price: (data.price ?? 0) as number,
       active: (data.active !== false),
-      stock: res.stockQuantity ?? res.stock ?? 0,
       parentVariantId: (data.parentVariantId ?? data.parent_variant_id) as string | undefined,
 
-      // Parse attributesJson string to attributes object
       variants: (res.variants || []).map((v) => {
         const vImageUrl = v.imageUrl || '';
         
@@ -89,47 +75,24 @@ export const ProductService = {
           size: v.size || '',
           media: (v.media || (v.images || []).map((url: string, index: number) => {
             const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
-            // Se houver vImageUrl, marca ela como isMain. Caso contrário, fallback para a primeira imagem.
             const isMain = vImageUrl ? url === vImageUrl : (index === 0 && !isVideo);
             
             return {
-              id: crypto.randomUUID(),
+              id: url,
               url: url,
               type: isVideo ? 'VIDEO' : 'IMAGE',
               isMain
             };
           })).map((m) => {
-            // Garante consistência do ID e do isMain caso venha de media estruturada
             return {
               ...m,
               id: m.id || m.url,
               isMain: vImageUrl ? m.url === vImageUrl : m.isMain
             };
           })
-        } as unknown as Product['variants'][0];
-      }),
-
-      // Map simple string[] images to full ProductMedia[] or use structured media from API
-      media: (res.media || (res.images || []).map((url: string, index: number) => {
-        const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
-        const pImageUrl = (data.imageUrl as string) || '';
-        const isMain = pImageUrl ? url === pImageUrl : (index === 0 && !isVideo);
-        
-        return {
-          id: crypto.randomUUID(),
-          url: url,
-          type: isVideo ? 'VIDEO' : 'IMAGE',
-          isMain
-        };
-      })).map((m) => {
-        const pImageUrl = (data.imageUrl as string) || '';
-        return {
-          ...m,
-          id: m.id || m.url, // Garantir ID para mídias existentes
-          isMain: pImageUrl ? m.url === pImageUrl : m.isMain
-        };
+        } as Product['variants'][0];
       })
-    } as unknown as Product;
+    } as Product;
 
     return product;
   },
@@ -155,7 +118,6 @@ export const ProductService = {
       marketplaceIds: (product.marketplaceIds || []).filter(id => 
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
       ),
-      media: processMedia((product.media as unknown as Record<string, unknown>[]) || []),
       variants: (product.variants || []).map(v => {
         const originalMedia = (v.media as unknown as Record<string, unknown>[]) || [];
         const processedMedia = processMedia(originalMedia);
@@ -213,7 +175,6 @@ export const ProductService = {
       marketplaceIds: (product.marketplaceIds || []).filter(id => 
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
       ),
-      media: processMedia((product.media as unknown as Record<string, unknown>[]) || []),
       variants: (product.variants || []).map(v => {
         const originalMedia = (v.media as unknown as Record<string, unknown>[]) || [];
         const processedMedia = processMedia(originalMedia);
@@ -241,6 +202,7 @@ export const ProductService = {
       })
     };
 
+    console.log('DEBUG: Enviando payload de atualização:', productToUpdate);
     formData.append('product', new Blob([JSON.stringify(productToUpdate)], { type: 'application/json' }));
     filesMapping.forEach((file, id) => {
       formData.append('images', file, id);

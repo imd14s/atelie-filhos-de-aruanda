@@ -6,6 +6,7 @@ import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
 import com.atelie.ecommerce.api.common.exception.BusinessException;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
+import java.math.BigDecimal;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -107,10 +108,6 @@ public class ProductController {
         if (request.getCategoryId() == null) {
             throw new BusinessException("A categoria é obrigatória.");
         }
-
-        if (request.getPrice() == null || request.getPrice().compareTo(java.math.BigDecimal.ZERO) < 0) {
-            throw new BusinessException("O preço deve ser maior ou igual a zero.");
-        }
     }
 
     private List<com.atelie.ecommerce.domain.catalog.model.ProductVariant> mapRequestVariantsToDomain(List<CreateProductRequest.VariantRequest> variantRequests) {
@@ -147,34 +144,29 @@ public class ProductController {
     }
 
     private com.atelie.ecommerce.domain.catalog.model.Product mapRequestToDomain(CreateProductRequest request) {
+        // Obter dados comerciais da primeira variante, já que o produto grupo não os possui mais
+        com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest.VariantRequest firstVariant = 
+            (request.getVariants() != null && !request.getVariants().isEmpty()) ? request.getVariants().get(0) : null;
+
         com.atelie.ecommerce.domain.catalog.model.Product product = com.atelie.ecommerce.domain.catalog.model.Product.builder()
-            .name(request.getName())
-            .description(request.getDescription())
-            .price(request.getPrice())
-            .originalPrice(request.getOriginalPrice())
+            .name(firstVariant != null ? firstVariant.name() : "Produto sem título")
+            .description(firstVariant != null ? firstVariant.description() : "")
+            .price(firstVariant != null ? firstVariant.price() : BigDecimal.ZERO)
+            .originalPrice(firstVariant != null ? firstVariant.originalPrice() : BigDecimal.ZERO)
             .categoryId(request.getCategoryId())
             .active(request.getActive() != null ? request.getActive() : true)
-            .weight(request.getWeight() != null ? request.getWeight() : java.math.BigDecimal.ZERO)
-            .height(request.getHeight() != null ? request.getHeight() : java.math.BigDecimal.ZERO)
-            .width(request.getWidth() != null ? request.getWidth() : java.math.BigDecimal.ZERO)
-            .length(request.getLength() != null ? request.getLength() : java.math.BigDecimal.ZERO)
+            .weight(firstVariant != null && firstVariant.weight() != null ? firstVariant.weight() : BigDecimal.ZERO)
+            .height(firstVariant != null && firstVariant.height() != null ? firstVariant.height() : BigDecimal.ZERO)
+            .width(firstVariant != null && firstVariant.width() != null ? firstVariant.width() : BigDecimal.ZERO)
+            .length(firstVariant != null && firstVariant.length() != null ? firstVariant.length() : BigDecimal.ZERO)
             .marketplaceIds(request.getMarketplaceIds() != null ? request.getMarketplaceIds() : new ArrayList<>())
             .parentVariantId(request.getParentVariantId())
-            .imageUrl(request.getImageUrl())
             .alertEnabled(request.getAlertEnabled() != null ? request.getAlertEnabled() : false)
             .variants(mapRequestVariantsToDomain(request.getVariants()))
             .build();
         
-        if (request.getMedia() != null) {
-            product.setImages(request.getMedia().stream()
-                    .map(CreateProductRequest.MediaItem::url)
-                    .collect(Collectors.toList()));
-            
-            // Definir imageUrl se houver uma mídia marcada como isMain
-            request.getMedia().stream()
-                    .filter(CreateProductRequest.MediaItem::isMain)
-                    .findFirst()
-                    .ifPresent(m -> product.setImageUrl(m.url()));
+        if (firstVariant != null && firstVariant.imageUrl() != null) {
+            product.setImageUrl(firstVariant.imageUrl());
         }
         
         return product;

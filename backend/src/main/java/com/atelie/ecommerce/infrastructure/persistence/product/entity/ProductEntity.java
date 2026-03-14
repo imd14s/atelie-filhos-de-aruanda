@@ -30,21 +30,15 @@ public class ProductEntity {
         this.marketplaces = new java.util.HashSet<>();
     }
 
-    public ProductEntity(UUID id, String name, String description, BigDecimal price,
-            CategoryEntity category, Boolean active) {
+    public ProductEntity(UUID id, CategoryEntity category, Boolean active) {
         this();
         this.id = id;
         this.category = category;
         this.active = active;
-        // Se for passado nome/descrição/preço no construtor, tentamos inicializar uma variante
-        if (name != null || description != null || price != null) {
-            ProductVariantEntity main = new ProductVariantEntity(this, "AUTO-SKU-" + UUID.randomUUID().toString().substring(0, 8), 
-                name, description, price, 0, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, active, true);
-            this.getVariants().add(main);
-        }
     }
 
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -60,18 +54,32 @@ public class ProductEntity {
     @Column(name = "active")
     private Boolean active;
 
-    @Transient
-    private String tempName;
-    @Transient
-    private String tempDescription;
-    @Transient
-    private BigDecimal tempPrice;
 
     @Column(name = "deleted", nullable = false)
     private Boolean deleted = false;
 
     @Column(name = "alert_enabled")
     private Boolean alertEnabled;
+
+    // --- Campos de Compatibilidade (Não persistidos aqui, apenas para setters/getters externos) ---
+    @Transient
+    private String name;
+    @Transient
+    private String description;
+    @Transient
+    private BigDecimal price;
+    @Transient
+    private BigDecimal originalPrice;
+    @Transient
+    private Integer stockQuantity;
+    @Transient
+    private BigDecimal weight;
+    @Transient
+    private BigDecimal height;
+    @Transient
+    private BigDecimal width;
+    @Transient
+    private BigDecimal length;
 
     // --- CORREÇÃO: Relacionamento com Categoria Restaurado ---
     @ManyToOne(fetch = FetchType.LAZY)
@@ -110,35 +118,42 @@ public class ProductEntity {
     @JsonProperty("title")
     public String getName() {
         com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getName() : tempName;
-    }
-
-    public void setName(String name) {
-        this.tempName = name;
-        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        if (main != null) main.setName(name);
+        return main != null ? main.getName() : null;
     }
 
     public String getDescription() {
         com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getDescription() : tempDescription;
+        return main != null ? main.getDescription() : null;
+    }
+
+    public void setName(String name) {
+        ensureMainVariant().setName(name);
     }
 
     public void setDescription(String description) {
-        this.tempDescription = description;
-        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        if (main != null) main.setDescription(description);
+        ensureMainVariant().setDescription(description);
+    }
+
+    private ProductVariantEntity ensureMainVariant() {
+        ProductVariantEntity main = getMainVariant();
+        if (main == null) {
+            main = new ProductVariantEntity();
+            main.setProduct(this);
+            main.setIsMain(true);
+            main.setActive(true);
+            if (this.variants == null) this.variants = new HashSet<>();
+            this.variants.add(main);
+        }
+        return main;
     }
 
     public BigDecimal getPrice() {
         com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getPrice() : tempPrice;
+        return main != null ? main.getPrice() : null;
     }
 
     public void setPrice(BigDecimal price) {
-        this.tempPrice = price;
-        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        if (main != null) main.setPrice(price);
+        ensureMainVariant().setPrice(price);
     }
 
     public BigDecimal getOriginalPrice() {
@@ -165,19 +180,9 @@ public class ProductEntity {
         return main != null ? main.getWeight() : BigDecimal.ZERO;
     }
 
-    public void setWeight(BigDecimal weight) {
-        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        if (main != null) main.setWeight(weight);
-    }
-
     public BigDecimal getHeight() {
         com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
         return main != null ? main.getHeight() : BigDecimal.ZERO;
-    }
-
-    public void setHeight(BigDecimal height) {
-        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        if (main != null) main.setHeight(height);
     }
 
     public BigDecimal getWidth() {
@@ -185,79 +190,38 @@ public class ProductEntity {
         return main != null ? main.getWidth() : BigDecimal.ZERO;
     }
 
-    public void setWidth(BigDecimal width) {
-        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        if (main != null) main.setWidth(width);
-    }
-
     public BigDecimal getLength() {
         com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
         return main != null ? main.getLength() : BigDecimal.ZERO;
     }
 
-    public void setLength(BigDecimal length) {
-        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        if (main != null) main.setLength(length);
-    }
-
     // Métodos legados para compatibilidade com serviços - Devem ser evitados em novas implementações
     public void setImageUrl(String imageUrl) {
-        if (imageUrl == null || imageUrl.isBlank()) return;
-        
-        boolean found = false;
-        for (var m : media) {
-            if (imageUrl.equals(m.getUrl())) {
-                m.setIsCover(true);
-                found = true;
-            } else if (m.getIsCover() != null && m.getIsCover()) {
-                m.setIsCover(false);
-            }
-        }
-
-        if (!found) {
-            var m = ProductMediaEntity.builder()
-                    .url(imageUrl)
-                    .type("IMAGE")
-                    .isCover(true)
-                    .sortOrder(0)
-                    .product(this)
-                    .build();
-            this.media.add(m);
-        }
+        // Ignorado no nível de produto, pois vem das variantes
     }
 
     public void setImages(Set<String> images) {
-        if (images == null) {
-            this.media.clear();
-            return;
-        }
-
-        this.media.removeIf(m -> !images.contains(m.getUrl()));
-
-        int order = 0;
-        for (String url : images) {
-            final int currentOrder = order++;
-            this.media.stream()
-                .filter(m -> url.equals(m.getUrl()))
-                .findFirst()
-                .ifPresentOrElse(
-                    m -> m.setSortOrder(currentOrder),
-                    () -> {
-                        var m = ProductMediaEntity.builder()
-                                .url(url)
-                                .type("IMAGE")
-                                .isCover(false)
-                                .sortOrder(currentOrder)
-                                .product(this)
-                                .build();
-                        this.media.add(m);
-                    }
-                );
-        }
+        // Ignorado no nível de produto, pois vem das variantes
     }
 
     public void setStockQuantity(Integer quantity) {
-        // Ignorado pois é calculado, mas o setter evita erros de compilação
+        ensureMainVariant().setStockQuantity(quantity);
+    }
+
+    public void setWeight(BigDecimal weight) {
+        ensureMainVariant().setWeight(weight);
+    }
+
+    public void setHeight(BigDecimal height) {
+        ensureMainVariant().setHeight(height);
+    }
+
+    public void setWidth(BigDecimal width) {
+        ensureMainVariant().setWidth(width);
+    }
+
+    public void setLength(BigDecimal length) {
+        ensureMainVariant().setLength(length);
     }
 
     @JsonProperty("discountPercentage")
@@ -348,12 +312,11 @@ public class ProductEntity {
     }
 
     public void generateSlug() {
-        String baseName = getName();
+        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
+        String baseName = main != null ? main.getName() : "produto";
+        
         if ((this.slug == null || this.slug.isEmpty())) {
-            String nameToUse = baseName != null ? baseName : tempName;
-            if (nameToUse == null || nameToUse.isBlank()) nameToUse = "produto";
-            
-            String normalized = java.text.Normalizer.normalize(nameToUse, java.text.Normalizer.Form.NFD)
+            String normalized = java.text.Normalizer.normalize(baseName, java.text.Normalizer.Form.NFD)
                     .replaceAll("\\p{M}", "")
                     .toLowerCase();
             String safeName = normalized.replaceAll("[^a-z0-9]", "-").replaceAll("-+", "-").replaceAll("^-|-$", "");

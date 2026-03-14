@@ -6,7 +6,7 @@ if (typeof window !== 'undefined') {
     window.URL.revokeObjectURL = jest.fn();
 }
 
-const g = globalThis as typeof globalThis & { crypto?: { randomUUID: () => string } };
+const g = globalThis as any;
 if (!g.crypto) {
     g.crypto = {
         randomUUID: () => `mock-uuid-${Math.random()}`
@@ -22,8 +22,8 @@ import { TenantProvider } from './context/TenantContext';
 // Mock API
 jest.mock('./api/axios', () => ({
     api: {
-        post: jest.fn(),
-        get: jest.fn(),
+        post: jest.fn(() => Promise.resolve({ data: {} })),
+        get: jest.fn(() => Promise.resolve({ data: {} })),
         defaults: {
             headers: {
                 common: {}
@@ -41,12 +41,13 @@ interface RichTextEditorProps {
     value: string;
     onChange: (value: string) => void;
     label?: string;
+    testId?: string;
 }
 
 // Mock RichTextEditor to avoid ESM/Lodash-es issues in Jest
 jest.mock('./components/common/RichTextEditor', () => ({
-    RichTextEditor: ({ value, onChange, label }: RichTextEditorProps) => {
-        const id = label ? `editor-${label.toLowerCase().replace(/\s+/g, '-')}` : 'description';
+    RichTextEditor: ({ value, onChange, label, testId }: RichTextEditorProps) => {
+        const id = testId || (label ? `editor-${label.toLowerCase().replace(/\s+/g, '-')}` : 'description');
         return (
             <div>
                 {label && <label htmlFor={id}>{label}</label>}

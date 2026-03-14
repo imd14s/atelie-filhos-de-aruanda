@@ -112,12 +112,13 @@ Este documento cataloga exaustivamente todos os testes do projeto, detalhando as
 ### Painel de Produtos
 - **Regra: O painel deve permitir gestão complexa de variantes e SEO.**
     - `ProductForm.test.tsx` - `shouldSubmitNewProductSuccessfully`
-        - foi testado se o envio do formulário chama o serviço de criação com dados válidos
-        - foi testado se o toast de sucesso é exibido após a resposta do servidor
+        - foi testado se o envio do formulário chama o serviço de criação com dados válidos, incluindo injeção de título/descrição na raiz
     - `ProductForm.test.tsx` - `shouldHandleAIDescriptionGeneration`
         - foi testado se clicar em "Gerar por IA" preenche o título e descrição a partir de uma imagem
-    - `ProductForm.test.tsx` - `shouldCorrectlyInheritControlledFields`
-        - foi testado se uma variante nova herda Peso, Altura e Preço da variante pai por padrão
+    - `ProductForm.test.tsx` - `shouldUpdateExistingProductSuccessfully`
+        - foi testado se o carregamento de um produto existente permite atualizar variantes com sucesso
+    - `ProductForm.test.tsx` - `shouldHandleCompleteCRUDWithVariantIndependence`
+        - foi testado o fluxo completo: criar variantes, excluir, editar títulos e definir nova variante pai sem perda de dados ou herança indesejada
     - `ProductsPage.test.tsx` - `shouldRenderDataSpecificallyFromSelectedParentVariant`
         - foi testado se a listagem mostra a imagem e título da variante marcada como 'principal'
     - `ProductsPage.test.tsx` - `shouldShowErrorStateWhenParentVariantIdNotFound`

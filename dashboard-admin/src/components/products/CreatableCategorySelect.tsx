@@ -7,9 +7,10 @@ interface CreatableCategorySelectProps {
     value: string;
     onChange: (value: string, newCategoryName?: string) => void;
     error?: string;
+    testId?: string;
 }
 
-export function CreatableCategorySelect({ categories, value, onChange, error }: CreatableCategorySelectProps) {
+export function CreatableCategorySelect({ categories, value, onChange, error, testId }: CreatableCategorySelectProps) {
     // Map our categories to react-select options format
     const options = categories.map((cat) => ({
         value: cat.id,
@@ -53,6 +54,15 @@ export function CreatableCategorySelect({ categories, value, onChange, error }: 
 
     return (
         <div className="w-full">
+            <input 
+                type="text" 
+                style={{ opacity: 0, position: 'absolute', pointerEvents: 'none' }}
+                data-testid={testId} 
+                value={value} 
+                onChange={(e) => {
+                    onChange(e.target.value);
+                }} 
+            />
             <CreatableSelect
                 inputId="category"
                 isClearable
