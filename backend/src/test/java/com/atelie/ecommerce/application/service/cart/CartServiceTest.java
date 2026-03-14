@@ -89,7 +89,10 @@ class CartServiceTest {
         when(cartRepository.findByUserId(userId)).thenReturn(Optional.of(cart));
         
         UUID productId = UUID.randomUUID();
-        ProductEntity product = new ProductEntity(productId, "Prod", "Desc", BigDecimal.TEN, null, true);
+        ProductEntity product = new ProductEntity(productId, null, true);
+        product.setName("Prod");
+        product.setDescription("Desc");
+        product.setPrice(BigDecimal.TEN);
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         
         UUID variantId = UUID.randomUUID();
@@ -118,7 +121,10 @@ class CartServiceTest {
         when(cartRepository.findByUserId(userId)).thenReturn(Optional.of(cart));
         
         UUID productId = UUID.randomUUID();
-        ProductEntity product = new ProductEntity(productId, "Prod", "Desc", BigDecimal.TEN, null, true);
+        ProductEntity product = new ProductEntity(productId, null, true);
+        product.setName("Prod");
+        product.setDescription("Desc");
+        product.setPrice(BigDecimal.TEN);
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
 
         List<Map<String, Object>> itemsData = List.of(

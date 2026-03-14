@@ -17,13 +17,14 @@ import java.util.Optional;
 public interface JpaProductVariantRepository extends JpaRepository<ProductVariantEntity, UUID> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT v FROM ProductVariantEntity v WHERE v.id = :id")
-    Optional<ProductVariantEntity> findByIdWithLock(@Param("id") UUID id);
+    @Query("SELECT v FROM ProductVariantEntity v WHERE v.id = ?1")
+    Optional<ProductVariantEntity> findByIdWithLock(UUID id);
 
     List<ProductVariantEntity> findByProductId(UUID productId);
 
     boolean existsBySku(String sku);
 
+    @Query("SELECT COUNT(v) > 0 FROM ProductVariantEntity v WHERE v.sku = ?1 AND v.id != ?2")
     boolean existsBySkuAndIdNot(String sku, UUID id);
 
     Optional<ProductVariantEntity> findBySku(String sku);

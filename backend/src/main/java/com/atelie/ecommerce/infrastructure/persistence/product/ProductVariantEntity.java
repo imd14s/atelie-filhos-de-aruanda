@@ -20,7 +20,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public class ProductVariantEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     public ProductVariantEntity() {
@@ -76,6 +75,7 @@ public class ProductVariantEntity {
 
     @PrePersist
     public void prePersist() {
+        if (this.id == null) this.id = java.util.UUID.randomUUID();
         if (this.stockQuantity == null)
             this.stockQuantity = 0;
         if (this.active == null)
@@ -182,6 +182,7 @@ public class ProductVariantEntity {
     public ProductVariantEntity(ProductEntity product, String sku, String name, String description,
             BigDecimal price, Integer stockQuantity, BigDecimal weight, BigDecimal height,
             BigDecimal width, BigDecimal length, Boolean active, Boolean isMain) {
+        this.id = java.util.UUID.randomUUID();
         this.product = product;
         this.sku = sku;
         this.name = name;

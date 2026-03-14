@@ -67,11 +67,16 @@ public class ProductControllerIntegrationTest {
 
     private com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest createBaseRequest(String name) {
         com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest request = new com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest();
-        request.setName(name);
-        request.setDescription("Description");
-        request.setPrice(new BigDecimal("99.90"));
         request.setCategoryId(category.getId());
         request.setActive(true);
+
+        com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest.VariantRequest variant = new com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest.VariantRequest();
+        variant.setName(name);
+        variant.setDescription("Description");
+        variant.setPrice(new BigDecimal("99.90"));
+        variant.setIsMain(true);
+
+        request.setVariants(List.of(variant));
         return request;
     }
 
@@ -118,7 +123,11 @@ public class ProductControllerIntegrationTest {
 
     @Test
     void searchProducts_BySlug_ShouldReturnOne() throws Exception {
-        ProductEntity product = new ProductEntity(UUID.randomUUID(), "Slug Product", "Desc", BigDecimal.TEN, category, true);
+        ProductEntity product = new ProductEntity(UUID.randomUUID(), category, true);
+        product.setName("Slug Product");
+        product.setDescription("Desc");
+        product.setPrice(BigDecimal.TEN);
+        product.getMainVariant().setSku("SLUG-" + UUID.randomUUID().toString().substring(0, 8));
         product.setStockQuantity(10); // Ensure valid state
         product.setSlug("slug-product");
         productRepository.save(product);
@@ -135,7 +144,11 @@ public class ProductControllerIntegrationTest {
 
     @Test
     void searchProducts_ByCategory_ShouldReturnList() throws Exception {
-        ProductEntity product = new ProductEntity(UUID.randomUUID(), "Category Product", "Desc", BigDecimal.TEN, category, true);
+        ProductEntity product = new ProductEntity(UUID.randomUUID(), category, true);
+        product.setName("Category Product");
+        product.setDescription("Desc");
+        product.setPrice(BigDecimal.TEN);
+        product.getMainVariant().setSku("CAT-" + UUID.randomUUID().toString().substring(0, 8));
         product.setStockQuantity(10);
         productRepository.save(product);
 

@@ -17,10 +17,15 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.UUID;
+import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
+import com.atelie.ecommerce.domain.inventory.MovementType;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -67,11 +72,16 @@ public class ProductControllerTest {
 
         private com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest createBaseRequest(String name) {
                 com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest request = new com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest();
-                request.setName(name);
-                request.setDescription("Desc");
-                request.setPrice(BigDecimal.valueOf(100.00));
                 request.setCategoryId(categoryId);
                 request.setActive(true);
+
+                com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest.VariantRequest variant = new com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest.VariantRequest();
+                variant.setName(name);
+                variant.setDescription("Desc");
+                variant.setPrice(BigDecimal.valueOf(100.00));
+                variant.setIsMain(true);
+
+                request.setVariants(List.of(variant));
                 return request;
         }
 
@@ -127,12 +137,19 @@ public class ProductControllerTest {
                 ProductEntity existing = new ProductEntity();
                 existing.setName("Old Name");
                 existing.setPrice(BigDecimal.TEN);
+                existing.setSlug("old-name-" + UUID.randomUUID().toString().substring(0, 8));
                 existing.setCategory(categoryRepository.findById(categoryId).get());
-                ProductEntity saved = productRepository.save(existing);
+                existing.setActive(true);
+                
+                ProductVariantEntity initialVariant = new ProductVariantEntity(existing, "OLD-" + UUID.randomUUID().toString().substring(0, 8), 
+                                "Initial Variant", "Description", BigDecimal.TEN, 10, true);
+                existing.getVariants().add(initialVariant);
+                ProductEntity saved = productRepository.saveAndFlush(existing);
 
                 var updatePayload = createBaseRequest("Updated Name");
-                updatePayload.setDescription("Updated Desc");
-                updatePayload.setPrice(BigDecimal.valueOf(200.00));
+                var variant = updatePayload.getVariants().get(0);
+                variant.setDescription("Updated Desc");
+                variant.setPrice(BigDecimal.valueOf(200.00));
 
                 // Act & Assert
                 org.springframework.mock.web.MockMultipartFile updatePart = new org.springframework.mock.web.MockMultipartFile(
@@ -158,18 +175,22 @@ public class ProductControllerTest {
         void updateProduct_WithVariants_ShouldUpdateVariants() throws Exception {
                 // Arrange
                 ProductEntity existing = new ProductEntity();
+                existing.setId(UUID.randomUUID());
                 existing.setName("Base Product");
                 existing.setPrice(BigDecimal.TEN);
                 existing.setCategory(categoryRepository.findById(categoryId).get());
+                existing.setActive(true);
                 
-                com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity initialVariant = new com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity();
-                initialVariant.setSku("INITIAL-SKU");
-                initialVariant.setPrice(BigDecimal.TEN);
-                initialVariant.setStockQuantity(10);
-                initialVariant.setProduct(existing);
+                // Garantir que começamos com uma única variante limpa
+                if (existing.getVariants() != null) existing.getVariants().clear();
+                
+                ProductVariantEntity initialVariant = new ProductVariantEntity(existing, "INIT-" + UUID.randomUUID().toString().substring(0, 8), 
+                                "Initial Variant", "Description", BigDecimal.TEN, 10, true);
+                initialVariant.setIsMain(true);
                 existing.getVariants().add(initialVariant);
                 
-                ProductEntity saved = productRepository.save(existing);
+                ProductEntity saved = productRepository.saveAndFlush(existing);
+                UUID savedVariantId = saved.getVariants().iterator().next().getId();
 
                 var updatePayload = createBaseRequest("Base Product");
                 var variantRequest = new com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest.VariantRequest(
@@ -220,8 +241,10 @@ public class ProductControllerTest {
 	void deleteProduct_SoftDelete_ShouldMarkAsDeleted() throws Exception {
 		// Arrange
 		ProductEntity product = new ProductEntity();
+		product.setId(UUID.randomUUID());
 		product.setName("Product to Delete");
 		product.setPrice(BigDecimal.TEN);
+		product.getMainVariant().setSku("DEL-" + UUID.randomUUID().toString().substring(0, 8));
 		product.setCategory(categoryRepository.findById(categoryId).get());
 		product.setActive(true);
 		product.setDeleted(false);

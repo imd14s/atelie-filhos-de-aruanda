@@ -17,10 +17,10 @@ import java.util.Optional;
 @Repository
 public interface JpaProductRepository extends JpaRepository<ProductEntity, UUID> {
 
-        @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "media", "variants", "variants.media" })
-        @Lock(LockModeType.PESSIMISTIC_WRITE)
-        @Query("SELECT p FROM ProductEntity p WHERE p.id = :id AND p.deleted = false")
-        Optional<ProductEntity> findByIdWithLock(@org.springframework.data.repository.query.Param("id") UUID id);
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "media", "variants", "variants.media" })
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM ProductEntity p WHERE p.id = :id AND p.deleted = false")
+    Optional<ProductEntity> findByIdWithLock(@org.springframework.data.repository.query.Param("id") UUID id);
 
         @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "media", "variants", "variants.media" })
         Optional<ProductEntity> findByIdAndDeletedFalse(UUID id);
@@ -53,17 +53,16 @@ public interface JpaProductRepository extends JpaRepository<ProductEntity, UUID>
         Page<ProductEntity> fullTextSearch(@org.springframework.data.repository.query.Param("query") String query,
                         Pageable pageable);
 
-        @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "media", "variants", "variants.media" })
-        @Query("SELECT p FROM ProductEntity p JOIN p.marketplaces m WHERE m.code = :code AND p.active = true AND p.deleted = false")
-        Page<ProductEntity> findByMarketplaces_CodeAndActiveTrueAndDeletedFalse(
-                        @org.springframework.data.repository.query.Param("code") String code, Pageable pageable);
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "media", "variants", "variants.media" })
+    @Query("SELECT p FROM ProductEntity p JOIN p.marketplaces m WHERE m.code = :code AND p.active = true AND p.deleted = false")
+    Page<ProductEntity> findByMarketplaces_CodeAndActiveTrueAndDeletedFalse(@org.springframework.data.repository.query.Param("code") String code, Pageable pageable);
 
-        @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "media", "variants", "variants.media" })
-        @Query("SELECT p FROM ProductEntity p JOIN p.marketplaces m WHERE m.code = :code AND p.category.id = :categoryId AND p.active = true AND p.deleted = false")
-        Page<ProductEntity> findByMarketplaces_CodeAndCategory_IdAndActiveTrueAndDeletedFalse(
-                        @org.springframework.data.repository.query.Param("code") String code,
-                        @org.springframework.data.repository.query.Param("categoryId") UUID categoryId,
-                        Pageable pageable);
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "media", "variants", "variants.media" })
+    @Query("SELECT p FROM ProductEntity p JOIN p.marketplaces m WHERE m.code = :code AND p.category.id = :categoryId AND p.active = true AND p.deleted = false")
+    Page<ProductEntity> findByMarketplaces_CodeAndCategory_IdAndActiveTrueAndDeletedFalse(
+            @org.springframework.data.repository.query.Param("code") String code, 
+            @org.springframework.data.repository.query.Param("categoryId") UUID categoryId, 
+            Pageable pageable);
 
         long countByActiveTrueAndDeletedFalse();
 

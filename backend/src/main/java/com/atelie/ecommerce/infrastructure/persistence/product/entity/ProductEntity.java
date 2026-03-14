@@ -38,7 +38,6 @@ public class ProductEntity {
     }
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -138,9 +137,11 @@ public class ProductEntity {
         ProductVariantEntity main = getMainVariant();
         if (main == null) {
             main = new ProductVariantEntity();
+            main.setId(java.util.UUID.randomUUID());
             main.setProduct(this);
             main.setIsMain(true);
             main.setActive(true);
+            main.setSku("TEMP-" + java.util.UUID.randomUUID().toString().substring(0, 8));
             if (this.variants == null) this.variants = new HashSet<>();
             this.variants.add(main);
         }
@@ -313,7 +314,7 @@ public class ProductEntity {
 
     public void generateSlug() {
         com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        String baseName = main != null ? main.getName() : "produto";
+        String baseName = (main != null && main.getName() != null) ? main.getName() : "produto";
         
         if ((this.slug == null || this.slug.isEmpty())) {
             String normalized = java.text.Normalizer.normalize(baseName, java.text.Normalizer.Form.NFD)

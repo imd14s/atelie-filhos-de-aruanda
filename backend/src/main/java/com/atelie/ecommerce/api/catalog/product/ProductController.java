@@ -93,6 +93,7 @@ public class ProductController {
             @PathVariable UUID id,
             @RequestPart("product") CreateProductRequest request,
             @RequestPart(value = "images", required = false) MultipartFile[] images) {
+        log.info("DEBUG: Controller recebeu update para ID: {}", id);
 
         validateRequest(request);
 

@@ -59,27 +59,16 @@ class InventoryControllerIntegrationTest {
                 // Create a dummy product for FK constraints if necessary, depending on entity
                 // definition
                 // InventoryMovementEntity has ManyToOne to ProductEntity
-                product = new ProductEntity(
-                                null,
-                                "Inventory Test Product",
-                                "Desc",
-                                BigDecimal.TEN,
-                                null,
-                                true);
+                product = new ProductEntity(null, null, true);
+                product.setName("Inventory Test Product");
+                product.setDescription("Desc");
+                product.setPrice(BigDecimal.TEN);
+                String dynamicSku = "INV-" + UUID.randomUUID().toString().substring(0, 8);
+                product.getMainVariant().setSku(dynamicSku);
                 product.setActive(true);
-                productRepository.save(product);
+                product = productRepository.save(product);
 
-                com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity variant = new com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity(
-                                product,
-                                "INV-TEST-SKU",
-                                null,
-                                BigDecimal.TEN,
-                                10,
-                                null,
-                                true);
-                // Assuming test context has variantRepository injected, which I need to add
-                variantRepository.save(variant);
-                variantId = variant.getId();
+                variantId = product.getMainVariant().getId();
         }
 
         @Test

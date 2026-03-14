@@ -169,15 +169,7 @@ public class ProductService {
             entity.setCategory(category);
         }
 
-        // Validação de SKUs (Acontece ANTES para garantir integridade)
-        if (product.getVariants() != null) {
-            validateVariantsSku(product.getVariants().stream()
-                .map(v -> {
-                    ProductVariantEntity ve = new ProductVariantEntity();
-                    mapVariantToEntity(v, ve);
-                    return ve;
-                }).collect(Collectors.toList()));
-        }
+        // Remover a validação redundante aqui. Ela será feita em prepareVariants ou logo após a associação real.
 
         if (product.getVariants() != null && !product.getVariants().isEmpty()) {
             if (entity.getVariants() == null) {
@@ -198,10 +190,12 @@ public class ProductService {
         }
 
         // Processar variantes (garantir IDs e SKUs)
-        prepareVariants(entity, entity.getVariants() != null ? new ArrayList<>(entity.getVariants()) : null, isNew);
+        List<ProductVariantEntity> variantList = entity.getVariants() != null ? new ArrayList<>(entity.getVariants()) : new ArrayList<>();
+        prepareVariants(entity, variantList, isNew);
+        validateVariantsSku(entity, variantList);
 
         // AGORA podemos mapear as imagens, pois as variantes já possuem a referência do produto pai
-        sanitizeAndMapEntityImages(entity, entity.getVariants() != null ? new ArrayList<>(entity.getVariants()) : null, cidMap);
+        sanitizeAndMapEntityImages(entity, variantList, cidMap);
         handleMarketplaces(entity);
 
         // Ajustar slug se necessário (Garantir que esteja gerado antes da verificação)
@@ -231,7 +225,7 @@ public class ProductService {
     @Transactional
     public com.atelie.ecommerce.domain.catalog.model.Product updateProduct(UUID id, com.atelie.ecommerce.domain.catalog.model.Product product,
             MultipartFile[] images) {
-        
+        log.info("DEBUG: Iniciando updateProduct para ID: {}", id);
         ProductEntity existing = productRepository.findByIdWithLock(id)
                 .orElseThrow(() -> new NotFoundException("Produto não encontrado: " + id));
 
@@ -257,16 +251,9 @@ public class ProductService {
 
         List<InventoryMovementRequest> movements = new ArrayList<>();
         if (product.getVariants() != null) {
-            List<ProductVariantEntity> variantEntities = product.getVariants().stream()
-                .map(v -> {
-                    ProductVariantEntity ve = new ProductVariantEntity();
-                    mapVariantToEntity(v, ve);
-                    return ve;
-                }).collect(Collectors.toList());
-            
-            movements = updateVariants(existing, variantEntities);
-            // Validação de SKUs
-            validateVariantsSku(existing.getVariants() != null ? new ArrayList<>(existing.getVariants()) : null);
+            movements = updateVariants(existing, product.getVariants());
+            // Validação de SKUs com Auto-Rename
+            validateVariantsSku(existing, existing.getVariants() != null ? new ArrayList<>(existing.getVariants()) : new ArrayList<>());
         }
 
         // Processamento comum (independentemente de ter variantes no payload ou não)
@@ -298,7 +285,9 @@ public class ProductService {
         entity.setName(domain.getName());
         entity.setDescription(domain.getDescription());
         entity.setCategoryId(domain.getCategoryId());
-        entity.setSlug(domain.getSlug());
+        if (domain.getSlug() != null && !domain.getSlug().isBlank()) {
+            entity.setSlug(domain.getSlug());
+        }
         entity.setActive(domain.getActive() != null ? domain.getActive() : (entity.getActive() != null ? entity.getActive() : true));
         entity.setDeleted(domain.getDeleted() != null ? domain.getDeleted() : (entity.getDeleted() != null ? entity.getDeleted() : false));
         entity.setAlertEnabled(domain.getAlertEnabled() != null ? domain.getAlertEnabled() : (entity.getAlertEnabled() != null ? entity.getAlertEnabled() : false));
@@ -536,6 +525,12 @@ public class ProductService {
             if (v.getId() == null) {
                 v.setId(UUID.randomUUID());
             }
+            if (product.getId() == null) {
+                product.setId(UUID.randomUUID());
+            }
+            if (v.getSku() == null || v.getSku().isBlank()) {
+                v.setSku(generateAutoSku(product, i + 1));
+            }
             if (v.getName() == null || v.getName().isBlank()) v.setName("Variante sem título");
             if (v.getPrice() == null) v.setPrice(BigDecimal.ZERO);
             if (v.getStockQuantity() == null) v.setStockQuantity(0);
@@ -561,6 +556,9 @@ public class ProductService {
                 null, // color
                 null, // size
                 true);
+        defaultVariant.setId(UUID.randomUUID());
+        defaultVariant.setCreatedAt(LocalDateTime.now());
+        defaultVariant.setUpdatedAt(LocalDateTime.now());
 
         if (product.getVariants() == null) {
             product.setVariants(new LinkedHashSet<>());
@@ -629,7 +627,7 @@ public class ProductService {
         }
     }
 
-    private List<InventoryMovementRequest> updateVariants(ProductEntity existing, List<ProductVariantEntity> newVariants) {
+    private List<InventoryMovementRequest> updateVariants(ProductEntity existing, List<com.atelie.ecommerce.domain.catalog.model.ProductVariant> newVariants) {
         if (existing.getVariants() == null) {
             existing.setVariants(new LinkedHashSet<>());
         }
@@ -643,7 +641,7 @@ public class ProductService {
         List<ProductVariantEntity> toKeep = new ArrayList<>();
         List<ProductVariantEntity> toAdd = new ArrayList<>();
 
-        for (ProductVariantEntity v : newVariants) {
+        for (com.atelie.ecommerce.domain.catalog.model.ProductVariant v : newVariants) {
             ProductVariantEntity existingVariant = null;
             
             // Reconciliação estritamente por ID. Se não tem ID, é novo.
@@ -689,25 +687,53 @@ public class ProductService {
                         Math.abs(newVStock - oldVStock), "Ajuste de variante manual"));
                 }
             } else {
-                // Nova variante - Gerar ID backend se não existir
-                v.setProduct(existing);
-                if (v.getId() == null) {
-                    v.setId(UUID.randomUUID());
-                }
-                
-                // Regra SKU para novas variantes no Update: Garantir SKU gerado
-                if (v.getSku() == null || v.getSku().isBlank()) {
-                    v.setSku(generateAutoSku(existing, existing.getVariants().size() + toAdd.size() + 1));
-                }
-                
-                toAdd.add(v);
+                // Nova variante
+                ProductVariantEntity variantEntity = new ProductVariantEntity();
+                variantEntity.setProduct(existing);
+                variantEntity.setId(v.getId() != null ? v.getId() : UUID.randomUUID());
+                variantEntity.setSku(v.getSku());
+                variantEntity.setName(v.getName());
+                variantEntity.setDescription(v.getDescription());
+                variantEntity.setPrice(v.getPrice());
+                variantEntity.setStockQuantity(v.getStockQuantity() != null ? v.getStockQuantity() : 0);
+                variantEntity.setColor(v.getColor());
+                variantEntity.setSize(v.getSize());
+                variantEntity.setOriginalPrice(v.getOriginalPrice());
+                variantEntity.setWeight(v.getWeight());
+                variantEntity.setHeight(v.getHeight());
+                variantEntity.setWidth(v.getWidth());
+                variantEntity.setLength(v.getLength());
+                variantEntity.setActive(v.getActive() != null ? v.getActive() : true);
+                variantEntity.setIsMain(v.getIsMain() != null ? v.getIsMain() : false);
+                variantEntity.setCreatedAt(LocalDateTime.now());
+                variantEntity.setUpdatedAt(LocalDateTime.now());
 
-                movements.add(new InventoryMovementRequest(v.getId(), MovementType.IN, v.getStockQuantity() != null ? v.getStockQuantity() : 0, 
+                if (v.getImages() != null) {
+                    variantEntity.setImages(new LinkedHashSet<>(v.getImages()));
+                }
+
+                if (variantEntity.getSku() == null || variantEntity.getSku().isBlank()) {
+                    variantEntity.setSku(generateAutoSku(existing, existing.getVariants().size() + toAdd.size() + 1));
+                }
+                
+                toAdd.add(variantEntity);
+
+                movements.add(new InventoryMovementRequest(variantEntity.getId(), MovementType.IN, variantEntity.getStockQuantity(), 
                         "Nova variante adicionada"));
             }
         }
 
-        // Surgical update: Remove orphans, update existing, add new
+        // 1. Validar SKUs antes de adicionar à coleção para evitar auto-flush problemático
+        List<ProductVariantEntity> allForValidation = new ArrayList<>(existing.getVariants());
+        // v.contains(v) filter to avoid duplicates if toKeep already has some
+        for (ProductVariantEntity v : toKeep) {
+            if (!allForValidation.contains(v)) allForValidation.add(v);
+        }
+        allForValidation.addAll(toAdd);
+        
+        validateVariantsSku(existing, allForValidation);
+
+        // 2. Surgical update: Remove orphans, update existing, add new
         existing.getVariants().removeIf(v -> !toKeep.contains(v) && !toAdd.contains(v));
         existing.getVariants().addAll(toAdd);
         return movements;
@@ -859,8 +885,8 @@ public class ProductService {
         }
     }
 
-    private void validateVariantsSku(List<ProductVariantEntity> variants) {
-        if (variants == null) return;
+    private void validateVariantsSku(ProductEntity product, List<ProductVariantEntity> variants) {
+        if (variants == null || product == null) return;
         
         Set<String> seenSkusInPayload = new HashSet<>();
         for (ProductVariantEntity v : variants) {
@@ -868,8 +894,7 @@ public class ProductService {
             
             // 1. Se SKU está vazio, gera um automático
             if (sku == null || sku.isBlank()) {
-                sku = generateAutoSku(v.getProduct(), seenSkusInPayload.size() + 1);
-                v.setSku(sku);
+                sku = generateAutoSku(product, seenSkusInPayload.size() + 1);
             }
             
             // 2. Resolver conflito dentro do próprio payload (raro, mas possível)
@@ -881,18 +906,25 @@ public class ProductService {
             v.setSku(sku);
             seenSkusInPayload.add(sku);
             
-            // 3. Resolver conflito com o Banco de Dados (Auto-Rename em vez de Erro 409)
+            // 3. Resolver conflito com o Banco de Dados (Auto-Rename)
             attempt = 1;
             baseSku = sku;
             boolean conflict = true;
+            UUID currentId = v.getId();
+            
             while (conflict) {
                 final String currentSku = sku;
-                boolean exists = (v.getId() == null) 
-                    ? variantRepository.existsBySku(currentSku)
-                    : variantRepository.existsBySkuAndIdNot(currentSku, v.getId());
+                boolean exists = false;
+                try {
+                    exists = variantRepository.findBySku(currentSku)
+                        .map(found -> currentId == null || !found.getId().equals(currentId))
+                        .orElse(false);
+                } catch (Exception e) {
+                    log.error("ERRO FATAL EM findBySku para SKU {}: {}", currentSku, e.getMessage(), e);
+                    throw e;
+                }
                 
                 if (exists) {
-                    log.info("Conflito de SKU detectado: {}. Gerando alternativa automática...", sku);
                     sku = baseSku + "-" + attempt++;
                 } else {
                     conflict = false;
@@ -900,9 +932,10 @@ public class ProductService {
             }
             
             if (!sku.equals(baseSku)) {
-                log.info("SKU de variante (ID: {}) auto-corrigido de {} para {} devido a conflito.", v.getId(), baseSku, sku);
+                log.info("SKU de variante (ID: {}) auto-corrigido devido a conflito de {} para {}.", v.getId(), baseSku, sku);
                 v.setSku(sku);
             }
+            seenSkusInPayload.add(sku);
         }
     }
 }

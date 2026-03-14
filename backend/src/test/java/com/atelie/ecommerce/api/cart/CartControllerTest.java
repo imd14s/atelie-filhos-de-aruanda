@@ -58,7 +58,10 @@ class CartControllerTest {
     void getCart_ShouldReturnCart_WhenUserOwnsCart() throws Exception {
         mockAuthentication(userPrincipal);
         
-        ProductEntity product = new ProductEntity(UUID.randomUUID(), "Prod 1", "D", BigDecimal.valueOf(10.0), null, true);
+        ProductEntity product = new ProductEntity(UUID.randomUUID(), null, true);
+        product.setName("Prod 1");
+        product.setDescription("D");
+        product.setPrice(BigDecimal.valueOf(10.0));
         product.setImageUrl("img.png");
         
         CartEntity cart = CartEntity.builder()
@@ -141,7 +144,10 @@ class CartControllerTest {
         variant.getMedia().add(m1);
         variant.getMedia().add(m2);
 
-        ProductEntity product = new ProductEntity(UUID.randomUUID(), "Prod 1", "D", BigDecimal.valueOf(10.0), null, true);
+        ProductEntity product = new ProductEntity(UUID.randomUUID(), null, true);
+        product.setName("Prod 1");
+        product.setDescription("D");
+        product.setPrice(BigDecimal.valueOf(10.0));
         
         CartEntity cart = CartEntity.builder()
                 .id(UUID.randomUUID())
@@ -174,7 +180,10 @@ class CartControllerTest {
         m1.setIsCover(true);
         variant.getMedia().add(m1);
         
-        ProductEntity product = new ProductEntity(UUID.randomUUID(), "P", "D", BigDecimal.ONE, null, true);
+        ProductEntity product = new ProductEntity(UUID.randomUUID(), null, true);
+        product.setName("P");
+        product.setDescription("D");
+        product.setPrice(BigDecimal.ONE);
         
         CartEntity cart = CartEntity.builder()
                 .id(UUID.randomUUID())
@@ -198,7 +207,10 @@ class CartControllerTest {
     void getCart_ShouldMapResponseWithProductImageFallback() throws Exception {
         mockAuthentication(userPrincipal);
         
-        ProductEntity product = new ProductEntity(UUID.randomUUID(), "P", "D", BigDecimal.ONE, null, true);
+        ProductEntity product = new ProductEntity(UUID.randomUUID(), null, true);
+        product.setName("P");
+        product.setDescription("D");
+        product.setPrice(BigDecimal.ONE);
         com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity m1 = new com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity();
         m1.setUrl("prod-only.png");
         m1.setType("IMAGE");
