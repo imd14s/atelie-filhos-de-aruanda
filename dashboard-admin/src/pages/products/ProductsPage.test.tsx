@@ -180,4 +180,62 @@ describe('ProductsPage Component', () => {
             expect(ProductService.getAll).toHaveBeenCalledTimes(2); // Initial load + after delete
         });
     });
+
+    it('should display all visual elements correctly for a single variant product', async () => {
+        const singleVariantProduct = {
+            id: '5',
+            title: 'Produto Teste Exaustivo',
+            description: 'Descrição Longa do Produto para Teste',
+            price: 150.5,
+            stock: 15,
+            active: true,
+            alertEnabled: true,
+            variants: [
+                { 
+                    id: 'v_single', 
+                    sku: 'SKU-SINGLE', 
+                    title: 'Variante Única Especial', 
+                    description: 'Descrição da Variante Especial',
+                    price: 150.5, 
+                    stock: 15, 
+                    imageUrl: 'https://cdn.test.com/produto-especial.jpg',
+                    media: [] 
+                }
+            ],
+            parentVariantId: 'v_single'
+        };
+
+        (ProductService.getAll as jest.Mock).mockResolvedValue([singleVariantProduct]);
+
+        renderWithRouter();
+
+        // 1. Imagem e Alt
+        const img = await screen.findByAltText('Variante Única Especial');
+        expect(img).toBeInTheDocument();
+        expect((img as HTMLImageElement).src).toContain('produto-especial.jpg');
+
+        // 2. Título da Variante Pai
+        expect(screen.getByText('Variante Única Especial')).toBeInTheDocument();
+
+        // 3. Descrição da Variante Pai
+        expect(screen.getByText('Descrição da Variante Especial')).toBeInTheDocument();
+
+        // 4. Preço Formatado
+        // O valor 150.5 deve ser formatado como R$ 150,50
+        expect(screen.getByText(/R\$\s*150,50/)).toBeInTheDocument();
+
+        // 5. Estoque com sufixo "un"
+        expect(screen.getByText('15 un')).toBeInTheDocument();
+
+        // 6. Status Ativo (Ponto Verde)
+        // A lógica é: class "bg-green-500" se active === true
+        const statusIndicator = screen.getByRole('row', { name: /Variante Única Especial/i }).querySelector('.bg-green-500');
+        expect(statusIndicator).toBeInTheDocument();
+
+        // 7. Botões de Ação
+        expect(screen.getByTitle('Desativar Produto')).toBeInTheDocument();
+        expect(screen.getByTitle('Alerta de Estoque Ativo')).toBeInTheDocument();
+        expect(screen.getByTitle('Editar Produto')).toBeInTheDocument();
+        expect(screen.getByTitle('Excluir Produto')).toBeInTheDocument();
+    });
 });
