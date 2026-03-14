@@ -121,8 +121,10 @@ public class AuthService {
 
         String code = String.valueOf((int) (Math.random() * 900000) + 100000); // 6 digits
 
+        String name = request.getName() != null ? request.getName() : "Usuário";
+
         User newUser = User.builder()
-                .name(request.getName())
+                .name(name)
                 .email(request.getEmail())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .role(Role.CUSTOMER)
@@ -138,7 +140,7 @@ public class AuthService {
         communicationService.sendAutomation(
                 AutomationType.USER_VERIFY,
                 request.getEmail(),
-                Map.of("code", code, "name", request.getName()));
+                Map.of("code", code, "name", name));
     }
 
     @Transactional
