@@ -629,7 +629,11 @@ export function ProductForm() {
   return (
     <div className="space-y-6 pb-20">
       <div className="flex items-center gap-4">
-        <button onClick={() => navigate('/products')} className="p-2 hover:bg-gray-100 rounded-full">
+        <button 
+          onClick={() => navigate('/products')} 
+          className="p-2 hover:bg-gray-100 rounded-full"
+          aria-label="Voltar para lista"
+        >
           <ChevronLeft />
         </button>
         <div>
@@ -915,10 +919,12 @@ export function ProductForm() {
             type="button"
             onClick={() => navigate('/products')}
             variant="secondary"
+            aria-label="Cancelar Operação"
           >
             Cancelar
           </Button>
           <Button
+            id="save-product-submit"
             type="submit"
             variant="primary"
             disabled={isSaving}

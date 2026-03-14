@@ -75,6 +75,18 @@ jest.mock('./services/TenantService', () => ({
 jest.mock('./services/CategoryService', () => ({
     CategoryService: {
         getAll: jest.fn(() => Promise.resolve([])),
+        create: jest.fn(),
+        update: jest.fn(),
+        delete: jest.fn(),
+    }
+}));
+
+jest.mock('./services/AdminProviderService', () => ({
+    AdminProviderService: {
+        listProviders: jest.fn(() => Promise.resolve([])),
+        toggleProvider: jest.fn(),
+        getProviderConfig: jest.fn(),
+        saveProviderConfig: jest.fn(),
     }
 }));
 
