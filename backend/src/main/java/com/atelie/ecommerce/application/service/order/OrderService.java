@@ -28,6 +28,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
+import java.util.Map;
+import java.util.List;
  
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -206,18 +210,6 @@ public class OrderService {
         }
  
         order.setTotalAmount(totalOrder);
-        order.setShippingStreet(request.shippingStreet());
-        order.setShippingNumber(request.shippingNumber());
-        order.setShippingComplement(request.shippingComplement());
-        order.setShippingNeighborhood(request.shippingNeighborhood());
-        order.setShippingCity(request.shippingCity());
-        order.setShippingState(request.shippingState());
-        order.setShippingZipCode(request.shippingZipCode());
-        order.setShippingCost(request.shippingCost());
-        order.setShippingProvider(request.shippingProvider());
-        order.setPaymentMethod(request.paymentMethod());
-        order.setCustomerDocument(request.customerDocument());
-        order.setInstallments(request.installments() != null ? request.installments() : 1);
  
         BigDecimal finalDiscount = BigDecimal.ZERO;
         if (request.couponCode() != null && !request.couponCode().isBlank()) {
@@ -447,5 +439,17 @@ public class OrderService {
         order.setRefundId(refundId);
         order.setStatus(OrderStatus.CANCELED);
         return orderRepository.save(order);
+    }
+
+    @Transactional
+    public void generateShippingLabel(UUID orderId) {
+        Order order = orderRepository.findById(orderId.toString())
+                .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+        
+        if (!"Melhor Envio".equalsIgnoreCase(order.getShippingProvider())) {
+            throw new IllegalStateException("Pedido não utiliza Melhor Envio");
+        }
+        
+        shippingAutomationService.automateShipping(order);
     }
 }

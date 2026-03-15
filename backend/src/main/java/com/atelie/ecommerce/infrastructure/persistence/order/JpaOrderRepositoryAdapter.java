@@ -225,6 +225,7 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
                 .shippingZipCode(entity.getShippingZipCode())
                 .shippingCost(entity.getShippingCost())
                 .shippingProvider(entity.getShippingProvider())
+                .shippingServiceId(entity.getShippingServiceId())
                 .trackingCode(entity.getTrackingCode())
                 .shippingIdExternal(entity.getShippingIdExternal())
                 .reverseTrackingCode(entity.getReverseTrackingCode())

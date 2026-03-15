@@ -52,7 +52,79 @@ public class MelhorEnvioDriver implements ServiceDriver {
             return executeCreateReverseLabel(request, config);
         }
 
+        if ("CREATE_SHIPMENT".equalsIgnoreCase(action)) {
+            return executeCreateShipment(request, config);
+        }
+
         return executeCalculate(request, config);
+    }
+
+    private Map<String, Object> executeCreateShipment(Map<String, Object> request, Map<String, Object> config) {
+        try {
+            String token = DriverConfigReader.requireString(config, "token");
+            Map<String, Object> seller = (Map<String, Object>) config.get("seller");
+            Map<String, Object> customer = (Map<String, Object>) request.get("customer");
+            List<Map<String, Object>> items = (List<Map<String, Object>>) request.get("items");
+            Integer serviceId = (Integer) request.get("serviceId");
+
+            if (seller == null || customer == null || items == null || serviceId == null) {
+                return error("Dados insuficientes para criar envio (seller, customer, items ou serviceId ausentes)");
+            }
+
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("service", serviceId);
+
+            // Remetente (Ateliê/Seller)
+            payload.put("from", Map.of(
+                    "name", seller.get("name"),
+                    "email", seller.get("email"),
+                    "phone", seller.get("phone"),
+                    "document", seller.get("document"),
+                    "address", seller.get("address"),
+                    "number", seller.get("number"),
+                    "district", seller.get("district"),
+                    "city", seller.get("city"),
+                    "state_abbr", seller.get("state"),
+                    "postal_code", seller.get("cep")
+            ));
+
+            // Destinatário (Cliente)
+            payload.put("to", Map.of(
+                    "name", customer.get("name"),
+                    "email", customer.get("email"),
+                    "phone", customer.get("phone"),
+                    "document", customer.get("document"),
+                    "address", customer.get("address"),
+                    "number", customer.get("number"),
+                    "district", customer.get("district"),
+                    "city", customer.get("city"),
+                    "state_abbr", customer.get("state"),
+                    "postal_code", customer.get("cep")
+            ));
+
+            payload.put("products", items.stream().map(i -> {
+                Map<String, Object> p = new HashMap<>(i);
+                // Melhor Envio espera unit_price e quantity
+                p.put("unitary_value", toBigDecimal(i.get("price")));
+                return p;
+            }).collect(Collectors.toList()));
+
+            payload.put("volumes", request.get("volumes")); // Lista de volumes calculada previamente
+            payload.put("options", Map.of("receipt", false, "own_hand", false));
+
+            // 1. Adicionar ao carrinho
+            Map<String, Object> cartResponse = client.addToCart(token, payload);
+            String labelId = (String) cartResponse.get("id");
+
+            if (labelId == null) {
+                return error("Falha ao adicionar etiqueta ao carrinho Melhor Envio");
+            }
+
+            return Map.of("shipment_id", labelId, "status", "created");
+
+        } catch (Exception e) {
+            return error("Erro ao criar envio: " + e.getMessage());
+        }
     }
 
     private Map<String, Object> executeCreateReverseLabel(Map<String, Object> request, Map<String, Object> config) {

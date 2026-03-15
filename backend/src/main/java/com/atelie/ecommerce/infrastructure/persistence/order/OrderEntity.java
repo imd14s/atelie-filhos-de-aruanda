@@ -98,6 +98,9 @@ public class OrderEntity {
     @Column(name = "shipping_provider")
     private String shippingProvider;
 
+    @Column(name = "shipping_service_id")
+    private String shippingServiceId;
+
     @Column(name = "label_url_me")
     private String labelUrlMe;
 

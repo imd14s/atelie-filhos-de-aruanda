@@ -16,6 +16,7 @@ public record OrderResponse(
         BigDecimal shippingCost,
         String shippingAddress,
         String shippingProvider,
+        String shippingServiceId,
         String paymentMethod,
         String paymentStatus,
         BigDecimal discount,

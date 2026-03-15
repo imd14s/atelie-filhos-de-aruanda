@@ -32,4 +32,10 @@ public class AdminOrderController {
                 "refundId", order.getRefundId() != null ? order.getRefundId() : ""
         ));
     }
+
+    @PostMapping("/{id}/shipping-label")
+    public ResponseEntity<Void> generateLabel(@PathVariable UUID id) {
+        orderService.generateShippingLabel(id);
+        return ResponseEntity.ok().build();
+    }
 }

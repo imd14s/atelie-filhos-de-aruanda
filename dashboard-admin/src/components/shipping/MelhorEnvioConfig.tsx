@@ -6,6 +6,7 @@ export interface MelhorEnvioConfigData {
     zipCode?: string;
     allowedCarriers?: string[];
     rules?: Record<string, unknown>;
+    autoGenerateLabel?: boolean;
 }
 
 interface MelhorEnvioConfigProps {
@@ -35,6 +36,7 @@ const UF_LIST = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT
 export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) {
     const [token, setToken] = useState(config.token || '');
     const [zipCode, setZipCode] = useState(config.zipCode || '');
+    const [autoGenerateLabel, setAutoGenerateLabel] = useState(config.autoGenerateLabel || false);
     const [allowedCarriers, setAllowedCarriers] = useState<string[]>(config.allowedCarriers || []);
     const [rules, setRules] = useState<Rule[]>(parseRules((config.rules as Record<string, unknown>) || {}));
 
@@ -71,10 +73,11 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
         onChange({
             token,
             zipCode,
+            autoGenerateLabel,
             allowedCarriers,
             rules: rulesObj
         });
-    }, [token, zipCode, allowedCarriers, rules, onChange]);
+    }, [token, zipCode, autoGenerateLabel, allowedCarriers, rules, onChange]);
 
     const handleCarrierToggle = (id: string) => {
         setAllowedCarriers(prev =>
@@ -101,12 +104,28 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
 
     return (
         <div className="space-y-8 animate-in fade-in duration-500">
-            {/* Credenciais */}
+            {/* Credenciais e Automação */}
             <section className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
-                <div className="flex items-center gap-2 text-indigo-600 font-bold mb-2">
-                    <Shield size={20} />
-                    <h2>Credenciais e Origem</h2>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                    <div className="flex items-center gap-2 text-indigo-600 font-bold">
+                        <Shield size={20} />
+                        <h2>Configurações Gerais</h2>
+                    </div>
                 </div>
+                
+                <div className="flex items-center justify-between p-4 bg-indigo-50/50 rounded-2xl border border-indigo-100 mb-4 transition-all hover:bg-indigo-50">
+                    <div className="space-y-0.5">
+                        <h3 className="text-sm font-bold text-indigo-900">Gerar Etiquetas Automaticamente</h3>
+                        <p className="text-xs text-indigo-700/70">As etiquetas de pedidos pagos serão geradas e pagas automaticamente usando seu saldo.</p>
+                    </div>
+                    <button
+                        onClick={() => setAutoGenerateLabel(!autoGenerateLabel)}
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${autoGenerateLabel ? 'bg-indigo-600' : 'bg-gray-200'}`}
+                    >
+                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${autoGenerateLabel ? 'translate-x-6' : 'translate-x-1'}`} />
+                    </button>
+                </div>
+
                 <div className="grid md:grid-cols-2 gap-4">
                     <div className="space-y-1">
                         <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Token de API</label>

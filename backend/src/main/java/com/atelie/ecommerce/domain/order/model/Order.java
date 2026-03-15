@@ -44,6 +44,7 @@ public class Order {
     private String shippingZipCode;
     private BigDecimal shippingCost;
     private String shippingProvider;
+    private String shippingServiceId;
     private String trackingCode;
     private String shippingIdExternal;
     private String reverseTrackingCode;
