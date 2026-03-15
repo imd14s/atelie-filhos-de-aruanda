@@ -8,6 +8,7 @@ import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.UUID;
 import java.time.LocalDateTime;
@@ -15,6 +16,7 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/history")
+@Transactional(readOnly = true)
 public class ProductViewHistoryController {
 
     private final JpaProductViewHistoryRepository historyRepository;
@@ -58,6 +60,7 @@ public class ProductViewHistoryController {
     }
 
     @PostMapping
+    @Transactional
     public ResponseEntity<ProductViewHistoryResponse> recordView(@RequestBody HistoryRequest request, Authentication authentication) {
         UUID authUserId = getUserId(authentication);
 
@@ -77,6 +80,7 @@ public class ProductViewHistoryController {
     }
 
     @DeleteMapping("/my")
+    @Transactional
     public ResponseEntity<Void> clearHistory(Authentication authentication) {
         UUID authUserId = getUserId(authentication);
 
