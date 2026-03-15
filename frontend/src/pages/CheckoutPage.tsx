@@ -153,7 +153,7 @@ const CheckoutPage: React.FC = () => {
         : 0;
 
     // Aplicar desconto de PIX conforme configuração do backend
-    const effectivePixDiscountPercent = config?.pixDiscountPercent ?? 0; // Usar 0 se não houver configuração ou carregar do Mercado Pago
+    const effectivePixDiscountPercent = config?.pix.discountPercent ?? 0;
     const pixDiscount = (user.id && formData.metodoPagamento === 'pix') ? (subtotal * (effectivePixDiscountPercent / 100)) : 0;
 
     const total = subtotal + (currentShipping?.price || 0) - discount - pixDiscount;
@@ -252,9 +252,9 @@ const CheckoutPage: React.FC = () => {
                                     installments: { id: 'installments' },
                                     cardholderEmail: { id: 'cardholderEmail' }
                                 },
-                                installments: {
+                                    installments: {
                                     minInstallments: 1,
-                                    maxInstallments: config?.maxInstallments || 12
+                                    maxInstallments: config?.card.maxInstallments || 12
                                 },
                                 callbacks: {
                                     onFormMounted: (error: unknown) => {
@@ -304,7 +304,18 @@ const CheckoutPage: React.FC = () => {
 
         if (formData.metodoPagamento === 'card') initCardForm();
         return () => { mounted = false; };
-    }, [mp, isConfigured, isAddingNewCard, formData.metodoPagamento]);
+    }, [mp, isConfigured, isAddingNewCard, formData.metodoPagamento, config]);
+
+    // Atualiza o valor no cardForm quando o total mudar (frete, cupom, pix select)
+    useEffect(() => {
+        if (cardFormRef.current && total > 0) {
+            try {
+                cardFormRef.current.update('amount', total.toFixed(2));
+            } catch (e) {
+                console.error("[Checkout] Erro ao atualizar valor no cardForm:", e);
+            }
+        }
+    }, [total]);
 
     const handleCalculateShipping = async (targetCep: string) => {
         if (!targetCep || targetCep.length < 8) return;
@@ -885,17 +896,17 @@ const CheckoutPage: React.FC = () => {
                                 </div>
                             ) : user.id ? (
                                 <div className="space-y-4">
-                                    {(!config || config.pixActive) && (
+                                    {isConfigured && config?.pix.active && (
                                         <label className={`flex items-center gap-4 p-6 border cursor-pointer transition-colors ${formData.metodoPagamento === 'pix' ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/50'}`}>
                                             <input type="radio" name="metodoPagamento" value="pix" checked={formData.metodoPagamento === 'pix'} onChange={(e) => setFormData(p => ({ ...p, metodoPagamento: e.target.value as 'pix' | 'card' }))} className="accent-[var(--azul-profundo)]" />
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 bg-white rounded flex items-center justify-center text-[var(--azul-profundo)] shadow-sm italic font-bold">PIX</div>
-                                                <span className="font-lato text-sm font-bold uppercase tracking-widest text-[var(--azul-profundo)]">Pix com {effectivePixDiscountPercent || 5}% de desconto</span>
+                                                <span className="font-lato text-sm font-bold uppercase tracking-widest text-[var(--azul-profundo)]">Pix com {effectivePixDiscountPercent}% de desconto</span>
                                             </div>
                                         </label>
                                     )}
 
-                                    {(!config || config.cardActive) && (
+                                    {isConfigured && config?.card.active && (
                                         <label className={`flex items-center gap-4 p-6 border cursor-pointer transition-colors ${formData.metodoPagamento === 'card' ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/50'}`}>
                                             <input type="radio" name="metodoPagamento" value="card" checked={formData.metodoPagamento === 'card'} onChange={(e) => setFormData(p => ({ ...p, metodoPagamento: e.target.value as 'pix' | 'card' }))} className="accent-[var(--azul-profundo)]" />
                                             <div className="flex items-center gap-3">
@@ -905,6 +916,15 @@ const CheckoutPage: React.FC = () => {
                                                 <span className="font-lato text-sm font-bold uppercase tracking-widest text-[var(--azul-profundo)]">Cartão de Crédito / Débito</span>
                                             </div>
                                         </label>
+                                    )}
+
+                                    {isConfigured && !config?.pix.active && !config?.card.active && (
+                                        <div className="bg-gray-50 p-8 border border-[var(--azul-profundo)]/5 flex flex-col items-center gap-4 text-center">
+                                            <AlertTriangle size={32} className="text-[var(--azul-profundo)]/10" />
+                                            <p className="font-lato text-xs text-[var(--azul-profundo)]/40 uppercase tracking-widest">
+                                                Nenhum método de pagamento disponível no momento.
+                                            </p>
+                                        </div>
                                     )}
 
                                     {formData.metodoPagamento === 'card' && (

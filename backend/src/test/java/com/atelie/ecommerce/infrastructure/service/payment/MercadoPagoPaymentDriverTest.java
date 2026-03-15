@@ -18,6 +18,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import java.util.List;
+import java.util.List;
 
 @RestClientTest(MercadoPagoPaymentDriver.class)
 class MercadoPagoPaymentDriverTest {

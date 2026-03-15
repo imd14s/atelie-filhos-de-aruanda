@@ -169,5 +169,18 @@ export const configService = {
             console.error("[configService] Erro ao buscar chave pública do Mercado Pago:", error);
             return null;
         }
+    },
+
+    getInstallments: async (amount: number): Promise<any> => {
+        try {
+            const response = await api.get(`/config/public/mercado-pago/installments`, {
+                params: { amount },
+                headers: TENANT_HEADER
+            });
+            return response.data;
+        } catch (error) {
+            console.error("[configService] Erro ao buscar parcelamento dinâmico:", error);
+            return null;
+        }
     }
 };

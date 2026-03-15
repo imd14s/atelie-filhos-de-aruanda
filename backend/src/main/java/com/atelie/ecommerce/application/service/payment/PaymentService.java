@@ -86,4 +86,12 @@ public class PaymentService {
 
         return orchestrator.execute(ServiceType.PAYMENT, request, "PRODUCTION");
     }
+
+    public ServiceResult getInstallments(BigDecimal amount) {
+        Map<String, Object> request = new HashMap<>();
+        request.put("action", "GET_INSTALLMENTS");
+        request.put("amount", amount);
+
+        return orchestrator.execute(ServiceType.PAYMENT, request, "PRODUCTION");
+    }
 }

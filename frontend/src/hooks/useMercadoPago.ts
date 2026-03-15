@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { configService } from '../services/orderService';
+import { useState, useEffect, useMemo } from 'react';
+import { usePayment, PaymentSettings } from '../context/PaymentContext';
 
 // A tipagem de Window.MercadoPago está no src/types/mercadopago.d.ts
 
@@ -8,78 +8,62 @@ interface UseMercadoPago {
     loading: boolean;
     isConfigured: boolean;
     error: string | null;
-    config: {
-        pixActive: boolean;
-        cardActive: boolean;
-        maxInstallments: number;
-        interestFree: number;
-        pixDiscountPercent: number;
-    } | null;
+    config: PaymentSettings['mercadoPago']['methods'] | null;
 }
 
 export const useMercadoPago = (): UseMercadoPago => {
+    const { settings, loading: paymentLoading, error: paymentError } = usePayment();
     const [mp, setMp] = useState<MercadoPagoInstance | null>(null);
-    const [loading, setLoading] = useState<boolean>(true);
-    const [isConfigured, setIsConfigured] = useState<boolean>(false);
-    const [error, setError] = useState<string | null>(null);
-    const [config, setConfig] = useState<UseMercadoPago['config']>(null);
+    const [sdkLoading, setSdkLoading] = useState<boolean>(true);
+    const [sdkError, setSdkError] = useState<string | null>(null);
+
+    const isConfigured = !!settings?.mercadoPago?.publicKey && settings.mercadoPago.publicKey !== 'YOUR_PUBLIC_KEY';
 
     useEffect(() => {
+        if (paymentLoading || !isConfigured || !settings?.mercadoPago?.publicKey) {
+            if (!paymentLoading) setSdkLoading(false);
+            return;
+        }
+
         let mounted = true;
 
         const initMP = async () => {
             try {
-                const configData = await configService.getMercadoPagoPublicKey();
-                const publicKey = configData?.publicKey;
-
-                if (!publicKey || publicKey === 'YOUR_PUBLIC_KEY') {
-                    if (mounted) {
-                        setIsConfigured(false);
-                        setLoading(false);
-                        setConfig(null);
-                    }
-                    return;
-                }
-
-                if (mounted) {
-                    setConfig({
-                        pixActive: configData.pixActive ?? false,
-                        cardActive: configData.cardActive ?? false,
-                        maxInstallments: configData.maxInstallments ?? 12,
-                        interestFree: configData.interestFree ?? 1,
-                        pixDiscountPercent: configData.pixDiscountPercent ?? 0
-                    });
-                }
-
                 if (!window.MercadoPago) {
                     const script = document.createElement('script');
                     script.src = 'https://sdk.mercadopago.com/js/v2';
                     script.async = true;
-                    script.onload = () => initMP();
+                    script.onload = () => {
+                        if (mounted) initMP();
+                    };
                     script.onerror = () => {
                         console.error('[useMercadoPago] Erro ao carregar script do SDK');
-                        setLoading(false);
-                        setError('Não foi possível carregar o sistema de pagamento.');
+                        if (mounted) {
+                            setSdkLoading(false);
+                            setSdkError('Não foi possível carregar o sistema de pagamento.');
+                        }
                     };
                     document.body.appendChild(script);
                     return;
                 }
 
-                const mpInstance = new window.MercadoPago(publicKey, {
-                    locale: 'pt-BR'
-                });
-
-                if (mounted) {
-                    setMp(mpInstance);
-                    setIsConfigured(true);
-                    setLoading(false);
+                if (!mp && window.MercadoPago) {
+                    const mpInstance = new window.MercadoPago(settings.mercadoPago.publicKey!, {
+                        locale: 'pt-BR'
+                    });
+                    if (mounted) {
+                        setMp(mpInstance);
+                        setSdkLoading(false);
+                    }
+                } else if (mp) {
+                    setSdkLoading(false);
                 }
             } catch (err) {
-                const message = err instanceof Error ? err.message : 'Erro ao carregar Mercado Pago';
+                const message = err instanceof Error ? err.message : 'Erro ao inicializar Mercado Pago';
                 console.error('[useMercadoPago] Erro:', err);
                 if (mounted) {
-                    setError(message);
-                    setLoading(false);
+                    setSdkError(message);
+                    setSdkLoading(false);
                 }
             }
         };
@@ -89,7 +73,13 @@ export const useMercadoPago = (): UseMercadoPago => {
         return () => {
             mounted = false;
         };
-    }, []);
+    }, [paymentLoading, isConfigured, settings?.mercadoPago?.publicKey, mp]);
 
-    return { mp, loading, isConfigured, error, config };
+    return { 
+        mp, 
+        loading: paymentLoading || sdkLoading, 
+        isConfigured, 
+        error: paymentError || sdkError, 
+        config: settings?.mercadoPago?.methods || null 
+    };
 };

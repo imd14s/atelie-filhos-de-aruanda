@@ -9,14 +9,26 @@ export interface PaymentMethodConfig {
     discountPercent?: number;
 }
 
+export interface MercadoPagoMethods {
+    card: {
+        active: boolean;
+        maxInstallments: number;
+        interestFree: number;
+    };
+    pix: {
+        active: boolean;
+        discountPercent: number;
+    };
+    boleto: {
+        active: boolean;
+    };
+}
+
 export interface PaymentSettings {
     mercadoPago: {
         enabled: boolean;
-        methods: {
-            card: PaymentMethodConfig;
-            pix: PaymentMethodConfig;
-            boleto: PaymentMethodConfig;
-        };
+        publicKey: string | null;
+        methods: MercadoPagoMethods;
     };
 }
 
@@ -43,7 +55,8 @@ export const PaymentProvider: React.FC<{ children: ReactNode }> = ({ children })
                 if (config?.publicKey) {
                     setSettings({
                         mercadoPago: {
-                            enabled: true, // Se o endpoint retornou, assumimos habilitado ou validamos pelo config
+                            enabled: true,
+                            publicKey: config.publicKey,
                             methods: {
                                 card: {
                                     active: config.cardActive || false,
@@ -55,18 +68,16 @@ export const PaymentProvider: React.FC<{ children: ReactNode }> = ({ children })
                                     discountPercent: config.pixDiscountPercent || 0,
                                 },
                                 boleto: {
-                                    active: false, // Pode ser adicionado ao backend se necessário
+                                    active: config.boletoActive || false,
                                 }
                             }
                         }
                     });
                 } else {
-                    // Pagamento não configurado pelo admin — estado esperado, não é erro
                     setSettings(null);
                 }
                 setError(null);
             } catch (err) {
-                // 404 = config não existe no banco, estado esperado (fallback clássico)
                 const axiosErr = err as { response?: { status?: number } };
                 if (axiosErr.response?.status === 404) {
                     setSettings(null);

@@ -10,6 +10,7 @@ declare global {
     };
     submit(): void;
     unmount(): void;
+    update(field: string, value: any): void;
   }
 
   interface MercadoPagoInstance {

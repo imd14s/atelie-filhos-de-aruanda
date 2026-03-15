@@ -3,10 +3,10 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { productService } from '../services/productService';
 import { cartService } from '../services/cartService';
 import { authService } from '../services/authService';
-import { orderService } from '../services/orderService';
+import { orderService, configService } from '../services/orderService';
 import SEO from '../components/SEO';
 import { useFavorites } from '../context/FavoritesContext';
-import { ShoppingBag, ShieldCheck, Truck, RefreshCcw, ChevronLeft, Play, X, Maximize2, Heart } from 'lucide-react';
+import { ShoppingBag, ShieldCheck, Truck, RefreshCcw, ChevronLeft, Play, X, Maximize2, Heart, CreditCard } from 'lucide-react';
 import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
 import { stripHtml } from '../utils/stringUtils';
 import { trackViewItem, trackAddToCart } from '../utils/gtag';
@@ -36,6 +36,8 @@ const ProductPage: React.FC = () => {
     const [mainMedia, setMainMedia] = useState<string | null>(null);
     const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
     const [currentVariant, setCurrentVariant] = useState<Variant | null>(null);
+    const [installments, setInstallments] = useState<any[]>([]);
+    const [loadingInstallments, setLoadingInstallments] = useState(false);
 
     const isFavorite = id ? checkFavorite(id) : false;
 
@@ -242,6 +244,26 @@ const ProductPage: React.FC = () => {
     useEffect(() => {
         setQuantity(1);
     }, [currentVariant?.id]);
+
+    useEffect(() => {
+        const fetchInstallments = async () => {
+            if (!displayPrice || displayPrice <= 0) return;
+            setLoadingInstallments(true);
+            try {
+                const data = await configService.getInstallments(displayPrice);
+                if (data && data.length > 0) {
+                    // O MP retorna um array de PayerCosts para cada PaymentMethod. 
+                    // Pegamos o primeiro (geralmente o padrão ou o mais comum)
+                    setInstallments(data[0].payer_costs || []);
+                }
+            } catch (e) {
+                console.error("Erro ao buscar parcelas", e);
+            } finally {
+                setLoadingInstallments(false);
+            }
+        };
+        fetchInstallments();
+    }, [displayPrice]);
 
     useEffect(() => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -589,8 +611,17 @@ const ProductPage: React.FC = () => {
                                         )}
                                     </div>
 
-                                    {paymentLoading && (
+                                    {paymentLoading ? (
                                         <div className="h-5 w-32 bg-gray-100 animate-pulse rounded mt-1" />
+                                    ) : settings?.mercadoPago?.methods.pix.active && settings.mercadoPago.methods.pix.discountPercent > 0 && (
+                                        <div className="mt-2 flex items-center gap-2">
+                                            <span className="font-lato text-green-600 font-bold text-lg">
+                                                {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(displayPrice * (1 - settings.mercadoPago.methods.pix.discountPercent / 100))}
+                                            </span>
+                                            <span className="text-xs font-lato text-gray-400 font-medium uppercase tracking-widest">
+                                                no PIX ({settings.mercadoPago.methods.pix.discountPercent}% OFF)
+                                            </span>
+                                        </div>
                                     )}
                                 </div>
 
@@ -825,24 +856,45 @@ const ProductPage: React.FC = () => {
                                 <section className="space-y-4">
                                     <h4 className="flex items-center gap-3 text-sm font-bold uppercase tracking-widest text-gray-400">
                                         <div className="p-2 bg-blue-50 rounded-lg text-blue-600">
-                                            <Heart size={16} className="fill-current" />
+                                            <CreditCard size={16} />
                                         </div>
                                         Cartão de Crédito
                                     </h4>
-                                    <div className="bg-gray-50 p-6 rounded-xl border border-dashed border-gray-200">
-                                        <p className="text-lg font-lato text-[var(--azul-profundo)] mb-1">
-                                            Em até <strong>{settings.mercadoPago.methods.card.maxInstallments}x</strong> no cartão
-                                        </p>
-                                        <p className="text-sm text-gray-500">
-                                            {settings.mercadoPago.methods.card.interestFree && settings.mercadoPago.methods.card.interestFree > 1
-                                                ? `Parcelamento sem juros em até ${settings.mercadoPago.methods.card.interestFree}x.`
-                                                : 'Consulte as taxas para parcelamento com juros.'}
-                                        </p>
-                                        <div className="flex gap-3 mt-4">
-                                            <div className="h-8 w-12 bg-white border rounded flex items-center justify-center text-[10px] font-black italic text-blue-800 shadow-sm">VISA</div>
-                                            <div className="h-8 w-12 bg-white border rounded flex items-center justify-center text-[10px] font-black italic text-orange-600 shadow-sm">MASTER</div>
-                                            <div className="h-8 w-12 bg-white border rounded flex items-center justify-center text-[10px] font-black italic text-blue-500 shadow-sm">ELO</div>
-                                            <div className="h-8 w-12 bg-white border rounded flex items-center justify-center text-[10px] font-black italic text-red-600 shadow-sm">AMEX</div>
+                                    <div className="bg-gray-50 p-6 rounded-xl border border-[var(--azul-profundo)]/5">
+                                        {loadingInstallments ? (
+                                            <div className="flex justify-center p-4">
+                                                <Spinner size={20} className="text-[var(--dourado-suave)]" />
+                                            </div>
+                                        ) : installments.length > 0 ? (
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                {installments.map((inst) => (
+                                                    <div key={inst.installments} className={`p-3 rounded-lg border ${inst.installments <= (settings.mercadoPago.methods.card.interestFree || 1) ? 'bg-green-50/50 border-green-100' : 'bg-white border-gray-100'}`}>
+                                                        <div className="text-sm font-bold text-[var(--azul-profundo)]">
+                                                            {inst.installments}x de R$ {inst.installment_amount.toFixed(2).replace('.', ',')}
+                                                        </div>
+                                                        <div className="text-[10px] uppercase tracking-wider text-gray-400 mt-1">
+                                                            {inst.installments <= (settings.mercadoPago.methods.card.interestFree || 1) ? 'Sem juros' : `Total: R$ ${inst.total_amount.toFixed(2).replace('.', ',')}`}
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <>
+                                                <p className="text-lg font-lato text-[var(--azul-profundo)] mb-1">
+                                                    Em até <strong>{settings.mercadoPago.methods.card.maxInstallments}x</strong> no cartão
+                                                </p>
+                                                <p className="text-sm text-gray-500">
+                                                    {settings.mercadoPago.methods.card.interestFree && settings.mercadoPago.methods.card.interestFree > 1
+                                                        ? `Parcelamento sem juros em até ${settings.mercadoPago.methods.card.interestFree}x.`
+                                                        : 'Consulte as taxas para parcelamento com juros.'}
+                                                </p>
+                                            </>
+                                        )}
+                                        <div className="flex gap-3 mt-6 pt-6 border-t border-gray-100">
+                                            <div className="h-8 w-12 bg-white border rounded flex items-center justify-center text-[10px] font-black italic text-blue-800 shadow-sm leading-none">VISA</div>
+                                            <div className="h-8 w-12 bg-white border rounded flex items-center justify-center text-[10px] font-black italic text-orange-600 shadow-sm leading-none">MASTER</div>
+                                            <div className="h-8 w-12 bg-white border rounded flex items-center justify-center text-[10px] font-black italic text-blue-500 shadow-sm leading-none">ELO</div>
+                                            <div className="h-8 w-12 bg-white border rounded flex items-center justify-center text-[10px] font-black italic text-red-600 shadow-sm leading-none">AMEX</div>
                                         </div>
                                     </div>
                                 </section>

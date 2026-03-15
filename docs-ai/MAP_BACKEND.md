@@ -52,6 +52,14 @@ O backend está no pacote `com.atelie.ecommerce`. A violação destas regras cau
 - **Padrão:** Seguir a Skill `data-driven-testing`.
 - **Implementação:** Usar `Record` do Java 21 como envelope de dados em `@ParameterizedTest` com `@MethodSource`.
 
+### 4. Padrões de Pagamento (Mercado Pago)
+- **Dinamismo:** Valores de parcelamento e descontos NUNCA devem ser fixos no frontend. Devem ser consultados via `PublicConfigController`.
+- **Drivers:** Integrações com gateways externos devem seguir o padrão `PaymentDriver`, isolando a lógica de SDKs de terceiros na camada de `infrastructure`.
+- **Descontos:** O desconto de PIX é configurado no admin e propagado como `pixDiscountPercent`.
+
+### 5. Service Engine e Actions
+- **Extensibilidade:** Novos fluxos de integração (como busca de parcelas) devem ser registrados como novas `actions` nos drivers existentes (ex: `GET_INSTALLMENTS`).
+
 ## 🧪 Estrutura de Testes (src/test/java)
 - **Testes Unitários:** Devem espelhar a estrutura de pacotes principal. A camada `domain/` e `application/` devem ser testadas exclusivamente com JUnit 5 + Mockito, sem contexto Spring.
 - **Testes de Integração:** Destinados à `infrastructure/` (repositórios JPA), utilizando Testcontainers para levantar bancos de dados isolados.

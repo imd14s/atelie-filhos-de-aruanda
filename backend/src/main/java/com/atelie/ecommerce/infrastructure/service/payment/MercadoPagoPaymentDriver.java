@@ -44,7 +44,40 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
         if ("REFUND".equalsIgnoreCase(action)) {
             return executeRefund(request, config);
         }
+        if ("GET_INSTALLMENTS".equalsIgnoreCase(action)) {
+            return executeGetInstallments(request, config);
+        }
         return executePayment(request, config);
+    }
+
+    private Map<String, Object> executeGetInstallments(Map<String, Object> request, Map<String, Object> config) {
+        try {
+            String accessToken = getAccessToken(config);
+            BigDecimal amount = new BigDecimal(request.get("amount").toString());
+            String url = getBaseUrl() + "/v1/payment_methods/installments?amount=" + amount;
+
+            log.info("[MP-INSTALLMENTS] Consultando parcelas para valor: {}", amount);
+
+            java.util.List response = restClient.get()
+                    .uri(url)
+                    .headers(h -> h.setBearerAuth(accessToken))
+                    .retrieve()
+                    .onStatus(HttpStatusCode::isError, (req, res) -> {
+                        String responseBody = "";
+                        try {
+                            responseBody = new String(res.getBody().readAllBytes());
+                        } catch (Exception ignore) {}
+                        throw new RuntimeException("Mercado Pago API Installments Error: " + res.getStatusCode() + " - " + responseBody);
+                    })
+                    .body(java.util.List.class);
+
+            Map<String, Object> result = new HashMap<>();
+            result.put("installments", response);
+            return result;
+        } catch (Exception e) {
+            log.error("[MP-INSTALLMENTS] Erro", e);
+            return Map.of("error", true, "message", e.getMessage());
+        }
     }
 
     private Map<String, Object> executePayment(Map<String, Object> request, Map<String, Object> config) {

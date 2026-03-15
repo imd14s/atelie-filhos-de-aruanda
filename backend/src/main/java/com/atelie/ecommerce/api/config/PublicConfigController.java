@@ -17,6 +17,10 @@ import java.util.stream.Collectors;
 
 import com.atelie.ecommerce.application.service.config.SystemConfigService;
 import com.atelie.ecommerce.domain.config.SystemConfig;
+import com.atelie.ecommerce.application.service.payment.PaymentService;
+import com.atelie.ecommerce.api.serviceengine.ServiceResult;
+import org.springframework.web.bind.annotation.RequestParam;
+import java.math.BigDecimal;
 
 @RestController
 @RequestMapping("/api/config/public")
@@ -27,11 +31,13 @@ public class PublicConfigController {
     private final ServiceProviderConfigGateway configGateway;
     private final ObjectMapper objectMapper;
     private final SystemConfigService systemConfigService;
+    private final PaymentService paymentService;
 
-    public PublicConfigController(ServiceProviderConfigGateway configGateway, ObjectMapper objectMapper, SystemConfigService systemConfigService) {
+    public PublicConfigController(ServiceProviderConfigGateway configGateway, ObjectMapper objectMapper, SystemConfigService systemConfigService, PaymentService paymentService) {
         this.configGateway = configGateway;
         this.objectMapper = objectMapper;
         this.systemConfigService = systemConfigService;
+        this.paymentService = paymentService;
     }
 
     @GetMapping("/mercado-pago/public-key")
@@ -107,6 +113,16 @@ public class PublicConfigController {
                     fallback.put("message", "A configuração de pagamento ainda não foi realizada pelo administrador.");
                     return ResponseEntity.ok(fallback);
                 });
+    }
+
+    @GetMapping("/mercado-pago/installments")
+    public ResponseEntity<Object> getInstallments(@RequestParam BigDecimal amount) {
+        log.info("[PUBLIC-CONFIG] Buscando parcelamento dinâmico para valor: {}", amount);
+        ServiceResult result = paymentService.getInstallments(amount);
+        if (result.success()) {
+            return ResponseEntity.ok(result.payload().get("installments"));
+        }
+        return ResponseEntity.badRequest().body(result.payload());
     }
 
     @GetMapping("/analytics")
