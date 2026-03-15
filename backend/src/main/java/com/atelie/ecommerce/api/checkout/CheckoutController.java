@@ -62,7 +62,7 @@ public class CheckoutController {
                         city = shipping.city();
                         state = shipping.state();
                         zip = shipping.zipCode();
-                        provider = shipping.service();
+                        provider = shipping.serviceId();
                         if (shipping.price() != null) {
                                 cost = shipping.price();
                         }
@@ -86,6 +86,7 @@ public class CheckoutController {
                                 request.customerEmail(),
                                 items,
                                 street, number, complement, neighborhood, city, state, zip, cost, provider,
+                                shipping != null ? shipping.serviceId() : null, // shippingServiceId
                                 request.paymentMethod(), request.discount(), request.couponCode(),
                                 userId,
                                 request.utm_source(), request.utm_medium(), request.utm_campaign(),

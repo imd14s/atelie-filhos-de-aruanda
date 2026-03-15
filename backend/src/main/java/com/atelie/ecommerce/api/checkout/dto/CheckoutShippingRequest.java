@@ -11,5 +11,5 @@ public record CheckoutShippingRequest(
     String state,
     String zipCode,
     BigDecimal price,
-    String service
+    String serviceId
 ) {}

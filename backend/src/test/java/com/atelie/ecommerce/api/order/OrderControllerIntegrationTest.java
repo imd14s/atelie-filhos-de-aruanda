@@ -109,7 +109,7 @@ class OrderControllerIntegrationTest {
                                 "Rua A", "123", null, "Centro",
                                 "São Paulo", "SP", "01000-000",
                                 new BigDecimal("15.00"), "correios",
-                                "pix", BigDecimal.ZERO, null, null, null, null, null, null, null);
+                                null, "pix", BigDecimal.ZERO, null, null, null, null, null, null, null);
 
                 mockMvc.perform(post("/api/orders")
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -140,7 +140,7 @@ class OrderControllerIntegrationTest {
                 CreateOrderRequest request = new CreateOrderRequest(
                                 "SITE", "EXT-002", "Test User", "test@user.com",
                                 List.of(itemReq), null, null, null, null, null, null, null, BigDecimal.ZERO, null,
-                                "pix", BigDecimal.ZERO, null, user.getId(), null, null, null, null, null);
+                                null, "pix", BigDecimal.ZERO, null, user.getId(), null, null, null, null, null);
 
                 mockMvc.perform(post("/api/orders")
                                 .contentType(MediaType.APPLICATION_JSON)

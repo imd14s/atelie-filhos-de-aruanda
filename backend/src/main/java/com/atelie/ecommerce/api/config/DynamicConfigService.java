@@ -67,4 +67,21 @@ public class DynamicConfigService {
             return defaultValue;
         }
     }
+
+    public boolean getBoolean(String key, boolean defaultValue) {
+        String val = getString(key);
+        if (val == null) return defaultValue;
+        return Boolean.parseBoolean(val);
+    }
+
+    /**
+     * Tenta buscar um mapa de configuração. 
+     * Implementação simples que retorna o default já que o parse de JSON não está implementado aqui.
+     */
+    @SuppressWarnings("unchecked")
+    public <K, V> java.util.Map<K, V> getMap(String key, java.util.Map<K, V> defaultValue) {
+        // Por enquanto, apenas retorna o default se não houver lógica de parse de JSON centralizada
+        // No futuro, usar ObjectMapper aqui.
+        return defaultValue;
+    }
 }

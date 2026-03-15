@@ -189,8 +189,9 @@ public class OrderController {
                 order.getShippingCost(),
                 address,
                 order.getShippingProvider(),
+                order.getShippingServiceId(), // shippingServiceId
                 order.getPaymentMethod(),
-                null,
+                null, // paymentStatus
                 order.getDiscount() != null ? order.getDiscount() : BigDecimal.ZERO,
                 order.getCreatedAt() != null
                         ? order.getCreatedAt().atZone(java.time.ZoneId.of("UTC")).toLocalDateTime()

@@ -56,7 +56,7 @@ class CheckoutControllerIntegrationTest {
         CreateOrderRequest request = new CreateOrderRequest(
                 "STOREFRONT", "ext-1", "João", "joao@test.com",
                 List.of(item), "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
-                BigDecimal.ZERO, "Correios", "pix", BigDecimal.ZERO, null,
+                BigDecimal.ZERO, "Correios", null, "pix", BigDecimal.ZERO, null,
                 null, null, null, null, "12345678909", 1
         );
 
@@ -93,7 +93,7 @@ class CheckoutControllerIntegrationTest {
         CreateOrderRequest request = new CreateOrderRequest(
                 "STOREFRONT", "ext-2", "João", "joao@test.com",
                 List.of(item), "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
-                BigDecimal.ZERO, "Correios", "card", BigDecimal.ZERO, null,
+                BigDecimal.ZERO, "Correios", null, "card", BigDecimal.ZERO, null,
                 null, null, null, null, "12345678909", 1
         );
 
@@ -123,7 +123,7 @@ class CheckoutControllerIntegrationTest {
     void shouldReturnBadRequestForInvalidRequest() throws Exception {
         CreateOrderRequest request = new CreateOrderRequest(
                 null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, 1
+                null, null, null, null, null, null, null, null, null, null, null, 1
         );
 
         mockMvc.perform(post("/api/checkout/process")

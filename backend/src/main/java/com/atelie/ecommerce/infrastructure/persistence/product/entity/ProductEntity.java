@@ -35,9 +35,11 @@ public class ProductEntity {
     private Boolean active;
 
     @Column(nullable = false)
+    @Builder.Default
     private Boolean deleted = false;
-
+    
     @Column(name = "alert_enabled")
+    @Builder.Default
     private Boolean alertEnabled = false;
 
     @Column(name = "parent_variant_id")

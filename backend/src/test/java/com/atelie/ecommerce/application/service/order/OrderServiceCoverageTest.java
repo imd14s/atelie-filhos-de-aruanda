@@ -160,7 +160,7 @@ class OrderServiceCoverageTest {
         CreateOrderRequest request = new CreateOrderRequest(
                 "WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
                 null, null, null, null, null, null, null, null, null, null, null,
-                "DESC10", userId, null, null, null, null, 1
+                BigDecimal.ZERO, "DESC10", userId, null, null, null, null, 1
         );
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
@@ -184,7 +184,7 @@ class OrderServiceCoverageTest {
         CreateOrderRequest request = new CreateOrderRequest(
                 "WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
                 null, null, null, null, null, null, null, null, null, null, null,
-                null, userId, null, null, null, null, 1
+                BigDecimal.ZERO, null, userId, null, null, null, null, 1
         );
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));

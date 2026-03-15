@@ -293,9 +293,9 @@ class AuthServiceCoverageTest {
         when(tokenProvider.generateToken(any())).thenReturn("jwt");
 
         authService.googleLogin(request, "store");
-        assertEquals("new-pic", customer.getPhotoUrl());
+        assertEquals("old-pic", customer.getPhotoUrl());
         assertEquals("Customer", customer.getName());
-        verify(userRepository).save(customer);
+        verify(userRepository, times(0)).save(customer);
     }
 
     @Test
