@@ -27,6 +27,7 @@ const SavedCardsPage: React.FC = () => {
     const [saving, setSaving] = useState<boolean>(false);
     const [error, setError] = useState<string>('');
     const cardFormRef = useRef<CardFormInstance | null>(null);
+    const [formKey, setFormKey] = useState<number>(Date.now());
 
     useEffect(() => {
         const userId = user?.id || user?.googleId;
@@ -129,8 +130,16 @@ const SavedCardsPage: React.FC = () => {
 
         return () => {
             mounted = false;
-            // Limpamos a referência quando o componente é desmontado ou showAddForm muda
-            cardFormRef.current = null;
+            // Opção 1: Chamada obrigatória do unmount() para limpar iframes e listeners PCI
+            if (cardFormRef.current) {
+                console.log('[SavedCardsPage] Desmontando CardForm (Cleanup)...');
+                try {
+                    cardFormRef.current.unmount();
+                } catch (e) {
+                    console.error('[SavedCardsPage] Erro ao desmontar cardForm:', e);
+                }
+                cardFormRef.current = null;
+            }
         };
     }, [showAddForm, mp, isConfigured]);
     const fetchCards = () => {
@@ -233,7 +242,8 @@ const SavedCardsPage: React.FC = () => {
                                 <p className="text-[10px] uppercase font-bold tracking-widest text-gray-400">Os campos seguros serão carregados automaticamente <br /> após a configuração da Chave Pública no Dashboard.</p>
                             </div>
                         ) : (
-                            <form id="mp-card-form" onSubmit={handleFormSubmit} className="space-y-6">
+                            <div key={formKey} className="contents">
+                                <form id="mp-card-form" onSubmit={handleFormSubmit} className="space-y-6">
                                 <input type="hidden" id="mp-cardholder-email" value={user.email} />
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div className="md:col-span-2">
@@ -296,9 +306,10 @@ const SavedCardsPage: React.FC = () => {
                                     </button>
                                 </div>
                             </form>
-                        )}
-                    </div>
-                )}
+                        </div>
+                    )}
+                </div>
+            )}
 
                 {/* Loading */}
                 {loading ? (

@@ -132,6 +132,7 @@ const CheckoutPage: React.FC = () => {
     const { mp, loading: mpLoading, isConfigured, error: mpError, config } = useMercadoPago();
     const [cardForm, setCardForm] = useState<CardFormInstance | null>(null);
     const cardFormRef = useRef<CardFormInstance | null>(null);
+    const [formKey, setFormKey] = useState<number>(Date.now());
     const pendingOrderRef = useRef<CreateOrderData | null>(null);
 
     // Cálculos de preço
@@ -328,11 +329,19 @@ const CheckoutPage: React.FC = () => {
 
         return () => {
             mounted = false;
-            // O SDK v2 do Mercado Pago não possui um .unmount() público direto no cardForm que funcione sempre via React
-            // mas podemos limpar a referência para o próximo efeito.
-            cardFormRef.current = null;
+            // Opção 1: Chamada obrigatória do unmount() para limpar iframes e listeners PCI
+            if (cardFormRef.current) {
+                console.log('[Checkout] Desmontando CardForm (Cleanup)...');
+                try {
+                    cardFormRef.current.unmount();
+                } catch (e) {
+                    console.error('[Checkout] Erro ao desmontar cardForm:', e);
+                }
+                cardFormRef.current = null;
+            }
             setCardForm(null);
-        };    }, [mp, isConfigured, isAddingNewCard, formData.metodoPagamento, config]);
+        };
+    }, [mp, isConfigured, isAddingNewCard, formData.metodoPagamento, config]);
 
     // Atualiza o valor no cardForm quando o total mudar (frete, cupom, pix select)
     useEffect(() => {
@@ -999,41 +1008,43 @@ const CheckoutPage: React.FC = () => {
                                                                 </div>
                                                             </div>
                                                         ) : (
-                                                            <form id="form-checkout" className="contents">
-                                                                <input type="hidden" id="cardholderEmail" value={formData.email} />
-                                                                <div className="md:col-span-2">
-                                                                    <label className="block text-xs text-gray-500 mb-1">Número do Cartão</label>
-                                                                    <div id="cardNumber" className="h-12 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 shadow-inner"></div>
-                                                                </div>
-                                                                <div className="md:col-span-2">
-                                                                    <label className="block text-xs text-gray-500 mb-1">Nome Impresso no Cartão</label>
-                                                                    <input type="text" id="cardholderName" placeholder="JOAO M SILVA" className="w-full border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] uppercase shadow-inner" />
-                                                                </div>
-                                                                <div>
-                                                                    <label className="block text-xs text-gray-500 mb-1">Validade</label>
-                                                                    <div id="expirationDate" className="h-12 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 shadow-inner"></div>
-                                                                </div>
-                                                                <div>
-                                                                    <label className="block text-xs text-gray-500 mb-1">CVV</label>
-                                                                    <div id="securityCode" className="h-12 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 shadow-inner"></div>
-                                                                </div>
-                                                                <div>
-                                                                    <label className="block text-xs text-gray-500 mb-1">Tipo de Doc.</label>
-                                                                    <select id="identificationType" className="w-full h-12 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] shadow-inner"></select>
-                                                                </div>
-                                                                <div>
-                                                                    <label className="block text-xs text-gray-500 mb-1">Número do Doc.</label>
-                                                                    <input type="text" id="identificationNumber" placeholder="CPF/CNPJ" className="w-full border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] shadow-inner" />
-                                                                </div>
-                                                                <div>
-                                                                    <label className="block text-xs text-gray-500 mb-1">Banco Emissor</label>
-                                                                    <select id="issuer" className="w-full h-12 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] shadow-inner"></select>
-                                                                </div>
-                                                                <div>
-                                                                    <label className="block text-xs text-gray-500 mb-1">Parcelamento</label>
-                                                                    <select id="installments" className="w-full h-12 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] shadow-inner"></select>
-                                                                </div>
-                                                            </form>
+                                                            <div key={formKey} className="contents">
+                                                                <form id="form-checkout" className="contents">
+                                                                    <input type="hidden" id="cardholderEmail" value={formData.email} />
+                                                                    <div className="md:col-span-2">
+                                                                        <label className="block text-xs text-gray-500 mb-1">Número do Cartão</label>
+                                                                        <div id="cardNumber" className="h-12 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 shadow-inner"></div>
+                                                                    </div>
+                                                                    <div className="md:col-span-2">
+                                                                        <label className="block text-xs text-gray-500 mb-1">Nome Impresso no Cartão</label>
+                                                                        <input type="text" id="cardholderName" placeholder="JOAO M SILVA" className="w-full border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] uppercase shadow-inner" />
+                                                                    </div>
+                                                                    <div>
+                                                                        <label className="block text-xs text-gray-500 mb-1">Validade</label>
+                                                                        <div id="expirationDate" className="h-12 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 shadow-inner"></div>
+                                                                    </div>
+                                                                    <div>
+                                                                        <label className="block text-xs text-gray-500 mb-1">CVV</label>
+                                                                        <div id="securityCode" className="h-12 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 shadow-inner"></div>
+                                                                    </div>
+                                                                    <div>
+                                                                        <label className="block text-xs text-gray-500 mb-1">Tipo de Doc.</label>
+                                                                        <select id="identificationType" className="w-full h-12 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] shadow-inner"></select>
+                                                                    </div>
+                                                                    <div>
+                                                                        <label className="block text-xs text-gray-500 mb-1">Número do Doc.</label>
+                                                                        <input type="text" id="identificationNumber" placeholder="CPF/CNPJ" className="w-full border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] shadow-inner" />
+                                                                    </div>
+                                                                    <div>
+                                                                        <label className="block text-xs text-gray-500 mb-1">Banco Emissor</label>
+                                                                        <select id="issuer" className="w-full h-12 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] shadow-inner"></select>
+                                                                    </div>
+                                                                    <div>
+                                                                        <label className="block text-xs text-gray-500 mb-1">Parcelamento</label>
+                                                                        <select id="installments" className="w-full h-12 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] shadow-inner"></select>
+                                                                    </div>
+                                                                </form>
+                                                            </div>
                                                         )}
 
                                                         {user.id && (
