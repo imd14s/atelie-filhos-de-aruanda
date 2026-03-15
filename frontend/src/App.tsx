@@ -27,7 +27,6 @@ const OrdersPage = lazy(() => import("./pages/OrdersPage"));
 const SubscriptionsPage = lazy(() => import("./pages/SubscriptionsPage"));
 const SavedCardsPage = lazy(() => import("./pages/SavedCardsPage"));
 const ReviewsPage = lazy(() => import("./pages/ReviewsPage"));
-const QuestionsPage = lazy(() => import("./pages/QuestionsPage"));
 const HistoryPage = lazy(() => import("./pages/HistoryPage"));
 const FavoritesPage = lazy(() => import("./pages/FavoritesPage"));
 const BenefitsPage = lazy(() => import("./pages/BenefitsPage"));
@@ -93,15 +92,14 @@ function App() {
                   <Route path="/produto/:id" element={<ProductPage />} />
 
                   {/* Rotas de Conta do Usuário */}
-                  <Route path="/perfil" element={<UserLayout />}>
-                    <Route index element={<ProfilePage />} />
-                    <Route path="compras" element={<OrdersPage />} />
-                    <Route path="beneficios" element={<BenefitsPage />} />
-                    <Route path="assinaturas" element={<SubscriptionsPage />} />
-                    <Route path="cartoes" element={<SavedCardsPage />} />
-                    <Route path="opinioes" element={<ReviewsPage />} />
-                    <Route path="perguntas" element={<QuestionsPage />} />
-                    <Route path="historico" element={<HistoryPage />} />
+                    <Route path="/perfil" element={<UserLayout />}>
+                      <Route index element={<ProfilePage />} />
+                      <Route path="compras" element={<OrdersPage />} />
+                      <Route path="beneficios" element={<BenefitsPage />} />
+                      <Route path="assinaturas" element={<SubscriptionsPage />} />
+                      <Route path="cartoes" element={<SavedCardsPage />} />
+                      <Route path="opinioes" element={<ReviewsPage />} />
+                      <Route path="historico" element={<HistoryPage />} />
                     <Route path="favoritos" element={<FavoritesPage />} />
                     <Route path="enderecos" element={<AddressesPage />} />
                     <Route path="compras/:id" element={<OrderDetailPage />} />

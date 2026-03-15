@@ -139,7 +139,6 @@ const Header: React.FC = () => {
 
                                         <Link to="/perfil/compras" className="block px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors">Compras</Link>
                                         <Link to="/perfil/historico" className="block px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors">Histórico</Link>
-                                        <Link to="/perfil/perguntas" className="block px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors">Perguntas</Link>
                                         <Link to="/perfil/opinioes" className="block px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors">Opiniões</Link>
                                         <Link to="/perfil/favoritos" className="block px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors border-b border-gray-100">Favoritos</Link>
 
