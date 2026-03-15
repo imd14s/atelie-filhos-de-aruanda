@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Outlet, useNavigate, Link, useLocation } from 'react-router-dom';
-import { Menu, ShoppingBag, Tag, Star, User as UserIcon, ChevronDown, MessageCircle, CreditCard, LucideIcon } from 'lucide-react';
+import { Menu, ShoppingBag, Tag, Star, User as UserIcon, ChevronDown, MessageCircle, CreditCard, History, Heart, LucideIcon } from 'lucide-react';
 import SEO from '../components/SEO';
 import { authService } from '../services/authService';
 import { User } from '../types';
@@ -39,6 +39,8 @@ const UserLayout: React.FC = () => {
     const navItems: NavItem[] = [
         { label: 'Meu perfil', icon: UserIcon, path: '/perfil', exact: true },
         { label: 'Compras', icon: ShoppingBag, path: '/perfil/compras' },
+        { label: 'Favoritos', icon: Heart, path: '/perfil/favoritos' },
+        { label: 'Histórico', icon: History, path: '/perfil/historico' },
         { label: 'Cupons e Benefícios', icon: Tag, path: '/perfil/beneficios' },
         { label: 'Opiniões', icon: MessageCircle, path: '/perfil/opinioes' },
         { label: 'Minhas Assinaturas', icon: Star, path: '/perfil/assinaturas' },
