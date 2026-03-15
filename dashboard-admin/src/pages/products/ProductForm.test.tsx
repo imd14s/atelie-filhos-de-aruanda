@@ -31,14 +31,17 @@ jest.mock('../../components/products/CreatableCategorySelect', () => ({
 }));
 
 jest.mock('../../components/common/RichTextEditor', () => ({
-    RichTextEditor: ({ value, onChange }: any) => (
-        <textarea 
-            id="description"
-            data-testid="rich-text-editor" 
-            value={value} 
-            onChange={(e) => onChange(e.target.value)} 
-        />
-    )
+    RichTextEditor: ({ value, onChange, label, testId }: any) => {
+        const id = (testId || label || '').toLowerCase().includes('desc') ? 'description' : 'editor';
+        return (
+            <textarea 
+                id={id}
+                data-testid={testId || "rich-text-editor"} 
+                value={value || ''} 
+                onChange={(e) => onChange(e.target.value)} 
+            />
+        );
+    }
 }));
 
 interface MediaItem {

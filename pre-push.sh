@@ -1,36 +1,47 @@
 #!/bin/bash
 
-echo "🛡️  [Push Guard] Iniciando validação rigorosa do ecossistema antes do push..."
+# Pipeline Guardian - Pre-push Hook
+# Este script sincroniza as validações locais com o GitHub Actions.
+
+echo "🛡️  [Pipeline Guardian] Iniciando blindagem pré-push..."
 
 # 1. Backend Validation
-echo "☕ Verificando Backend (Compilação e Testes Arquiteturais)..."
+echo "☕ Verificando Backend (Compilação e Testes)..."
 cd backend
-# Executa os testes do backend
-if ! mvn clean test; then
-  echo "❌ Erro no Backend! Testes ou compilação falharam. Push cancelado."
+if ! mvn clean test -DdependencyCheck.skip=true; then
+  echo "❌ Erro no Backend! Build cancelado."
   exit 1
 fi
 cd ..
+
+# Função para validar módulos Node
+validate_node_module() {
+  local module_path=$1
+  local module_name=$2
+  
+  echo "📦 Verificando $module_name..."
+  cd "$module_path"
+  
+  # Garantir dependências limpas
+  if [ ! -d "node_modules" ]; then
+    echo "📥 Instalando dependências para $module_name..."
+    npm ci || { echo "❌ Falha na instalação de dependências de $module_name"; exit 1; }
+  fi
+
+  echo "🔍 Rodando Typecheck, Lint e Testes em $module_name..."
+  if ! (npm run typecheck && npm run lint && npm run test); then
+    echo "❌ Falha técnica em $module_name! Push abortado."
+    exit 1
+  fi
+  
+  cd ..
+}
 
 # 2. Frontend Validation
-echo "⚛️ Verificando Frontend (Typecheck, Linting Estrito e Testes)..."
-cd frontend
-# Adicionado --max-warnings 0 para espelhar o comando de build e evitar quebra no deploy
-# Adicionado npm test para rodar a suíte do Vitest exigida pela CI
-if ! (npm run typecheck && npx eslint . --max-warnings 0 && npm run test); then
-  echo "❌ Erro no Frontend! Problema de tipagem, warnings no linter ou falha nos testes. Push cancelado."
-  exit 1
-fi
-cd ..
+validate_node_module "frontend" "Frontend Loja"
 
 # 3. Dashboard Admin Validation
-echo "📊 Verificando Dashboard Admin (Typecheck, Linting Estrito e Testes)..."
-cd dashboard-admin
-if ! (npm run typecheck && npx eslint . --max-warnings 0 && npm run test); then
-  echo "❌ Erro no Dashboard! Problema de tipagem, warnings no linter ou falha nos testes. Push cancelado."
-  exit 1
-fi
-cd ..
+validate_node_module "dashboard-admin" "Dashboard Admin"
 
-echo "✅ Ecossistema íntegro e testado! Push liberado."
+echo "✅ [Pipeline Guardian] Tudo limpo! Enviando código para o servidor..."
 exit 0

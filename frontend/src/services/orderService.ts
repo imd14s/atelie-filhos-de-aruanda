@@ -127,7 +127,9 @@ export const orderService = {
                 const response = await api.get('/history/my', {
                     headers: TENANT_HEADER
                 });
-                return (response.data || []).map((h: { product: Product }) => h.product);
+                return (response.data || [])
+                    .map((h: { product: Product }) => h?.product)
+                    .filter((p: Product | undefined) => p !== null && p !== undefined);
             } catch (e) {
                 console.error("[orderService] Erro ao buscar histórico da API", e);
                 return [];

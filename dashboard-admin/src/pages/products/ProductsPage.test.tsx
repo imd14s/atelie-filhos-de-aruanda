@@ -9,7 +9,7 @@ describe('ProductsPage Component', () => {
     const mockProducts = [
         {
             id: '1',
-            title: 'Produto 1 Raiz',
+            title: 'Produto 1',
             description: 'Descrição 1',
             price: 10,
             stock: 5,
@@ -23,7 +23,7 @@ describe('ProductsPage Component', () => {
         },
         {
             id: '2',
-            title: 'Produto 2 Raiz',
+            title: 'Produto 2',
             description: 'Descrição 2',
             price: 20,
             stock: 0,
@@ -37,7 +37,7 @@ describe('ProductsPage Component', () => {
         },
         {
             id: '3',
-            title: 'Vestido Coroado Master Pai',
+            title: 'Dourado Escuro M',
             description: 'Descrição de Vestido Herdando',
             price: 550,
             stock: 2,

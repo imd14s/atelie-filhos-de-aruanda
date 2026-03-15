@@ -1,5 +1,10 @@
 import '@testing-library/jest-dom';
+import { TextEncoder, TextDecoder } from 'node:util';
+
 // TextEncoder/TextDecoder are global in modern environments
+// but need to be explicitly set for JSDom environment
+(globalThis as any).TextEncoder = TextEncoder;
+(globalThis as any).TextDecoder = TextDecoder;
 
 interface GlobalExtensions {
     ResizeObserver: {
@@ -29,11 +34,6 @@ if (globalThis.window) {
   Object.defineProperty(globalThis.window, 'scrollTo', { value: jest.fn(), writable: true });
 }
 
-// Mock TextEncoder/TextDecoder if missing
-if (typeof g.TextEncoder === 'undefined') {
-  g.TextEncoder = TextEncoder;
-  g.TextDecoder = TextDecoder;
-}
 
 // Mock URL and crypto for JSDOM
 const mockCreateObjectURL = jest.fn(() => 'blob:mock-url');

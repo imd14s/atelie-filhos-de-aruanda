@@ -58,12 +58,12 @@ jest.mock('../../components/products/CreatableCategorySelect', () => ({
 }));
 
 jest.mock('../../components/common/RichTextEditor', () => ({
-    RichTextEditor: ({ value, onChange, label }: any) => {
-        const id = label?.toLowerCase().includes('desc') ? 'description' : 'editor';
+    RichTextEditor: ({ value, onChange, label, testId }: any) => {
+        const id = (testId || label || '').toLowerCase().includes('desc') ? 'description' : 'editor';
         return (
             <textarea 
                 id={id}
-                data-testid="rich-text-editor" 
+                data-testid={testId || "rich-text-editor"} 
                 value={value || ''} 
                 onChange={(e) => onChange(e.target.value)} 
             />
@@ -151,7 +151,7 @@ describe('Product Integration Flow [HARMONIZED]', () => {
         // CREATE
         await screen.findByText(/Novo Produto/i);
         fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'Original' } });
-        fireEvent.change(document.getElementById('description')!, { target: { value: 'Desc Original' } }); // Use direct ID from mock
+        fireEvent.change(screen.getByTestId('variant-description'), { target: { value: 'Desc Original' } });
         fireEvent.change(screen.getByTestId('category-select'), { target: { value: '1' } });
         fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '500' } });
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
@@ -177,7 +177,7 @@ describe('Product Integration Flow [HARMONIZED]', () => {
         fireEvent.click(screen.getByTitle(/Editar Produto/i));
         await screen.findByText(/Editar Produto/i, {}, { timeout: 30000 });
         fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'Segunda' } });
-        fireEvent.change(document.getElementById('description')!, { target: { value: 'Desc Segunda' } });
+        fireEvent.change(screen.getByTestId('variant-description'), { target: { value: 'Desc Segunda' } });
         fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '250' } });
         fireEvent.click(screen.getByText(/Add Mock Image/i));
         fireEvent.click(screen.getByText(/Adicionar Variante/i));

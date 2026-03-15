@@ -27,7 +27,7 @@ jest.mock('../../components/products/CreatableCategorySelect', () => ({
 
 jest.mock('../../components/common/RichTextEditor', () => ({
     RichTextEditor: ({ value, onChange, label, testId }: any) => {
-        const id = label?.toLowerCase().includes('desc') ? 'description' : 'editor';
+        const id = (testId || label || '').toLowerCase().includes('desc') ? 'description' : 'editor';
         return (
             <textarea 
                 id={id}
@@ -170,7 +170,7 @@ describe('Product Integration DDT [SHIELDED]', () => {
         
         // Find variant title by its ID or Label
         fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: initialTitle } });
-        fireEvent.change(document.getElementById('description')!, { target: { value: 'Desc ' + initialTitle } });
+        fireEvent.change(screen.getByTestId('variant-description'), { target: { value: 'Desc ' + initialTitle } });
         fireEvent.change(screen.getByTestId('category-select'), { target: { value: '1' } });
         fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '500' } });
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });

@@ -49,13 +49,17 @@ jest.mock('../../services/StockAlertService', () => ({
 
 // Mock do Editor para facilitar a interação no teste
 jest.mock('../../components/common/RichTextEditor', () => ({
-    RichTextEditor: ({ value, onChange, testId }: any) => (
-        <textarea
-            data-testid={testId || 'rich-text-editor'}
-            value={value || ''}
-            onChange={(e) => onChange(e.target.value)}
-        />
-    )
+    RichTextEditor: ({ value, onChange, label, testId }: any) => {
+        const id = (testId || label || '').toLowerCase().includes('desc') ? 'description' : 'editor';
+        return (
+            <textarea 
+                id={id}
+                data-testid={testId || "rich-text-editor"} 
+                value={value || ''} 
+                onChange={(e) => onChange(e.target.value)} 
+            />
+        );
+    }
 }));
 
 describe('Product Integration Flow', () => {
@@ -133,7 +137,7 @@ describe('Product Integration Flow', () => {
         // Inicializa com um produto na loja para testar edição
         const initialProd = {
             id: '212df09c-822b-4ac6-82c1-d6828e35a0de',
-            title: 'Produto A',
+            title: 'Original',
             category: '1',
             variants: [{
                 id: 'ef934e58-12c2-42f3-9853-0c8c38757b66',

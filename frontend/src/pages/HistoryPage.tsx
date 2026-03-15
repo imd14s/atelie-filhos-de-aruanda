@@ -83,7 +83,7 @@ const HistoryPage: React.FC = () => {
                         </div>
 
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 p-4 -m-4 bg-gray-50/50 rounded-lg">
-                            {history.map((product) => (
+                            {history.filter(product => product && product.id).map((product) => (
                                 <ProductCard key={product.id} product={product} />
                             ))}
                         </div>
