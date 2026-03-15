@@ -40,84 +40,99 @@ const SavedCardsPage: React.FC = () => {
     // Inicializa CardForm quando o formulário é exibido e MP está pronto
     useEffect(() => {
         let mounted = true;
+        let retryCount = 0;
+        const MAX_RETRIES = 10;
 
         const initCardForm = () => {
-            if (showAddForm && mp && isConfigured && !cardFormRef.current) {
-                // Pequeno timeout para garantir que os elementos ID estão no DOM
-                setTimeout(() => {
-                    if (!mounted) return;
+            if (!mounted) return;
 
-                    const container = document.getElementById('mp-card-number');
-                    if (!container) return;
+            if (showAddForm && mp && isConfigured) {
+                // Se já temos uma instância ativa, não reinicializamos sem necessidade
+                if (cardFormRef.current) return;
 
-                    try {
-                        console.log("[SavedCardsPage] Inicializando CardForm...");
-                        cardFormRef.current = mp.cardForm({
-                            amount: '1.0',
-                            iframe: true,
-                            form: {
-                                id: 'mp-card-form',
-                                cardNumber: { id: 'mp-card-number', placeholder: '0000 0000 0000 0000' },
-                                expirationDate: { id: 'mp-expiration-date', placeholder: 'MM/AA' },
-                                securityCode: { id: 'mp-security-code', placeholder: 'CVV' },
-                                cardholderName: { id: 'mp-cardholder-name' },
-                                identificationType: { id: 'mp-identification-type' },
-                                identificationNumber: { id: 'mp-identification-number' },
-                                cardholderEmail: { id: 'mp-cardholder-email' },
-                                issuer: { id: 'mp-issuer' },
-                                installments: { id: 'mp-installments' }
+                const container = document.getElementById('mp-card-number');
+                if (!container) {
+                    if (retryCount < MAX_RETRIES) {
+                        retryCount++;
+                        setTimeout(initCardForm, 200);
+                    }
+                    return;
+                }
+
+                try {
+                    console.log("[SavedCardsPage] Inicializando CardForm...");
+                    const cf = mp.cardForm({
+                        amount: '1.0',
+                        iframe: true,
+                        form: {
+                            id: 'mp-card-form',
+                            cardNumber: { id: 'mp-card-number', placeholder: '0000 0000 0000 0000' },
+                            expirationDate: { id: 'mp-expiration-date', placeholder: 'MM/AA' },
+                            securityCode: { id: 'mp-security-code', placeholder: 'CVV' },
+                            cardholderName: { id: 'mp-cardholder-name' },
+                            identificationType: { id: 'mp-identification-type' },
+                            identificationNumber: { id: 'mp-identification-number' },
+                            cardholderEmail: { id: 'mp-cardholder-email' },
+                            issuer: { id: 'mp-issuer' },
+                            installments: { id: 'mp-installments' }
+                        },
+                        callbacks: {
+                            onFormMounted: (error: unknown) => {
+                                if (error) {
+                                    console.error('[SavedCardsPage] Erro ao montar form:', error);
+                                    setError('Erro ao carregar campos seguros. Tente recarregar a página.');
+                                    cardFormRef.current = null;
+                                } else {
+                                    console.log('[SavedCardsPage] CardForm montado com sucesso.');
+                                }
                             },
-                            callbacks: {
-                                onFormMounted: (error: unknown) => {
-                                    if (error) {
-                                        console.error('Erro ao montar form:', error);
-                                        setError('Erro ao carregar campos seguros. Tente recarregar a página.');
-                                    } else {
-                                        console.log('CardForm montado com sucesso.');
-                                    }
-                                },
-                                onSubmit: async (event: React.FormEvent) => {
-                                    event.preventDefault();
-                                    setSaving(true);
-                                    setError('');
+                            onSubmit: async (event: React.FormEvent) => {
+                                event.preventDefault();
+                                setSaving(true);
+                                setError('');
 
-                                    try {
-                                        if (!cardFormRef.current) return;
-                                        const formData = cardFormRef.current.getCardFormData();
-                                        if (formData.token) {
-                                            await cardService.saveCard(formData.token);
-                                            fetchCards();
-                                            setShowAddForm(false);
-                                            cardFormRef.current = null;
-                                        }
-                                    } catch (err: unknown) {
-                                        const errorMsg = err as { message?: string };
-                                        setError(errorMsg.message || 'Erro ao salvar cartão.');
-                                    } finally {
-                                        setSaving(false);
+                                try {
+                                    if (!cardFormRef.current) return;
+                                    const formData = cardFormRef.current.getCardFormData();
+                                    if (formData.token) {
+                                        await cardService.saveCard(formData.token);
+                                        fetchCards();
+                                        setShowAddForm(false);
+                                        cardFormRef.current = null;
                                     }
-                                },
-                                onError: (errors: { message?: string }[]) => {
-                                    const errorMsg = errors.find(e => e.message)?.message || 'Verifique os dados do cartão.';
-                                    setError(errorMsg);
+                                } catch (err: unknown) {
+                                    const errorMsg = err as { message?: string };
+                                    setError(errorMsg.message || 'Erro ao salvar cartão.');
+                                } finally {
                                     setSaving(false);
                                 }
+                            },
+                            onError: (errors: { message?: string }[]) => {
+                                console.error('[SavedCardsPage] Erros no cardForm:', errors);
+                                const errorMsg = errors.find(e => e.message)?.message || 'Verifique os dados do cartão.';
+                                setError(errorMsg);
+                                setSaving(false);
                             }
-                        });
-                    } catch (e) {
-                        console.error('Erro ao inicializar CardForm:', e);
-                    }
-                }, 200);
+                        }
+                    });
+                    
+                    cardFormRef.current = cf;
+                } catch (e) {
+                    console.error('[SavedCardsPage] Erro crítico ao inicializar CardForm:', e);
+                }
             }
         };
 
-        initCardForm();
+        if (showAddForm) {
+            initCardForm();
+        }
 
         return () => {
             mounted = false;
+            // Limpamos a referência quando o componente é desmontado ou showAddForm muda
+            cardFormRef.current = null;
         };
     }, [showAddForm, mp, isConfigured]);
-
     const fetchCards = () => {
         setLoading(true);
         cardService.listCards()
