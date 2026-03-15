@@ -227,84 +227,112 @@ const CheckoutPage: React.FC = () => {
     // Inicializa/Reseta CardForm
     useEffect(() => {
         let mounted = true;
+        let retryCount = 0;
+        const MAX_RETRIES = 10;
 
         const initCardForm = () => {
-            if (mp && isConfigured && isAddingNewCard && formData.metodoPagamento === 'card') {
-                if (!cardFormRef.current) {
-                    setTimeout(() => {
-                        if (!mounted) return;
-                        const container = document.getElementById('cardNumber');
-                        if (!container) return;
+            if (!mounted) return;
+            
+            // Verificação básica de requisitos
+            if (!mp || !isConfigured || !isAddingNewCard || formData.metodoPagamento !== 'card') {
+                return;
+            }
 
-                        try {
-                            const cf = mp.cardForm({
-                                amount: total.toFixed(2),
-                                iframe: true,
-                                form: {
-                                    id: 'form-checkout',
-                                    cardNumber: { id: 'cardNumber', placeholder: '0000 0000 0000 0000' },
-                                    expirationDate: { id: 'expirationDate', placeholder: 'MM/AA' },
-                                    securityCode: { id: 'securityCode', placeholder: 'CVV' },
-                                    cardholderName: { id: 'cardholderName' },
-                                    identificationType: { id: 'identificationType' },
-                                    identificationNumber: { id: 'identificationNumber' },
-                                    issuer: { id: 'issuer' },
-                                    installments: { id: 'installments' },
-                                    cardholderEmail: { id: 'cardholderEmail' }
-                                },
-                                    installments: {
-                                    minInstallments: 1,
-                                    maxInstallments: config?.card.maxInstallments || 12
-                                },
-                                callbacks: {
-                                    onFormMounted: (error: unknown) => {
-                                        if (error) console.error('Erro ao montar fields:', error);
-                                    },
-                                    onSubmit: async (event: React.FormEvent) => {
-                                        event.preventDefault();
-                                        setLoading(true);
-                                        try {
-                                            const cf = cardFormRef.current;
-                                            if (!cf) throw new Error("CardForm não finalizou.");
-                                            const cardData = cf.getCardFormData();
-                                            if (!cardData || !cardData.token) throw new Error("Erro na tokenização do cartão.");
+            // Se já temos uma instância ativa e funcional, não fazemos nada
+            if (cardFormRef.current) return;
 
-                                            const order = pendingOrderRef.current;
-                                            if (order) {
-                                                order.paymentToken = cardData.token;
-                                                order.installments = cardData.installments ? parseInt(cardData.installments) : 1;
-                                                order.issuerId = cardData.issuer || null;
-
-                                                const result = await orderService.createOrder(order);
-                                                setSuccessOrder(result);
-                                                await cartService.clear();
-                                            }
-                                        } catch (error: unknown) {
-                                            const err = error as { message?: string };
-                                            window.dispatchEvent(new CustomEvent('show-alert', {
-                                                detail: err.message || "Erro ao processar pagamento."
-                                            }));
-                                        } finally {
-                                            setLoading(false);
-                                            pendingOrderRef.current = null;
-                                        }
-                                    },
-                                    onError: (errors: unknown[]) => console.error('Erros no cardForm:', errors)
-                                }
-                            });
-                            setCardForm(cf);
-                            cardFormRef.current = cf;
-                        } catch (e) {
-                            console.error("Erro ao inicializar CardForm", e);
-                        }
-                    }, 200);
+            const container = document.getElementById('cardNumber');
+            if (!container) {
+                if (retryCount < MAX_RETRIES) {
+                    retryCount++;
+                    setTimeout(initCardForm, 200);
                 }
+                return;
+            }
+
+            try {
+                console.log('[Checkout] Inicializando CardForm...');
+                const cf = mp.cardForm({
+                    amount: total.toFixed(2),
+                    iframe: true,
+                    form: {
+                        id: 'form-checkout',
+                        cardNumber: { id: 'cardNumber', placeholder: '0000 0000 0000 0000' },
+                        expirationDate: { id: 'expirationDate', placeholder: 'MM/AA' },
+                        securityCode: { id: 'securityCode', placeholder: 'CVV' },
+                        cardholderName: { id: 'cardholderName' },
+                        identificationType: { id: 'identificationType' },
+                        identificationNumber: { id: 'identificationNumber' },
+                        issuer: { id: 'issuer' },
+                        installments: { id: 'installments' },
+                        cardholderEmail: { id: 'cardholderEmail' }
+                    },
+                    installments: {
+                        minInstallments: 1,
+                        maxInstallments: config?.card.maxInstallments || 12
+                    },
+                    callbacks: {
+                        onFormMounted: (error: unknown) => {
+                            if (error) {
+                                console.error('[Checkout] Erro ao montar fields:', error);
+                                // Se falhou a montagem, limpamos a ref para tentar novamente se necessário
+                                cardFormRef.current = null;
+                            } else {
+                                console.log('[Checkout] CardForm montado com sucesso.');
+                            }
+                        },
+                        onSubmit: async (event: React.FormEvent) => {
+                            event.preventDefault();
+                            setLoading(true);
+                            try {
+                                const cf = cardFormRef.current;
+                                if (!cf) throw new Error("Sistema de pagamento não inicializado.");
+                                
+                                const cardData = cf.getCardFormData();
+                                if (!cardData || !cardData.token) throw new Error("Erro na tokenização do cartão ou campos inválidos.");
+
+                                const order = pendingOrderRef.current;
+                                if (order) {
+                                    order.paymentToken = cardData.token;
+                                    order.installments = cardData.installments ? parseInt(cardData.installments) : 1;
+                                    order.issuerId = cardData.issuer || null;
+
+                                    const result = await orderService.createOrder(order);
+                                    setSuccessOrder(result);
+                                    await cartService.clear();
+                                }
+                            } catch (error: unknown) {
+                                const err = error as { message?: string };
+                                window.dispatchEvent(new CustomEvent('show-alert', {
+                                    detail: err.message || "Erro ao processar pagamento. Verifique os dados do cartão."
+                                }));
+                            } finally {
+                                setLoading(false);
+                                pendingOrderRef.current = null;
+                            }
+                        },
+                        onError: (errors: unknown[]) => {
+                            console.error('[Checkout] Erros no cardForm:', errors);
+                        }
+                    }
+                });
+                
+                cardFormRef.current = cf;
+                setCardForm(cf);
+            } catch (e) {
+                console.error("[Checkout] Erro crítico ao inicializar CardForm", e);
             }
         };
 
-        if (formData.metodoPagamento === 'card') initCardForm();
-        return () => { mounted = false; };
-    }, [mp, isConfigured, isAddingNewCard, formData.metodoPagamento, config]);
+        initCardForm();
+
+        return () => {
+            mounted = false;
+            // O SDK v2 do Mercado Pago não possui um .unmount() público direto no cardForm que funcione sempre via React
+            // mas podemos limpar a referência para o próximo efeito.
+            cardFormRef.current = null;
+            setCardForm(null);
+        };    }, [mp, isConfigured, isAddingNewCard, formData.metodoPagamento, config]);
 
     // Atualiza o valor no cardForm quando o total mudar (frete, cupom, pix select)
     useEffect(() => {
