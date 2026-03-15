@@ -138,6 +138,14 @@ export const authService = {
         await api.post('/auth/password-reset/reset', { token, newPassword });
     },
 
+    updateUserLocal: (data: Partial<User>): void => {
+        if (currentUser) {
+            currentUser = { ...currentUser, ...data };
+            localStorage.setItem('user', JSON.stringify(currentUser));
+            window.dispatchEvent(new Event('auth-changed'));
+        }
+    },
+
     getUser: (): User | null => {
         return currentUser;
     },

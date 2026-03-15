@@ -205,7 +205,11 @@ public class AuthService {
 
         boolean changed = false;
         if (resolvedName != null && !resolvedName.equals(user.getName())) { user.setName(resolvedName); changed = true; }
-        if (request.getPicture() != null && !request.getPicture().equals(user.getPhotoUrl())) { user.setPhotoUrl(request.getPicture()); changed = true; }
+        // Só atualiza a foto via Google se o usuário ainda não tiver uma foto definida
+        if (request.getPicture() != null && (user.getPhotoUrl() == null || user.getPhotoUrl().isBlank())) {
+            user.setPhotoUrl(request.getPicture());
+            changed = true;
+        }
         
         if (changed) userRepository.save(user);
 

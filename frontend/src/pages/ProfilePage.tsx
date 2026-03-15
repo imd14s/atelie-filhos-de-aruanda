@@ -103,10 +103,8 @@ const ProfilePage: React.FC = () => {
             // 3. Atualizar o perfil do usuário
             await api.patch('/users/profile/photo', { photoUrl });
 
-            // 4. Atualizar localStorage e estado global
-            const updatedUser = { ...user, photoUrl };
-            localStorage.setItem('user', JSON.stringify(updatedUser));
-            window.dispatchEvent(new Event('auth-changed'));
+            // 4. Atualizar localStorage e estado global (reatividade imediata)
+            authService.updateUserLocal({ photoUrl });
 
             setActionMsg('Foto atualizada com sucesso!');
             setModal(null);
