@@ -216,18 +216,36 @@ export const authService = {
                 });
                 // O backend retorna FavoriteResponseDTO (achatado)
                 // Mapeamos para um objeto compatível com Product
-                return (response.data || []).map((f: any) => ({
-                    id: f.productId,
-                    name: f.productName,
-                    price: f.productPrice,
-                    images: f.productImage ? [f.productImage] : [],
-                    slug: '', 
-                    description: '',
-                    stockQuantity: 0,
-                    averageRating: 0,
-                    totalReviews: 0,
-                    variants: []
-                }));
+                return (response.data || []).map((f: any) => {
+                    const p = f.product;
+                    if (!p) {
+                        return {
+                            id: f.productId,
+                            name: f.productName,
+                            price: f.productPrice,
+                            images: f.productImage ? [f.productImage] : [],
+                            slug: '',
+                            description: '',
+                            stockQuantity: 0,
+                            averageRating: 0,
+                            totalReviews: 0,
+                            variants: []
+                        };
+                    }
+                    return {
+                        id: p.id || f.productId,
+                        name: p.title || p.name || f.productName,
+                        price: p.price || f.productPrice,
+                        images: p.images || (f.productImage ? [f.productImage] : []),
+                        slug: p.slug || '',
+                        description: p.description || '',
+                        stockQuantity: p.stockQuantity ?? 0,
+                        averageRating: p.averageRating || 0,
+                        totalReviews: p.totalReviews || 0,
+                        variants: p.variants || [],
+                        parentVariantId: p.parentVariantId
+                    };
+                });
             } catch (e) {
                 console.error("[authService] Erro ao buscar favoritos da API", e);
                 return [];

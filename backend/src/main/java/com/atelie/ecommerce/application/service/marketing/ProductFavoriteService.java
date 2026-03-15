@@ -25,10 +25,8 @@ public class ProductFavoriteService {
     private final JpaUserRepository userRepository;
 
     @Transactional(readOnly = true)
-    public List<ProductFavorite> findByUserId(UUID userId) {
-        return favoriteRepository.findDistinctByUserId(userId).stream()
-                .map(this::toDomain)
-                .collect(Collectors.toList());
+    public List<ProductFavoriteEntity> findEntitiesByUserId(UUID userId) {
+        return favoriteRepository.findDistinctByUserId(userId);
     }
 
     @Transactional
