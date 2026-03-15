@@ -247,6 +247,12 @@ public class ProductService {
 
         Map<String, String> cidMap = uploadAndMapImages(images);
         
+        // NOVO: Resetar flags de variante principal no Banco para evitar conflito 409 (idx_product_variant_main)
+        // O Hibernate pode tentar inserir/atualizar o 'true' antes do 'false', causando violação.
+        if (product.getVariants() != null && !product.getVariants().isEmpty()) {
+            variantRepository.resetMainVariant(id);
+        }
+
         // Mapear campos do domínio para entidade existente
         mapToEntity(product, existing);
 

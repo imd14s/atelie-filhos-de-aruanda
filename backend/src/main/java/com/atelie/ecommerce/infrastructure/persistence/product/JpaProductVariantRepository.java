@@ -38,4 +38,7 @@ public interface JpaProductVariantRepository extends JpaRepository<ProductVarian
     @Modifying
     @Query("UPDATE ProductVariantEntity v SET v.stockQuantity = v.stockQuantity + :quantity WHERE v.id = :id")
     void incrementStock(@Param("id") UUID id, @Param("quantity") int quantity);
+    @Modifying
+    @Query("UPDATE ProductVariantEntity v SET v.isMain = false WHERE v.product.id = :productId")
+    void resetMainVariant(@Param("productId") UUID productId);
 }

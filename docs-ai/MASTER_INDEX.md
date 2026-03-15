@@ -1,6 +1,7 @@
 # 🗺️ MASTER AI INDEX - Ateliê Filhos de Aruanda
 
 ## 🛑 Regras Globais de Engajamento (Leitura Obrigatória)
+0. **Sempre Atualizar** Sempre mantenha os arquivos `DATABASE_SCHEMA.md`, `MAP_BACKEND.md`, `MAP_FRONTEND.md`, `MAP_DASHBOARD_ADMIN.md`, `REGRAS_DE_NEGOCIO.md` e `TESTES.md` atualizados com dados reais do projeto.
 1. **Zero Suposição:** NUNCA adivinhe a estrutura de diretórios ou padrões arquiteturais. Você DEVE usar este índice para localizar os mapas específicos antes de propor qualquer mudança.
 2. **Regras de Negócio:** Sempre Leia o arquivo `/docs-ai/REGRAS_DE_NEGOCIO.md` para entender as regras de negócio da aplicação.
 3. **Proibido Novas Libs:** Não adicione dependências no `pom.xml` ou `package.json` sem aprovação prévia do usuário.
