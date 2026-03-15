@@ -1,25 +1,23 @@
 package com.atelie.ecommerce.infrastructure.shipping.melhorenvio;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-
+ 
 import java.util.List;
 import java.util.Map;
-
+ 
 @Component
 public class MelhorEnvioClient {
-
+ 
+    private static final Logger log = LoggerFactory.getLogger(MelhorEnvioClient.class);
     private final RestClient restClient;
 
     public MelhorEnvioClient() {
-        org.springframework.http.client.SimpleClientHttpRequestFactory factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(5000);
-        factory.setReadTimeout(15000);
-
         this.restClient = RestClient.builder()
                 .baseUrl("https://melhorenvio.com.br")
-                .requestFactory(factory)
                 .build();
     }
 
@@ -28,10 +26,17 @@ public class MelhorEnvioClient {
                 .uri("/api/v2/me/shipment/calculate")
                 .header("Authorization", "Bearer " + token)
                 .header("Accept", "application/json")
+                .header("User-Agent", "AtelieFilhosDeAruanda/1.0 (contato@filhosdearuanda.com.br)")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(payload)
-                .retrieve()
-                .body(new org.springframework.core.ParameterizedTypeReference<List<Map<String, Object>>>() {
+                .exchange((request, response) -> {
+                    if (response.getStatusCode().isError()) {
+                        byte[] bodyBytes = response.getBody().readAllBytes();
+                        String responseBody = new String(bodyBytes);
+                        log.warn("Melhor Envio API Error: Status={} Body={}", response.getStatusCode(), responseBody);
+                        throw new RuntimeException("Melhor Envio API Error: " + response.getStatusCode() + " - " + responseBody);
+                    }
+                    return response.bodyTo(new org.springframework.core.ParameterizedTypeReference<List<Map<String, Object>>>() {});
                 });
     }
 

@@ -55,15 +55,34 @@ public class JpaServiceProviderConfigGateway implements ServiceProviderConfigGat
     public Optional<String> findConfigJson(String providerCode, String environment) {
         checkCache();
 
-        String key = providerCode + ":" + environment;
-        if (cache.containsKey(key)) return Optional.of(cache.get(key));
+        String envSearch = environment;
+        // Falls back to PRODUCTION if requested environment is dev/development
+        if ("dev".equalsIgnoreCase(environment) || "development".equalsIgnoreCase(environment)) {
+            envSearch = "PRODUCTION";
+        }
 
+        String key = providerCode + ":" + envSearch.toUpperCase();
+        if (cache.containsKey(key)) {
+            log.debug("[DEBUG] Cache hit para {}. JSON length: {}", key, cache.get(key).length());
+            return Optional.of(cache.get(key));
+        }
+
+        log.debug("[DEBUG] Cache miss para {}. Buscando no banco...", key);
         UUID providerId = providerRepo.findByCode(providerCode).map(p -> p.getId()).orElse(null);
-        if (providerId == null) return Optional.empty();
+        if (providerId == null) {
+            log.warn("[DEBUG] Provedor não encontrado para código: {}", providerCode);
+            return Optional.empty();
+        }
 
         Optional<String> json = configRepo
-                .findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, environment)
+                .findTopByProviderIdAndEnvironmentIgnoreCaseOrderByVersionDesc(providerId, envSearch)
                 .map(c -> c.getConfigJson());
+
+        if (json.isPresent()) {
+            log.debug("[DEBUG] Config encontrada para {} (ID: {}). JSON: {}", providerCode, providerId, json.get());
+        } else {
+            log.warn("[DEBUG] Nenhuma config encontrada para {} (ID: {}) no ambiente {}", providerCode, providerId, environment);
+        }
 
         json.ifPresent(j -> cache.put(key, j));
         if (lastUpdate.equals(LocalDateTime.MIN)) lastUpdate = LocalDateTime.now(clock);

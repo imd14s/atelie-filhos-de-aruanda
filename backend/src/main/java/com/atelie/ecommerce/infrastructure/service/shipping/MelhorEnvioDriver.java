@@ -11,6 +11,8 @@ import com.atelie.ecommerce.domain.shipping.model.ShippingProvider;
 import com.atelie.ecommerce.infrastructure.persistence.shipping.JpaShippingProviderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.shipping.entity.ShippingProviderEntity;
 import com.atelie.ecommerce.infrastructure.shipping.melhorenvio.MelhorEnvioClient;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -20,6 +22,8 @@ import java.util.stream.Collectors;
 
 @Component
 public class MelhorEnvioDriver implements ServiceDriver {
+
+    private static final Logger log = LoggerFactory.getLogger(MelhorEnvioDriver.class);
 
     private final MelhorEnvioClient client;
     private final JpaProductRepository productRepository;
@@ -226,20 +230,37 @@ public class MelhorEnvioDriver implements ServiceDriver {
             BigDecimal totalWeight = BigDecimal.ZERO;
             BigDecimal totalVolume = BigDecimal.ZERO;
 
-            for (Map<String, Object> item : items) {
-                UUID productId = UUID.fromString(item.get("productId").toString());
-                int quantity = ((Number) item.getOrDefault("quantity", 1)).intValue();
+            List rawItems = (List) items;
+            for (Object itemObj : rawItems) {
+                UUID productId = null;
+                int quantity = 1;
 
-                ProductEntity product = productRepository.findById(productId).orElse(null);
-                if (product != null) {
-                    BigDecimal weight = product.getWeight() != null ? product.getWeight() : BigDecimal.ZERO;
-                    BigDecimal h = product.getHeight() != null ? product.getHeight() : BigDecimal.ONE;
-                    BigDecimal w = product.getWidth() != null ? product.getWidth() : BigDecimal.ONE;
-                    BigDecimal l = product.getLength() != null ? product.getLength() : BigDecimal.ONE;
+                if (itemObj instanceof Map) {
+                    Map itemMap = (Map) itemObj;
+                    Object pid = itemMap.get("productId");
+                    productId = (pid instanceof UUID) ? (UUID) pid : UUID.fromString(pid.toString());
+                    Object qVal = itemMap.get("quantity");
+                    quantity = (qVal instanceof Number) ? ((Number) qVal).intValue() : 1;
+                } else {
+                    try {
+                        productId = (UUID) itemObj.getClass().getMethod("getProductId").invoke(itemObj);
+                        Object q = itemObj.getClass().getMethod("getQuantity").invoke(itemObj);
+                        quantity = (q instanceof Number n) ? n.intValue() : 1;
+                    } catch (Exception e) {}
+                }
 
-                    totalWeight = totalWeight.add(weight.multiply(new BigDecimal(quantity)));
-                    BigDecimal vol = h.multiply(w).multiply(l).multiply(new BigDecimal(quantity));
-                    totalVolume = totalVolume.add(vol);
+                if (productId != null) {
+                    ProductEntity product = productRepository.findById(productId).orElse(null);
+                    if (product != null) {
+                        BigDecimal weight = product.getWeight() != null ? product.getWeight() : BigDecimal.ZERO;
+                        BigDecimal h = product.getHeight() != null ? product.getHeight() : BigDecimal.ONE;
+                        BigDecimal w = product.getWidth() != null ? product.getWidth() : BigDecimal.ONE;
+                        BigDecimal l = product.getLength() != null ? product.getLength() : BigDecimal.ONE;
+
+                        totalWeight = totalWeight.add(weight.multiply(new BigDecimal(quantity)));
+                        BigDecimal vol = h.multiply(w).multiply(l).multiply(new BigDecimal(quantity));
+                        totalVolume = totalVolume.add(vol);
+                    }
                 }
             }
 
@@ -314,6 +335,7 @@ public class MelhorEnvioDriver implements ServiceDriver {
             return result;
 
         } catch (Exception e) {
+            log.error("[DEBUG] Erro no cálculo de frete Melhor Envio: {}", e.getMessage(), e);
             return error(e.getMessage());
         }
     }
@@ -343,6 +365,6 @@ public class MelhorEnvioDriver implements ServiceDriver {
     }
 
     private Map<String, Object> error(String msg) {
-        return Map.of("error", true, "message", msg);
+        return Map.of("error", true, "error_message", msg);
     }
 }

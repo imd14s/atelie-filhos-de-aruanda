@@ -26,6 +26,11 @@ public class AdminProviderConfigController {
         this.gateway = gateway;
     }
 
+    @GetMapping("/dump")
+    public ResponseEntity<java.util.List<ServiceProviderConfigEntity>> dump() {
+        return ResponseEntity.ok(repository.findAll());
+    }
+
     @GetMapping("/{providerId}/{env}")
     public ResponseEntity<ServiceProviderConfigResponse> get(@PathVariable UUID providerId, @PathVariable String env) {
         return repository.findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, env)
