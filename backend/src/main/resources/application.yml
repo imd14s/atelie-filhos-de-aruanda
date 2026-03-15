@@ -68,11 +68,9 @@ server:
       max: 200
       min-spare: 20
 
-app:
-  frontend-url: ${FRONTEND_URL}
-
 # --- SEGURANÇA (JWT) ---
 app:
+  frontend-url: ${FRONTEND_URL}
   security:
     jwt:
       secret: ${JWT_SECRET:***REMOVED***}
