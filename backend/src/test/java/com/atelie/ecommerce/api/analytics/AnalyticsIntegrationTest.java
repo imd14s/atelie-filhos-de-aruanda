@@ -88,6 +88,30 @@ public class AnalyticsIntegrationTest {
                 .andExpect(jsonPath("$.salesByDate", not(empty())));
     }
 
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void getRetentionMetrics_ShouldReturnCorrectData() throws Exception {
+        mockMvc.perform(get("/api/analytics/retention"))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalRevenue", is(300.0)))
+                .andExpect(jsonPath("$.totalCustomers", is(1)))
+                .andExpect(jsonPath("$.returningCustomers", is(1))) // 1 user with 2+ valid orders
+                .andExpect(jsonPath("$.returningRate", is(100.0)))
+                .andExpect(jsonPath("$.lifetimeValue", is(300.0)));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void getFunnelMetrics_ShouldReturnCorrectData() throws Exception {
+        mockMvc.perform(get("/api/analytics/funnel")
+                .param("period", "30d"))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ordersPaid", is(2))) // PAID and DELIVERED are both counted
+                .andExpect(jsonPath("$.ordersCreated", is(3))); // All orders
+    }
+
     private void createTestData() {
         CategoryEntity category = new CategoryEntity();
         category.setName("Category 1");
@@ -116,6 +140,7 @@ public class AnalyticsIntegrationTest {
         p.setPrice(BigDecimal.TEN);
         p.setCategory(category);
         p.setActive(true);
+        p.ensureMainVariant().setSku("SKU-" + name.replace(" ", "-").toUpperCase() + "-" + UUID.randomUUID().toString().substring(0, 4));
         return productRepository.save(p);
     }
 

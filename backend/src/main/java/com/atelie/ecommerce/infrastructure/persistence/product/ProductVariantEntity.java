@@ -76,6 +76,9 @@ public class ProductVariantEntity {
     @PrePersist
     public void prePersist() {
         if (this.id == null) this.id = java.util.UUID.randomUUID();
+        if (this.sku == null || this.sku.isBlank()) {
+            this.sku = "AUTO-" + java.util.UUID.randomUUID().toString().substring(0, 8);
+        }
         if (this.stockQuantity == null)
             this.stockQuantity = 0;
         if (this.active == null)

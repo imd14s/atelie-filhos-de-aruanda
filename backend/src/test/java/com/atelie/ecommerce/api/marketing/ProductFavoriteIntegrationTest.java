@@ -5,6 +5,8 @@ import com.atelie.ecommerce.api.auth.dto.LoginResponse;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,6 +45,9 @@ public class ProductFavoriteIntegrationTest {
 
     @Autowired
     private JpaProductRepository productRepository;
+
+    @Autowired
+    private JpaProductVariantRepository variantRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -91,12 +96,24 @@ public class ProductFavoriteIntegrationTest {
     @Test
     void toggleFavorite_ShouldWork() throws Exception {
         ProductEntity product = new ProductEntity();
-        product.setName("Test Product");
-        product.setSlug("test-product-" + UUID.randomUUID());
+        product.setId(UUID.randomUUID());
+        product.setName("Product 1");
+        product.setSlug("product-1");
         product.setPrice(BigDecimal.TEN);
-        product.setStockQuantity(10);
+        product.setStockQuantity(100);
         product.setActive(true);
-        productRepository.save(product);
+        product = productRepository.save(product);
+
+        ProductVariantEntity variant = new ProductVariantEntity();
+        variant.setId(UUID.randomUUID());
+        variant.setProduct(product);
+        variant.setName("Main Variant");
+        variant.setSku("SKU-MAIN-" + UUID.randomUUID().toString().substring(0, 8));
+        variant.setPrice(BigDecimal.TEN);
+        variant.setStockQuantity(100);
+        variant.setIsMain(true);
+        variant.setActive(true);
+        variantRepository.save(variant);
 
         mockMvc.perform(post("/api/favorites/user/" + customer.getId() + "/product/" + product.getId())
                 .header("Authorization", "Bearer " + token)

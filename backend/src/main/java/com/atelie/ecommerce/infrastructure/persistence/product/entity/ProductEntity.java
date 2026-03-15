@@ -11,7 +11,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Entity
-@Table(name = "product")
+@Table(name = "products")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -50,6 +50,10 @@ public class ProductEntity {
     @Builder.Default
     private Set<ProductVariantEntity> variants = new LinkedHashSet<>();
 
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @Builder.Default
+    private Set<ProductMediaEntity> media = new LinkedHashSet<>();
+
     // Construtores de compatibilidade para testes
     public ProductEntity(UUID id, com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity category, Boolean active) {
         this.id = id;
@@ -58,10 +62,11 @@ public class ProductEntity {
         this.deleted = false;
         this.alertEnabled = false;
         this.variants = new LinkedHashSet<>();
+        this.media = new LinkedHashSet<>();
     }
 
     @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(name = "product_marketplaces", joinColumns = @JoinColumn(name = "product_id"), inverseJoinColumns = @JoinColumn(name = "service_provider_id"))
+    @JoinTable(name = "product_marketplaces", joinColumns = @JoinColumn(name = "product_id"), inverseJoinColumns = @JoinColumn(name = "provider_id"))
     @Builder.Default
     private Set<com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity> marketplaces = new HashSet<>();
 
@@ -214,18 +219,35 @@ public class ProductEntity {
     }
 
     @JsonIgnore
-    public Set<ProductMediaEntity> getMedia() {
-        if (this.variants == null || this.variants.isEmpty()) return Collections.emptySet();
-        return this.variants.stream()
-                .filter(java.util.Objects::nonNull)
-                .filter(v -> v.getMedia() != null)
-                .flatMap(v -> v.getMedia().stream())
-                .collect(Collectors.toCollection(LinkedHashSet::new));
+    public Set<ProductMediaEntity> getAllMedia() {
+        Set<ProductMediaEntity> allMedia = new LinkedHashSet<>();
+        // Inclui mídia direta do produto (caso exista)
+        if (this.media != null) {
+            allMedia.addAll(this.media);
+        }
+        // Inclui mídia das variantes
+        if (this.variants != null && !this.variants.isEmpty()) {
+            this.variants.stream()
+                    .filter(java.util.Objects::nonNull)
+                    .filter(v -> v.getMedia() != null)
+                    .flatMap(v -> v.getMedia().stream())
+                    .forEach(allMedia::add);
+        }
+        return allMedia;
     }
 
     public String getImageUrl() {
-        Set<ProductMediaEntity> currentMedia = getMedia();
+        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
+        if (main != null) {
+            String url = main.getImageUrl();
+            if (url != null) return url;
+        }
+
+        // Tries product-level imageUrl field (deprecated but used in tests)
+        // If not present, tries from media
+        Set<ProductMediaEntity> currentMedia = getAllMedia();
         if (currentMedia.isEmpty()) return null;
+        
         return currentMedia.stream()
                 .filter(m -> Boolean.TRUE.equals(m.getIsCover()))
                 .map(ProductMediaEntity::getUrl)
@@ -288,7 +310,7 @@ public class ProductEntity {
 
     @JsonProperty("images")
     public List<String> getImagesList() {
-        return getMedia().stream()
+        return getAllMedia().stream()
                 .filter(m -> m.getType() == null || "IMAGE".equals(m.getType()))
                 .map(ProductMediaEntity::getUrl)
                 .collect(Collectors.toList());

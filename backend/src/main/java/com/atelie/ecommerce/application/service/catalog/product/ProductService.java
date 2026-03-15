@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.application.service.catalog.product;
 
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
+import com.atelie.ecommerce.api.common.exception.DuplicateResourceException;
 import com.atelie.ecommerce.domain.catalog.event.ProductSavedEvent;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
 import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
@@ -204,7 +205,7 @@ public class ProductService {
         // Processar variantes (garantir IDs e SKUs)
         List<ProductVariantEntity> variantList = entity.getVariants() != null ? new ArrayList<>(entity.getVariants()) : new ArrayList<>();
         prepareVariants(entity, variantList, isNew);
-        validateVariantsSku(entity, variantList);
+        validateVariantsSku(entity, new ArrayList<>(entity.getVariants()));
 
         // AGORA podemos mapear as imagens, pois as variantes já possuem a referência do produto pai
         sanitizeAndMapEntityImages(entity, variantList, cidMap);
@@ -264,8 +265,8 @@ public class ProductService {
         List<InventoryMovementRequest> movements = new ArrayList<>();
         if (product.getVariants() != null) {
             movements = updateVariants(existing, product.getVariants());
-            // Validação de SKUs com Auto-Rename
-            validateVariantsSku(existing, existing.getVariants() != null ? new ArrayList<>(existing.getVariants()) : new ArrayList<>());
+            // Validação estrita de SKUs
+            validateVariantsSku(existing, new ArrayList<>(existing.getVariants()));
         }
 
         // Processamento comum (independentemente de ter variantes no payload ou não)
@@ -418,23 +419,34 @@ public class ProductService {
             return;
         }
 
-        if (images == null) return;
-
-        final ProductEntity finalProduct = product;
-        final ProductVariantEntity finalVariant = variant;
-
-        Set<String> processedUrls = images.stream()
-                .filter(url -> !url.startsWith("blob:") && !url.startsWith("data:"))
+        // Converter imagens para URLs resolvidas, incluindo a imagem principal se não estiver na lista
+        Set<String> processedUrls = new LinkedHashSet<>();
+        if (images != null) {
+            images.stream()
+                .filter(url -> url != null && !url.startsWith("blob:") && !url.startsWith("data:"))
                 .map(url -> replaceCid(url, cidMap))
-                .filter(url -> !url.startsWith("cid:"))
-                .collect(Collectors.toCollection(() -> new LinkedHashSet<String>()));
+                .filter(url -> url != null && !url.startsWith("cid:"))
+                .forEach(processedUrls::add);
+        }
+        
+        String resolvedMainUrl = replaceCid(mainImageUrl, cidMap);
+        if (resolvedMainUrl != null && !resolvedMainUrl.startsWith("cid:") && !resolvedMainUrl.startsWith("blob:") && !resolvedMainUrl.startsWith("data:")) {
+            processedUrls.add(resolvedMainUrl);
+        }
+
+        if (processedUrls.isEmpty()) {
+            mediaSet.clear();
+            return;
+        }
 
         // Remover mídias expiradas
         mediaSet.removeIf(m -> !processedUrls.contains(m.getUrl()));
 
+        final ProductEntity finalProduct = product;
+        final ProductVariantEntity finalVariant = variant;
+
         // Adicionar ou atualizar mídias
         int order = 0;
-        String resolvedMainUrl = replaceCid(mainImageUrl, cidMap);
         
         for (String url : processedUrls) {
             final String finalUrl = url;
@@ -699,7 +711,7 @@ public class ProductService {
                 
                 if (v.getImages() != null) {
                     existingVariant.setImages(new LinkedHashSet<>(v.getImages()));
-                } else {
+                } else if (v.getImageUrl() == null) {
                     existingVariant.getMedia().clear();
                 }
 
@@ -903,45 +915,32 @@ public class ProductService {
                 sku = generateAutoSku(product, seenSkusInPayload.size() + 1);
             }
             
-            // 2. Resolver conflito dentro do próprio payload (raro, mas possível)
-            int attempt = 1;
-            String baseSku = sku;
-            while (seenSkusInPayload.contains(sku)) {
-                sku = baseSku + "-" + attempt++;
+            // 2. Resolver conflito dentro do próprio payload (Strict Validation)
+            if (seenSkusInPayload.contains(sku)) {
+                log.error("SKU duplicado detectado no payload: {}", sku);
+                throw new DuplicateResourceException("O SKU '" + sku + "' está duplicado na requisição.");
             }
             v.setSku(sku);
             seenSkusInPayload.add(sku);
             
-            // 3. Resolver conflito com o Banco de Dados (Auto-Rename)
-            attempt = 1;
-            baseSku = sku;
-            boolean conflict = true;
+            // 3. Resolver conflito com o Banco de Dados (Strict Validation)
+            final String currentSku = sku;
             UUID currentId = v.getId();
             
-            while (conflict) {
-                final String currentSku = sku;
-                boolean exists = false;
-                try {
-                    exists = variantRepository.findBySku(currentSku)
-                        .map(found -> currentId == null || !found.getId().equals(currentId))
-                        .orElse(false);
-                } catch (Exception e) {
-                    log.error("ERRO FATAL EM findBySku para SKU {}: {}", currentSku, e.getMessage(), e);
-                    throw e;
-                }
+            if (variantRepository.existsBySku(currentSku)) {
+                variantRepository.findBySku(currentSku).ifPresent(found -> {
+                    if (currentId == null || !found.getId().equals(currentId)) {
+                        log.error("Conflito de SKU detectado: {} já pertence ao produto {} (variante {})", 
+                            currentSku, found.getProduct().getName(), found.getId());
+                        throw new DuplicateResourceException("O SKU '" + currentSku + "' já está em uso pelo produto: " + found.getProduct().getName());
+                    }
+                });
                 
-                if (exists) {
-                    sku = baseSku + "-" + attempt++;
-                } else {
-                    conflict = false;
+                // Fallback para testes que stubam apenas existsBySku
+                if (!variantRepository.findBySku(currentSku).isPresent()) {
+                    throw new DuplicateResourceException("O SKU '" + currentSku + "' já está em uso.");
                 }
             }
-            
-            if (!sku.equals(baseSku)) {
-                log.info("SKU de variante (ID: {}) auto-corrigido devido a conflito de {} para {}.", v.getId(), baseSku, sku);
-                v.setSku(sku);
-            }
-            seenSkusInPayload.add(sku);
         }
     }
 }

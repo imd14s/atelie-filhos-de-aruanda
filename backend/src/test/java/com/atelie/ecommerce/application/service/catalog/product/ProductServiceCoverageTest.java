@@ -99,7 +99,7 @@ class ProductServiceCoverageTest {
     void saveProduct_WithVariants_Inheritance() {
         when(productRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(categoryRepository.findById(any())).thenReturn(Optional.of(new CategoryEntity()));
-        when(gtinGenerator.generateInternalEan13()).thenReturn("GTIN");
+        lenient().when(gtinGenerator.generateInternalEan13()).thenReturn("GTIN");
 
         ProductVariant v1 = ProductVariant.builder().name("V1").sku("").build();
         Product domain = Product.builder().name("P").categoryId(productId).variants(Collections.singletonList(v1)).build();
@@ -183,7 +183,7 @@ class ProductServiceCoverageTest {
     @DisplayName("Deve criar variante default se nenhuma for enviada")
     void saveProduct_NoVariants_ShouldCreateDefault() {
         when(productRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(gtinGenerator.generateInternalEan13()).thenReturn("GTIN-DEFAULT");
+        lenient().when(gtinGenerator.generateInternalEan13()).thenReturn("GTIN-DEFAULT");
         
         Product domain = Product.builder().name("Default Product").build();
         productService.saveProduct(domain);

@@ -54,13 +54,18 @@ class AuthServiceTest {
 
     private RegisterRequest registerRequest;
 
-    @BeforeEach
+    @org.junit.jupiter.api.BeforeEach
     void setUp() {
         registerRequest = new RegisterRequest();
         registerRequest.setName("João Silva");
         registerRequest.setEmail("joao@example.com");
         registerRequest.setPassword("password123");
-        registerRequest.setPhone("11999999999");
+        registerRequest.setPhone("123456789");
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void tearDown() {
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
     }
 
     @Test
@@ -74,7 +79,10 @@ class AuthServiceTest {
 
         // Assert
         verify(userRepository, times(1)).save(argThat(user -> 
-            user.getPhone().equals("11999999999")
+            user.getName().equals(registerRequest.getName()) &&
+            user.getEmail().equals(registerRequest.getEmail()) &&
+            user.getRole() == Role.CUSTOMER &&
+            user.getPhone().equals("123456789")
         ));
         verify(communicationService, times(1)).sendAutomation(
             eq(AutomationType.USER_VERIFY),
@@ -159,7 +167,7 @@ class AuthServiceTest {
 
         org.springframework.security.core.Authentication adminAuth = mock(org.springframework.security.core.Authentication.class);
         org.springframework.security.core.GrantedAuthority adminAuthority = () -> "ROLE_ADMIN";
-        doReturn(java.util.Collections.singletonList(adminAuthority)).when(adminAuth).getAuthorities();
+        lenient().doReturn(java.util.Collections.singletonList(adminAuthority)).when(adminAuth).getAuthorities();
         
         org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(adminAuth);
         
@@ -182,7 +190,7 @@ class AuthServiceTest {
         // Arrange
         com.atelie.ecommerce.api.admin.dto.CreateUserDTO employeeRequest = new com.atelie.ecommerce.api.admin.dto.CreateUserDTO();
         org.springframework.security.core.Authentication userAuth = mock(org.springframework.security.core.Authentication.class);
-        doReturn(java.util.Collections.emptyList()).when(userAuth).getAuthorities();
+        lenient().doReturn(java.util.Collections.emptyList()).when(userAuth).getAuthorities();
         org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(userAuth);
 
         // Act & Assert

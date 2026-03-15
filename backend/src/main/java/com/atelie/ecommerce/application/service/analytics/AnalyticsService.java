@@ -98,8 +98,14 @@ public class AnalyticsService {
                 .sorted(Comparator.comparing(DashboardMetricsResponse.SalesByDate::date))
                 .collect(Collectors.toList());
 
-        List<DashboardMetricsResponse.TopProduct> topProducts = orderItemRepository.findTopSellingProducts(startDate,
+        List<Object[]> rawTopProducts = orderItemRepository.findTopSellingProductsRaw(startDate,
                 PageRequest.of(0, 5));
+
+        List<DashboardMetricsResponse.TopProduct> topProducts = rawTopProducts.stream()
+                .map(row -> new DashboardMetricsResponse.TopProduct(
+                        (String) row[0],
+                        row[1] != null ? ((Number) row[1]).intValue() : 0))
+                .collect(Collectors.toList());
 
         return new DashboardMetricsResponse(
                 totalSales,

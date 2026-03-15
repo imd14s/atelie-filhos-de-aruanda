@@ -233,7 +233,7 @@ class OrderServiceCoverageTest {
         Order order = createMockOrder(OrderStatus.OUT_FOR_DELIVERY, "C", "E");
         when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
 
-        orderService.markAsDelivered(UUID.fromString(order.getId()), "OWNER", false);
+        orderService.markAsDelivered(UUID.fromString(order.getId()), order.getUserId(), false);
 
         assertEquals(OrderStatus.DELIVERED, order.getStatus());
     }

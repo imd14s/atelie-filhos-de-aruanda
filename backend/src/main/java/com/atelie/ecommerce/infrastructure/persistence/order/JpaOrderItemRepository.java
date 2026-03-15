@@ -13,7 +13,7 @@ import java.util.UUID;
 @Repository
 public interface JpaOrderItemRepository extends JpaRepository<OrderItemEntity, UUID> {
 
-        @Query("SELECT new com.atelie.ecommerce.api.analytics.dto.DashboardMetricsResponse$TopProduct(oi.productName, CAST(SUM(oi.quantity) AS int)) "
+        @Query("SELECT oi.productName, SUM(oi.quantity) "
                         +
                         "FROM OrderItemEntity oi " +
                         "JOIN oi.order o " +
@@ -21,7 +21,7 @@ public interface JpaOrderItemRepository extends JpaRepository<OrderItemEntity, U
                         "AND o.status IN ('PAID', 'SHIPPED', 'DELIVERED') " +
                         "GROUP BY oi.productName " +
                         "ORDER BY SUM(oi.quantity) DESC")
-        List<com.atelie.ecommerce.api.analytics.dto.DashboardMetricsResponse.TopProduct> findTopSellingProducts(
+        List<Object[]> findTopSellingProductsRaw(
                         @Param("startDate") java.time.Instant startDate, Pageable pageable);
 
         boolean existsByProductId(UUID productId);
