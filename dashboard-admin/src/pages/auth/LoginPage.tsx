@@ -16,8 +16,8 @@ export function LoginPage() {
   const onSubmit = async (data: Record<string, string>) => {
     setIsLoading(true);
     try {
-      const res = await api.post('/auth/login', data);
-      login(res.data.token);
+      await api.post('/auth/login', data);
+      login();
       addToast('Bem-vindo ao painel!', 'success');
       navigate('/');
     } catch {

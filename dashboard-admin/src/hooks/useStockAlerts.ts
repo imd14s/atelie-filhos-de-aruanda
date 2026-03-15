@@ -107,12 +107,12 @@ export function useStockAlerts() {
         if (!settings) return [];
 
         return products
-            .filter(p => (p.stock || 0) <= settings.threshold + 20)
+            .filter(p => p.stock <= settings.threshold + 20)
             .map(p => ({
                 ...p,
-                currentPriority: calculatePriority(p.stock || 0, settings)
+                currentPriority: calculatePriority(p.stock, settings)
             }))
-            .sort((a, b) => (a.stock || 0) - (b.stock || 0));
+            .sort((a, b) => a.stock - b.stock);
     }, [products, settings]);
 
     return {

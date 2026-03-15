@@ -7,7 +7,6 @@ import { AdminProviderService } from '../../services/AdminProviderService';
 import { TenantService } from '../../services/TenantService';
 import { StockAlertService } from '../../services/StockAlertService';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
-import React from 'react';
 
 // --- MOCKS (Must match structure in test-utils.tsx) ---
 jest.mock('../../services/ProductService', () => ({
@@ -73,7 +72,7 @@ jest.mock('../../components/common/RichTextEditor', () => ({
 }));
 
 jest.mock('../../components/products/MediaGallery', () => ({
-    MediaGallery: ({ media, onChange }: any) => (
+    MediaGallery: ({ onChange }: any) => (
         <div data-testid="media-gallery">
             <button type="button" onClick={() => onChange([{ id: 'm1', url: 'mock.jpg', type: 'IMAGE', isMain: true }])}>
                 Add Mock Image

@@ -242,8 +242,7 @@ export function ProductForm() {
   };
 
   const handleAddVariant = () => {
-    // Inheritance logic
-    const firstVariant = variants.length > 0 ? variants[0] : null;
+    // Se for a primeira variante (Pai), título e descrição são obrigatórios
 
     // Se for a primeira variante (Pai), título e descrição são obrigatórios
     if (variants.length === 0 || (editingVariantId != null && variants.length > 0 && variants[0].id === editingVariantId)) {

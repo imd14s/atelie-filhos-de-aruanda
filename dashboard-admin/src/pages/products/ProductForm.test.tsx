@@ -246,17 +246,14 @@ describe('ProductForm Component', () => {
             ...getBaseMockProduct(),
             id: 'p123',
             variants: [
-                { 
+                {
                     ...firstVariant,
-                    id: 'v1',
-                    title: 'Produto Existente',
-                    description: 'Descrição Existente',
-                    sku: 'v1-sku',
-                    media: [
-                        { id: 'm1', url: 'img1.jpg', type: 'IMAGE', isMain: true }
-                    ],
-                    imageUrl: 'img1.jpg'
-                }
+                    id: "v1",
+                    title: "Produto Existente",
+                    description: "Descrição Existente",
+                    sku: "v1-sku",
+                    imageUrl: "img1.jpg"
+                } as any
             ]
         };
 
@@ -333,17 +330,15 @@ describe('ProductForm Component', () => {
             ...getBaseMockProduct(),
             id: 'p123',
             variants: [
-                { 
+                {
                     ...firstVariant,
-                    id: 'v1',
-                    sku: 'v1-sku',
-                    media: [
-                        { id: 'm1', url: 'img1.jpg', type: 'IMAGE', isMain: true }
-                    ],
-                    imageUrl: 'img1.jpg'
-                }
+                    id: "v1",
+                    sku: "v1-sku",
+                    imageUrl: "img1.jpg"
+                } as any
             ]
         };
+
         (ProductService.getById as jest.Mock).mockResolvedValue(mockProduct);
 
         renderWithRouter(['/products/edit/p123']);

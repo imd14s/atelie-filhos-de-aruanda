@@ -1,13 +1,13 @@
 import '@testing-library/jest-dom';
-import { TextEncoder as UtilTextEncoder, TextDecoder as UtilTextDecoder } from 'util';
+// TextEncoder/TextDecoder are global in modern environments
 
 interface GlobalExtensions {
     ResizeObserver: {
         new (): ResizeObserver;
         prototype: ResizeObserver;
     };
-    TextEncoder: typeof UtilTextEncoder;
-    TextDecoder: typeof UtilTextDecoder;
+    TextEncoder: typeof TextEncoder;
+    TextDecoder: typeof TextDecoder;
     crypto: {
         randomUUID: () => string;
         subtle: SubtleCrypto;
@@ -31,8 +31,8 @@ if (globalThis.window) {
 
 // Mock TextEncoder/TextDecoder if missing
 if (typeof g.TextEncoder === 'undefined') {
-  g.TextEncoder = UtilTextEncoder;
-  g.TextDecoder = UtilTextDecoder;
+  g.TextEncoder = TextEncoder;
+  g.TextDecoder = TextDecoder;
 }
 
 // Mock URL and crypto for JSDOM

@@ -167,11 +167,11 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
                     <div className="border rounded-lg max-h-[200px] overflow-y-auto divide-y bg-gray-50/50">
                         {products.length === 0 ? (
                             <div className="p-4 text-center text-sm text-gray-500 italic">Carregando produtos...</div>
-                        ) : products.filter((p: Product) => !searchTerm || p.title.toLowerCase().includes(searchTerm.toLowerCase())).length === 0 ? (
+                        ) : products.filter((p: Product) => !searchTerm || p.title?.toLowerCase().includes(searchTerm.toLowerCase())).length === 0 ? (
                             <div className="p-4 text-center text-sm text-gray-500">Nenhum produto encontrado.</div>
                         ) : (
                             products
-                                .filter((p: Product) => !searchTerm || p.title.toLowerCase().includes(searchTerm.toLowerCase()))
+                                .filter((p: Product) => !searchTerm || p.title?.toLowerCase().includes(searchTerm.toLowerCase()))
                                 .map((product: Product) => (
                                     <label key={product.id} className="flex items-center p-2 hover:bg-white cursor-pointer transition">
                                         <input
@@ -187,8 +187,8 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
                                             className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 mr-3"
                                         />
                                         <div className="flex items-center gap-2 overflow-hidden">
-                                            {product.media && product.media[0] && (
-                                                <img src={product.media[0].url} alt="" className="w-8 h-8 rounded object-cover flex-shrink-0" />
+                                            {(product as any).media && (product as any).media.length > 0 && (
+                                                <img src={(product as any).media[0].url} alt="" className="w-8 h-8 rounded object-cover flex-shrink-0" />
                                             )}
                                             <span className="text-sm text-gray-700 truncate">{product.title}</span>
                                         </div>

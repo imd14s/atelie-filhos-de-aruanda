@@ -13,6 +13,9 @@ interface BackendVariant {
   sku: string;
   stockQuantity?: number;
   stock?: number;
+  title?: string;
+  price?: number;
+  description?: string;
   attributesJson?: string;
   attributes?: Record<string, unknown>;
   images?: string[];
@@ -41,13 +44,22 @@ export const ProductService = {
     const content = Array.isArray(data) ? data : (data.content || []);
 
     return content.map((p) => {
+      const parentVariantId = p.parentVariantId || p.parent_variant_id;
+      const variants = (p.variants || []).map(v => ({
+        ...v,
+        stock: v.stockQuantity ?? v.stock ?? 0
+      }));
+      
+      const parentVariant = variants.find(v => v.id === parentVariantId) || variants[0];
+
       return {
         ...p,
+        title: parentVariant?.title,
+        price: parentVariant?.price,
+        stock: parentVariant?.stock ?? 0,
+        description: parentVariant?.description,
         category: (typeof p.category === 'string' ? p.category : p.category?.id || '') as string,
-        variants: (p.variants || []).map(v => ({
-           ...v,
-           stock: v.stockQuantity ?? v.stock ?? 0
-        }))
+        variants
       } as unknown as Product;
     });
   },
@@ -55,43 +67,51 @@ export const ProductService = {
   getById: async (id: string): Promise<Product> => {
     const { data } = await api.get<BackendProduct>(`/products/${id}`);
     const res = data;
+    const parentVariantId = data.parentVariantId ?? data.parent_variant_id;
+
+    const variants = (res.variants || []).map((v) => {
+      const vImageUrl = v.imageUrl || '';
+      
+      return {
+        ...v,
+        stock: v.stockQuantity !== undefined ? v.stockQuantity : (v.stock || 0),
+        color: v.color || '',
+        size: v.size || '',
+        media: (v.media || (v.images || []).map((url: string, index: number) => {
+          const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
+          const isMain = vImageUrl ? url === vImageUrl : (index === 0 && !isVideo);
+          
+          return {
+            id: url,
+            url: url,
+            type: isVideo ? 'VIDEO' : 'IMAGE',
+            isMain
+          };
+        })).map((m) => {
+          return {
+            ...m,
+            id: m.id || m.url,
+            isMain: vImageUrl ? m.url === vImageUrl : m.isMain
+          };
+        })
+      } as Product['variants'][0];
+    });
+
+    const parentVariant = variants.find(v => v.id === parentVariantId) || variants[0];
 
     // Adapter: Transform Backend Entity to Frontend Interface
     const product: Product = {
       ...data,
       id,
+      title: parentVariant?.title,
+      price: parentVariant?.price,
+      stock: parentVariant?.stock ?? 0,
+      description: parentVariant?.description,
       category: (typeof data.category === 'string' ? data.category : data.category?.id || '') as string,
       tenantId: (data.tenantId ?? '1') as string,
       active: (data.active !== false),
-      parentVariantId: (data.parentVariantId ?? data.parent_variant_id) as string | undefined,
-
-      variants: (res.variants || []).map((v) => {
-        const vImageUrl = v.imageUrl || '';
-        
-        return {
-          ...v,
-          stock: v.stockQuantity !== undefined ? v.stockQuantity : (v.stock || 0),
-          color: v.color || '',
-          size: v.size || '',
-          media: (v.media || (v.images || []).map((url: string, index: number) => {
-            const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
-            const isMain = vImageUrl ? url === vImageUrl : (index === 0 && !isVideo);
-            
-            return {
-              id: url,
-              url: url,
-              type: isVideo ? 'VIDEO' : 'IMAGE',
-              isMain
-            };
-          })).map((m) => {
-            return {
-              ...m,
-              id: m.id || m.url,
-              isMain: vImageUrl ? m.url === vImageUrl : m.isMain
-            };
-          })
-        } as Product['variants'][0];
-      })
+      parentVariantId: parentVariantId as string | undefined,
+      variants
     } as Product;
 
     return product;

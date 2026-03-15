@@ -7,7 +7,6 @@ import { AdminProviderService } from '../../services/AdminProviderService';
 import { TenantService } from '../../services/TenantService';
 import { StockAlertService } from '../../services/StockAlertService';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
-import React from 'react';
 
 // --- MOCKS ---
 jest.mock('../../services/ProductService', () => ({

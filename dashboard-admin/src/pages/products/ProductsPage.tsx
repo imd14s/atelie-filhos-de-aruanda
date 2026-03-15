@@ -212,12 +212,12 @@ export function ProductsPage() {
                   <td className="p-4">
                     <div className="flex items-center gap-3">
                       {(() => {
-                        const parentVariant = product.variants?.find(v => v.id === product.parentVariantId);
-                        const hasIntegrityError = product.parentVariantId && !parentVariant;
+                        const hasIntegrityError = product.parentVariantId && !product.variants?.some(v => v.id === product.parentVariantId);
                         
-                        const imageUrl = parentVariant?.imageUrl || parentVariant?.media?.[0]?.url;
-                        const title = parentVariant?.title || "Título Indisponível";
-                        const description = parentVariant?.description || "Sem descrição na variante pai";
+                        // Agora usamos os campos agregados preenchidos pelo ProductService
+                        const imageUrl = product.variants.find(v => v.id === product.parentVariantId || v.isMain)?.imageUrl;
+                        const title = product.title || "Título Indisponível";
+                        const description = product.description || "Sem descrição";
 
                         return (
                           <>
@@ -226,7 +226,7 @@ export function ProductsPage() {
                               hasIntegrityError ? "bg-red-50 border-red-200 text-red-500" : "bg-gray-100 border-gray-100 text-gray-400"
                             )}>
                               {hasIntegrityError ? (
-                                <Bell size={20} title="Erro de Integridade: Variante Pai não encontrada" />
+                                <Bell size={20} />
                               ) : imageUrl ? (
                                 <img
                                   src={getImageUrl(imageUrl)}
