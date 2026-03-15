@@ -46,12 +46,20 @@ public interface JpaProductRepository extends JpaRepository<ProductEntity, UUID>
         @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media" })
         Page<ProductEntity> findByCategory_IdAndDeletedFalse(UUID categoryId, Pageable pageable);
 
-        @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media" })
-        Page<ProductEntity> findByNameContainingIgnoreCaseAndDeletedFalse(String name, Pageable pageable);
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media" })
+    @Query("SELECT p FROM ProductEntity p JOIN p.variants v WHERE v.isMain = true AND LOWER(v.name) LIKE LOWER(CONCAT('%', :name, '%')) AND p.deleted = false")
+    Page<ProductEntity> findByNameContainingIgnoreCaseAndDeletedFalse(@org.springframework.data.repository.query.Param("name") String name, Pageable pageable);
 
-        @Query(value = "SELECT * FROM products WHERE deleted = false AND to_tsvector('portuguese', name || ' ' || COALESCE(description, '')) @@ plainto_tsquery('portuguese', :query)", countQuery = "SELECT count(*) FROM products WHERE deleted = false AND to_tsvector('portuguese', name || ' ' || COALESCE(description, '')) @@ plainto_tsquery('portuguese', :query)", nativeQuery = true)
-        Page<ProductEntity> fullTextSearch(@org.springframework.data.repository.query.Param("query") String query,
-                        Pageable pageable);
+    @Query(value = "SELECT p.* FROM products p " +
+                   "JOIN product_variants pv ON pv.product_id = p.id " +
+                   "WHERE p.deleted = false AND pv.is_main = true " +
+                   "AND (to_tsvector('portuguese', pv.name || ' ' || COALESCE(pv.description, '')) @@ plainto_tsquery('portuguese', :query))", 
+           countQuery = "SELECT count(*) FROM products p " +
+                        "JOIN product_variants pv ON pv.product_id = p.id " +
+                        "WHERE p.deleted = false AND pv.is_main = true " +
+                        "AND (to_tsvector('portuguese', pv.name || ' ' || COALESCE(pv.description, '')) @@ plainto_tsquery('portuguese', :query))", 
+           nativeQuery = true)
+    Page<ProductEntity> fullTextSearch(@org.springframework.data.repository.query.Param("query") String query, Pageable pageable);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media" })
     @Query("SELECT p FROM ProductEntity p JOIN p.marketplaces m WHERE m.code = :code AND p.active = true AND p.deleted = false")

@@ -260,6 +260,28 @@ class ProductServiceTest {
     }
 
     @Test
+    void findById_ProductWithNoVariants_ShouldHandleGracefully() {
+        // Arrange
+        UUID productId = UUID.randomUUID();
+        ProductEntity entity = new ProductEntity();
+        entity.setId(productId);
+        entity.setName("No Variant Product");
+        entity.setVariants(new java.util.HashSet<>()); // Empty variants
+
+        when(productRepository.findByIdAndDeletedFalse(productId)).thenReturn(Optional.of(entity));
+
+        // Act
+        Product result = productService.findById(productId);
+
+        // Assert
+        assertNotNull(result);
+        assertEquals(productId, result.getId());
+        assertEquals(0, result.getStockQuantity());
+        assertTrue(result.getVariants().isEmpty());
+        assertNull(result.getPrice());
+    }
+
+    @Test
     void updateProduct_ProductNotFound_ShouldThrowException() {
         // Arrange
         UUID productId = UUID.randomUUID();

@@ -88,31 +88,39 @@ public class ProductService {
     public com.atelie.ecommerce.domain.catalog.model.Product mapToDomain(ProductEntity entity) {
         if (entity == null) return null;
         
-        return com.atelie.ecommerce.domain.catalog.model.Product.builder()
-                .id(entity.getId())
-                .name(entity.getName())
-                .description(entity.getDescription())
-                .slug(entity.getSlug())
-                .price(entity.getPrice())
-                .originalPrice(entity.getOriginalPrice())
-                .imageUrl(entity.getImageUrl())
-                .stockQuantity(entity.calculateTotalStockQuantity())
-                .discountPercentage(entity.getDiscountPercentage())
-                .categoryId(entity.getCategoryId())
-                .active(entity.getActive())
-                .deleted(entity.getDeleted())
-                .alertEnabled(entity.getAlertEnabled())
-                .parentVariantId(entity.getParentVariantId())
-                .images(entity.getImages() != null ? new ArrayList<>(entity.getImages()) : new ArrayList<>())
-                .marketplaceIds(entity.getMarketplaceIds() != null ? new ArrayList<>(entity.getMarketplaceIds()) : new ArrayList<>())
-                .weight(entity.getWeight())
-                .height(entity.getHeight())
-                .width(entity.getWidth())
-                .length(entity.getLength())
-                .createdAt(entity.getCreatedAt())
-                .updatedAt(entity.getUpdatedAt())
-                .variants(entity.getVariants() != null ? entity.getVariants().stream().map(this::mapVariantToDomain).collect(Collectors.toList()) : new ArrayList<>())
-                .build();
+        log.debug("Mapeando produto ID: {}", entity.getId());
+        try {
+            com.atelie.ecommerce.domain.catalog.model.Product product = com.atelie.ecommerce.domain.catalog.model.Product.builder()
+                    .id(entity.getId())
+                    .name(entity.getName())
+                    .description(entity.getDescription())
+                    .slug(entity.getSlug())
+                    .price(entity.getPrice())
+                    .originalPrice(entity.getOriginalPrice())
+                    .imageUrl(entity.getImageUrl())
+                    .stockQuantity(entity.calculateTotalStockQuantity())
+                    .discountPercentage(entity.getDiscountPercentage())
+                    .categoryId(entity.getCategoryId())
+                    .active(entity.getActive())
+                    .deleted(entity.getDeleted())
+                    .alertEnabled(entity.getAlertEnabled())
+                    .parentVariantId(entity.getParentVariantId())
+                    .images(entity.getImages() != null ? new ArrayList<>(entity.getImages()) : new ArrayList<>())
+                    .marketplaceIds(entity.getMarketplaceIds() != null ? new ArrayList<>(entity.getMarketplaceIds()) : new ArrayList<>())
+                    .weight(entity.getWeight())
+                    .height(entity.getHeight())
+                    .width(entity.getWidth())
+                    .length(entity.getLength())
+                    .createdAt(entity.getCreatedAt())
+                    .updatedAt(entity.getUpdatedAt())
+                    .variants(entity.getVariants() != null ? entity.getVariants().stream().map(this::mapVariantToDomain).collect(Collectors.toList()) : new ArrayList<>())
+                    .build();
+            log.debug("Mapeamento concluído para produto ID: {}", entity.getId());
+            return product;
+        } catch (Exception e) {
+            log.error("ERRO CRÍTICO no mapToDomain para ID {}: {}", entity.getId(), e.getMessage(), e);
+            throw e;
+        }
     }
 
     private com.atelie.ecommerce.domain.catalog.model.ProductVariant mapVariantToDomain(ProductVariantEntity entity) {

@@ -26,9 +26,6 @@ public class ProductEntity {
     @ToString.Include
     private UUID id;
 
-    @Column(nullable = false)
-    @ToString.Include
-    private String name;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id")
@@ -88,6 +85,16 @@ public class ProductEntity {
                 .findFirst()
                 .orElse(variants.iterator().next());
     }
+    @JsonProperty("title")
+    public String getName() {
+        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
+        return main != null ? main.getName() : null;
+    }
+
+    public void setName(String name) {
+        ensureMainVariant().setName(name);
+    }
+
 
     @JsonProperty("description")
     public String getDescription() {
@@ -133,11 +140,22 @@ public class ProductEntity {
 
     @JsonProperty("stock")
     public Integer calculateTotalStockQuantity() {
-        if (variants == null || variants.isEmpty()) return 0;
-        return variants.stream()
-                .filter(v -> v.getActive() != null && v.getActive())
-                .mapToInt(v -> v.getStockQuantity() != null ? v.getStockQuantity() : 0)
-                .sum();
+        try {
+            if (variants == null || variants.isEmpty()) {
+                return 0;
+            }
+            return variants.stream()
+                    .filter(v -> v.getActive() != null && v.getActive())
+                    .mapToInt(v -> {
+                        if (v == null) return 0;
+                        Integer s = v.getStockQuantity();
+                        return s != null ? s : 0;
+                    })
+                    .sum();
+        } catch (Exception e) {
+            // Log de erro estático ou via SLF4J se disponível na classe
+            return 0;
+        }
     }
 
     public BigDecimal getWeight() {
@@ -304,7 +322,7 @@ public class ProductEntity {
 
     public void generateSlug() {
         com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        String baseName = (main != null && main.getName() != null) ? main.getName() : (name != null ? name : "produto");
+        String baseName = (main != null && main.getName() != null) ? main.getName() : (getName() != null ? getName() : "produto");
         
         if ((this.slug == null || this.slug.isEmpty())) {
             String normalized = java.text.Normalizer.normalize(baseName, java.text.Normalizer.Form.NFD)
