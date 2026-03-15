@@ -118,7 +118,11 @@ public class ProductService {
             log.debug("Mapeamento concluído para produto ID: {}", entity.getId());
             return product;
         } catch (Exception e) {
-            log.error("ERRO CRÍTICO no mapToDomain para ID {}: {}", entity.getId(), e.getMessage(), e);
+            log.error("ERRO CRÍTICO no mapToDomain para ID {}. Categoria: {}. Variantes: {}. Erro: {}", 
+                    entity.getId(), 
+                    entity.getCategory() != null ? entity.getCategory().getId() : "N/A",
+                    entity.getVariants() != null ? entity.getVariants().size() : "N/A",
+                    e.getMessage(), e);
             throw e;
         }
     }

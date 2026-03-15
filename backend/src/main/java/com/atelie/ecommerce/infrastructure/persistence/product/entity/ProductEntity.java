@@ -76,11 +76,13 @@ public class ProductEntity {
         if (variants == null || variants.isEmpty()) return null;
         if (parentVariantId != null) {
             return variants.stream()
+                    .filter(java.util.Objects::nonNull)
                     .filter(v -> v.getId() != null && v.getId().equals(parentVariantId))
                     .findFirst()
                     .orElse(variants.iterator().next());
         }
         return variants.stream()
+                .filter(java.util.Objects::nonNull)
                 .filter(v -> v.getIsMain() != null && v.getIsMain())
                 .findFirst()
                 .orElse(variants.iterator().next());
@@ -215,6 +217,7 @@ public class ProductEntity {
     public Set<ProductMediaEntity> getMedia() {
         if (this.variants == null || this.variants.isEmpty()) return Collections.emptySet();
         return this.variants.stream()
+                .filter(java.util.Objects::nonNull)
                 .filter(v -> v.getMedia() != null)
                 .flatMap(v -> v.getMedia().stream())
                 .collect(Collectors.toCollection(LinkedHashSet::new));

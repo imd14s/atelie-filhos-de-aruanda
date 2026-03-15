@@ -283,19 +283,19 @@ public class ProductController {
 
     private List<ProductMediaResponse> buildMediaResponse(String mainImageUrl, List<String> images) {
         if (images == null) return new ArrayList<>();
-        return images.stream().map(url -> {
-            String type = "IMAGE";
-            if (url != null) {
-                String lower = url.toLowerCase();
-                if (lower.endsWith(".mp4") || lower.endsWith(".webm") || lower.endsWith(".mov")) {
-                    type = "VIDEO";
-                }
-            }
-            return ProductMediaResponse.builder()
-                    .url(url)
-                    .type(type)
-                    .isMain(url != null && url.equals(mainImageUrl))
-                    .build();
-        }).collect(Collectors.toList());
+        return images.stream()
+                .filter(java.util.Objects::nonNull)
+                .map(url -> {
+                    String type = "IMAGE";
+                    String lower = url.toLowerCase();
+                    if (lower.endsWith(".mp4") || lower.endsWith(".webm") || lower.endsWith(".mov")) {
+                        type = "VIDEO";
+                    }
+                    return ProductMediaResponse.builder()
+                            .url(url)
+                            .type(type)
+                            .isMain(url.equals(mainImageUrl))
+                            .build();
+                }).collect(Collectors.toList());
     }
 }
