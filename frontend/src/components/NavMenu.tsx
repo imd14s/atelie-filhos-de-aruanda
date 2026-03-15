@@ -129,7 +129,7 @@ const NavMenu: React.FC<NavMenuProps> = ({ isMobile, closeMenu }) => {
 
                     {/* Submenu Desktop */}
                     <div className={`absolute top-full left-1/2 -translate-x-1/2 pt-4 w-56 transition-all duration-300 ${isHovered ? 'opacity-100 visible translate-y-0' : 'opacity-0 invisible -translate-y-2'}`}>
-                        <div className="bg-white shadow-xl border border-gray-100 py-2">
+                        <div className="bg-white shadow-xl border border-gray-100 py-2 max-h-[60vh] overflow-y-auto custom-scrollbar">
                             {categories.length === 0 ? (
                                 <div className="px-4 py-2 text-[10px] text-gray-400 uppercase tracking-widest text-center">Carregando...</div>
                             ) : (

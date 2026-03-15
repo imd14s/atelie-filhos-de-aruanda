@@ -108,3 +108,27 @@
     margin-bottom: 1rem;
     color: var(--azul-profundo);
 }
+
+/* Custom Scrollbar for a Premium Look */
+.custom-scrollbar::-webkit-scrollbar {
+    width: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--dourado-suave);
+    border-radius: 10px;
+    opacity: 0.5;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: var(--azul-profundo);
+}
+
+.custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--dourado-suave) transparent;
+}
