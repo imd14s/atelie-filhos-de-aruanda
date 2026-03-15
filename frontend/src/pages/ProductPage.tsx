@@ -204,7 +204,7 @@ const ProductPage: React.FC = () => {
     };
 
     const displayPrice = currentVariant ? currentVariant.price : product?.price || 0;
-    const originalPrice = product?.originalPrice || displayPrice;
+    const originalPrice = currentVariant?.originalPrice || product?.originalPrice || displayPrice;
     const hasDiscount = originalPrice > displayPrice;
     const discountPercentage = product?.discountPercentage || (hasDiscount ? Math.round(((originalPrice - displayPrice) / originalPrice) * 100) : 0);
 
@@ -517,7 +517,7 @@ const ProductPage: React.FC = () => {
                             <div className="space-y-4">
                                 <div className="flex justify-between items-start gap-4">
                                     <h1 className="font-playfair text-3xl md:text-[40px] text-[var(--azul-profundo)] leading-tight font-medium">
-                                        {product.name || 'Produto sem título'}
+                                        {currentVariant?.name || product.name}
                                     </h1>
                                     <button
                                         onClick={handleToggleFavorite}
@@ -772,7 +772,7 @@ const ProductPage: React.FC = () => {
                         <h2 className="font-playfair text-2xl text-[var(--azul-profundo)] mb-8 pb-4 border-b border-[var(--azul-profundo)]/10 text-center uppercase tracking-widest">Sobre este Axé</h2>
                         <div 
                             className="prose max-w-full w-full font-lato text-[var(--azul-profundo)]/80 text-base md:text-lg leading-relaxed text-left break-words [word-break:break-word] overflow-hidden"
-                            dangerouslySetInnerHTML={{ __html: product.description || '' }}
+                            dangerouslySetInnerHTML={{ __html: currentVariant?.description || product.description || '' }}
                         />
                     </section>
 

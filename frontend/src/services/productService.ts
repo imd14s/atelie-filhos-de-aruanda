@@ -65,8 +65,9 @@ export const normalizeProduct = (p: RawProduct | null | undefined): Product => {
             return {
                 ...v,
                 id: String(v.id || ''),
-                name: String(v.name || ''),
+                name: String(v.title || v.name || ''),
                 price: Number(v.price || 0),
+                description: String(v.description || ''),
                 stockQuantity: Number(v.stockQuantity ?? v.stock ?? 0),
                 imageUrl: v.imageUrl || undefined,
                 images: Array.isArray(v.images) ? v.images.map(String) : []
