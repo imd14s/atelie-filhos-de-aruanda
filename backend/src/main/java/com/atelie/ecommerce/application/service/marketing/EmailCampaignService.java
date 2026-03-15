@@ -134,7 +134,7 @@ public class EmailCampaignService {
             finalContent += "<br><br>" + signatureHtml;
         }
 
-        String frontendUrl = configService.get("FRONTEND_URL", "http://localhost:5173");
+        String frontendUrl = configService.requireString("app.frontend-url");
 
         // Enqueue emails
         for (RecipientInfo recipient : recipients) {

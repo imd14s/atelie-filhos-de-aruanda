@@ -55,7 +55,7 @@ public class PriceDropNotificationService {
         }
 
         // Preparar contexto para substituição
-        String frontendUrl = configService.get("FRONTEND_URL", "http://localhost:5173");
+        String frontendUrl = configService.requireString("app.frontend-url");
         Map<String, String> context = new HashMap<>();
         context.put("product_name", product.getName());
         context.put("product_description", product.getDescription() != null ? product.getDescription() : "");

@@ -63,9 +63,7 @@ public class EmailService {
 
         String senderEmail = emailSettings.getMailSenderAddress();
         String senderName = emailSettings.getMailSenderName();
-        String frontendUrl = configService.getString("FRONTEND_URL");
-        if (frontendUrl == null)
-            frontendUrl = "http://localhost:3001";
+        String frontendUrl = configService.requireString("app.frontend-url");
 
         try {
             helper.setFrom(senderEmail, senderName);

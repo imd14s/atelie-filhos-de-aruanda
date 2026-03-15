@@ -44,7 +44,7 @@ public class PasswordResetService {
         user.setResetPasswordExpiresAt(LocalDateTime.now().plusHours(2));
         userRepository.save(user);
 
-        String frontendUrl = configService.get("FRONTEND_URL", "http://localhost:5173");
+        String frontendUrl = configService.requireString("app.frontend-url");
         String resetLink = frontendUrl + "/redefinir-senha?token=" + token;
 
         try {
