@@ -20,13 +20,19 @@ public class ProductViewHistoryController {
     private final JpaProductViewHistoryRepository historyRepository;
     private final JpaProductRepository productRepository;
     private final JpaUserRepository userRepository;
+    private final com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper productMapper;
+    private final com.atelie.ecommerce.application.service.catalog.product.ProductService productService;
 
     public ProductViewHistoryController(JpaProductViewHistoryRepository historyRepository,
             JpaProductRepository productRepository,
-            JpaUserRepository userRepository) {
+            JpaUserRepository userRepository,
+            com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper productMapper,
+            com.atelie.ecommerce.application.service.catalog.product.ProductService productService) {
         this.historyRepository = historyRepository;
         this.productRepository = productRepository;
         this.userRepository = userRepository;
+        this.productMapper = productMapper;
+        this.productService = productService;
     }
 
     private UUID getUserId(Authentication authentication) {
@@ -81,9 +87,15 @@ public class ProductViewHistoryController {
 
     private ProductViewHistoryResponse toResponse(ProductViewHistoryEntity entity) {
         if (entity == null) return null;
+        
+        var productDomain = (entity.getProduct() != null) 
+            ? productService.mapToDomain(entity.getProduct()) 
+            : null;
+
         return new ProductViewHistoryResponse(
             entity.getUser() != null ? entity.getUser().getId() : null,
             entity.getProduct() != null ? entity.getProduct().getId() : null,
+            productMapper.toResponse(productDomain),
             entity.getViewedAt()
         );
     }
