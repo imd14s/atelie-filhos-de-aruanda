@@ -18,9 +18,10 @@ public class UserPrincipal implements UserDetails {
     private final Collection<? extends GrantedAuthority> authorities;
     private final boolean active;
     private final String photoUrl;
+    private final boolean subscribedNewsletter;
 
     public UserPrincipal(String id, String name, String email, String password, String photoUrl, boolean active,
-            Collection<? extends GrantedAuthority> authorities) {
+            Collection<? extends GrantedAuthority> authorities, boolean subscribedNewsletter) {
         this.id = id;
         this.name = name;
         this.email = email;
@@ -28,6 +29,7 @@ public class UserPrincipal implements UserDetails {
         this.photoUrl = photoUrl;
         this.active = active;
         this.authorities = authorities;
+        this.subscribedNewsletter = subscribedNewsletter;
     }
 
     public static UserPrincipal create(User user) {
@@ -43,7 +45,8 @@ public class UserPrincipal implements UserDetails {
                 user.getPassword(),
                 user.getPhotoUrl(),
                 Boolean.TRUE.equals(user.getActive()),
-                List.of(new SimpleGrantedAuthority(roleName)));
+                List.of(new SimpleGrantedAuthority(roleName)),
+                Boolean.TRUE.equals(user.getSubscribedNewsletter()));
     }
 
     public static UserPrincipal create(UserEntity user) {
@@ -59,12 +62,17 @@ public class UserPrincipal implements UserDetails {
                 user.getPassword(),
                 user.getPhotoUrl(),
                 Boolean.TRUE.equals(user.getActive()),
-                List.of(new SimpleGrantedAuthority(roleName)));
+                List.of(new SimpleGrantedAuthority(roleName)),
+                Boolean.TRUE.equals(user.getSubscribedNewsletter()));
     }
 
     public static UserPrincipal create(String id, String name, String email, String photoUrl,
-            Collection<? extends GrantedAuthority> authorities) {
-        return new UserPrincipal(id, name, email, null, photoUrl, true, authorities);
+            Collection<? extends GrantedAuthority> authorities, boolean subscribedNewsletter) {
+        return new UserPrincipal(id, name, email, null, photoUrl, true, authorities, subscribedNewsletter);
+    }
+
+    public boolean isSubscribedNewsletter() {
+        return subscribedNewsletter;
     }
 
     public String getId() {

@@ -131,6 +131,7 @@ public class AuthController {
                 .role(role)
                 .photoUrl(principal.getPhotoUrl())
                 .emailVerified(true) // assume verified if they got a token
+                .subscribedNewsletter(principal.isSubscribedNewsletter())
                 .build());
         } else if (auth.getPrincipal() instanceof org.springframework.security.core.userdetails.UserDetails userDetails) {
              return ResponseEntity.ok(LoginResponse.builder()

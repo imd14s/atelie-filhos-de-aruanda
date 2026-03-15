@@ -7,13 +7,19 @@ import { User } from '../types';
 
 const Footer: React.FC = () => {
     const currentYear = new Date().getFullYear();
-    const [loading, setLoading] = useState<boolean>(false);
-    const [subscribed, setSubscribed] = useState<boolean>(false);
+    const [isLoading, setIsLoading] = useState<boolean>(false);
+    const [isSubscribed, setIsSubscribed] = useState<boolean>(false);
     const [message, setMessage] = useState<string>('');
     const [user, setUser] = useState<User | null>(null);
 
     useEffect(() => {
-        const initUser = async () => setUser(await authService.fetchMe());
+        const initUser = async () => {
+            const userData = await authService.fetchMe();
+            setUser(userData);
+            if (userData?.subscribedNewsletter) {
+                setIsSubscribed(true);
+            }
+        };
         initUser();
         window.addEventListener('auth-changed', initUser);
         return () => window.removeEventListener('auth-changed', initUser);
@@ -29,11 +35,17 @@ const Footer: React.FC = () => {
             return;
         }
 
-        setLoading(true);
+        setIsLoading(true);
         try {
             await marketingService.subscribeNewsletter();
-            setMessage("Bem-vindo(a) à nossa Newsletter!");
-            setSubscribed(true);
+            // After successful subscription, re-fetch user data to update the state
+            const updatedUser = await authService.fetchMe();
+            setUser(updatedUser);
+            if (updatedUser?.subscribedNewsletter) {
+                setIsSubscribed(true);
+            }
+            setEmail("");
+            toast.success("Inscrição realizada com sucesso!");
 
             // Feedback visual adicional para premium feel
             window.dispatchEvent(new CustomEvent('show-alert', {
@@ -46,7 +58,7 @@ const Footer: React.FC = () => {
                 detail: err.message || "Erro ao assinar newsletter"
             }));
         } finally {
-            setLoading(false);
+            setIsLoading(false);
         }
     };
 

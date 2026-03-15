@@ -110,6 +110,7 @@ public class AuthService {
                 .emailVerified(user.getEmailVerified())
                 .photoUrl(user.getPhotoUrl())
                 .googleId(user.getGoogleId())
+                .subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))
                 .build();
     }
 
@@ -225,6 +226,7 @@ public class AuthService {
                 .role(user.getRole().name())
                 .emailVerified(user.getEmailVerified())
                 .photoUrl(user.getPhotoUrl())
+                .subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))
                 .build();
     }
 

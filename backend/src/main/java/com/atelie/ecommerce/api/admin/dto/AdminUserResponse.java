@@ -19,6 +19,7 @@ public class AdminUserResponse {
     private String cellphone;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private Boolean subscribedNewsletter;
     
     public static AdminUserResponse fromDomain(User user) {
         if (user == null) return null;

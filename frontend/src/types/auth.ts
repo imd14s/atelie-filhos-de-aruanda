@@ -6,6 +6,7 @@ export interface User {
     emailVerified: boolean;
     photoUrl?: string;
     googleId?: string;
+    subscribedNewsletter?: boolean;
 }
 
 export interface LoginResponse {
@@ -17,6 +18,7 @@ export interface LoginResponse {
     emailVerified: boolean;
     photoUrl?: string;
     googleId?: string;
+    subscribedNewsletter?: boolean;
 }
 
 export interface AuthState {

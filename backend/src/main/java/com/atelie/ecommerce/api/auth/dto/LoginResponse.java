@@ -17,6 +17,7 @@ public class LoginResponse {
     private boolean emailVerified;
     private String photoUrl;
     private String googleId;
+    private boolean subscribedNewsletter;
 
     // Construtor preventivo: permite criar apenas com o token sem quebrar o
     // Controller
