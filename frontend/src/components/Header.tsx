@@ -189,7 +189,40 @@ const Header: React.FC = () => {
                 <NavMenu isMobile={false} />
             </div>
 
-            <div className={`md:hidden fixed inset-0 z-40 bg-[var(--branco-off-white)] pt-24 px-6 transition-transform duration-300 ${isMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+            <div className={`md:hidden fixed inset-0 z-40 bg-[var(--branco-off-white)] pt-24 px-6 transition-transform duration-300 ${isMenuOpen ? 'translate-x-0' : '-translate-x-full'} overflow-y-auto pb-10`}>
+                {user && (
+                    <div className="mb-6 p-5 bg-white rounded-2xl border border-[var(--azul-profundo)]/5 shadow-sm flex items-center gap-5">
+                        <div className="relative">
+                            {user.photoUrl ? (
+                                <img 
+                                    src={user.photoUrl} 
+                                    alt={user.name} 
+                                    className="w-16 h-16 rounded-full object-cover border-2 border-[var(--dourado-suave)] shadow-md" 
+                                    referrerPolicy="no-referrer"
+                                />
+                            ) : (
+                                <div className="w-16 h-16 rounded-full bg-[var(--azul-profundo)] text-[var(--dourado-suave)] flex items-center justify-center font-playfair font-bold text-2xl shadow-md border-2 border-[var(--dourado-suave)]">
+                                    {user.name ? user.name.charAt(0).toUpperCase() : 'M'}
+                                </div>
+                            )}
+                            <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-green-500 border-2 border-white rounded-full shadow-sm"></div>
+                        </div>
+                        <div className="flex-1 overflow-hidden">
+                            <p className="font-lato text-[9px] uppercase tracking-[0.2em] text-[var(--dourado-suave)] mb-1">Axé & Bem-vindo</p>
+                            <p className="font-playfair text-lg font-black text-[var(--azul-profundo)] leading-tight truncate mb-1">
+                                {user.name}
+                            </p>
+                            <Link 
+                                to="/perfil" 
+                                onClick={() => setIsMenuOpen(false)} 
+                                className="text-[11px] font-lato uppercase tracking-[0.1em] text-[var(--azul-profundo)]/60 flex items-center gap-1 hover:text-[var(--dourado-suave)] transition-all"
+                            >
+                                Meu Perfil <ChevronRight size={12} strokeWidth={3} className="text-[var(--dourado-suave)]" />
+                            </Link>
+                        </div>
+                    </div>
+                )}
+
                 <nav aria-label="Menu Mobile">
                     <NavMenu isMobile={true} closeMenu={() => setIsMenuOpen(false)} />
                 </nav>
