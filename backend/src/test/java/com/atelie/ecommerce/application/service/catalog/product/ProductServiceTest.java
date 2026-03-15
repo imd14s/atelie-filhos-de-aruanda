@@ -107,7 +107,7 @@ class ProductServiceTest {
             return p;
         });
         lenient().when(gtinGenerator.generateInternalEan13()).thenReturn("1234567890123");
-        when(providerRepository.findByCode(any())).thenReturn(Optional.empty());
+        lenient().when(providerRepository.findByCode(any())).thenReturn(Optional.empty());
 
         // Act
         Product result = productService.saveProduct(productRequest, null);
@@ -128,6 +128,7 @@ class ProductServiceTest {
         existingEntity.setId(id);
         existingEntity.setName("Old Name");
         existingEntity.setPrice(BigDecimal.TEN);
+        existingEntity.ensureMainVariant(); // Garantir que tem variante para não dar 500
 
         Product details = Product.builder()
                 .name("New Name")
@@ -142,7 +143,7 @@ class ProductServiceTest {
 
         // Assert
         assertEquals("New Name", result.getName());
-        assertEquals(BigDecimal.valueOf(200), result.getPrice());
+        assertEquals(0, BigDecimal.valueOf(200).compareTo(result.getPrice()));
         verify(productRepository).save(existingEntity);
         verify(eventPublisher).publishEvent(any(ProductSavedEvent.class));
     }
@@ -161,8 +162,11 @@ class ProductServiceTest {
         existingVariantEntity.setId(UUID.randomUUID());
         existingVariantEntity.setSku("OLD-SKU");
         existingVariantEntity.setStockQuantity(5);
+        existingVariantEntity.setPrice(BigDecimal.TEN);
         existingVariantEntity.setProduct(existingEntity);
+        existingVariantEntity.setIsMain(true);
         existingEntity.getVariants().add(existingVariantEntity);
+        existingEntity.setParentVariantId(existingVariantEntity.getId());
 
         ProductVariant updatedVariant = ProductVariant.builder()
                 .id(existingVariantEntity.getId())
@@ -194,7 +198,7 @@ class ProductServiceTest {
         
         ProductVariant v1 = result.getVariants().stream()
             .filter(v -> v.getSku().equals("UPDATED-SKU")).findFirst().orElseThrow();
-        assertEquals(BigDecimal.valueOf(150), v1.getPrice());
+        assertEquals(0, BigDecimal.valueOf(150).compareTo(v1.getPrice()));
         assertEquals(10, v1.getStockQuantity());
 
         ProductVariant v2 = result.getVariants().stream()
@@ -237,8 +241,8 @@ class ProductServiceTest {
 
         when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(category));
         when(productRepository.save(any(ProductEntity.class))).thenAnswer(i -> i.getArgument(0));
-        when(gtinGenerator.generateInternalEan13()).thenReturn("123");
-        when(providerRepository.findByCode(any())).thenReturn(Optional.empty());
+        lenient().when(gtinGenerator.generateInternalEan13()).thenReturn("123");
+        lenient().when(providerRepository.findByCode(any())).thenReturn(Optional.empty());
 
         // Act
         Product result = productService.saveProduct(productRequest, null);
@@ -310,8 +314,10 @@ class ProductServiceTest {
         ProductVariantEntity ve1 = new ProductVariantEntity();
         ve1.setId(UUID.randomUUID());
         ve1.setSku("ORIGINAL-SKU");
+        ve1.setPrice(BigDecimal.TEN);
         ve1.setProduct(existingEntity);
         existingEntity.getVariants().add(ve1);
+        existingEntity.setParentVariantId(ve1.getId());
 
         ProductVariant update1 = ProductVariant.builder()
                 .id(ve1.getId())

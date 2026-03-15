@@ -96,7 +96,7 @@ public class ProductService {
                 .price(entity.getPrice())
                 .originalPrice(entity.getOriginalPrice())
                 .imageUrl(entity.getImageUrl())
-                .stockQuantity(entity.getStockQuantity())
+                .stockQuantity(entity.calculateTotalStockQuantity())
                 .discountPercentage(entity.getDiscountPercentage())
                 .categoryId(entity.getCategoryId())
                 .active(entity.getActive())
@@ -285,6 +285,20 @@ public class ProductService {
         entity.setName(domain.getName());
         entity.setDescription(domain.getDescription());
         entity.setCategoryId(domain.getCategoryId());
+        
+        // Sincronizar campos comerciais via proxy (Garante que a variante principal reflita os campos do "Produto")
+        if (domain.getPrice() != null) entity.setPrice(domain.getPrice());
+        if (domain.getOriginalPrice() != null) entity.setOriginalPrice(domain.getOriginalPrice());
+        if (domain.getWeight() != null) entity.setWeight(domain.getWeight());
+        if (domain.getHeight() != null) entity.setHeight(domain.getHeight());
+        if (domain.getWidth() != null) entity.setWidth(domain.getWidth());
+        if (domain.getLength() != null) entity.setLength(domain.getLength());
+        // O estoque (stockQuantity) no nível do produto só é mapeado se não houver variantes,
+        // caso contrário, o estoque é gerenciado individualmente em cada variante.
+        if (domain.getStockQuantity() != null && (domain.getVariants() == null || domain.getVariants().isEmpty())) {
+            entity.setStockQuantity(domain.getStockQuantity());
+        }
+
         if (domain.getSlug() != null && !domain.getSlug().isBlank()) {
             entity.setSlug(domain.getSlug());
         }
@@ -368,8 +382,8 @@ public class ProductService {
     private void sanitizeAndMapEntityImages(ProductEntity product, List<ProductVariantEntity> variants,
             Map<String, String> cidMap) {
         
-        // Sincronizar media do Produto Pai
-        syncMedia(product, product.getImages(), product.getImageUrl(), cidMap);
+        // Sincronização de mídias delegada exclusivamente às variantes.
+        // O produto pai apenas agrega essas mídias dinamicamente no seu getMedia().
 
         if (variants != null) {
             for (ProductVariantEntity v : variants) {
@@ -383,18 +397,19 @@ public class ProductService {
         ProductEntity product = null;
         ProductVariantEntity variant = null;
 
-        if (target instanceof ProductEntity p) {
-            mediaSet = p.getMedia();
-            product = p;
-        } else if (target instanceof ProductVariantEntity v) {
+        if (target instanceof ProductVariantEntity v) {
             mediaSet = v.getMedia();
             variant = v;
             product = v.getProduct();
         } else {
+            // ProdutoEntity não gerencia mais mídias persistentes individualmente
             return;
         }
 
         if (images == null) return;
+
+        final ProductEntity finalProduct = product;
+        final ProductVariantEntity finalVariant = variant;
 
         Set<String> processedUrls = images.stream()
                 .filter(url -> !url.startsWith("blob:") && !url.startsWith("data:"))
@@ -417,8 +432,8 @@ public class ProductService {
                     .orElseGet(() -> {
                         var m = com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity.builder()
                                 .url(finalUrl)
-                                .product(target instanceof ProductEntity p ? p : ((ProductVariantEntity)target).getProduct())
-                                .variant(target instanceof ProductVariantEntity v ? v : null)
+                                .product(finalProduct)
+                                .variant(finalVariant)
                                 .build();
                         mediaSet.add(m);
                         return m;
@@ -860,28 +875,7 @@ public class ProductService {
             product.getVariants().stream()
                 .filter(v -> v != finalParent)
                 .forEach(v -> v.setIsMain(false));
-
-            // Sincroniza dados do produto base com a variante pai
-            // Note: O produto não tem mais campos setPrice/setOriginalPrice, os getters delegam para a variante pai
             
-            // Sincroniza mídias do pai a partir do herdeiro principal
-            product.getMedia().clear();
-            if (parentVariant.getMedia() != null) {
-                for (var m : parentVariant.getMedia()) {
-                    product.getMedia().add(com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity.builder()
-                            .url(m.getUrl())
-                            .type(m.getType() != null ? m.getType() : "IMAGE")
-                            .isCover(m.getIsCover() != null ? m.getIsCover() : false)
-                            .sortOrder(m.getSortOrder() != null ? m.getSortOrder() : 0)
-                            .product(product)
-                            .build());
-                }
-            }
-            
-            int totalStock = product.getVariants().stream()
-                .mapToInt(v -> v.getStockQuantity() != null ? v.getStockQuantity() : 0)
-                .sum();
-            product.setStockQuantity(totalStock);
         }
     }
 

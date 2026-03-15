@@ -1,153 +1,118 @@
 package com.atelie.ecommerce.infrastructure.persistence.product.entity;
 
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.UUID;
-import java.util.List;
-import java.util.ArrayList;
-import java.util.Set;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Entity
+@Table(name = "product")
 @Getter
 @Setter
-@Table(name = "products", indexes = {
-    @Index(name = "idx_products_active", columnList = "active"),
-    @Index(name = "idx_products_category", columnList = "category_id")
-})
-@JsonIgnoreProperties({ "hibernateLazyInitializer", "handler" })
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@ToString(onlyExplicitlyIncluded = true)
 public class ProductEntity {
-    public ProductEntity() {
-        this.variants = new java.util.LinkedHashSet<>();
-        this.marketplaces = new java.util.HashSet<>();
-    }
-
-    public ProductEntity(UUID id, CategoryEntity category, Boolean active) {
-        this();
-        this.id = id;
-        this.category = category;
-        this.active = active;
-    }
 
     @Id
+    @EqualsAndHashCode.Include
+    @ToString.Include
     private UUID id;
 
-    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("sortOrder ASC")
-    private Set<ProductMediaEntity> media = new LinkedHashSet<>();
+    @Column(nullable = false)
+    @ToString.Include
+    private String name;
 
-    @Column(name = "last_notified_price")
-    private BigDecimal lastNotifiedPrice;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id")
+    private com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity category;
+
+    @Column(nullable = false)
+    private Boolean active;
+
+    @Column(nullable = false)
+    private Boolean deleted = false;
+
+    @Column(name = "alert_enabled")
+    private Boolean alertEnabled = false;
 
     @Column(name = "parent_variant_id")
     private UUID parentVariantId;
 
-    @Column(name = "active")
-    private Boolean active;
+    @Column(name = "last_notified_price")
+    private BigDecimal lastNotifiedPrice;
 
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @Builder.Default
+    private Set<ProductVariantEntity> variants = new LinkedHashSet<>();
 
-    @Column(name = "deleted", nullable = false)
-    private Boolean deleted = false;
+    // Construtores de compatibilidade para testes
+    public ProductEntity(UUID id, com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity category, Boolean active) {
+        this.id = id;
+        this.category = category;
+        this.active = active;
+        this.deleted = false;
+        this.alertEnabled = false;
+        this.variants = new LinkedHashSet<>();
+    }
 
-    @Column(name = "alert_enabled")
-    private Boolean alertEnabled;
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(name = "product_marketplaces", joinColumns = @JoinColumn(name = "product_id"), inverseJoinColumns = @JoinColumn(name = "service_provider_id"))
+    @Builder.Default
+    private Set<com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity> marketplaces = new HashSet<>();
 
-    // --- Campos de Compatibilidade (Não persistidos aqui, apenas para setters/getters externos) ---
-    @Transient
-    private String name;
-    @Transient
-    private String description;
-    @Transient
-    private BigDecimal price;
-    @Transient
-    private BigDecimal originalPrice;
-    @Transient
-    private Integer stockQuantity;
-    @Transient
-    private BigDecimal weight;
-    @Transient
-    private BigDecimal height;
-    @Transient
-    private BigDecimal width;
-    @Transient
-    private BigDecimal length;
-
-    // --- CORREÇÃO: Relacionamento com Categoria Restaurado ---
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "category_id")
-    @JsonIgnore
-    private CategoryEntity category;
-
-    @Column(name = "created_at")
+    @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity> variants = new HashSet<>();
-
-    @ManyToMany
-    @JoinTable(
-        name = "product_marketplaces",
-        joinColumns = @JoinColumn(name = "product_id"),
-        inverseJoinColumns = @JoinColumn(name = "provider_id")
-    )
-    private Set<com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity> marketplaces = new HashSet<>();
-
-    // --- MÉTODOS DE DELEGAÇÃO ---
-
-    @JsonIgnore
+    // Métodos dinâmicos para prover vista unificada do produto (Proxy para variantes)
     public com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity getMainVariant() {
         if (variants == null || variants.isEmpty()) return null;
+        if (parentVariantId != null) {
+            return variants.stream()
+                    .filter(v -> v.getId() != null && v.getId().equals(parentVariantId))
+                    .findFirst()
+                    .orElse(variants.iterator().next());
+        }
         return variants.stream()
                 .filter(v -> v.getIsMain() != null && v.getIsMain())
                 .findFirst()
                 .orElse(variants.iterator().next());
     }
 
-    @JsonProperty("title")
-    public String getName() {
-        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getName() : null;
-    }
-
+    @JsonProperty("description")
     public String getDescription() {
         com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
         return main != null ? main.getDescription() : null;
-    }
-
-    public void setName(String name) {
-        ensureMainVariant().setName(name);
     }
 
     public void setDescription(String description) {
         ensureMainVariant().setDescription(description);
     }
 
-    private ProductVariantEntity ensureMainVariant() {
+    public ProductVariantEntity ensureMainVariant() {
         ProductVariantEntity main = getMainVariant();
         if (main == null) {
             main = new ProductVariantEntity();
-            main.setId(java.util.UUID.randomUUID());
             main.setProduct(this);
             main.setIsMain(true);
             main.setActive(true);
-            main.setSku("TEMP-" + java.util.UUID.randomUUID().toString().substring(0, 8));
-            if (this.variants == null) this.variants = new HashSet<>();
+            if (this.variants == null) this.variants = new LinkedHashSet<>();
             this.variants.add(main);
         }
         return main;
     }
 
+    @JsonProperty("price")
     public BigDecimal getPrice() {
         com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
         return main != null ? main.getPrice() : null;
@@ -163,12 +128,11 @@ public class ProductEntity {
     }
 
     public void setOriginalPrice(BigDecimal originalPrice) {
-        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        if (main != null) main.setOriginalPrice(originalPrice);
+        ensureMainVariant().setOriginalPrice(originalPrice);
     }
 
     @JsonProperty("stock")
-    public Integer getStockQuantity() {
+    public Integer calculateTotalStockQuantity() {
         if (variants == null || variants.isEmpty()) return 0;
         return variants.stream()
                 .filter(v -> v.getActive() != null && v.getActive())
@@ -194,15 +158,6 @@ public class ProductEntity {
     public BigDecimal getLength() {
         com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
         return main != null ? main.getLength() : BigDecimal.ZERO;
-    }
-
-    // Métodos legados para compatibilidade com serviços - Devem ser evitados em novas implementações
-    public void setImageUrl(String imageUrl) {
-        // Ignorado no nível de produto, pois vem das variantes
-    }
-
-    public void setImages(Set<String> images) {
-        // Ignorado no nível de produto, pois vem das variantes
     }
 
     public void setStockQuantity(Integer quantity) {
@@ -238,17 +193,46 @@ public class ProductEntity {
         return null;
     }
 
+    @JsonIgnore
+    public Set<ProductMediaEntity> getMedia() {
+        if (this.variants == null || this.variants.isEmpty()) return Collections.emptySet();
+        return this.variants.stream()
+                .filter(v -> v.getMedia() != null)
+                .flatMap(v -> v.getMedia().stream())
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
     public String getImageUrl() {
-        if (media == null || media.isEmpty()) return null;
-        return media.stream()
-                .filter(ProductMediaEntity::getIsCover)
+        Set<ProductMediaEntity> currentMedia = getMedia();
+        if (currentMedia.isEmpty()) return null;
+        return currentMedia.stream()
+                .filter(m -> Boolean.TRUE.equals(m.getIsCover()))
                 .map(ProductMediaEntity::getUrl)
                 .findFirst()
-                .orElse(media.stream()
-                        .filter(m -> "IMAGE".equals(m.getType()))
+                .orElse(currentMedia.stream()
+                        .filter(m -> m.getType() == null || "IMAGE".equals(m.getType()))
                         .map(ProductMediaEntity::getUrl)
                         .findFirst()
                         .orElse(null));
+    }
+
+    public void setImageUrl(String url) {
+        if (url == null) return;
+        ProductVariantEntity main = ensureMainVariant();
+        if (main.getMedia() == null) main.setMedia(new LinkedHashSet<>());
+        
+        boolean exists = main.getMedia().stream().anyMatch(m -> url.equals(m.getUrl()));
+        if (!exists) {
+            ProductMediaEntity media = ProductMediaEntity.builder()
+                    .product(this)
+                    .variant(main)
+                    .url(url)
+                    .type("IMAGE")
+                    .isCover(true)
+                    .sortOrder(0)
+                    .build();
+            main.getMedia().add(media);
+        }
     }
 
     public String getMainImage() {
@@ -260,31 +244,37 @@ public class ProductEntity {
     }
 
     public boolean isVideoUrl(String url) {
-        if (url == null || media == null) return false;
-        return media.stream()
+        if (url == null) return false;
+        return getMedia().stream()
                 .filter(m -> url.equals(m.getUrl()))
                 .anyMatch(m -> "VIDEO".equals(m.getType()));
     }
 
     public void setCategoryId(UUID categoryId) {
-        // Apenas para compatibilidade se o JSON vier com categoryId direto
+        // Compatibilidade JSON
     }
 
-    public void setMarketplaceIds(java.util.List<UUID> ids) {
-        // Apenas para compatibilidade
+    public void setMarketplaceIds(List<UUID> ids) {
+        // Compatibilidade
     }
 
-    public java.util.List<UUID> getMarketplaceIds() {
-        if (marketplaces == null) return java.util.Collections.emptyList();
-        return marketplaces.stream().map(com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity::getId).collect(java.util.stream.Collectors.toList());
+    public List<UUID> getMarketplaceIds() {
+        if (marketplaces == null) return Collections.emptyList();
+        return marketplaces.stream()
+                .map(com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity::getId)
+                .collect(Collectors.toList());
+    }
+
+    @JsonProperty("images")
+    public List<String> getImagesList() {
+        return getMedia().stream()
+                .filter(m -> m.getType() == null || "IMAGE".equals(m.getType()))
+                .map(ProductMediaEntity::getUrl)
+                .collect(Collectors.toList());
     }
 
     public Set<String> getImages() {
-        if (media == null) return new java.util.LinkedHashSet<>();
-        return media.stream()
-                .filter(m -> "IMAGE".equals(m.getType()))
-                .map(ProductMediaEntity::getUrl)
-                .collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new));
+        return new LinkedHashSet<>(getImagesList());
     }
 
     @JsonProperty("category")
@@ -314,7 +304,7 @@ public class ProductEntity {
 
     public void generateSlug() {
         com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        String baseName = (main != null && main.getName() != null) ? main.getName() : "produto";
+        String baseName = (main != null && main.getName() != null) ? main.getName() : (name != null ? name : "produto");
         
         if ((this.slug == null || this.slug.isEmpty())) {
             String normalized = java.text.Normalizer.normalize(baseName, java.text.Normalizer.Form.NFD)

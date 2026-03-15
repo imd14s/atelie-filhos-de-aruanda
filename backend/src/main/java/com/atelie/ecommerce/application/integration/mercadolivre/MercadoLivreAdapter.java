@@ -159,7 +159,7 @@ public class MercadoLivreAdapter implements IMarketplaceAdapter {
             payload.put("category_id", mlDefaultCategory());
             payload.put("price", product.getPrice());
             payload.put("currency_id", "BRL");
-            payload.put("available_quantity", product.getStockQuantity());
+            payload.put("available_quantity", product.calculateTotalStockQuantity());
             payload.put("buying_mode", "buy_it_now");
             payload.put("condition", "new");
             payload.put("listing_type_id", "gold_special");

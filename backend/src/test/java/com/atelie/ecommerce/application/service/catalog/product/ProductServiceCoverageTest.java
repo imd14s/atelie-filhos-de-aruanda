@@ -76,7 +76,6 @@ class ProductServiceCoverageTest {
         productEntity.setId(productId);
         productEntity.setName("Test Product");
         productEntity.setSlug("test-product");
-        productEntity.setMedia(new LinkedHashSet<>());
         productEntity.setMarketplaces(new HashSet<>());
         productEntity.setVariants(new LinkedHashSet<>());
     }
@@ -126,8 +125,8 @@ class ProductServiceCoverageTest {
     }
 
     @Test
-    @DisplayName("Deve sincronizar mídias das variantes para o pai")
-    void syncImagesFromVariants_ShouldCopy() {
+    @DisplayName("Deve manter mídias apenas nas variantes")
+    void saveProduct_MediaShouldStayInVariant() {
         ProductVariantEntity v = new ProductVariantEntity();
         v.setIsMain(true);
         v.setMedia(new LinkedHashSet<>(Collections.singletonList(ProductMediaEntity.builder().url("url").build())));
@@ -136,7 +135,7 @@ class ProductServiceCoverageTest {
         when(productRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         productService.saveProduct(productService.mapToDomain(productEntity));
         
-        verify(productRepository).save(argThat(p -> !p.getMedia().isEmpty()));
+        verify(productRepository).save(argThat(p -> p.getVariants().iterator().next().getMedia().size() == 1));
     }
 
     @Test

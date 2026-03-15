@@ -3,6 +3,7 @@ package com.atelie.ecommerce.api.catalog.product.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
@@ -12,6 +13,10 @@ import java.util.List;
 import java.util.UUID;
 import java.util.Map;
 
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class CreateProductRequest {
 
     @NotNull(message = "categoryId is required")
@@ -26,28 +31,8 @@ public class CreateProductRequest {
     private UUID parentVariantId;
     private Boolean alertEnabled;
 
-    public CreateProductRequest() {}
-
-    // Getters and Setters
-    public UUID getCategoryId() { return categoryId; }
-    public void setCategoryId(UUID categoryId) { this.categoryId = categoryId; }
-
-    public Boolean getActive() { return active; }
-    public void setActive(Boolean active) { this.active = active; }
-
-    public List<VariantRequest> getVariants() { return variants; }
-    public void setVariants(List<VariantRequest> variants) { this.variants = variants; }
-
-    public List<UUID> getMarketplaceIds() { return marketplaceIds; }
-    public void setMarketplaceIds(List<UUID> marketplaceIds) { this.marketplaceIds = marketplaceIds; }
-
-    public UUID getParentVariantId() { return parentVariantId; }
-    public void setParentVariantId(UUID parentVariantId) { this.parentVariantId = parentVariantId; }
-
-    public Boolean getAlertEnabled() { return alertEnabled; }
-    public void setAlertEnabled(Boolean alertEnabled) { this.alertEnabled = alertEnabled; }
-
     @Data
+    @Builder
     @NoArgsConstructor
     @AllArgsConstructor
     public static class MediaItem {
@@ -61,6 +46,7 @@ public class CreateProductRequest {
     }
 
     @Data
+    @Builder
     @NoArgsConstructor
     @AllArgsConstructor
     public static class VariantRequest {

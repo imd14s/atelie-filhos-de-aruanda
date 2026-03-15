@@ -344,7 +344,7 @@ public class TikTokShopAdapter implements IMarketplaceAdapter {
             sku.put("price", Map.of("amount", product.getPrice().toString(), "currency", "BRL"));
 
             Map<String, Object> inventory = new HashMap<>();
-            inventory.put("quantity", product.getStockQuantity());
+            inventory.put("quantity", product.calculateTotalStockQuantity());
             sku.put("inventory", List.of(inventory));
 
             payload.put("skus", List.of(sku));
