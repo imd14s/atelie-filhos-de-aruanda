@@ -71,6 +71,6 @@ public class J3FlexCepService {
     private String normalizeCep(String cep) {
         if (cep == null)
             return "";
-        return cep.replaceAll("\\D+", "");
+        return cep.trim().replaceAll("\\D+", "");
     }
 }

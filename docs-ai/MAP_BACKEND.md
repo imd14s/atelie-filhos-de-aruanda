@@ -37,6 +37,21 @@ O backend está no pacote `com.atelie.ecommerce`. A violação destas regras cau
   - `infrastructure/security/`: Filtros JWT, configurações de WebSecurity.
   - `infrastructure/service/`: Implementação de gateways, clientes externos (MelhorEnvio, MercadoPago, etc).
 
+## 📐 Padrões do Projeto (Definitivos)
+
+### 1. Nomenclatura de Ambientes
+- **Padrão:** Sempre em **CAIXA ALTA** (`PRODUCTION`, `STAGING`, `DEVELOPMENT`).
+- **Motivo:** O backend Java utiliza literais em maiúsculas (`"PRODUCTION"`) para buscar configurações no orchestrator.
+- **Impacto:** Seeds e migrações SQL devem inserir chaves de ambiente exatamente como o código as solicita (Case Sensitive no DB).
+
+### 2. Normalização de CEP
+- **Regra:** Todo CEP deve ser normalizado para conter apenas números antes de qualquer processamento lógico ou busca em banco/conjuntos.
+- **Método:** `cep.replaceAll("\\D+", "")`.
+
+### 3. Testes Orientados a Dados (DDT)
+- **Padrão:** Seguir a Skill `data-driven-testing`.
+- **Implementação:** Usar `Record` do Java 21 como envelope de dados em `@ParameterizedTest` com `@MethodSource`.
+
 ## 🧪 Estrutura de Testes (src/test/java)
 - **Testes Unitários:** Devem espelhar a estrutura de pacotes principal. A camada `domain/` e `application/` devem ser testadas exclusivamente com JUnit 5 + Mockito, sem contexto Spring.
 - **Testes de Integração:** Destinados à `infrastructure/` (repositórios JPA), utilizando Testcontainers para levantar bancos de dados isolados.
