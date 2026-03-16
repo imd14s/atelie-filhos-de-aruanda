@@ -3,7 +3,8 @@ package com.atelie.ecommerce.infrastructure.persistence.order;
 import lombok.*;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
-import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.Set;
 import java.util.LinkedHashSet;
 import java.util.UUID;
@@ -66,10 +67,10 @@ public class OrderEntity {
     private Set<OrderItemEntity> items = new LinkedHashSet<>();
 
     @Column(name = "created_at")
-    private Instant createdAt; // Corrigido de LocalDateTime para Instant
+    private OffsetDateTime createdAt;
 
     @Column(name = "updated_at")
-    private Instant updatedAt;
+    private OffsetDateTime updatedAt;
 
     @Column(name = "shipping_street")
     private String shippingStreet;
@@ -117,7 +118,7 @@ public class OrderEntity {
     private String shippingIdExternal;
 
     @Column(name = "document_expiry_date")
-    private Instant documentExpiryDate;
+    private OffsetDateTime documentExpiryDate;
 
     @Column(name = "cancel_reason", length = 500)
     private String cancelReason;
@@ -227,19 +228,19 @@ public class OrderEntity {
         item.setOrder(this);
     }
 
-    public Instant getCreatedAt() {
+    public OffsetDateTime getCreatedAt() {
         return createdAt;
     }
 
-    public void setCreatedAt(Instant createdAt) {
+    public void setCreatedAt(OffsetDateTime createdAt) {
         this.createdAt = createdAt;
     }
 
-    public Instant getUpdatedAt() {
+    public OffsetDateTime getUpdatedAt() {
         return updatedAt;
     }
 
-    public void setUpdatedAt(Instant updatedAt) {
+    public void setUpdatedAt(OffsetDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
 
@@ -355,11 +356,11 @@ public class OrderEntity {
         this.shippingIdExternal = shippingIdExternal;
     }
 
-    public Instant getDocumentExpiryDate() {
+    public OffsetDateTime getDocumentExpiryDate() {
         return documentExpiryDate;
     }
 
-    public void setDocumentExpiryDate(Instant documentExpiryDate) {
+    public void setDocumentExpiryDate(OffsetDateTime documentExpiryDate) {
         this.documentExpiryDate = documentExpiryDate;
     }
 
@@ -421,13 +422,14 @@ public class OrderEntity {
 
     @PrePersist
     protected void onCreate() {
+        ZoneId zone = ZoneId.of("America/Sao_Paulo");
         if (createdAt == null)
-            createdAt = Instant.now();
-        updatedAt = Instant.now();
+            createdAt = OffsetDateTime.now(zone);
+        updatedAt = OffsetDateTime.now(zone);
     }
 
     @PreUpdate
     protected void onUpdate() {
-        updatedAt = Instant.now();
+        updatedAt = OffsetDateTime.now(ZoneId.of("America/Sao_Paulo"));
     }
 }

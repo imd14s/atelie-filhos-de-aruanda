@@ -214,8 +214,8 @@ public class OrderController {
                 null, // paymentStatus
                 order.getDiscount() != null ? order.getDiscount() : BigDecimal.ZERO,
                 order.getCreatedAt() != null
-                        ? order.getCreatedAt().atZone(java.time.ZoneId.of("UTC")).toLocalDateTime()
-                        : java.time.LocalDateTime.now(),
+                        ? order.getCreatedAt()
+                        : java.time.OffsetDateTime.now(),
                 items,
                 order.getInvoiceUrl(),
                 order.getLabelUrlMe(),

@@ -33,6 +33,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -78,7 +79,7 @@ public class AnalyticsService {
 
     public DashboardMetricsResponse getDashboardMetrics(String period) {
         int days = parsePeriod(period);
-        Instant startDate = Instant.now().minus(days, ChronoUnit.DAYS);
+        OffsetDateTime startDate = OffsetDateTime.now().minusDays(days);
 
         long activeProducts = productRepository.countByActiveTrueAndDeletedFalse();
 
@@ -91,8 +92,12 @@ public class AnalyticsService {
                 .collect(Collectors.toList());
 
         BigDecimal totalSales = validOrders.stream()
-                .map(Order::getTotalAmount)
-                .filter(java.util.Objects::nonNull)
+                .map(o -> {
+                    BigDecimal subtotal = o.getTotalAmount() != null ? o.getTotalAmount() : BigDecimal.ZERO;
+                    BigDecimal shipping = o.getShippingCost() != null ? o.getShippingCost() : BigDecimal.ZERO;
+                    BigDecimal discount = o.getDiscount() != null ? o.getDiscount() : BigDecimal.ZERO;
+                    return subtotal.add(shipping).subtract(discount);
+                })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         long totalOrdersCount = validOrders.size();
@@ -104,8 +109,7 @@ public class AnalyticsService {
         Map<String, BigDecimal> salesByDateMap = validOrders.stream()
                 .filter(o -> o.getCreatedAt() != null && o.getTotalAmount() != null)
                 .collect(Collectors.groupingBy(
-                        o -> o.getCreatedAt().atZone(ZoneId.systemDefault())
-                                .format(DateTimeFormatter.ofPattern("dd/MM")),
+                        o -> o.getCreatedAt().format(DateTimeFormatter.ofPattern("dd/MM")),
                         Collectors.reducing(BigDecimal.ZERO, Order::getTotalAmount, BigDecimal::add)));
 
         List<DashboardMetricsResponse.SalesByDate> salesByDate = salesByDateMap.entrySet().stream()
@@ -138,8 +142,8 @@ public class AnalyticsService {
 
     public FunnelMetricsResponse getFunnelMetrics(String period) {
         int days = parsePeriod(period);
-        Instant startDate = Instant.now().minus(days, ChronoUnit.DAYS);
-        LocalDateTime localStart = LocalDateTime.ofInstant(startDate, ZoneId.systemDefault());
+        OffsetDateTime startDate = OffsetDateTime.now().minusDays(days);
+        LocalDateTime localStart = startDate.toLocalDateTime();
 
         long productViews = viewHistoryRepository.countByViewedAtAfter(localStart);
         long cartsCreated = cartRepository.countByCreatedAtAfter(localStart);
@@ -220,8 +224,12 @@ public class AnalyticsService {
 
         BigDecimal totalSpent = orders.stream()
                 .filter(o -> !OrderStatus.CANCELED.equals(o.getStatus()))
-                .map(OrderEntity::getTotalAmount)
-                .filter(java.util.Objects::nonNull)
+                .map(o -> {
+                    BigDecimal subtotal = o.getTotalAmount() != null ? o.getTotalAmount() : BigDecimal.ZERO;
+                    BigDecimal shipping = o.getShippingCost() != null ? o.getShippingCost() : BigDecimal.ZERO;
+                    BigDecimal discount = o.getDiscount() != null ? o.getDiscount() : BigDecimal.ZERO;
+                    return subtotal.add(shipping).subtract(discount);
+                })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         long validOrderCount = orders.stream()
@@ -243,7 +251,8 @@ public class AnalyticsService {
                         (o.getStatus() != null ? o.getStatus().name() : "PENDING"),
                         o.getTotalAmount() != null ? o.getTotalAmount() : BigDecimal.ZERO,
                         o.getItems() != null ? o.getItems().size() : 0,
-                        o.getDiscount() != null ? o.getDiscount() : BigDecimal.ZERO))
+                        o.getDiscount() != null ? o.getDiscount() : BigDecimal.ZERO,
+                        o.getShippingCost() != null ? o.getShippingCost() : BigDecimal.ZERO))
                 .collect(Collectors.toList());
 
         String memberSince = user.getCreatedAt() != null ? dtf.format(user.getCreatedAt()) : "—";

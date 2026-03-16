@@ -7,8 +7,7 @@ import com.atelie.ecommerce.api.config.DynamicConfigService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
+import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -142,7 +141,7 @@ public class ShippingAutomationService {
 
             // 3. Definir expiração conforme política (Default 30 dias)
             long retentionDays = configService.getLong("DOCUMENT_RETENTION_DAYS", 30L);
-            order.setDocumentExpiryDate(Instant.now().plus(retentionDays, ChronoUnit.DAYS));
+            order.setDocumentExpiryDate(OffsetDateTime.now().plusDays(retentionDays));
 
             orderRepository.save(order);
 

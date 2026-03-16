@@ -5,7 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
-import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 @Data
@@ -31,8 +31,8 @@ public class Order {
     private String utmCampaign;
     
     private List<OrderItem> items;
-    private Instant createdAt;
-    private Instant updatedAt;
+    private OffsetDateTime createdAt;
+    private OffsetDateTime updatedAt;
     
     // Endereço e entrega
     private String shippingStreet;
@@ -60,5 +60,5 @@ public class Order {
     private String invoiceUrl;
     private String labelUrlMe;
     private String labelUrlCustom;
-    private Instant documentExpiryDate;
+    private OffsetDateTime documentExpiryDate;
 }

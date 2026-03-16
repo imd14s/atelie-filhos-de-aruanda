@@ -7,8 +7,10 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.time.Instant;
 
 @Repository
 public interface JpaOrderItemRepository extends JpaRepository<OrderItemEntity, UUID> {
@@ -22,7 +24,7 @@ public interface JpaOrderItemRepository extends JpaRepository<OrderItemEntity, U
                         "GROUP BY oi.productName " +
                         "ORDER BY SUM(oi.quantity) DESC")
         List<Object[]> findTopSellingProductsRaw(
-                        @Param("startDate") java.time.Instant startDate, Pageable pageable);
+                        @Param("startDate") OffsetDateTime startDate, Pageable pageable);
 
         boolean existsByProductId(UUID productId);
 }

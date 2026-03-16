@@ -21,7 +21,9 @@ public record CheckoutProcessRequest(
     String issuerId,
     String utm_source,
     String utm_medium,
-    String utm_campaign
+    String utm_campaign,
+    String deviceId,
+    String customerPhone
 ) {
     public CheckoutProcessRequest {
         if (paymentMethod == null || paymentMethod.isBlank()) {

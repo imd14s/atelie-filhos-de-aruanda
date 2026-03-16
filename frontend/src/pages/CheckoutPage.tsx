@@ -26,6 +26,7 @@ interface CheckoutFormData {
     cidade: string;
     estado: string;
     metodoPagamento: 'pix' | 'card';
+    telefone: string;
     saveAddress: boolean;
     saveCard: boolean;
 }
@@ -81,6 +82,13 @@ const validateCNPJ = (cnpj: string) => {
 const maskCEP = (val: string) => val.replace(/\D/g, '').replace(/^(\d{5})(\d)/, '$1-$2').substring(0, 9);
 const maskCPF = (val: string) => val.replace(/\D/g, '').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2').substring(0, 14);
 const maskCNPJ = (val: string) => val.replace(/\D/g, '').replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2').substring(0, 18);
+const maskPhone = (val: string) => {
+    val = val.replace(/\D/g, '');
+    if (val.length <= 10) {
+        return val.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{4})(\d)/, '$1-$2').substring(0, 14);
+    }
+    return val.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d)/, '$1-$2').substring(0, 15);
+};
 
 const CheckoutPage: React.FC = () => {
     const location = useLocation();
@@ -112,6 +120,7 @@ const CheckoutPage: React.FC = () => {
         cidade: '',
         estado: '',
         metodoPagamento: 'pix',
+        telefone: (user as any).phone || '',
         saveAddress: false,
         saveCard: false
     });
@@ -436,6 +445,12 @@ const CheckoutPage: React.FC = () => {
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
 
+        if (name === 'telefone') {
+            const val = value.replace(/\D/g, '').substring(0, 11);
+            setFormData(prev => ({ ...prev, [name]: val }));
+            return;
+        }
+
         if (name === 'cep') {
             const val = value.replace(/\D/g, '').substring(0, 8);
             setFormData(prev => ({ ...prev, [name]: val }));
@@ -602,7 +617,9 @@ const CheckoutPage: React.FC = () => {
                 documentNumber: formData.documento,
                 utm_source: utmData?.utm_source,
                 utm_medium: utmData?.utm_medium,
-                utm_campaign: utmData?.utm_campaign
+                utm_campaign: utmData?.utm_campaign,
+                deviceId: window.MP_DEVICE_SESSION_ID,
+                customerPhone: formData.telefone
             };
 
             // 3. Lógica de Pagamento
@@ -771,6 +788,25 @@ const CheckoutPage: React.FC = () => {
                                 <h2 className="font-playfair text-2xl text-[var(--azul-profundo)]">Endereço de Entrega</h2>
                             </div>
 
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 bg-[var(--azul-profundo)]/5 border border-[var(--azul-profundo)]/10">
+                                <div className="space-y-1.5 group">
+                                    <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">E-mail para Confirmação</label>
+                                    <input
+                                        type="email" name="email" required placeholder="seu@email.com"
+                                        value={formData.email} onChange={handleInputChange}
+                                        className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
+                                    />
+                                </div>
+                                <div className="space-y-1.5 group">
+                                    <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">Telefone / WhatsApp</label>
+                                    <input
+                                        type="text" name="telefone" required placeholder="(00) 00000-0000"
+                                        value={maskPhone(formData.telefone)} onChange={handleInputChange}
+                                        className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
+                                    />
+                                </div>
+                            </div>
+
                             {savedAddresses.length > 0 && (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
                                     {savedAddresses.map(addr => (
@@ -811,19 +847,11 @@ const CheckoutPage: React.FC = () => {
 
                             {isAddingNewAddress && (
                                 <div className="grid grid-cols-1 md:grid-cols-12 gap-6 animate-in fade-in slide-in-from-top-4">
-                                    <div className="md:col-span-6 space-y-1.5 group">
-                                        <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">Nome</label>
+                                    <div className="md:col-span-12 space-y-1.5 group">
+                                        <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">Nome no Endereço</label>
                                         <input
-                                            type="text" name="nome" required placeholder="Seu nome"
+                                            type="text" name="nome" required placeholder="Ex: Casa, Trabalho"
                                             value={formData.nome} onChange={handleInputChange}
-                                            className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
-                                        />
-                                    </div>
-                                    <div className="md:col-span-6 space-y-1.5 group">
-                                        <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">Sobrenome</label>
-                                        <input
-                                            type="text" name="sobrenome" required placeholder="Seu sobrenome"
-                                            value={formData.sobrenome} onChange={handleInputChange}
                                             className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
                                         />
                                     </div>

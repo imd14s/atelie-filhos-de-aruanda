@@ -8,7 +8,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 @Component
@@ -31,7 +31,7 @@ public class DocumentRetentionScheduler {
     public void cleanupExpiredDocuments() {
         log.info("Iniciando limpeza programada de documentos expirados...");
 
-        List<Order> expiredOrders = orderRepository.findOrdersWithExpiredDocuments(Instant.now());
+        List<Order> expiredOrders = orderRepository.findOrdersWithExpiredDocuments(OffsetDateTime.now());
 
         for (Order order : expiredOrders) {
             try {

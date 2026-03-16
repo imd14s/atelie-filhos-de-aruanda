@@ -47,6 +47,8 @@ export interface CreateOrderData {
     utm_source?: string;
     utm_medium?: string;
     utm_campaign?: string;
+    deviceId?: string;
+    customerPhone?: string;
 }
 
 export interface ShippingOption {

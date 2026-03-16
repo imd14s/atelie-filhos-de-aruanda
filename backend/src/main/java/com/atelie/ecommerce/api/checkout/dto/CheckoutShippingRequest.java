@@ -11,5 +11,5 @@ public record CheckoutShippingRequest(
     String state,
     String zipCode,
     BigDecimal price,
-    String serviceId
+    @com.fasterxml.jackson.annotation.JsonProperty("service") String serviceId
 ) {}

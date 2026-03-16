@@ -10,7 +10,6 @@ import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.application.service.marketing.CouponService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
-import com.atelie.ecommerce.application.service.order.ShippingAutomationService;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
@@ -28,13 +27,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+ 
 import java.util.UUID;
 import java.util.Map;
 import java.util.List;
- 
 import java.math.BigDecimal;
-import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
  
@@ -70,8 +68,8 @@ public class OrderService {
                 .customerName(customerName)
                 .customerEmail(customerEmail)
                 .status(OrderStatus.PENDING)
-                .createdAt(Instant.now())
-                .updatedAt(Instant.now())
+                .createdAt(OffsetDateTime.now())
+                .updatedAt(OffsetDateTime.now())
                 .items(new ArrayList<>())
                 .build();
  
@@ -98,7 +96,6 @@ public class OrderService {
             }
  
             if (variant != null) {
-                // O repositório não tem decrementStock direta agora, buscamos e alteramos
                 variantRepository.findById(finalVariantId).ifPresent(v -> {
                     v.setStockQuantity(v.getStockQuantity() - itemReq.quantity());
                     variantRepository.save(v);
@@ -151,11 +148,24 @@ public class OrderService {
                 .customerName(request.customerName())
                 .customerEmail(request.customerEmail())
                 .status(OrderStatus.PENDING)
-                .createdAt(Instant.now())
-                .updatedAt(Instant.now())
+                .createdAt(OffsetDateTime.now())
+                .updatedAt(OffsetDateTime.now())
                 .utmSource(request.utmSource())
                 .utmMedium(request.utmMedium())
                 .utmCampaign(request.utmCampaign())
+                .shippingStreet(request.shippingStreet())
+                .shippingNumber(request.shippingNumber())
+                .shippingComplement(request.shippingComplement())
+                .shippingNeighborhood(request.shippingNeighborhood())
+                .shippingCity(request.shippingCity())
+                .shippingState(request.shippingState())
+                .shippingZipCode(request.shippingZipCode())
+                .shippingCost(request.shippingCost())
+                .shippingProvider(request.shippingProvider())
+                .shippingServiceId(request.shippingServiceId())
+                .customerDocument(request.customerDocument())
+                .installments(request.installments())
+                .paymentMethod(request.paymentMethod())
                 .items(new ArrayList<>())
                 .build();
  
@@ -186,7 +196,6 @@ public class OrderService {
                 }
             }
  
-            // O repositório não tem decrementStock direta agora, buscamos e alteramos
             if (variant.getStockQuantity() < itemReq.quantity()) {
                 throw new IllegalStateException("Estoque insuficiente para '" + product.getName() + "'.");
             }
@@ -212,8 +221,9 @@ public class OrderService {
  
         order.setTotalAmount(totalOrder);
  
-        BigDecimal finalDiscount = BigDecimal.ZERO;
-        if (request.couponCode() != null && !request.couponCode().isBlank()) {
+        BigDecimal finalDiscount = request.discount() != null ? request.discount() : BigDecimal.ZERO;
+        
+        if (finalDiscount.compareTo(BigDecimal.ZERO) == 0 && request.couponCode() != null && !request.couponCode().isBlank()) {
             Map<String, Object> validation = couponService.validate(
                     request.couponCode(),
                     request.userId(),
@@ -221,21 +231,14 @@ public class OrderService {
                     order.getItems().stream().map(OrderItem::getProductId).collect(Collectors.toList())
             );
  
-            if (!Boolean.TRUE.equals(validation.get("valid"))) {
-                throw new IllegalArgumentException(String.valueOf(validation.get("message")));
+            if (Boolean.TRUE.equals(validation.get("valid"))) {
+                Coupon coupon = (Coupon) validation.get("coupon");
+                if (coupon.getType() == Coupon.CouponType.PERCENTAGE) {
+                    finalDiscount = totalOrder.multiply(coupon.getValue().divide(new BigDecimal("100"), 2, java.math.RoundingMode.HALF_UP));
+                } else {
+                    finalDiscount = coupon.getValue();
+                }
             }
- 
-            Coupon coupon = (Coupon) validation.get("coupon");
-            BigDecimal discount;
-            if (coupon.getType() == Coupon.CouponType.PERCENTAGE) {
-                BigDecimal percentageDiscount = totalOrder.multiply(coupon.getValue().divide(new BigDecimal("100"), 2, java.math.RoundingMode.HALF_UP));
-                // O modelo de domínio Coupon não possui maxDiscount, vamos usar o valor calculado diretamente
-                discount = percentageDiscount;
-            } else {
-                discount = coupon.getValue();
-            }
- 
-            finalDiscount = discount;
         }
  
         order.setDiscount(finalDiscount);
@@ -380,7 +383,7 @@ public class OrderService {
         if (order.getStatus() == OrderStatus.PAID) {
             this.refundOrder(orderId);
         }
-
+ 
         for (OrderItem item : order.getItems()) {
             if (item.getProductVariantId() != null) {
                 variantRepository.findById(UUID.fromString(item.getProductVariantId())).ifPresent(v -> {
@@ -389,7 +392,7 @@ public class OrderService {
                 });
             }
         }
-
+ 
         order.setStatus(OrderStatus.CANCELED);
         order.setCancelReason(reason);
         orderRepository.save(order);
@@ -430,10 +433,9 @@ public class OrderService {
     public Order refundOrder(UUID orderId) {
         Order order = orderRepository.findById(orderId.toString())
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
-
+ 
         String paymentIdExternal = order.getPaymentIdExternal();
-
-        // Lógica de recuperação: se o ID do pagamento estiver ausente, tenta buscá-lo no Mercado Pago
+ 
         if (paymentIdExternal == null || paymentIdExternal.isBlank()) {
             log.info("Tentando recuperar paymentIdExternal para o pedido {}...", orderId);
             ServiceResult searchResult = paymentService.searchPaymentByReference(orderId.toString());
@@ -447,13 +449,11 @@ public class OrderService {
                 throw new RuntimeException("Não foi possível localizar o pagamento no Mercado Pago. O estorno automático requer o ID do pagamento.");
             }
         }
-
+ 
         ServiceResult result = paymentService.refundPayment(paymentIdExternal, order.getTotalAmount());
         if (!result.success()) {
             String errorMessage = result.payload() != null ? String.valueOf(result.payload().getOrDefault("message", "Erro desconhecido")) : "Erro desconhecido";
             
-            // Se o erro for que a ação não é válida para o estado atual (ex: já estornado), 
-            // assumimos que o estorno foi concluído no Mercado Pago e sincronizamos localmente.
             if (errorMessage.contains("not valid for the current payment state") || errorMessage.contains("2063")) {
                 log.warn("Mercado Pago informou que o pagamento já não permite estorno (provavelmente já estornado). Sincronizando estado local para pedido {}.", orderId);
                 order.setStatus(OrderStatus.CANCELED);
@@ -463,13 +463,13 @@ public class OrderService {
             
             throw new RuntimeException("Falha no estorno: " + errorMessage);
         }
-
+ 
         String refundId = String.valueOf(result.payload().getOrDefault("refund_id", UUID.randomUUID().toString()));
         order.setRefundId(refundId);
         order.setStatus(OrderStatus.CANCELED);
         return orderRepository.save(order);
     }
-
+ 
     @Transactional
     public void generateShippingLabel(UUID orderId) {
         Order order = orderRepository.findById(orderId.toString())

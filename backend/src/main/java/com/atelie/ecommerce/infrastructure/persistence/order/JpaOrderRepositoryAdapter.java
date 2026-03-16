@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.time.OffsetDateTime;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Component;
 
@@ -61,14 +62,14 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
     }
 
     @Override
-    public List<Order> findByCreatedAtAfter(java.time.Instant date) {
+    public List<Order> findByCreatedAtAfter(OffsetDateTime date) {
         return jpaRepository.findDistinctByCreatedAtAfter(date).stream()
                 .map(this::toDomain)
                 .collect(Collectors.toList());
     }
 
     @Override
-    public List<Order> findOrdersWithExpiredDocuments(java.time.Instant now) {
+    public List<Order> findOrdersWithExpiredDocuments(OffsetDateTime now) {
         return jpaRepository.findOrdersWithExpiredDocuments(now).stream()
                 .map(this::toDomain)
                 .collect(Collectors.toList());

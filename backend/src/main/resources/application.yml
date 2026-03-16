@@ -26,6 +26,7 @@ spring:
         generate_statistics: ${HIBERNATE_STATS:false}
         jdbc:
           batch_size: 50
+          time_zone: America/Sao_Paulo
   servlet:
     multipart:
       max-file-size: ${MAX_UPLOAD_MB:50}MB
@@ -33,6 +34,8 @@ spring:
   jackson:
     serialization:
       fail-on-empty-beans: false
+      write-dates-as-timestamps: false
+    time-zone: America/Sao_Paulo
   mvc:
     throw-exception-if-no-handler-found: true
   web:

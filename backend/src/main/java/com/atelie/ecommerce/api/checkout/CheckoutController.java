@@ -94,17 +94,27 @@ public class CheckoutController {
 
                 Order order = orderService.createOrder(orderRequest);
 
-                // 4. Gerar o pagamento (card_token é single-use no MP)
+                // 4. Calcular valor real total (Subtotal + Frete - Desconto)
+                BigDecimal finalTotal = order.getTotalAmount()
+                                .add(order.getShippingCost() != null ? order.getShippingCost() : BigDecimal.ZERO)
+                                .subtract(order.getDiscount() != null ? order.getDiscount() : BigDecimal.ZERO);
+
+                // 5. Gerar o pagamento (card_token é single-use no MP)
                 PaymentResponse payment = paymentService.processPayment(
                                 UUID.fromString(order.getId().toString()),
                                 request.customerName(),
                                 request.customerEmail(),
-                                order.getTotalAmount(),
+                                finalTotal,
                                 request.paymentMethod(),
                                 request.paymentToken(),
                                 request.cardId(),
                                 request.installments(),
-                                request.issuerId());
+                                request.issuerId(),
+                                request.customerDocument(),
+                                order.getItems(),
+                                request.deviceId(),
+                                request.customerPhone(),
+                                request.shipping());
 
                 // 5. Salva ID externo do pagamento para estornos futuros
                 if (payment.metadata() != null && payment.metadata().get("external_id") != null) {

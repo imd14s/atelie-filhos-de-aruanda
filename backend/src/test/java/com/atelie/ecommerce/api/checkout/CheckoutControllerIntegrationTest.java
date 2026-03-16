@@ -73,7 +73,7 @@ class CheckoutControllerIntegrationTest {
         );
 
         when(orderService.createOrder(any())).thenReturn(mockOrder);
-        when(paymentService.processPayment(any(), any(), any(), any(), any(), any(), any(), any(), any()))
+        when(paymentService.processPayment(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(mockPayment);
 
         mockMvc.perform(post("/api/checkout/process")
@@ -108,7 +108,7 @@ class CheckoutControllerIntegrationTest {
         );
 
         when(orderService.createOrder(any())).thenReturn(mockOrder);
-        when(paymentService.processPayment(any(), any(), any(), any(), any(), any(), any(), any(), any()))
+        when(paymentService.processPayment(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(mockPayment);
 
         mockMvc.perform(post("/api/checkout/process")
@@ -122,8 +122,30 @@ class CheckoutControllerIntegrationTest {
     @DisplayName("Deve retornar erro 400 se o request for inválido")
     void shouldReturnBadRequestForInvalidRequest() throws Exception {
         CreateOrderRequest request = new CreateOrderRequest(
-                null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, 1
+                null, // source
+                null, // externalId
+                null, // customerName
+                null, // customerEmail
+                null, // items = null → @NotNull violado
+                null, // shippingAddressStreet
+                null, // shippingAddressNumber
+                null, // shippingAddressComplement
+                null, // shippingAddressNeighborhood
+                null, // shippingAddressCity
+                null, // shippingAddressState
+                null, // shippingAddressZipCode
+                null, // shippingCost
+                null, // shippingMethod
+                null, // couponCode
+                null, // paymentMethod
+                null, // paymentAmount
+                null, // cardNumber
+                null, // cardHolderName
+                null, // cardExpirationMonth
+                null, // cardExpirationYear
+                null, // cardCvv
+                null, // customerDocument
+                1     // installments
         );
 
         mockMvc.perform(post("/api/checkout/process")

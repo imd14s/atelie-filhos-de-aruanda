@@ -29,23 +29,32 @@ export const useMercadoPago = (): UseMercadoPago => {
 
         const initMP = async () => {
             try {
+                // 1. Carregar Script do SDK Principal se necessário
                 if (!window.MercadoPago) {
-                    const script = document.createElement('script');
-                    script.src = 'https://sdk.mercadopago.com/js/v2';
-                    script.async = true;
-                    script.onload = () => {
-                        if (mounted) initMP();
-                    };
-                    script.onerror = () => {
-                        console.error('[useMercadoPago] Erro ao carregar script do SDK');
-                        if (mounted) {
-                            setSdkLoading(false);
-                            setSdkError('Não foi possível carregar o sistema de pagamento.');
-                        }
-                    };
-                    document.body.appendChild(script);
-                    return;
+                    await new Promise<void>((resolve, reject) => {
+                        const script = document.createElement('script');
+                        script.src = 'https://sdk.mercadopago.com/js/v2';
+                        script.async = true;
+                        script.onload = () => resolve();
+                        script.onerror = () => reject(new Error('Erro ao carregar SDK do Mercado Pago'));
+                        document.body.appendChild(script);
+                    });
                 }
+
+                // 2. Carregar Script de Segurança (Device ID/Fingerprint) se necessário
+                if (!window.MP_DEVICE_SESSION_ID) {
+                    await new Promise<void>((resolve, reject) => {
+                        const script = document.createElement('script');
+                        script.src = 'https://www.mercadopago.com/v2/security.js';
+                        script.setAttribute('output', 'MP_DEVICE_SESSION_ID');
+                        script.async = true;
+                        script.onload = () => resolve();
+                        script.onerror = () => reject(new Error('Erro ao carregar script de segurança do Mercado Pago'));
+                        document.body.appendChild(script);
+                    });
+                }
+
+                if (!mounted) return;
 
                 if (!mp && window.MercadoPago) {
                     const mpInstance = new window.MercadoPago(settings.mercadoPago.publicKey!, {

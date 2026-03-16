@@ -2,7 +2,7 @@ package com.atelie.ecommerce.api.order.dto;
 
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -20,7 +20,7 @@ public record OrderResponse(
         String paymentMethod,
         String paymentStatus,
         BigDecimal discount,
-        LocalDateTime createdAt,
+        OffsetDateTime createdAt,
         List<OrderItemResponse> items,
         String invoiceUrl,
         String labelUrlMe,

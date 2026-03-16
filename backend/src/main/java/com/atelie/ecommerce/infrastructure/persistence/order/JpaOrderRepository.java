@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Repository
@@ -29,7 +30,7 @@ public interface JpaOrderRepository extends JpaRepository<OrderEntity, UUID> {
     long countByStatusNot(com.atelie.ecommerce.domain.order.model.OrderStatus status);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "items.variant.media", "user" })
-    java.util.List<OrderEntity> findDistinctByCreatedAtAfter(java.time.Instant date);
+    java.util.List<OrderEntity> findDistinctByCreatedAtAfter(OffsetDateTime date);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "items.variant.media", "user" })
     java.util.Optional<OrderEntity> findByExternalIdAndSource(String externalId, String source);
@@ -42,7 +43,7 @@ public interface JpaOrderRepository extends JpaRepository<OrderEntity, UUID> {
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
     @Query("SELECT DISTINCT o FROM OrderEntity o WHERE o.documentExpiryDate <= :now")
-    java.util.List<OrderEntity> findOrdersWithExpiredDocuments(java.time.Instant now);
+    java.util.List<OrderEntity> findOrdersWithExpiredDocuments(OffsetDateTime now);
 
     // --- Analytics Queries ---
 
@@ -54,10 +55,10 @@ public interface JpaOrderRepository extends JpaRepository<OrderEntity, UUID> {
     long countReturningCustomers();
 
     @Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED') AND o.createdAt >= :since")
-    long countPaidOrdersAfter(java.time.Instant since);
+    long countPaidOrdersAfter(OffsetDateTime since);
 
     @Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.createdAt >= :since")
-    long countAllOrdersAfter(java.time.Instant since);
+    long countAllOrdersAfter(OffsetDateTime since);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "items.variant.media", "user" })
     java.util.List<OrderEntity> findByUserId(UUID userId);

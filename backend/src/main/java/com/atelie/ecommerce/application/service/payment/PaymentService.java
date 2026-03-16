@@ -25,19 +25,40 @@ public class PaymentService {
     }
 
     public PaymentResponse createPixPayment(UUID orderId, String customerName, String customerEmail,
-            BigDecimal amount) {
-        return processPayment(orderId, customerName, customerEmail, amount, "pix", null, null, null, null);
+            BigDecimal amount, String customerDocument) {
+        return processPayment(orderId, customerName, customerEmail, amount, "pix", null, null, null, null, customerDocument, null, null, null, null);
     }
 
     public PaymentResponse processPayment(UUID orderId, String customerName, String customerEmail,
             BigDecimal amount, String paymentMethod, String paymentToken, String cardId,
-            Integer installments, String issuerId) {
+            Integer installments, String issuerId, String customerDocument, 
+            java.util.List<com.atelie.ecommerce.domain.order.model.OrderItem> orderItems, String deviceId,
+            String customerPhone, com.atelie.ecommerce.api.checkout.dto.CheckoutShippingRequest shipping) {
 
         Map<String, Object> request = new HashMap<>();
         request.put("orderId", orderId.toString());
         request.put("customerName", customerName);
-        request.put("email", customerEmail);
+        request.put("customerEmail", customerEmail);
+        request.put("customerDocument", customerDocument);
+        request.put("customerPhone", customerPhone);
         request.put("amount", amount);
+        request.put("device_id", deviceId);
+        request.put("shipping", shipping);
+
+        // Mapeamento de itens para o Driver (Compliance Mercado Pago)
+        if (orderItems != null && !orderItems.isEmpty()) {
+            java.util.List<Map<String, Object>> items = orderItems.stream().map(item -> {
+                Map<String, Object> i = new HashMap<>();
+                i.put("id", item.getProductVariantId() != null ? item.getProductVariantId() : item.getProductId());
+                i.put("title", item.getProductName());
+                i.put("description", item.getProductName()); // COMPLIANCE
+                i.put("category_id", "others"); // COMPLIANCE
+                i.put("quantity", item.getQuantity());
+                i.put("unit_price", item.getPrice().doubleValue());
+                return i;
+            }).collect(java.util.stream.Collectors.toList());
+            request.put("items", items);
+        }
 
         // Traduz o método de pagamento do frontend para o formato esperado pelo MP
         String mpPaymentMethodId;
@@ -84,7 +105,7 @@ public class PaymentService {
     }
 
     public PaymentResponse createPixPayment(CreatePixPaymentRequest req) {
-        return createPixPayment(req.orderId(), "Cliente", req.email(), req.amount());
+        return createPixPayment(req.orderId(), "Cliente", req.email(), req.amount(), null);
     }
 
     public ServiceResult refundPayment(String paymentExternalId, BigDecimal amount) {
