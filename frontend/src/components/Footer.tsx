@@ -18,6 +18,8 @@ const Footer: React.FC = () => {
             setUser(userData);
             if (userData?.subscribedNewsletter) {
                 setIsSubscribed(true);
+            } else {
+                setIsSubscribed(false);
             }
         };
         initUser();
@@ -43,9 +45,8 @@ const Footer: React.FC = () => {
             setUser(updatedUser);
             if (updatedUser?.subscribedNewsletter) {
                 setIsSubscribed(true);
+                setMessage("Inscrição realizada!");
             }
-            setEmail("");
-            toast.success("Inscrição realizada com sucesso!");
 
             // Feedback visual adicional para premium feel
             window.dispatchEvent(new CustomEvent('show-alert', {
@@ -82,22 +83,22 @@ const Footer: React.FC = () => {
                             <p className="font-playfair text-sm text-[var(--dourado-suave)] mb-1 italic">Quer ganhar descontos?</p>
                             <p className="font-lato text-[11px] uppercase tracking-widest text-[var(--branco-off-white)]/80 mb-4">Receba novidades & cupons!</p>
 
-                            {subscribed ? (
+                            {isSubscribed ? (
                                 <div className="flex items-center gap-2 text-green-400 font-lato text-xs animate-in fade-in slide-in-from-bottom-2 duration-500">
                                     <div className="w-6 h-6 rounded-full bg-green-400/10 flex items-center justify-center">
                                         <Send size={12} />
                                     </div>
-                                    {message}
+                                    {message || "Inscrição confirmada!"}
                                 </div>
                             ) : (
                                 <button
                                     onClick={handleSubscribe}
-                                    disabled={loading}
+                                    disabled={isLoading}
                                     className="w-full group relative overflow-hidden bg-gradient-to-r from-[var(--dourado-suave)] to-[#b8860b] hover:from-[#b8860b] hover:to-[var(--dourado-suave)] text-[var(--azul-profundo)] py-3 px-4 text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-300 shadow-[0_4px_15px_rgba(212,175,55,0.2)] hover:shadow-[0_6px_20px_rgba(212,175,55,0.4)] hover:-translate-y-0.5"
                                 >
                                     <div className="absolute inset-0 bg-white/20 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 ease-in-out"></div>
                                     <div className="flex items-center justify-center gap-2 relative z-10">
-                                        {loading ? (
+                                        {isLoading ? (
                                             <Loader2 size={16} className="animate-spin" />
                                         ) : (
                                             <Mail size={16} className="group-hover:scale-110 transition-transform" />
@@ -106,7 +107,7 @@ const Footer: React.FC = () => {
                                     </div>
                                 </button>
                             )}
-                            {!user && !subscribed && (
+                            {!user && !isSubscribed && (
                                 <p className="text-[9px] font-lato text-[var(--branco-off-white)]/40 mt-2 text-center italic">* Exclusivo para membros logados</p>
                             )}
                         </div>
