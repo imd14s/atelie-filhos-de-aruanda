@@ -412,7 +412,7 @@ const ProductPage: React.FC = () => {
                 height={1000}
                 fetchpriority={isMain ? "high" : "low"}
                 onError={(e) => { (e.target as HTMLImageElement).src = '/images/default.png'; }}
-                className="w-full h-full object-cover"
+                className={`w-full h-full object-cover ${isMain && isLightboxOpen ? 'cursor-zoom-in' : isMain ? 'cursor-pointer' : ''}`}
                 onMouseMove={isMain ? handleMouseMove : undefined}
                 onMouseLeave={isMain ? () => setZoomPos(prev => ({ ...prev, show: false })) : undefined}
                 onClick={isMain ? () => setIsLightboxOpen(true) : undefined}
@@ -539,7 +539,7 @@ const ProductPage: React.FC = () => {
                                     <div
                                         key={i}
                                         onClick={() => setMainMedia(img)}
-                                        className={`aspect-square w-16 bg-white shrink-0 overflow-hidden shadow-sm transition-all relative rounded-sm ${mainMedia === img ? 'ring-2 ring-[var(--dourado-suave)]' : 'opacity-60'}`}
+                                        className={`aspect-square w-16 bg-white shrink-0 overflow-hidden shadow-sm transition-all relative rounded-sm cursor-pointer ${mainMedia === img ? 'ring-2 ring-[var(--dourado-suave)]' : 'opacity-60'}`}
                                     >
                                         {renderMedia(img, false)}
                                     </div>

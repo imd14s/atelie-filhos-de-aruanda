@@ -61,7 +61,12 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
 
     return (
         <div className="fixed inset-0 z-[1000] overflow-hidden">
-            <div className="absolute inset-0 bg-[#0f2A44]/40 backdrop-blur-sm transition-opacity" onClick={onClose} />
+            <div
+                className={`fixed inset-0 bg-black/30 backdrop-blur-sm z-40 transition-opacity duration-500 cursor-pointer ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+                onClick={onClose}
+                role="button"
+                aria-label="Fechar sacola"
+            />
 
             <div className="absolute inset-y-0 right-0 max-w-full flex">
                 <div className="w-screen max-w-md bg-[#F7F7F4] shadow-2xl flex flex-col">

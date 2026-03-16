@@ -132,3 +132,24 @@
     scrollbar-width: thin;
     scrollbar-color: var(--dourado-suave) transparent;
 }
+
+/* 
+   Global Cursor Reset for Clickable Elements
+   Ensures standard pointer cursor for all interactive elements.
+*/
+button, 
+a, 
+select, 
+label, 
+[role="button"], 
+input[type="button"], 
+input[type="submit"], 
+input[type="range"],
+.cursor-pointer {
+    cursor: pointer !important;
+}
+
+/* Specific elements that might have onClick but are not native buttons */
+.clickable-element {
+    cursor: pointer;
+}

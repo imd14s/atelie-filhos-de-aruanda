@@ -311,8 +311,16 @@ const ProfilePage: React.FC = () => {
 
             {/* Modals Extras */}
             {modal && (
-                <div className="fixed inset-0 z-[1000] bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm">
-                    <div className={`${modal === 'crop' ? 'max-w-xl' : 'max-w-md'} bg-white w-full rounded shadow-2xl p-6 relative`}>
+                <div 
+                    className="fixed inset-0 z-[1000] bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm cursor-pointer"
+                    onClick={() => { setModal(null); setActionMsg(''); }}
+                    role="button"
+                    aria-label="Fechar modal"
+                >
+                    <div 
+                        className={`${modal === 'crop' ? 'max-w-xl' : 'max-w-md'} bg-white w-full rounded shadow-2xl p-6 relative cursor-default`}
+                        onClick={(e) => e.stopPropagation()}
+                    >
                         <button onClick={() => { setModal(null); setActionMsg(''); }} className="absolute top-4 right-4 z-10 text-gray-400 hover:text-gray-800 bg-white rounded-full p-1">
                             <X size={20} />
                         </button>

@@ -21,8 +21,10 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
         <>
             {/* Overlay escuro quando o menu está aberto */}
             <div
-                className={`fixed inset-0 bg-black/30 backdrop-blur-sm z-40 transition-opacity duration-500 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+                className={`fixed inset-0 bg-black/30 backdrop-blur-sm z-40 transition-opacity duration-500 cursor-pointer ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
                 onClick={onClose}
+                role="button"
+                aria-label="Fechar filtros"
             />
 
             {/* Barra Lateral */}
