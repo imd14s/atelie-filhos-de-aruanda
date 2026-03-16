@@ -46,4 +46,22 @@ public class UserProfileService {
                 Map.of("name", user.getName())
         );
     }
+
+    @Transactional
+    public void updateProfile(UUID userId, com.atelie.ecommerce.api.user.dto.UpdateProfileRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
+
+        if (request.getName() != null) {
+            user.setName(request.getName());
+        }
+        if (request.getPhone() != null) {
+            user.setPhone(request.getPhone());
+        }
+        if (request.getCellphone() != null) {
+            user.setCellphone(request.getCellphone());
+        }
+
+        userRepository.save(user);
+    }
 }

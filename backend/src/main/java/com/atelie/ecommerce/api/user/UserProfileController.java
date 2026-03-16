@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.api.user;
 
 import com.atelie.ecommerce.api.user.dto.ChangePasswordRequest;
+import com.atelie.ecommerce.api.user.dto.UpdateProfileRequest;
 import com.atelie.ecommerce.api.user.dto.UserProfileResponse;
 import com.atelie.ecommerce.application.service.user.UserDeletionService;
 import com.atelie.ecommerce.application.service.user.UserProfileService;
@@ -45,6 +46,17 @@ public class UserProfileController {
                 .phone(user.getPhone())
                 .cellphone(user.getCellphone())
                 .build());
+    }
+
+    @PatchMapping
+    public ResponseEntity<Void> updateProfile(@AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody UpdateProfileRequest request) {
+        if (principal == null) {
+            return ResponseEntity.status(401).build();
+        }
+
+        userProfileService.updateProfile(UUID.fromString(principal.getId()), request);
+        return ResponseEntity.ok().build();
     }
 
     @PatchMapping("/photo")

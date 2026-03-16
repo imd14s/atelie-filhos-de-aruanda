@@ -23,6 +23,45 @@ const ProfilePage: React.FC = () => {
     const [loading, setLoading] = useState<boolean>(false);
     const [actionMsg, setActionMsg] = useState<string>('');
 
+    const [formData, setFormData] = useState({
+        name: user?.name || '',
+        cellphone: user?.cellphone || ''
+    });
+
+    const formatPhone = (value: string) => {
+        const numbers = value.replace(/\D/g, '');
+        return numbers.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3').substring(0, 15);
+    };
+
+    const handleFormChange = (e: ChangeEvent<HTMLInputElement>) => {
+        const { name, value } = e.target;
+        if (name === 'cellphone') {
+            setFormData(prev => ({ ...prev, [name]: formatPhone(value) }));
+        } else {
+            setFormData(prev => ({ ...prev, [name]: value }));
+        }
+    };
+
+    const handleUpdateProfile = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setLoading(true);
+        setActionMsg('');
+        try {
+            await api.patch('/users/profile', formData);
+            authService.updateUserLocal(formData);
+            setActionMsg('Perfil atualizado com sucesso!');
+            setTimeout(() => {
+                setModal(null);
+                setActionMsg('');
+            }, 2000);
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { message?: string } } };
+            setActionMsg(err.response?.data?.message || 'Erro ao atualizar perfil.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
     // State for Cropping
     const [image, setImage] = useState<string | null>(null);
     const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
@@ -162,7 +201,7 @@ const ProfilePage: React.FC = () => {
                             />
                         </label>
                     </div>
-                    <div>
+                    <div className="flex-1">
                         <h1 className="text-2xl font-bold text-gray-800">{user.name || 'Visitante'}</h1>
                         <p className="text-gray-500 mt-1 flex items-center gap-2">
                             <Mail size={14} /> {user.email}
@@ -196,6 +235,19 @@ const ProfilePage: React.FC = () => {
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <button onClick={() => setModal('info')} className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
+                        <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 bg-indigo-50 rounded-full flex items-center justify-center text-indigo-500 group-hover:bg-indigo-500 group-hover:text-white transition-colors">
+                                <UserIcon size={24} />
+                            </div>
+                            <div>
+                                <h3 className="font-bold text-gray-800">Informações Pessoais</h3>
+                                <p className="text-sm text-gray-500 mt-1">{user.cellphone || 'Nenhum contato salvo'}</p>
+                            </div>
+                        </div>
+                        <ChevronRight className="text-gray-300 group-hover:text-indigo-500 transition-colors" />
+                    </button>
+
                     <button onClick={() => setModal('security')} className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
                         <div className="flex items-center gap-4">
                             <div className="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-colors">
@@ -267,9 +319,59 @@ const ProfilePage: React.FC = () => {
 
                         {modal === 'info' && (
                             <div>
-                                <h2 className="text-xl font-bold mb-4 text-gray-800">Informações do Perfil</h2>
-                                <p className="text-sm text-gray-600 mb-4">Atualização de dados disponível direto pelo Suporte para garantir a segurança da conta.</p>
-                                <a href="https://wa.me/5511963212172" target="_blank" rel="noreferrer" className="block w-full text-center bg-[var(--azul-profundo)] text-white py-2 rounded font-bold hover:bg-[#0a1e33]">Falar com Suporte WhatsApp</a>
+                                <h2 className="text-xl font-bold mb-1 text-gray-800">Informações Pessoais</h2>
+                                <p className="text-sm text-gray-500 mb-6">Mantenha seus dados de contato atualizados para facilitar suas compras.</p>
+                                
+                                <form onSubmit={handleUpdateProfile} className="space-y-4">
+                                    <div>
+                                        <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">E-mail (Não editável)</label>
+                                        <div className="w-full bg-gray-50 border border-gray-200 rounded px-3 py-2 text-gray-500 flex items-center gap-2 cursor-not-allowed">
+                                            <Mail size={16} />
+                                            {user.email}
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Nome Completo</label>
+                                        <input
+                                            type="text"
+                                            name="name"
+                                            value={formData.name}
+                                            onChange={handleFormChange}
+                                            className="w-full border border-gray-300 rounded px-3 py-2 focus:ring-2 focus:ring-[var(--azul-profundo)] outline-none transition-all"
+                                            placeholder="Seu nome completo"
+                                            required
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Celular / WhatsApp</label>
+                                        <input
+                                            type="text"
+                                            name="cellphone"
+                                            placeholder="(00) 00000-0000"
+                                            value={formData.cellphone}
+                                            onChange={handleFormChange}
+                                            className="w-full border border-gray-300 rounded px-3 py-2 focus:ring-2 focus:ring-[var(--azul-profundo)] outline-none transition-all"
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className="pt-2">
+                                        <button
+                                            type="submit"
+                                            disabled={loading}
+                                            className="w-full bg-[var(--azul-profundo)] text-white py-3 rounded-lg font-bold hover:bg-[#0a1e33] flex items-center justify-center gap-2 transition-transform active:scale-95 shadow-md"
+                                        >
+                                            {loading ? <Loader2 size={18} className="animate-spin" /> : 'Salvar Alterações'}
+                                        </button>
+                                    </div>
+                                </form>
+                                {actionMsg && (
+                                    <p className={`mt-4 p-3 rounded-lg text-sm font-bold text-center ${actionMsg.includes('sucesso') ? 'bg-green-50 text-green-700 border border-green-100' : 'bg-red-50 text-red-700 border border-red-100'}`}>
+                                        {actionMsg}
+                                    </p>
+                                )}
                             </div>
                         )}
 
