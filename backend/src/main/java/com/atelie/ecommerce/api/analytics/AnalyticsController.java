@@ -3,9 +3,12 @@ package com.atelie.ecommerce.api.analytics;
 import com.atelie.ecommerce.api.analytics.dto.CustomerProfileResponse;
 import com.atelie.ecommerce.api.analytics.dto.DashboardMetricsResponse;
 import com.atelie.ecommerce.api.analytics.dto.FunnelMetricsResponse;
+import com.atelie.ecommerce.api.analytics.dto.DemographicMetricsResponse;
+import com.atelie.ecommerce.api.analytics.dto.ProductPerformanceResponse;
 import com.atelie.ecommerce.api.analytics.dto.PerformanceMetricsResponse;
 import com.atelie.ecommerce.api.analytics.dto.RetentionMetricsResponse;
 import com.atelie.ecommerce.application.service.analytics.AnalyticsService;
+import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -52,5 +55,16 @@ public class AnalyticsController {
     @GetMapping("/performance")
     public ResponseEntity<PerformanceMetricsResponse> getPerformanceMetrics() {
         return ResponseEntity.ok(analyticsService.getPerformanceMetrics());
+    }
+
+    @GetMapping("/product-performance")
+    public ResponseEntity<List<ProductPerformanceResponse>> getProductPerformance(
+            @RequestParam(required = false, defaultValue = "30d") String period) {
+        return ResponseEntity.ok(analyticsService.getProductPerformanceMetrics(period));
+    }
+
+    @GetMapping("/demographics")
+    public ResponseEntity<DemographicMetricsResponse> getDemographicMetrics() {
+        return ResponseEntity.ok(analyticsService.getDemographicMetrics());
     }
 }

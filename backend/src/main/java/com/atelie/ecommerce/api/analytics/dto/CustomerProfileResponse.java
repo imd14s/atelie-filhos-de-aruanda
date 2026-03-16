@@ -14,8 +14,10 @@ public record CustomerProfileResponse(
         BigDecimal totalSpent,
         long totalOrders,
         BigDecimal averageTicket,
-        List<CustomerOrder> recentOrders
-) {
+        List<CustomerOrder> recentOrders,
+        List<CustomerFavoriteItem> favoritedItems,
+        List<CustomerCartItem> currentCart,
+        List<CustomerFavoriteItem> recentViews) {
     public record CustomerOrder(
             String id,
             String date,

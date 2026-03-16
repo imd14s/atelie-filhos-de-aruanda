@@ -1,15 +1,17 @@
 import { useEffect, useState, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AnalyticsService } from '../../services/AnalyticsService';
 import type {
-    DashboardMetrics,
-    FunnelMetrics,
     RetentionMetrics,
     CustomerProfile,
     PerformanceMetrics,
+    ProductPerformance,
+    DemographicMetrics,
+    DashboardMetrics,
+    FunnelMetrics,
 } from '../../types/analytics';
 import {
-    BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-    ResponsiveContainer, LineChart, Line
+    AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
 import {
     DollarSign, ShoppingBag, Package, TrendingUp,
@@ -22,10 +24,41 @@ import OrderDetailModal from '../orders/OrderDetailModal';
 import { OrderService } from '../../services/OrderService';
 import type { Order } from '../../types/order';
 
+function StatusBadge({ status }: { status: string }) {
+    const styles: Record<string, string> = {
+        PENDING: 'bg-yellow-100 text-yellow-800',
+        PAID: 'bg-blue-100 text-blue-800',
+        SHIPPED: 'bg-purple-100 text-purple-800',
+        DELIVERED: 'bg-green-100 text-green-800',
+        CANCELED: 'bg-red-100 text-red-800',
+    };
+    const labels: Record<string, string> = {
+        PENDING: 'Pendente',
+        PAID: 'Pago',
+        SHIPPED: 'Enviado',
+        DELIVERED: 'Entregue',
+        CANCELED: 'Cancelado',
+    };
+    return (
+        <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium ${styles[status] || 'bg-gray-100 text-gray-800'}`}>
+            {labels[status] || status}
+        </span>
+    );
+}
+
+function formatUptime(seconds: number): string {
+    const days = Math.floor(seconds / 86400);
+    const hours = Math.floor((seconds % 86400) / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    if (days > 0) return `${days}d ${hours}h ${mins}m`;
+    if (hours > 0) return `${hours}h ${mins}m`;
+    return `${mins}m`;
+}
+
 type TabKey = 'overview' | 'funnel' | 'retention' | 'crm' | 'performance';
 
 const TABS: { key: TabKey; label: string }[] = [
-    { key: 'overview', label: 'Visão Geral' },
+    { key: 'overview', label: 'Análise' },
     { key: 'funnel', label: 'Funil de Conversão' },
     { key: 'retention', label: 'Saúde Financeira' },
     { key: 'crm', label: 'Buscar Cliente' },
@@ -33,11 +66,14 @@ const TABS: { key: TabKey; label: string }[] = [
 ];
 
 export function DashboardHome() {
+    const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState<TabKey>('overview');
     const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
     const [funnel, setFunnel] = useState<FunnelMetrics | null>(null);
     const [retention, setRetention] = useState<RetentionMetrics | null>(null);
     const [performance, setPerformance] = useState<PerformanceMetrics | null>(null);
+    const [productPerformance, setProductPerformance] = useState<ProductPerformance[]>([]);
+    const [demographics, setDemographics] = useState<DemographicMetrics | null>(null);
     const [loading, setLoading] = useState(true);
     const [period, setPeriod] = useState<'7d' | '30d' | '90d'>('30d');
 
@@ -55,16 +91,20 @@ export function DashboardHome() {
     const loadData = useCallback(async () => {
         try {
             setLoading(true);
-            const [dashData, funnelData, retentionData, perfData] = await Promise.all([
+            const [dashData, funnelData, retentionData, perfData, prodPerf, demoData] = await Promise.all([
                 AnalyticsService.getDashboardMetrics(period),
                 AnalyticsService.getFunnelMetrics(period).catch(() => null),
                 AnalyticsService.getRetentionMetrics().catch(() => null),
                 AnalyticsService.getPerformanceMetrics().catch(() => null),
+                AnalyticsService.getProductPerformance(period).catch(() => []),
+                AnalyticsService.getDemographics().catch(() => null),
             ]);
             setMetrics(dashData);
             setFunnel(funnelData);
             setRetention(retentionData);
             setPerformance(perfData);
+            setProductPerformance(prodPerf);
+            setDemographics(demoData);
         } catch (error) {
             console.error('Erro ao carregar métricas', error);
         } finally {
@@ -222,62 +262,208 @@ export function DashboardHome() {
                         ))}
                     </div>
 
-                    {/* Charts */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 min-h-[340px]">
-                            <h3 className="font-semibold text-gray-800 mb-4">Vendas por Dia</h3>
-                            {metrics.salesByDate.length > 0 ? (
-                                <div className="h-64 w-full">
-                                    <ResponsiveContainer width="100%" height={250}>
-                                        <LineChart data={metrics.salesByDate} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                                            <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                                            <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
-                                            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
-                                            <Tooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
-                                            <Line type="monotone" dataKey="value" stroke="#4f46e5" strokeWidth={3} dot={{ r: 4, fill: '#4f46e5' }} activeDot={{ r: 6 }} />
-                                        </LineChart>
-                                    </ResponsiveContainer>
+                    {/* Trends and Insights */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+                        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                            <div className="flex items-center justify-between mb-6">
+                                <h3 className="font-semibold text-gray-800 flex items-center gap-2">
+                                    <TrendingUp size={18} className="text-indigo-500" />
+                                    Evolução de Receita
+                                </h3>
+                                <div className="text-xs text-gray-400">Últimos {period}</div>
+                            </div>
+                            <div className="h-[300px]">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <AreaChart data={metrics.salesByDate}>
+                                        <defs>
+                                            <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="5%" stopColor="#6366f1" stopOpacity={0.1}/>
+                                                <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
+                                            </linearGradient>
+                                        </defs>
+                                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f8fafc" />
+                                        <XAxis 
+                                            dataKey="date" 
+                                            axisLine={false} 
+                                            tickLine={false} 
+                                            tick={{ fontSize: 10, fill: '#94a3b8' }}
+                                            dy={10}
+                                        />
+                                        <YAxis 
+                                            axisLine={false} 
+                                            tickLine={false} 
+                                            tick={{ fontSize: 10, fill: '#94a3b8' }}
+                                            tickFormatter={(val) => `R$ ${val}`}
+                                        />
+                                        <Tooltip 
+                                            contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                                            formatter={(val: number | string | undefined) => [fmt(Number(val || 0)), 'Receita']}
+                                        />
+                                        <Area 
+                                            type="monotone" 
+                                            dataKey="value" 
+                                            stroke="#6366f1" 
+                                            strokeWidth={3}
+                                            fillOpacity={1} 
+                                            fill="url(#colorSales)" 
+                                            animationDuration={1500}
+                                        />
+                                    </AreaChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </div>
+
+                        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col">
+                            <div className="flex items-center justify-between mb-6">
+                                <h3 className="font-semibold text-gray-800 flex items-center gap-2">
+                                    <Users size={18} className="text-indigo-500" />
+                                    Perfil da Audiência
+                                </h3>
+                                <div className="text-xs text-green-600 font-semibold bg-green-50 px-2 py-1 rounded">Últimos 30 dias</div>
+                            </div>
+                            {demographics ? (
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-4">
+                                        <div>
+                                            <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Status de Login</p>
+                                            <div className="flex items-end gap-2">
+                                                <span className="text-2xl font-bold text-gray-800">{fmtNum(demographics.loggedUsers)}</span>
+                                                <span className="text-xs text-gray-500 mb-1">autenticados</span>
+                                            </div>
+                                            <div className="w-full bg-gray-100 h-1.5 rounded-full mt-2 overflow-hidden">
+                                                <div 
+                                                    className="bg-indigo-500 h-full rounded-full" 
+                                                    style={{ width: `${(demographics.loggedUsers / (demographics.loggedUsers + demographics.guestUsers || 1)) * 100}%` }}
+                                                />
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Principais Dispositivos</p>
+                                            <div className="space-y-2">
+                                                {Object.entries(demographics.devices).slice(0, 3).map(([device, count]) => (
+                                                    <div key={device} className="flex justify-between items-center text-xs">
+                                                        <span className="text-gray-600 capitalize">{device}</span>
+                                                        <span className="font-semibold">{fmtNum(count)}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="space-y-4 border-l border-gray-50 pl-4">
+                                        <div>
+                                            <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Idades Predominantes</p>
+                                            <div className="space-y-1">
+                                                {Object.entries(demographics.ageGroups).slice(0, 4).sort((a,b) => b[1] - a[1]).map(([group, count]) => (
+                                                    <div key={group} className="flex justify-between items-center text-xs">
+                                                        <span className="text-gray-500">{group}</span>
+                                                        <span className="font-medium text-gray-700">{fmtNum(count)}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Localização (UF)</p>
+                                            <div className="flex flex-wrap gap-2">
+                                                {Object.entries(demographics.locations).slice(0, 5).map(([loc, count]) => (
+                                                    <span key={loc} className="text-[10px] bg-slate-50 text-slate-600 px-2 py-0.5 rounded border border-slate-100 font-bold">
+                                                        {loc}: {count}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             ) : (
-                                <div className="h-64 flex items-center justify-center text-gray-400">
-                                    <div className="text-center">
-                                        <TrendingUp className="w-12 h-12 mx-auto mb-3 text-gray-200" />
-                                        <p className="text-sm">Nenhuma venda registrada neste período</p>
-                                    </div>
+                                <div className="flex-1 flex items-center justify-center text-gray-400 text-sm italic">
+                                    Carregando perfil demográfico...
                                 </div>
                             )}
                         </div>
+                    </div>
 
-                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 min-h-[340px]">
-                            <h3 className="font-semibold text-gray-800 mb-4">Top Produtos</h3>
-                            {metrics.topProducts.length > 0 ? (
-                                <div className="h-64 w-full">
-                                    <ResponsiveContainer width="100%" height={250}>
-                                        <BarChart data={metrics.topProducts} layout="vertical" margin={{ top: 0, right: 30, left: 0, bottom: 0 }}>
-                                            <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} />
-                                            <XAxis type="number" hide />
-                                            <YAxis 
-                                                dataKey="name" 
-                                                type="category" 
-                                                width={140}
-                                                axisLine={false} 
-                                                tickLine={false} 
-                                                tick={{ fontSize: 11 }} 
-                                                tickFormatter={(value) => value.length > 22 ? `${value.substring(0, 22)}...` : value}
-                                            />
-                                            <Tooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
-                                            <Bar dataKey="quantity" fill="#8b5cf6" radius={[0, 4, 4, 0]} barSize={16} />
-                                        </BarChart>
-                                    </ResponsiveContainer>
-                                </div>
-                            ) : (
-                                <div className="h-64 flex items-center justify-center text-gray-400">
-                                    <div className="text-center">
-                                        <Package className="w-12 h-12 mx-auto mb-3 text-gray-200" />
-                                        <p className="text-sm">Nenhum produto vendido neste período</p>
-                                    </div>
-                                </div>
-                            )}
+                    {/* Product Engagement Matrix */}
+                    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 mt-6 overflow-hidden">
+                        <div className="p-6 border-b border-gray-50 flex items-center justify-between">
+                            <div>
+                                <h3 className="font-semibold text-gray-800 flex items-center gap-2">
+                                    <Zap size={18} className="text-amber-500" />
+                                    Matriz de Engajamento de Produtos
+                                </h3>
+                                <p className="text-xs text-gray-500 mt-1">Ranking por "Interest Score" (Visualizações + Carrinho + Detalhes)</p>
+                            </div>
+                            <div className="flex gap-2 text-xs font-bold uppercase tracking-wider text-gray-400">
+                                <span>Views</span>
+                                <span className="text-gray-200">|</span>
+                                <span>Adds</span>
+                                <span className="text-gray-200">|</span>
+                                <span>Conv.</span>
+                            </div>
+                        </div>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left">
+                                <thead className="bg-gray-50 text-[10px] uppercase tracking-wider text-gray-500 font-bold">
+                                    <tr>
+                                        <th className="px-6 py-4">Produto</th>
+                                        <th className="px-6 py-4 text-center">Interesse</th>
+                                        <th className="px-6 py-4 text-center">Views</th>
+                                        <th className="px-6 py-4 text-center">Cart Adds</th>
+                                        <th className="px-6 py-4 text-center">Taxa Abandono</th>
+                                        <th className="px-6 py-4 text-right">Ação</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-50">
+                                    {productPerformance.map((p, i) => (
+                                        <tr key={p.id} className="hover:bg-gray-50/50 transition-colors group">
+                                            <td className="px-6 py-4">
+                                                <div className="flex items-center gap-3">
+                                                    <img 
+                                                        src={p.photoUrl || '/placeholder-product.png'} 
+                                                        alt={p.name} 
+                                                        className="w-10 h-10 rounded-lg object-cover border border-gray-100" 
+                                                    />
+                                                    <div>
+                                                        <p className="text-sm font-semibold text-gray-800 truncate max-w-[200px]">{p.name}</p>
+                                                        <p className="text-[10px] text-gray-400">{fmt(p.price)}</p>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 text-center">
+                                                <div className="inline-flex flex-col items-center">
+                                                    <span className="text-sm font-bold text-indigo-600">{fmtNum(p.interestScore)}</span>
+                                                    <div className="w-12 h-1 bg-gray-100 rounded-full mt-1 overflow-hidden">
+                                                        <div 
+                                                            className="bg-indigo-400 h-full rounded-full" 
+                                                            style={{ width: `${Math.min((p.interestScore / (productPerformance[0]?.interestScore || 1)) * 100, 100)}%` }}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 text-center text-sm text-gray-600">{fmtNum(p.views)}</td>
+                                            <td className="px-6 py-4 text-center text-sm text-gray-600">{fmtNum(p.cartAdds)}</td>
+                                            <td className="px-6 py-4 text-center">
+                                                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${p.abandonmentRate > 70 ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
+                                                    {p.abandonmentRate.toFixed(1)}%
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4 text-right">
+                                                <button 
+                                                    onClick={() => navigate(`/admin/produtos/editar/${p.id}`)}
+                                                    className="p-2 hover:bg-white rounded-full shadow-sm border border-transparent hover:border-gray-200 text-gray-400 hover:text-indigo-600 transition-all opacity-0 group-hover:opacity-100"
+                                                >
+                                                    <Search size={16} />
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                    {productPerformance.length === 0 && (
+                                        <tr>
+                                            <td colSpan={6} className="px-6 py-12 text-center text-gray-400 text-sm italic">
+                                                Nenhum dado de performance disponível para este período.
+                                            </td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </>
@@ -466,15 +652,150 @@ export function DashboardHome() {
                             {/* Customer KPIs */}
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 {[
-                                    { label: 'Total Gasto', value: fmt(customer.totalSpent), color: 'text-green-600' },
-                                    { label: 'Pedidos', value: fmtNum(customer.totalOrders), color: 'text-blue-600' },
-                                    { label: 'Ticket Médio', value: fmt(customer.averageTicket), color: 'text-purple-600' },
+                                    { label: 'Total Gasto', value: fmt(customer.totalSpent), color: 'text-green-600', icon: DollarSign, bg: 'bg-green-50' },
+                                    { label: 'Pedidos', value: fmtNum(customer.totalOrders), color: 'text-blue-600', icon: ShoppingBag, bg: 'bg-blue-50' },
+                                    { label: 'Ticket Médio', value: fmt(customer.averageTicket), color: 'text-purple-600', icon: TrendingUp, bg: 'bg-purple-50' },
                                 ].map((kpi, index) => (
-                                    <div key={index} className="bg-white p-5 rounded-xl shadow-sm border border-gray-100 text-center">
-                                        <p className="text-sm text-gray-500 mb-1">{kpi.label}</p>
-                                        <p className={`text-2xl font-bold ${kpi.color}`}>{kpi.value}</p>
+                                    <div key={index} className="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4">
+                                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${kpi.bg} ${kpi.color}`}>
+                                            <kpi.icon size={20} />
+                                        </div>
+                                        <div>
+                                            <p className="text-xs text-gray-500 mb-0.5">{kpi.label}</p>
+                                            <p className={`text-xl font-bold ${kpi.color}`}>{kpi.value}</p>
+                                        </div>
                                     </div>
                                 ))}
+                            </div>
+
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                {/* Current Cart */}
+                                <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col">
+                                    <div className="p-6 border-b border-gray-50 flex items-center justify-between">
+                                        <h3 className="font-semibold text-gray-800 flex items-center gap-2">
+                                            <ShoppingCart size={18} className="text-amber-500" />
+                                            Carrinho Atual
+                                        </h3>
+                                        <span className="text-xs font-medium px-2 py-1 bg-amber-50 text-amber-700 rounded-full">
+                                            {customer.currentCart.length} itens
+                                        </span>
+                                    </div>
+                                    <div className="flex-1 overflow-y-auto max-h-[400px]">
+                                        {customer.currentCart.length > 0 ? (
+                                            <div className="divide-y divide-gray-50">
+                                                {customer.currentCart.map((item, idx) => (
+                                                    <div key={idx} className="p-4 flex items-center gap-4 hover:bg-gray-50 transition-colors">
+                                                        <div className="w-12 h-12 rounded-lg bg-gray-100 flex-shrink-0 overflow-hidden border border-gray-100">
+                                                            {item.imageUrl ? (
+                                                                <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
+                                                            ) : (
+                                                                <div className="w-full h-full flex items-center justify-center text-gray-300">
+                                                                    <Package size={20} />
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                        <div className="flex-1 min-w-0">
+                                                            <p className="text-sm font-medium text-gray-800 truncate">{item.name}</p>
+                                                            <p className="text-xs text-gray-500">
+                                                                {item.variantName ? `${item.variantName} • ` : ''}Qtd: {item.quantity}
+                                                            </p>
+                                                        </div>
+                                                        <div className="text-right">
+                                                            <p className="text-sm font-semibold text-gray-900">{fmt(item.price * item.quantity)}</p>
+                                                            <p className="text-[10px] text-gray-400">{fmt(item.price)} un.</p>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <div className="p-12 text-center">
+                                                <ShoppingCart size={40} className="mx-auto text-gray-200 mb-3" />
+                                                <p className="text-sm text-gray-400">Carrinho vazio</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* Favorites */}
+                                <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col">
+                                    <div className="p-6 border-b border-gray-50 flex items-center justify-between">
+                                        <h3 className="font-semibold text-gray-800 flex items-center gap-2">
+                                            <Activity size={18} className="text-rose-500" />
+                                            Interesse (Favoritos)
+                                        </h3>
+                                        <span className="text-xs font-medium px-2 py-1 bg-rose-50 text-rose-700 rounded-full">
+                                            {customer.favoritedItems.length} desejos
+                                        </span>
+                                    </div>
+                                    <div className="flex-1 overflow-y-auto max-h-[400px]">
+                                        {customer.favoritedItems.length > 0 ? (
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-gray-50">
+                                                {customer.favoritedItems.map((item) => (
+                                                    <div key={item.productId} className="bg-white p-4 flex items-center gap-3 hover:bg-gray-50 transition-colors">
+                                                        <div className="w-10 h-10 rounded bg-gray-50 flex-shrink-0 overflow-hidden border border-gray-100">
+                                                            {item.imageUrl ? (
+                                                                <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
+                                                            ) : (
+                                                                <div className="w-full h-full flex items-center justify-center text-gray-300">
+                                                                    <Package size={16} />
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                        <div className="flex-1 min-w-0">
+                                                            <p className="text-xs font-medium text-gray-800 truncate">{item.name}</p>
+                                                            <p className="text-xs font-bold text-rose-600">{fmt(item.price)}</p>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <div className="p-12 text-center">
+                                                <Activity size={40} className="mx-auto text-gray-200 mb-3" />
+                                                <p className="text-sm text-gray-400">Nenhum item favoritado</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Recent Views */}
+                            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                                <div className="p-6 border-b border-gray-50 flex items-center justify-between">
+                                    <h3 className="font-semibold text-gray-800 flex items-center gap-2">
+                                        <Eye size={18} className="text-blue-500" />
+                                        Visitados Recentemente
+                                    </h3>
+                                    <span className="text-xs font-medium px-2 py-1 bg-blue-50 text-blue-700 rounded-full">
+                                        Últimos {customer.recentViews.length} itens
+                                    </span>
+                                </div>
+                                <div className="p-6">
+                                    {customer.recentViews.length > 0 ? (
+                                        <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
+                                            {customer.recentViews.map((item) => (
+                                                <div 
+                                                    key={item.productId} 
+                                                    className="flex-shrink-0 w-32 group cursor-pointer"
+                                                    onClick={() => navigate(`/admin/produtos/editar/${item.productId}`)}
+                                                >
+                                                    <div className="w-32 h-32 rounded-lg bg-gray-50 overflow-hidden border border-gray-100 mb-2 transition-transform group-hover:scale-95">
+                                                        {item.imageUrl ? (
+                                                            <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
+                                                        ) : (
+                                                            <div className="w-full h-full flex items-center justify-center text-gray-300">
+                                                                <Package size={24} />
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                    <p className="text-xs font-medium text-gray-800 truncate">{item.name}</p>
+                                                    <p className="text-[10px] font-bold text-gray-500">{fmt(item.price)}</p>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="py-8 text-center text-gray-400 text-sm">Nenhum histórico de visualização</div>
+                                    )}
+                                </div>
                             </div>
 
                             {/* Orders Table */}
@@ -494,7 +815,7 @@ export function DashboardHome() {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {customer.recentOrders.map((order) => (
+                                            {customer?.recentOrders.map((order) => (
                                                 <tr 
                                                     key={order.id} 
                                                     className="border-b border-gray-50 hover:bg-gray-100/80 cursor-pointer transition-colors"
@@ -511,7 +832,7 @@ export function DashboardHome() {
                                             ))}
                                         </tbody>
                                     </table>
-                                    {customer.recentOrders.length === 0 && (
+                                    {customer?.recentOrders.length === 0 && (
                                         <div className="p-8 text-center text-gray-400 text-sm">Nenhum pedido encontrado</div>
                                     )}
                                 </div>
@@ -520,6 +841,7 @@ export function DashboardHome() {
                     )}
                 </div>
             )}
+
             {/* ==================== TAB: PERFORMANCE ==================== */}
             {activeTab === 'performance' && (
                 <div className="space-y-6">
@@ -589,34 +911,5 @@ export function DashboardHome() {
 );
 }
 
-function StatusBadge({ status }: { status: string }) {
-    const styles: Record<string, string> = {
-        PENDING: 'bg-yellow-100 text-yellow-800',
-        PAID: 'bg-blue-100 text-blue-800',
-        SHIPPED: 'bg-purple-100 text-purple-800',
-        DELIVERED: 'bg-green-100 text-green-800',
-        CANCELED: 'bg-red-100 text-red-800',
-    };
-    const labels: Record<string, string> = {
-        PENDING: 'Pendente',
-        PAID: 'Pago',
-        SHIPPED: 'Enviado',
-        DELIVERED: 'Entregue',
-        CANCELED: 'Cancelado',
-    };
-    return (
-        <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium ${styles[status] || 'bg-gray-100 text-gray-800'}`}>
-            {labels[status] || status}
-        </span>
-    );
-}
 
-function formatUptime(seconds: number): string {
-    const days = Math.floor(seconds / 86400);
-    const hours = Math.floor((seconds % 86400) / 3600);
-    const mins = Math.floor((seconds % 3600) / 60);
-    if (days > 0) return `${days}d ${hours}h ${mins}m`;
-    if (hours > 0) return `${hours}h ${mins}m`;
-    return `${mins}m`;
-}
 

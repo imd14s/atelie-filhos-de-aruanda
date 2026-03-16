@@ -140,7 +140,18 @@ const OrdersPage: React.FC = () => {
 
     // Agrupar pedidos por data
     const groupedOrders = filteredOrders.reduce((acc: Record<string, Order[]>, order) => {
-        const dateKey = new Date(order.createdAt).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+        let dateObj;
+        if (Array.isArray(order.createdAt)) {
+            const [year, month, day, hour = 0, minute = 0, second = 0] = order.createdAt;
+            dateObj = new Date(year, month - 1, day, hour, minute, second);
+        } else {
+            dateObj = new Date(order.createdAt);
+        }
+        
+        const dateKey = !isNaN(dateObj.getTime())
+            ? dateObj.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
+            : 'Data Indisponível';
+
         if (!acc[dateKey]) {
             acc[dateKey] = [];
         }

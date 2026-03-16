@@ -85,24 +85,34 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
             String accessToken = getAccessToken(config);
             String url = getBaseUrl() + "/v1/payments";
 
+            String paymentMethodId = (String) request.getOrDefault("payment_method_id", "pix");
+            String token = (String) request.get("token");
+            boolean isCardPayment = token != null && !token.isBlank();
+
             Map<String, Object> mpRequest = new HashMap<>();
             mpRequest.put("transaction_amount", request.get("amount"));
             mpRequest.put("description", "Pedido " + request.get("orderId"));
-            mpRequest.put("payment_method_id", request.getOrDefault("payment_method_id", "pix"));
             mpRequest.put("external_reference", request.get("orderId"));
-            
+
             Map<String, Object> payer = new HashMap<>();
             payer.put("email", request.get("email"));
-            mpRequest.put("payer", payer);
 
-            if ("credit_card".equals(request.get("payment_method_id"))) {
-                String token = (String) request.get("token");
-                if (token == null || token.isBlank()) {
-                    return Map.of("error", true, "message", "Token do cartão ausente para pagamento via crédito");
-                }
+            if (isCardPayment) {
+                // Para pagamento com cartão, o MP infere o payment_method_id a partir do token
                 mpRequest.put("token", token);
                 mpRequest.put("installments", request.getOrDefault("installments", 1));
+
+                if (request.get("issuer_id") != null) {
+                    mpRequest.put("issuer_id", request.get("issuer_id"));
+                }
+            } else {
+                // PIX, boleto, etc.
+                mpRequest.put("payment_method_id", paymentMethodId);
             }
+
+            mpRequest.put("payer", payer);
+
+            log.info("[MP-PAYMENT] Enviando pagamento: method={}, hasToken={}", paymentMethodId, isCardPayment);
 
             Map mpResponse = restClient.post()
                     .uri(url)
@@ -127,7 +137,8 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
                 result.put("status", mpResponse.get("status"));
                 result.put("status_detail", mpResponse.get("status_detail"));
                 result.put("external_id", mpResponse.get("id"));
-                
+                result.put("card", mpResponse.get("card"));
+
                 if (mpResponse.get("point_of_interaction") instanceof Map poi
                         && poi.get("transaction_data") instanceof Map td) {
                     result.put("qr_code", td.get("qr_code"));

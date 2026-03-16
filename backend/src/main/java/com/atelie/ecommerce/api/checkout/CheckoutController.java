@@ -147,6 +147,9 @@ public class CheckoutController {
                 try {
                         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
                         if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal())) {
+                                if (auth.getPrincipal() instanceof com.atelie.ecommerce.infrastructure.security.UserPrincipal principal) {
+                                        return principal.getId();
+                                }
                                 return auth.getName();
                         }
                 } catch (Exception e) {

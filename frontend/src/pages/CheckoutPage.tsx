@@ -531,18 +531,47 @@ const CheckoutPage: React.FC = () => {
             const userId = user.id || user.googleId;
             // 1. Salvar endereço se solicitado
             if (formData.saveAddress && isAddingNewAddress && userId) {
+                // Validação local antes de enviar ao backend
+                const missingFields: string[] = [];
+                if (!formData.rua.trim()) missingFields.push('Rua');
+                if (!formData.numero.trim()) missingFields.push('Número');
+                if (!formData.bairro.trim()) missingFields.push('Bairro');
+                if (!formData.cidade.trim()) missingFields.push('Cidade');
+                if (!formData.estado.trim()) missingFields.push('Estado');
+                if (!formData.cep.trim() || formData.cep.replace(/\D/g, '').length !== 8) missingFields.push('CEP');
+
+                if (missingFields.length > 0) {
+                    throw new Error(`Preencha os campos obrigatórios do endereço: ${missingFields.join(', ')}`);
+                }
+
+                const normalizedState = formData.estado.trim().toUpperCase();
+                const normalizedCep = formData.cep.replace(/\D/g, '');
+
                 const addrData: Address = {
                     label: 'Principal',
-                    street: formData.rua,
-                    number: formData.numero,
-                    neighborhood: formData.bairro,
-                    city: formData.cidade,
-                    state: formData.estado,
-                    zipCode: formData.cep,
-                    complement: formData.complemento
+                    street: formData.rua.trim(),
+                    number: formData.numero.trim(),
+                    neighborhood: formData.bairro.trim(),
+                    city: formData.cidade.trim(),
+                    state: normalizedState,
+                    zipCode: normalizedCep,
+                    complement: formData.complemento?.trim() || ''
                 };
-                await authService.address.create(userId, addrData);
+                try {
+                    await authService.address.create(userId, addrData);
+                } catch (addrErr: unknown) {
+                    // Tenta extrair detalhes da resposta 400 do backend
+                    const axiosErr = addrErr as { response?: { data?: { detail?: string; errors?: Record<string, string> } } };
+                    if (axiosErr?.response?.data?.errors) {
+                        const fieldErrors = Object.entries(axiosErr.response.data.errors)
+                            .map(([field, msg]) => `${field}: ${msg}`)
+                            .join(', ');
+                        throw new Error(`Erro ao salvar endereço: ${fieldErrors}`);
+                    }
+                    throw new Error(axiosErr?.response?.data?.detail || 'Erro ao salvar endereço. Verifique os campos e tente novamente.');
+                }
             }
+
 
             const utmData = getUTM();
             // 2. Preparar dados do pedido

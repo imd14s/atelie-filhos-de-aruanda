@@ -38,6 +38,15 @@ public class PaymentService {
         request.put("customerName", customerName);
         request.put("email", customerEmail);
         request.put("amount", amount);
+
+        // Traduz o método de pagamento do frontend para o formato esperado pelo MP
+        String mpPaymentMethodId;
+        if ("card".equalsIgnoreCase(paymentMethod)) {
+            mpPaymentMethodId = "credit_card";
+        } else {
+            mpPaymentMethodId = paymentMethod; // "pix", "boleto", etc.
+        }
+        request.put("payment_method_id", mpPaymentMethodId);
         request.put("payment_method", paymentMethod);
 
         if (paymentToken != null)

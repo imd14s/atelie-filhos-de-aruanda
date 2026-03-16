@@ -16,8 +16,10 @@ export interface SalesByDate {
 }
 
 export interface TopProduct {
-    name: string;
+    productId: string;
+    productName: string;
     quantity: number;
+    revenue: number;
 }
 
 // Funil de Conversão
@@ -49,6 +51,25 @@ export interface CustomerProfile {
     totalOrders: number;
     averageTicket: number;
     recentOrders: CustomerOrder[];
+    favoritedItems: CustomerFavoriteItem[];
+    currentCart: CustomerCartItem[];
+    recentViews: CustomerFavoriteItem[];
+}
+
+export interface CustomerFavoriteItem {
+    productId: string;
+    name: string;
+    price: number;
+    imageUrl: string;
+}
+
+export interface CustomerCartItem {
+    productId: string;
+    name: string;
+    quantity: number;
+    price: number;
+    variantName: string | null;
+    imageUrl: string;
 }
 
 export interface CustomerOrder {
@@ -58,6 +79,28 @@ export interface CustomerOrder {
     totalAmount: number;
     itemCount: number;
     discount: number;
+}
+
+// Métrica de Performance de Produto
+export interface ProductPerformance {
+    id: string;
+    name: string;
+    price: number;
+    photoUrl: string;
+    views: number;
+    cartAdds: number;
+    purchases: number;
+    abandonmentRate: number;
+    interestScore: number;
+}
+
+// Métricas Demográficas
+export interface DemographicMetrics {
+    loggedUsers: number;
+    guestUsers: number;
+    devices: Record<string, number>;
+    locations: Record<string, number>;
+    ageGroups: Record<string, number>;
 }
 
 // Performance Técnica

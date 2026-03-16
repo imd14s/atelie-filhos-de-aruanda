@@ -5,6 +5,8 @@ import type {
     RetentionMetrics,
     CustomerProfile,
     PerformanceMetrics,
+    ProductPerformance,
+    DemographicMetrics,
 } from '../types/analytics';
 
 export const AnalyticsService = {
@@ -46,6 +48,16 @@ export const AnalyticsService = {
 
     getPerformanceMetrics: async (): Promise<PerformanceMetrics> => {
         const { data } = await api.get<PerformanceMetrics>('/analytics/performance');
+        return data;
+    },
+ 
+    getProductPerformance: async (period: '7d' | '30d' | '90d' = '30d'): Promise<ProductPerformance[]> => {
+        const { data } = await api.get<ProductPerformance[]>(`/analytics/product-performance?period=${period}`);
+        return data;
+    },
+ 
+    getDemographics: async (): Promise<DemographicMetrics> => {
+        const { data } = await api.get<DemographicMetrics>('/analytics/demographics');
         return data;
     },
 };

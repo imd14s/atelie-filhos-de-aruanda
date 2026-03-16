@@ -1,8 +1,12 @@
 package com.atelie.ecommerce.application.service.analytics;
 
+import com.atelie.ecommerce.api.analytics.dto.CustomerCartItem;
+import com.atelie.ecommerce.api.analytics.dto.CustomerFavoriteItem;
 import com.atelie.ecommerce.api.analytics.dto.CustomerProfileResponse;
 import com.atelie.ecommerce.api.analytics.dto.DashboardMetricsResponse;
 import com.atelie.ecommerce.api.analytics.dto.FunnelMetricsResponse;
+import com.atelie.ecommerce.api.analytics.dto.DemographicMetricsResponse;
+import com.atelie.ecommerce.api.analytics.dto.ProductPerformanceResponse;
 import com.atelie.ecommerce.api.analytics.dto.PerformanceMetricsResponse;
 import com.atelie.ecommerce.api.analytics.dto.RetentionMetricsResponse;
 import com.atelie.ecommerce.domain.order.model.Order;
@@ -10,6 +14,9 @@ import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.atelie.ecommerce.infrastructure.persistence.cart.JpaCartRepository;
+import com.atelie.ecommerce.infrastructure.persistence.analytics.repository.JpaAnalyticsEventRepository;
+import com.atelie.ecommerce.infrastructure.persistence.analytics.entity.AnalyticsEventEntity;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductFavoriteRepository;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductViewHistoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderItemRepository;
 import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
@@ -45,12 +52,16 @@ public class AnalyticsService {
     private final JpaCartRepository cartRepository;
     private final JpaProductViewHistoryRepository viewHistoryRepository;
     private final JpaUserRepository userRepository;
+    private final JpaProductFavoriteRepository favoriteRepository;
+    private final JpaAnalyticsEventRepository analyticsEventRepository;
     private final MeterRegistry meterRegistry;
 
     public AnalyticsService(OrderRepository orderRepository, JpaProductRepository productRepository,
             JpaOrderItemRepository orderItemRepository, JpaOrderRepository orderJpaRepository,
             JpaCartRepository cartRepository, JpaProductViewHistoryRepository viewHistoryRepository,
-            JpaUserRepository userRepository, MeterRegistry meterRegistry) {
+            JpaUserRepository userRepository, JpaProductFavoriteRepository favoriteRepository,
+            JpaAnalyticsEventRepository analyticsEventRepository,
+            MeterRegistry meterRegistry) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.orderItemRepository = orderItemRepository;
@@ -58,6 +69,8 @@ public class AnalyticsService {
         this.cartRepository = cartRepository;
         this.viewHistoryRepository = viewHistoryRepository;
         this.userRepository = userRepository;
+        this.favoriteRepository = favoriteRepository;
+        this.analyticsEventRepository = analyticsEventRepository;
         this.meterRegistry = meterRegistry;
     }
 
@@ -235,6 +248,41 @@ public class AnalyticsService {
 
         String memberSince = user.getCreatedAt() != null ? dtf.format(user.getCreatedAt()) : "—";
 
+        // Favoritos
+        List<CustomerFavoriteItem> favoritedItems = favoriteRepository.findDistinctByUserId(user.getId()).stream()
+                .map(f -> new CustomerFavoriteItem(
+                        f.getProduct().getId(),
+                        f.getProduct().getName(),
+                        f.getProduct().getPrice(),
+                        f.getProduct().getFirstImageUrl()
+                ))
+                .collect(Collectors.toList());
+
+        // Carrinho Atual
+        List<CustomerCartItem> currentCart = cartRepository.findByUserId(user.getId())
+                .map(c -> c.getItems().stream()
+                        .map(i -> new CustomerCartItem(
+                                i.getProduct().getId(),
+                                i.getProduct().getName(),
+                                i.getQuantity(),
+                                i.getProduct().getPrice(),
+                                i.getVariant() != null ? i.getVariant().getName() : null,
+                                i.getProduct().getFirstImageUrl()
+                        ))
+                        .collect(Collectors.toList()))
+                .orElse(List.of());
+
+        // Histórico de Visualizações
+        List<CustomerFavoriteItem> recentViews = viewHistoryRepository.findByUserIdOrderByViewedAtDesc(user.getId()).stream()
+                .limit(10)
+                .map(v -> new CustomerFavoriteItem(
+                        v.getProduct().getId(),
+                        v.getProduct().getName(),
+                        v.getProduct().getPrice(),
+                        v.getProduct().getFirstImageUrl()
+                ))
+                .collect(Collectors.toList());
+
         return new CustomerProfileResponse(
                 user.getId().toString(),
                 user.getName(),
@@ -243,7 +291,10 @@ public class AnalyticsService {
                 totalSpent,
                 validOrderCount,
                 avgTicket,
-                recentOrders);
+                recentOrders,
+                favoritedItems,
+                currentCart,
+                recentViews);
     }
 
     // ==================== PERFORMANCE ====================
@@ -280,6 +331,106 @@ public class AnalyticsService {
                 errorRate,
                 BigDecimal.valueOf(avgMs).setScale(2, RoundingMode.HALF_UP),
                 uptimeSec);
+    }
+
+    public List<ProductPerformanceResponse> getProductPerformanceMetrics(String period) {
+        LocalDateTime start = getStartDate(period);
+        List<AnalyticsEventEntity> events = analyticsEventRepository.findByCreatedAtAfter(start);
+
+        return productRepository.findAll().stream().map(product -> {
+            long views = events.stream()
+                    .filter(e -> "VIEW".equals(e.getEventType()) && e.getProduct() != null && product.getId().equals(e.getProduct().getId()))
+                    .count();
+            long cartAdds = events.stream()
+                    .filter(e -> "CART_ADD".equals(e.getEventType()) && e.getProduct() != null && product.getId().equals(e.getProduct().getId()))
+                    .count();
+            long purchases = events.stream()
+                    .filter(e -> "PURCHASE".equals(e.getEventType()) && e.getProduct() != null && product.getId().equals(e.getProduct().getId()))
+                    .count();
+
+            BigDecimal abandonmentRate = cartAdds > 0
+                    ? BigDecimal.valueOf(cartAdds - purchases)
+                            .divide(BigDecimal.valueOf(cartAdds), 4, RoundingMode.HALF_UP)
+                            .multiply(BigDecimal.valueOf(100))
+                    : BigDecimal.ZERO;
+
+            long fullScreensCount = events.stream()
+                    .filter(e -> "FULLSCREEN".equals(e.getEventType()) && e.getProduct() != null && product.getId().equals(e.getProduct().getId()))
+                    .count();
+
+            // Score simples: Views (1pt) + CartAdd (5pt) + FullScreen (3pt) + Purchase (10pt)
+            BigDecimal interestScore = BigDecimal.valueOf(views * 1 + cartAdds * 5 + fullScreensCount * 3 + purchases * 10);
+
+            return new ProductPerformanceResponse(
+                    product.getId(),
+                    product.getName(),
+                    product.getPrice(),
+                    product.getFirstImageUrl(),
+                    views,
+                    cartAdds,
+                    purchases,
+                    abandonmentRate.setScale(2, RoundingMode.HALF_UP),
+                    interestScore);
+        }).sorted(Comparator.comparing(ProductPerformanceResponse::interestScore).reversed())
+                .limit(20)
+                .collect(Collectors.toList());
+    }
+
+    public DemographicMetricsResponse getDemographicMetrics() {
+        long totalUsers = userRepository.count();
+        List<AnalyticsEventEntity> events = eventsInLast30Days();
+        
+        long loggedUsers = events.stream()
+                .filter(e -> e.getUser() != null)
+                .map(e -> e.getUser().getId())
+                .distinct()
+                .count();
+
+        Map<String, Long> devices = events.stream()
+                .filter(e -> e.getDeviceType() != null)
+                .collect(Collectors.groupingBy(AnalyticsEventEntity::getDeviceType, Collectors.counting()));
+
+        Map<String, Long> locations = events.stream()
+                .filter(e -> e.getState() != null)
+                .collect(Collectors.groupingBy(AnalyticsEventEntity::getState, Collectors.counting()));
+
+        // FAIXA ETÁRIA (Simulado via birthDate se disponível)
+        Map<String, Long> ageGroups = new java.util.HashMap<>();
+        userRepository.findAll().stream()
+                .filter(u -> u.getBirthDate() != null)
+                .forEach(u -> {
+                    int age = java.time.Period.between(u.getBirthDate(), java.time.LocalDate.now()).getYears();
+                    String group = getAgeGroup(age);
+                    ageGroups.put(group, ageGroups.getOrDefault(group, 0L) + 1);
+                });
+
+        return new DemographicMetricsResponse(
+                loggedUsers,
+                totalUsers - loggedUsers,
+                devices,
+                locations,
+                ageGroups);
+    }
+
+    private List<AnalyticsEventEntity> eventsInLast30Days() {
+        return analyticsEventRepository.findByCreatedAtAfter(LocalDateTime.now().minusDays(30));
+    }
+
+    private String getAgeGroup(int age) {
+        if (age < 18) return "Sub-18";
+        if (age <= 24) return "18-24";
+        if (age <= 34) return "25-34";
+        if (age <= 44) return "35-44";
+        if (age <= 54) return "45-54";
+        return "55+";
+    }
+
+    private LocalDateTime getStartDate(String period) {
+        return switch (period) {
+            case "7d" -> LocalDateTime.now().minusDays(7);
+            case "90d" -> LocalDateTime.now().minusDays(90);
+            default -> LocalDateTime.now().minusDays(30);
+        };
     }
 
     // ==================== UTILS ====================
