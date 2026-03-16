@@ -17,12 +17,13 @@ import {
     DollarSign, ShoppingBag, Package, TrendingUp,
     AlertTriangle, Eye, ShoppingCart, CreditCard,
     Users, Repeat, Search, User, Mail, Calendar,
-    Activity, Zap, Clock, AlertCircle, Server, Loader2
+    Activity, Zap, Clock, AlertCircle, Server, Loader2, ChevronRight
 } from 'lucide-react';
 import Skeleton from '../../components/ui/Skeleton';
 import OrderDetailModal from '../orders/OrderDetailModal';
 import { OrderService } from '../../services/OrderService';
 import type { Order } from '../../types/order';
+import { MobileCard, MobileCardItem } from '../../components/ui/MobileCard';
 
 function StatusBadge({ status }: { status: string }) {
     const styles: Record<string, string> = {
@@ -399,7 +400,7 @@ export function DashboardHome() {
                                 <span>Conv.</span>
                             </div>
                         </div>
-                        <div className="overflow-x-auto">
+                        <div className="hidden md:block overflow-x-auto">
                             <table className="w-full text-left">
                                 <thead className="bg-gray-50 text-[10px] uppercase tracking-wider text-gray-500 font-bold">
                                     <tr>
@@ -464,6 +465,37 @@ export function DashboardHome() {
                                     )}
                                 </tbody>
                             </table>
+                        </div>
+
+                        {/* Mobile List view */}
+                        <div className="md:hidden divide-y divide-gray-50 bg-gray-50/30">
+                            {productPerformance.map((p) => (
+                                <MobileCard
+                                    key={p.id}
+                                    title={p.name}
+                                    subtitle={fmt(p.price)}
+                                    className="border-none rounded-none shadow-none"
+                                    icon={
+                                        <img 
+                                            src={p.photoUrl || '/placeholder-product.png'} 
+                                            alt={p.name} 
+                                            className="w-full h-full object-cover rounded" 
+                                        />
+                                    }
+                                    status={
+                                        <span className={`text-[10px] font-black px-2 py-0.5 rounded ${p.abandonmentRate > 70 ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
+                                            {p.abandonmentRate.toFixed(1)}% ABAND.
+                                        </span>
+                                    }
+                                    onClick={() => navigate(`/admin/produtos/editar/${p.id}`)}
+                                >
+                                    <div className="grid grid-cols-2 gap-x-4">
+                                        <MobileCardItem label="Interesse" value={fmtNum(p.interestScore)} />
+                                        <MobileCardItem label="Views" value={fmtNum(p.views)} />
+                                        <MobileCardItem label="Cart Adds" value={fmtNum(p.cartAdds)} />
+                                    </div>
+                                </MobileCard>
+                            ))}
                         </div>
                     </div>
                 </>

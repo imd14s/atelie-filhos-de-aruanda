@@ -1,16 +1,69 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import {
+  Search, Filter, Calendar, ChevronRight,
+  CheckCircle2, Clock, Truck, XCircle, AlertCircle,
+  MoreVertical, Eye, FileText, Package, Ban, CheckCircle
+} from 'lucide-react';
 import { OrderService } from '../../services/OrderService';
 import type { Order } from '../../types/order';
-import { Ban, CheckCircle, Truck, Package, Search, FileText } from 'lucide-react';
 import BaseModal from '../../components/ui/BaseModal';
 import Button from '../../components/ui/Button';
 import { useToast } from '../../context/ToastContext';
 import Skeleton from '../../components/ui/Skeleton';
 import OrderDetailModal from './OrderDetailModal';
+import { MobileCard, MobileCardItem } from '../../components/ui/MobileCard';
+
+const formatPrice = (amount: number) => {
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(amount);
+};
+
+const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+};
+
+const StatusBadge = ({ status }: { status: Order['status'] }) => {
+    let bgColor = 'bg-slate-100';
+    let textColor = 'text-slate-700';
+    let text = status as string;
+
+    switch (status) {
+        case 'PAID':
+            bgColor = 'bg-emerald-100';
+            textColor = 'text-emerald-700';
+            text = 'Pago';
+            break;
+        case 'PENDING':
+            bgColor = 'bg-amber-100';
+            textColor = 'text-amber-700';
+            text = 'Pendente';
+            break;
+        case 'CANCELED':
+            bgColor = 'bg-rose-100';
+            textColor = 'text-rose-700';
+            text = 'Cancelado';
+            break;
+        case 'SHIPPED':
+            bgColor = 'bg-sky-100';
+            textColor = 'text-sky-700';
+            text = 'Enviado';
+            break;
+        case 'DELIVERED':
+            bgColor = 'bg-violet-100';
+            textColor = 'text-violet-700';
+            text = 'Entregue';
+            break;
+    }
+
+    return (
+        <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter ${bgColor} ${textColor}`}>
+            {text}
+        </span>
+    );
+};
 
 export function OrdersPage() {
     const [orders, setOrders] = useState<Order[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [isLoading, setIsLoading] = useState(true);
     const [cancelModalOpen, setCancelModalOpen] = useState(false);
     const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
     const [cancelReason, setCancelReason] = useState('');
@@ -18,7 +71,7 @@ export function OrdersPage() {
     const { addToast } = useToast();
     const [isCanceling, setIsCanceling] = useState(false);
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
-    const [viewingOrder, setViewingOrder] = useState<Order | null>(null);
+    const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
     useEffect(() => {
         loadOrders();
@@ -26,13 +79,13 @@ export function OrdersPage() {
 
     const loadOrders = async () => {
         try {
-            setLoading(true);
+            setIsLoading(true);
             const data = await OrderService.getAll();
             setOrders(data);
         } catch (error) {
             console.error('Erro ao carregar pedidos', error);
         } finally {
-            setLoading(false);
+            setIsLoading(false);
         }
     };
 
@@ -44,7 +97,7 @@ export function OrdersPage() {
     };
 
     const handleOrderDetail = (order: Order) => {
-        setViewingOrder(order);
+        setSelectedOrder(order);
         setIsDetailModalOpen(true);
     };
 
@@ -82,9 +135,23 @@ export function OrdersPage() {
         try {
             await OrderService.ship(id);
             setOrders(orders.map(o => o.id === id ? { ...o, status: 'SHIPPED' } : o));
+            addToast('Pedido marcado como enviado!', 'success');
         } catch (error) {
             console.error('Erro ao enviar pedido', error);
-            alert('Não foi possível marcar o pedido como enviado. Tente novamente.');
+            addToast('Não foi possível marcar o pedido como enviado. Tente novamente.', 'error');
+        }
+    };
+
+    const handleDeliveredClick = async (e: React.MouseEvent, id: string) => {
+        e.stopPropagation();
+        if (!confirm('Deseja marcar como ENTREGUE?')) return;
+        try {
+            await OrderService.delivered(id);
+            setOrders(orders.map(o => o.id === id ? { ...o, status: 'DELIVERED' } : o));
+            addToast('Pedido entregue com sucesso!', 'success');
+        } catch (error) {
+            console.error('Erro ao finalizar pedido', error);
+            addToast('Não foi possível finalizar o pedido. Tente novamente.', 'error');
         }
     };
 
@@ -95,14 +162,14 @@ export function OrdersPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center">
+            <div className="flex justify-between items-center px-4 md:px-0">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-800">Pedidos</h1>
                     <p className="text-gray-500">Gerencie os pedidos da loja</p>
                 </div>
             </div>
 
-            <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+            <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mx-4 md:mx-0">
                 <div className="relative max-w-md">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
                     <input
@@ -115,38 +182,40 @@ export function OrdersPage() {
                 </div>
             </div>
 
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            {/* Orders Table - Desktop */}
+            <div className="hidden md:block bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left min-w-[600px]">
-                        <thead className="bg-gray-50 border-b">
+                    <table className="w-full text-left">
+                        <thead className="bg-gray-50 text-[10px] uppercase tracking-wider text-gray-500 font-bold">
                             <tr>
-                                <th className="p-4 text-xs font-bold text-gray-400 uppercase tracking-wider">ID</th>
-                                <th className="p-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Cliente</th>
-                                <th className="p-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Total</th>
-                                <th className="p-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Status</th>
-                                <th className="p-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Documentos</th>
-                                <th className="p-4 text-xs font-bold text-gray-400 uppercase tracking-wider">Data</th>
-                                <th className="p-4 text-xs font-bold text-gray-400 uppercase tracking-wider text-right">Ações</th>
+                                <th className="p-4">Pedido</th>
+                                <th className="p-4">Cliente</th>
+                                <th className="p-4">Total</th>
+                                <th className="p-4 text-center">Status</th>
+                                <th className="p-4 text-center">Docs</th>
+                                <th className="p-4 text-center">Data</th>
+                                <th className="p-4 text-right">Ações</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                            {loading ? (
+                            {isLoading ? (
                                 [...Array(5)].map((_, i) => (
                                     <tr key={i}>
-                                        <td className="p-4"><Skeleton className="h-4 w-24" variant="text" /></td>
-                                        <td className="p-4"><Skeleton className="h-4 w-32" variant="text" /></td>
-                                        <td className="p-4"><Skeleton className="h-4 w-16" variant="text" /></td>
-                                        <td className="p-4"><Skeleton className="h-6 w-20" variant="rect" /></td>
-                                        <td className="p-4"><Skeleton className="h-4 w-24" variant="text" /></td>
+                                        <td className="p-4"><Skeleton className="h-4 w-24" /></td>
+                                        <td className="p-4"><Skeleton className="h-4 w-32" /></td>
+                                        <td className="p-4"><Skeleton className="h-4 w-16" /></td>
+                                        <td className="p-4"><Skeleton className="h-6 w-20" /></td>
+                                        <td className="p-4"><Skeleton className="h-4 w-12" /></td>
+                                        <td className="p-4"><Skeleton className="h-4 w-24" /></td>
                                         <td className="p-4 text-right flex justify-end gap-2">
-                                            <Skeleton className="h-6 w-12" variant="rect" />
-                                            <Skeleton className="h-6 w-12" variant="rect" />
+                                            <Skeleton className="h-8 w-12" />
+                                            <Skeleton className="h-8 w-12" />
                                         </td>
                                     </tr>
                                 ))
                             ) : filteredOrders.length === 0 ? (
                                 <tr>
-                                    <td colSpan={6} className="p-12 text-center text-gray-400">
+                                    <td colSpan={7} className="p-12 text-center text-gray-400">
                                         <div className="flex flex-col items-center gap-2">
                                             <Package size={48} className="text-gray-200" />
                                             <p>Nenhum pedido encontrado.</p>
@@ -158,31 +227,20 @@ export function OrdersPage() {
                                     <tr
                                         key={order.id}
                                         onClick={() => handleOrderDetail(order)}
-                                        className="hover:bg-gray-50 transition cursor-pointer"
+                                        className="hover:bg-gray-50 transition cursor-pointer group"
                                     >
-                                        <td className="p-4 font-mono text-xs text-gray-500">#{order.id}</td>
+                                        <td className="p-4">
+                                            <p className="font-mono text-xs text-indigo-600 font-bold">#{order.id.slice(0, 8)}</p>
+                                        </td>
                                         <td className="p-4 font-medium text-gray-800">{order.customerName}</td>
-                                        <td className="p-4 text-gray-600">
-                                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format((order.totalAmount || 0) + (order.shippingCost || 0) - (order.discount || 0))}
+                                        <td className="p-4 font-bold text-gray-800">
+                                            {formatPrice((order.totalAmount || 0) + (order.shippingCost || 0) - (order.discount || 0))}
+                                        </td>
+                                        <td className="p-4 text-center">
+                                            <StatusBadge status={order.status} />
                                         </td>
                                         <td className="p-4">
-                                            <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter ${order.status === 'PAID' ? 'bg-emerald-100 text-emerald-700' :
-                                                order.status === 'PENDING' ? 'bg-amber-100 text-amber-700' :
-                                                    order.status === 'CANCELED' ? 'bg-rose-100 text-rose-700' :
-                                                        order.status === 'SHIPPED' ? 'bg-sky-100 text-sky-700' :
-                                                            order.status === 'DELIVERED' ? 'bg-violet-100 text-violet-700' :
-                                                                'bg-slate-100 text-slate-700'
-                                                }`}>
-                                                {order.status === 'PAID' ? 'Pago' :
-                                                    order.status === 'PENDING' ? 'Pendente' :
-                                                        order.status === 'CANCELED' ? 'Cancelado' :
-                                                            order.status === 'SHIPPED' ? 'Enviado' :
-                                                                order.status === 'DELIVERED' ? 'Entregue' :
-                                                                    order.status}
-                                            </span>
-                                        </td>
-                                        <td className="p-4">
-                                            <div className="flex gap-2">
+                                            <div className="flex justify-center gap-2">
                                                 {order.labelUrlMe && (
                                                     <a
                                                         href={order.labelUrlMe}
@@ -200,7 +258,7 @@ export function OrdersPage() {
                                                         href={order.invoiceUrl}
                                                         target="_blank"
                                                         rel="noreferrer"
-                                                        className="p-1.5 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 transition"
+                                                        className="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg hover:bg-emerald-100 transition"
                                                         title="Nota Fiscal (NFe)"
                                                         onClick={(e) => e.stopPropagation()}
                                                     >
@@ -210,59 +268,48 @@ export function OrdersPage() {
                                                 {!order.labelUrlMe && !order.invoiceUrl && <span className="text-gray-300 text-xs">-</span>}
                                             </div>
                                         </td>
-                                        <td className="p-4 text-sm text-gray-500">
-                                            {new Date(order.createdAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                        <td className="p-4 text-sm text-gray-500 text-center">
+                                            {formatDate(order.createdAt)}
                                         </td>
-                                        <td className="p-4 text-right flex justify-end gap-2">
-                                            {order.status === 'PENDING' && (
-                                                <button
-                                                    onClick={(e) => handleApproveClick(e, order.id)}
-                                                    className="text-indigo-600 hover:text-indigo-800 transition flex items-center gap-1"
-                                                    title="Aprovar Pedido"
-                                                >
-                                                    <CheckCircle size={18} />
-                                                    <span className="text-xs font-semibold">Aprovar</span>
-                                                </button>
-                                            )}
-                                            {order.status === 'PAID' && (
-                                                <button
-                                                    onClick={(e) => handleShipClick(e, order.id)}
-                                                    className="text-blue-600 hover:text-blue-800 transition flex items-center gap-1"
-                                                    title="Marcar como Enviado"
-                                                >
-                                                    <Truck size={18} />
-                                                    <span className="text-xs font-semibold">Enviar</span>
-                                                </button>
-                                            )}
-                                            {order.status === 'SHIPPED' && (
-                                                <button
-                                                    onClick={async (e) => {
-                                                        e.stopPropagation();
-                                                        if (!confirm('Deseja marcar como ENTREGUE?')) return;
-                                                        try {
-                                                            await OrderService.delivered(order.id);
-                                                            setOrders(orders.map(o => o.id === order.id ? { ...o, status: 'DELIVERED' } : o));
-                                                        } catch {
-                                                            alert('Não foi possível finalizar o pedido. Tente novamente.');
-                                                        }
-                                                    }}
-                                                    className="text-green-600 hover:text-green-800 transition flex items-center gap-1"
-                                                    title="Finalizar Pedido"
-                                                >
-                                                    <CheckCircle size={18} />
-                                                    <span className="text-xs font-semibold">Finalizar</span>
-                                                </button>
-                                            )}
-                                            {order.status !== 'CANCELED' && (
-                                                <button
-                                                    onClick={(e) => handleCancelClick(e, order.id)}
-                                                    className="text-red-500 hover:text-red-700 transition flex items-center gap-1"
-                                                    title="Cancelar Pedido"
-                                                >
-                                                    <Ban size={18} />
-                                                    <span className="text-xs font-semibold">Cancelar</span>
-                                                </button>
-                                            )}
+                                        <td className="p-4 text-right">
+                                            <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                {order.status === 'PENDING' && (
+                                                    <button
+                                                        onClick={(e) => handleApproveClick(e, order.id)}
+                                                        className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded"
+                                                        title="Aprovar Pedido"
+                                                    >
+                                                        <CheckCircle size={18} />
+                                                    </button>
+                                                )}
+                                                {order.status === 'PAID' && (
+                                                    <button
+                                                        onClick={(e) => handleShipClick(e, order.id)}
+                                                        className="p-1.5 text-blue-600 hover:bg-blue-50 rounded"
+                                                        title="Marcar como Enviado"
+                                                    >
+                                                        <Truck size={18} />
+                                                    </button>
+                                                )}
+                                                {order.status === 'SHIPPED' && (
+                                                    <button
+                                                        onClick={(e) => handleDeliveredClick(e, order.id)}
+                                                        className="p-1.5 text-violet-600 hover:bg-violet-50 rounded"
+                                                        title="Finalizar Pedido"
+                                                    >
+                                                        <CheckCircle size={18} />
+                                                    </button>
+                                                )}
+                                                {order.status !== 'CANCELED' && (
+                                                    <button
+                                                        onClick={(e) => handleCancelClick(e, order.id)}
+                                                        className="p-1.5 text-rose-500 hover:bg-rose-50 rounded"
+                                                        title="Cancelar Pedido"
+                                                    >
+                                                        <Ban size={18} />
+                                                    </button>
+                                                )}
+                                            </div>
                                         </td>
                                     </tr>
                                 ))
@@ -270,6 +317,58 @@ export function OrdersPage() {
                         </tbody>
                     </table>
                 </div>
+            </div>
+
+            {/* Mobile Cards - Mobile only */}
+            <div className="md:hidden space-y-4 px-4 pb-20">
+                {isLoading ? (
+                    [...Array(3)].map((_, i) => (
+                        <div key={i} className="h-40 bg-gray-100 rounded-xl animate-pulse" />
+                    ))
+                ) : filteredOrders.length === 0 ? (
+                    <div className="text-center py-10 text-gray-400 font-medium">
+                        Nenhum pedido encontrado.
+                    </div>
+                ) : (
+                    filteredOrders.map((order) => (
+                        <MobileCard
+                            key={order.id}
+                            title={`#${order.id.slice(0, 8)}`}
+                            subtitle={formatDate(order.createdAt)}
+                            status={<StatusBadge status={order.status} />}
+                            icon={<Package size={18} />}
+                            onClick={() => handleOrderDetail(order)}
+                            actions={
+                                <div className="flex items-center justify-between w-full">
+                                    <span className="text-sm font-bold text-gray-800">
+                                        {formatPrice((order.totalAmount || 0) + (order.shippingCost || 0) - (order.discount || 0))}
+                                    </span>
+                                    <div className="flex gap-2">
+                                        <button 
+                                            onClick={(e) => { e.stopPropagation(); handleOrderDetail(order); }}
+                                            className="px-3 py-1.5 bg-indigo-50 text-indigo-600 rounded-lg text-xs font-bold flex items-center gap-1"
+                                        >
+                                            Ver <Eye size={14} />
+                                        </button>
+                                        {order.status === 'PENDING' && (
+                                            <button 
+                                                onClick={(e) => handleApproveClick(e, order.id)}
+                                                className="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg"
+                                            >
+                                                <CheckCircle size={16} />
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            }
+                        >
+                            <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+                                <MobileCardItem label="Cliente" value={order.customerName} />
+                                <MobileCardItem label="Envio" value={order.shippingCost > 0 ? formatPrice(order.shippingCost) : 'Grátis'} />
+                            </div>
+                        </MobileCard>
+                    ))
+                )}
             </div>
 
             {/* Cancel Modal */}
@@ -299,7 +398,7 @@ export function OrdersPage() {
                             onClick={confirmCancel}
                             isLoading={isCanceling}
                             variant="primary"
-                            className="flex-1 bg-red-600 hover:bg-red-700"
+                            className="flex-1 bg-red-600 hover:bg-red-700 font-bold"
                         >
                             Confirmar Cancelamento
                         </Button>
@@ -314,7 +413,7 @@ export function OrdersPage() {
                     setIsDetailModalOpen(false);
                     loadOrders();
                 }}
-                order={viewingOrder}
+                order={selectedOrder}
             />
         </div>
     );

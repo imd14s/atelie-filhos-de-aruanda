@@ -8,14 +8,16 @@ import { CategoryService } from '../../services/CategoryService';
 import { VariantsManager } from '../../components/products/VariantsManager';
 import { MediaGallery } from '../../components/products/MediaGallery';
 import { CreatableCategorySelect } from '../../components/products/CreatableCategorySelect';
-import { ChevronLeft, Save, Plus, Wand2 } from 'lucide-react';
+import { ChevronLeft, Save, Plus, Wand2, Package, CheckCircle } from 'lucide-react';
 import type { ProductMedia, ProductVariant, CreateProductDTO } from '../../types/product';
 import type { Category } from '../../types/category';
 import type { AdminServiceProvider } from '../../types/store-settings';
 import { AdminProviderService } from '../../services/AdminProviderService';
 import Button from '../../components/ui/Button';
+import Spinner from '../../components/ui/Spinner';
 import { useToast } from '../../context/ToastContext';
 import { RichTextEditor } from '../../components/common/RichTextEditor';
+import clsx from 'clsx';
 
 const schema = z.object({
   category: z.string().min(1, 'Categoria é obrigatória'),
@@ -42,6 +44,18 @@ export function ProductForm() {
   const [newCategoryName, setNewCategoryName] = useState<string | null>(null); // holds the typed name if dynamic
   const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
   const [parentVariantId, setParentVariantId] = useState<string | undefined>(undefined);
+
+  // Accordion states for Mobile optimization
+  const [openSections, setOpenSections] = useState({
+    media: true,
+    info: true,
+    variants: true,
+    channels: false
+  });
+
+  const toggleSection = (section: keyof typeof openSections) => {
+    setOpenSections(prev => ({ ...prev, [section]: !prev[section] }));
+  };
 
   interface VariantInput {
     id?: string;
@@ -581,252 +595,261 @@ export function ProductForm() {
     }
   };
 
-
   return (
-    <div className="space-y-6 pb-20">
-      <div className="flex items-center gap-4">
+    <div className="space-y-6 pb-32 md:pb-20">
+      <div className="flex items-center gap-4 px-4 md:px-0">
         <button
           onClick={() => navigate('/products')}
-          className="p-2 hover:bg-gray-100 rounded-full"
+          className="p-2 hover:bg-gray-100 rounded-full transition-colors"
           aria-label="Voltar para lista"
         >
           <ChevronLeft />
         </button>
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">{id ? 'Editar Produto' : 'Novo Produto'}</h1>
-          <p className="text-gray-500">Cadastro passo-a-passo de Informações e Variantes</p>
+          <h1 className="text-xl md:text-2xl font-bold text-gray-800">{id ? 'Editar Produto' : 'Novo Produto'}</h1>
+          <p className="text-xs md:text-sm text-gray-500">Cadastro de Informações e Variantes</p>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit, (err) => console.log('REACT_HOOK_FORM_FAILS', err))} className="space-y-6">
+      <form onSubmit={handleSubmit(onSubmit, (err) => console.log('REACT_HOOK_FORM_FAILS', err))} className="space-y-4 md:space-y-6">
 
-        {/* Passo 1 - Mídia & Imagens */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-          <div className="mb-4 text-sm text-indigo-600 bg-indigo-50 p-3 rounded border border-indigo-100 italic">
-            Para adicionar um produto com múltiplas variantes e fotos distintas: anexe primeiro as fotos de uma cor/modelo, preencha os dados abaixo e clique em <b>"Adicionar"</b>. A galeria será limpa para você subir as fotos da próxima variação! A foto principal da Categoria se torna a Capa da variante.
+        {/* Seção 1 - Mídia & Imagens */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mx-4 md:mx-0">
+          <button 
+            type="button"
+            onClick={() => toggleSection('media')}
+            className="w-full flex items-center justify-between p-4 md:p-6 bg-gray-50/50 hover:bg-gray-50 transition-colors border-b"
+          >
+            <div className="flex items-center gap-2">
+              <Plus size={18} className={clsx("text-indigo-600 transition-transform", openSections.media && "rotate-45")} />
+              <h2 className="font-bold text-gray-800">Mídia & Imagens da Variante</h2>
+            </div>
+            <span className="text-[10px] font-black uppercase text-indigo-400">
+              {openSections.media ? 'Recolher' : 'Expandir'}
+            </span>
+          </button>
+          
+          <div className={clsx("p-4 md:p-6 transition-all", !openSections.media && "hidden")}>
+            <div className="mb-6 text-xs text-indigo-600 bg-indigo-50/50 p-4 rounded-xl border border-indigo-100/50 leading-relaxed">
+              <p>📸 <b>Dica:</b> Anexe as fotos de uma cor/modelo, preencha os dados e clique em <b>"Adicionar"</b>. A galeria será limpa para a próxima variação!</p>
+            </div>
+            <MediaGallery media={currentMedia} onChange={setCurrentMedia} />
           </div>
-          <h2 className="font-semibold text-lg text-gray-800 border-b pb-2 mb-4">Mídia & Imagens da Variante Atual</h2>
-          <MediaGallery media={currentMedia} onChange={setCurrentMedia} />
         </div>
 
-        {/* Passo 2 - Informações Básicas & Variantes */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-6">
-          <h2 className="font-semibold text-lg text-gray-800 border-b pb-2">Informações Básicas & Variantes</h2>
-
-          {/* Dados Gerais (Retidos após Adicionar) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-gray-50 p-4 rounded border">
-            <div className="col-span-2 md:col-span-1">
-              <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-1">Título da Variante</label>
-              <input
-                id="title"
-                value={variantInput.title}
-                onChange={e => setVariantInput({ ...variantInput, title: e.target.value })}
-                className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 bg-white"
-                placeholder="Ex: Vestido Amarelo Ogum P"
-              />
+        {/* Seção 2 - Informações da Variante */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mx-4 md:mx-0">
+          <button 
+            type="button"
+            onClick={() => toggleSection('info')}
+            className="w-full flex items-center justify-between p-4 md:p-6 bg-gray-50/50 hover:bg-gray-50 transition-colors border-b"
+          >
+            <div className="flex items-center gap-2">
+              <Wand2 size={18} className="text-indigo-600" />
+              <h2 className="font-bold text-gray-800">Dados da Variante Atual</h2>
             </div>
+            <span className="text-[10px] font-black uppercase text-indigo-400">
+              {openSections.info ? 'Recolher' : 'Expandir'}
+            </span>
+          </button>
 
-            <div className="col-span-2 md:col-span-1">
-              <input type="hidden" {...register('category')} />
-              <label htmlFor="category" className="block text-sm font-medium text-gray-700 mb-1">Categoria</label>
-              <CreatableCategorySelect
-                categories={categories}
-                value={watch('category')}
-                onChange={onCategoryChange}
-                error={errors.category?.message}
-                testId="category-select"
-              />
-              {errors.category && (
-                <span className="text-red-500 text-xs mt-1 block">{errors.category.message}</span>
-              )}
-            </div>
-
-            <div className="col-span-2">
-              <div className="flex justify-between items-center mb-1">
-                <label htmlFor="description" className="block text-sm font-medium text-gray-700">Descrição da Variante</label>
-                <Button
-                  type="button"
-                  onClick={handleGenerateDescription}
-                  isLoading={isGeneratingAI}
-                  variant="secondary"
-                  size="sm"
-                  className="bg-indigo-100 text-indigo-700 hover:bg-indigo-200 border-none"
-                  title="Utiliza a imagem principal em anexo acima para gerar detalhes"
-                >
-                  <Wand2 size={14} /> {isGeneratingAI ? 'Gerando...' : 'Gerar informações por IA'}
-                </Button>
+          <div className={clsx("p-4 md:p-6 space-y-6 transition-all", !openSections.info && "hidden")}>
+            {/* Dados Gerais */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label htmlFor="title" className="text-xs font-black uppercase tracking-wider text-gray-500">Título</label>
+                <input
+                  id="title"
+                  value={variantInput.title}
+                  onChange={e => setVariantInput({ ...variantInput, title: e.target.value })}
+                  className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 bg-gray-50/30 text-sm"
+                  placeholder="Ex: Vestido Amarelo Ogum P"
+                />
               </div>
-              <RichTextEditor
-                value={variantInput.description}
-                onChange={(val) => {
-                  setVariantInput(prev => ({ ...prev, description: val }));
-                }}
-                placeholder="Descreva os detalhes específicos desta variação..."
-                testId="variant-description"
-              />
-            </div>
-          </div>
 
+              <div className="space-y-1">
+                <input type="hidden" {...register('category')} />
+                <label htmlFor="category" className="text-xs font-black uppercase tracking-wider text-gray-500">Categoria</label>
+                <CreatableCategorySelect
+                  categories={categories}
+                  value={watch('category')}
+                  onChange={onCategoryChange}
+                  error={errors.category?.message}
+                  testId="category-select"
+                />
+              </div>
 
-          {/* Dados Específicos da Variante (Preservados após Adicionar) */}
-          <div className="grid grid-cols-2 md:grid-cols-6 gap-3 pt-2">
-
-            <div className="col-span-1 border-l-2 border-indigo-200 pl-2">
-              <label htmlFor="variant-color" className="text-xs text-gray-500 mb-1 block">Cor <span className="text-gray-400 italic font-mono">(ex: Ouro)</span></label>
-              <input
-                id="variant-color"
-                className="w-full p-2 text-sm border rounded bg-white"
-                value={variantInput.color}
-                onChange={e => {
-                  setVariantInput({ ...variantInput, color: e.target.value });
-                }}
-                placeholder="Preencha este campo"
-              />
-            </div>
-            <div className="col-span-1 border-l-2 border-indigo-200 pl-2">
-              <label htmlFor="variant-size" className="text-xs text-gray-500 mb-1 block">Tamanho <span className="text-gray-400 italic font-mono">(ex: P)</span></label>
-              <input
-                id="variant-size"
-                className="w-full p-2 text-sm border rounded bg-white"
-                value={variantInput.size}
-                onChange={e => setVariantInput({ ...variantInput, size: e.target.value })}
-                placeholder="Preencha este campo"
-              />
-            </div>
-            <div className="col-span-1 border-l-2 border-amber-200 pl-2">
-              <label htmlFor="variant-original-price" className="text-xs text-gray-400 mb-1 block line-through">De (R$)</label>
-              <input
-                id="variant-original-price"
-                type="number"
-                step="0.01"
-                className="w-full p-2 text-sm border rounded bg-white"
-                value={variantInput.originalPrice}
-                onChange={e => setVariantInput({ ...variantInput, originalPrice: e.target.value })}
-                placeholder="Preencha este campo"
-              />
-            </div>
-            <div className="col-span-1 border-l-2 border-amber-500 pl-2">
-              <label htmlFor="variant-price" className="text-xs text-gray-800 font-bold mb-1 block">Por (R$)</label>
-              <input
-                id="variant-price"
-                type="number"
-                step="0.01"
-                className="w-full p-2 text-sm border rounded bg-white"
-                value={variantInput.price}
-                onChange={e => setVariantInput({ ...variantInput, price: e.target.value })}
-                placeholder="0.00"
-              />
-            </div>
-            <div className="col-span-1 border-l-2 border-amber-200 pl-2">
-              <label htmlFor="variant-stock" className="text-xs text-gray-500 mb-1 block">Qtde. Estoque</label>
-              <input
-                id="variant-stock"
-                type="number"
-                className="w-full p-2 text-sm border rounded bg-white"
-                value={variantInput.stock}
-                onChange={e => setVariantInput({ ...variantInput, stock: e.target.value })}
-                placeholder="0"
-              />
-            </div>
-            <div className="col-span-1 border-l-2 border-gray-200 pl-2">
-              <label htmlFor="variant-sku" className="text-xs text-gray-500 mb-1 block">SKU</label>
-              <input
-                id="variant-sku"
-                className="w-full p-2 text-sm border rounded bg-white"
-                value={variantInput.sku}
-                onChange={e => setVariantInput({ ...variantInput, sku: e.target.value })}
-                placeholder="Auto"
-              />
+              <div className="col-span-1 md:col-span-2 space-y-2">
+                <div className="flex justify-between items-center">
+                  <label htmlFor="description" className="text-xs font-black uppercase tracking-wider text-gray-500">Descrição</label>
+                  <button
+                    type="button"
+                    onClick={handleGenerateDescription}
+                    disabled={isGeneratingAI}
+                    className="flex items-center gap-1.5 px-3 py-1 bg-indigo-50 text-indigo-600 rounded-lg text-[10px] font-black uppercase tracking-tighter hover:bg-indigo-100 disabled:opacity-50 transition-colors"
+                  >
+                    <Wand2 size={12} /> {isGeneratingAI ? 'Gerando...' : 'Gerar via IA'}
+                  </button>
+                </div>
+                <RichTextEditor
+                  value={variantInput.description}
+                  onChange={(val) => setVariantInput(prev => ({ ...prev, description: val }))}
+                  placeholder="Descreva os detalhes desta variação..."
+                  testId="variant-description"
+                />
+              </div>
             </div>
 
-            {/* Campos de Peso e Dimensões por Variante */}
-            <div className="col-span-1 border-l-2 border-blue-500 pl-2">
-              <label htmlFor="variant-weight" className="text-xs text-gray-500 mb-1 block">Peso (g)</label>
-              <input
-                id="variant-weight"
-                type="number"
-                className="w-full p-2 text-sm border rounded bg-white"
-                value={variantInput.weight}
-                onChange={e => setVariantInput({ ...variantInput, weight: e.target.value })}
-                placeholder="0"
-              />
-            </div>
-            <div className="col-span-2 md:col-span-1 border-l-2 border-blue-200 pl-2">
-              <label htmlFor="variant-height" className="text-xs text-gray-500 mb-1 block">Alt. (cm)</label>
-              <input
-                id="variant-height"
-                type="number"
-                className="w-full p-2 text-sm border rounded bg-white"
-                value={variantInput.height}
-                onChange={e => setVariantInput({ ...variantInput, height: e.target.value })}
-                placeholder="0"
-              />
-            </div>
-            <div className="col-span-2 md:col-span-1 border-l-2 border-blue-200 pl-2">
-              <label htmlFor="variant-width" className="text-xs text-gray-500 mb-1 block">Larg. (cm)</label>
-              <input
-                id="variant-width"
-                type="number"
-                className="w-full p-2 text-sm border rounded bg-white"
-                value={variantInput.width}
-                onChange={e => setVariantInput({ ...variantInput, width: e.target.value })}
-                placeholder="0"
-              />
-            </div>
-            <div className="col-span-2 md:col-span-1 border-l-2 border-blue-100 pl-2">
-              <label htmlFor="variant-length" className="text-xs text-gray-500 mb-1 block">Comp. (cm)</label>
-              <input
-                id="variant-length"
-                type="number"
-                className="w-full p-2 text-sm border rounded bg-white"
-                value={variantInput.length}
-                onChange={e => setVariantInput({ ...variantInput, length: e.target.value })}
-                placeholder="0"
-              />
+            {/* Grid de Preço e Atributos */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 p-4 bg-gray-50/50 rounded-2xl border border-dashed">
+              <div className="space-y-1">
+                <label className="text-[10px] font-black uppercase text-gray-400">Preço Original</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  className="w-full p-2.5 text-sm border rounded-xl bg-white focus:ring-2 focus:ring-indigo-500"
+                  value={variantInput.originalPrice}
+                  onChange={e => setVariantInput({ ...variantInput, originalPrice: e.target.value })}
+                  placeholder="R$ 0,00"
+                />
+              </div>
+              <div className="space-y-1 text-indigo-600">
+                <label className="text-[10px] font-black uppercase">Preço de Venda</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  className="w-full p-2.5 text-sm border-2 border-indigo-100 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 font-bold"
+                  value={variantInput.price}
+                  onChange={e => setVariantInput({ ...variantInput, price: e.target.value })}
+                  placeholder="R$ 0,00"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-black uppercase text-gray-400">Estoque</label>
+                <input
+                  type="number"
+                  className="w-full p-2.5 text-sm border rounded-xl bg-white focus:ring-2 focus:ring-indigo-500"
+                  value={variantInput.stock}
+                  onChange={e => setVariantInput({ ...variantInput, stock: e.target.value })}
+                  placeholder="0"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-black uppercase text-gray-400">SKU</label>
+                <input
+                  className="w-full p-2.5 text-sm border rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 font-mono"
+                  value={variantInput.sku}
+                  onChange={e => setVariantInput({ ...variantInput, sku: e.target.value })}
+                  placeholder="Auto"
+                />
+              </div>
             </div>
 
-            <div className="col-span-2 md:col-span-2 flex justify-end mt-2 items-center gap-3">
+            {/* Atributos e Dimensões */}
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+              <div className="col-span-1 space-y-1">
+                <label className="text-[10px] font-black uppercase text-gray-400">Cor</label>
+                <input
+                  className="w-full p-2.5 text-sm border rounded-xl bg-white"
+                  value={variantInput.color}
+                  onChange={e => setVariantInput({ ...variantInput, color: e.target.value })}
+                  placeholder="Ex: Ouro"
+                />
+              </div>
+              <div className="col-span-1 space-y-1">
+                <label className="text-[10px] font-black uppercase text-gray-400">Tamanho</label>
+                <input
+                  className="w-full p-2.5 text-sm border rounded-xl bg-white"
+                  value={variantInput.size}
+                  onChange={e => setVariantInput({ ...variantInput, size: e.target.value })}
+                  placeholder="Ex: P"
+                />
+              </div>
+              <div className="col-span-1 space-y-1">
+                <label className="text-[10px] font-black uppercase text-gray-400">Peso (g)</label>
+                <input
+                  type="number"
+                  className="w-full p-2.5 text-sm border rounded-xl bg-white"
+                  value={variantInput.weight}
+                  onChange={e => setVariantInput({ ...variantInput, weight: e.target.value })}
+                />
+              </div>
+              <div className="col-span-1 space-y-1 text-blue-600">
+                <label className="text-[10px] font-black uppercase">Alt. (cm)</label>
+                <input
+                  type="number"
+                  className="w-full p-2.5 text-sm border border-blue-100 rounded-xl bg-white"
+                  value={variantInput.height}
+                  onChange={e => setVariantInput({ ...variantInput, height: e.target.value })}
+                />
+              </div>
+              <div className="col-span-1 space-y-1 text-blue-600">
+                <label className="text-[10px] font-black uppercase">Larg. (cm)</label>
+                <input
+                  type="number"
+                  className="w-full p-2.5 text-sm border border-blue-100 rounded-xl bg-white"
+                  value={variantInput.width}
+                  onChange={e => setVariantInput({ ...variantInput, width: e.target.value })}
+                />
+              </div>
+              <div className="col-span-1 space-y-1 text-blue-600">
+                <label className="text-[10px] font-black uppercase">Comp. (cm)</label>
+                <input
+                  type="number"
+                  className="w-full p-2.5 text-sm border border-blue-100 rounded-xl bg-white"
+                  value={variantInput.length}
+                  onChange={e => setVariantInput({ ...variantInput, length: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col md:flex-row justify-end items-center gap-3 pt-4">
               {editingVariantId && (
-                <Button
+                <button
                   type="button"
                   onClick={() => {
                     setEditingVariantId(null);
                     setVariantInput({
-                      title: '',
-                      description: '',
-                      color: '',
-                      size: '',
-                      sku: '',
-                      originalPrice: '',
-                      price: '',
-                      stock: '',
-                      weight: '',
-                      height: '',
-                      width: '',
-                      length: '',
+                      title: '', description: '', color: '', size: '', sku: '',
+                      originalPrice: '', price: '', stock: '', weight: '', height: '', width: '', length: '',
                     });
                     setCurrentMedia([]);
                   }}
-                  variant="ghost"
+                  className="w-full md:w-auto px-6 py-2.5 text-sm font-bold text-gray-500 hover:bg-gray-100 rounded-xl transition-colors"
                 >
-                  Cancelar
-                </Button>
+                  Cancelar Edição
+                </button>
               )}
-              <Button
+              <button
                 type="button"
                 onClick={handleAddVariant}
-                variant="primary"
-                size="sm"
+                className="w-full md:w-auto px-8 py-2.5 bg-indigo-600 text-white font-black uppercase text-xs tracking-wider rounded-xl hover:bg-indigo-700 shadow-lg shadow-indigo-600/20 transition-all flex items-center justify-center gap-2"
                 data-testid="save-variant-btn"
               >
                 {editingVariantId ? <Save size={16} /> : <Plus size={16} />}
-                {editingVariantId ? 'Atualizar Variante' : 'Adicionar Variante'}
-              </Button>
+                {editingVariantId ? 'Atualizar Variante' : 'Adicionar à Lista'}
+              </button>
             </div>
           </div>
+        </div>
 
-          {/* Componente Puro de Lista */}
-          <div className="pt-4 border-t">
+        {/* Seção 3 - Lista de Variantes */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mx-4 md:mx-0">
+          <button 
+            type="button"
+            onClick={() => toggleSection('variants')}
+            className="w-full flex items-center justify-between p-4 md:p-6 bg-gray-50/50 hover:bg-gray-50 transition-colors border-b"
+          >
+            <div className="flex items-center gap-2">
+              <Package size={18} className="text-indigo-600" />
+              <h2 className="font-bold text-gray-800">Variantes Adicionadas ({variants.length})</h2>
+            </div>
+            <span className="text-[10px] font-black uppercase text-indigo-400">
+              {openSections.variants ? 'Recolher' : 'Expandir'}
+            </span>
+          </button>
+          
+          <div className={clsx("p-4 md:p-6 transition-all", !openSections.variants && "hidden")}>
             <VariantsManager
               variants={variants}
               parentVariantId={parentVariantId}
@@ -835,78 +858,79 @@ export function ProductForm() {
               onSetParent={setParentVariantId}
             />
           </div>
-
         </div>
 
-
         {/* Canais de Vendas */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-          <h2 className="font-semibold text-lg text-gray-800 border-b pb-2 mb-4">Canais de Venda</h2>
-          <div className="space-y-3">
-            {marketplaces.length === 0 && <p className="text-sm text-gray-500">Nenhum canal de venda configurado.</p>}
-            {marketplaces.map(mp => (
-              <label key={mp.id} className="flex items-center gap-3 p-3 border rounded-xl hover:bg-gray-50 cursor-pointer transition-all">
-                <input
-                  type="checkbox"
-                  checked={selectedMarketplaces.includes(mp.id)}
-                  onChange={e => {
-                    if (e.target.checked) {
-                      setSelectedMarketplaces(prev => [...prev, mp.id]);
-                    } else {
-                      setSelectedMarketplaces(prev => prev.filter(id => id !== mp.id));
-                    }
-                  }}
-                  className="w-5 h-5 text-indigo-600 rounded-lg border-gray-300 focus:ring-indigo-500"
-                />
-                <div className="w-8 h-8 flex items-center justify-center p-1 bg-white rounded-lg border border-gray-100">
-                  <img
-                    src={CHANNEL_ICONS[mp.code] || '/logo.png'}
-                    alt={mp.name}
-                    className="w-full h-full object-contain"
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mx-4 md:mx-0">
+          <button 
+            type="button"
+            onClick={() => toggleSection('channels')}
+            className="w-full flex items-center justify-between p-4 md:p-6 bg-gray-50/50 hover:bg-gray-50 transition-colors border-b"
+          >
+            <div className="flex items-center gap-2">
+              <CheckCircle size={18} className="text-indigo-600" />
+              <h2 className="font-bold text-gray-800">Canais de Venda</h2>
+            </div>
+            <span className="text-[10px] font-black uppercase text-indigo-400">
+              {openSections.channels ? 'Recolher' : 'Expandir'}
+            </span>
+          </button>
+
+          <div className={clsx("p-4 md:p-6 space-y-3 transition-all", !openSections.channels && "hidden")}>
+            {marketplaces.length === 0 && <p className="text-sm text-gray-500 text-center py-4">Nenhum canal ativo.</p>}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {marketplaces.map(mp => (
+                <label key={mp.id} className="flex items-center gap-3 p-3 border rounded-xl hover:bg-gray-50 cursor-pointer transition-all">
+                  <input
+                    type="checkbox"
+                    checked={selectedMarketplaces.includes(mp.id)}
+                    onChange={e => {
+                      if (e.target.checked) setSelectedMarketplaces(prev => [...prev, mp.id]);
+                      else setSelectedMarketplaces(prev => prev.filter(id => id !== mp.id));
+                    }}
+                    className="w-5 h-5 text-indigo-600 rounded-lg border-gray-300 focus:ring-indigo-500"
                   />
-                </div>
-                <span className="text-sm font-semibold text-gray-700">{mp.name}</span>
-              </label>
-            ))}
+                  <div className="w-8 h-8 flex items-center justify-center p-1 bg-white rounded-lg border border-gray-100">
+                    <img src={CHANNEL_ICONS[mp.code] || '/logo.png'} alt={mp.name} className="w-full h-full object-contain" />
+                  </div>
+                  <span className="text-sm font-semibold text-gray-700">{mp.name}</span>
+                </label>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Action Bar / Rodapé */}
-        <div className="fixed bottom-0 left-64 right-0 bg-white border-t p-4 flex justify-end gap-3 z-10 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
-          <Button
+        {/* Rodapé de Ações - Otimizado Mobile */}
+        <div className="fixed bottom-0 left-0 md:left-64 right-0 bg-white/80 backdrop-blur-md border-t p-4 flex gap-3 z-40 shadow-[0_-8px_30px_rgb(0,0,0,0.1)]">
+          <button
             type="button"
             onClick={() => navigate('/products')}
-            variant="secondary"
-            aria-label="Cancelar Operação"
+            className="flex-1 md:flex-none md:px-8 py-3 text-sm font-bold text-gray-600 hover:bg-gray-50 rounded-xl transition-colors"
           >
             Cancelar
-          </Button>
-          <Button
+          </button>
+          <button
             id="save-product-submit"
             type="submit"
-            variant="primary"
             disabled={isSaving}
             onClick={() => {
-              if (!watch('category')) {
-                addToast('Categoria é obrigatória', 'error');
-              }
-              if (!variantInput.title && variants.length === 0) {
-                addToast('Título é obrigatório para a primeira variante', 'error');
-              }
-              const hasMainImage = allMedia.some(m => m.isMain) || currentMedia.some(m => m.isMain);
-              if (!hasMainImage && variants.length === 0 && currentMedia.length === 0) {
-                addToast('Pelo menos uma imagem deve ser marcada como principal', 'error');
-              }
+              if (!watch('category')) addToast('Categoria é obrigatória', 'error');
+              if (!variantInput.title && variants.length === 0) addToast('Título é obrigatório', 'error');
             }}
-            className="bg-emerald-600 hover:bg-emerald-700 focus:ring-emerald-500 min-w-[160px]"
+            className="flex-1 md:flex-none md:px-12 py-3 bg-emerald-600 text-white font-black uppercase text-xs tracking-widest rounded-xl hover:bg-emerald-700 disabled:opacity-50 transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20"
           >
-            {!isSaving && <Save size={20} />}
-            {isSaving ? 'Salvando...' : 'Salvar Produto'}
-          </Button>
+            {isSaving ? (
+              <span className="flex items-center gap-2">
+                <Spinner size={16} className="text-white" /> Salvando...
+              </span>
+            ) : (
+              <>
+                <Save size={18} /> Salvar Produto
+              </>
+            )}
+          </button>
         </div>
       </form >
     </div >
   );
 }
-
-

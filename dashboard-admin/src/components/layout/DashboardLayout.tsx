@@ -204,7 +204,7 @@ export function DashboardLayout() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-auto p-4 pt-18 md:p-8 md:pt-8">
+      <main className="flex-1 overflow-auto p-4 pt-20 md:p-8 md:pt-8">
         <div className="max-w-7xl mx-auto">
           <Outlet />
         </div>
