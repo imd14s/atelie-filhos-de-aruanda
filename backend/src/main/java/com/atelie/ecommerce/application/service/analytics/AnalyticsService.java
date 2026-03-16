@@ -145,8 +145,9 @@ public class AnalyticsService {
         OffsetDateTime startDate = OffsetDateTime.now().minusDays(days);
         LocalDateTime localStart = startDate.toLocalDateTime();
 
-        long productViews = viewHistoryRepository.countByViewedAtAfter(localStart);
-        long cartsCreated = cartRepository.countByCreatedAtAfter(localStart);
+        // Agora usamos contagem de eventos reais para maior precisão
+        long productViews = analyticsEventRepository.countByEventTypeAndCreatedAtAfter("VIEW", localStart);
+        long cartsCreated = analyticsEventRepository.countByEventTypeAndCreatedAtAfter("CART_ADD", localStart);
         long allOrders = orderJpaRepository.countAllOrdersAfter(startDate);
         long paidOrders = orderJpaRepository.countPaidOrdersAfter(startDate);
 
@@ -440,6 +441,34 @@ public class AnalyticsService {
             case "90d" -> LocalDateTime.now().minusDays(90);
             default -> LocalDateTime.now().minusDays(30);
         };
+    }
+
+    // ==================== EVENT RECORDING ====================
+
+    @org.springframework.transaction.annotation.Transactional
+    public void recordEvent(com.atelie.ecommerce.api.analytics.dto.AnalyticsEventRequest request) {
+        AnalyticsEventEntity event = AnalyticsEventEntity.builder()
+                .eventType(request.eventType())
+                .sessionId(request.sessionId())
+                .deviceType(request.deviceType())
+                .browser(request.browser())
+                .country(request.country())
+                .state(request.state())
+                .city(request.city())
+                .metadata(request.metadata())
+                .build();
+
+        if (request.productId() != null) {
+            productRepository.findById(request.productId())
+                    .ifPresent(event::setProduct);
+        }
+
+        if (request.userId() != null) {
+            userRepository.findById(request.userId())
+                    .ifPresent(event::setUser);
+        }
+
+        analyticsEventRepository.save(event);
     }
 
     // ==================== UTILS ====================

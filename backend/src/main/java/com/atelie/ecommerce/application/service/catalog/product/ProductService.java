@@ -12,6 +12,7 @@ import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariant
 import com.atelie.ecommerce.api.config.DynamicConfigService;
 import com.atelie.ecommerce.application.integration.MarketplaceIntegrationFactory;
 import com.atelie.ecommerce.application.service.ai.GeminiIntegrationService;
+import com.atelie.ecommerce.application.service.analytics.AnalyticsService;
 import com.atelie.ecommerce.infrastructure.persistence.integration.entity.MarketplaceIntegrationEntity;
 import com.atelie.ecommerce.infrastructure.persistence.integration.repository.JpaMarketplaceIntegrationRepository;
 import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
@@ -55,6 +56,7 @@ public class ProductService {
     private final JpaProductRepository productRepository;
     private final JpaCategoryRepository categoryRepository;
     private final JpaProductVariantRepository variantRepository;
+    private final AnalyticsService analyticsService;
     private final GtinGeneratorService gtinGenerator;
     private final JpaServiceProviderRepository providerRepository;
     private final DynamicConfigService configService;

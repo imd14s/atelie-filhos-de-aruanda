@@ -14,6 +14,8 @@ public interface JpaAnalyticsEventRepository extends JpaRepository<AnalyticsEven
 
     List<AnalyticsEventEntity> findByCreatedAtAfter(LocalDateTime date);
 
+    long countByEventTypeAndCreatedAtAfter(String eventType, LocalDateTime date);
+
     @Query("SELECT e.eventType, COUNT(e) FROM AnalyticsEventEntity e WHERE e.createdAt > ?1 GROUP BY e.eventType")
     List<Object[]> countEventsByTypeAfter(LocalDateTime date);
 

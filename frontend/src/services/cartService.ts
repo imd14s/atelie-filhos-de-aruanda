@@ -1,4 +1,5 @@
 import api from './api';
+import analyticsService from './analyticsService';
 import { User, CartItem, Product } from '../types';
 import { TENANT_HEADER } from './productService';
 

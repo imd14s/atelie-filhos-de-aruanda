@@ -10,10 +10,8 @@ import com.atelie.ecommerce.api.analytics.dto.RetentionMetricsResponse;
 import com.atelie.ecommerce.application.service.analytics.AnalyticsService;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import com.atelie.ecommerce.api.analytics.dto.AnalyticsEventRequest;
 
 @RestController
 @RequestMapping("/api/analytics")
@@ -66,5 +64,11 @@ public class AnalyticsController {
     @GetMapping("/demographics")
     public ResponseEntity<DemographicMetricsResponse> getDemographicMetrics() {
         return ResponseEntity.ok(analyticsService.getDemographicMetrics());
+    }
+
+    @PostMapping("/events")
+    public ResponseEntity<Void> recordEvent(@RequestBody AnalyticsEventRequest request) {
+        analyticsService.recordEvent(request);
+        return ResponseEntity.ok().build();
     }
 }

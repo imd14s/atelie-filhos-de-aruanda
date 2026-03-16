@@ -11,6 +11,7 @@ import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
 import { stripHtml } from '../utils/stringUtils';
 import { trackViewItem, trackAddToCart } from '../utils/gtag';
 import { usePayment } from '../context/PaymentContext';
+import analyticsService from '../services/analyticsService';
 import ReviewSection from '../components/ReviewSection';
 import ProductCard from '../components/ProductCard';
 import Button from '../components/ui/Button';
@@ -68,6 +69,13 @@ const ProductPage: React.FC = () => {
                     item_name: data.name,
                     price: data.price,
                     item_category: typeof data.category === 'string' ? data.category : data.category?.name,
+                });
+
+                // Novo Analytics: Evento VIEW
+                analyticsService.trackView(data.id, {
+                    name: data.name,
+                    price: data.price,
+                    category: typeof data.category === 'string' ? data.category : data.category?.name
                 });
 
                 // Registrar no histórico de navegação via API se o usuário estiver logado
@@ -352,6 +360,13 @@ const ProductPage: React.FC = () => {
             price: displayPrice,
             quantity: finalQuantity,
             item_variant: currentVariant?.id,
+        });
+
+        // Novo Analytics: Evento CART_ADD
+        analyticsService.trackCartAdd(product.id, finalQuantity, {
+            name: cartProduct.name,
+            price: displayPrice,
+            variantId: currentVariant?.id
         });
 
         addToast(`${product.name} adicionado ao carrinho!`, "success");
