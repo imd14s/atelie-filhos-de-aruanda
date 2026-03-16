@@ -3,44 +3,26 @@ import { ShoppingCart, User, Menu, X, LogOut, ChevronDown, ChevronRight } from '
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { authService } from '../services/authService';
 import { cartService } from '../services/cartService';
-import CartDrawer from './CartDrawer';
+import { useUI } from '../context/UIContext';
 import SearchBar from './SearchBar';
 import NavMenu from './NavMenu';
-import AuthModal from './AuthModal';
 import { User as UserType, Cart } from '../types';
 
 const Header: React.FC = () => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [isCartOpen, setIsCartOpen] = useState(false);
-    const [isAuthOpen, setIsAuthOpen] = useState(false);
+    const { 
+        isCartOpen, setIsCartOpen, 
+        isAuthOpen, setIsAuthOpen, 
+        user, cart 
+    } = useUI();
 
-    const [user, setUser] = useState<UserType | null>(null);
-    const [cart, setCart] = useState<Cart>({ items: [] });
     const [searchTerm, setSearchTerm] = useState('');
 
     const navigate = useNavigate();
     const location = useLocation();
 
-    const initHeader = async () => {
-        const currentUser = await authService.fetchMe();
-        setUser(currentUser);
-        const cartItems = await cartService.get();
-        setCart({ items: cartItems || [] });
-    };
-
     useEffect(() => {
-        initHeader();
-        const handleOpenAuth = () => setIsAuthOpen(true);
-
-        window.addEventListener('cart-updated', initHeader);
-        window.addEventListener('open-auth-modal', handleOpenAuth);
-        window.addEventListener('auth-changed', initHeader); // Re-sincroniza ao logar/deslogar
-
-        return () => {
-            window.removeEventListener('cart-updated', initHeader);
-            window.removeEventListener('open-auth-modal', handleOpenAuth);
-            window.removeEventListener('auth-changed', initHeader);
-        };
+        setIsMenuOpen(false); // Fecha o menu mobile ao trocar de página
     }, [location.pathname]);
 
     const cartQuantity = cart?.items?.reduce((acc, item) => acc + (item.quantity || 0), 0) || 0;
@@ -241,8 +223,6 @@ const Header: React.FC = () => {
                 </div>
             </div>
 
-            <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} cartItems={cart?.items || []} onUpdateCart={setCart} />
-            <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
         </header>
     );
 };

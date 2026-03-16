@@ -60,15 +60,15 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-[1000] overflow-hidden">
+        <div className="fixed inset-0 z-[2000] overflow-hidden">
             <div
-                className={`fixed inset-0 bg-black/30 backdrop-blur-sm z-40 transition-opacity duration-500 cursor-pointer ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+                className={`fixed inset-0 bg-black/30 backdrop-blur-sm z-0 transition-opacity duration-500 cursor-pointer ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
                 onClick={onClose}
                 role="button"
                 aria-label="Fechar sacola"
             />
 
-            <div className="absolute inset-y-0 right-0 max-w-full flex">
+            <div className="absolute inset-y-0 right-0 max-w-full flex z-10">
                 <div className="w-screen max-w-md bg-[#F7F7F4] shadow-2xl flex flex-col">
                     <div className="px-6 py-8 border-b border-[#0f2A44]/5 flex items-center justify-between">
                         <h2 className="font-playfair text-2xl text-[#0f2A44]">Sua Sacola</h2>
