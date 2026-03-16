@@ -16,6 +16,7 @@ public class OrderItem {
     private String productVariantId;
     private String productName;
     private String productImage;
+    private String sku;
     private Integer quantity;
     private BigDecimal price;
     private BigDecimal discount;

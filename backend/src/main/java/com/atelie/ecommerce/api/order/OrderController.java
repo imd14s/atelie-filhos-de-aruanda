@@ -175,7 +175,8 @@ public class OrderController {
                             unitPrice,
                             totalPrice,
                             imageUrl,
-                            safeUuid(i.getProductVariantId()));
+                            safeUuid(i.getProductVariantId()),
+                            i.getSku());
                 })
                 .collect(Collectors.toList());
 

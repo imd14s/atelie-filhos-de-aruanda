@@ -10,5 +10,6 @@ public record OrderItemResponse(
                 BigDecimal unitPrice,
                 BigDecimal totalPrice,
                 String productImage,
-                UUID variantId) {
+                UUID variantId,
+                String sku) {
 }

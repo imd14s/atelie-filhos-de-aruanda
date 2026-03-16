@@ -32,6 +32,7 @@ export interface OrderItem {
   totalPrice: number;
   productImage: string;
   variantId?: string;
+  sku: string;
 }
 
 export interface CancelOrderDTO {

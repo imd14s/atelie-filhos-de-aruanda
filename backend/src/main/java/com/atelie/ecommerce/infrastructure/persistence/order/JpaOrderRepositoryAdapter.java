@@ -267,6 +267,7 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
                 .productVariantId(entity.getVariant() != null ? entity.getVariant().getId().toString() : null)
                 .productName(entity.getProductName() != null ? entity.getProductName() : (entity.getProduct() != null ? entity.getProduct().getName() : "Unknown"))
                 .productImage(image)
+                .sku(entity.getVariant() != null ? entity.getVariant().getSku() : null)
                 .quantity(entity.getQuantity())
                 .price(entity.getUnitPrice())
                 .discount(entity.getDiscount())

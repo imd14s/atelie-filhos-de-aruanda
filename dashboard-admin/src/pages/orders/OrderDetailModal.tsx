@@ -460,6 +460,7 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                             <thead className="bg-gray-50 border-b">
                                 <tr>
                                     <th className="p-3 font-semibold text-gray-600">Produto</th>
+                                    <th className="p-3 font-semibold text-gray-600">SKU</th>
                                     <th className="p-3 font-semibold text-gray-600 text-center">Qtd</th>
                                     <th className="p-3 font-semibold text-gray-600 text-right">Unitário</th>
                                     <th className="p-3 font-semibold text-gray-600 text-right">Subtotal</th>
@@ -484,6 +485,11 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                                 )}
                                                 <span className="font-medium text-gray-800">{item.productName || 'Produto sem nome'}</span>
                                             </div>
+                                        </td>
+                                        <td className="p-3">
+                                            <span className="font-mono text-xs text-indigo-600 bg-indigo-50 px-2 py-1 rounded border border-indigo-100 uppercase">
+                                                {item.sku || 'N/A'}
+                                            </span>
                                         </td>
                                         <td className="p-3 text-center text-gray-600">{item.quantity}</td>
                                         <td className="p-3 text-right text-gray-600">
