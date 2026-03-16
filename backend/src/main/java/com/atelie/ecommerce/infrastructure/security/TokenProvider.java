@@ -54,6 +54,7 @@ public class TokenProvider {
             builder.claim("uid", up.getId());
             builder.claim("name", up.getName());
             builder.claim("photoUrl", up.getPhotoUrl());
+            builder.claim("subscribedNewsletter", up.isSubscribedNewsletter());
         }
 
         return builder.signWith(key, SignatureAlgorithm.HS256).compact();

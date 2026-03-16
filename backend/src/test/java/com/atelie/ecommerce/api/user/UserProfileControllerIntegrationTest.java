@@ -55,7 +55,8 @@ class UserProfileControllerIntegrationTest {
                                 "encoded-password",
                                 "photo.jpg",
                                 true,
-                                List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")));
+                                List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")),
+                                false);
 
                 ChangePasswordRequest request = new ChangePasswordRequest("old-password", "new-password",
                                 "new-password");

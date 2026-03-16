@@ -33,6 +33,7 @@ public class AdminUserResponse {
                 .cellphone(user.getCellphone())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
+                .subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))
                 .build();
     }
 
@@ -48,6 +49,7 @@ public class AdminUserResponse {
                 .cellphone(user.getCellphone())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
+                .subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))
                 .build();
     }
 }

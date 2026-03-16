@@ -55,7 +55,7 @@ class PasswordResetServiceTest {
     @Test
     void requestReset_Success() {
         when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(user));
-        when(configService.get(anyString(), anyString())).thenReturn("http://localhost:5173");
+        when(configService.requireString("app.frontend-url")).thenReturn("http://localhost:5173");
 
         passwordResetService.requestReset("test@example.com");
 

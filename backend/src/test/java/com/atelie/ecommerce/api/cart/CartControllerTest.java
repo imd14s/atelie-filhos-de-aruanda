@@ -46,7 +46,7 @@ class CartControllerTest {
     @BeforeEach
     void setUp() {
         userId = UUID.randomUUID();
-        userPrincipal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", "img.png", List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")));
+        userPrincipal = UserPrincipal.create(userId.toString(), "Test", "test@test.com", "img.png", List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
     }
 
     private void mockAuthentication(UserPrincipal principal) {
@@ -84,7 +84,7 @@ class CartControllerTest {
 
     @Test
     void getCart_ShouldReturnCart_WhenUserIsAdmin() throws Exception {
-        UserPrincipal adminPrincipal = UserPrincipal.create(UUID.randomUUID().toString(), "Admin", "admin@test.com", "admin.png", List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+        UserPrincipal adminPrincipal = UserPrincipal.create(UUID.randomUUID().toString(), "Admin", "admin@test.com", "admin.png", List.of(new SimpleGrantedAuthority("ROLE_ADMIN")), false);
         mockAuthentication(adminPrincipal);
         
         CartEntity cart = CartEntity.builder().id(UUID.randomUUID()).items(new ArrayList<>()).build();
@@ -96,7 +96,7 @@ class CartControllerTest {
 
     @Test
     void getCart_ShouldReturnForbidden_WhenUserDoesNotOwnCart() throws Exception {
-        UserPrincipal otherPrincipal = UserPrincipal.create(UUID.randomUUID().toString(), "Other", "other@test.com", "other.png", Collections.emptyList());
+        UserPrincipal otherPrincipal = UserPrincipal.create(UUID.randomUUID().toString(), "Other", "other@test.com", "other.png", Collections.emptyList(), false);
         mockAuthentication(otherPrincipal);
 
         mockMvc.perform(get("/api/cart/" + userId))
