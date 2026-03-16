@@ -32,27 +32,49 @@ public class RealAdminAuthIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @org.springframework.beans.factory.annotation.Value("${ADMIN_EMAIL}")
-    private String adminEmail;
+    @Autowired
+    private JpaUserRepository userRepository;
 
-    @org.springframework.beans.factory.annotation.Value("${ADMIN_PASSWORD}")
-    private String adminPassword;
+    @Autowired
+    private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
+
+    private static final String ADMIN_EMAIL = "admin@test.com";
+    private static final String ADMIN_PASSWORD = "admin-password-test";
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUp() {
+        // Garantir que o usuário exista independente do Bootstrap do Spring
+        if (userRepository.findByEmail(ADMIN_EMAIL).isEmpty()) {
+            com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity admin = 
+                new com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity(
+                    "Admin Test", ADMIN_EMAIL, passwordEncoder.encode(ADMIN_PASSWORD), "ADMIN"
+                );
+            userRepository.save(admin);
+        }
+    }
 
     @Test
     void fullAdminFlow_ShouldWork() throws Exception {
-        // 1. Login via Controller using injected credentials
-        LoginRequest loginRequest = new LoginRequest(adminEmail, adminPassword);
+        // 1. Login via Controller
+        LoginRequest loginRequest = new LoginRequest(ADMIN_EMAIL, ADMIN_PASSWORD);
+        
+        mockMvc.perform(post("/api/auth/login")
+                .header("X-App-ID", "dashboard")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(loginRequest)))
+                .andDo(print())
+                .andExpect(status().isOk());
+
+        // 2. Pegar o token do cookie e testar rota protegida
         MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
                 .header("X-App-ID", "dashboard")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(loginRequest)))
-                .andExpect(status().isOk())
                 .andReturn();
 
         jakarta.servlet.http.Cookie cookie = loginResult.getResponse().getCookie("auth_token_admin");
         String token = cookie != null ? cookie.getValue() : "";
 
-        // 2. Access Admin Route
         mockMvc.perform(get("/api/admin/configs")
                 .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
