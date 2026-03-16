@@ -293,7 +293,7 @@ class ReviewServiceTest {
         review.setProduct(productEntity);
         review.setRating(5);
         
-        when(reviewRepository.findByProductId(productId)).thenReturn(List.of(review));
+        when(reviewRepository.findByProductIdAndStatus(productId, "APPROVED")).thenReturn(List.of(review));
         assertEquals(1, reviewService.getProductReviews(productId.toString()).size());
     }
 

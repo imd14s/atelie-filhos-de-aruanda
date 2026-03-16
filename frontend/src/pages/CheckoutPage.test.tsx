@@ -85,7 +85,11 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         (jest.mocked(MP.useMercadoPago) as jest.Mock).mockReturnValue({
             mp: { cardForm: jest.fn(() => ({ getCardFormData: jest.fn(() => ({ token: 't' })) })) },
             loading: false, isConfigured: true, error: null,
-            config: { pixActive: true, cardActive: true, maxInstallments: 12, interestFree: 3, pixDiscountPercent: 5 }
+            config: { 
+                pix: { active: true, discountPercent: 5 },
+                card: { active: true, maxInstallments: 12, interestFree: 3 },
+                boleto: { active: false }
+            }
         });
         (fetch as jest.Mock).mockResolvedValue({
             json: () => Promise.resolve({ logradouro: 'Rua Axé', bairro: 'Centro', localidade: 'C', uf: 'SP' })
@@ -116,7 +120,7 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         render(<CheckoutPage />);
         await screen.findByText(/Item/i, {}, { timeout: 10000 });
         
-        const cepInput = screen.getByPlaceholderText(/00000-000/i);
+        const cepInput = screen.getAllByPlaceholderText(/00000-000/i)[0];
         fireEvent.change(cepInput, { target: { value: '01001000' } });
 
         expect(await screen.findByText(/Cálculo de frete em manutenção/i, {}, { timeout: 10000 })).toBeInTheDocument();
@@ -128,13 +132,13 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         render(<CheckoutPage />);
         await screen.findByText(/Item/i, {}, { timeout: 10000 });
 
-        fireEvent.change(screen.getByPlaceholderText(/exemplo@email.com/i), { target: { value: 'user@test.com', name: 'email' } });
-        fireEvent.change(screen.getByPlaceholderText(/000.000.000/i), { target: { value: '12345678909', name: 'documento' } });
-        fireEvent.change(screen.getByPlaceholderText(/Seu nome/i), { target: { value: 'Maria', name: 'nome' } });
-        fireEvent.change(screen.getByPlaceholderText(/Seu sobrenome/i), { target: { value: 'Silva', name: 'sobrenome' } });
-        fireEvent.change(screen.getByPlaceholderText(/123/i), { target: { value: '10', name: 'numero' } });
-        fireEvent.change(screen.getByPlaceholderText(/00000-000/i), { target: { value: '01001000', name: 'cep' } });
-        fireEvent.change(screen.getByPlaceholderText(/Nome da rua/i), { target: { value: 'Rua das Flores', name: 'rua' } });
+        fireEvent.change(screen.getByPlaceholderText('exemplo@email.com'), { target: { value: 'user@test.com', name: 'email' } });
+        fireEvent.change(screen.getByPlaceholderText('000.000.000-00'), { target: { value: '12345678909', name: 'documento' } });
+        fireEvent.change(screen.getByPlaceholderText('Seu nome'), { target: { value: 'Maria', name: 'nome' } });
+        fireEvent.change(screen.getByPlaceholderText('Seu sobrenome'), { target: { value: 'Silva', name: 'sobrenome' } });
+        fireEvent.change(screen.getByPlaceholderText('123'), { target: { value: '10', name: 'numero' } });
+        fireEvent.change(screen.getAllByPlaceholderText('00000-000')[0], { target: { value: '01001000', name: 'cep' } });
+        fireEvent.change(screen.getByPlaceholderText('Nome da rua'), { target: { value: 'Rua das Flores', name: 'rua' } });
 
         fireEvent.click(screen.getByText(/Finalizar/i));
 
@@ -293,7 +297,7 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         render(<CheckoutPage />);
         await screen.findByText(/Item/i);
 
-        const cepInput = screen.getByPlaceholderText(/00000-000/i);
+        const cepInput = screen.getByPlaceholderText('00000-000');
         fireEvent.change(cepInput, { target: { value: '01001000' } });
 
         await waitFor(() => {

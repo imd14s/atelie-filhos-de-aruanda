@@ -138,6 +138,7 @@ class MercadoPagoPaymentDriverTest {
         request.put("payment_method_id", "pix");
         request.put("amount", new BigDecimal("100.00"));
 
+        config.put("mode", "production");
         this.server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
                 .andRespond(withStatus(HttpStatus.BAD_REQUEST).body("{\"message\": \"Invalid amount\"}"));
 

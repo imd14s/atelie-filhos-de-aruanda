@@ -108,10 +108,10 @@ describe('Fluxos de Produto e Carrinho - Rigor de Variantes', () => {
 
             await waitFor(() => expect(screen.queryByText(/Carregando Axé/i)).not.toBeInTheDocument(), { timeout: 5000 });
             
-            expect(await screen.findByText('Produto Raiz')).toBeInTheDocument();
+            expect(await screen.findByText(/Produto Raiz/i)).toBeInTheDocument();
             expect(screen.getByText(/R\$\s*90,00/i)).toBeInTheDocument();
             expect(await screen.findByText(/cor:/i)).toBeInTheDocument();
-            expect(screen.getByText(/Vermelho/i)).toBeInTheDocument();
+            expect(screen.getAllByText(/Vermelho/i)[0]).toBeInTheDocument();
         });
 
         it('deve atualizar informações ao trocar de variante', async () => {
@@ -125,7 +125,7 @@ describe('Fluxos de Produto e Carrinho - Rigor de Variantes', () => {
             fireEvent.click(blueVariantBtn);
 
             expect(await screen.findByText(/R\$\s*110,00/i)).toBeInTheDocument();
-            expect(screen.getByText(/Azul/i)).toBeInTheDocument();
+            expect(screen.getByText(/\(Azul\)/i)).toBeInTheDocument();
         });
 
         it('deve adicionar a variante selecionada e quantidade específica ao carrinho', async () => {

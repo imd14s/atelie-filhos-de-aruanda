@@ -163,7 +163,7 @@ const CheckoutPage: React.FC = () => {
         : 0;
 
     // Aplicar desconto de PIX conforme configuração do backend
-    const effectivePixDiscountPercent = config?.pix.discountPercent ?? 0;
+    const effectivePixDiscountPercent = config?.pix?.discountPercent ?? 0;
     const pixDiscount = (user.id && formData.metodoPagamento === 'pix') ? (subtotal * (effectivePixDiscountPercent / 100)) : 0;
 
     const total = subtotal + (currentShipping?.price || 0) - discount - pixDiscount;
@@ -743,6 +743,26 @@ const CheckoutPage: React.FC = () => {
                                         type="email" name="email" required placeholder="exemplo@email.com"
                                         value={formData.email} onChange={handleInputChange}
                                         aria-label="E-mail para acompanhamento"
+                                        className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
+                                    />
+                                </div>
+                                <div className="md:col-span-12 lg:col-span-3 space-y-1.5 group">
+                                    <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">
+                                        Nome
+                                    </label>
+                                    <input
+                                        type="text" name="nome" required placeholder="Seu nome"
+                                        value={formData.nome} onChange={handleInputChange}
+                                        className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
+                                    />
+                                </div>
+                                <div className="md:col-span-12 lg:col-span-3 space-y-1.5 group">
+                                    <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">
+                                        Sobrenome
+                                    </label>
+                                    <input
+                                        type="text" name="sobrenome" required placeholder="Seu sobrenome"
+                                        value={formData.sobrenome} onChange={handleInputChange}
                                         className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
                                     />
                                 </div>

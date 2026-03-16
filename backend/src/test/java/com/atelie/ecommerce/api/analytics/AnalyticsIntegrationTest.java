@@ -24,6 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -149,7 +151,7 @@ public class AnalyticsIntegrationTest {
         order.setId(UUID.randomUUID());
         order.setStatus(status);
         order.setTotalAmount(total);
-        order.setCreatedAt(java.time.Instant.now());
+        order.setCreatedAt(OffsetDateTime.now());
         order.setUser(testUser);
         
         OrderItemEntity item = new OrderItemEntity();

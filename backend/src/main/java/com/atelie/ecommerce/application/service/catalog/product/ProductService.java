@@ -344,9 +344,15 @@ public class ProductService {
     private void mapVariantToEntity(com.atelie.ecommerce.domain.catalog.model.ProductVariant domain, ProductVariantEntity entity, ProductEntity entityParent, com.atelie.ecommerce.domain.catalog.model.Product productDto) {
         if (domain == null || entity == null) return;
         
-        entity.setId(domain.getId());
-        entity.setSku(domain.getSku());
-        entity.setGtin(domain.getGtin());
+        if (domain.getId() != null) {
+            entity.setId(domain.getId());
+        }
+        if (domain.getSku() != null && !domain.getSku().isBlank()) {
+            entity.setSku(domain.getSku());
+        }
+        if (domain.getGtin() != null) {
+            entity.setGtin(domain.getGtin());
+        }
         entity.setName(domain.getName());
         entity.setDescription(domain.getDescription());
         entity.setPrice(domain.getPrice());

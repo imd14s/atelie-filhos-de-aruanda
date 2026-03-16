@@ -18,6 +18,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
  
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.OffsetDateTime;
+
 import java.util.Collections;
 import java.util.List;
  
@@ -55,7 +57,7 @@ class AnalyticsServiceNpeReproductionTest {
                 .id("1")
                 .status(OrderStatus.PAID)
                 .totalAmount(null) // CRITICAL POINT
-                .createdAt(Instant.now())
+                .createdAt(OffsetDateTime.now())
                 .build();
  
         when(orderRepository.findByCreatedAtAfter(any())).thenReturn(List.of(badOrder));
