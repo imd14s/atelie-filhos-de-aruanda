@@ -3,7 +3,7 @@ import {
     LayoutDashboard, Mail, PenTool, Settings,
     RefreshCcw, AlertCircle, CheckCircle, Clock,
     Trash2, Save, Plus, X, Edit2, Server,
-    User, Send, Upload, Eye, Info, XCircle
+    User, Send, Upload, Eye, Info, XCircle, Zap
 } from 'lucide-react';
 import { api } from '../../api/axios';
 import { RichTextEditor } from '../../components/common/RichTextEditor';
@@ -83,8 +83,14 @@ const AUTOMATION_TYPES = [
     { id: 'USER_VERIFY', label: 'Verificação de Conta', icon: '👤' },
     { id: 'ORDER_CONFIRM', label: 'Confirmação de Pedido', icon: '🛍️' },
     { id: 'PASSWORD_RESET', label: 'Troca de Senha', icon: '🔑' },
-    { id: 'PRODUCT_PRICE_DROP', label: 'Alerta de Preço', icon: '🏷️' },
+    { id: 'PASSWORD_CHANGE', label: 'Aviso de Senha Alterada', icon: '🛡️' },
     { id: 'NEWSLETTER_CONFIRM', label: 'Boas-vindas Newsletter', icon: '✨' },
+    { id: 'ORDER_OUT_FOR_DELIVERY', label: 'Saiu para Entrega', icon: '🚚' },
+    { id: 'ORDER_SHIPPED', label: 'Pedido Enviado', icon: '📦' },
+    { id: 'PRODUCT_PRICE_DROP', label: 'Alerta de Preço', icon: '🏷️' },
+    { id: 'ORDER_DELIVERED', label: 'Pedido Entregue', icon: '✅' },
+    { id: 'ORDER_CANCELLED', label: 'Pedido Cancelado', icon: '❌' },
+    { id: 'CRM_REPLY', label: 'Resposta de Suporte', icon: '💬' },
     { id: 'CAMPAIGN', label: 'Campanha Manual', icon: '🚀' }
 ];
 
@@ -129,6 +135,42 @@ const DEFAULT_TEMPLATES: Record<string, { subject: string, content: string }> = 
             </div>
         `
     },
+    PASSWORD_CHANGE: {
+        subject: 'Segurança: Sua senha foi alterada com sucesso',
+        content: `
+            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+                <h2 style="color: #0f2A44;">Aviso de Segurança</h2>
+                <p>Olá, {{{name}}}! Informamos que a senha da sua conta foi alterada recentemente.</p>
+                <p>Se foi você quem fez a alteração, não é necessário agir.</p>
+                <p style="background: #fff5f5; padding: 15px; border-radius: 8px; border-left: 4px solid #f56565; color: #c53030;">
+                    Caso não tenha solicitado esta mudança, entre em contato imediatamente com nosso suporte.
+                </p>
+            </div>
+        `
+    },
+    ORDER_OUT_FOR_DELIVERY: {
+        subject: 'Seu pedido está saindo para entrega! 🚚',
+        content: `
+            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+                <h2 style="color: #0f2A44;">Ótimas notícias, {{{customer_name}}}!</h2>
+                <p>Seu pedido <strong>#{{{order_id}}}</strong> está saindo para entrega e deve chegar em breve.</p>
+                <div style="text-align: center; margin: 30px 0;">
+                    <a href="{{{tracking_url}}}" style="background: #0f2A44; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold;">ACOMPANHAR ENTREGA</a>
+                </div>
+            </div>
+        `
+    },
+    ORDER_SHIPPED: {
+        subject: 'Pedido Enviado: #{{{order_id}}} 📦',
+        content: `
+            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+                <h2 style="color: #0f2A44;">Oba! Seu pedido já está a caminho!</h2>
+                <p>Olá, {{{customer_name}}}. Passamos para avisar que o seu pedido <strong>#{{{order_id}}}</strong> foi postado.</p>
+                <p>Você pode acompanhar o trajeto clicando no link abaixo:</p>
+                <p>Código/Rastreio: <strong>{{{tracking_url}}}</strong></p>
+            </div>
+        `
+    },
     PRODUCT_PRICE_DROP: {
         subject: 'O preço baixou! {{{product_name}}} com {{{discount_percentage}}}% OFF',
         content: `
@@ -156,6 +198,40 @@ const DEFAULT_TEMPLATES: Record<string, { subject: string, content: string }> = 
                     <li>Conteúdos sobre espiritualidade e arte</li>
                 </ul>
                 <p>Fique de olho na sua caixa de entrada!</p>
+            </div>
+        `
+    },
+    ORDER_DELIVERED: {
+        subject: 'Pedido Entregue: #{{{order_id}}} ✅',
+        content: `
+            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+                <h2 style="color: #0f2A44;">Seu pedido chegou!</h2>
+                <p>Olá, {{{customer_name}}}. Informamos que seu pedido <strong>#{{{order_id}}}</strong> foi entregue.</p>
+                <p>Esperamos que você ame cada detalhe. Se puder, nos conte o que achou nas redes sociais!</p>
+            </div>
+        `
+    },
+    ORDER_CANCELLED: {
+        subject: 'Pedido Cancelado: #{{{order_id}}} ❌',
+        content: `
+            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+                <h2 style="color: #0f2A44;">Aviso de Cancelamento</h2>
+                <p>Olá, {{{customer_name}}}. Informamos que o seu pedido <strong>#{{{order_id}}}</strong> foi cancelado.</p>
+                <p><strong>Motivo:</strong> {{{reason}}}</p>
+                <p>Se tiver dúvidas, entre em contato com nosso suporte.</p>
+            </div>
+        `
+    },
+    CRM_REPLY: {
+        subject: 'Resposta ao seu contato: {{{subject}}}',
+        content: `
+            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+                <h2 style="color: #0f2A44;">Olá, {{{customer_name}}}!</h2>
+                <p>Temos uma resposta para a sua mensagem sobre: <strong>{{{subject}}}</strong></p>
+                <div style="background: #fdfaf3; padding: 20px; border-radius: 12px; border: 1px solid #eee; margin: 20px 0;">
+                    <p style="font-style: italic;">“{{{reply_content}}}”</p>
+                </div>
+                <p>Qualquer outra dúvida, estamos à disposição!</p>
             </div>
         `
     },
@@ -189,7 +265,7 @@ import { getImageUrl } from '../../utils/imageUtils';
 
 export default function EmailMarketingHub() {
     const [activeTab, setActiveTab] = useState<'analytics' | 'design' | 'config'>('analytics');
-    const [activeDesignSubTab, setActiveDesignSubTab] = useState<'templates' | 'signatures' | 'campaigns'>('templates');
+    const [activeDesignSubTab, setActiveDesignSubTab] = useState<'templates' | 'signatures' | 'campaigns' | 'automations'>('templates');
 
     // --- State: Analytics ---
     const [metrics, setMetrics] = useState<EmailMetric>({ totalSent: 0, failed: 0, pending: 0, verifiedUsers: 0, totalNewsletter: 0 });
@@ -851,11 +927,12 @@ export default function EmailMarketingHub() {
                 {[
                     { id: 'templates', label: 'Templates de E-mail', icon: Mail },
                     { id: 'signatures', label: 'Assinaturas Digitais', icon: PenTool },
-                    { id: 'campaigns', label: 'Campanhas em Massa', icon: Send }
+                    { id: 'campaigns', label: 'Campanhas em Massa', icon: Send },
+                    { id: 'automations', label: 'Automações', icon: Zap }
                 ].map(st => (
                     <button
                         key={st.id}
-                        onClick={() => setActiveDesignSubTab(st.id as 'templates' | 'signatures' | 'campaigns')}
+                        onClick={() => setActiveDesignSubTab(st.id as 'templates' | 'signatures' | 'campaigns' | 'automations')}
                         className={clsx(
                             "px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition",
                             activeDesignSubTab === st.id ? "bg-white text-indigo-600 shadow-sm" : "text-gray-500 hover:text-gray-700"
@@ -1262,6 +1339,108 @@ export default function EmailMarketingHub() {
                                 </div>
                             </div>
                         )}
+                    </div>
+                </div>
+            ) : activeDesignSubTab === 'automations' ? (
+                <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-300">
+                    <div className="bg-white rounded-2xl border shadow-sm overflow-hidden">
+                        <div className="px-6 py-4 bg-indigo-50 border-b flex justify-between items-center">
+                            <div className="flex items-center gap-2">
+                                <Zap size={20} className="text-indigo-600" />
+                                <h3 className="font-bold text-gray-800">Gatilhos de E-mail Automático</h3>
+                            </div>
+                            <span className="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-1 rounded font-black uppercase">Configuração do Sistema</span>
+                        </div>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left">
+                                <thead className="bg-gray-50 border-b text-[10px] uppercase font-black text-gray-400">
+                                    <tr>
+                                        <th className="px-6 py-4">Gatilho (Evento)</th>
+                                        <th className="px-6 py-4">Template Selecionado</th>
+                                        <th className="px-6 py-4">Assinatura</th>
+                                        <th className="px-6 py-4 text-center">Status</th>
+                                        <th className="px-6 py-4 text-right">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y">
+                                    {AUTOMATION_TYPES.map(type => {
+                                        const currentTpl = templates.find(t => t.slug === type.id);
+                                        return (
+                                            <tr key={type.id} className="hover:bg-gray-50/50 transition-colors">
+                                                <td className="px-6 py-4">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="p-2 bg-gray-100 rounded-lg text-gray-600">
+                                                            <Zap size={14} />
+                                                        </div>
+                                                        <div>
+                                                            <p className="font-bold text-sm text-gray-800">{type.label}</p>
+                                                            <p className="text-[10px] text-gray-400 font-medium">{type.id}</p>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td className="px-6 py-4">
+                                                    {currentTpl ? (
+                                                        <div className="flex items-center gap-2 text-indigo-600 font-bold text-xs ring-1 ring-indigo-100 bg-indigo-50 w-fit px-2 py-1 rounded-lg">
+                                                            <CheckCircle size={12} /> {currentTpl.name}
+                                                        </div>
+                                                    ) : (
+                                                        <span className="text-xs text-amber-600 bg-amber-50 px-2 py-1 rounded-lg font-medium">Padrão do Sistema (Fallback)</span>
+                                                    )}
+                                                </td>
+                                                <td className="px-6 py-4">
+                                                    {currentTpl?.signatureId ? (
+                                                        <span className="text-xs font-bold text-gray-700">
+                                                            {signatures.find(s => s.id === currentTpl.signatureId)?.name || 'Carregando...'}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-xs text-gray-400">Sem assinatura</span>
+                                                    )}
+                                                </td>
+                                                <td className="px-6 py-4 text-center">
+                                                    <div className={clsx(
+                                                        "w-2 h-2 rounded-full mx-auto",
+                                                        currentTpl ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]" : "bg-gray-300"
+                                                    )} />
+                                                </td>
+                                                <td className="px-6 py-4 text-right">
+                                                    <button 
+                                                        onClick={() => {
+                                                            if (currentTpl) {
+                                                                setEditingTemplate(currentTpl);
+                                                                setActiveDesignSubTab('templates');
+                                                            } else {
+                                                                setIsCreatingTemplate(true);
+                                                                setNewTemplate(prev => ({
+                                                                    ...prev,
+                                                                    slug: type.id,
+                                                                    name: type.label,
+                                                                    subject: DEFAULT_TEMPLATES[type.id]?.subject || '',
+                                                                    content: DEFAULT_TEMPLATES[type.id]?.content || ''
+                                                                }));
+                                                                setActiveDesignSubTab('templates');
+                                                            }
+                                                        }}
+                                                        className="px-4 py-2 bg-gray-100 text-indigo-600 text-xs font-black rounded-lg hover:bg-indigo-600 hover:text-white transition shadow-sm"
+                                                    >
+                                                        {currentTpl ? 'PERSONALIZAR' : 'CONFIGURAR'}
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-4 p-4 bg-blue-50 border border-blue-100 rounded-2xl">
+                        <div className="p-3 bg-white rounded-xl shadow-sm">
+                            <Info size={24} className="text-blue-500" />
+                        </div>
+                        <div>
+                            <h4 className="font-black text-blue-900 text-sm uppercase">Como funciona?</h4>
+                            <p className="text-xs text-blue-700 font-medium">Os gatilhos configurados aqui substituem os e-mails padrões do sistema. <br />Se um gatilho não tiver um template personalizado ativo, o sistema usará o conteúdo padrão interno.</p>
+                        </div>
                     </div>
                 </div>
             ) : (
