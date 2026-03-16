@@ -24,6 +24,7 @@ public record CustomerProfileResponse(
             String status,
             BigDecimal totalAmount,
             int itemCount,
-            BigDecimal discount
+            BigDecimal discount,
+            BigDecimal shippingCost
     ) {}
 }

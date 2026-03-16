@@ -114,7 +114,7 @@ public class ReviewService {
     }
 
     public List<Review> getProductReviews(String productId) {
-        return reviewRepository.findByProductId(UUID.fromString(productId)).stream().map(this::toDomain).toList();
+        return reviewRepository.findByProductIdAndStatus(UUID.fromString(productId), "APPROVED").stream().map(this::toDomain).toList();
     }
 
     public List<Review> getUserReviews(String userId) {
