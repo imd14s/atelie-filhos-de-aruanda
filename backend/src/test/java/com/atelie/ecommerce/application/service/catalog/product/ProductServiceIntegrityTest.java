@@ -97,6 +97,10 @@ class ProductServiceIntegrityTest {
                     .price(new BigDecimal(100 + (i * 50)))
                     .stockQuantity(10)
                     .active(true)
+                    .weight(new BigDecimal("500.00"))
+                    .height(new BigDecimal("10.00"))
+                    .width(new BigDecimal("20.00"))
+                    .length(new BigDecimal("30.00"))
                     .imageUrl(imgUrl)
                     .media(List.of(ProductMedia.builder().url(imgUrl).type("IMAGE").isMain(true).build()))
                     .build());
@@ -119,6 +123,10 @@ class ProductServiceIntegrityTest {
         assertEquals(variantIds[0], saved.getParentVariantId());
         assertEquals(new BigDecimal("100"), saved.getPrice());
         assertEquals("img1.jpg", saved.getImageUrl());
+        assertEquals(new BigDecimal("500.00"), saved.getWeight());
+        assertEquals(new BigDecimal("10.00"), saved.getHeight());
+        assertEquals(new BigDecimal("20.00"), saved.getWidth());
+        assertEquals(new BigDecimal("30.00"), saved.getLength());
 
         // 2. EDIÇÃO: ALTERAR PAI PARA VARIANTE 3 E TROCAR FOTO
         ProductVariant v3Updated = variants.get(2);

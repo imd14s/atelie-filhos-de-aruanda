@@ -136,12 +136,23 @@ public class OrderController {
         return ResponseEntity.ok(reverseLogisticsService.createReverseLabel(id, serviceId));
     }
 
+    private UUID safeUuid(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return UUID.fromString(value);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
     // Mapper Simples
     private OrderResponse toResponse(Order order) {
         var items = order.getItems().stream()
                 .map(i -> {
                     String productName = i.getProductName();
-                    UUID productId = UUID.fromString(i.getProductId());
+                    UUID productId = safeUuid(i.getProductId());
                     String imageUrl = i.getProductImage();
                     
                     if (imageUrl == null || imageUrl.isEmpty()) {
@@ -153,7 +164,9 @@ public class OrderController {
                     }
  
                     BigDecimal unitPrice = i.getPrice();
-                    BigDecimal totalPrice = unitPrice.multiply(BigDecimal.valueOf(i.getQuantity()));
+                    BigDecimal totalPrice = (unitPrice != null && i.getQuantity() != null) 
+                            ? unitPrice.multiply(BigDecimal.valueOf(i.getQuantity())) 
+                            : BigDecimal.ZERO;
  
                     return new OrderItemResponse(
                             productId,
@@ -162,7 +175,7 @@ public class OrderController {
                             unitPrice,
                             totalPrice,
                             imageUrl,
-                            i.getProductVariantId() != null ? UUID.fromString(i.getProductVariantId()) : null);
+                            safeUuid(i.getProductVariantId()));
                 })
                 .collect(Collectors.toList());
 
@@ -179,8 +192,15 @@ public class OrderController {
                         order.getShippingZipCode())
                 : null;
 
+        UUID orderId;
+        try {
+            orderId = order.getId() != null ? UUID.fromString(order.getId().toString()) : UUID.randomUUID();
+        } catch (Exception e) {
+            orderId = UUID.randomUUID();
+        }
+
         return new OrderResponse(
-                UUID.fromString(order.getId().toString()),
+                orderId,
                 order.getStatus(),
                 order.getSource(),
                 order.getExternalId(),

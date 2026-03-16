@@ -79,6 +79,7 @@ public class AnalyticsService {
 
         BigDecimal totalSales = validOrders.stream()
                 .map(Order::getTotalAmount)
+                .filter(java.util.Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         long totalOrdersCount = validOrders.size();
@@ -88,6 +89,7 @@ public class AnalyticsService {
                 : BigDecimal.ZERO;
 
         Map<String, BigDecimal> salesByDateMap = validOrders.stream()
+                .filter(o -> o.getCreatedAt() != null && o.getTotalAmount() != null)
                 .collect(Collectors.groupingBy(
                         o -> o.getCreatedAt().atZone(ZoneId.systemDefault())
                                 .format(DateTimeFormatter.ofPattern("dd/MM")),
@@ -102,9 +104,12 @@ public class AnalyticsService {
                 PageRequest.of(0, 5));
 
         List<DashboardMetricsResponse.TopProduct> topProducts = rawTopProducts.stream()
-                .map(row -> new DashboardMetricsResponse.TopProduct(
-                        (String) row[0],
-                        row[1] != null ? ((Number) row[1]).intValue() : 0))
+                .filter(row -> row != null && row.length >= 2)
+                .map(row -> {
+                    String name = row[0] != null ? row[0].toString() : "Produto Desconhecido";
+                    int quantity = row[1] != null ? ((Number) row[1]).intValue() : 0;
+                    return new DashboardMetricsResponse.TopProduct(name, quantity);
+                })
                 .collect(Collectors.toList());
 
         return new DashboardMetricsResponse(
@@ -130,9 +135,8 @@ public class AnalyticsService {
 
         BigDecimal conversionRate = productViews > 0
                 ? BigDecimal.valueOf(paidOrders)
-                        .divide(BigDecimal.valueOf(productViews), 4, RoundingMode.HALF_UP)
                         .multiply(BigDecimal.valueOf(100))
-                        .setScale(2, RoundingMode.HALF_UP)
+                        .divide(BigDecimal.valueOf(productViews), 2, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO;
 
         return new FunnelMetricsResponse(

@@ -169,22 +169,22 @@ public class ProductEntity {
 
     public BigDecimal getWeight() {
         com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getWeight() : BigDecimal.ZERO;
+        return main != null ? main.getWeight() : null;
     }
 
     public BigDecimal getHeight() {
         com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getHeight() : BigDecimal.ZERO;
+        return main != null ? main.getHeight() : null;
     }
 
     public BigDecimal getWidth() {
         com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getWidth() : BigDecimal.ZERO;
+        return main != null ? main.getWidth() : null;
     }
 
     public BigDecimal getLength() {
         com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getLength() : BigDecimal.ZERO;
+        return main != null ? main.getLength() : null;
     }
 
     public void setStockQuantity(Integer quantity) {

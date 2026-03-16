@@ -202,15 +202,13 @@ public class ProductService {
             } else {
                 entity.getVariants().clear();
             }
-
             List<ProductVariantEntity> variantEntities = product.getVariants().stream()
                 .map(v -> {
                     ProductVariantEntity ve = new ProductVariantEntity();
-                    mapVariantToEntity(v, ve);
+                    mapVariantToEntity(v, ve, entity, product);
                     ve.setProduct(entity);
                     return ve;
                 }).collect(Collectors.toList());
-            
             entity.getVariants().addAll(variantEntities);
         }
 
@@ -220,7 +218,7 @@ public class ProductService {
         validateVariantsSku(entity, new ArrayList<>(entity.getVariants()));
 
         // AGORA podemos mapear as imagens, pois as variantes já possuem a referência do produto pai
-        sanitizeAndMapEntityImages(entity, variantList, cidMap);
+        sanitizeAndMapEntityImages(entity, variantList, product, cidMap);
         handleMarketplaces(entity);
 
         // Ajustar slug se necessário (Garantir que esteja gerado antes da verificação)
@@ -282,13 +280,13 @@ public class ProductService {
 
         List<InventoryMovementRequest> movements = new ArrayList<>();
         if (product.getVariants() != null) {
-            movements = updateVariants(existing, product.getVariants());
+            movements = updateVariants(existing, product.getVariants(), product);
             // Validação estrita de SKUs
             validateVariantsSku(existing, new ArrayList<>(existing.getVariants()));
         }
 
         // Processamento comum (independentemente de ter variantes no payload ou não)
-        sanitizeAndMapEntityImages(existing, existing.getVariants() != null ? new ArrayList<>(existing.getVariants()) : null, cidMap);
+        sanitizeAndMapEntityImages(existing, existing.getVariants() != null ? new ArrayList<>(existing.getVariants()) : null, product, cidMap);
         syncImagesFromVariants(existing);
 
         // Deletar imagens removidas do Cloudinary
@@ -341,7 +339,9 @@ public class ProductService {
         entity.setParentVariantId(domain.getParentVariantId());
     }
 
-    private void mapVariantToEntity(com.atelie.ecommerce.domain.catalog.model.ProductVariant domain, ProductVariantEntity entity) {
+    private void mapVariantToEntity(com.atelie.ecommerce.domain.catalog.model.ProductVariant domain, ProductVariantEntity entity, ProductEntity entityParent, com.atelie.ecommerce.domain.catalog.model.Product productDto) {
+        if (domain == null || entity == null) return;
+        
         entity.setId(domain.getId());
         entity.setSku(domain.getSku());
         entity.setGtin(domain.getGtin());
@@ -352,7 +352,13 @@ public class ProductService {
         entity.setStockQuantity(domain.getStockQuantity());
         entity.setColor(domain.getColor());
         entity.setSize(domain.getSize());
-        entity.setLength(domain.getLength());
+        
+        // Herança de dimensões do DTO do produto se nulo na variante DTO
+        entity.setWeight(domain.getWeight() != null ? domain.getWeight() : (productDto != null ? productDto.getWeight() : null));
+        entity.setHeight(domain.getHeight() != null ? domain.getHeight() : (productDto != null ? productDto.getHeight() : null));
+        entity.setWidth(domain.getWidth() != null ? domain.getWidth() : (productDto != null ? productDto.getWidth() : null));
+        entity.setLength(domain.getLength() != null ? domain.getLength() : (productDto != null ? productDto.getLength() : null));
+        
         entity.setIsMain(domain.getIsMain() != null ? domain.getIsMain() : (entity.getIsMain() != null ? entity.getIsMain() : false));
         entity.setActive(domain.getActive() != null ? domain.getActive() : (entity.getActive() != null ? entity.getActive() : true));
         
@@ -410,20 +416,28 @@ public class ProductService {
         return cidMap;
     }
 
-    private void sanitizeAndMapEntityImages(ProductEntity product, List<ProductVariantEntity> variants,
+    private void sanitizeAndMapEntityImages(ProductEntity productEntity, List<ProductVariantEntity> variants,
+            com.atelie.ecommerce.domain.catalog.model.Product productDTO,
             Map<String, String> cidMap) {
         
         // Sincronização de mídias delegada exclusivamente às variantes.
         // O produto pai apenas agrega essas mídias dinamicamente no seu getMedia().
 
         if (variants != null) {
-            for (ProductVariantEntity v : variants) {
-                syncMedia(v, v.getImages(), v.getImageUrl(), cidMap);
+            List<ProductVariantEntity> variantList = new ArrayList<>(variants);
+            for (int i = 0; i < variantList.size(); i++) {
+                ProductVariantEntity v = variantList.get(i);
+                // Buscar mídia correspondente no DTO para preservar o tipo
+                List<com.atelie.ecommerce.domain.catalog.model.ProductMedia> domainMedia = null;
+                if (productDTO != null && productDTO.getVariants() != null && i < productDTO.getVariants().size()) {
+                    domainMedia = productDTO.getVariants().get(i).getMedia();
+                }
+                syncMedia(v, v.getImages(), v.getImageUrl(), domainMedia, cidMap);
             }
         }
     }
 
-    private void syncMedia(Object target, Collection<String> images, String mainImageUrl, Map<String, String> cidMap) {
+    private void syncMedia(Object target, Collection<String> images, String mainImageUrl, List<com.atelie.ecommerce.domain.catalog.model.ProductMedia> domainMedia, Map<String, String> cidMap) {
         Set<com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity> mediaSet;
         ProductEntity product = null;
         ProductVariantEntity variant = null;
@@ -433,14 +447,22 @@ public class ProductService {
             variant = v;
             product = v.getProduct();
         } else {
-            // ProdutoEntity não gerencia mais mídias persistentes individualmente
             return;
         }
 
-        // Converter imagens para URLs resolvidas, incluindo a imagem principal se não estiver na lista
         Set<String> processedUrls = new LinkedHashSet<>();
         if (images != null) {
             images.stream()
+                .filter(url -> url != null && !url.startsWith("blob:") && !url.startsWith("data:"))
+                .map(url -> replaceCid(url, cidMap))
+                .filter(url -> url != null && !url.startsWith("cid:"))
+                .forEach(processedUrls::add);
+        }
+
+        // NOVO: Incluir URLs do domainMedia explicitamente para garantir que vídeos (não retornados por getImages()) sejam mantidos
+        if (domainMedia != null) {
+            domainMedia.stream()
+                .map(com.atelie.ecommerce.domain.catalog.model.ProductMedia::getUrl)
                 .filter(url -> url != null && !url.startsWith("blob:") && !url.startsWith("data:"))
                 .map(url -> replaceCid(url, cidMap))
                 .filter(url -> url != null && !url.startsWith("cid:"))
@@ -457,13 +479,12 @@ public class ProductService {
             return;
         }
 
-        // Remover mídias expiradas
         mediaSet.removeIf(m -> !processedUrls.contains(m.getUrl()));
 
         final ProductEntity finalProduct = product;
         final ProductVariantEntity finalVariant = variant;
+        final List<com.atelie.ecommerce.domain.catalog.model.ProductMedia> finalDomainMedia = domainMedia;
 
-        // Adicionar ou atualizar mídias
         int order = 0;
         for (String url : processedUrls) {
             final String finalUrl = url;
@@ -484,17 +505,36 @@ public class ProductService {
 
             mediaEntity.setSortOrder(currentOrder);
             
-            // Determinar tipo
+            // Determinar tipo: Priorizar detecção por URL se parecer vídeo, senão DTO, fallback para extensão
+            String detectedType = null;
+            
+            // 1. Checagem prioritária por URL (Se o Cloudinary diz que é vídeo, É vídeo)
             String lowerUrl = url.toLowerCase();
-            boolean isVideo = lowerUrl.endsWith(".mp4") || lowerUrl.endsWith(".webm") || lowerUrl.endsWith(".mov");
-            mediaEntity.setType(isVideo ? "VIDEO" : "IMAGE");
+            boolean isVideoUrl = lowerUrl.contains("/video/upload/") || lowerUrl.endsWith(".mp4") || lowerUrl.endsWith(".webm") || lowerUrl.endsWith(".mov") || lowerUrl.endsWith(".ogv");
+            
+            if (isVideoUrl) {
+                detectedType = "VIDEO";
+            } else if (finalDomainMedia != null) {
+                // 2. Se não for vídeo óbvio pela URL, tenta o tipo do DTO
+                detectedType = finalDomainMedia.stream()
+                        .filter(dm -> dm.getUrl() != null && (dm.getUrl().equals(finalUrl) || (finalUrl.contains(dm.getUrl().replace("cid:", "")))))
+                        .map(com.atelie.ecommerce.domain.catalog.model.ProductMedia::getType)
+                        .filter(t -> t != null && !t.isBlank())
+                        .findFirst()
+                        .orElse(null);
+            }
 
-            // Regra: Video NÃO pode ser capa. Apenas marca como cover se for a URL resolvida.
+            // 3. Fallback final
+            if (detectedType == null) {
+                detectedType = "IMAGE";
+            }
+            
+            mediaEntity.setType(detectedType);
+
             boolean isMatch = url != null && resolvedMainUrl != null && url.trim().equalsIgnoreCase(resolvedMainUrl.trim());
-            mediaEntity.setIsCover(isMatch && !isVideo);
+            mediaEntity.setIsCover(isMatch && !"VIDEO".equals(detectedType));
         }
         
-        // Garantir unicidade de capa: Se nenhuma for capa mas houver imagens, a primeira vira capa
         boolean hasCover = mediaSet.stream().anyMatch(m -> Boolean.TRUE.equals(m.getIsCover()));
         if (!hasCover && !processedUrls.isEmpty()) {
             mediaSet.stream()
@@ -503,7 +543,6 @@ public class ProductService {
                 .ifPresent(m -> m.setIsCover(true));
         }
 
-        // Se houver mais de uma (segurança extra), mantém apenas a primeira
         long coverCount = mediaSet.stream().filter(m -> Boolean.TRUE.equals(m.getIsCover())).count();
         if (coverCount > 1) {
             boolean foundFirst = false;
@@ -681,13 +720,12 @@ public class ProductService {
         }
     }
 
-    private List<InventoryMovementRequest> updateVariants(ProductEntity existing, List<com.atelie.ecommerce.domain.catalog.model.ProductVariant> newVariants) {
+    private List<InventoryMovementRequest> updateVariants(ProductEntity existing, List<com.atelie.ecommerce.domain.catalog.model.ProductVariant> newVariants, com.atelie.ecommerce.domain.catalog.model.Product productDTO) {
         if (existing.getVariants() == null) {
             existing.setVariants(new LinkedHashSet<>());
         }
 
         List<InventoryMovementRequest> movements = new ArrayList<>();
-        // Mapear variantes existentes por ID ou por SKU para permitir reconciliação
         Map<UUID, ProductVariantEntity> existingById = existing.getVariants().stream()
                 .filter(v -> v.getId() != null)
                 .collect(Collectors.toMap(ProductVariantEntity::getId, v -> v, (v1, v2) -> v1));
@@ -697,8 +735,6 @@ public class ProductService {
 
         for (com.atelie.ecommerce.domain.catalog.model.ProductVariant v : newVariants) {
             ProductVariantEntity existingVariant = null;
-            
-            // Reconciliação estritamente por ID. Se não tem ID, é novo.
             if (v.getId() != null && existingById.containsKey(v.getId())) {
                 existingVariant = existingById.get(v.getId());
             }
@@ -707,32 +743,14 @@ public class ProductService {
                 int oldVStock = existingVariant.getStockQuantity() != null ? existingVariant.getStockQuantity() : 0;
                 int newVStock = v.getStockQuantity() != null ? v.getStockQuantity() : 0;
 
-                // Atualizar dados SEM HERANÇA
+                mapVariantToEntity(v, existingVariant, existing, productDTO);
+                
                 if (v.getSku() != null && !v.getSku().isBlank()) {
                     existingVariant.setSku(v.getSku());
                 }
-                existingVariant.setName(v.getName());
-                existingVariant.setDescription(v.getDescription());
-                existingVariant.setPrice(v.getPrice());
                 existingVariant.setStockQuantity(newVStock);
-                existingVariant.setColor(v.getColor());
-                existingVariant.setSize(v.getSize());
-                existingVariant.setImageUrl(v.getImageUrl());
-                existingVariant.setOriginalPrice(v.getOriginalPrice());
-                existingVariant.setWeight(v.getWeight());
-                existingVariant.setHeight(v.getHeight());
-                existingVariant.setWidth(v.getWidth());
-                existingVariant.setLength(v.getLength());
-                
-                if (v.getImages() != null) {
-                    existingVariant.setImages(new LinkedHashSet<>(v.getImages()));
-                } else if (v.getImageUrl() == null) {
-                    existingVariant.getMedia().clear();
-                }
-
-                existingVariant.setActive(v.getActive() != null ? v.getActive() : true);
-                existingVariant.setIsMain(v.getIsMain() != null ? v.getIsMain() : false);
                 existingVariant.setUpdatedAt(LocalDateTime.now());
+                
                 toKeep.add(existingVariant);
 
                 if (oldVStock != newVStock) {
@@ -741,45 +759,24 @@ public class ProductService {
                         Math.abs(newVStock - oldVStock), "Ajuste de variante manual"));
                 }
             } else {
-                // Nova variante
                 ProductVariantEntity variantEntity = new ProductVariantEntity();
                 variantEntity.setProduct(existing);
                 variantEntity.setId(v.getId() != null ? v.getId() : UUID.randomUUID());
-                variantEntity.setSku(v.getSku());
-                variantEntity.setName(v.getName());
-                variantEntity.setDescription(v.getDescription());
-                variantEntity.setPrice(v.getPrice());
-                variantEntity.setStockQuantity(v.getStockQuantity() != null ? v.getStockQuantity() : 0);
-                variantEntity.setColor(v.getColor());
-                variantEntity.setSize(v.getSize());
-                variantEntity.setOriginalPrice(v.getOriginalPrice());
-                variantEntity.setWeight(v.getWeight());
-                variantEntity.setHeight(v.getHeight());
-                variantEntity.setWidth(v.getWidth());
-                variantEntity.setLength(v.getLength());
-                variantEntity.setActive(v.getActive() != null ? v.getActive() : true);
-                variantEntity.setIsMain(v.getIsMain() != null ? v.getIsMain() : false);
+                mapVariantToEntity(v, variantEntity, existing, productDTO);
                 variantEntity.setCreatedAt(LocalDateTime.now());
                 variantEntity.setUpdatedAt(LocalDateTime.now());
-
-                if (v.getImages() != null) {
-                    variantEntity.setImages(new LinkedHashSet<>(v.getImages()));
-                }
 
                 if (variantEntity.getSku() == null || variantEntity.getSku().isBlank()) {
                     variantEntity.setSku(generateAutoSku(existing, existing.getVariants().size() + toAdd.size() + 1));
                 }
                 
                 toAdd.add(variantEntity);
-
                 movements.add(new InventoryMovementRequest(variantEntity.getId(), MovementType.IN, variantEntity.getStockQuantity(), 
                         "Nova variante adicionada"));
             }
         }
 
-        // 1. Validar SKUs antes de adicionar à coleção para evitar auto-flush problemático
         List<ProductVariantEntity> allForValidation = new ArrayList<>(existing.getVariants());
-        // v.contains(v) filter to avoid duplicates if toKeep already has some
         for (ProductVariantEntity v : toKeep) {
             if (!allForValidation.contains(v)) allForValidation.add(v);
         }
@@ -787,7 +784,6 @@ public class ProductService {
         
         validateVariantsSku(existing, allForValidation);
 
-        // 2. Surgical update: Remove orphans, update existing, add new
         existing.getVariants().removeIf(v -> !toKeep.contains(v) && !toAdd.contains(v));
         existing.getVariants().addAll(toAdd);
         return movements;
