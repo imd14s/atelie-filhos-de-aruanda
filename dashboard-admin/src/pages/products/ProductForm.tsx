@@ -99,6 +99,7 @@ export function ProductForm() {
     }
   });
 
+
   const CHANNEL_ICONS: Record<string, string> = {
     'mercadolivre': 'https://http2.mlstatic.com/frontend-assets/ui-navigation/5.21.3/mercadolibre/favicon.svg',
     'tiktok': 'https://upload.wikimedia.org/wikipedia/en/a/a9/TikTok_logo.svg',
@@ -536,7 +537,6 @@ export function ProductForm() {
         marketplaceIds: selectedMarketplaces,
         parentVariantId: (id && rawParentId && !isParentIdTemp && finalVariants.some(v => v.id === rawParentId)) ? rawParentId : undefined,
       } as unknown as CreateProductDTO;
-
       console.log('DEBUG: Preparando payload para salvar produto.');
       console.log('DEBUG: Variantes no payload:', payload.variants.map(v => ({ sku: v.sku, id: v.id || 'NOVA (Criar)' })));
       
@@ -702,8 +702,9 @@ export function ProductForm() {
             {/* Grid de Preço e Atributos */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 p-4 bg-gray-50/50 rounded-2xl border border-dashed">
               <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase text-gray-400">Preço Original</label>
+                <label htmlFor="originalPrice" className="text-[10px] font-black uppercase text-gray-400">Preço Original</label>
                 <input
+                  id="originalPrice"
                   type="number"
                   step="0.01"
                   className="w-full p-2.5 text-sm border rounded-xl bg-white focus:ring-2 focus:ring-indigo-500"
@@ -713,8 +714,9 @@ export function ProductForm() {
                 />
               </div>
               <div className="space-y-1 text-indigo-600">
-                <label className="text-[10px] font-black uppercase">Preço de Venda</label>
+                <label htmlFor="price" className="text-[10px] font-black uppercase">Preço de Venda</label>
                 <input
+                  id="price"
                   type="number"
                   step="0.01"
                   className="w-full p-2.5 text-sm border-2 border-indigo-100 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 font-bold"
@@ -724,8 +726,9 @@ export function ProductForm() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase text-gray-400">Estoque</label>
+                <label htmlFor="stock" className="text-[10px] font-black uppercase text-gray-400">Estoque</label>
                 <input
+                  id="stock"
                   type="number"
                   className="w-full p-2.5 text-sm border rounded-xl bg-white focus:ring-2 focus:ring-indigo-500"
                   value={variantInput.stock}
@@ -734,8 +737,9 @@ export function ProductForm() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] font-black uppercase text-gray-400">SKU</label>
+                <label htmlFor="sku" className="text-[10px] font-black uppercase text-gray-400">SKU</label>
                 <input
+                  id="sku"
                   className="w-full p-2.5 text-sm border rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 font-mono"
                   value={variantInput.sku}
                   onChange={e => setVariantInput({ ...variantInput, sku: e.target.value })}
@@ -747,8 +751,9 @@ export function ProductForm() {
             {/* Atributos e Dimensões */}
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
               <div className="col-span-1 space-y-1">
-                <label className="text-[10px] font-black uppercase text-gray-400">Cor</label>
+                <label htmlFor="color" className="text-[10px] font-black uppercase text-gray-400">Cor</label>
                 <input
+                  id="color"
                   className="w-full p-2.5 text-sm border rounded-xl bg-white"
                   value={variantInput.color}
                   onChange={e => setVariantInput({ ...variantInput, color: e.target.value })}
@@ -756,8 +761,9 @@ export function ProductForm() {
                 />
               </div>
               <div className="col-span-1 space-y-1">
-                <label className="text-[10px] font-black uppercase text-gray-400">Tamanho</label>
+                <label htmlFor="size" className="text-[10px] font-black uppercase text-gray-400">Tamanho</label>
                 <input
+                  id="size"
                   className="w-full p-2.5 text-sm border rounded-xl bg-white"
                   value={variantInput.size}
                   onChange={e => setVariantInput({ ...variantInput, size: e.target.value })}
@@ -765,8 +771,9 @@ export function ProductForm() {
                 />
               </div>
               <div className="col-span-1 space-y-1">
-                <label className="text-[10px] font-black uppercase text-gray-400">Peso (g)</label>
+                <label htmlFor="weight" className="text-[10px] font-black uppercase text-gray-400">Peso (g)</label>
                 <input
+                  id="weight"
                   type="number"
                   className="w-full p-2.5 text-sm border rounded-xl bg-white"
                   value={variantInput.weight}
@@ -774,8 +781,9 @@ export function ProductForm() {
                 />
               </div>
               <div className="col-span-1 space-y-1 text-blue-600">
-                <label className="text-[10px] font-black uppercase">Alt. (cm)</label>
+                <label htmlFor="height" className="text-[10px] font-black uppercase">Alt. (cm)</label>
                 <input
+                  id="height"
                   type="number"
                   className="w-full p-2.5 text-sm border border-blue-100 rounded-xl bg-white"
                   value={variantInput.height}
@@ -783,8 +791,9 @@ export function ProductForm() {
                 />
               </div>
               <div className="col-span-1 space-y-1 text-blue-600">
-                <label className="text-[10px] font-black uppercase">Larg. (cm)</label>
+                <label htmlFor="width" className="text-[10px] font-black uppercase">Larg. (cm)</label>
                 <input
+                  id="width"
                   type="number"
                   className="w-full p-2.5 text-sm border border-blue-100 rounded-xl bg-white"
                   value={variantInput.width}
@@ -792,8 +801,9 @@ export function ProductForm() {
                 />
               </div>
               <div className="col-span-1 space-y-1 text-blue-600">
-                <label className="text-[10px] font-black uppercase">Comp. (cm)</label>
+                <label htmlFor="length" className="text-[10px] font-black uppercase">Comp. (cm)</label>
                 <input
+                  id="length"
                   type="number"
                   className="w-full p-2.5 text-sm border border-blue-100 rounded-xl bg-white"
                   value={variantInput.length}

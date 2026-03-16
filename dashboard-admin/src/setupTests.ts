@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom';
 
 
+
 // TextEncoder/TextDecoder are global in modern environments
 // but need to be explicitly set for JSDom environment
 (globalThis as unknown as Record<string, unknown>).TextEncoder = TextEncoder;

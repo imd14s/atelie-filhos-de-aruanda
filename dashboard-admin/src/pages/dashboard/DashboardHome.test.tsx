@@ -1,7 +1,3 @@
-import { describe, it, expect } from 'vitest';
-
-// Simulações das funções internas para teste unitário das mesmas
-// Se fossem exportadas, poderíamos importar diretamente
 const fmt = (value: number) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
@@ -22,7 +18,7 @@ describe('DashboardHome Logic - Formatting', () => {
         { input: 1000000, expectedFmt: 'R$\u00a01.000.000,00', expectedNum: '1.000.000', description: 'Grande volume' },
     ];
 
-    it.each(scenarios)('Should format correctly for $description', ({ input, expectedFmt, expectedNum }) => {
+    it.each(scenarios)('Should format correctly for $description', ({ input, expectedFmt, expectedNum }: FormattingScenario) => {
         // Nota: Intl usa caracteres de espaço inquebrável em algumas versões
         // Substituindo \u00a0 por espaço normal se necessário para comparação ou usando \u00a0 no expected
         expect(fmt(input).replace(/\s/g, ' ')).toBe(expectedFmt.replace(/\s/g, ' '));

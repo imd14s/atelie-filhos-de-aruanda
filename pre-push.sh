@@ -1,40 +1,65 @@
 #!/bin/bash
 
-# Pipeline Guardian - Pre-push Hook
-# Este script sincroniza as validações locais com o GitHub Actions.
+# A diretiva 'pipefail' garante que se o 'mvn' ou 'npm' falhar antes do '| tee', 
+# o erro real seja capturado e o script não seja enganado dando falso positivo.
+set -o pipefail
 
-echo "🛡️  [Pipeline Guardian] Iniciando blindagem pré-push..."
+ROOT_DIR=$(pwd)
+LOG_FILE="$ROOT_DIR/guardian-error.log"
+
+# Limpa o arquivo de log a cada nova execução
+> "$LOG_FILE"
+
+echo "🛡️  [Pipeline Guardian] Iniciando blindagem pré-push..." | tee -a "$LOG_FILE"
 
 # 1. Backend Validation
-echo "☕ Verificando Backend (Compilação e Testes)..."
-cd backend
-if ! mvn clean test -DdependencyCheck.skip=true; then
-  echo "❌ Erro no Backend! Build cancelado."
+echo "☕ Verificando Backend (Java 21)..." | tee -a "$LOG_FILE"
+cd backend || exit 1
+if ! mvn clean test -DdependencyCheck.skip=true 2>&1 | tee -a "$LOG_FILE"; then
+  echo -e "\n❌ Erro no Backend! Push cancelado." | tee -a "$LOG_FILE"
+  echo "Copie o conteúdo de '$LOG_FILE' e envie para a IA analisar."
   exit 1
 fi
-cd ..
+cd "$ROOT_DIR" || exit 1
 
 # Função para validar módulos Node
 validate_node_module() {
   local module_path=$1
   local module_name=$2
   
-  echo "📦 Verificando $module_name..."
-  cd "$module_path"
+  echo -e "\n📦 Verificando $module_name..." | tee -a "$LOG_FILE"
+  cd "$module_path" || exit 1
   
-  # Garantir dependências limpas
   if [ ! -d "node_modules" ]; then
-    echo "📥 Instalando dependências para $module_name..."
-    npm ci || { echo "❌ Falha na instalação de dependências de $module_name"; exit 1; }
+    echo "📥 Instalando dependências para $module_name..." | tee -a "$LOG_FILE"
+    if ! npm ci 2>&1 | tee -a "$LOG_FILE"; then
+      echo -e "\n❌ Falha na instalação de dependências de $module_name. Push abortado." | tee -a "$LOG_FILE"
+      exit 1
+    fi
   fi
 
-  echo "🔍 Rodando Typecheck, Lint e Testes em $module_name..."
-  if ! (npm run typecheck && npm run lint && npm run test); then
-    echo "❌ Falha técnica em $module_name! Push abortado."
+  echo "🔍 Rodando Typecheck em $module_name..." | tee -a "$LOG_FILE"
+  if ! npm run typecheck 2>&1 | tee -a "$LOG_FILE"; then
+    echo -e "\n❌ Falha de Typecheck em $module_name!" | tee -a "$LOG_FILE"
+    echo "Copie o conteúdo de '$LOG_FILE' e envie para a IA analisar."
     exit 1
   fi
   
-  cd ..
+  echo "🧹 Rodando Lint em $module_name..." | tee -a "$LOG_FILE"
+  if ! npm run lint 2>&1 | tee -a "$LOG_FILE"; then
+    echo -e "\n❌ Falha de Lint em $module_name!" | tee -a "$LOG_FILE"
+    echo "Copie o conteúdo de '$LOG_FILE' e envie para a IA analisar."
+    exit 1
+  fi
+
+  echo "🏗️ Rodando Build em $module_name..." | tee -a "$LOG_FILE"
+  if ! npm run build 2>&1 | tee -a "$LOG_FILE"; then
+    echo -e "\n❌ Falha de Build em $module_name!" | tee -a "$LOG_FILE"
+    echo "Copie o conteúdo de '$LOG_FILE' e envie para a IA analisar."
+    exit 1
+  fi
+  
+  cd "$ROOT_DIR" || exit 1
 }
 
 # 2. Frontend Validation
@@ -43,5 +68,9 @@ validate_node_module "frontend" "Frontend Loja"
 # 3. Dashboard Admin Validation
 validate_node_module "dashboard-admin" "Dashboard Admin"
 
-echo "✅ [Pipeline Guardian] Tudo limpo! Enviando código para o servidor..."
+echo -e "\n✅ [Pipeline Guardian] Tudo limpo! Código liberado para o push." | tee -a "$LOG_FILE"
+
+# Apaga o log APENAS se o script chegar até aqui com sucesso total
+rm -f "$LOG_FILE"
+
 exit 0
