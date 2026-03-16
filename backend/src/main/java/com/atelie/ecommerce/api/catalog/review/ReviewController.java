@@ -74,8 +74,11 @@ public class ReviewController {
                 Product product = productService.findById(UUID.fromString(review.getProductId()));
                 if (product != null) {
                     productName = product.getName();
-                    productImage = product.getImages() != null && !product.getImages().isEmpty() 
-                        ? product.getImages().stream().findFirst().orElse(null) : null;
+                    productImage = product.getMedia() != null && !product.getMedia().isEmpty() 
+                        ? product.getMedia().stream()
+                            .filter(m -> !"VIDEO".equals(m.getType()))
+                            .map(com.atelie.ecommerce.domain.catalog.model.ProductMedia::getUrl)
+                            .findFirst().orElse(null) : null;
                 }
             }
         } catch (Exception e) {

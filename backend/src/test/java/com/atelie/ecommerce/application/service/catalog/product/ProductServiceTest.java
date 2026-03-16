@@ -4,6 +4,7 @@ import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.domain.catalog.event.ProductSavedEvent;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
+import com.atelie.ecommerce.domain.catalog.model.ProductMedia;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
 import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
@@ -379,12 +380,18 @@ class ProductServiceTest {
         UUID productId = UUID.randomUUID();
         ProductVariant v1 = ProductVariant.builder()
                 .sku("SKU-1")
-                .images(List.of("img1.jpg", "img2.jpg")) // Nenhuma marcada explicitamente
+                .media(List.of(
+                    ProductMedia.builder().url("img1.jpg").type("IMAGE").isMain(false).build(),
+                    ProductMedia.builder().url("img2.jpg").type("IMAGE").isMain(false).build()
+                )) // Nenhuma marcada explicitamente
                 .build();
         
         ProductVariant v2 = ProductVariant.builder()
                 .sku("SKU-2")
-                .images(List.of("img3.jpg", "img4.jpg"))
+                .media(List.of(
+                    ProductMedia.builder().url("img3.jpg").type("IMAGE").isMain(false).build(),
+                    ProductMedia.builder().url("img4.jpg").type("IMAGE").isMain(true).build()
+                ))
                 .imageUrl("img4.jpg") // img4 é capa
                 .build();
 

@@ -25,7 +25,15 @@ public class Product {
     private Boolean active;
     private Boolean deleted;
     private Boolean alertEnabled;
-    private List<String> images;
+    private List<ProductMedia> media;
+
+    public List<String> getImages() {
+        if (media == null) return java.util.Collections.emptyList();
+        return media.stream()
+                .filter(m -> !"VIDEO".equals(m.getType()))
+                .map(ProductMedia::getUrl)
+                .toList();
+    }
     private List<ProductVariant> variants;
     private List<UUID> marketplaceIds;
     

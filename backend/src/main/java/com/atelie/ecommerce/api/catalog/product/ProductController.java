@@ -131,11 +131,17 @@ public class ProductController {
                 .build();
             
             if (v.media() != null) {
-                variant.setImages(v.media().stream().map(CreateProductRequest.MediaItem::url).collect(Collectors.toList()));
+                variant.setMedia(v.media().stream()
+                        .map(m -> com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder()
+                                .url(m.url())
+                                .type(m.type())
+                                .isMain(m.isMain())
+                                .build())
+                        .collect(Collectors.toList()));
                 
-                // Definir imageUrl se houver uma mídia marcada como isMain
+                // Definir imageUrl se houver uma mídia marcada como isMain E for imagem
                 v.media().stream()
-                        .filter(CreateProductRequest.MediaItem::isMain)
+                        .filter(m -> m.isMain() && !"VIDEO".equals(m.type()))
                         .findFirst()
                         .ifPresent(m -> variant.setImageUrl(m.url()));
             }
@@ -193,7 +199,13 @@ public class ProductController {
                 .discountPercentage(product.getDiscountPercentage())
                 .categoryId(product.getCategoryId())
                 .images(images)
-                .media(buildMediaResponse(product.getImageUrl(), images))
+                .media(product.getMedia() != null ? product.getMedia().stream()
+                        .map(m -> ProductMediaResponse.builder()
+                                .url(m.getUrl())
+                                .type(m.getType())
+                                .isMain(m.isMain())
+                                .build())
+                        .collect(Collectors.toList()) : new ArrayList<ProductMediaResponse>())
                 .variants(product.getVariants() != null ? product.getVariants().stream().map(this::toVariantResponse).collect(Collectors.toList()) : null)
                 .marketplaceIds(product.getMarketplaceIds())
                 .active(product.getActive())
@@ -222,7 +234,13 @@ public class ProductController {
                 .size(variant.getSize())
                 .imageUrl(variant.getImageUrl())
                 .images(images)
-                .media(buildMediaResponse(variant.getImageUrl(), images))
+                .media(variant.getMedia() != null ? variant.getMedia().stream()
+                        .map(m -> ProductMediaResponse.builder()
+                                .url(m.getUrl())
+                                .type(m.getType())
+                                .isMain(m.isMain())
+                                .build())
+                        .collect(Collectors.toList()) : new ArrayList<ProductMediaResponse>())
                 .active(variant.getActive())
                 .createdAt(variant.getCreatedAt())
                 .updatedAt(variant.getUpdatedAt())
@@ -281,21 +299,4 @@ public class ProductController {
         return ResponseEntity.noContent().build();
     }
 
-    private List<ProductMediaResponse> buildMediaResponse(String mainImageUrl, List<String> images) {
-        if (images == null) return new ArrayList<>();
-        return images.stream()
-                .filter(java.util.Objects::nonNull)
-                .map(url -> {
-                    String type = "IMAGE";
-                    String lower = url.toLowerCase();
-                    if (lower.endsWith(".mp4") || lower.endsWith(".webm") || lower.endsWith(".mov")) {
-                        type = "VIDEO";
-                    }
-                    return ProductMediaResponse.builder()
-                            .url(url)
-                            .type(type)
-                            .isMain(url.equals(mainImageUrl))
-                            .build();
-                }).collect(Collectors.toList());
-    }
 }

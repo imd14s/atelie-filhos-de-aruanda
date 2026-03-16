@@ -29,7 +29,29 @@ public class ProductVariant {
     private Boolean active;
     private Boolean isMain;
     private String imageUrl;
-    private List<String> images;
+    private List<ProductMedia> media;
+
+    public List<String> getImages() {
+        if (media == null) return new java.util.ArrayList<>();
+        return media.stream()
+                .filter(m -> "IMAGE".equals(m.getType()))
+                .map(ProductMedia::getUrl)
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    public void setImages(List<String> urls) {
+        if (urls == null) {
+            this.media = new java.util.ArrayList<>();
+            return;
+        }
+        this.media = urls.stream()
+                .map(url -> ProductMedia.builder()
+                        .url(url)
+                        .type("IMAGE")
+                        .isMain(false)
+                        .build())
+                .collect(java.util.stream.Collectors.toList());
+    }
     
     private BigDecimal weight;
     private BigDecimal height;

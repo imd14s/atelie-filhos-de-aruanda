@@ -155,8 +155,10 @@ public class ProductVariantEntity {
     @JsonIgnore
     public String getImageUrl() {
         if (media == null || media.isEmpty()) return null;
+        
+        // Priorizar o que está marcado como cover (garantindo que não seja vídeo por segurança extra)
         return media.stream()
-                .filter(m -> m.getIsCover() != null && m.getIsCover())
+                .filter(m -> Boolean.TRUE.equals(m.getIsCover()) && !"VIDEO".equals(m.getType()))
                 .map(m -> m.getUrl())
                 .findFirst()
                 .orElse(media.stream()

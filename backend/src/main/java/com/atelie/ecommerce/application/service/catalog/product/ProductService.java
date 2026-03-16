@@ -106,7 +106,13 @@ public class ProductService {
                     .deleted(entity.getDeleted())
                     .alertEnabled(entity.getAlertEnabled())
                     .parentVariantId(entity.getParentVariantId())
-                    .images(entity.getImages() != null ? new ArrayList<>(entity.getImages()) : new ArrayList<>())
+                    .media(entity.getMedia() != null ? entity.getMedia().stream()
+                            .map(m -> com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder()
+                                    .url(m.getUrl())
+                                    .type(m.getType())
+                                    .isMain(m.getIsCover())
+                                    .build())
+                            .collect(Collectors.toList()) : new ArrayList<>())
                     .marketplaceIds(entity.getMarketplaceIds() != null ? new ArrayList<>(entity.getMarketplaceIds()) : new ArrayList<>())
                     .weight(entity.getWeight())
                     .height(entity.getHeight())
@@ -145,7 +151,13 @@ public class ProductService {
                 .size(entity.getSize())
                 .active(entity.getActive())
                 .imageUrl(entity.getImageUrl())
-                .images(entity.getImages() != null ? new ArrayList<>(entity.getImages()) : new ArrayList<>())
+                .media(entity.getMedia() != null ? entity.getMedia().stream()
+                        .map(m -> com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder()
+                                .url(m.getUrl())
+                                .type(m.getType())
+                                .isMain(m.getIsCover())
+                                .build())
+                        .collect(Collectors.toList()) : new ArrayList<>())
                 .isMain(entity.getIsMain())
                 .weight(entity.getWeight())
                 .height(entity.getHeight())
@@ -453,9 +465,10 @@ public class ProductService {
 
         // Adicionar ou atualizar mídias
         int order = 0;
-        
         for (String url : processedUrls) {
             final String finalUrl = url;
+            final int currentOrder = order++;
+            
             var mediaEntity = mediaSet.stream()
                     .filter(m -> m.getUrl().equals(finalUrl))
                     .findFirst()
@@ -469,7 +482,7 @@ public class ProductService {
                         return m;
                     });
 
-            mediaEntity.setSortOrder(order++);
+            mediaEntity.setSortOrder(currentOrder);
             
             // Determinar tipo
             String lowerUrl = url.toLowerCase();
@@ -478,11 +491,7 @@ public class ProductService {
 
             // Regra: Video NÃO pode ser capa. Apenas marca como cover se for a URL resolvida.
             boolean isMatch = url != null && resolvedMainUrl != null && url.trim().equalsIgnoreCase(resolvedMainUrl.trim());
-            if (isMatch && !isVideo) {
-                mediaEntity.setIsCover(true);
-            } else {
-                mediaEntity.setIsCover(false);
-            }
+            mediaEntity.setIsCover(isMatch && !isVideo);
         }
         
         // Garantir unicidade de capa: Se nenhuma for capa mas houver imagens, a primeira vira capa
@@ -495,7 +504,7 @@ public class ProductService {
         }
 
         // Se houver mais de uma (segurança extra), mantém apenas a primeira
-        long coverCount = mediaSet.stream().filter(m -> m.getIsCover() != null && m.getIsCover()).count();
+        long coverCount = mediaSet.stream().filter(m -> Boolean.TRUE.equals(m.getIsCover())).count();
         if (coverCount > 1) {
             boolean foundFirst = false;
             for (var m : mediaSet) {

@@ -49,7 +49,13 @@ public class JpaProductRepositoryAdapter implements ProductRepository {
                 .description(entity.getDescription())
                 .price(entity.getPrice())
                 .active(entity.getActive())
-                .images(entity.getImages().stream().collect(Collectors.toList()))
+                .media(entity.getMedia() != null ? entity.getMedia().stream()
+                        .map(m -> com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder()
+                                .url(m.getUrl())
+                                .type(m.getType())
+                                .isMain(m.getIsCover())
+                                .build())
+                        .collect(Collectors.toList()) : java.util.Collections.emptyList())
                 .build();
     }
 }

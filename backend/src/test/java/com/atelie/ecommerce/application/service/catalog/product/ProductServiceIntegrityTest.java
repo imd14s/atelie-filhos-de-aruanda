@@ -2,6 +2,7 @@ package com.atelie.ecommerce.application.service.catalog.product;
 
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
+import com.atelie.ecommerce.domain.catalog.model.ProductMedia;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
@@ -88,6 +89,7 @@ class ProductServiceIntegrityTest {
         UUID[] variantIds = new UUID[4];
         for (int i = 0; i < 4; i++) {
             variantIds[i] = UUID.randomUUID();
+            String imgUrl = "img" + (i + 1) + ".jpg";
             variants.add(ProductVariant.builder()
                     .id(variantIds[i])
                     .name("Variante " + (i + 1))
@@ -95,7 +97,8 @@ class ProductServiceIntegrityTest {
                     .price(new BigDecimal(100 + (i * 50)))
                     .stockQuantity(10)
                     .active(true)
-                    .imageUrl("img" + (i + 1) + ".jpg")
+                    .imageUrl(imgUrl)
+                    .media(List.of(ProductMedia.builder().url(imgUrl).type("IMAGE").isMain(true).build()))
                     .build());
         }
 
@@ -120,6 +123,7 @@ class ProductServiceIntegrityTest {
         // 2. EDIÇÃO: ALTERAR PAI PARA VARIANTE 3 E TROCAR FOTO
         ProductVariant v3Updated = variants.get(2);
         v3Updated.setImageUrl("img3-nova.jpg");
+        v3Updated.setMedia(List.of(ProductMedia.builder().url("img3-nova.jpg").type("IMAGE").isMain(true).build()));
         v3Updated.setPrice(new BigDecimal("999.00"));
 
         Product updatePayload = Product.builder()
@@ -208,7 +212,10 @@ class ProductServiceIntegrityTest {
                 .sku("SKU-MEDIA")
                 .name("V1")
                 .imageUrl("capa1.jpg") 
-                .images(Arrays.asList("capa1.jpg", "capa2.jpg")) // Ambos podem ser tentados como capa via Payload se o mapeamento for falho
+                .media(Arrays.asList(
+                    ProductMedia.builder().url("capa1.jpg").type("IMAGE").isMain(true).build(),
+                    ProductMedia.builder().url("capa2.jpg").type("IMAGE").isMain(false).build()
+                )) // Ambos podem ser tentados como capa via Payload se o mapeamento for falho
                 .active(true)
                 .build();
 
