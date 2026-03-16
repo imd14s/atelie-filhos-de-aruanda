@@ -151,6 +151,7 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
         entity.setLabelUrlMe(order.getLabelUrlMe());
         entity.setLabelUrlCustom(order.getLabelUrlCustom());
         entity.setDocumentExpiryDate(order.getDocumentExpiryDate());
+        entity.setPaymentExternalId(order.getPaymentIdExternal());
 
         if (order.getItems() != null) {
             order.getItems().forEach(item -> entity.addItem(itemToEntity(item, entity)));
@@ -238,6 +239,7 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
                 .labelUrlCustom(entity.getLabelUrlCustom())
                 .documentExpiryDate(entity.getDocumentExpiryDate())
                 .customerDocument(entity.getCustomerDocument())
+                .paymentIdExternal(entity.getPaymentExternalId())
                 .installments(entity.getInstallments())
                 .couponCode(entity.getCouponCode())
                 .items(entity.getItems().stream().map(this::itemToDomain).collect(Collectors.toList()))

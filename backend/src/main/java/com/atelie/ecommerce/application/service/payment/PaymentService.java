@@ -103,4 +103,12 @@ public class PaymentService {
 
         return orchestrator.execute(ServiceType.PAYMENT, request, "PRODUCTION");
     }
+
+    public ServiceResult searchPaymentByReference(String externalReference) {
+        Map<String, Object> request = new HashMap<>();
+        request.put("action", "SEARCH");
+        request.put("external_reference", externalReference);
+
+        return orchestrator.execute(ServiceType.PAYMENT, request, "PRODUCTION");
+    }
 }

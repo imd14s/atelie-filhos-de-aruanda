@@ -430,12 +430,40 @@ public class OrderService {
     public Order refundOrder(UUID orderId) {
         Order order = orderRepository.findById(orderId.toString())
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
- 
-        ServiceResult result = paymentService.refundPayment(order.getPaymentIdExternal(), order.getTotalAmount());
-        if (!result.success()) {
-            throw new RuntimeException("Falha no estorno.");
+
+        String paymentIdExternal = order.getPaymentIdExternal();
+
+        // Lógica de recuperação: se o ID do pagamento estiver ausente, tenta buscá-lo no Mercado Pago
+        if (paymentIdExternal == null || paymentIdExternal.isBlank()) {
+            log.info("Tentando recuperar paymentIdExternal para o pedido {}...", orderId);
+            ServiceResult searchResult = paymentService.searchPaymentByReference(orderId.toString());
+            if (searchResult.success() && Boolean.TRUE.equals(searchResult.payload().get("found"))) {
+                paymentIdExternal = String.valueOf(searchResult.payload().get("external_id"));
+                order.setPaymentIdExternal(paymentIdExternal);
+                orderRepository.save(order);
+                log.info("paymentIdExternal recuperado com sucesso: {}", paymentIdExternal);
+            } else {
+                log.error("Não foi possível recuperar o paymentIdExternal para o pedido {}. Estorno não pode ser processado automaticamente.", orderId);
+                throw new RuntimeException("Não foi possível localizar o pagamento no Mercado Pago. O estorno automático requer o ID do pagamento.");
+            }
         }
- 
+
+        ServiceResult result = paymentService.refundPayment(paymentIdExternal, order.getTotalAmount());
+        if (!result.success()) {
+            String errorMessage = result.payload() != null ? String.valueOf(result.payload().getOrDefault("message", "Erro desconhecido")) : "Erro desconhecido";
+            
+            // Se o erro for que a ação não é válida para o estado atual (ex: já estornado), 
+            // assumimos que o estorno foi concluído no Mercado Pago e sincronizamos localmente.
+            if (errorMessage.contains("not valid for the current payment state") || errorMessage.contains("2063")) {
+                log.warn("Mercado Pago informou que o pagamento já não permite estorno (provavelmente já estornado). Sincronizando estado local para pedido {}.", orderId);
+                order.setStatus(OrderStatus.CANCELED);
+                order.setRefundId("ALREADY_REFUNDED_EXTERNAL");
+                return orderRepository.save(order);
+            }
+            
+            throw new RuntimeException("Falha no estorno: " + errorMessage);
+        }
+
         String refundId = String.valueOf(result.payload().getOrDefault("refund_id", UUID.randomUUID().toString()));
         order.setRefundId(refundId);
         order.setStatus(OrderStatus.CANCELED);

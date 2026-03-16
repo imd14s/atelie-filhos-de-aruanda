@@ -47,6 +47,9 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
         if ("GET_INSTALLMENTS".equalsIgnoreCase(action)) {
             return executeGetInstallments(request, config);
         }
+        if ("SEARCH".equalsIgnoreCase(action)) {
+            return executeSearch(request, config);
+        }
         return executePayment(request, config);
     }
 
@@ -66,8 +69,10 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
                         String responseBody = "";
                         try {
                             responseBody = new String(res.getBody().readAllBytes());
-                        } catch (Exception ignore) {}
-                        throw new RuntimeException("Mercado Pago API Installments Error: " + res.getStatusCode() + " - " + responseBody);
+                        } catch (Exception ignore) {
+                        }
+                        throw new RuntimeException(
+                                "Mercado Pago API Installments Error: " + res.getStatusCode() + " - " + responseBody);
                     })
                     .body(java.util.List.class);
 
@@ -127,8 +132,10 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
                         String responseBody = "";
                         try {
                             responseBody = new String(res.getBody().readAllBytes());
-                        } catch (Exception ignore) {}
-                        throw new RuntimeException("Mercado Pago API Error: " + res.getStatusCode() + " - " + responseBody);
+                        } catch (Exception ignore) {
+                        }
+                        throw new RuntimeException(
+                                "Mercado Pago API Error: " + res.getStatusCode() + " - " + responseBody);
                     })
                     .body(Map.class);
 
@@ -152,6 +159,44 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
         }
     }
 
+    private Map<String, Object> executeSearch(Map<String, Object> request, Map<String, Object> config) {
+        try {
+            String accessToken = getAccessToken(config);
+            String externalReference = (String) request.get("external_reference");
+            String url = getBaseUrl() + "/v1/payments/search?external_reference=" + externalReference;
+
+            Map response = restClient.get()
+                    .uri(url)
+                    .headers(h -> h.setBearerAuth(accessToken))
+                    .retrieve()
+                    .onStatus(HttpStatusCode::isError, (req, res) -> {
+                        String responseBody = "";
+                        try {
+                            responseBody = new String(res.getBody().readAllBytes());
+                        } catch (Exception ignore) {
+                        }
+                        throw new RuntimeException(
+                                "Mercado Pago API Search Error: " + res.getStatusCode() + " - " + responseBody);
+                    })
+                    .body(Map.class);
+
+            Map<String, Object> result = new HashMap<>();
+            if (response != null && response.get("results") instanceof java.util.List results && !results.isEmpty()) {
+                // Pega o primeiro pagamento (geralmente o mais recente ou o único)
+                Map<String, Object> payment = (Map<String, Object>) results.get(0);
+                result.put("external_id", payment.get("id"));
+                result.put("status", payment.get("status"));
+                result.put("found", true);
+            } else {
+                result.put("found", false);
+            }
+            return result;
+        } catch (Exception e) {
+            log.error("[MP-SEARCH] Erro", e);
+            return Map.of("error", true, "message", e.getMessage());
+        }
+    }
+
     private Map<String, Object> executeRefund(Map<String, Object> request, Map<String, Object> config) {
         try {
             String accessToken = getAccessToken(config);
@@ -166,8 +211,10 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
                         String responseBody = "";
                         try {
                             responseBody = new String(res.getBody().readAllBytes());
-                        } catch (Exception ignore) {}
-                        throw new RuntimeException("Mercado Pago API Refund Error: " + res.getStatusCode() + " - " + responseBody);
+                        } catch (Exception ignore) {
+                        }
+                        throw new RuntimeException(
+                                "Mercado Pago API Refund Error: " + res.getStatusCode() + " - " + responseBody);
                     })
                     .body(Map.class);
 
@@ -185,7 +232,8 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
 
     private String getAccessToken(Map<String, Object> config) {
         String mode = (String) config.getOrDefault("mode", "sandbox");
-        Map credentials = "sandbox".equalsIgnoreCase(mode) ? (Map) config.get("test_credentials") : (Map) config.get("production_credentials");
+        Map credentials = "sandbox".equalsIgnoreCase(mode) ? (Map) config.get("test_credentials")
+                : (Map) config.get("production_credentials");
         return credentials != null ? (String) credentials.get("accessToken") : null;
     }
 

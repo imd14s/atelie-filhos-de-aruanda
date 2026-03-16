@@ -152,6 +152,7 @@ public class WebhookController {
 
             if ("approved".equalsIgnoreCase(statusStr)) {
                 validatePaymentAmount(orderId, realPayment);
+                orderService.updatePaymentInfo(orderId, paymentId);
                 orderService.approveOrder(orderId);
                 log.info("Processo de aprovação e NFe iniciado para pedido {}", orderId);
             } else if ("rejected".equalsIgnoreCase(statusStr) || "cancelled".equalsIgnoreCase(statusStr)) {
