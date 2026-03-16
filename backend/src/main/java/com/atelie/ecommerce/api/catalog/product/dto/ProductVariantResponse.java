@@ -28,6 +28,10 @@ public class ProductVariantResponse {
     private String imageUrl;
     private List<String> images;
     private List<ProductMediaResponse> media;
+    private BigDecimal weight;
+    private BigDecimal height;
+    private BigDecimal width;
+    private BigDecimal length;
     private Boolean active;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

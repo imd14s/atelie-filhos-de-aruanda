@@ -128,6 +128,10 @@ public class ProductController {
                 .size(v.size())
                 .imageUrl(v.imageUrl())
                 .isMain(v.isMain())
+                .weight(v.weight())
+                .height(v.height())
+                .width(v.width())
+                .length(v.length())
                 .build();
             
             if (v.media() != null) {
@@ -242,6 +246,10 @@ public class ProductController {
                                 .build())
                         .collect(Collectors.toList()) : new ArrayList<ProductMediaResponse>())
                 .active(variant.getActive())
+                .weight(variant.getWeight())
+                .height(variant.getHeight())
+                .width(variant.getWidth())
+                .length(variant.getLength())
                 .createdAt(variant.getCreatedAt())
                 .updatedAt(variant.getUpdatedAt())
                 .build();
