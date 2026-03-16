@@ -22,6 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@org.springframework.test.annotation.DirtiesContext
 @Transactional
 public class RealAdminAuthIntegrationTest {
 
@@ -31,14 +32,16 @@ public class RealAdminAuthIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @org.springframework.beans.factory.annotation.Value("${ADMIN_EMAIL}")
+    private String adminEmail;
+
+    @org.springframework.beans.factory.annotation.Value("${ADMIN_PASSWORD}")
+    private String adminPassword;
+
     @Test
     void fullAdminFlow_ShouldWork() throws Exception {
-        // 1. Use the Admin User created by Bootstrap (via application-test.yml)
-        String email = "admin@test.com";
-        String password = "admin-password-test";
-
-        // 2. Login via Controller
-        LoginRequest loginRequest = new LoginRequest(email, password);
+        // 1. Login via Controller using injected credentials
+        LoginRequest loginRequest = new LoginRequest(adminEmail, adminPassword);
         MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
                 .header("X-App-ID", "dashboard")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -49,10 +52,10 @@ public class RealAdminAuthIntegrationTest {
         jakarta.servlet.http.Cookie cookie = loginResult.getResponse().getCookie("auth_token_admin");
         String token = cookie != null ? cookie.getValue() : "";
 
-        // 3. Access Admin Route
-        // This is where we expect the 401/403 if the bug exists
+        // 2. Access Admin Route
         mockMvc.perform(get("/api/admin/configs")
                 .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
     }
 }
+
