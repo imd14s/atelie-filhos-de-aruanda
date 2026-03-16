@@ -36,11 +36,11 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({ children }) => {
     return (
         <ToastContext.Provider value={{ addToast }}>
             {children}
-            <div className="fixed bottom-4 right-4 z-[300] flex flex-col gap-2 max-w-md w-full sm:w-auto">
+            <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[300] flex flex-col gap-2 max-w-md w-[calc(100%-2rem)] sm:w-auto">
                 {toasts.map((toast) => (
                     <div
                         key={toast.id}
-                        className={`flex items-center gap-3 p-4 rounded-sm shadow-xl animate-fade-in-up transition-all ${toast.type === 'success' ? 'bg-[#0f2A44] text-white' :
+                        className={`flex items-center gap-3 p-4 rounded-sm shadow-xl animate-fade-in-down transition-all ${toast.type === 'success' ? 'bg-[#0f2A44] text-white' :
                                 toast.type === 'error' ? 'bg-red-600 text-white' :
                                     'bg-white text-[#0f2A44] border border-gray-200'
                             }`}
