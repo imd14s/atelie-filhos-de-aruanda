@@ -6,7 +6,14 @@ if (typeof window !== 'undefined') {
     window.URL.revokeObjectURL = jest.fn();
 }
 
-const g = globalThis as any;
+interface MockGlobal {
+    crypto?: {
+        randomUUID: () => string;
+    };
+    URL: typeof URL;
+}
+
+const g = globalThis as unknown as MockGlobal;
 if (!g.crypto) {
     g.crypto = {
         randomUUID: () => `mock-uuid-${Math.random()}`

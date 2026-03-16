@@ -4,6 +4,28 @@ import { FileText, Truck, Calendar, CreditCard, Tag, Package, ExternalLink, Refr
 import { getImageUrl } from '../../utils/imageUtils';
 import { useState } from 'react';
 import { OrderService } from '../../services/OrderService';
+// MobileCard imports removed as they were not used or causing lint errors
+
+
+const getStatusBadge = (status: string) => {
+    const styles: Record<string, string> = {
+        PAID: 'bg-emerald-100 text-emerald-700',
+        PENDING: 'bg-amber-100 text-amber-700',
+        CANCELED: 'bg-rose-100 text-rose-700',
+        SHIPPED: 'bg-sky-100 text-sky-700',
+        DELIVERED: 'bg-violet-100 text-violet-700'
+    };
+    return (
+        <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${styles[status] || 'bg-gray-100 text-gray-700'}`}>
+            {status === 'PAID' ? 'Pago' :
+                status === 'PENDING' ? 'Pendente' :
+                    status === 'CANCELED' ? 'Cancelado' :
+                        status === 'SHIPPED' ? 'Enviado' :
+                            status === 'DELIVERED' ? 'Entregue' :
+                                status}
+        </span>
+    );
+};
 
 interface OrderDetailModalProps {
     isOpen: boolean;
@@ -75,25 +97,7 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
         }
     };
 
-    const getStatusBadge = (status: string) => {
-        const styles: Record<string, string> = {
-            PAID: 'bg-emerald-100 text-emerald-700',
-            PENDING: 'bg-amber-100 text-amber-700',
-            CANCELED: 'bg-rose-100 text-rose-700',
-            SHIPPED: 'bg-sky-100 text-sky-700',
-            DELIVERED: 'bg-violet-100 text-violet-700'
-        };
-        return (
-            <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${styles[status] || 'bg-gray-100 text-gray-700'}`}>
-                {status === 'PAID' ? 'Pago' :
-                    status === 'PENDING' ? 'Pendente' :
-                        status === 'CANCELED' ? 'Cancelado' :
-                            status === 'SHIPPED' ? 'Enviado' :
-                                status === 'DELIVERED' ? 'Entregue' :
-                                    status}
-            </span>
-        );
-    };
+
 
     return (
         <BaseModal isOpen={isOpen} onClose={onClose} title="Detalhes do Pedido" maxWidth="max-w-3xl">

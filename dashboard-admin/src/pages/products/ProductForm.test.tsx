@@ -1,4 +1,3 @@
-
 import { render, screen, fireEvent, waitFor, cleanup } from '../../test-utils';
 import { ProductForm } from './ProductForm';
 import { CategoryService } from '../../services/CategoryService';
@@ -6,19 +5,22 @@ import { ProductService } from '../../services/ProductService';
 import { AdminProviderService } from '../../services/AdminProviderService';
 import { TenantService } from '../../services/TenantService';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import type { Product } from '../../types/product';
+import type { AdminServiceProvider } from '../../types/store-settings';
+import type { AxiosResponse } from 'axios';
 const mockAddToast = jest.fn();
 jest.mock('../../context/ToastContext', () => ({
     useToast: () => ({
         addToast: mockAddToast
     }),
-    ToastProvider: ({ children }: any) => <>{children}</>
+    ToastProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>
 }), { virtual: true });
 
 // Create a local alias for use in the test file since we can't export it from the mock easily for use in renderWithRouter
-const MockToastProvider = ({ children }: any) => <>{children}</>;
+const MockToastProvider = ({ children }: { children: React.ReactNode }) => <>{children}</>;
 
 jest.mock('../../components/products/CreatableCategorySelect', () => ({
-    CreatableCategorySelect: ({ onChange }: any) => (
+    CreatableCategorySelect: ({ onChange }: { onChange: (val: string, name?: string) => void }) => (
         <div data-testid="category-select">
             <input 
                 data-testid="category-input" 
@@ -31,7 +33,7 @@ jest.mock('../../components/products/CreatableCategorySelect', () => ({
 }));
 
 jest.mock('../../components/common/RichTextEditor', () => ({
-    RichTextEditor: ({ value, onChange, label, testId }: any) => {
+    RichTextEditor: ({ value, onChange, label, testId }: { value: string; onChange: (val: string) => void; label?: string; testId?: string }) => {
         const id = (testId || label || '').toLowerCase().includes('desc') ? 'description' : 'editor';
         return (
             <textarea 
@@ -157,8 +159,10 @@ describe('ProductForm Component', () => {
         ],
         media: [],
         marketplaceIds: ['mp1'],
-        tenantId: '1'
-    });
+        tenantId: 't1',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+    } as unknown as Product);
 
     let mockProduct: ReturnType<typeof getBaseMockProduct>;
 
@@ -171,11 +175,11 @@ describe('ProductForm Component', () => {
 
         jest.spyOn(CategoryService, 'getAll').mockResolvedValue(mockCategories);
         jest.spyOn(CategoryService, 'create').mockResolvedValue(mockCategories[0]);
-        jest.spyOn(AdminProviderService, 'listProviders').mockResolvedValue(mockMarketplaces.map(m => ({ ...m, priority: 1, healthEnabled: true } as any)));
+        jest.spyOn(AdminProviderService, 'listProviders').mockResolvedValue(mockMarketplaces.map(m => ({ ...m, priority: 1, healthEnabled: true } as unknown as AdminServiceProvider)));
         jest.spyOn(TenantService, 'getAll').mockResolvedValue([{ id: 't1', name: 'Tenant 1', slug: 't1', status: 'ACTIVE', config: { currency: 'BRL', language: 'pt', timezone: 'UTC' } }]);
-        jest.spyOn(ProductService, 'getById').mockImplementation(() => Promise.resolve(mockProduct as any));
-        jest.spyOn(ProductService, 'create').mockResolvedValue({ data: {} } as any);
-        jest.spyOn(ProductService, 'update').mockResolvedValue({ data: {} } as any);
+        jest.spyOn(ProductService, 'getById').mockImplementation(() => Promise.resolve(mockProduct as unknown as Product));
+        jest.spyOn(ProductService, 'create').mockResolvedValue({ data: {} } as unknown as AxiosResponse);
+        jest.spyOn(ProductService, 'update').mockResolvedValue({ data: {} } as unknown as AxiosResponse);
     });
 
     const renderWithRouter = (initialEntries = ['/products/create']) => {
@@ -256,7 +260,7 @@ describe('ProductForm Component', () => {
                     description: "Descrição Existente",
                     sku: "v1-sku",
                     imageUrl: "img1.jpg"
-                } as any
+                } as unknown as never
             ]
         };
 
@@ -338,7 +342,7 @@ describe('ProductForm Component', () => {
                     id: "v1",
                     sku: "v1-sku",
                     imageUrl: "img1.jpg"
-                } as any
+                } as unknown as Product['variants'][0]
             ]
         };
 

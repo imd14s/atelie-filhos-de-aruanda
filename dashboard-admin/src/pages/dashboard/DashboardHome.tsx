@@ -17,7 +17,8 @@ import {
     DollarSign, ShoppingBag, Package, TrendingUp,
     AlertTriangle, Eye, ShoppingCart, CreditCard,
     Users, Repeat, Search, User, Mail, Calendar,
-    Activity, Zap, Clock, AlertCircle, Server, Loader2, ChevronRight
+    Activity, Zap, Clock, AlertCircle, Server, Loader2
+
 } from 'lucide-react';
 import Skeleton from '../../components/ui/Skeleton';
 import OrderDetailModal from '../orders/OrderDetailModal';
@@ -413,7 +414,8 @@ export function DashboardHome() {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-50">
-                                    {productPerformance.map((p, i) => (
+                                    {productPerformance.map((p) => (
+
                                         <tr key={p.id} className="hover:bg-gray-50/50 transition-colors group">
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-3">

@@ -83,7 +83,7 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
                 {/* Botão para compatibilidade com testes de simulação */}
                 <button
                     type="button"
-                    onClick={() => onChange([...media, { id: 'mock-' + Math.random(), url: 'https://placehold.co/400', type: 'IMAGE', isMain: media.length === 0 } as any])}
+                    onClick={() => onChange([...media, { id: 'mock-' + Math.random(), url: 'https://placehold.co/400', type: 'IMAGE', isMain: media.length === 0 } as unknown as ProductMedia])}
                     className="hidden"
                 >
                     Add Mock Image

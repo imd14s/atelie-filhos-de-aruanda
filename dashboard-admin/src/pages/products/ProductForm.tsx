@@ -13,7 +13,6 @@ import type { ProductMedia, ProductVariant, CreateProductDTO } from '../../types
 import type { Category } from '../../types/category';
 import type { AdminServiceProvider } from '../../types/store-settings';
 import { AdminProviderService } from '../../services/AdminProviderService';
-import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
 import { useToast } from '../../context/ToastContext';
 import { RichTextEditor } from '../../components/common/RichTextEditor';

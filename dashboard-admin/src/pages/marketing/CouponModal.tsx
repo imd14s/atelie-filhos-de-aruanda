@@ -187,11 +187,12 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
                                             className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 mr-3"
                                         />
                                         <div className="flex items-center gap-2 overflow-hidden">
-                                            {(product as any).media && (product as any).media.length > 0 && (
-                                                <img src={(product as any).media[0].url} alt="" className="w-8 h-8 rounded object-cover flex-shrink-0" />
+                                            {product.variants?.[0]?.media && product.variants[0].media.length > 0 && (
+                                                <img src={product.variants[0].media[0].url} alt="" className="w-8 h-8 rounded object-cover flex-shrink-0" />
                                             )}
                                             <span className="text-sm text-gray-700 truncate">{product.title}</span>
                                         </div>
+
                                     </label>
                                 ))
                         )}

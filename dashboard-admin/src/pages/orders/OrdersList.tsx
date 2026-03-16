@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Search, Filter, Calendar, ChevronRight,
-  CheckCircle2, Clock, Truck, XCircle, AlertCircle,
-  MoreVertical, Eye, FileText, Package, Ban, CheckCircle
+  Search,
+  Truck,
+  Eye, FileText, Package, Ban, CheckCircle
 } from 'lucide-react';
 import { OrderService } from '../../services/OrderService';
 import type { Order } from '../../types/order';

@@ -1,10 +1,10 @@
 import '@testing-library/jest-dom';
-import { TextEncoder, TextDecoder } from 'node:util';
+
 
 // TextEncoder/TextDecoder are global in modern environments
 // but need to be explicitly set for JSDom environment
-(globalThis as any).TextEncoder = TextEncoder;
-(globalThis as any).TextDecoder = TextDecoder;
+(globalThis as unknown as Record<string, unknown>).TextEncoder = TextEncoder;
+(globalThis as unknown as Record<string, unknown>).TextDecoder = TextDecoder;
 
 interface GlobalExtensions {
     ResizeObserver: {

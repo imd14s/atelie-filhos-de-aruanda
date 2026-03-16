@@ -49,7 +49,7 @@ jest.mock('../../services/StockAlertService', () => ({
 
 // Mock components to simplify interactions
 jest.mock('../../components/products/CreatableCategorySelect', () => ({
-    CreatableCategorySelect: ({ onChange }: any) => (
+    CreatableCategorySelect: ({ onChange }: { onChange: (val: string) => void }) => (
         <select data-testid="category-select" onChange={(e) => onChange(e.target.value)}>
             <option value="">Selecione...</option>
             <option value="1">Altar</option>
@@ -58,7 +58,7 @@ jest.mock('../../components/products/CreatableCategorySelect', () => ({
 }));
 
 jest.mock('../../components/common/RichTextEditor', () => ({
-    RichTextEditor: ({ value, onChange, label, testId }: any) => {
+    RichTextEditor: ({ value, onChange, label, testId }: { value: string; onChange: (val: string) => void; label?: string; testId?: string }) => {
         const id = (testId || label || '').toLowerCase().includes('desc') ? 'description' : 'editor';
         return (
             <textarea 
@@ -72,7 +72,7 @@ jest.mock('../../components/common/RichTextEditor', () => ({
 }));
 
 jest.mock('../../components/products/MediaGallery', () => ({
-    MediaGallery: ({ onChange }: any) => (
+    MediaGallery: ({ onChange }: { onChange: (val: Record<string, unknown>[]) => void }) => (
         <div data-testid="media-gallery">
             <button type="button" onClick={() => onChange([{ id: 'm1', url: 'mock.jpg', type: 'IMAGE', isMain: true }])}>
                 Add Mock Image
@@ -82,7 +82,7 @@ jest.mock('../../components/products/MediaGallery', () => ({
 }));
 
 describe('Product Integration Flow [HARMONIZED]', () => {
-    let productStore: any[] = [];
+    let productStore: Record<string, unknown>[] = [];
 
     beforeEach(() => {
         jest.clearAllMocks();
@@ -107,7 +107,7 @@ describe('Product Integration Flow [HARMONIZED]', () => {
         
         (ProductService.create as jest.Mock).mockImplementation((payload) => {
             console.log('Mock: create payload:', JSON.stringify(payload, null, 2));
-            const parent = payload.variants?.find((v: any) => v.id === payload.parentVariantId) || payload.variants?.[0];
+            const parent = payload.variants?.find((v: Record<string, unknown>) => v.id === payload.parentVariantId) || payload.variants?.[0];
             const newProd = { 
                 ...payload, 
                 id: 'p123',
@@ -124,7 +124,7 @@ describe('Product Integration Flow [HARMONIZED]', () => {
             const idx = productStore.findIndex(p => p.id === id);
             if (idx !== -1) {
                 const updated = { ...productStore[idx], ...payload };
-                const parent = updated.variants?.find((v: any) => v.id === updated.parentVariantId) || updated.variants?.[0];
+                const parent = updated.variants?.find((v: Record<string, unknown>) => v.id === updated.parentVariantId) || updated.variants?.[0];
                 productStore[idx] = { 
                     ...updated, 
                     title: parent?.title || updated.title,

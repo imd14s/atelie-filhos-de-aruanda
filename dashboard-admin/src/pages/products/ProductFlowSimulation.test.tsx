@@ -49,7 +49,7 @@ jest.mock('../../services/StockAlertService', () => ({
 
 // Mock do Editor para facilitar a interação no teste
 jest.mock('../../components/common/RichTextEditor', () => ({
-    RichTextEditor: ({ value, onChange, label, testId }: any) => {
+    RichTextEditor: ({ value, onChange, label, testId }: { value: string; onChange: (val: string) => void; label?: string; testId?: string }) => {
         const id = (testId || label || '').toLowerCase().includes('desc') ? 'description' : 'editor';
         return (
             <textarea 
@@ -64,7 +64,7 @@ jest.mock('../../components/common/RichTextEditor', () => ({
 
 describe('Product Integration Flow', () => {
     jest.setTimeout(30000);
-    let productStore: any[] = [];
+    let productStore: Record<string, unknown>[] = [];
 
     beforeEach(() => {
         productStore = [];
@@ -85,17 +85,17 @@ describe('Product Integration Flow', () => {
 
         (ProductService.create as jest.Mock).mockImplementation((payload) => {
             // Simula o backend gerando UUIDs reais para variantes novas
-            const processedVariants = (payload.variants || []).map((v: any) => ({
+            const processedVariants = (payload.variants || []).map((v: Record<string, unknown>) => ({
                 ...v,
                 id: v.id || 'uuid-' + Math.random()
             }));
             
             // Validação de Integridade do Pai
-            if (payload.parentVariantId && !processedVariants.some((v: any) => v.id === payload.parentVariantId)) {
+            if (payload.parentVariantId && !processedVariants.some((v: Record<string, unknown>) => v.id === payload.parentVariantId)) {
                 return Promise.reject({ response: { status: 400, data: { detail: `Variant not found: ${payload.parentVariantId}` } } });
             }
 
-            const mainV = processedVariants.find((v: any) => v.isMain);
+            const mainV = processedVariants.find((v: Record<string, unknown>) => v.isMain);
             const newProd = { 
                 ...payload, 
                 id: 'p-' + Math.random(),
@@ -110,17 +110,17 @@ describe('Product Integration Flow', () => {
             const idx = productStore.findIndex(p => p.id === id);
             if (idx === -1) return Promise.reject({ response: { status: 404 } });
 
-            const processedVariants = (payload.variants || []).map((v: any) => ({
+            const processedVariants = (payload.variants || []).map((v: Record<string, unknown>) => ({
                 ...v,
                 id: v.id || 'uuid-' + Math.random()
             }));
 
             // RIGOR DDT: Se o parentVariantId aponta para algo que não está nas variantes do payload, ERRO 400
-            if (payload.parentVariantId && !processedVariants.some((v: any) => v.id === payload.parentVariantId)) {
+            if (payload.parentVariantId && !processedVariants.some((v: Record<string, unknown>) => v.id === payload.parentVariantId)) {
                 return Promise.reject({ response: { status: 400, data: { detail: `Variant not found: ${payload.parentVariantId}` } } });
             }
 
-            const mainV = processedVariants.find((v: any) => v.isMain);
+            const mainV = processedVariants.find((v: Record<string, unknown>) => v.isMain);
             productStore[idx] = { 
                 ...productStore[idx], 
                 ...payload,

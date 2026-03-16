@@ -17,7 +17,7 @@ jest.mock('../../services/StockAlertService');
 
 // Mock components to simplify interactions and focus on flow
 jest.mock('../../components/products/CreatableCategorySelect', () => ({
-    CreatableCategorySelect: ({ onChange, value }: any) => (
+    CreatableCategorySelect: ({ onChange, value }: { onChange: (val: string) => void; value?: string }) => (
         <select data-testid="category-select" value={value || ''} onChange={(e) => onChange(e.target.value)}>
             <option value="">Selecione...</option>
             <option value="1">Altar</option>
@@ -26,7 +26,7 @@ jest.mock('../../components/products/CreatableCategorySelect', () => ({
 }));
 
 jest.mock('../../components/common/RichTextEditor', () => ({
-    RichTextEditor: ({ value, onChange, label, testId }: any) => {
+    RichTextEditor: ({ value, onChange, label, testId }: { value: string; onChange: (val: string) => void; label?: string; testId?: string }) => {
         const id = (testId || label || '').toLowerCase().includes('desc') ? 'description' : 'editor';
         return (
             <textarea 
@@ -40,7 +40,7 @@ jest.mock('../../components/common/RichTextEditor', () => ({
 }));
 
 jest.mock('../../components/products/MediaGallery', () => ({
-    MediaGallery: ({ onChange }: any) => (
+    MediaGallery: ({ onChange }: { onChange: (val: Record<string, unknown>[]) => void }) => (
         <div data-testid="media-gallery">
             <button type="button" onClick={() => onChange([{ id: 'm1', url: 'mock.jpg', type: 'IMAGE', isMain: true }])}>
                 Add Mock Image
@@ -78,12 +78,12 @@ const scenarios: Scenario[] = [
 ];
 
 describe('Product Integration DDT [SHIELDED]', () => {
-    let productStore: any[] = [];
+    let productStore: Record<string, unknown>[] = [];
 
     let idCounter = 0;
     beforeEach(() => {
         idCounter = 0;
-        // @ts-ignore
+        // @ts-expect-error - Simulação do crypto.randomUUID para ambiente de teste
         global.crypto.randomUUID = jest.fn(() => `mock-id-${idCounter++}`);
         
         jest.clearAllMocks();
@@ -101,12 +101,12 @@ describe('Product Integration DDT [SHIELDED]', () => {
         });
         
         (ProductService.create as jest.Mock).mockImplementation((payload) => {
-            const variantsWithIds = (payload.variants || []).map((v: any, idx: number) => ({
+            const variantsWithIds = (payload.variants || []).map((v: Record<string, unknown>, idx: number) => ({
                 ...v,
                 id: v.id || `mock-v-id-${idx}`
             }));
 
-            const parent = variantsWithIds.find((v: any) => v.id === payload.parentVariantId) || variantsWithIds[0];
+            const parent = variantsWithIds.find((v: Record<string, unknown>) => v.id === payload.parentVariantId) || variantsWithIds[0];
             
             const newProd = { 
                 ...payload, 
@@ -132,12 +132,12 @@ describe('Product Integration DDT [SHIELDED]', () => {
             const idx = productStore.findIndex(p => p.id === id);
             if (idx !== -1) {
                 const old = productStore[idx];
-                const updatedVariants = (payload.variants || old.variants || []).map((v: any, i: number) => ({
+                const updatedVariants = (payload.variants || old.variants || []).map((v: Record<string, unknown>, i: number) => ({
                     ...v,
                     id: v.id || old.variants?.[i]?.id || `v-upd-${i}`
                 }));
-                const parent = updatedVariants.find((v: any) => v.id === payload.parentVariantId) || 
-                               updatedVariants.find((v: any) => v.id === old.parentVariantId) || 
+                const parent = updatedVariants.find((v: Record<string, unknown>) => v.id === payload.parentVariantId) || 
+                               updatedVariants.find((v: Record<string, unknown>) => v.id === old.parentVariantId) || 
                                updatedVariants[0];
 
                 productStore[idx] = { 
