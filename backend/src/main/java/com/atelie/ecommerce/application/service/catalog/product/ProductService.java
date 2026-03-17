@@ -204,13 +204,28 @@ public class ProductService {
             } else {
                 entity.getVariants().clear();
             }
+            
+            // Usar um mapa temporário para correlacionar IDs do domínio com as novas entidades
+            // Útil para produtos NOVOS onde o frontend envia IDs que ignoramos, mas precisamos manter a referência de PAI.
+            Map<UUID, ProductVariantEntity> domainIdToEntityMap = new HashMap<>();
+            
             List<ProductVariantEntity> variantEntities = product.getVariants().stream()
                 .map(v -> {
                     ProductVariantEntity ve = new ProductVariantEntity();
                     mapVariantToEntity(v, ve, entity, product);
                     ve.setProduct(entity);
+                    if (v.getId() != null) {
+                        domainIdToEntityMap.put(v.getId(), ve);
+                    }
                     return ve;
                 }).collect(Collectors.toList());
+            
+            // Se o domínio especificou um parentVariantId que consta na lista de variantes enviada,
+            // marca essa entidade como principal (isMain = true) preventivamente.
+            if (product.getParentVariantId() != null && domainIdToEntityMap.containsKey(product.getParentVariantId())) {
+                domainIdToEntityMap.get(product.getParentVariantId()).setIsMain(true);
+            }
+            
             entity.getVariants().addAll(variantEntities);
         }
 
@@ -344,9 +359,9 @@ public class ProductService {
     private void mapVariantToEntity(com.atelie.ecommerce.domain.catalog.model.ProductVariant domain, ProductVariantEntity entity, ProductEntity entityParent, com.atelie.ecommerce.domain.catalog.model.Product productDto) {
         if (domain == null || entity == null) return;
         
-        if (domain.getId() != null) {
-            entity.setId(domain.getId());
-        }
+        // Regra de Negócio: Frontend nunca gera IDs para novas entidades. 
+        // Se a entidade já existe, o ID já está setado na instância managed buscada pelo repositório.
+        
         if (domain.getSku() != null && !domain.getSku().isBlank()) {
             entity.setSku(domain.getSku());
         }
@@ -370,12 +385,8 @@ public class ProductService {
         entity.setIsMain(domain.getIsMain() != null ? domain.getIsMain() : (entity.getIsMain() != null ? entity.getIsMain() : false));
         entity.setActive(domain.getActive() != null ? domain.getActive() : (entity.getActive() != null ? entity.getActive() : true));
         
-        if (domain.getImages() != null) {
-            entity.setImages(new LinkedHashSet<>(domain.getImages()));
-        }
-        if (domain.getImageUrl() != null) {
-            entity.setImageUrl(domain.getImageUrl());
-        }
+        // Gestão de mídias delegada exclusivamente ao método syncMedia via ProductService
+        // para evitar remoção acidental de vídeos (vide ProductVariant.getImages() filter)
     }
 
     private void handleRemovedMarketplaces(Set<ServiceProviderEntity> oldMarketplaces, ProductEntity currentProduct) {
@@ -435,12 +446,23 @@ public class ProductService {
             List<ProductVariantEntity> variantList = new ArrayList<>(variants);
             for (int i = 0; i < variantList.size(); i++) {
                 ProductVariantEntity v = variantList.get(i);
-                // Buscar mídia correspondente no DTO para preservar o tipo
+                // Buscar mídia correspondente no DTO para preservar o tipo e URLs originais
                 List<com.atelie.ecommerce.domain.catalog.model.ProductMedia> domainMedia = null;
+                Collection<String> domainImages = null;
+                String domainImageUrl = null;
+
                 if (productDTO != null && productDTO.getVariants() != null && i < productDTO.getVariants().size()) {
-                    domainMedia = productDTO.getVariants().get(i).getMedia();
+                    var vDto = productDTO.getVariants().get(i);
+                    domainMedia = vDto.getMedia();
+                    domainImages = vDto.getImages();
+                    domainImageUrl = vDto.getImageUrl();
                 }
-                syncMedia(v, v.getImages(), v.getImageUrl(), domainMedia, cidMap);
+                
+                // Se as listas do DTO forem vultas, tenta usar as da entidade (fallback para casos de edição parcial)
+                Collection<String> finalImages = (domainImages != null && !domainImages.isEmpty()) ? domainImages : v.getImages();
+                String finalMainUrl = (domainImageUrl != null && !domainImageUrl.isBlank()) ? domainImageUrl : v.getImageUrl();
+                
+                syncMedia(v, finalImages, finalMainUrl, domainMedia, cidMap);
             }
         }
     }
@@ -769,7 +791,8 @@ public class ProductService {
             } else {
                 ProductVariantEntity variantEntity = new ProductVariantEntity();
                 variantEntity.setProduct(existing);
-                variantEntity.setId(v.getId() != null ? v.getId() : UUID.randomUUID());
+                // Regra de Negócio: Ignorar ID do frontend para novas variantes (evita estado "detached")
+                variantEntity.setId(UUID.randomUUID());
                 mapVariantToEntity(v, variantEntity, existing, productDTO);
                 variantEntity.setCreatedAt(LocalDateTime.now());
                 variantEntity.setUpdatedAt(LocalDateTime.now());
@@ -876,25 +899,24 @@ public class ProductService {
 
     private void syncImagesFromVariants(ProductEntity product) {
         if (product.getVariants() != null && !product.getVariants().isEmpty()) {
-            // 1. Tenta encontrar a variante pai baseada no parentVariantId do produto
+            // 1. Tenta encontrar a variante pai base
             ProductVariantEntity parentVariant = null;
             
-            if (product.getParentVariantId() != null) {
+            // 1.a Prioriza encontrar por isMain (que já pode ter sido mapeado do DTO via domainIdToEntityMap)
+            parentVariant = product.getVariants().stream()
+                .filter(v -> Boolean.TRUE.equals(v.getIsMain()))
+                .findFirst()
+                .orElse(null);
+
+            // 1.b Se não encontrou por isMain, tenta encontrar pelo ID Real (caso de update com IDs já persistidos)
+            if (parentVariant == null && product.getParentVariantId() != null) {
                 parentVariant = product.getVariants().stream()
                     .filter(v -> v.getId() != null && v.getId().equals(product.getParentVariantId()))
                     .findFirst()
                     .orElse(null);
             }
 
-            // 2. Se não encontrou pelo ID, busca por qualquer variante marcada como isMain
-            if (parentVariant == null) {
-                parentVariant = product.getVariants().stream()
-                    .filter(v -> Boolean.TRUE.equals(v.getIsMain()))
-                    .findFirst()
-                    .orElse(null);
-            }
-
-            // 3. Fallback final: Pega a primeira ativa ou simplesmente a primeira disponível
+            // 2. Fallback final: Pega a primeira ativa ou simplesmente a primeira disponível
             if (parentVariant == null) {
                 parentVariant = product.getVariants().stream()
                         .filter(v -> v.getActive() == null || v.getActive())
@@ -902,7 +924,7 @@ public class ProductService {
                         .orElse(product.getVariants().iterator().next());
             }
 
-            // 4. Garantir consistência: apenas UM isMain = true e atualizar parentVariantId
+            // 3. Garantir consistência: apenas UM isMain = true e atualizar parentVariantId no produto
             final ProductVariantEntity finalParent = parentVariant;
             product.setParentVariantId(finalParent.getId());
             

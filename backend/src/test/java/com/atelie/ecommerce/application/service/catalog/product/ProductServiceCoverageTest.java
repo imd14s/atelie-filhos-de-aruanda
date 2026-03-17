@@ -270,8 +270,9 @@ class ProductServiceCoverageTest {
     @DisplayName("Deve lidar com mídia de vídeo e múltiplas capas")
     void syncMedia_VideoAndMultiCover() {
         ProductVariantEntity v = new ProductVariantEntity();
-        v.setImages(new LinkedHashSet<>(Arrays.asList("v.mp4", "i1.jpg", "i2.jpg")));
-        v.setImageUrl("i2.jpg");
+        v.getMedia().add(ProductMediaEntity.builder().url("v.mp4").type("VIDEO").variant(v).build());
+        v.getMedia().add(ProductMediaEntity.builder().url("i1.jpg").type("IMAGE").variant(v).build());
+        v.getMedia().add(ProductMediaEntity.builder().url("i2.jpg").type("IMAGE").isCover(true).variant(v).build());
         v.setProduct(productEntity);
         productEntity.getVariants().add(v);
 
@@ -308,13 +309,24 @@ class ProductServiceCoverageTest {
         
         when(productRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         
-        productService.saveProduct(productService.mapToDomain(productEntity));
+        Product product = productService.mapToDomain(productEntity);
+        productService.saveProduct(product);
         
         ArgumentCaptor<ProductEntity> captor = ArgumentCaptor.forClass(ProductEntity.class);
         verify(productRepository, atLeastOnce()).save(captor.capture());
         
-        ProductEntity saved = captor.getValue();
-        assertEquals(v2Id, saved.getParentVariantId(), "Deveria ter selecionado v2 como pai");
+        Product saved = productService.saveProduct(product);
+        
+        // v1 era a primeira mas estava inativa. v2 é a segunda e está ativa.
+        // O backend deve ter selecionado v2 como pai.
+        // Como o backend gera novos IDs, buscamos qual variante tem o ID igual ao parentVariantId do produto
+        ProductVariant mainVariant = saved.getVariants().stream()
+                .filter(v -> v.getId().equals(saved.getParentVariantId()))
+                .findFirst()
+                .orElseThrow();
+        
+        assertEquals("v2", mainVariant.getName(), "Deveria ter selecionado v2 como pai pois v1 está inativa");
+        assertNotEquals(v1Id, saved.getParentVariantId(), "Não deve usar o ID v1Id (inativa)");
     }
 
     @Test

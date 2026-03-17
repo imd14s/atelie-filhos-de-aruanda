@@ -4,6 +4,7 @@ import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.catalog.model.ProductMedia;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
@@ -120,7 +121,16 @@ class ProductServiceIntegrityTest {
 
         Product saved = productService.saveProduct(product);
         assertEquals(4, saved.getVariants().size());
-        assertEquals(variantIds[0], saved.getParentVariantId());
+        
+        // Em vez de comparar o ID diretamente (que o backend gera novo), 
+        // verificamos que o pai selecionado corresponde à variante 1 (pelo SKU ou nome se fosse o caso)
+        // No caso deste teste, variante 1 tem SKU SKUA
+        ProductVariant mainVariant = saved.getVariants().stream()
+                .filter(v -> v.getId().equals(saved.getParentVariantId()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals("SKU-INT-1", mainVariant.getSku());
+        
         assertEquals(new BigDecimal("100"), saved.getPrice());
         assertEquals("img1.jpg", saved.getImageUrl());
         assertEquals(new BigDecimal("500.00"), saved.getWeight());
@@ -152,7 +162,15 @@ class ProductServiceIntegrityTest {
             ve.setId(variantIds[i]);
             ve.setSku("SKU-INT-"+(i+1));
             ve.setPrice(new BigDecimal(100+(i*50)));
-            ve.setImageUrl("img"+(i+1)+".jpg");
+            ve.setPrice(new BigDecimal(100+(i*50)));
+            ve.getMedia().add(ProductMediaEntity.builder()
+                .url("img"+(i+1)+".jpg")
+                .type("IMAGE")
+                .isCover(true)
+                .variant(ve)
+                .product(existingEntity)
+                .build());
+            ve.setActive(true);
             ve.setActive(true);
             ve.setProduct(existingEntity);
             veSet.add(ve);

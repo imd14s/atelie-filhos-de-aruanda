@@ -329,6 +329,33 @@ public class GlobalExceptionHandler {
         }
 
         /**
+         * Trata erros de uso incorreto da API de persistência (ex: detached entity passed to persist).
+         * Retorna 500 ou 400 dependendo da causa, mas com log e mensagem tratada.
+         */
+        @ExceptionHandler(org.springframework.dao.InvalidDataAccessApiUsageException.class)
+        public ResponseEntity<ErrorResponse> handleInvalidDataAccessUsage(
+                        org.springframework.dao.InvalidDataAccessApiUsageException ex,
+                        HttpServletRequest request) {
+                
+                log.error("Erro de persistência (InvalidDataAccessApiUsageException): {}", ex.getMessage());
+                
+                String message = "Erro ao processar persistência de dados. Verifique se há conflito de IDs ou referências circulares.";
+                if (ex.getMessage() != null && ex.getMessage().contains("detached entity passed to persist")) {
+                    message = "Falha de consistência: O sistema tentou salvar uma referência (mídia ou variante) que já existe ou está em estado inconsistente.";
+                }
+
+                ErrorResponse response = new ErrorResponse(
+                                "about:blank",
+                                "Erro de Persistência",
+                                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                                message,
+                                request.getRequestURI());
+
+                error5xxCounter.increment();
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+        }
+
+        /**
          * Trata exceções genéricas não capturadas.
          * Retorna 500 Internal Server Error.
          */

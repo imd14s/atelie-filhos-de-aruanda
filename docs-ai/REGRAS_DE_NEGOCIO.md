@@ -47,6 +47,7 @@ sempre ira fazer teste cobrindo varios case de uso, e prevenção de erros.
     - **Variante:** Nome (`name`) e Preço (`price`).
     - **Variante Principal:** Peso e Dimensões (para cálculo de frete).
 - **Geração Automática (Opcionais no Input):**
+    - **IDs (UUIDs):** O Frontend NUNCA deve gerar IDs (UUIDs) para novas entidades. A responsabilidade de geração de IDs é exclusiva do Backend para garantir a integridade da sessão de persistência (JPA/Hibernate) e evitar erros de "Detached Entity". IDs temporários (ex: `temp-`) usados pelo frontend para controle de UI devem ser descartados no mapeamento do Backend.
     - **SKU:** Se enviado vazio, o backend gera automaticamente um código único baseado no nome e timestamp. No caso de atualização, se enviado vazio, o SKU original é preservado.
     - **GTIN/EAN:** Se enviado vazio, o backend gera um EAN interno válido.
 - **Restrição de Mídias:** Vídeos são permitidos na galeria, mas nunca podem ser definidos como imagem de capa (`imageUrl`) do produto ou da variante.

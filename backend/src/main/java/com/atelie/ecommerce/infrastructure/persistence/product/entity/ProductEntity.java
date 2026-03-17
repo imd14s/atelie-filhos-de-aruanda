@@ -81,16 +81,29 @@ public class ProductEntity {
     // Métodos dinâmicos para prover vista unificada do produto (Proxy para variantes)
     public com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity getMainVariant() {
         if (variants == null || variants.isEmpty()) return null;
+        
+        // 1. Tenta pelo parentVariantId se existir
         if (parentVariantId != null) {
-            return variants.stream()
+            var found = variants.stream()
                     .filter(java.util.Objects::nonNull)
                     .filter(v -> v.getId() != null && v.getId().equals(parentVariantId))
                     .findFirst()
-                    .orElse(variants.iterator().next());
+                    .orElse(null);
+            if (found != null) return found;
         }
+        
+        // 2. Tenta por isMain
+        var main = variants.stream()
+                .filter(java.util.Objects::nonNull)
+                .filter(v -> Boolean.TRUE.equals(v.getIsMain()))
+                .findFirst()
+                .orElse(null);
+        if (main != null) return main;
+
+        // 3. Fallback final: Primeira ativa ou simplesmente a primeira
         return variants.stream()
                 .filter(java.util.Objects::nonNull)
-                .filter(v -> v.getIsMain() != null && v.getIsMain())
+                .filter(v -> v.getActive() == null || v.getActive())
                 .findFirst()
                 .orElse(variants.iterator().next());
     }
