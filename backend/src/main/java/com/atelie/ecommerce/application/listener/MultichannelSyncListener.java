@@ -22,7 +22,7 @@ public class MultichannelSyncListener {
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onProductSaved(ProductSavedEvent event) {
-        productRepository.findByIdAndDeletedFalse(event.productId()).ifPresent(product -> {
+        productRepository.findById(event.productId()).ifPresent(product -> {
             // Lógica REAL de Sincronia agora é tratada no ProductService via
             // syncMarketplaces()
             if (event.isNew()) {

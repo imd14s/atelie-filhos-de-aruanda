@@ -6,6 +6,7 @@ import com.atelie.ecommerce.domain.catalog.event.ProductSavedEvent;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
 import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
@@ -76,14 +77,15 @@ public class ProductService {
     @Cacheable(value = "products", key = "#id")
     @Transactional(readOnly = true)
     public com.atelie.ecommerce.domain.catalog.model.Product findById(UUID id) {
-        return productRepository.findByIdAndDeletedFalse(id)
+        return productRepository.findById(id)
                 .map(this::mapToDomain)
                 .orElseThrow(() -> new NotFoundException("Product not found with ID: " + id));
     }
 
+    @Cacheable(value = "products", key = "#slug")
     @Transactional(readOnly = true)
     public com.atelie.ecommerce.domain.catalog.model.Product findBySlug(String slug) {
-        return productRepository.findBySlugAndDeletedFalse(slug)
+        return productRepository.findBySlug(slug)
                 .map(this::mapToDomain)
                 .orElseThrow(() -> new NotFoundException("Product not found with slug: " + slug));
     }
@@ -105,7 +107,6 @@ public class ProductService {
                     .discountPercentage(entity.getDiscountPercentage())
                     .categoryId(entity.getCategoryId())
                     .active(entity.getActive())
-                    .deleted(entity.getDeleted())
                     .alertEnabled(entity.getAlertEnabled())
                     .parentVariantId(entity.getParentVariantId())
                     .media(entity.getMedia() != null ? entity.getMedia().stream()
@@ -349,7 +350,6 @@ public class ProductService {
             entity.setSlug(domain.getSlug());
         }
         entity.setActive(domain.getActive() != null ? domain.getActive() : (entity.getActive() != null ? entity.getActive() : true));
-        entity.setDeleted(domain.getDeleted() != null ? domain.getDeleted() : (entity.getDeleted() != null ? entity.getDeleted() : false));
         entity.setAlertEnabled(domain.getAlertEnabled() != null ? domain.getAlertEnabled() : (entity.getAlertEnabled() != null ? entity.getAlertEnabled() : false));
         
         entity.setMarketplaceIds(domain.getMarketplaceIds() != null ? new ArrayList<>(domain.getMarketplaceIds()) : new ArrayList<>());
@@ -690,7 +690,7 @@ public class ProductService {
     }
 
     private ProductEntity findEntityById(UUID id) {
-        return productRepository.findByIdAndDeletedFalse(id)
+        return productRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Produto não encontrado com ID: " + id));
     }
 
@@ -709,26 +709,21 @@ public class ProductService {
     public void deleteProduct(UUID id) {
         ProductEntity product = findEntityById(id);
 
-        // SOFT DELETE: Apenas marcamos como deletado e desativamos.
-        // Isso preserva a integridade referencial para pedidos antigos e contabilidade.
-        product.setDeleted(true);
-        product.setActive(false);
-
-        // LIBERAR SKU E SLUG: Renomear para permitir reuso
-        String timestamp = String.valueOf(System.currentTimeMillis());
-        product.setSlug("__DELETED__" + timestamp + "__" + product.getSlug());
-        
-        if (product.getVariants() != null) {
-            for (ProductVariantEntity v : product.getVariants()) {
-                v.setSku("__DEL__" + timestamp + "__" + v.getSku());
-            }
-        }
+        // Coletar todas as mídias antes de deletar o produto
+        Set<ProductMediaEntity> allMedia = product.getAllMedia();
         
         // Opcional: Limpar itens do carrinho, pois o produto não está mais disponível
         cartItemRepository.deleteByProductId(id);
 
-        productRepository.save(product);
-        log.info("Produto {} marcado como deletado (Soft Delete)", id);
+        // HARD DELETE: Removemos o produto do banco. 
+        // A integridade dos pedidos é mantida via ON DELETE SET NULL no banco (V1)
+        // e pelos dados redundantes (nome, sku, preço) salvos no OrderItem.
+        productRepository.delete(product);
+
+        // Limpar mídia do Cloudinary após confirmar deleção no banco
+        allMedia.forEach(this::deleteMediaFromCloudinary);
+        
+        log.info("Produto {} excluído permanentemente (Hard Delete) com suas mídias", id);
     }
 
     @CacheEvict(value = "products", key = "#id")
@@ -739,14 +734,27 @@ public class ProductService {
         productRepository.save(product);
     }
 
-    private void deleteImageFromCloudinary(String url) {
-        String publicId = cloudinaryService.extractPublicId(url);
+    private void deleteMediaFromCloudinary(ProductMediaEntity media) {
+        if (media == null || media.getUrl() == null) return;
+        
+        String publicId = cloudinaryService.extractPublicId(media.getUrl());
+        String resourceType = (media.getType() != null) ? media.getType().toLowerCase() : "image";
+        
         if (publicId != null) {
             try {
-                cloudinaryService.delete(publicId);
+                cloudinaryService.delete(publicId, resourceType);
+                log.info("Recurso excluído do Cloudinary: {} ({})", publicId, resourceType);
             } catch (Exception e) {
-                log.error("Falha ao deletar imagem do Cloudinary: {}", publicId, e);
+                log.error("Falha ao deletar recurso do Cloudinary: {} ({})", publicId, resourceType, e);
             }
+        }
+    }
+
+    private void deleteImageFromCloudinary(String url) {
+        // Legado/Interno: Assume imagem se vier apenas URL
+        String publicId = cloudinaryService.extractPublicId(url);
+        if (publicId != null) {
+            cloudinaryService.delete(publicId, "image");
         }
     }
 
@@ -842,13 +850,13 @@ public class ProductService {
     public Page<com.atelie.ecommerce.domain.catalog.model.Product> getAllActiveProducts(UUID categoryId, String marketplace, Pageable pageable) {
         Page<ProductEntity> results;
         if (categoryId != null && marketplace != null) {
-            results = productRepository.findByMarketplaces_CodeAndCategory_IdAndActiveTrueAndDeletedFalse(marketplace, categoryId, pageable);
+            results = productRepository.findByMarketplaces_CodeAndCategory_IdAndActiveTrue(marketplace, categoryId, pageable);
         } else if (categoryId != null) {
-            results = productRepository.findByCategory_IdAndDeletedFalse(categoryId, pageable);
+            results = productRepository.findByCategory_Id(categoryId, pageable);
         } else if (marketplace != null) {
-            results = productRepository.findByMarketplaces_CodeAndActiveTrueAndDeletedFalse(marketplace, pageable);
+            results = productRepository.findByMarketplaces_CodeAndActiveTrue(marketplace, pageable);
         } else {
-            results = productRepository.findByActiveTrueAndDeletedFalse(pageable);
+            results = productRepository.findByActiveTrue(pageable);
         }
         return results.map(this::mapToDomain);
     }
@@ -864,7 +872,7 @@ public class ProductService {
         
         // Fallback: busca parcial por substring caso o full-text não retorne resultados
         if (results == null || results.isEmpty()) {
-            results = productRepository.findByNameContainingIgnoreCaseAndDeletedFalse(query, pageable);
+            results = productRepository.findByNameContainingIgnoreCase(query, pageable);
         }
         
         return results != null ? results.map(this::mapToDomain) : Page.empty();

@@ -55,13 +55,19 @@ public class CloudinaryService {
     }
 
 
-    public String delete(String publicId) {
+    public String delete(String publicId, String resourceType) {
+        if (cloudinary == null) return "No-Op";
         try {
-            Map result = cloudinary.uploader().destroy(publicId, ObjectUtils.emptyMap());
+            Map result = cloudinary.uploader().destroy(publicId, ObjectUtils.asMap("resource_type", resourceType != null ? resourceType : "image"));
             return (String) result.get("result");
         } catch (IOException e) {
-            throw new RuntimeException("Falha ao deletar do Cloudinary", e);
+            log.error("Erro ao deletar recurso do Cloudinary publicId={}: {}", publicId, e.getMessage());
+            return "error";
         }
+    }
+
+    public String delete(String publicId) {
+        return delete(publicId, "image");
     }
 
     public String extractPublicId(String url) {

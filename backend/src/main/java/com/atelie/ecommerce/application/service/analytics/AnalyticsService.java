@@ -81,7 +81,7 @@ public class AnalyticsService {
         int days = parsePeriod(period);
         OffsetDateTime startDate = OffsetDateTime.now().minusDays(days);
 
-        long activeProducts = productRepository.countByActiveTrueAndDeletedFalse();
+        long activeProducts = productRepository.countByActiveTrue();
 
         List<Order> periodOrders = orderRepository.findByCreatedAtAfter(startDate);
 

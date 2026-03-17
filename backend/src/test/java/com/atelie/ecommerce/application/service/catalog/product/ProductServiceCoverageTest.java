@@ -90,7 +90,7 @@ class ProductServiceCoverageTest {
     @Test
     @DisplayName("Deve buscar produto por Slug e disparar 404")
     void findBySlug_NotFound_ShouldThrowException() {
-        when(productRepository.findBySlugAndDeletedFalse("any")).thenReturn(Optional.empty());
+        when(productRepository.findById(any())).thenReturn(Optional.empty());
         assertThrows(com.atelie.ecommerce.api.common.exception.NotFoundException.class, () -> productService.findBySlug("any"));
     }
 
@@ -378,18 +378,18 @@ class ProductServiceCoverageTest {
         UUID catId = UUID.randomUUID();
         String mkt = "site";
         
-        when(productRepository.findByMarketplaces_CodeAndCategory_IdAndActiveTrueAndDeletedFalse(anyString(), any(), any())).thenReturn(Page.empty());
-        when(productRepository.findByCategory_IdAndDeletedFalse(any(), any())).thenReturn(Page.empty());
-        when(productRepository.findByMarketplaces_CodeAndActiveTrueAndDeletedFalse(anyString(), any())).thenReturn(Page.empty());
-        when(productRepository.findByActiveTrueAndDeletedFalse(any())).thenReturn(Page.empty());
+        when(productRepository.findByMarketplaces_CodeAndCategory_IdAndActiveTrue(anyString(), any(), any())).thenReturn(Page.empty());
+        when(productRepository.findByCategory_Id(any(), any())).thenReturn(Page.empty());
+        when(productRepository.findByMarketplaces_CodeAndActiveTrue(anyString(), any())).thenReturn(Page.empty());
+        when(productRepository.findByActiveTrue(any())).thenReturn(Page.empty());
         
         productService.getAllActiveProducts(catId, mkt, p);
         productService.getAllActiveProducts(catId, null, p);
         productService.getAllActiveProducts(null, mkt, p);
         productService.getAllActiveProducts(null, null, p);
         
-        verify(productRepository).findByMarketplaces_CodeAndActiveTrueAndDeletedFalse(eq(mkt), eq(p));
-        verify(productRepository).findByActiveTrueAndDeletedFalse(eq(p));
+        verify(productRepository).findByMarketplaces_CodeAndActiveTrue(eq(mkt), eq(p));
+        verify(productRepository).findByActiveTrue(eq(p));
     }
 
     @Test
@@ -422,12 +422,12 @@ class ProductServiceCoverageTest {
     @DisplayName("Deve redirecionar para getAllActiveProducts se busca vazia")
     void searchProducts_EmptyQuery_ShouldRedirect() {
         Pageable p = PageRequest.of(0, 10);
-        when(productRepository.findByActiveTrueAndDeletedFalse(p)).thenReturn(Page.empty());
+        when(productRepository.findByActiveTrue(p)).thenReturn(Page.empty());
         
         productService.searchProducts("", p);
         productService.searchProducts(null, p);
         
-        verify(productRepository, times(2)).findByActiveTrueAndDeletedFalse(eq(p));
+        verify(productRepository, times(2)).findByActiveTrue(eq(p));
     }
 
     @Test

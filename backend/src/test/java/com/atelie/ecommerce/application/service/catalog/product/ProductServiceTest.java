@@ -269,7 +269,8 @@ class ProductServiceTest {
         entity.setName("No Variant Product");
         entity.setVariants(new java.util.HashSet<>()); // Empty variants
 
-        when(productRepository.findByIdAndDeletedFalse(productId)).thenReturn(Optional.of(entity));
+        when(productRepository.findById(productId)).thenReturn(Optional.of(entity));
+        when(productRepository.findByIdWithLock(productId)).thenReturn(Optional.of(entity));
 
         // Act
         Product result = productService.findById(productId);

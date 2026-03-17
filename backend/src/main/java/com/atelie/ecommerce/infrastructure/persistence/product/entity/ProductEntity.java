@@ -34,10 +34,6 @@ public class ProductEntity {
     @Column(nullable = false)
     private Boolean active;
 
-    @Column(nullable = false)
-    @Builder.Default
-    private Boolean deleted = false;
-    
     @Column(name = "alert_enabled")
     @Builder.Default
     private Boolean alertEnabled = false;
@@ -61,7 +57,6 @@ public class ProductEntity {
         this.id = id;
         this.category = category;
         this.active = active;
-        this.deleted = false;
         this.alertEnabled = false;
         this.variants = new LinkedHashSet<>();
         this.media = new LinkedHashSet<>();
@@ -349,7 +344,6 @@ public class ProductEntity {
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
         if (active == null) active = true;
-        if (deleted == null) deleted = false;
         if (alertEnabled == null) alertEnabled = false;
         generateSlug();
     }

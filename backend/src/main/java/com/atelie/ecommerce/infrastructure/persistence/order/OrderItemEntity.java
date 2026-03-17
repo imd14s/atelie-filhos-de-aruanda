@@ -37,6 +37,12 @@ public class OrderItemEntity {
     @Column(name = "product_name")
     private String productName;
 
+    @Column(name = "product_sku")
+    private String sku;
+
+    @Column(name = "product_image_url")
+    private String productImageUrl;
+
     private Integer quantity;
     
     @Column(name = "unit_price")

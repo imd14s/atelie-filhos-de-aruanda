@@ -23,7 +23,6 @@ public class Product {
     private BigDecimal originalPrice;
     private UUID categoryId;
     private Boolean active;
-    private Boolean deleted;
     private Boolean alertEnabled;
     private List<ProductMedia> media;
 
