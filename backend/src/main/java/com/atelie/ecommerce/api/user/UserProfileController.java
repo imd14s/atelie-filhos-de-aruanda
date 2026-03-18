@@ -25,6 +25,7 @@ public class UserProfileController {
     private final UserRepository userRepository;
     private final UserProfileService userProfileService;
     private final UserDeletionService userDeletionService;
+    private final com.atelie.ecommerce.infrastructure.service.media.MediaStorageService mediaStorageService;
 
     @GetMapping
     public ResponseEntity<UserProfileResponse> getProfile(@AuthenticationPrincipal UserPrincipal principal) {
@@ -70,6 +71,11 @@ public class UserProfileController {
         String photoUrl = payload.get("photoUrl");
         User user = userRepository.findById(UUID.fromString(principal.getId()))
                 .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+
+        // Delete old photo from Cloudinary
+        if (user.getPhotoUrl() != null && !user.getPhotoUrl().equals(photoUrl)) {
+            mediaStorageService.delete(user.getPhotoUrl());
+        }
 
         user.setPhotoUrl(photoUrl);
         userRepository.save(user);

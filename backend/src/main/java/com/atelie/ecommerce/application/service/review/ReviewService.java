@@ -32,6 +32,7 @@ public class ReviewService {
     private final JpaReviewRepository reviewRepository;
     private final JpaOrderRepository orderRepository;
     private final ProductService productService;
+    private final com.atelie.ecommerce.infrastructure.service.media.MediaStorageService mediaStorageService;
 
     @Transactional
     public Review createReview(String userId, String productId, String orderId, Integer rating, String comment,
@@ -189,7 +190,17 @@ public class ReviewService {
 
     @Transactional
     public void deleteReview(String reviewId) {
-        reviewRepository.deleteById(UUID.fromString(reviewId));
+        ReviewEntity entity = reviewRepository.findById(UUID.fromString(reviewId))
+                .orElseThrow(() -> new BusinessException("Avaliação não encontrada."));
+        
+        // Deletar mídias físicas no Cloudinary
+        if (entity.getMedia() != null) {
+            for (ReviewMediaEntity m : entity.getMedia()) {
+                mediaStorageService.delete(m.getUrl());
+            }
+        }
+
+        reviewRepository.delete(entity);
     }
 
     private Review toDomain(ReviewEntity entity) {

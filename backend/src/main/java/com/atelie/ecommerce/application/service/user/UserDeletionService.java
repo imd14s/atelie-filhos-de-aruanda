@@ -32,6 +32,7 @@ public class UserDeletionService {
     private final JpaProductQuestionRepository questionRepository;
     private final JpaProductSubscriptionRepository subscriptionRepository;
     private final JpaProductViewHistoryRepository viewHistoryRepository;
+    private final com.atelie.ecommerce.infrastructure.service.media.MediaStorageService mediaStorageService;
 
     /**
      * Exclui um usuário e limpa seus dados relacionados.
@@ -77,7 +78,12 @@ public class UserDeletionService {
         orderRepository.nullifyUserId(userId);
         log.debug("Pedidos anonimizados para o usuário {}", userId);
 
-        // 9. Excluir o usuário
+        // 9. Deletar Mídia Física (Avatar)
+        if (user.getPhotoUrl() != null) {
+            mediaStorageService.delete(user.getPhotoUrl());
+        }
+
+        // 10. Excluir o usuário
         userRepository.delete(user);
         log.info("Usuário {} excluído com sucesso do sistema.", userId);
     }

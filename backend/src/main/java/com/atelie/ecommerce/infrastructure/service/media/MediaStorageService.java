@@ -84,6 +84,41 @@ public class MediaStorageService {
         return repo.findById(id).map(MediaAssetEntity::getStorageKey);
     }
 
+    /**
+     * Deleta o recurso no Cloudinary e o registro no banco de dados.
+     */
+    public void delete(long id) {
+        repo.findById(id).ifPresent(asset -> {
+            deleteFromCloudinary(asset.getStorageKey(), asset.getType());
+            repo.delete(asset);
+        });
+    }
+
+    /**
+     * Deleta o recurso apenas no Cloudinary baseado na URL.
+     * Útil quando não temos um MediaAssetEntity (ex: Avatar antigo)
+     */
+    public void delete(String url) {
+        if (url == null || !url.contains("cloudinary")) return;
+        
+        // Tenta encontrar no banco para saber o tipo exato
+        Optional<MediaAssetEntity> asset = repo.findByStorageKey(url);
+        MediaAssetType type = asset.map(MediaAssetEntity::getType).orElse(MediaAssetType.IMAGE);
+        
+        deleteFromCloudinary(url, type);
+        asset.ifPresent(repo::delete);
+    }
+
+    private void deleteFromCloudinary(String url, MediaAssetType type) {
+        try {
+            String publicId = cloudinaryService.extractPublicId(url);
+            String resourceType = (type == MediaAssetType.VIDEO) ? "video" : "image";
+            cloudinaryService.delete(publicId, resourceType);
+        } catch (Exception e) {
+            // Log e ignora erro de rede para não travar a deleção de negócio principal
+        }
+    }
+
     // ---------------- validation ----------------
 
     private void validateImage(MultipartFile file) {
