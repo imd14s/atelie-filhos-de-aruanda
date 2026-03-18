@@ -63,13 +63,14 @@ public class WebhookController {
             @RequestHeader(value = "x-request-id", required = false) String xRequestId,
             jakarta.servlet.http.HttpServletRequest request) {
 
-        String webhookSecret = getMercadoPagoCredential("webhookSecret");
+            // EXTRA: Detectar se é Sandbox (test) ou Production PRIMEIRO para pegar o secret certo
+            boolean isLiveMode = extractLiveMode(rawPayload);
+            String webhookSecret = getMercadoPagoCredential("webhookSecret", isLiveMode);
 
-        if (webhookSecret == null || webhookSecret.isBlank()) {
-            log.error(
-                    "VIOLAÇÃO DE CONTRATO: WEBHOOK_SECRET não foi encontrado nas configurações do banco de dados (ServiceProviderConfigGateway).");
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Configuration Error");
-        }
+            if (webhookSecret == null || webhookSecret.isBlank()) {
+                log.error("VIOLAÇÃO DE CONTRATO: webhookSecret não encontrado para ambiente {}", isLiveMode ? "PROD" : "TEST");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Missing credentials");
+            }
 
         // Validação Oficial do Mercado Pago (HMAC SHA256) - OBRIGATÓRIA EM PRD
         if (xSignature == null || xRequestId == null) {
@@ -167,9 +168,9 @@ public class WebhookController {
             return ResponseEntity.ok().build();
         }
 
-        Map<String, Object> realPayment = fetchPaymentFromMercadoPago(paymentId);
+        Map<String, Object> realPayment = fetchPaymentFromMercadoPago(paymentId, isLiveMode);
         if (realPayment == null) {
-            log.error("Não foi possível buscar pagamento {} na API do MP.", paymentId);
+            log.error("Não foi possível buscar pagamento {} na API do MP (Ambiente: {}).", paymentId, isLiveMode ? "PROD" : "TEST");
             return ResponseEntity.ok().build();
         }
 
@@ -231,9 +232,10 @@ public class WebhookController {
      * Nunca confia nos dados do payload do webhook.
      */
     @SuppressWarnings("unchecked")
-    private Map<String, Object> fetchPaymentFromMercadoPago(String paymentId) {
+    private Map<String, Object> fetchPaymentFromMercadoPago(String paymentId, boolean isLiveMode) {
         try {
-            String accessToken = getMercadoPagoCredential("accessToken");
+            // HIGH-1: Detectar se é Sandbox ou Prod para usar o Access Token certo
+            String accessToken = getMercadoPagoCredential("accessToken", isLiveMode);
             if (accessToken == null || accessToken.isBlank()) {
                 log.error("[Webhook] MP_ACCESS_TOKEN não configurado no banco de dados. Impossível validar pagamento.");
                 return null;
@@ -261,13 +263,14 @@ public class WebhookController {
      */
     private String extractDataId(String rawPayload) {
         try {
-            com.fasterxml.jackson.databind.JsonNode root = objectMapper.readTree(rawPayload);
-            com.fasterxml.jackson.databind.JsonNode dataNode = root.path("data").path("id");
+            JsonNode root = objectMapper.readTree(rawPayload);
+            // Tentar data.id
+            JsonNode dataNode = root.path("data").path("id");
             if (!dataNode.isMissingNode() && !dataNode.isNull()) {
                 return dataNode.asText();
             }
             // Fallback: tentar campo "id" direto (formato antigo)
-            com.fasterxml.jackson.databind.JsonNode idNode = root.path("id");
+            JsonNode idNode = root.path("id");
             if (!idNode.isMissingNode() && !idNode.isNull()) {
                 return idNode.asText();
             }
@@ -277,19 +280,27 @@ public class WebhookController {
         return null;
     }
 
+    private boolean extractLiveMode(String rawPayload) {
+        try {
+            JsonNode root = objectMapper.readTree(rawPayload);
+            return root.path("live_mode").asBoolean(true);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
     /**
      * Busca uma credencial específica (accessToken, webhookSecret) da configuração
-     * do Mercado Pago salva no banco de dados (PRODUCTION).
+     * do Mercado Pago salva no banco de dados.
      */
-    private String getMercadoPagoCredential(String key) {
+    private String getMercadoPagoCredential(String key, boolean isLiveMode) {
         try {
             return configGateway.findConfigJson("MERCADO_PAGO", "PRODUCTION")
                     .map(json -> {
                         try {
                             JsonNode root = objectMapper.readTree(json);
-                            String mode = root.path("mode").asText("production");
-                            JsonNode credentialsBase = "sandbox".equalsIgnoreCase(mode) ? root.path("test_credentials")
-                                    : root.path("production_credentials");
+                            JsonNode credentialsBase = isLiveMode ? root.path("production_credentials")
+                                    : root.path("test_credentials");
 
                             return credentialsBase.path(key).asText(null);
                         } catch (Exception e) {
