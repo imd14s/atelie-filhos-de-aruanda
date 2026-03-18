@@ -63,14 +63,16 @@ public class WebhookController {
             @RequestHeader(value = "x-request-id", required = false) String xRequestId,
             jakarta.servlet.http.HttpServletRequest request) {
 
-            // EXTRA: Detectar se é Sandbox (test) ou Production PRIMEIRO para pegar o secret certo
-            boolean isLiveMode = extractLiveMode(rawPayload);
-            String webhookSecret = getMercadoPagoCredential("webhookSecret", isLiveMode);
+        // EXTRA: Detectar se é Sandbox (test) ou Production PRIMEIRO para pegar o
+        // secret certo
+        boolean isLiveMode = extractLiveMode(rawPayload);
+        String webhookSecret = getMercadoPagoCredential("webhookSecret", isLiveMode);
 
-            if (webhookSecret == null || webhookSecret.isBlank()) {
-                log.error("VIOLAÇÃO DE CONTRATO: webhookSecret não encontrado para ambiente {}", isLiveMode ? "PROD" : "TEST");
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Missing credentials");
-            }
+        if (webhookSecret == null || webhookSecret.isBlank()) {
+            log.error("VIOLAÇÃO DE CONTRATO: webhookSecret não encontrado para ambiente {}",
+                    isLiveMode ? "PROD" : "TEST");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Missing credentials");
+        }
 
         // Validação Oficial do Mercado Pago (HMAC SHA256) - OBRIGATÓRIA EM PRD
         if (xSignature == null || xRequestId == null) {
@@ -109,10 +111,10 @@ public class WebhookController {
 
             // Normalização: Trim e Lowercase (essencial para IDs alfanuméricos)
             dataId = dataId.trim().toLowerCase();
-            String cleanRequestId = xRequestId.trim();
             String cleanTs = ts.trim();
 
-            // Pulo do Gato: Se o segredo tiver 64 caracteres hex, decodificar de Hex para Binário (32 bytes)
+            // Pulo do Gato: Se o segredo tiver 64 caracteres hex, decodificar de Hex para
+            // Binário (32 bytes)
             byte[] keyBytes;
             String trimmedSecret = webhookSecret.trim();
             if (trimmedSecret.length() == 64 && trimmedSecret.matches("^[0-9a-fA-F]+$")) {
@@ -121,29 +123,49 @@ public class WebhookController {
                     keyBytes[i / 2] = (byte) ((Character.digit(trimmedSecret.charAt(i), 16) << 4)
                             + Character.digit(trimmedSecret.charAt(i + 1), 16));
                 }
-                log.info("Diagnóstico: Usando Webhook Secret decodificado de Hexadecimal (32 bytes)");
             } else {
                 keyBytes = trimmedSecret.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-                log.info("Diagnóstico: Usando Webhook Secret como String UTF-8");
             }
 
-            // Tentativa 1: Manifest Padrão (com ';' final)
-            // manifest = id:[resource_id];request-id:[x-request-id];ts:[ts];
-            String manifest = "id:" + dataId + ";request-id:" + cleanRequestId + ";ts:" + cleanTs + ";";
-            String generatedHash = calculateHmac(manifest, keyBytes);
+            // ESTRATÉGIA RESILIENTE: Testar múltiplos headers para o Request-Id
+            // Alguns proxies (Koyeb, Cloudflare, Nginx) sobrescrevem o x-request-id original.
+            String[] requestIdHeaders = { "x-request-id", "x-original-request-id", "x-forwarded-request-id", "x-mercadopago-request-id" };
+            boolean validated = false;
+            String manifestUsed = "";
+            String generatedHash = "";
 
-            if (!generatedHash.equalsIgnoreCase(v1)) {
-                // Tentativa 2: Manifest sem ';' final (algumas versões do MP usam isso)
-                String altManifest = "id:" + dataId + ";request-id:" + cleanRequestId + ";ts:" + cleanTs;
-                String altHash = calculateHmac(altManifest, keyBytes);
+            for (String headerName : requestIdHeaders) {
+                String candidateRequestId = request.getHeader(headerName);
+                if (candidateRequestId == null || candidateRequestId.isBlank()) continue;
                 
-                if (altHash.equalsIgnoreCase(v1)) {
-                    log.info("Assinatura validada com manifest alternativo (sem ';' final).");
-                    generatedHash = altHash;
-                } else {
-                    log.error("FALHA NA ASSINATURA - Manifest: {} | Hash Gerado: {} | Hash Recebido: {}", manifest, generatedHash, v1);
-                    return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Invalid Webhook Signature");
+                String cleanRequestId = candidateRequestId.trim();
+                
+                // Tenta Manifest com e sem ponto e vírgula final
+                String[] manifests = {
+                    "id:" + dataId + ";request-id:" + cleanRequestId + ";ts:" + cleanTs + ";",
+                    "id:" + dataId + ";request-id:" + cleanRequestId + ";ts:" + cleanTs
+                };
+
+                for (String m : manifests) {
+                    generatedHash = calculateHmac(m, keyBytes);
+                    if (generatedHash.equalsIgnoreCase(v1)) {
+                        log.info("Assinatura validada com sucesso usando header {}!", headerName);
+                        validated = true;
+                        break;
+                    }
                 }
+                if (validated) break;
+            }
+
+            if (!validated) {
+                log.error("FALHA NA ASSINATURA - Nenhum manifest/header coincidiu com o Hash Recebido: {}", v1);
+                // Dump de headers para diagnóstico caso falhe (ajuda o desenvolvedor a achar o header certo)
+                java.util.Enumeration<String> hn = request.getHeaderNames();
+                while (hn.hasMoreElements()) {
+                    String n = hn.nextElement();
+                    if (n.toLowerCase().startsWith("x-")) log.info("Header DEBUG: {} = {}", n, request.getHeader(n));
+                }
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Invalid Webhook Signature");
             }
 
             log.info("Webhook Mercado Pago validado com sucesso.");
@@ -170,7 +192,8 @@ public class WebhookController {
 
         Map<String, Object> realPayment = fetchPaymentFromMercadoPago(paymentId, isLiveMode);
         if (realPayment == null) {
-            log.error("Não foi possível buscar pagamento {} na API do MP (Ambiente: {}).", paymentId, isLiveMode ? "PROD" : "TEST");
+            log.error("Não foi possível buscar pagamento {} na API do MP (Ambiente: {}).", paymentId,
+                    isLiveMode ? "PROD" : "TEST");
             return ResponseEntity.ok().build();
         }
 
@@ -208,7 +231,8 @@ public class WebhookController {
             mac.init(new javax.crypto.spec.SecretKeySpec(key, "HmacSHA256"));
             byte[] hash = mac.doFinal(data.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             StringBuilder sb = new StringBuilder();
-            for (byte b : hash) sb.append(String.format("%02x", b));
+            for (byte b : hash)
+                sb.append(String.format("%02x", b));
             return sb.toString();
         } catch (Exception e) {
             return "";
