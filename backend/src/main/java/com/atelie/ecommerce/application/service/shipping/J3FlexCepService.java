@@ -3,11 +3,12 @@ package com.atelie.ecommerce.application.service.shipping;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Service;
 
 import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileReader;
+import java.io.InputStreamReader;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -16,8 +17,12 @@ public class J3FlexCepService {
 
     private static final Logger logger = LoggerFactory.getLogger(J3FlexCepService.class);
     private final Set<String> validCeps = new HashSet<>();
-    private static final String CSV_PATH = "../J3Flex.csv"; // Caminho relativo à raiz do projeto quando rodando do
-                                                            // diretório backend
+    private final ResourceLoader resourceLoader;
+    private static final String CSV_PATH = "classpath:J3Flex.csv";
+
+    public J3FlexCepService(ResourceLoader resourceLoader) {
+        this.resourceLoader = resourceLoader;
+    }
 
     @PostConstruct
     public void init() {
@@ -25,21 +30,15 @@ public class J3FlexCepService {
     }
 
     private void loadCeps() {
-        File file = new File(CSV_PATH);
-        if (!file.exists()) {
-            // Tenta caminho direto se o relativo falhar (útil para diferentes ambientes de
-            // execução)
-            file = new File("J3Flex.csv");
-        }
-
-        if (!file.exists()) {
-            logger.error("Arquivo J3Flex.csv não encontrado no caminho: {} ou na raiz.", CSV_PATH);
+        Resource resource = resourceLoader.getResource(CSV_PATH);
+        if (!resource.exists()) {
+            logger.error("Arquivo J3Flex.csv não encontrado no classpath: {}", CSV_PATH);
             return;
         }
 
-        logger.info("Carregando CEPs do J3 Flex a partir de: {}", file.getAbsolutePath());
+        logger.info("Carregando CEPs do J3 Flex a partir do classpath: {}", CSV_PATH);
         int count = 0;
-        try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(resource.getInputStream()))) {
             String line;
             boolean firstLine = true;
             while ((line = br.readLine()) != null) {
@@ -58,7 +57,7 @@ public class J3FlexCepService {
             }
             logger.info("J3 Flex: {} CEPs carregados com sucesso.", count);
         } catch (Exception e) {
-            logger.error("Erro ao ler o arquivo J3Flex.csv", e);
+            logger.error("Erro ao ler o arquivo J3Flex.csv do classpath", e);
         }
     }
 
