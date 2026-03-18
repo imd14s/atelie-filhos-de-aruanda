@@ -60,7 +60,8 @@ public class WebhookController {
     public ResponseEntity<?> handleMercadoPago(
             @RequestBody String rawPayload,
             @RequestHeader(value = "x-signature", required = false) String xSignature,
-            @RequestHeader(value = "x-request-id", required = false) String xRequestId) {
+            @RequestHeader(value = "x-request-id", required = false) String xRequestId,
+            jakarta.servlet.http.HttpServletRequest request) {
 
         String webhookSecret = getMercadoPagoCredential("webhookSecret");
 
@@ -76,15 +77,14 @@ public class WebhookController {
         }
 
         try {
-            // Parse do x-signature: "ts=123456,v1=hash_gerado_pelo_MP"
+            // ts e v1 via regex ou split (mais seguro com trim)
             String ts = null;
             String v1 = null;
             String[] parts = xSignature.split(",");
             for (String part : parts) {
-                if (part.trim().startsWith("ts="))
-                    ts = part.trim().substring(3);
-                if (part.trim().startsWith("v1="))
-                    v1 = part.trim().substring(3);
+                String p = part.trim();
+                if (p.startsWith("ts=")) ts = p.substring(3).trim();
+                if (p.startsWith("v1=")) v1 = p.substring(3).trim();
             }
 
             if (ts == null || v1 == null) {
@@ -92,26 +92,42 @@ public class WebhookController {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Malformed Signature");
             }
 
-            // MED-4: Extrair data.id do payload para compor o manifest corretamente
-            String dataId = extractDataId(rawPayload);
-            String manifest = "id:" + dataId + ";request-id:" + xRequestId + ";ts:" + ts + ";";
+            // MED-4: Priorizar ID da URL (data.id) conforme documentação oficial V2
+            String dataId = request.getParameter("data.id");
+            if (dataId == null || dataId.isBlank()) {
+                dataId = extractDataId(rawPayload);
+            }
+
+            if (dataId == null || dataId.isBlank()) {
+                log.warn("Webhook MP sem data.id ou id identificável. Impossível validar assinatura.");
+                return ResponseEntity.ok().build(); 
+            }
+
+            // Normalização: Trim e Lowercase (essencial para IDs alfanuméricos)
+            dataId = dataId.trim().toLowerCase();
+            String cleanRequestId = xRequestId.trim();
+            String cleanTs = ts.trim();
+
+            // manifest = id:[resource_id];request-id:[x-request-id];ts:[ts];
+            String manifest = "id:" + dataId + ";request-id:" + cleanRequestId + ";ts:" + cleanTs + ";";
+            
             javax.crypto.Mac sha256_HMAC = javax.crypto.Mac.getInstance("HmacSHA256");
             javax.crypto.spec.SecretKeySpec secret_key = new javax.crypto.spec.SecretKeySpec(
-                    webhookSecret.getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256");
+                    webhookSecret.trim().getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256");
             sha256_HMAC.init(secret_key);
             byte[] hashBytes = sha256_HMAC.doFinal(manifest.getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
             StringBuilder hexString = new StringBuilder();
             for (byte b : hashBytes) {
                 String hex = Integer.toHexString(0xff & b);
-                if (hex.length() == 1)
-                    hexString.append('0');
+                if (hex.length() == 1) hexString.append('0');
                 hexString.append(hex);
             }
             String generatedHash = hexString.toString();
 
-            if (!generatedHash.equals(v1)) {
+            if (!generatedHash.equalsIgnoreCase(v1)) {
                 log.warn("Assinatura do Webhook Mercado Pago inválida. Hash não confere.");
+                log.debug("Manifest: {}, Generated: {}, Received: {}", manifest, generatedHash, v1);
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Invalid Webhook Signature");
             }
         } catch (Exception e) {
