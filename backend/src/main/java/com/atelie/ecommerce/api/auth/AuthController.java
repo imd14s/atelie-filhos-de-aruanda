@@ -68,6 +68,12 @@ public class AuthController {
         return ResponseEntity.ok(msg);
     }
 
+    @PostMapping("/resend-verification")
+    public ResponseEntity<Void> resendVerification(@RequestParam String email) {
+        authService.resendVerificationCode(email);
+        return ResponseEntity.ok().build();
+    }
+
     @PostMapping("/google")
     public ResponseEntity<LoginResponse> google(
             @Valid @RequestBody GoogleLoginRequest request, 

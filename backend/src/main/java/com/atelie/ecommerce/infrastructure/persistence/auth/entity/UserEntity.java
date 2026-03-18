@@ -64,6 +64,9 @@ public class UserEntity {
     @Column(name = "google_id")
     private String googleId;
 
+    @Column(name = "verification_sent_at")
+    private LocalDateTime verificationSentAt;
+
 
 
     @Column(name = "cellphone")
@@ -228,6 +231,14 @@ public class UserEntity {
 
     public void setGoogleId(String googleId) {
         this.googleId = googleId;
+    }
+
+    public LocalDateTime getVerificationSentAt() {
+        return verificationSentAt;
+    }
+
+    public void setVerificationSentAt(LocalDateTime verificationSentAt) {
+        this.verificationSentAt = verificationSentAt;
     }
 
 

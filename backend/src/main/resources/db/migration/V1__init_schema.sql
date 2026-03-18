@@ -54,6 +54,7 @@ CREATE TABLE users (
     cellphone VARCHAR(20),
     birth_date DATE,
     gender VARCHAR(20),
+    verification_sent_at TIMESTAMP,
     created_at TIMESTAMP NOT NULL DEFAULT NOW(), -- LocalDateTime
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()  -- LocalDateTime
 );

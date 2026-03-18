@@ -28,6 +28,7 @@ public class User {
     private String photoUrl;
     private String googleId;
     private String mpCustomerId;
+    private LocalDateTime verificationSentAt;
 
     private String cellphone;
     private java.time.LocalDate birthDate;

@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import java.time.LocalDateTime;
 
 import java.util.Collections;
 import java.util.Map;
@@ -116,11 +117,34 @@ public class AuthService {
 
     @Transactional
     public void registerCustomer(RegisterRequest request) {
+        userRepository.findByEmail(request.getEmail()).ifPresent(user -> {
+            if (Boolean.TRUE.equals(user.getEmailVerified())) {
+                throw new ConflictException("E-mail já cadastrado.");
+            }
+            
+            // Cooldown de 1 minuto para re-registro/reenvio
+            if (user.getVerificationSentAt() != null && 
+                user.getVerificationSentAt().isAfter(LocalDateTime.now().minusMinutes(1))) {
+                throw new com.atelie.ecommerce.api.common.exception.BusinessException(
+                    "Aguarde 1 minuto antes de solicitar um novo código.");
+            }
+            
+            String newCode = String.valueOf((int) (Math.random() * 900000) + 100000);
+            user.setVerificationCode(newCode);
+            user.setVerificationSentAt(LocalDateTime.now());
+            userRepository.save(user);
+            
+            communicationService.sendAutomation(
+                AutomationType.USER_VERIFY,
+                user.getEmail(),
+                Map.of("code", newCode, "name", user.getName()));
+        });
+
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new ConflictException("E-mail já cadastrado.");
+            return;
         }
 
-        String code = String.valueOf((int) (Math.random() * 900000) + 100000); // 6 digits
+        String code = String.valueOf((int) (Math.random() * 900000) + 100000);
 
         String name = request.getName() != null ? request.getName() : "Usuário";
 
@@ -132,6 +156,7 @@ public class AuthService {
                 .active(false)
                 .emailVerified(false)
                 .verificationCode(code)
+                .verificationSentAt(LocalDateTime.now())
                 .birthDate(request.getBirthDate())
                 .gender(request.getGender())
                 .cellphone(request.getCellphone())
@@ -143,6 +168,34 @@ public class AuthService {
                 AutomationType.USER_VERIFY,
                 request.getEmail(),
                 Map.of("code", code, "name", name));
+    }
+
+    @Transactional
+    public void resendVerificationCode(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException(
+                        "Usuário não encontrado."));
+
+        if (Boolean.TRUE.equals(user.getEmailVerified())) {
+            throw new com.atelie.ecommerce.api.common.exception.BusinessException(
+                    "Este e-mail já está verificado.");
+        }
+
+        if (user.getVerificationSentAt() != null && 
+            user.getVerificationSentAt().isAfter(LocalDateTime.now().minusMinutes(1))) {
+            throw new com.atelie.ecommerce.api.common.exception.BusinessException(
+                    "Aguarde 1 minuto antes de solicitar um novo código.");
+        }
+
+        String newCode = String.valueOf((int) (Math.random() * 900000) + 100000);
+        user.setVerificationCode(newCode);
+        user.setVerificationSentAt(LocalDateTime.now());
+        userRepository.save(user);
+
+        communicationService.sendAutomation(
+                AutomationType.USER_VERIFY,
+                user.getEmail(),
+                Map.of("code", newCode, "name", user.getName()));
     }
 
     @Transactional

@@ -82,6 +82,7 @@ public class JpaUserRepositoryAdapter implements UserRepository {
                 .cellphone(entity.getCellphone())
                 .birthDate(entity.getBirthDate())
                 .gender(entity.getGender())
+                .verificationSentAt(entity.getVerificationSentAt())
                 .build();
     }
 
@@ -106,6 +107,7 @@ public class JpaUserRepositoryAdapter implements UserRepository {
         entity.setBirthDate(user.getBirthDate());
         entity.setGender(user.getGender());
         entity.setCellphone(user.getCellphone());
+        entity.setVerificationSentAt(user.getVerificationSentAt());
         return entity;
     }
 }
