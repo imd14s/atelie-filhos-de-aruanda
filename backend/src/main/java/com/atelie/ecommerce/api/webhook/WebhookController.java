@@ -66,7 +66,8 @@ public class WebhookController {
         String webhookSecret = getMercadoPagoCredential("webhookSecret");
 
         if (webhookSecret == null || webhookSecret.isBlank()) {
-            log.error("VIOLAÇÃO DE CONTRATO: WEBHOOK_SECRET não foi encontrado nas configurações do banco de dados (ServiceProviderConfigGateway).");
+            log.error(
+                    "VIOLAÇÃO DE CONTRATO: WEBHOOK_SECRET não foi encontrado nas configurações do banco de dados (ServiceProviderConfigGateway).");
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Configuration Error");
         }
 
@@ -83,8 +84,10 @@ public class WebhookController {
             String[] parts = xSignature.split(",");
             for (String part : parts) {
                 String p = part.trim();
-                if (p.startsWith("ts=")) ts = p.substring(3).trim();
-                if (p.startsWith("v1=")) v1 = p.substring(3).trim();
+                if (p.startsWith("ts="))
+                    ts = p.substring(3).trim();
+                if (p.startsWith("v1="))
+                    v1 = p.substring(3).trim();
             }
 
             if (ts == null || v1 == null) {
@@ -100,7 +103,7 @@ public class WebhookController {
 
             if (dataId == null || dataId.isBlank()) {
                 log.warn("Webhook MP sem data.id ou id identificável. Impossível validar assinatura.");
-                return ResponseEntity.ok().build(); 
+                return ResponseEntity.ok().build();
             }
 
             // Normalização: Trim e Lowercase (essencial para IDs alfanuméricos)
@@ -108,30 +111,43 @@ public class WebhookController {
             String cleanRequestId = xRequestId.trim();
             String cleanTs = ts.trim();
 
+            // Pulo do Gato: Se o segredo tiver 64 caracteres hex, decodificar de Hex para Binário (32 bytes)
+            byte[] keyBytes;
+            String trimmedSecret = webhookSecret.trim();
+            if (trimmedSecret.length() == 64 && trimmedSecret.matches("^[0-9a-fA-F]+$")) {
+                keyBytes = new byte[32];
+                for (int i = 0; i < 64; i += 2) {
+                    keyBytes[i / 2] = (byte) ((Character.digit(trimmedSecret.charAt(i), 16) << 4)
+                            + Character.digit(trimmedSecret.charAt(i + 1), 16));
+                }
+                log.info("Diagnóstico: Usando Webhook Secret decodificado de Hexadecimal (32 bytes)");
+            } else {
+                keyBytes = trimmedSecret.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                log.info("Diagnóstico: Usando Webhook Secret como String UTF-8");
+            }
+
+            // Tentativa 1: Manifest Padrão (com ';' final)
             // manifest = id:[resource_id];request-id:[x-request-id];ts:[ts];
             String manifest = "id:" + dataId + ";request-id:" + cleanRequestId + ";ts:" + cleanTs + ";";
-            
-            javax.crypto.Mac sha256_HMAC = javax.crypto.Mac.getInstance("HmacSHA256");
-            javax.crypto.spec.SecretKeySpec secret_key = new javax.crypto.spec.SecretKeySpec(
-                    webhookSecret.trim().getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256");
-            sha256_HMAC.init(secret_key);
-            byte[] hashBytes = sha256_HMAC.doFinal(manifest.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-
-            StringBuilder hexString = new StringBuilder();
-            for (byte b : hashBytes) {
-                String hex = Integer.toHexString(0xff & b);
-                if (hex.length() == 1) hexString.append('0');
-                hexString.append(hex);
-            }
-            String generatedHash = hexString.toString();
+            String generatedHash = calculateHmac(manifest, keyBytes);
 
             if (!generatedHash.equalsIgnoreCase(v1)) {
-                log.warn("Assinatura do Webhook Mercado Pago inválida. Hash não confere.");
-                log.debug("Manifest: {}, Generated: {}, Received: {}", manifest, generatedHash, v1);
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Invalid Webhook Signature");
+                // Tentativa 2: Manifest sem ';' final (algumas versões do MP usam isso)
+                String altManifest = "id:" + dataId + ";request-id:" + cleanRequestId + ";ts:" + cleanTs;
+                String altHash = calculateHmac(altManifest, keyBytes);
+                
+                if (altHash.equalsIgnoreCase(v1)) {
+                    log.info("Assinatura validada com manifest alternativo (sem ';' final).");
+                    generatedHash = altHash;
+                } else {
+                    log.error("FALHA NA ASSINATURA - Manifest: {} | Hash Gerado: {} | Hash Recebido: {}", manifest, generatedHash, v1);
+                    return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Invalid Webhook Signature");
+                }
             }
+
+            log.info("Webhook Mercado Pago validado com sucesso.");
         } catch (Exception e) {
-            log.error("Erro ao validar assinatura do MP: {}", e.getMessage());
+            log.error("Erro catastrófico na validação do webhook: {}", e.getMessage());
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Signature check failed");
         }
 
@@ -177,12 +193,25 @@ public class WebhookController {
 
         } catch (Exception e) {
             log.error("Erro processando webhook ref {}", orderIdStr, e);
-            if (e instanceof SecurityException)
+            if (e instanceof java.lang.SecurityException)
                 return ResponseEntity.badRequest().body(e.getMessage());
             return ResponseEntity.ok().build();
         }
 
         return ResponseEntity.ok().build();
+    }
+
+    private String calculateHmac(String data, byte[] key) {
+        try {
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(key, "HmacSHA256"));
+            byte[] hash = mac.doFinal(data.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : hash) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     private void validatePaymentAmount(UUID orderId, Map<String, Object> payload) {
@@ -192,7 +221,7 @@ public class WebhookController {
                     .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
 
             if (paidAmount.compareTo(order.getTotalAmount()) < 0) {
-                throw new SecurityException("Valor pago menor que o total");
+                throw new java.lang.SecurityException("Valor pago menor que o total");
             }
         }
     }
@@ -210,7 +239,8 @@ public class WebhookController {
                 return null;
             }
             String apiUrl = env.getProperty("MP_API_URL", "https://api.mercadopago.com");
-            String url = apiUrl.endsWith("/") ? apiUrl + "v1/payments/" + paymentId : apiUrl + "/v1/payments/" + paymentId;
+            String url = apiUrl.endsWith("/") ? apiUrl + "v1/payments/" + paymentId
+                    : apiUrl + "/v1/payments/" + paymentId;
 
             return restClient.get()
                     .uri(url)
@@ -258,8 +288,9 @@ public class WebhookController {
                         try {
                             JsonNode root = objectMapper.readTree(json);
                             String mode = root.path("mode").asText("production");
-                            JsonNode credentialsBase = "sandbox".equalsIgnoreCase(mode) ? root.path("test_credentials") : root.path("production_credentials");
-                            
+                            JsonNode credentialsBase = "sandbox".equalsIgnoreCase(mode) ? root.path("test_credentials")
+                                    : root.path("production_credentials");
+
                             return credentialsBase.path(key).asText(null);
                         } catch (Exception e) {
                             log.error("Erro ao fazer parse das credenciais do MP: {}", e.getMessage());
