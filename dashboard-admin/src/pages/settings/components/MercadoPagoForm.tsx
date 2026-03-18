@@ -45,10 +45,12 @@ export function MercadoPagoForm({ initialConfig, onSave, onCancel }: Props) {
         production_credentials: {
             accessToken: initialConfig.production_credentials?.accessToken || initialConfig.credentials?.accessToken || '',
             publicKey: initialConfig.production_credentials?.publicKey || initialConfig.credentials?.publicKey || '',
+            webhookSecret: initialConfig.production_credentials?.webhookSecret || initialConfig.webhooks?.secret || '',
         },
         test_credentials: {
             accessToken: initialConfig.test_credentials?.accessToken || '',
             publicKey: initialConfig.test_credentials?.publicKey || '',
+            webhookSecret: initialConfig.test_credentials?.webhookSecret || initialConfig.webhooks?.secret || '',
         },
         webhooks: {
             url: initialConfig.webhooks?.url || '',
@@ -295,7 +297,29 @@ export function MercadoPagoForm({ initialConfig, onSave, onCancel }: Props) {
                                 className="w-full border p-2 rounded-lg text-sm font-mono" 
                                 placeholder="v1-..." 
                                 value={config.webhooks.secret} 
-                                onChange={e => setConfig({ ...config, webhooks: { ...config.webhooks, secret: e.target.value } })} 
+                                onChange={e => {
+                                    const val = e.target.value;
+                                    const newConfig = { 
+                                        ...config, 
+                                        webhooks: { ...config.webhooks, secret: val } 
+                                    };
+                                    
+                                    if (config.mode === 'sandbox') {
+                                        newConfig.test_credentials = { 
+                                            accessToken: config.test_credentials?.accessToken || '',
+                                            publicKey: config.test_credentials?.publicKey || '',
+                                            webhookSecret: val 
+                                        };
+                                    } else {
+                                        newConfig.production_credentials = { 
+                                            accessToken: config.production_credentials?.accessToken || '',
+                                            publicKey: config.production_credentials?.publicKey || '',
+                                            webhookSecret: val 
+                                        };
+                                    }
+                                    
+                                    setConfig(newConfig);
+                                }} 
                             />
                             <p className="text-[10px] text-gray-400">Pegue no painel do MP: Notificações {' > '} Webhooks</p>
                         </div>

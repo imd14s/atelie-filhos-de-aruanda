@@ -34,10 +34,12 @@ export interface MercadoPagoConfig {
     production_credentials?: {
         accessToken: string;
         publicKey: string;
+        webhookSecret?: string;
     };
     test_credentials?: {
         accessToken: string;
         publicKey: string;
+        webhookSecret?: string;
     };
     webhooks: {
         url: string;
