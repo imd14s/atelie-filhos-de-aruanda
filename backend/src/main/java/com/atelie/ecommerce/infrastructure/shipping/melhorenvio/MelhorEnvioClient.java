@@ -15,6 +15,8 @@ public class MelhorEnvioClient {
     private static final Logger log = LoggerFactory.getLogger(MelhorEnvioClient.class);
     private final RestClient restClient;
 
+    private static final String USER_AGENT = "AtelieFilhosDeAruanda/1.0 (contato@filhosdearuanda.com.br)";
+
     public MelhorEnvioClient(RestClient.Builder restClientBuilder) {
         this.restClient = restClientBuilder.build();
     }
@@ -24,7 +26,7 @@ public class MelhorEnvioClient {
                 .uri(baseUrl + "/api/v2/me/shipment/calculate")
                 .header("Authorization", "Bearer " + token)
                 .header("Accept", "application/json")
-                .header("User-Agent", "AtelieFilhosDeAruanda/1.0 (contato@filhosdearuanda.com.br)")
+                .header("User-Agent", USER_AGENT)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(payload)
                 .exchange((request, response) -> {
@@ -43,6 +45,7 @@ public class MelhorEnvioClient {
                 .uri(baseUrl + "/api/v2/me/cart")
                 .header("Authorization", "Bearer " + token)
                 .header("Accept", "application/json")
+                .header("User-Agent", USER_AGENT)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(payload)
                 .retrieve()
@@ -55,6 +58,7 @@ public class MelhorEnvioClient {
                 .uri(baseUrl + "/api/v2/me/shipment/checkout")
                 .header("Authorization", "Bearer " + token)
                 .header("Accept", "application/json")
+                .header("User-Agent", USER_AGENT)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(payload)
                 .retrieve()
@@ -67,6 +71,7 @@ public class MelhorEnvioClient {
                 .uri(baseUrl + "/api/v2/me/shipment/print")
                 .header("Authorization", "Bearer " + token)
                 .header("Accept", "application/json")
+                .header("User-Agent", USER_AGENT)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(payload)
                 .retrieve()
@@ -84,6 +89,7 @@ public class MelhorEnvioClient {
 
         return restClient.post()
                 .uri(baseUrl + "/oauth/token")
+                .header("User-Agent", USER_AGENT)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(payload)
                 .retrieve()
