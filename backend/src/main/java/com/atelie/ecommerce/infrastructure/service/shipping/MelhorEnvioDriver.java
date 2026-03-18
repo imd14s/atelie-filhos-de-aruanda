@@ -291,10 +291,6 @@ public class MelhorEnvioDriver implements ServiceDriver {
             apiRequest.put("package", packagePayload);
 
             // 2. Chamada à API
-            String providerName = "Melhor Envio";
-            String token = authService.getValidToken(providerName);
-            String baseUrl = authService.getBaseUrl(providerName);
-            
             List<Map<String, Object>> responses = melhorEnvioClient.calculate(baseUrl, token, apiRequest);
 
             // 3. Filtragem e Aplicação de Regras (Frete Grátis via SpEL)

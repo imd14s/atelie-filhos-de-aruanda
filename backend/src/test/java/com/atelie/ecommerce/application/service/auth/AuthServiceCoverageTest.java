@@ -34,6 +34,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.access.AccessDeniedException;
 
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
@@ -458,12 +459,31 @@ class AuthServiceCoverageTest {
     }
 
     @Test
-    @DisplayName("registerCustomer: Conflito de E-mail")
-    void registerCustomer_Conflict() {
+    @DisplayName("registerCustomer: Conflito de E-mail (Já Verificado)")
+    void registerCustomer_Conflict_Verified() {
         RegisterRequest request = new RegisterRequest();
         request.setEmail("customer@test.com");
-        when(userRepository.existsByEmail("customer@test.com")).thenReturn(true);
+        customer.setEmailVerified(true);
+        when(userRepository.findByEmail("customer@test.com")).thenReturn(Optional.of(customer));
+        
         assertThrows(ConflictException.class, () -> authService.register(request));
+    }
+
+    @Test
+    @DisplayName("registerCustomer: E-mail Existente mas Não Verificado (Reenvio)")
+    void registerCustomer_Resend_NotVerified() {
+        RegisterRequest request = new RegisterRequest();
+        request.setEmail("customer@test.com");
+        customer.setEmailVerified(false);
+        customer.setVerificationSentAt(LocalDateTime.now().minusMinutes(5));
+        
+        when(userRepository.findByEmail("customer@test.com")).thenReturn(Optional.of(customer));
+        when(userRepository.existsByEmail("customer@test.com")).thenReturn(true);
+        
+        authService.register(request);
+        
+        verify(userRepository).save(customer);
+        verify(communicationService).sendAutomation(eq(AutomationType.USER_VERIFY), eq("customer@test.com"), anyMap());
     }
 
     // --- VERIFICATION TESTS ---

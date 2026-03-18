@@ -92,13 +92,37 @@ class AuthServiceTest {
     }
 
     @Test
-    void registerCustomer_EmailAlreadyExists_ThrowsConflictException() {
+    void registerCustomer_EmailAlreadyVerified_ThrowsConflictException() {
         // Arrange
-        when(userRepository.existsByEmail(anyString())).thenReturn(true);
+        User user = User.builder()
+            .email(registerRequest.getEmail())
+            .emailVerified(true)
+            .build();
+        when(userRepository.findByEmail(registerRequest.getEmail())).thenReturn(Optional.of(user));
 
         // Act & Assert
         assertThrows(ConflictException.class, () -> authService.registerCustomer(registerRequest));
         verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void registerCustomer_EmailNotVerified_UpdatesCodeAndReturns() {
+        // Arrange
+        User user = spy(User.builder()
+            .name("João Silva")
+            .email(registerRequest.getEmail())
+            .emailVerified(false)
+            .build());
+        when(userRepository.findByEmail(registerRequest.getEmail())).thenReturn(Optional.of(user));
+        when(userRepository.existsByEmail(registerRequest.getEmail())).thenReturn(true);
+
+        // Act
+        authService.registerCustomer(registerRequest);
+
+        // Assert
+        verify(user).setVerificationCode(anyString());
+        verify(userRepository).save(user);
+        verify(communicationService).sendAutomation(eq(AutomationType.USER_VERIFY), eq(registerRequest.getEmail()), anyMap());
     }
 
     @Test

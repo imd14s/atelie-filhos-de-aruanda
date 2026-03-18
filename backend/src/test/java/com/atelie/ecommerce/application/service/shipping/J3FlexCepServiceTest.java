@@ -3,20 +3,17 @@ package com.atelie.ecommerce.application.service.shipping;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.core.io.DefaultResourceLoader;
+import org.springframework.core.io.ResourceLoader;
 
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/**
- * 🕵️ Análise de Fronteiras e Mutações:
- * - O objetivo é garantir que o CEP "01001-001" seja equivalente a "01001001".
- * - A função deve lidar com null, strings vazias e CEPs com caracteres especiais e espaços.
- * - Mutação prevista: Falha na normalização ao ignorar espaços em branco antes da regex.
- */
 class J3FlexCepServiceTest {
 
-    private final J3FlexCepService cepService = new J3FlexCepService();
+    private final ResourceLoader resourceLoader = new DefaultResourceLoader();
+    private final J3FlexCepService cepService = new J3FlexCepService(resourceLoader);
 
     /**
      * 📦 Matriz de Dados (DDT) para normalização de CEP.
