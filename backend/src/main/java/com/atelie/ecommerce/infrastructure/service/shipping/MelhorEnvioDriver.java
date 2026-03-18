@@ -1,13 +1,16 @@
 package com.atelie.ecommerce.infrastructure.service.shipping;
 
+import com.atelie.ecommerce.api.config.DynamicConfigService;
 import com.atelie.ecommerce.api.serviceengine.ServiceDriver;
 import com.atelie.ecommerce.api.serviceengine.util.DriverConfigReader;
+import com.atelie.ecommerce.application.service.shipping.J3FlexCepService;
+import com.atelie.ecommerce.application.service.shipping.MelhorEnvioAuthService;
 import com.atelie.ecommerce.domain.provider.RouteContext;
 import com.atelie.ecommerce.domain.provider.RuleMatcher;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
+import com.atelie.ecommerce.domain.shipping.model.ShippingProvider;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.domain.shipping.model.ShippingProvider;
 import com.atelie.ecommerce.infrastructure.persistence.shipping.JpaShippingProviderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.shipping.entity.ShippingProviderEntity;
 import com.atelie.ecommerce.infrastructure.shipping.melhorenvio.MelhorEnvioClient;
@@ -16,7 +19,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
-import java.math.MathContext;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -25,14 +27,25 @@ public class MelhorEnvioDriver implements ServiceDriver {
 
     private static final Logger log = LoggerFactory.getLogger(MelhorEnvioDriver.class);
 
-    private final MelhorEnvioClient client;
+    private final MelhorEnvioClient melhorEnvioClient;
+    private final DynamicConfigService dynamicConfigService;
+    private final J3FlexCepService j3FlexCepService;
+    private final MelhorEnvioAuthService authService;
     private final JpaProductRepository productRepository;
     private final JpaShippingProviderRepository shippingProviderRepository;
     private final RuleMatcher ruleMatcher;
 
-    public MelhorEnvioDriver(MelhorEnvioClient client, JpaProductRepository productRepository,
-            JpaShippingProviderRepository shippingProviderRepository, RuleMatcher ruleMatcher) {
-        this.client = client;
+    public MelhorEnvioDriver(MelhorEnvioClient melhorEnvioClient,
+                             DynamicConfigService dynamicConfigService,
+                             J3FlexCepService j3FlexCepService,
+                             MelhorEnvioAuthService authService,
+                             JpaProductRepository productRepository,
+                             JpaShippingProviderRepository shippingProviderRepository,
+                             RuleMatcher ruleMatcher) {
+        this.melhorEnvioClient = melhorEnvioClient;
+        this.dynamicConfigService = dynamicConfigService;
+        this.j3FlexCepService = j3FlexCepService;
+        this.authService = authService;
         this.productRepository = productRepository;
         this.shippingProviderRepository = shippingProviderRepository;
         this.ruleMatcher = ruleMatcher;
@@ -52,11 +65,10 @@ public class MelhorEnvioDriver implements ServiceDriver {
     public Map<String, Object> execute(Map<String, Object> request, Map<String, Object> config) {
         String action = (String) request.getOrDefault("action", "CALCULATE");
 
-        if ("CREATE_REVERSE_LABEL".equalsIgnoreCase(action)) {
+        if ("REVERSE".equals(action)) {
             return executeCreateReverseLabel(request, config);
         }
-
-        if ("CREATE_SHIPMENT".equalsIgnoreCase(action)) {
+        if ("CREATE_SHIPMENT".equals(action)) {
             return executeCreateShipment(request, config);
         }
 
@@ -65,7 +77,10 @@ public class MelhorEnvioDriver implements ServiceDriver {
 
     private Map<String, Object> executeCreateShipment(Map<String, Object> request, Map<String, Object> config) {
         try {
-            String token = DriverConfigReader.requireString(config, "token");
+            String providerName = "Melhor Envio";
+            String token = authService.getValidToken(providerName);
+            String baseUrl = authService.getBaseUrl(providerName);
+
             Map<String, Object> seller = (Map<String, Object>) config.get("seller");
             Map<String, Object> customer = (Map<String, Object>) request.get("customer");
             List<Map<String, Object>> items = (List<Map<String, Object>>) request.get("items");
@@ -108,7 +123,6 @@ public class MelhorEnvioDriver implements ServiceDriver {
 
             payload.put("products", items.stream().map(i -> {
                 Map<String, Object> p = new HashMap<>(i);
-                // Melhor Envio espera unit_price e quantity
                 p.put("unitary_value", toBigDecimal(i.get("price")));
                 return p;
             }).collect(Collectors.toList()));
@@ -117,7 +131,7 @@ public class MelhorEnvioDriver implements ServiceDriver {
             payload.put("options", Map.of("receipt", false, "own_hand", false));
 
             // 1. Adicionar ao carrinho
-            Map<String, Object> cartResponse = client.addToCart(token, payload);
+            Map<String, Object> cartResponse = melhorEnvioClient.addToCart(baseUrl, token, payload);
             String labelId = (String) cartResponse.get("id");
 
             if (labelId == null) {
@@ -133,7 +147,10 @@ public class MelhorEnvioDriver implements ServiceDriver {
 
     private Map<String, Object> executeCreateReverseLabel(Map<String, Object> request, Map<String, Object> config) {
         try {
-            String token = DriverConfigReader.requireString(config, "token");
+            String providerName = "Melhor Envio";
+            String token = authService.getValidToken(providerName);
+            String baseUrl = authService.getBaseUrl(providerName);
+
             Map<String, Object> seller = (Map<String, Object>) config.get("seller");
             Map<String, Object> customer = (Map<String, Object>) request.get("customer");
             List<Map<String, Object>> items = (List<Map<String, Object>>) request.get("items");
@@ -183,7 +200,7 @@ public class MelhorEnvioDriver implements ServiceDriver {
             payload.put("options", Map.of("receipt", false, "own_hand", false, "reverse", true));
 
             // 1. Adicionar ao carrinho
-            Map<String, Object> cartResponse = client.addToCart(token, payload);
+            Map<String, Object> cartResponse = melhorEnvioClient.addToCart(baseUrl, token, payload);
             String labelId = (String) cartResponse.get("id");
 
             if (labelId == null) {
@@ -192,20 +209,10 @@ public class MelhorEnvioDriver implements ServiceDriver {
 
             // 2. Checkout (Pagamento/Confirmação)
             Map<String, Object> checkoutPayload = Map.of("orders", List.of(labelId));
-            Map<String, Object> checkoutResponse = client.checkout(token, checkoutPayload);
+            melhorEnvioClient.checkout(baseUrl, token, checkoutPayload);
 
             // 3. Resultado
-            Map<String, Object> result = new HashMap<>();
-            result.put("label_id", labelId);
-            result.put("status", "pending"); // Geralmente pendente até processar
-            
-            // Tenta extrair o tracking se já disponível
-            if (checkoutResponse.containsKey("purchase") && checkoutResponse.get("purchase") instanceof Map) {
-                 // Dependendo da resposta do checkout, o tracking pode vir depois via webhook ou polling
-                 // Por ora retornamos o que temos
-            }
-
-            return result;
+            return Map.of("label_id", labelId, "status", "pending");
 
         } catch (Exception e) {
             return error("Erro ao gerar logística reversa: " + e.getMessage());
@@ -214,7 +221,10 @@ public class MelhorEnvioDriver implements ServiceDriver {
 
     private Map<String, Object> executeCalculate(Map<String, Object> request, Map<String, Object> config) {
         try {
-            String token = DriverConfigReader.requireString(config, "token");
+            String providerName = "Melhor Envio";
+            String token = authService.getValidToken(providerName);
+            String baseUrl = authService.getBaseUrl(providerName);
+
             String originZipCode = DriverConfigReader.requireString(config, "zipCode");
             List<String> allowedCarriers = (List<String>) config.getOrDefault("allowedCarriers",
                     Collections.emptyList());
@@ -281,7 +291,11 @@ public class MelhorEnvioDriver implements ServiceDriver {
             apiRequest.put("package", packagePayload);
 
             // 2. Chamada à API
-            List<Map<String, Object>> responses = client.calculate(token, apiRequest);
+            String providerName = "Melhor Envio";
+            String token = authService.getValidToken(providerName);
+            String baseUrl = authService.getBaseUrl(providerName);
+            
+            List<Map<String, Object>> responses = melhorEnvioClient.calculate(baseUrl, token, apiRequest);
 
             // 3. Filtragem e Aplicação de Regras (Frete Grátis via SpEL)
             BigDecimal subtotal = DriverConfigReader.requireMoney(request.get("subtotal"), "subtotal");

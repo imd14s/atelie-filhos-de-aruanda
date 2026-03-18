@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.application.service.order;
 
+import com.atelie.ecommerce.application.service.shipping.MelhorEnvioAuthService;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.infrastructure.shipping.melhorenvio.MelhorEnvioClient;
@@ -20,13 +21,16 @@ public class ShippingAutomationService {
     private final MelhorEnvioClient melhorEnvioClient;
     private final DynamicConfigService configService;
     private final OrderRepository orderRepository;
+    private final MelhorEnvioAuthService authService;
 
     public ShippingAutomationService(MelhorEnvioClient melhorEnvioClient,
             DynamicConfigService configService,
-            OrderRepository orderRepository) {
+            OrderRepository orderRepository,
+            MelhorEnvioAuthService authService) {
         this.melhorEnvioClient = melhorEnvioClient;
         this.configService = configService;
         this.orderRepository = orderRepository;
+        this.authService = authService;
     }
 
     public void automateShipping(Order order) {
@@ -41,9 +45,14 @@ public class ShippingAutomationService {
             return;
         }
 
-        String token = configService.getString("MELHOR_ENVIO_TOKEN");
-        if (token == null || token.isBlank()) {
-            log.warn("Token do Melhor Envio não configurado. Automação de etiqueta ignorada.");
+        String providerName = "Melhor Envio";
+        String token;
+        String baseUrl;
+        try {
+            token = authService.getValidToken(providerName);
+            baseUrl = authService.getBaseUrl(providerName);
+        } catch (Exception e) {
+            log.warn("Falha ao obter token válido para Melhor Envio. Automação de etiqueta ignorada: {}", e.getMessage());
             return;
         }
 
@@ -107,8 +116,7 @@ public class ShippingAutomationService {
                 }).collect(Collectors.toList());
                 cartPayload.put("products", products);
 
-                // Volumes (simplificado para 1 volume por enquanto, ou lógica de cubagem)
-                // Usando valores padrão seguros se não houver cubagem
+                // Volumes 
                 cartPayload.put("volumes", List.of(Map.of(
                         "weight", 1, // kg
                         "width", 15, // cm
@@ -116,7 +124,7 @@ public class ShippingAutomationService {
                         "length", 15
                 )));
 
-                Map<String, Object> cartResponse = melhorEnvioClient.addToCart(token, cartPayload);
+                Map<String, Object> cartResponse = melhorEnvioClient.addToCart(baseUrl, token, cartPayload);
                 if (cartResponse.containsKey("id")) {
                     order.setShippingIdExternal((String) cartResponse.get("id"));
                     log.info("Pedido {} adicionado ao carrinho Melhor Envio. ID: {}", order.getId(), order.getShippingIdExternal());
@@ -128,12 +136,12 @@ public class ShippingAutomationService {
 
             // 2. Checkout (Compra a etiqueta)
             Map<String, Object> checkoutPayload = Map.of("orders", List.of(order.getShippingIdExternal()));
-            melhorEnvioClient.checkout(token, checkoutPayload);
+            melhorEnvioClient.checkout(baseUrl, token, checkoutPayload);
             log.info("Etiqueta comprada para o pedido {}", order.getId());
 
             // 2. Gerar Impressão / PDF
             Map<String, Object> printPayload = Map.of("orders", List.of(order.getShippingIdExternal()));
-            Map<String, Object> printResult = melhorEnvioClient.generatePrint(token, printPayload);
+            Map<String, Object> printResult = melhorEnvioClient.generatePrint(baseUrl, token, printPayload);
 
             if (printResult.containsKey("url")) {
                 order.setLabelUrlMe((String) printResult.get("url"));

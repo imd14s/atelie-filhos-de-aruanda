@@ -15,15 +15,13 @@ public class MelhorEnvioClient {
     private static final Logger log = LoggerFactory.getLogger(MelhorEnvioClient.class);
     private final RestClient restClient;
 
-    public MelhorEnvioClient() {
-        this.restClient = RestClient.builder()
-                .baseUrl("https://melhorenvio.com.br")
-                .build();
+    public MelhorEnvioClient(RestClient.Builder restClientBuilder) {
+        this.restClient = restClientBuilder.build();
     }
 
-    public List<Map<String, Object>> calculate(String token, Map<String, Object> payload) {
+    public List<Map<String, Object>> calculate(String baseUrl, String token, Map<String, Object> payload) {
         return restClient.post()
-                .uri("/api/v2/me/shipment/calculate")
+                .uri(baseUrl + "/api/v2/me/shipment/calculate")
                 .header("Authorization", "Bearer " + token)
                 .header("Accept", "application/json")
                 .header("User-Agent", "AtelieFilhosDeAruanda/1.0 (contato@filhosdearuanda.com.br)")
@@ -40,9 +38,9 @@ public class MelhorEnvioClient {
                 });
     }
 
-    public Map<String, Object> addToCart(String token, Map<String, Object> payload) {
+    public Map<String, Object> addToCart(String baseUrl, String token, Map<String, Object> payload) {
         return restClient.post()
-                .uri("/api/v2/me/cart")
+                .uri(baseUrl + "/api/v2/me/cart")
                 .header("Authorization", "Bearer " + token)
                 .header("Accept", "application/json")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -52,9 +50,9 @@ public class MelhorEnvioClient {
                 });
     }
 
-    public Map<String, Object> checkout(String token, Map<String, Object> payload) {
+    public Map<String, Object> checkout(String baseUrl, String token, Map<String, Object> payload) {
         return restClient.post()
-                .uri("/api/v2/me/shipment/checkout")
+                .uri(baseUrl + "/api/v2/me/shipment/checkout")
                 .header("Authorization", "Bearer " + token)
                 .header("Accept", "application/json")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -64,9 +62,9 @@ public class MelhorEnvioClient {
                 });
     }
 
-    public Map<String, Object> generatePrint(String token, Map<String, Object> payload) {
+    public Map<String, Object> generatePrint(String baseUrl, String token, Map<String, Object> payload) {
         return restClient.post()
-                .uri("/api/v2/me/shipment/print")
+                .uri(baseUrl + "/api/v2/me/shipment/print")
                 .header("Authorization", "Bearer " + token)
                 .header("Accept", "application/json")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -74,5 +72,21 @@ public class MelhorEnvioClient {
                 .retrieve()
                 .body(new org.springframework.core.ParameterizedTypeReference<Map<String, Object>>() {
                 });
+    }
+
+    public Map<String, Object> refreshToken(String baseUrl, String clientId, String clientSecret, String refreshToken) {
+        Map<String, String> payload = Map.of(
+                "grant_type", "refresh_token",
+                "client_id", clientId,
+                "client_secret", clientSecret,
+                "refresh_token", refreshToken
+        );
+
+        return restClient.post()
+                .uri(baseUrl + "/oauth/token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(payload)
+                .retrieve()
+                .body(new org.springframework.core.ParameterizedTypeReference<Map<String, Object>>() {});
     }
 }
