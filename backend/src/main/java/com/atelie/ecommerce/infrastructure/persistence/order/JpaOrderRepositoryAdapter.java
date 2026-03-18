@@ -118,6 +118,7 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
 
         entity.setCustomerName(order.getCustomerName());
         entity.setCustomerEmail(order.getCustomerEmail());
+        entity.setCustomerPhone(order.getCustomerPhone());
         entity.setStatus(order.getStatus());
         entity.setTotalAmount(order.getTotalAmount());
         entity.setDiscount(order.getDiscount());
@@ -209,6 +210,7 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
                 .userId(entity.getUser() != null ? entity.getUser().getId().toString() : null)
                 .customerName(entity.getCustomerName())
                 .customerEmail(entity.getCustomerEmail())
+                .customerPhone(entity.getCustomerPhone())
                 .status(entity.getStatus())
                 .totalAmount(entity.getTotalAmount())
                 .discount(entity.getDiscount())

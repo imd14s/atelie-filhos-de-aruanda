@@ -521,24 +521,29 @@ export function ProductForm() {
       // As per backend logic, product base fields takes the first variant if price/stock are 0
       // Identifica o ID do pai (preferindo o selecionado)
       const rawParentId = parentVariantId || (finalVariants.length > 0 ? finalVariants[0].id : undefined);
-      const isParentIdTemp = rawParentId?.startsWith('temp-');
-
+      
       const payload = {
         category: finalCategoryId,
         active: true,
         variants: finalVariants.map(v => {
           const isTemp = v.id?.startsWith('temp-');
+          const isMain = v.id === rawParentId;
           return {
             ...v,
             id: isTemp ? undefined : v.id,
-            isMain: v.id === rawParentId
+            isMain: isMain
           };
         }),
         marketplaceIds: selectedMarketplaces,
-        parentVariantId: (id && rawParentId && !isParentIdTemp && finalVariants.some(v => v.id === rawParentId)) ? rawParentId : undefined,
+        parentVariantId: (id && rawParentId && !rawParentId.startsWith('temp-') && finalVariants.some(v => v.id === rawParentId)) ? rawParentId : undefined,
       } as unknown as CreateProductDTO;
+
       console.log('DEBUG: Preparando payload para salvar produto.');
-      console.log('DEBUG: Variantes no payload:', payload.variants.map(v => ({ sku: v.sku, id: v.id || 'NOVA (Criar)' })));
+      console.log('DEBUG: Variantes no payload:', payload.variants.map(v => ({ 
+        sku: v.sku, 
+        id: v.id || 'NOVA (Criar)', 
+        isMain: v.isMain 
+      })));
       
       try {
         if (id) {

@@ -15,7 +15,8 @@ public class AdminUserResponse {
     private String email;
     private String role;
     private Boolean active;
-    private String phone;
+    private java.time.LocalDate birthDate;
+    private String gender;
     private String cellphone;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -29,7 +30,8 @@ public class AdminUserResponse {
                 .email(user.getEmail())
                 .role(user.getRole() != null ? user.getRole().name() : null)
                 .active(user.getActive())
-                .phone(user.getPhone())
+                .birthDate(user.getBirthDate())
+                .gender(user.getGender())
                 .cellphone(user.getCellphone())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
@@ -45,7 +47,8 @@ public class AdminUserResponse {
                 .email(user.getEmail())
                 .role(user.getRole())
                 .active(user.getActive())
-                .phone(user.getPhone())
+                .birthDate(user.getBirthDate())
+                .gender(user.getGender())
                 .cellphone(user.getCellphone())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())

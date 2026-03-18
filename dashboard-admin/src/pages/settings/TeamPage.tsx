@@ -8,7 +8,16 @@ export function TeamPage() {
     const [users, setUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [newUser, setNewUser] = useState({ id: '', name: '', email: '', password: '', role: 'EMPLOYEE' as User['role'] });
+    const [newUser, setNewUser] = useState({ 
+        id: '', 
+        name: '', 
+        email: '', 
+        password: '', 
+        role: 'EMPLOYEE' as User['role'],
+        cellphone: '',
+        birthDate: '',
+        gender: ''
+    });
     const [isEditMode, setIsEditMode] = useState(false);
 
     useEffect(() => {
@@ -30,7 +39,13 @@ export function TeamPage() {
     };
 
     const handleEdit = (user: User) => {
-        setNewUser({ ...user, password: '' });
+        setNewUser({ 
+            ...user, 
+            password: '',
+            cellphone: user.cellphone || '',
+            birthDate: user.birthDate || '',
+            gender: user.gender || ''
+        });
         setIsEditMode(true);
         setIsModalOpen(true);
     };
@@ -55,7 +70,7 @@ export function TeamPage() {
                 await UserService.create(newUser);
             }
             setIsModalOpen(false);
-            setNewUser({ id: '', name: '', email: '', password: '', role: 'EMPLOYEE' });
+            setNewUser({ id: '', name: '', email: '', password: '', role: 'EMPLOYEE', cellphone: '', birthDate: '', gender: '' });
             setIsEditMode(false);
             loadUsers();
         } catch (error: unknown) {
@@ -76,7 +91,7 @@ export function TeamPage() {
                     <p className="text-gray-500">Gerencie quem tem acesso à loja</p>
                 </div>
                 <button
-                    onClick={() => { setIsEditMode(false); setNewUser({ id: '', name: '', email: '', password: '', role: 'EMPLOYEE' }); setIsModalOpen(true); }}
+                    onClick={() => { setIsEditMode(false); setNewUser({ id: '', name: '', email: '', password: '', role: 'EMPLOYEE', cellphone: '', birthDate: '', gender: '' }); setIsModalOpen(true); }}
                     className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition"
                 >
                     <UserPlus size={20} />
@@ -186,6 +201,42 @@ export function TeamPage() {
                                     />
                                 </div>
                             )}
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700">Celular</label>
+                                <input
+                                    type="text"
+                                    className="w-full border rounded p-2"
+                                    placeholder="(00) 00000-0000"
+                                    value={newUser.cellphone}
+                                    onChange={e => setNewUser({ ...newUser, cellphone: e.target.value })}
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700">Data de Nascimento</label>
+                                <input
+                                    type="date"
+                                    className="w-full border rounded p-2"
+                                    value={newUser.birthDate}
+                                    onChange={e => setNewUser({ ...newUser, birthDate: e.target.value })}
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700">Gênero</label>
+                                <select
+                                    className="w-full border rounded p-2"
+                                    value={newUser.gender}
+                                    onChange={e => setNewUser({ ...newUser, gender: e.target.value })}
+                                >
+                                    <option value="">Selecione...</option>
+                                    <option value="Feminino">Feminino</option>
+                                    <option value="Masculino">Masculino</option>
+                                    <option value="Não-binário">Não-binário</option>
+                                    <option value="Mulher Trans">Mulher Trans</option>
+                                    <option value="Homem Trans">Homem Trans</option>
+                                    <option value="Outro">Outro</option>
+                                    <option value="Prefiro não responder">Prefiro não responder</option>
+                                </select>
+                            </div>
                             <div>
                                 <label className="block text-sm font-medium text-gray-700">Função</label>
                                 <select

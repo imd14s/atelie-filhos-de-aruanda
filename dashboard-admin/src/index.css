@@ -3,8 +3,11 @@
 @tailwind utilities;
 
 @layer base {
-  body {
-    @apply bg-gray-50 text-gray-900 antialiased;
+  html, body {
+    @apply bg-gray-50 text-gray-900 antialiased overflow-hidden h-screen;
+    height: 100%;
+    margin: 0;
+    padding: 0;
   }
 }
 @layer components {

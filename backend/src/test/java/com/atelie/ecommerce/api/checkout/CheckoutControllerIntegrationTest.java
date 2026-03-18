@@ -57,7 +57,7 @@ class CheckoutControllerIntegrationTest {
                 "STOREFRONT", "ext-1", "João", "joao@test.com",
                 List.of(item), "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
                 BigDecimal.ZERO, "Correios", null, "pix", BigDecimal.ZERO, null,
-                null, null, null, null, "12345678909", 1
+                null, null, null, null, "12345678909", null, 1
         );
 
         Order mockOrder = Order.builder()
@@ -94,7 +94,7 @@ class CheckoutControllerIntegrationTest {
                 "STOREFRONT", "ext-2", "João", "joao@test.com",
                 List.of(item), "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
                 BigDecimal.ZERO, "Correios", null, "card", BigDecimal.ZERO, null,
-                null, null, null, null, "12345678909", 1
+                null, null, null, null, "12345678909", null, 1
         );
 
         Order mockOrder = Order.builder()
@@ -126,25 +126,26 @@ class CheckoutControllerIntegrationTest {
                 null, // externalId
                 null, // customerName
                 null, // customerEmail
-                null, // items = null → @NotNull violado
-                null, // shippingAddressStreet
-                null, // shippingAddressNumber
-                null, // shippingAddressComplement
-                null, // shippingAddressNeighborhood
-                null, // shippingAddressCity
-                null, // shippingAddressState
-                null, // shippingAddressZipCode
+                null, // items
+                null, // shippingStreet
+                null, // shippingNumber
+                null, // shippingComplement
+                null, // shippingNeighborhood
+                null, // shippingCity
+                null, // shippingState
+                null, // shippingZipCode
                 null, // shippingCost
-                null, // shippingMethod
-                null, // couponCode
+                null, // shippingProvider
+                null, // shippingServiceId
                 null, // paymentMethod
-                null, // paymentAmount
-                null, // cardNumber
-                null, // cardHolderName
-                null, // cardExpirationMonth
-                null, // cardExpirationYear
-                null, // cardCvv
+                null, // discount
+                null, // couponCode
+                null, // userId
+                null, // utmSource
+                null, // utmMedium
+                null, // utmCampaign
                 null, // customerDocument
+                null, // customerPhone
                 1     // installments
         );
 

@@ -51,7 +51,6 @@ CREATE TABLE users (
     photo_url VARCHAR(512),
     google_id VARCHAR(255),
     subscribed_newsletter BOOLEAN DEFAULT FALSE,
-    phone VARCHAR(20),
     cellphone VARCHAR(20),
     birth_date DATE,
     gender VARCHAR(20),
@@ -137,6 +136,7 @@ CREATE TABLE orders (
     user_id UUID REFERENCES users(id) ON DELETE SET NULL,
     customer_name VARCHAR(255),
     customer_email VARCHAR(255),
+    customer_phone VARCHAR(20),
     customer_document VARCHAR(255),
     status VARCHAR(50) NOT NULL,
     total_amount DECIMAL(19,2) NOT NULL,
@@ -637,4 +637,4 @@ CREATE INDEX idx_inventory_product ON inventory_movements(product_id);
 
 -- Constraints de Unicidade Críticas
 CREATE UNIQUE INDEX idx_product_variant_main ON product_variants (product_id) WHERE (is_main = true);
-CREATE UNIQUE INDEX idx_product_media_cover ON product_media (product_id) WHERE (is_cover = true);
+CREATE UNIQUE INDEX idx_product_media_cover ON product_media (variant_id) WHERE (is_cover = true);

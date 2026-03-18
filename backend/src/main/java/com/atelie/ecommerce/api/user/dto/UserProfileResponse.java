@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Data
@@ -19,6 +20,7 @@ public class UserProfileResponse {
     private String photoUrl;
     private String googleId;
     private Boolean emailVerified;
-    private String phone;
     private String cellphone;
+    private LocalDate birthDate;
+    private String gender;
 }

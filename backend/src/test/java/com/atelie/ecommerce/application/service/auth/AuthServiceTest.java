@@ -60,7 +60,7 @@ class AuthServiceTest {
         registerRequest.setName("João Silva");
         registerRequest.setEmail("joao@example.com");
         registerRequest.setPassword("password123");
-        registerRequest.setPhone("123456789");
+        registerRequest.setCellphone("123456789");
     }
 
     @org.junit.jupiter.api.AfterEach
@@ -82,7 +82,7 @@ class AuthServiceTest {
             user.getName().equals(registerRequest.getName()) &&
             user.getEmail().equals(registerRequest.getEmail()) &&
             user.getRole() == Role.CUSTOMER &&
-            user.getPhone().equals("123456789")
+            user.getCellphone().equals("123456789")
         ));
         verify(communicationService, times(1)).sendAutomation(
             eq(AutomationType.USER_VERIFY),
@@ -163,7 +163,7 @@ class AuthServiceTest {
         employeeRequest.setEmail("emp@example.com");
         employeeRequest.setPassword("pass");
         employeeRequest.setRole("EMPLOYEE");
-        employeeRequest.setPhone("11888888888");
+        employeeRequest.setCellphone("11888888888");
 
         org.springframework.security.core.Authentication adminAuth = mock(org.springframework.security.core.Authentication.class);
         org.springframework.security.core.GrantedAuthority adminAuthority = () -> "ROLE_ADMIN";
@@ -179,7 +179,7 @@ class AuthServiceTest {
 
         // Assert
         verify(userRepository, times(1)).save(argThat(user -> 
-            user.getPhone().equals("11888888888")
+            user.getCellphone().equals("11888888888")
         ));
         
         org.springframework.security.core.context.SecurityContextHolder.clearContext();

@@ -213,9 +213,9 @@ const ProductPage: React.FC = () => {
     };
 
     const displayPrice = currentVariant ? currentVariant.price : product?.price || 0;
-    const originalPrice = currentVariant?.originalPrice || product?.originalPrice || displayPrice;
-    const hasDiscount = originalPrice > displayPrice;
-    const discountPercentage = product?.discountPercentage || (hasDiscount ? Math.round(((originalPrice - displayPrice) / originalPrice) * 100) : 0);
+    const originalPrice = currentVariant?.originalPrice || product?.originalPrice || null;
+    const hasDiscount = originalPrice !== null && originalPrice > displayPrice;
+    const discountPercentage = (hasDiscount && originalPrice) ? Math.round(((originalPrice - displayPrice) / originalPrice) * 100) : 0;
 
     const displayStock = currentVariant ? currentVariant.stockQuantity : product?.stockQuantity || 0;
     const isOutOfStock = displayStock <= 0;
@@ -553,12 +553,7 @@ const ProductPage: React.FC = () => {
                             <div className="space-y-4">
                                 <div className="flex justify-between items-start gap-4">
                                     <h1 className="font-playfair text-3xl md:text-[40px] text-[var(--azul-profundo)] leading-tight font-medium">
-                                        {product.name}
-                                        {currentVariant && currentVariant.name !== product.name && (
-                                            <span className="text-[var(--dourado-suave)] ml-2">
-                                                ({currentVariant.name})
-                                            </span>
-                                        )}
+                                        {currentVariant?.name || product.name}
                                     </h1>
                                     <button
                                         onClick={handleToggleFavorite}
@@ -616,9 +611,11 @@ const ProductPage: React.FC = () => {
 
                                 <div className="flex flex-col gap-1 mt-6">
                                     {hasDiscount && (
-                                        <span className="font-lato text-gray-400 line-through text-lg">
-                                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(originalPrice)}
-                                        </span>
+                                        <>
+                                            <span className="font-lato text-gray-400 line-through text-lg">
+                                                {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(originalPrice!)}
+                                            </span>
+                                        </>
                                     )}
                                     <div className="flex items-baseline gap-3">
                                         <span className="font-lato text-[44px] text-[var(--azul-profundo)] font-bold leading-none">

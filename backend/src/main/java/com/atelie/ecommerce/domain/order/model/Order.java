@@ -17,6 +17,7 @@ public class Order {
     private String userId;
     private String customerName;
     private String customerEmail;
+    private String customerPhone;
     private OrderStatus status;
     private BigDecimal totalAmount;
     private BigDecimal discount;

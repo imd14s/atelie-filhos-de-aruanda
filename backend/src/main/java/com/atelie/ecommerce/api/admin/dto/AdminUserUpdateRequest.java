@@ -12,6 +12,7 @@ public class AdminUserUpdateRequest {
     private String email;
     private String role;
     private Boolean active;
-    private String phone;
+    private java.time.LocalDate birthDate;
+    private String gender;
     private String cellphone;
 }

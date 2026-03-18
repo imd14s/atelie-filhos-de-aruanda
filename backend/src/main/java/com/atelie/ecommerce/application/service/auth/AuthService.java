@@ -132,7 +132,8 @@ public class AuthService {
                 .active(false)
                 .emailVerified(false)
                 .verificationCode(code)
-                .phone(request.getPhone())
+                .birthDate(request.getBirthDate())
+                .gender(request.getGender())
                 .cellphone(request.getCellphone())
                 .build();
 
@@ -256,7 +257,8 @@ public class AuthService {
                 .role(role)
                 .emailVerified(true)
                 .active(true)
-                .phone(request.getPhone())
+                .birthDate(request.getBirthDate())
+                .gender(request.getGender())
                 .cellphone(request.getCellphone())
                 .build();
 
@@ -271,7 +273,7 @@ public class AuthService {
 
         if (isAdmin) {
             CreateUserDTO dto = new CreateUserDTO(request.getName(), request.getEmail(), request.getPassword(),
-                    request.getRole(), request.getPhone(), request.getCellphone());
+                    request.getRole(), request.getCellphone(), request.getBirthDate(), request.getGender());
             createEmployee(dto);
         } else {
             registerCustomer(request);

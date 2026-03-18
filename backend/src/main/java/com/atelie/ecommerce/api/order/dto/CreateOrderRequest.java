@@ -34,5 +34,6 @@ public record CreateOrderRequest(
                 String utmMedium,
                 String utmCampaign,
                 String customerDocument,
+                String customerPhone,
                 Integer installments) {
 }

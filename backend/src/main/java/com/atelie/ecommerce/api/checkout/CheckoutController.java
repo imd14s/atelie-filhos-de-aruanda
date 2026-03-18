@@ -90,7 +90,7 @@ public class CheckoutController {
                                 request.paymentMethod(), request.discount(), request.couponCode(),
                                 userId,
                                 request.utm_source(), request.utm_medium(), request.utm_campaign(),
-                                request.customerDocument(), request.installments());
+                                request.customerDocument(), request.customerPhone(), request.installments());
 
                 Order order = orderService.createOrder(orderRequest);
 

@@ -59,7 +59,8 @@ public class AdminUserController {
                         user.setRole(details.getRole().toUpperCase());
                     }
                     user.setActive(details.getActive());
-                    user.setPhone(details.getPhone());
+                    user.setBirthDate(details.getBirthDate());
+                    user.setGender(details.getGender());
                     user.setCellphone(details.getCellphone());
                     return ResponseEntity.ok(AdminUserResponse.fromEntity(userRepository.save(user)));
                 })

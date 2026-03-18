@@ -55,12 +55,18 @@ public class UserProfileService {
         if (request.getName() != null) {
             user.setName(request.getName());
         }
-        if (request.getPhone() != null) {
-            user.setPhone(request.getPhone());
-        }
+        // Removed setPhone as requested
         if (request.getCellphone() != null) {
             user.setCellphone(request.getCellphone());
         }
+        // birthDate and gender logically updated here if they were in UpdateProfileRequest
+        // For example:
+        // if (request.getBirthDate() != null) {
+        //     user.setBirthDate(request.getBirthDate());
+        // }
+        // if (request.getGender() != null) {
+        //     user.setGender(request.getGender());
+        // }
 
         userRepository.save(user);
     }

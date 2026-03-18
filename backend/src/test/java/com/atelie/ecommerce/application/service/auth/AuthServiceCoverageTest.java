@@ -349,7 +349,7 @@ class AuthServiceCoverageTest {
     @DisplayName("createEmployee: Sucesso por Administrador")
     void createEmployee_Success() {
         setupSecurityContext("ROLE_ADMIN");
-        CreateUserDTO request = new CreateUserDTO("Emp", "emp2@t.com", "ps", "EMPLOYEE", null, null);
+        CreateUserDTO request = new CreateUserDTO("Emp", "emp2@t.com", "ps", "EMPLOYEE", null, null, null);
         when(userRepository.findByEmail("emp2@t.com")).thenReturn(Optional.empty());
 
         authService.createEmployee(request);
@@ -360,7 +360,7 @@ class AuthServiceCoverageTest {
     @DisplayName("createEmployee: Admin criando outro Admin")
     void createEmployee_AnotherAdmin_Success() {
         setupSecurityContext("ROLE_ADMIN");
-        CreateUserDTO request = new CreateUserDTO("Adm2", "adm2@t.com", "ps", "ADMIN", null, null);
+        CreateUserDTO request = new CreateUserDTO("Adm2", "adm2@t.com", "ps", "ADMIN", null, null, null);
         when(userRepository.findByEmail("adm2@t.com")).thenReturn(Optional.empty());
 
         authService.createEmployee(request);
@@ -371,7 +371,7 @@ class AuthServiceCoverageTest {
     @DisplayName("createEmployee: Role Null (Default para Employee)")
     void createEmployee_NullRole_Success() {
         setupSecurityContext("ROLE_ADMIN");
-        CreateUserDTO request = new CreateUserDTO("Emp", "emp3@t.com", "ps", null, null, null);
+        CreateUserDTO request = new CreateUserDTO("Emp", "emp3@t.com", "ps", null, null, null, null);
         when(userRepository.findByEmail("emp3@t.com")).thenReturn(Optional.empty());
 
         authService.createEmployee(request);
@@ -382,7 +382,7 @@ class AuthServiceCoverageTest {
     @DisplayName("createEmployee: Sem Autenticação")
     void createEmployee_NullAuth() {
         SecurityContextHolder.clearContext();
-        CreateUserDTO request = new CreateUserDTO("Emp", "e@t.com", "p", "EMPLOYEE", null, null);
+        CreateUserDTO request = new CreateUserDTO("Emp", "e@t.com", "p", "EMPLOYEE", null, null, null);
         assertThrows(AccessDeniedException.class, () -> authService.createEmployee(request));
     }
 
@@ -394,7 +394,7 @@ class AuthServiceCoverageTest {
         when(securityContext.getAuthentication()).thenReturn(auth);
         when(auth.getAuthorities()).thenReturn(Collections.emptyList());
 
-        CreateUserDTO request = new CreateUserDTO("Emp", "e@t.com", "p", "EMPLOYEE", null, null);
+        CreateUserDTO request = new CreateUserDTO("Emp", "e@t.com", "p", "EMPLOYEE", null, null, null);
         assertThrows(AccessDeniedException.class, () -> authService.createEmployee(request));
     }
 
@@ -402,7 +402,7 @@ class AuthServiceCoverageTest {
     @DisplayName("createEmployee: Sem Permissão de Admin")
     void createEmployee_NoPermission() {
         setupSecurityContext("ROLE_CUSTOMER");
-        CreateUserDTO request = new CreateUserDTO("Emp", "e@t.com", "p", "EMPLOYEE", null, null);
+        CreateUserDTO request = new CreateUserDTO("Emp", "e@t.com", "p", "EMPLOYEE", null, null, null);
         assertThrows(AccessDeniedException.class, () -> authService.createEmployee(request));
     }
 
@@ -410,7 +410,7 @@ class AuthServiceCoverageTest {
     @DisplayName("createEmployee: Conflito de Email")
     void createEmployee_Conflict() {
         setupSecurityContext("ROLE_ADMIN");
-        CreateUserDTO request = new CreateUserDTO("Emp", "emp@test.com", "p", "EMPLOYEE", null, null);
+        CreateUserDTO request = new CreateUserDTO("Emp", "emp@test.com", "p", "EMPLOYEE", null, null, null);
         when(userRepository.findByEmail("emp@test.com")).thenReturn(Optional.of(employee));
         assertThrows(ConflictException.class, () -> authService.createEmployee(request));
     }

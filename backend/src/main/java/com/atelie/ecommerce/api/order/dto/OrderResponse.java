@@ -31,5 +31,6 @@ public record OrderResponse(
         String reverseTrackingCode,
         String customerEmail,
         String customerDocument,
+        String customerPhone,
         Integer installments) {
 }

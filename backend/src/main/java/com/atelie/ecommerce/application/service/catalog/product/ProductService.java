@@ -186,60 +186,95 @@ public class ProductService {
             entity.setId(product.getId() != null ? product.getId() : UUID.randomUUID());
             entity.setCreatedAt(LocalDateTime.now());
         }
-        entity.setUpdatedAt(LocalDateTime.now());
+        
+        // Remover flags de variants antigas no DB se estivermos sobrepondo (Cuidado extra para evitar 409)
+        if (!isNew && product.getVariants() != null) {
+            variantRepository.resetMainVariant(entity.getId());
+        }
 
-        // Mapear campos do domínio para entidade
+        // Mapear campos base (Nome, Descrição, Categoria)
         mapToEntity(product, entity);
 
         if (product.getCategoryId() != null) {
             CategoryEntity category = categoryRepository.findById(product.getCategoryId())
-                    .orElseThrow(() -> new NotFoundException("Categoria com ID " + product.getCategoryId() + " não foi encontrada"));
+                    .orElseThrow(() -> new NotFoundException("Categoria não encontrada: " + product.getCategoryId()));
             entity.setCategory(category);
         }
 
-        // Remover a validação redundante aqui. Ela será feita em prepareVariants ou logo após a associação real.
-
+        // Gestão de Variantes - Processamento Unificado
         if (product.getVariants() != null && !product.getVariants().isEmpty()) {
-            if (entity.getVariants() == null) {
-                entity.setVariants(new LinkedHashSet<>());
-            } else {
+            // Se for novo ou se estivermos substituindo tudo, limpamos a coleção managed
+            if (isNew) {
                 entity.getVariants().clear();
             }
             
-            // Usar um mapa temporário para correlacionar IDs do domínio com as novas entidades
-            // Útil para produtos NOVOS onde o frontend envia IDs que ignoramos, mas precisamos manter a referência de PAI.
             Map<UUID, ProductVariantEntity> domainIdToEntityMap = new HashMap<>();
-            
-            List<ProductVariantEntity> variantEntities = product.getVariants().stream()
-                .map(v -> {
-                    ProductVariantEntity ve = new ProductVariantEntity();
-                    mapVariantToEntity(v, ve, entity, product);
-                    ve.setProduct(entity);
-                    if (v.getId() != null) {
-                        domainIdToEntityMap.put(v.getId(), ve);
-                    }
-                    return ve;
-                }).collect(Collectors.toList());
-            
-            // Se o domínio especificou um parentVariantId que consta na lista de variantes enviada,
-            // marca essa entidade como principal (isMain = true) preventivamente.
-            if (product.getParentVariantId() != null && domainIdToEntityMap.containsKey(product.getParentVariantId())) {
-                domainIdToEntityMap.get(product.getParentVariantId()).setIsMain(true);
+            List<ProductVariantEntity> variantEntities = new ArrayList<>();
+
+            for (var vDto : product.getVariants()) {
+                ProductVariantEntity ve = new ProductVariantEntity();
+                
+                // Se for Update, tentar reaproveitar ID para não quebrar referências (opcional, mas prepareVariants já lida com novos UUIDs)
+                mapVariantToEntity(vDto, ve, entity, product);
+                ve.setProduct(entity);
+                
+                if (vDto.getId() != null) {
+                    domainIdToEntityMap.put(vDto.getId(), ve);
+                }
+                variantEntities.add(ve);
             }
-            
-            entity.getVariants().addAll(variantEntities);
+
+            // Garante que APENAS UM isMain seja true na coleção antes da persistência
+            UUID explicitParentId = product.getParentVariantId();
+            boolean foundMain = false;
+
+            // 1. Prioridade para o parentVariantId explícito
+            if (explicitParentId != null && domainIdToEntityMap.containsKey(explicitParentId)) {
+                domainIdToEntityMap.get(explicitParentId).setIsMain(true);
+                foundMain = true;
+            }
+
+            // 2. Se não achou, mantém o primeiro que veio com isMain=true do DTO
+            if (!foundMain) {
+                for (var ve : variantEntities) {
+                    if (Boolean.TRUE.equals(ve.getIsMain())) {
+                        foundMain = true;
+                        break;
+                    }
+                }
+            }
+
+            // 3. Fallback: Se ainda não tem main, marca o primeiro
+            if (!foundMain && !variantEntities.isEmpty()) {
+                variantEntities.get(0).setIsMain(true);
+            }
+
+            // Segurança final: Garante que NÃO existam dois mains no lote atual
+            boolean setOne = false;
+            for (var ve : variantEntities) {
+                if (Boolean.TRUE.equals(ve.getIsMain())) {
+                    if (setOne) ve.setIsMain(false);
+                    else setOne = true;
+                }
+            }
+
+            if (isNew) {
+                entity.getVariants().addAll(variantEntities);
+            } else {
+                // Para update, usamos a lógica de diff do updateVariants
+                updateVariants(entity, product.getVariants(), product);
+            }
         }
 
-        // Processar variantes (garantir IDs e SKUs)
-        List<ProductVariantEntity> variantList = entity.getVariants() != null ? new ArrayList<>(entity.getVariants()) : new ArrayList<>();
-        prepareVariants(entity, variantList, isNew);
-        validateVariantsSku(entity, new ArrayList<>(entity.getVariants()));
+        // Processar IDs e SKUs finais
+        List<ProductVariantEntity> finalVariants = new ArrayList<>(entity.getVariants());
+        prepareVariants(entity, finalVariants, isNew);
+        validateVariantsSku(entity, finalVariants);
 
-        // AGORA podemos mapear as imagens, pois as variantes já possuem a referência do produto pai
-        sanitizeAndMapEntityImages(entity, variantList, product, cidMap);
+        // Mapear imagens e marketplaces
+        sanitizeAndMapEntityImages(entity, finalVariants, product, cidMap);
         handleMarketplaces(entity);
 
-        // Ajustar slug se necessário (Garantir que esteja gerado antes da verificação)
         if (entity.getSlug() == null || entity.getSlug().isEmpty()) {
             entity.generateSlug();
         }
@@ -253,13 +288,18 @@ public class ProductService {
         // Sincroniza imagens das variantes para o pai se o pai estiver vazio
         syncImagesFromVariants(entity);
 
-        ProductEntity saved = productRepository.save(entity);
-        if (saved == null) saved = entity; // Fallback para mocks de teste que retornam null
+        try {
+            ProductEntity saved = productRepository.save(entity);
+            if (saved == null) saved = entity;
 
-        eventPublisher.publishEvent(new ProductSavedEvent(saved.getId(), isNew));
-        syncMarketplaces(saved);
+            eventPublisher.publishEvent(new ProductSavedEvent(saved.getId(), isNew));
+            syncMarketplaces(saved);
 
-        return mapToDomain(saved);
+            return mapToDomain(saved);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            log.error("CONFLITO DE PERSISTÊNCIA (409): Erro ao salvar produto {}. Detalhes: {}", entity.getName(), e.getMostSpecificCause().getMessage());
+            throw e; // GlobalExceptionHandler tratará e mostrará o log detalhado
+        }
     }
 
     @CacheEvict(value = "products", allEntries = true)
@@ -275,11 +315,8 @@ public class ProductService {
 
         Map<String, String> cidMap = uploadAndMapImages(images);
         
-        // NOVO: Resetar flags de variante principal no Banco para evitar conflito 409 (idx_product_variant_main)
-        // O Hibernate pode tentar inserir/atualizar o 'true' antes do 'false', causando violação.
-        if (product.getVariants() != null && !product.getVariants().isEmpty()) {
-            variantRepository.resetMainVariant(id);
-        }
+        // Resetar flags no banco ANTES para facilitar o diff do Hibernate
+        variantRepository.resetMainVariant(id);
 
         // Mapear campos do domínio para entidade existente
         mapToEntity(product, existing);
@@ -911,8 +948,9 @@ public class ProductService {
             ProductVariantEntity parentVariant = null;
             
             // 1.a Prioriza encontrar por isMain (que já pode ter sido mapeado do DTO via domainIdToEntityMap)
+            // Certificando-se de que a variante marcada como principal também está ativa (fallback de segurança)
             parentVariant = product.getVariants().stream()
-                .filter(v -> Boolean.TRUE.equals(v.getIsMain()))
+                .filter(v -> Boolean.TRUE.equals(v.getIsMain()) && Boolean.TRUE.equals(v.getActive()))
                 .findFirst()
                 .orElse(null);
 
@@ -927,7 +965,7 @@ public class ProductService {
             // 2. Fallback final: Pega a primeira ativa ou simplesmente a primeira disponível
             if (parentVariant == null) {
                 parentVariant = product.getVariants().stream()
-                        .filter(v -> v.getActive() == null || v.getActive())
+                        .filter(v -> Boolean.TRUE.equals(v.getActive()))
                         .findFirst()
                         .orElse(product.getVariants().iterator().next());
             }

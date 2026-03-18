@@ -64,8 +64,7 @@ public class UserEntity {
     @Column(name = "google_id")
     private String googleId;
 
-    @Column(name = "phone")
-    private String phone;
+
 
     @Column(name = "cellphone")
     private String cellphone;
@@ -231,13 +230,7 @@ public class UserEntity {
         this.googleId = googleId;
     }
 
-    public String getPhone() {
-        return phone;
-    }
 
-    public void setPhone(String phone) {
-        this.phone = phone;
-    }
 
     public String getCellphone() {
         return cellphone;

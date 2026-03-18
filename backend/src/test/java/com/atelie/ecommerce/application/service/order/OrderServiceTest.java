@@ -84,8 +84,8 @@ class OrderServiceTest {
         CreateOrderRequest request = new CreateOrderRequest(
                 "STOREFRONT", UUID.randomUUID().toString(), "João", "joao@test.com",
                 List.of(itemReq), "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
-                new BigDecimal("15.00"), "Correios", "correios-pac", "pix", BigDecimal.ZERO, null,
-                null, null, null, null, "12345678909", 1
+                new BigDecimal("15.00"), "Correios", null, "pix", BigDecimal.ZERO, null,
+                null, null, null, null, "12345678909", null, 1
         );
  
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));

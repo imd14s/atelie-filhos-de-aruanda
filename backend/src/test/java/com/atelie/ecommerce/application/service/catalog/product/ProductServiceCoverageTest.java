@@ -83,14 +83,14 @@ class ProductServiceCoverageTest {
     @Test
     @DisplayName("Deve buscar produto por ID e disparar 404")
     void findById_NotFound_ShouldThrowException() {
-        when(productRepository.findByIdAndDeletedFalse(productId)).thenReturn(Optional.empty());
+        when(productRepository.findById(productId)).thenReturn(Optional.empty());
         assertThrows(com.atelie.ecommerce.api.common.exception.NotFoundException.class, () -> productService.findById(productId));
     }
 
     @Test
     @DisplayName("Deve buscar produto por Slug e disparar 404")
     void findBySlug_NotFound_ShouldThrowException() {
-        when(productRepository.findById(any())).thenReturn(Optional.empty());
+        when(productRepository.findBySlug(any())).thenReturn(Optional.empty());
         assertThrows(com.atelie.ecommerce.api.common.exception.NotFoundException.class, () -> productService.findBySlug("any"));
     }
 
@@ -237,18 +237,18 @@ class ProductServiceCoverageTest {
     @DisplayName("Deve buscar produtos por query")
     void searchProducts_ShouldWork() {
         when(productRepository.fullTextSearch(anyString(), any())).thenReturn(Page.empty());
-        when(productRepository.findByNameContainingIgnoreCaseAndDeletedFalse(anyString(), any())).thenReturn(Page.empty());
+        when(productRepository.findByNameContainingIgnoreCase(anyString(), any())).thenReturn(Page.empty());
         
         productService.searchProducts("search", PageRequest.of(0, 10));
         
         verify(productRepository).fullTextSearch(eq("search"), any());
-        verify(productRepository).findByNameContainingIgnoreCaseAndDeletedFalse(eq("search"), any());
+        verify(productRepository).findByNameContainingIgnoreCase(eq("search"), any());
     }
 
     @Test
     @DisplayName("Deve atualizar URL da imagem")
     void updateImageUrl_ShouldSave() {
-        when(productRepository.findByIdAndDeletedFalse(productId)).thenReturn(Optional.of(productEntity));
+        when(productRepository.findById(productId)).thenReturn(Optional.of(productEntity));
         productService.updateImageUrl(productId, "http://new-url.com");
         assertEquals("http://new-url.com", productEntity.getImageUrl());
         verify(productRepository).save(productEntity);
@@ -300,9 +300,9 @@ class ProductServiceCoverageTest {
         UUID v2Id = UUID.randomUUID();
         
         ProductVariantEntity v1 = new ProductVariantEntity(); 
-        v1.setId(v1Id); v1.setActive(false); v1.setName("v1");
+        v1.setId(v1Id); v1.setActive(false); v1.setName("v1_inative"); v1.setIsMain(false);
         ProductVariantEntity v2 = new ProductVariantEntity(); 
-        v2.setId(v2Id); v2.setActive(true); v2.setName("v2");
+        v2.setId(v2Id); v2.setActive(true); v2.setName("v2"); v2.setIsMain(false);
         
         productEntity.getVariants().add(v1);
         productEntity.getVariants().add(v2);
@@ -310,16 +310,9 @@ class ProductServiceCoverageTest {
         when(productRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         
         Product product = productService.mapToDomain(productEntity);
-        productService.saveProduct(product);
-        
-        ArgumentCaptor<ProductEntity> captor = ArgumentCaptor.forClass(ProductEntity.class);
-        verify(productRepository, atLeastOnce()).save(captor.capture());
-        
+        product.setParentVariantId(null); // Force service to re-calculate fallback
         Product saved = productService.saveProduct(product);
         
-        // v1 era a primeira mas estava inativa. v2 é a segunda e está ativa.
-        // O backend deve ter selecionado v2 como pai.
-        // Como o backend gera novos IDs, buscamos qual variante tem o ID igual ao parentVariantId do produto
         ProductVariant mainVariant = saved.getVariants().stream()
                 .filter(v -> v.getId().equals(saved.getParentVariantId()))
                 .findFirst()
@@ -342,20 +335,18 @@ class ProductServiceCoverageTest {
     }
 
     @Test
-    @DisplayName("Deve testar soft delete")
-    void deleteProduct_ShouldSoftDelete() {
-        when(productRepository.findByIdAndDeletedFalse(productId)).thenReturn(Optional.of(productEntity));
+    @DisplayName("Deve realizar hard delete do produto")
+    void deleteProduct_ShouldHardDelete() {
+        when(productRepository.findById(productId)).thenReturn(Optional.of(productEntity));
         productService.deleteProduct(productId);
-        assertTrue(productEntity.getDeleted());
-        assertFalse(productEntity.getActive());
-        verify(productRepository).save(productEntity);
+        verify(productRepository).delete(productEntity);
     }
 
     @Test
     @DisplayName("Deve alternar estado ativo")
     void toggleProductActive_ShouldToggle() {
         productEntity.setActive(true);
-        when(productRepository.findByIdAndDeletedFalse(productId)).thenReturn(Optional.of(productEntity));
+        when(productRepository.findById(productId)).thenReturn(Optional.of(productEntity));
         productService.toggleProductActive(productId);
         assertFalse(productEntity.getActive());
         productService.toggleProductActive(productId);
@@ -366,7 +357,7 @@ class ProductServiceCoverageTest {
     @DisplayName("Deve alternar alertas")
     void toggleAlert_ShouldToggle() {
         productEntity.setAlertEnabled(false);
-        when(productRepository.findByIdAndDeletedFalse(productId)).thenReturn(Optional.of(productEntity));
+        when(productRepository.findById(productId)).thenReturn(Optional.of(productEntity));
         productService.toggleAlert(productId);
         assertTrue(productEntity.getAlertEnabled());
     }
@@ -378,8 +369,8 @@ class ProductServiceCoverageTest {
         UUID catId = UUID.randomUUID();
         String mkt = "site";
         
-        when(productRepository.findByMarketplaces_CodeAndCategory_IdAndActiveTrue(anyString(), any(), any())).thenReturn(Page.empty());
-        when(productRepository.findByCategory_Id(any(), any())).thenReturn(Page.empty());
+        when(productRepository.findByMarketplaces_CodeAndCategory_IdAndActiveTrue(anyString(), any(UUID.class), any(Pageable.class))).thenReturn(Page.empty());
+        when(productRepository.findByCategory_Id(any(UUID.class), any(Pageable.class))).thenReturn(Page.empty());
         when(productRepository.findByMarketplaces_CodeAndActiveTrue(anyString(), any())).thenReturn(Page.empty());
         when(productRepository.findByActiveTrue(any())).thenReturn(Page.empty());
         

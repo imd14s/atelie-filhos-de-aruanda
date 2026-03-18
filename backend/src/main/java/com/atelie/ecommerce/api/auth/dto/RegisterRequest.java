@@ -17,8 +17,10 @@ public class RegisterRequest {
     @NotBlank
     private String password;
 
-    private String phone;
     private String cellphone;
+
+    private java.time.LocalDate birthDate;
+    private String gender;
 
     /**
      * Role do novo usuário: USER ou ADMIN. Só outro admin pode definir ADMIN. Se
@@ -59,19 +61,27 @@ public class RegisterRequest {
         this.role = role;
     }
 
-    public String getPhone() {
-        return phone;
-    }
-
-    public void setPhone(String phone) {
-        this.phone = phone;
-    }
-
     public String getCellphone() {
         return cellphone;
     }
 
     public void setCellphone(String cellphone) {
         this.cellphone = cellphone;
+    }
+
+    public java.time.LocalDate getBirthDate() {
+        return birthDate;
+    }
+
+    public void setBirthDate(java.time.LocalDate birthDate) {
+        this.birthDate = birthDate;
+    }
+
+    public String getGender() {
+        return gender;
+    }
+
+    public void setGender(String gender) {
+        this.gender = gender;
     }
 }

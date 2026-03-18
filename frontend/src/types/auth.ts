@@ -7,8 +7,9 @@ export interface User {
     photoUrl?: string;
     googleId?: string;
     subscribedNewsletter?: boolean;
-    phone?: string;
     cellphone?: string;
+    birthDate?: string;
+    gender?: string;
 }
 
 export interface LoginResponse {
@@ -21,8 +22,9 @@ export interface LoginResponse {
     photoUrl?: string;
     googleId?: string;
     subscribedNewsletter?: boolean;
-    phone?: string;
     cellphone?: string;
+    birthDate?: string;
+    gender?: string;
 }
 
 export interface AuthState {

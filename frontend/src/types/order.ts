@@ -76,4 +76,8 @@ export interface Order {
     trackingCode?: string;
     cancelReason?: string;
     reverseTrackingCode?: string;
+    customerPhone?: string;
+    customerEmail?: string;
+    customerDocument?: string;
+    customerName?: string;
 }

@@ -28,7 +28,11 @@ public class User {
     private String photoUrl;
     private String googleId;
     private String mpCustomerId;
-    private String phone;
+
     private String cellphone;
+    private java.time.LocalDate birthDate;
+    private String gender;
     private Boolean subscribedNewsletter;
+
+    // Explicitly NO getPhone here
 }

@@ -31,6 +31,9 @@ public class OrderEntity {
     @Column(name = "customer_email")
     private String customerEmail;
 
+    @Column(name = "customer_phone")
+    private String customerPhone;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     private com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity user;
@@ -165,6 +168,14 @@ public class OrderEntity {
 
     public void setCustomerEmail(String customerEmail) {
         this.customerEmail = customerEmail;
+    }
+
+    public String getCustomerPhone() {
+        return customerPhone;
+    }
+
+    public void setCustomerPhone(String customerPhone) {
+        this.customerPhone = customerPhone;
     }
 
     public com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity getUser() {

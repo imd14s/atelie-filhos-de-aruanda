@@ -286,6 +286,23 @@ const OrderDetailPage: React.FC = () => {
                             </div>
                         )}
 
+                        {/* Contato do Cliente */}
+                        <div className="bg-white rounded-md shadow-sm border border-gray-200 p-6">
+                            <h3 className="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
+                                <Package size={14} /> Contato do Cliente
+                            </h3>
+                            <div className="space-y-1">
+                                <p className="text-sm text-gray-800 font-semibold">{order.customerName || user.name}</p>
+                                <p className="text-xs text-gray-500">{order.customerEmail || user.email}</p>
+                                {order.customerPhone && (
+                                    <p className="text-sm text-gray-600 mt-2 flex items-center gap-2">
+                                        <Phone size={14} className="text-gray-400" />
+                                        {order.customerPhone}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+
                         {/* Pagamento */}
                         <div className="bg-white rounded-md shadow-sm border border-gray-200 p-6">
                             <h3 className="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">

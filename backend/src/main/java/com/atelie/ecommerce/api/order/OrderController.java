@@ -227,6 +227,7 @@ public class OrderController {
                 order.getReverseTrackingCode(),
                 order.getCustomerEmail(),
                 order.getCustomerDocument(),
+                order.getCustomerPhone(),
                 order.getInstallments());
     }
 }

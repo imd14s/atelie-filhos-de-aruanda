@@ -79,8 +79,9 @@ public class JpaUserRepositoryAdapter implements UserRepository {
                 .subscribedNewsletter(entity.getSubscribedNewsletter())
                 .photoUrl(entity.getPhotoUrl())
                 .googleId(entity.getGoogleId())
-                .phone(entity.getPhone())
                 .cellphone(entity.getCellphone())
+                .birthDate(entity.getBirthDate())
+                .gender(entity.getGender())
                 .build();
     }
 
@@ -102,8 +103,8 @@ public class JpaUserRepositoryAdapter implements UserRepository {
         entity.setMpCustomerId(user.getMpCustomerId());
         entity.setSubscribedNewsletter(user.getSubscribedNewsletter());
         entity.setPhotoUrl(user.getPhotoUrl());
-        entity.setGoogleId(user.getGoogleId());
-        entity.setPhone(user.getPhone());
+        entity.setBirthDate(user.getBirthDate());
+        entity.setGender(user.getGender());
         entity.setCellphone(user.getCellphone());
         return entity;
     }

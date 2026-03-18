@@ -25,7 +25,9 @@ const ProfilePage: React.FC = () => {
 
     const [formData, setFormData] = useState({
         name: user?.name || '',
-        cellphone: user?.cellphone || ''
+        cellphone: user?.cellphone || '',
+        birthDate: user?.birthDate || '',
+        gender: user?.gender || ''
     });
 
     const formatPhone = (value: string) => {
@@ -363,6 +365,38 @@ const ProfilePage: React.FC = () => {
                                             className="w-full border border-gray-300 rounded px-3 py-2 focus:ring-2 focus:ring-[var(--azul-profundo)] outline-none transition-all"
                                             required
                                         />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Data de Nascimento</label>
+                                        <input
+                                            type="date"
+                                            name="birthDate"
+                                            value={formData.birthDate}
+                                            onChange={(e) => setFormData(prev => ({ ...prev, birthDate: e.target.value }))}
+                                            className="w-full border border-gray-300 rounded px-3 py-2 focus:ring-2 focus:ring-[var(--azul-profundo)] outline-none transition-all"
+                                            required
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Gênero</label>
+                                        <select
+                                            name="gender"
+                                            value={formData.gender}
+                                            onChange={(e) => setFormData(prev => ({ ...prev, gender: e.target.value }))}
+                                            className="w-full border border-gray-300 rounded px-3 py-2 focus:ring-2 focus:ring-[var(--azul-profundo)] outline-none transition-all bg-white"
+                                            required
+                                        >
+                                            <option value="">Selecione...</option>
+                                            <option value="Feminino">Feminino</option>
+                                            <option value="Masculino">Masculino</option>
+                                            <option value="Não-binário">Não-binário</option>
+                                            <option value="Mulher Trans">Mulher Trans</option>
+                                            <option value="Homem Trans">Homem Trans</option>
+                                            <option value="Outro">Outro</option>
+                                            <option value="Prefiro não responder">Prefiro não responder</option>
+                                        </select>
                                     </div>
 
                                     <div className="pt-2">

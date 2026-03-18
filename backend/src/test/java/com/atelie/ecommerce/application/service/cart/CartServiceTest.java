@@ -38,6 +38,8 @@ class CartServiceTest {
     private JpaProductVariantRepository variantRepository;
     @Mock
     private JpaUserRepository userRepository;
+    @Mock
+    private com.atelie.ecommerce.application.service.analytics.AnalyticsService analyticsService;
 
     @InjectMocks
     private CartService cartService;

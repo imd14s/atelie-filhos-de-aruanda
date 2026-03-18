@@ -51,3 +51,16 @@ sempre ira fazer teste cobrindo varios case de uso, e prevenção de erros.
     - **SKU:** Se enviado vazio, o backend gera automaticamente um código único baseado no nome e timestamp. No caso de atualização, se enviado vazio, o SKU original é preservado.
     - **GTIN/EAN:** Se enviado vazio, o backend gera um EAN interno válido.
 - **Restrição de Mídias:** Vídeos são permitidos na galeria, mas nunca podem ser definidos como imagem de capa (`imageUrl`) do produto ou da variante.
+- **Independência de Capa por Variante:** Cada variante de um produto pode possuir sua própria imagem de capa (`isCover`). O sistema garante a unicidade da capa apenas dentro do escopo da variante (`variant_id`).
+
+# Diretrizes de Frontend e Experiência do Usuário (Loja)
+- **Aparência Premium:** O frontend deve seguir uma estética de alto padrão, utilizando a paleta oficial (Azul Profundo, Dourado Suave, Branco Off-white) e fontes modernas (Playfair Display, Lato).
+- **Título de Produto Dinâmico:** Na página de detalhes (`ProductPage`), o título principal (`<h1>`) deve refletir exatamente a variante selecionada. Nunca deve haver redundância no título (ex: evitar "Produto A (Produto A)").
+- **Dinamismo Total de Preços:** Elementos de preço original (`line-through`) e selos de desconto (`% OFF`) SÓ devem ser renderizados se a informação existir e for aplicável para a variante/produto selecionado. Se o preço original for igual ao preço de venda, ambos os elementos decorativos devem ser omitidos do DOM.
+- **Sincronização de Estado:** Ao trocar uma variante, o sistema deve atualizar instantaneamente:
+    - Preço (incluindo preço original e desconto).
+    - Estoque (exibindo "Esgotado" se necessário).
+    - Galeria de Imagens (focando na imagem da variante se disponível).
+- **Camadas de UI (Z-Index):** As notificações (toasts) possuem prioridade máxima de visibilidade e devem utilizar `z-index: 10000` para garantir que fiquem acima de qualquer modal, drawer ou overlay de sistema (que operam entre 2000 e 9999).
+- **Semantização:** Utilizar HTML5 semântico rigoroso para garantir acessibilidade e SEO.
+- **Tolerância Zero para 'any':** Todo o código TypeScript deve ser rigorosamente tipado, proibindo o uso de `any` ou supressões de erro de tipo.

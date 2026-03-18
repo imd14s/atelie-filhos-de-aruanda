@@ -43,8 +43,9 @@ public class UserProfileController {
                 .photoUrl(user.getPhotoUrl())
                 .googleId(user.getGoogleId())
                 .emailVerified(user.getEmailVerified())
-                .phone(user.getPhone())
                 .cellphone(user.getCellphone())
+                .birthDate(user.getBirthDate())
+                .gender(user.getGender())
                 .build());
     }
 

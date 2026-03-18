@@ -735,18 +735,28 @@ const CheckoutPage: React.FC = () => {
                                 <h2 className="font-playfair text-2xl text-[var(--azul-profundo)]">Informações de Contato</h2>
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-                                <div className="md:col-span-12 lg:col-span-6 space-y-1.5 group">
-                                    <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">
-                                        E-mail para acompanhamento
-                                    </label>
-                                    <input
-                                        type="email" name="email" required placeholder="exemplo@email.com"
-                                        value={formData.email} onChange={handleInputChange}
-                                        aria-label="E-mail para acompanhamento"
-                                        className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
-                                    />
+                                <div className="md:col-span-12 lg:col-span-12 grid grid-cols-1 md:grid-cols-12 gap-6">
+                                    <div className="md:col-span-6 space-y-1.5 group">
+                                        <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">
+                                            E-mail para acompanhamento
+                                        </label>
+                                        <input
+                                            type="email" name="email" required placeholder="exemplo@email.com"
+                                            value={formData.email} onChange={handleInputChange}
+                                            aria-label="E-mail para acompanhamento"
+                                            className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
+                                        />
+                                    </div>
+                                    <div className="md:col-span-6 space-y-1.5 group">
+                                        <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">Telefone / WhatsApp</label>
+                                        <input
+                                            type="text" name="telefone" required placeholder="(00) 00000-0000"
+                                            value={maskPhone(formData.telefone)} onChange={handleInputChange}
+                                            className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
+                                        />
+                                    </div>
                                 </div>
-                                <div className="md:col-span-12 lg:col-span-3 space-y-1.5 group">
+                                <div className="md:col-span-6 space-y-1.5 group">
                                     <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">
                                         Nome
                                     </label>
@@ -756,7 +766,7 @@ const CheckoutPage: React.FC = () => {
                                         className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
                                     />
                                 </div>
-                                <div className="md:col-span-12 lg:col-span-3 space-y-1.5 group">
+                                <div className="md:col-span-6 space-y-1.5 group">
                                     <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">
                                         Sobrenome
                                     </label>
@@ -766,7 +776,7 @@ const CheckoutPage: React.FC = () => {
                                         className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
                                     />
                                 </div>
-                                <div className="md:col-span-12 lg:col-span-6 grid grid-cols-12 gap-4">
+                                <div className="md:col-span-12 grid grid-cols-12 gap-4">
                                     <div className="col-span-4 space-y-1.5">
                                         <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">
                                             Tipo
@@ -808,24 +818,7 @@ const CheckoutPage: React.FC = () => {
                                 <h2 className="font-playfair text-2xl text-[var(--azul-profundo)]">Endereço de Entrega</h2>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 bg-[var(--azul-profundo)]/5 border border-[var(--azul-profundo)]/10">
-                                <div className="space-y-1.5 group">
-                                    <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">E-mail para Confirmação</label>
-                                    <input
-                                        type="email" name="email" required placeholder="seu@email.com"
-                                        value={formData.email} onChange={handleInputChange}
-                                        className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
-                                    />
-                                </div>
-                                <div className="space-y-1.5 group">
-                                    <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">Telefone / WhatsApp</label>
-                                    <input
-                                        type="text" name="telefone" required placeholder="(00) 00000-0000"
-                                        value={maskPhone(formData.telefone)} onChange={handleInputChange}
-                                        className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
-                                    />
-                                </div>
-                            </div>
+
 
                             {savedAddresses.length > 0 && (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
