@@ -23,7 +23,6 @@ import Skeleton from '../../components/ui/Skeleton';
 import OrderDetailModal from '../orders/OrderDetailModal';
 import { OrderService } from '../../services/OrderService';
 import type { Order } from '../../types/order';
-import { MobileCard, MobileCardItem } from '../../components/ui/MobileCard';
 
 function StatusBadge({ status }: { status: string }) {
     const styles: Record<string, string> = {
