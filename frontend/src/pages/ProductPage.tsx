@@ -16,6 +16,7 @@ import ReviewSection from '../components/ReviewSection';
 import ProductCard from '../components/ProductCard';
 import Button from '../components/ui/Button';
 import Spinner from '../components/ui/Spinner';
+import PaymentMethodsModal from '../components/PaymentMethodsModal';
 import { useToast } from '../context/ToastContext';
 import { Product, Variant, Review } from '../types';
 
@@ -39,6 +40,22 @@ const ProductPage: React.FC = () => {
     const [currentVariant, setCurrentVariant] = useState<Variant | null>(null);
     const [installments, setInstallments] = useState<any[]>([]);
     const [loadingInstallments, setLoadingInstallments] = useState(false);
+
+    // Cálculos dinâmicos de parcelamento
+    const bestInstallment = useMemo(() => {
+        if (!installments || installments.length === 0) return null;
+        const payerCosts = installments[0]?.payer_costs || [];
+        if (payerCosts.length === 0) return null;
+
+        // Encontra a maior parcela sem juros (installment_rate === 0)
+        const interestFreeOptions = payerCosts.filter((opt: any) => opt.installment_rate === 0);
+        if (interestFreeOptions.length > 0) {
+            return interestFreeOptions[interestFreeOptions.length - 1]; // Pega a de maior número de parcelas
+        }
+
+        // Se não houver sem juros, pega a maior disponível (com juros)
+        return payerCosts[payerCosts.length - 1];
+    }, [installments]);
 
     const isFavorite = id ? checkFavorite(id) : false;
 
@@ -258,20 +275,37 @@ const ProductPage: React.FC = () => {
             if (!displayPrice || displayPrice <= 0) return;
             setLoadingInstallments(true);
             try {
-                const data = await configService.getInstallments(displayPrice);
+                // Fallback Strategy: Mastercard (um dos mais populares no Brasil)
+                let bin = '516292'; 
+                
+                // Tenta buscar o BIN do primeiro cartão salvo do usuário se estiver logado
+                if (user?.id) {
+                    try {
+                        const savedCards = await authService.cards.get() as any[];
+                        if (savedCards && savedCards.length > 0 && savedCards[0].first_six_digits) {
+                            bin = savedCards[0].first_six_digits;
+                            // console.log(`[ProductPage] Usando BIN do cartão salvo: ${bin}`);
+                        }
+                    } catch (cardError) {
+                        // Silencioso: Fallback já está definido
+                    }
+                }
+
+                const data = await configService.getInstallments(displayPrice, bin);
                 if (data && data.length > 0) {
                     // O MP retorna um array de PayerCosts para cada PaymentMethod. 
-                    // Pegamos o primeiro (geralmente o padrão ou o mais comum)
+                    // Pegamos o primeiro (do BIN informado)
                     setInstallments(data[0].payer_costs || []);
                 }
             } catch (e) {
                 console.error("Erro ao buscar parcelas", e);
+                setInstallments([]); // Limpa em caso de erro crítico
             } finally {
                 setLoadingInstallments(false);
             }
         };
         fetchInstallments();
-    }, [displayPrice]);
+    }, [displayPrice, user?.id]);
 
     useEffect(() => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -611,11 +645,9 @@ const ProductPage: React.FC = () => {
 
                                 <div className="flex flex-col gap-1 mt-6">
                                     {hasDiscount && (
-                                        <>
-                                            <span className="font-lato text-gray-400 line-through text-lg">
-                                                {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(originalPrice!)}
-                                            </span>
-                                        </>
+                                        <span className="font-lato text-gray-400 line-through text-lg">
+                                            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(originalPrice!)}
+                                        </span>
                                     )}
                                     <div className="flex items-baseline gap-3">
                                         <span className="font-lato text-[44px] text-[var(--azul-profundo)] font-bold leading-none">
@@ -630,14 +662,34 @@ const ProductPage: React.FC = () => {
 
                                     {paymentLoading ? (
                                         <div className="h-5 w-32 bg-gray-100 animate-pulse rounded mt-1" />
-                                    ) : settings?.mercadoPago?.methods.pix.active && settings.mercadoPago.methods.pix.discountPercent > 0 && (
-                                        <div className="mt-2 flex items-center gap-2">
-                                            <span className="font-lato text-green-600 font-bold text-lg">
-                                                {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(displayPrice * (1 - settings.mercadoPago.methods.pix.discountPercent / 100))}
-                                            </span>
-                                            <span className="text-xs font-lato text-gray-400 font-medium uppercase tracking-widest">
-                                                no PIX ({settings.mercadoPago.methods.pix.discountPercent}% OFF)
-                                            </span>
+                                    ) : (
+                                        <div className="mt-2 space-y-1">
+                                            {settings?.mercadoPago?.methods.pix.active && settings.mercadoPago.methods.pix.discountPercent > 0 && (
+                                                <div className="flex items-center gap-2">
+                                                    <span className="font-lato text-green-600 font-bold text-lg">
+                                                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(displayPrice * (1 - settings.mercadoPago.methods.pix.discountPercent / 100))}
+                                                    </span>
+                                                    <span className="text-xs font-lato text-gray-400 font-medium uppercase tracking-widest">
+                                                        no PIX ({settings.mercadoPago.methods.pix.discountPercent}% OFF)
+                                                    </span>
+                                                </div>
+                                            )}
+                                            {bestInstallment && (
+                                                <div className="flex flex-col">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="font-lato text-gray-600 text-base">
+                                                            ou {bestInstallment.installments}x de {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(bestInstallment.installment_amount)}
+                                                            {bestInstallment.installment_rate === 0 && <span className="ml-1 text-emerald-600 font-bold">sem juros</span>}
+                                                        </span>
+                                                        <button
+                                                            onClick={() => setIsPaymentModalOpen(true)}
+                                                            className="text-[#3483fa] text-xs font-bold hover:underline"
+                                                        >
+                                                            Ver parcelas
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            )}
                                         </div>
                                     )}
                                 </div>
@@ -805,7 +857,6 @@ const ProductPage: React.FC = () => {
                                     <span className="text-[10px] uppercase font-lato tracking-widest text-[var(--azul-profundo)]/80">Seguro</span>
                                 </div>
                                 <div className="flex items-center gap-3 p-3 bg-white border border-gray-50 rounded-sm">
-                                    <RefreshCcw size={18} className="text-[#C9A24D]" />
                                     <span className="text-[10px] uppercase font-lato tracking-widest text-[var(--azul-profundo)]/80">7 Dias Devolução</span>
                                 </div>
                             </div>
@@ -854,121 +905,14 @@ const ProductPage: React.FC = () => {
                         )}
                     </section>
                 </div>
-            {/* Modal de Meios de Pagamento */}
-            {isPaymentModalOpen && (
-                <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-300">
-                    <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden relative animate-in slide-in-from-bottom-8 duration-500">
-                        <header className="p-6 border-b flex justify-between items-center bg-gray-50">
-                            <h3 className="font-playfair text-xl text-[var(--azul-profundo)] font-bold">Meios de Pagamento</h3>
-                            <button
-                                onClick={() => setIsPaymentModalOpen(false)}
-                                className="p-2 hover:bg-white rounded-full transition-colors text-gray-400 hover:text-[var(--azul-profundo)]"
-                            >
-                                <X size={24} />
-                            </button>
-                        </header>
-
-                        <div className="p-8 space-y-8 max-h-[70vh] overflow-y-auto">
-                            {settings?.mercadoPago?.methods.card.active && (
-                                <section className="space-y-4">
-                                    <h4 className="flex items-center gap-3 text-sm font-bold uppercase tracking-widest text-gray-400">
-                                        <div className="p-2 bg-blue-50 rounded-lg text-blue-600">
-                                            <CreditCard size={16} />
-                                        </div>
-                                        Cartão de Crédito
-                                    </h4>
-                                    <div className="bg-gray-50 p-6 rounded-xl border border-[var(--azul-profundo)]/5">
-                                        {loadingInstallments ? (
-                                            <div className="flex justify-center p-4">
-                                                <Spinner size={20} className="text-[var(--dourado-suave)]" />
-                                            </div>
-                                        ) : installments.length > 0 ? (
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                                {installments.map((inst) => (
-                                                    <div key={inst.installments} className={`p-3 rounded-lg border ${inst.installments <= (settings.mercadoPago.methods.card.interestFree || 1) ? 'bg-green-50/50 border-green-100' : 'bg-white border-gray-100'}`}>
-                                                        <div className="text-sm font-bold text-[var(--azul-profundo)]">
-                                                            {inst.installments}x de R$ {inst.installment_amount.toFixed(2).replace('.', ',')}
-                                                        </div>
-                                                        <div className="text-[10px] uppercase tracking-wider text-gray-400 mt-1">
-                                                            {inst.installments <= (settings.mercadoPago.methods.card.interestFree || 1) ? 'Sem juros' : `Total: R$ ${inst.total_amount.toFixed(2).replace('.', ',')}`}
-                                                        </div>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        ) : (
-                                            <>
-                                                <p className="text-lg font-lato text-[var(--azul-profundo)] mb-1">
-                                                    Em até <strong>{settings.mercadoPago.methods.card.maxInstallments}x</strong> no cartão
-                                                </p>
-                                                <p className="text-sm text-gray-500">
-                                                    {settings.mercadoPago.methods.card.interestFree && settings.mercadoPago.methods.card.interestFree > 1
-                                                        ? `Parcelamento sem juros em até ${settings.mercadoPago.methods.card.interestFree}x.`
-                                                        : 'Consulte as taxas para parcelamento com juros.'}
-                                                </p>
-                                            </>
-                                        )}
-                                        <div className="flex gap-3 mt-6 pt-6 border-t border-gray-100">
-                                            <div className="h-8 w-12 bg-white border rounded flex items-center justify-center text-[10px] font-black italic text-blue-800 shadow-sm leading-none">VISA</div>
-                                            <div className="h-8 w-12 bg-white border rounded flex items-center justify-center text-[10px] font-black italic text-orange-600 shadow-sm leading-none">MASTER</div>
-                                            <div className="h-8 w-12 bg-white border rounded flex items-center justify-center text-[10px] font-black italic text-blue-500 shadow-sm leading-none">ELO</div>
-                                            <div className="h-8 w-12 bg-white border rounded flex items-center justify-center text-[10px] font-black italic text-red-600 shadow-sm leading-none">AMEX</div>
-                                        </div>
-                                    </div>
-                                </section>
-                            )}
-
-                            {settings?.mercadoPago?.methods.pix.active && (
-                                <section className="space-y-4">
-                                    <h4 className="flex items-center gap-3 text-sm font-bold uppercase tracking-widest text-gray-400">
-                                        <div className="p-2 bg-green-50 rounded-lg text-green-600">
-                                            <Play size={16} className="fill-current rotate-90" />
-                                        </div>
-                                        PIX
-                                    </h4>
-                                    <div className="bg-green-50/50 p-6 rounded-xl border border-green-100">
-                                        <div className="flex justify-between items-start">
-                                            <div>
-                                                <p className="text-lg font-lato text-green-800 font-bold mb-1">Pagamento Instantâneo</p>
-                                                <p className="text-sm text-green-700/80 leading-relaxed">
-                                                    Aprovação na hora. {settings.mercadoPago.methods.pix.discountPercent && settings.mercadoPago.methods.pix.discountPercent > 0
-                                                        ? `Aproveite ${settings.mercadoPago.methods.pix.discountPercent}% de desconto!`
-                                                        : 'Ganhe agilidade na entrega do seu pedido.'}
-                                                </p>
-                                            </div>
-                                            <div className="bg-white p-2 rounded-lg shadow-sm font-black italic text-green-500 transform -rotate-12 border border-green-100">PIX</div>
-                                        </div>
-                                    </div>
-                                </section>
-                            )}
-
-                            {settings?.mercadoPago?.methods.boleto.active && (
-                                <section className="space-y-4">
-                                    <h4 className="flex items-center gap-3 text-sm font-bold uppercase tracking-widest text-gray-400">
-                                        <div className="p-2 bg-orange-50 rounded-lg text-orange-600">
-                                            <RefreshCcw size={16} />
-                                        </div>
-                                        Boleto Bancário
-                                    </h4>
-                                    <div className="bg-orange-50/50 p-6 rounded-xl border border-orange-100">
-                                        <p className="text-lg font-lato text-orange-800 font-bold mb-1">Praticidade no Pagamento</p>
-                                        <p className="text-sm text-orange-700/80">Vencimento em 3 dias úteis. Compensação em até 48h.</p>
-                                    </div>
-                                </section>
-                            )}
-                        </div>
-
-                        <footer className="p-6 bg-gray-50 border-t">
-                            <Button
-                                onClick={() => setIsPaymentModalOpen(false)}
-                                variant="primary"
-                                className="w-full"
-                            >
-                                Entendi
-                            </Button>
-                        </footer>
-                    </div>
-                </div>
-            )}
+            {/* Modal de Meios de Pagamento Premium */}
+            <PaymentMethodsModal
+                isOpen={isPaymentModalOpen}
+                onClose={() => setIsPaymentModalOpen(false)}
+                installments={installments}
+                isLoading={loadingInstallments}
+                pixDiscount={settings?.mercadoPago?.methods.pix.discountPercent}
+            />
         </main>
     );
 };

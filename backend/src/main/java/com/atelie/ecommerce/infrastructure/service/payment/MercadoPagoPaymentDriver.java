@@ -64,6 +64,11 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
             }
             BigDecimal amount = coerceToBigDecimal(amountObj);
             String url = getBaseUrl() + "/v1/payment_methods/installments?amount=" + amount;
+            
+            String bin = coerceToString(request.get("bin"));
+            String pmId = coerceToString(request.get("payment_method_id"));
+            if (bin != null && !bin.isBlank()) url += "&bin=" + bin;
+            if (pmId != null && !pmId.isBlank()) url += "&payment_method_id=" + pmId;
 
             log.info("[MP-INSTALLMENTS] Consultando parcelas para valor: {}", amount);
 

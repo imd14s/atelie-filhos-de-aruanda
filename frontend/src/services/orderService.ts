@@ -173,10 +173,10 @@ export const configService = {
         }
     },
 
-    getInstallments: async (amount: number): Promise<any> => {
+    getInstallments: async (amount: number, bin?: string, paymentMethodId?: string): Promise<any> => {
         try {
             const response = await api.get(`/config/public/mercado-pago/installments`, {
-                params: { amount },
+                params: { amount, bin, paymentMethodId },
                 headers: TENANT_HEADER
             });
             return response.data;

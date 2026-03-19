@@ -71,8 +71,6 @@ public class PublicConfigController {
                         boolean pixActive = false;
                         double pixDiscountPercent = 0;
                         boolean cardActive = false;
-                        int maxInstallments = 12;
-                        int interestFree = 1;
 
                         JsonNode methodsNode = root.path("methods").path("enabled");
                         if (!methodsNode.isMissingNode()) {
@@ -85,8 +83,6 @@ public class PublicConfigController {
                             JsonNode cardNode = methodsNode.path("card");
                             if (!cardNode.isMissingNode()) {
                                 cardActive = cardNode.path("active").asBoolean(false);
-                                maxInstallments = cardNode.path("maxInstallments").asInt(12);
-                                interestFree = cardNode.path("interestFree").asInt(1);
                             }
                         }
 
@@ -95,8 +91,6 @@ public class PublicConfigController {
                         responseConfig.put("pixActive", pixActive);
                         responseConfig.put("pixDiscountPercent", pixDiscountPercent);
                         responseConfig.put("cardActive", cardActive);
-                        responseConfig.put("maxInstallments", maxInstallments);
-                        responseConfig.put("interestFree", interestFree);
 
                         return ResponseEntity.ok(responseConfig);
                     } catch (Exception e) {
@@ -116,9 +110,13 @@ public class PublicConfigController {
     }
 
     @GetMapping("/mercado-pago/installments")
-    public ResponseEntity<Object> getInstallments(@RequestParam BigDecimal amount) {
-        log.info("[PUBLIC-CONFIG] Buscando parcelamento dinâmico para valor: {}", amount);
-        ServiceResult result = paymentService.getInstallments(amount);
+    public ResponseEntity<Object> getInstallments(
+            @RequestParam BigDecimal amount,
+            @RequestParam(required = false) String bin,
+            @RequestParam(required = false) String paymentMethodId
+    ) {
+        log.info("[PUBLIC-CONFIG] Buscando parcelamento dinâmico para valor: {} (BIN: {}, PM: {})", amount, bin, paymentMethodId);
+        ServiceResult result = paymentService.getInstallments(amount, bin, paymentMethodId);
         if (result.success()) {
             return ResponseEntity.ok(result.payload().get("installments"));
         }

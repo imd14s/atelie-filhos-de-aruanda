@@ -117,10 +117,12 @@ public class PaymentService {
         return orchestrator.execute(ServiceType.PAYMENT, request, "PRODUCTION");
     }
 
-    public ServiceResult getInstallments(BigDecimal amount) {
+    public ServiceResult getInstallments(BigDecimal amount, String bin, String paymentMethodId) {
         Map<String, Object> request = new HashMap<>();
         request.put("action", "GET_INSTALLMENTS");
         request.put("amount", amount);
+        if (bin != null) request.put("bin", bin);
+        if (paymentMethodId != null) request.put("payment_method_id", paymentMethodId);
 
         return orchestrator.execute(ServiceType.PAYMENT, request, "PRODUCTION");
     }
