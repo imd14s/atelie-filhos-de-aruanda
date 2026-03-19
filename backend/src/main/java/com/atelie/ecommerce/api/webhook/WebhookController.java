@@ -166,11 +166,13 @@ public class WebhookController {
 
             if (!validated) {
                 log.error("FALHA NA ASSINATURA - Nenhum manifest/header coincidiu com o Hash Recebido: {}", v1);
-                // Dump de headers para diagnóstico caso falhe (ajuda o desenvolvedor a achar o header certo)
+                log.info("DIAGNÓSTICO: Verificando todos os headers recebidos para identificar o Request-Id correto:");
                 java.util.Enumeration<String> hn = request.getHeaderNames();
                 while (hn.hasMoreElements()) {
                     String n = hn.nextElement();
-                    if (n.toLowerCase().startsWith("x-")) log.info("Header DEBUG: {} = {}", n, request.getHeader(n));
+                    if (n.equalsIgnoreCase("x-request-id") || n.equalsIgnoreCase("x-mercadopago-request-id") || n.toLowerCase().startsWith("x-")) {
+                        log.info("Header [{}]: {}", n, request.getHeader(n));
+                    }
                 }
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Invalid Webhook Signature");
             }
