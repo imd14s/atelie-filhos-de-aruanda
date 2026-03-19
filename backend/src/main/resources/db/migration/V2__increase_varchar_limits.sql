@@ -10,9 +10,7 @@ ALTER TABLE orders ALTER COLUMN source TYPE VARCHAR(255);
 ALTER TABLE orders ALTER COLUMN customer_phone TYPE VARCHAR(50);
 ALTER TABLE orders ALTER COLUMN status TYPE VARCHAR(100);
 
--- 3. Produtos e Media (Prevenção para status e tipos mais longos no futuro)
-ALTER TABLE products ALTER COLUMN status TYPE VARCHAR(100);
-ALTER TABLE products ALTER COLUMN source TYPE VARCHAR(100);
+-- 3. Media e Movimentações (Prevenção para tipos mais longos no futuro)
 ALTER TABLE product_media ALTER COLUMN type TYPE VARCHAR(100);
 ALTER TABLE review_media ALTER COLUMN type TYPE VARCHAR(100);
 ALTER TABLE inventory_movements ALTER COLUMN type TYPE VARCHAR(100);
