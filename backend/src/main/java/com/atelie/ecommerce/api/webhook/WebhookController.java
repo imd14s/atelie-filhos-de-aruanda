@@ -117,6 +117,13 @@ public class WebhookController {
             // Binário (32 bytes)
             byte[] keyBytes;
             String trimmedSecret = webhookSecret.trim();
+            // Log de segurança: mostrar apenas início e fim do segredo para validar se é o correto
+            if (trimmedSecret.length() > 8) {
+                log.info("VALIDAÇÃO: Usando segredo com prefixo {}... e sufixo {}", 
+                    trimmedSecret.substring(0, 4), 
+                    trimmedSecret.substring(trimmedSecret.length() - 4));
+            }
+
             if (trimmedSecret.length() == 64 && trimmedSecret.matches("^[0-9a-fA-F]+$")) {
                 keyBytes = new byte[32];
                 for (int i = 0; i < 64; i += 2) {

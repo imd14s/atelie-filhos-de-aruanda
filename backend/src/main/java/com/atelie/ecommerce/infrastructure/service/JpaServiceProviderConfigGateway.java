@@ -79,7 +79,7 @@ public class JpaServiceProviderConfigGateway implements ServiceProviderConfigGat
                 .map(c -> c.getConfigJson());
 
         if (json.isPresent()) {
-            log.debug("[DEBUG] Config encontrada para {} (ID: {}). JSON: {}", providerCode, providerId, json.get());
+            log.info("[DEBUG] Config encontrada para {} (Versão: {}).", providerCode, configRepo.findTopByProviderIdAndEnvironmentIgnoreCaseOrderByVersionDesc(providerId, envSearch).map(c -> c.getVersion()).orElse(0));
         } else {
             log.warn("[DEBUG] Nenhuma config encontrada para {} (ID: {}) no ambiente {}", providerCode, providerId, environment);
         }
