@@ -28,7 +28,8 @@ const PaymentMethodsModal: React.FC<PaymentMethodsModalProps> = ({
   // Extrai as opções de parcelamento do primeiro método de pagamento retornado (geralmente o principal)
   const payerCosts: PayerCost[] = React.useMemo(() => {
     if (!installments || installments.length === 0) return [];
-    return installments[0]?.payer_costs || [];
+    // ProductPage.tsx já passa o array de payer_costs diretamente
+    return installments;
   }, [installments]);
 
   if (!isOpen) return null;
@@ -76,34 +77,34 @@ const PaymentMethodsModal: React.FC<PaymentMethodsModalProps> = ({
                   <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-600 border-t-transparent"></div>
                 </div>
               ) : payerCosts.length > 0 ? (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="flex flex-col divide-y divide-gray-100 rounded-2xl border border-gray-100 bg-gray-50/30 overflow-hidden">
                   {payerCosts.map((option, idx) => {
                     const isInterestFree = option.installment_rate === 0;
                     return (
                       <div 
                         key={idx}
-                        className={`flex flex-col rounded-2xl border p-4 transition-all hover:shadow-md ${
-                          isInterestFree 
-                          ? 'border-emerald-100 bg-emerald-50/50' 
-                          : 'border-gray-100 bg-gray-50/50'
-                        }`}
+                        className="flex items-center justify-between p-4 transition-all hover:bg-white"
                       >
-                        <span className="text-sm font-medium text-gray-600">
-                          {option.installments}x de
-                        </span>
-                        <div className="flex items-baseline gap-1">
+                        <div className="flex items-center gap-3">
+                          <span className="text-sm font-bold text-gray-900 w-8">
+                            {option.installments}x
+                          </span>
                           <span className="text-lg font-bold text-gray-900">
                             R$ {option.installment_amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                           </span>
                         </div>
-                        {isInterestFree && (
-                          <span className="mt-1 inline-flex w-fit items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
-                            Sem Juros
-                          </span>
-                        )}
-                        {!isInterestFree && (
-                          <span className="mt-1 text-[10px] text-gray-400">Total: R$ {option.total_amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-                        )}
+                        
+                        <div className="flex items-center gap-3">
+                          {isInterestFree ? (
+                            <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold uppercase text-emerald-700">
+                              Sem Juros
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-gray-400 font-medium whitespace-nowrap">
+                              Total: R$ {option.total_amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     );
                   })}
@@ -134,17 +135,7 @@ const PaymentMethodsModal: React.FC<PaymentMethodsModalProps> = ({
               </div>
             </section>
 
-            {/* Boleto */}
-            <section className="space-y-4">
-              <div className="flex items-center gap-2 text-blue-700">
-                <Receipt className="h-5 w-5" />
-                <h4 className="font-semibold uppercase tracking-wider text-sm">Boleto Bancário</h4>
-              </div>
-              <div className="rounded-2xl border border-blue-50 bg-blue-50/50 p-4">
-                <p className="font-bold text-gray-900">Pagamento via Boleto</p>
-                <p className="text-xs text-gray-500">Compensação em até 48h úteis</p>
-              </div>
-            </section>
+
 
             {/* Selo de Segurança */}
             <div className="flex items-center justify-center gap-2 border-t border-gray-100 pt-6 text-gray-400">
