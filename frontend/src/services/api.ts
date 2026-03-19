@@ -10,6 +10,18 @@ const api: AxiosInstance = axios.create({
     withCredentials: true,
 });
 
+// Interceptor para adicionar o token de autenticação em todas as requisições
+api.interceptors.request.use(
+    (config: InternalAxiosRequestConfig) => {
+        const token = localStorage.getItem('token');
+        if (token && config.headers) {
+            config.headers.Authorization = `Bearer ${token}`;
+        }
+        return config;
+    },
+    (error) => Promise.reject(error)
+);
+
 // Trata erros de resposta globalmente
 api.interceptors.response.use(
     (response: AxiosResponse) => response,

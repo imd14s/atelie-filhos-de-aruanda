@@ -44,16 +44,14 @@ const ProductPage: React.FC = () => {
     // Cálculos dinâmicos de parcelamento
     const bestInstallment = useMemo(() => {
         if (!installments || installments.length === 0) return null;
-        const payerCosts = installments[0]?.payer_costs || [];
-        if (payerCosts.length === 0) return null;
-
-        // Encontra a maior parcela sem juros (installment_rate === 0)
-        const interestFreeOptions = payerCosts.filter((opt: any) => opt.installment_rate === 0);
-        if (interestFreeOptions.length > 0) {
-            return interestFreeOptions[interestFreeOptions.length - 1]; // Pega a de maior número de parcelas
-        }
-
-        // Se não houver sem juros, pega a maior disponível (com juros)
+        
+        // O estado installments já contém a lista de PayerCosts
+        const payerCosts = installments;
+        
+        // Tenta encontrar 12x (padrão do Ateliê) ou o maior número de parcelas disponível
+        const target = payerCosts.find((p: any) => p.installments === 12);
+        if (target) return target;
+        
         return payerCosts[payerCosts.length - 1];
     }, [installments]);
 

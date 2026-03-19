@@ -17,8 +17,7 @@ import {
     DollarSign, ShoppingBag, Package, TrendingUp,
     AlertTriangle, Eye, ShoppingCart, CreditCard,
     Users, Repeat, Search, User, Mail, Calendar,
-    Activity, Zap, Clock, AlertCircle, Server, Loader2
-
+    Activity, Zap, Clock, AlertCircle, Server, Loader2, Lightbulb
 } from 'lucide-react';
 import Skeleton from '../../components/ui/Skeleton';
 import OrderDetailModal from '../orders/OrderDetailModal';
@@ -57,19 +56,19 @@ function formatUptime(seconds: number): string {
     return `${mins}m`;
 }
 
-type TabKey = 'overview' | 'funnel' | 'retention' | 'crm' | 'performance';
+type TabKey = 'geral' | 'funil' | 'retencao' | 'crm' | 'performance';
 
 const TABS: { key: TabKey; label: string }[] = [
-    { key: 'overview', label: 'Análise' },
-    { key: 'funnel', label: 'Funil de Conversão' },
-    { key: 'retention', label: 'Saúde Financeira' },
-    { key: 'crm', label: 'Buscar Cliente' },
-    { key: 'performance', label: 'Performance' },
+    { key: 'geral', label: 'Visão Geral' },
+    { key: 'funil', label: 'Funil de Vendas' },
+    { key: 'retencao', label: 'Retenção' },
+    { key: 'crm', label: 'Perfil do Cliente' },
+    { key: 'performance', label: 'Desempenho' },
 ];
 
-export function DashboardHome() {
+export const DashboardHome = () => {
     const navigate = useNavigate();
-    const [activeTab, setActiveTab] = useState<TabKey>('overview');
+    const [activeTab, setActiveTab] = useState<TabKey>('geral');
     const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
     const [funnel, setFunnel] = useState<FunnelMetrics | null>(null);
     const [retention, setRetention] = useState<RetentionMetrics | null>(null);
@@ -242,8 +241,8 @@ export function DashboardHome() {
             )}
 
             {/* ==================== TAB: VISÃO GERAL ==================== */}
-            {activeTab === 'overview' && (
-                <>
+            {activeTab === 'geral' && (
+                <div className="space-y-6">
                     {/* KPI Cards */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         {[
@@ -264,68 +263,199 @@ export function DashboardHome() {
                         ))}
                     </div>
 
-                    {/* Trends and Insights */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-                        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-                            <div className="flex items-center justify-between mb-6">
-                                <h3 className="font-semibold text-gray-800 flex items-center gap-2">
-                                    <TrendingUp size={18} className="text-indigo-500" />
-                                    Evolução de Receita
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        {/* Resumo Executivo & Main Charts */}
+                        <div className="lg:col-span-2 space-y-6">
+                            {/* Resumo Executivo */}
+                            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                                <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2 mb-4">
+                                    <TrendingUp size={20} className="text-atelie-accent" />
+                                    Resumo Executivo
                                 </h3>
-                                <div className="text-xs text-gray-400">Últimos {period}</div>
+                                <div className="space-y-4">
+                                    <p className="text-sm text-gray-600 leading-relaxed">
+                                        O desempenho atual mostra um ticket médio de <span className="font-bold text-gray-800">{fmt(metrics?.averageTicket || 0)}</span>. 
+                                        { (metrics?.totalOrders || 0) > 0 ? (
+                                            ` Com um total de ${metrics?.totalOrders} pedidos, observamos um engajamento sólido nos produtos principais.`
+                                        ) : (
+                                            " Ainda estamos em fase de tração inicial com poucos pedidos no período selecionado."
+                                        )}
+                                    </p>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                                        <div className="p-4 bg-green-50 rounded-xl border border-green-100">
+                                            <h4 className="text-xs font-bold text-green-700 uppercase mb-1">Ponto de Força</h4>
+                                            <p className="text-sm text-green-800">Alta taxa de visualizações nos produtos de destaque, indicando bom interesse inicial.</p>
+                                        </div>
+                                        <div className="p-4 bg-amber-50 rounded-xl border border-amber-100">
+                                            <h4 className="text-xs font-bold text-amber-700 uppercase mb-1">Oportunidade</h4>
+                                            <p className="text-sm text-amber-800">Otimizar a conversão do carrinho para finalização de compra via remarketing.</p>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                            <div className="h-[300px]">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <AreaChart data={metrics.salesByDate}>
-                                        <defs>
-                                            <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="#6366f1" stopOpacity={0.1}/>
-                                                <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
-                                            </linearGradient>
-                                        </defs>
-                                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f8fafc" />
-                                        <XAxis 
-                                            dataKey="date" 
-                                            axisLine={false} 
-                                            tickLine={false} 
-                                            tick={{ fontSize: 10, fill: '#94a3b8' }}
-                                            dy={10}
-                                        />
-                                        <YAxis 
-                                            axisLine={false} 
-                                            tickLine={false} 
-                                            tick={{ fontSize: 10, fill: '#94a3b8' }}
-                                            tickFormatter={(val) => `R$ ${val}`}
-                                        />
-                                        <Tooltip 
-                                            contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                                            formatter={(val: number | string | undefined) => [fmt(Number(val || 0)), 'Receita']}
-                                        />
-                                        <Area 
-                                            type="monotone" 
-                                            dataKey="value" 
-                                            stroke="#6366f1" 
-                                            strokeWidth={3}
-                                            fillOpacity={1} 
-                                            fill="url(#colorSales)" 
-                                            animationDuration={1500}
-                                        />
-                                    </AreaChart>
-                                </ResponsiveContainer>
+
+                            {/* Evolução de Receita */}
+                            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                                <div className="flex items-center justify-between mb-6">
+                                    <h3 className="font-semibold text-gray-800 flex items-center gap-2">
+                                        <TrendingUp size={18} className="text-indigo-500" />
+                                        Evolução de Receita
+                                    </h3>
+                                    <div className="text-xs text-gray-400">Últimos {period}</div>
+                                </div>
+                                <div className="h-[300px]">
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <AreaChart data={metrics.salesByDate}>
+                                            <defs>
+                                                <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
+                                                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.1}/>
+                                                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
+                                                </linearGradient>
+                                            </defs>
+                                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f8fafc" />
+                                            <XAxis 
+                                                dataKey="date" 
+                                                axisLine={false} 
+                                                tickLine={false} 
+                                                tick={{ fontSize: 10, fill: '#94a3b8' }}
+                                                dy={10}
+                                            />
+                                            <YAxis 
+                                                axisLine={false} 
+                                                tickLine={false} 
+                                                tick={{ fontSize: 10, fill: '#94a3b8' }}
+                                                tickFormatter={(val) => `R$ ${val}`}
+                                            />
+                                            <Tooltip 
+                                                contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                                                formatter={(val: number | string | undefined) => [fmt(Number(val || 0)), 'Receita']}
+                                            />
+                                            <Area 
+                                                type="monotone" 
+                                                dataKey="value" 
+                                                stroke="#6366f1" 
+                                                strokeWidth={3}
+                                                fillOpacity={1} 
+                                                fill="url(#colorSales)" 
+                                                animationDuration={1500}
+                                            />
+                                        </AreaChart>
+                                    </ResponsiveContainer>
+                                </div>
+                            </div>
+
+                            {/* Matriz de Engajamento */}
+                            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                                <div className="p-6 border-b border-gray-50 flex items-center justify-between">
+                                    <div>
+                                        <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+                                            <Zap size={18} className="text-amber-500" />
+                                            Matriz de Engajamento de Produtos
+                                        </h3>
+                                        <p className="text-xs text-gray-500 mt-1">Pontuação de Interesse (Visualizações + Carrinho + Detalhes)</p>
+                                    </div>
+                                    <div className="flex gap-2 text-xs font-bold uppercase tracking-wider text-gray-400">
+                                        <span>Vis.</span>
+                                        <span className="text-gray-200">|</span>
+                                        <span>Adições</span>
+                                        <span className="text-gray-200">|</span>
+                                        <span>Aband.</span>
+                                    </div>
+                                </div>
+                                <div className="hidden md:block overflow-x-auto">
+                                    <table className="w-full text-left">
+                                        <thead className="bg-gray-50 text-[10px] uppercase tracking-wider text-gray-500 font-bold">
+                                            <tr>
+                                                <th className="px-6 py-4">Produto</th>
+                                                <th className="px-6 py-4 text-center">Interesse</th>
+                                                <th className="px-6 py-4 text-center">Visualizações</th>
+                                                <th className="px-6 py-4 text-center">No Carrinho</th>
+                                                <th className="px-6 py-4 text-center">Abandono</th>
+                                                <th className="px-6 py-4 text-right">Ação</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-gray-50">
+                                            {productPerformance.map((p) => (
+                                                <tr key={p.id} className="hover:bg-gray-50/50 transition-colors group">
+                                                    <td className="px-6 py-4">
+                                                        <div className="flex items-center gap-3">
+                                                            <img 
+                                                                src={p.photoUrl || '/placeholder-product.png'} 
+                                                                alt={p.name} 
+                                                                className="w-10 h-10 rounded-lg object-cover border border-gray-100" 
+                                                            />
+                                                            <div>
+                                                                <p className="text-sm font-semibold text-gray-800 truncate max-w-[200px]">{p.name}</p>
+                                                                <p className="text-[10px] text-gray-400">{fmt(p.price)}</p>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-6 py-4 text-center">
+                                                        <div className="inline-flex flex-col items-center">
+                                                            <span className="text-sm font-bold text-indigo-600">{fmtNum(p.interestScore)}</span>
+                                                            <div className="w-12 h-1 bg-gray-100 rounded-full mt-1 overflow-hidden">
+                                                                <div 
+                                                                    className="bg-indigo-400 h-full rounded-full" 
+                                                                    style={{ width: `${Math.min((p.interestScore / (productPerformance[0]?.interestScore || 1)) * 100, 100)}%` }}
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-6 py-4 text-center text-sm text-gray-600">{fmtNum(p.views)}</td>
+                                                    <td className="px-6 py-4 text-center text-sm text-gray-600">{fmtNum(p.cartAdds)}</td>
+                                                    <td className="px-6 py-4 text-center">
+                                                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${p.abandonmentRate > 70 ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
+                                                            {p.abandonmentRate.toFixed(1)}%
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-6 py-4 text-right">
+                                                        <button 
+                                                            onClick={() => navigate(`/admin/produtos/editar/${p.id}`)}
+                                                            className="p-2 hover:bg-white rounded-full shadow-sm border border-transparent hover:border-gray-200 text-gray-400 hover:text-indigo-600 transition-all opacity-0 group-hover:opacity-100"
+                                                        >
+                                                            <Search size={16} />
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                         </div>
 
-                        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col">
-                            <div className="flex items-center justify-between mb-6">
-                                <h3 className="font-semibold text-gray-800 flex items-center gap-2">
-                                    <Users size={18} className="text-indigo-500" />
-                                    Perfil da Audiência
+                        {/* Sidebar: Action Plan & Demographics */}
+                        <div className="space-y-6">
+                            <div className="bg-gray-900 text-white p-6 rounded-2xl shadow-lg border border-gray-800">
+                                <h3 className="text-lg font-bold flex items-center gap-2 mb-4">
+                                    <Lightbulb size={20} className="text-yellow-400" />
+                                    Plano de Ação
                                 </h3>
-                                <div className="text-xs text-green-600 font-semibold bg-green-50 px-2 py-1 rounded">Últimos 30 dias</div>
+                                <div className="space-y-4">
+                                    <div className="border-l-2 border-atelie-accent pl-4 py-1">
+                                        <h4 className="text-xs font-bold text-atelie-accent uppercase mb-1">Incentivo de Conversão</h4>
+                                        <p className="text-xs text-gray-300">Oferecer cupom de primeira compra para usuários que abandonaram o carrinho.</p>
+                                    </div>
+                                    <div className="border-l-2 border-blue-400 pl-4 py-1">
+                                        <h4 className="text-xs font-bold text-blue-400 uppercase mb-1">Ajuste de Estoque</h4>
+                                        <p className="text-xs text-gray-300">Aumentar reposição dos 3 produtos mais visualizados para evitar ruptura.</p>
+                                    </div>
+                                    <div className="border-l-2 border-purple-400 pl-4 py-1">
+                                        <h4 className="text-xs font-bold text-purple-400 uppercase mb-1">UX/UI</h4>
+                                        <p className="text-xs text-gray-300">Simplificar o checkout para reduzir a taxa de abandono.</p>
+                                    </div>
+                                </div>
                             </div>
-                            {demographics ? (
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="space-y-4">
+
+                            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col">
+                                <div className="flex items-center justify-between mb-6">
+                                    <h3 className="font-semibold text-gray-800 flex items-center gap-2">
+                                        <Users size={18} className="text-indigo-500" />
+                                        Perfil da Audiência
+                                    </h3>
+                                </div>
+                                {demographics ? (
+                                    <div className="space-y-6">
                                         <div>
                                             <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Status de Login</p>
                                             <div className="flex items-end gap-2">
@@ -345,20 +475,7 @@ export function DashboardHome() {
                                                 {Object.entries(demographics.devices).slice(0, 3).map(([device, count]) => (
                                                     <div key={device} className="flex justify-between items-center text-xs">
                                                         <span className="text-gray-600 capitalize">{device}</span>
-                                                        <span className="font-semibold">{fmtNum(count)}</span>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div className="space-y-4 border-l border-gray-50 pl-4">
-                                        <div>
-                                            <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Idades Predominantes</p>
-                                            <div className="space-y-1">
-                                                {Object.entries(demographics.ageGroups).slice(0, 4).sort((a,b) => b[1] - a[1]).map(([group, count]) => (
-                                                    <div key={group} className="flex justify-between items-center text-xs">
-                                                        <span className="text-gray-500">{group}</span>
-                                                        <span className="font-medium text-gray-700">{fmtNum(count)}</span>
+                                                        <span className="font-semibold">{fmtNum(count as number)}</span>
                                                     </div>
                                                 ))}
                                             </div>
@@ -368,143 +485,25 @@ export function DashboardHome() {
                                             <div className="flex flex-wrap gap-2">
                                                 {Object.entries(demographics.locations).slice(0, 5).map(([loc, count]) => (
                                                     <span key={loc} className="text-[10px] bg-slate-50 text-slate-600 px-2 py-0.5 rounded border border-slate-100 font-bold">
-                                                        {loc}: {count}
+                                                        {loc}: {count as number}
                                                     </span>
                                                 ))}
                                             </div>
                                         </div>
                                     </div>
-                                </div>
-                            ) : (
-                                <div className="flex-1 flex items-center justify-center text-gray-400 text-sm italic">
-                                    Carregando perfil demográfico...
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Product Engagement Matrix */}
-                    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 mt-6 overflow-hidden">
-                        <div className="p-6 border-b border-gray-50 flex items-center justify-between">
-                            <div>
-                                <h3 className="font-semibold text-gray-800 flex items-center gap-2">
-                                    <Zap size={18} className="text-amber-500" />
-                                    Matriz de Engajamento de Produtos
-                                </h3>
-                                <p className="text-xs text-gray-500 mt-1">Ranking por "Interest Score" (Visualizações + Carrinho + Detalhes)</p>
-                            </div>
-                            <div className="flex gap-2 text-xs font-bold uppercase tracking-wider text-gray-400">
-                                <span>Views</span>
-                                <span className="text-gray-200">|</span>
-                                <span>Adds</span>
-                                <span className="text-gray-200">|</span>
-                                <span>Conv.</span>
-                            </div>
-                        </div>
-                        <div className="hidden md:block overflow-x-auto">
-                            <table className="w-full text-left">
-                                <thead className="bg-gray-50 text-[10px] uppercase tracking-wider text-gray-500 font-bold">
-                                    <tr>
-                                        <th className="px-6 py-4">Produto</th>
-                                        <th className="px-6 py-4 text-center">Interesse</th>
-                                        <th className="px-6 py-4 text-center">Views</th>
-                                        <th className="px-6 py-4 text-center">Cart Adds</th>
-                                        <th className="px-6 py-4 text-center">Taxa Abandono</th>
-                                        <th className="px-6 py-4 text-right">Ação</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-50">
-                                    {productPerformance.map((p) => (
-
-                                        <tr key={p.id} className="hover:bg-gray-50/50 transition-colors group">
-                                            <td className="px-6 py-4">
-                                                <div className="flex items-center gap-3">
-                                                    <img 
-                                                        src={p.photoUrl || '/placeholder-product.png'} 
-                                                        alt={p.name} 
-                                                        className="w-10 h-10 rounded-lg object-cover border border-gray-100" 
-                                                    />
-                                                    <div>
-                                                        <p className="text-sm font-semibold text-gray-800 truncate max-w-[200px]">{p.name}</p>
-                                                        <p className="text-[10px] text-gray-400">{fmt(p.price)}</p>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4 text-center">
-                                                <div className="inline-flex flex-col items-center">
-                                                    <span className="text-sm font-bold text-indigo-600">{fmtNum(p.interestScore)}</span>
-                                                    <div className="w-12 h-1 bg-gray-100 rounded-full mt-1 overflow-hidden">
-                                                        <div 
-                                                            className="bg-indigo-400 h-full rounded-full" 
-                                                            style={{ width: `${Math.min((p.interestScore / (productPerformance[0]?.interestScore || 1)) * 100, 100)}%` }}
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4 text-center text-sm text-gray-600">{fmtNum(p.views)}</td>
-                                            <td className="px-6 py-4 text-center text-sm text-gray-600">{fmtNum(p.cartAdds)}</td>
-                                            <td className="px-6 py-4 text-center">
-                                                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${p.abandonmentRate > 70 ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
-                                                    {p.abandonmentRate.toFixed(1)}%
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4 text-right">
-                                                <button 
-                                                    onClick={() => navigate(`/admin/produtos/editar/${p.id}`)}
-                                                    className="p-2 hover:bg-white rounded-full shadow-sm border border-transparent hover:border-gray-200 text-gray-400 hover:text-indigo-600 transition-all opacity-0 group-hover:opacity-100"
-                                                >
-                                                    <Search size={16} />
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                    {productPerformance.length === 0 && (
-                                        <tr>
-                                            <td colSpan={6} className="px-6 py-12 text-center text-gray-400 text-sm italic">
-                                                Nenhum dado de performance disponível para este período.
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-
-                        {/* Mobile List view */}
-                        <div className="md:hidden divide-y divide-gray-50 bg-gray-50/30">
-                            {productPerformance.map((p) => (
-                                <MobileCard
-                                    key={p.id}
-                                    title={p.name}
-                                    subtitle={fmt(p.price)}
-                                    className="border-none rounded-none shadow-none"
-                                    icon={
-                                        <img 
-                                            src={p.photoUrl || '/placeholder-product.png'} 
-                                            alt={p.name} 
-                                            className="w-full h-full object-cover rounded" 
-                                        />
-                                    }
-                                    status={
-                                        <span className={`text-[10px] font-black px-2 py-0.5 rounded ${p.abandonmentRate > 70 ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
-                                            {p.abandonmentRate.toFixed(1)}% ABAND.
-                                        </span>
-                                    }
-                                    onClick={() => navigate(`/admin/produtos/editar/${p.id}`)}
-                                >
-                                    <div className="grid grid-cols-2 gap-x-4">
-                                        <MobileCardItem label="Interesse" value={fmtNum(p.interestScore)} />
-                                        <MobileCardItem label="Views" value={fmtNum(p.views)} />
-                                        <MobileCardItem label="Cart Adds" value={fmtNum(p.cartAdds)} />
+                                ) : (
+                                    <div className="py-12 text-center text-gray-400 text-sm italic">
+                                        Carregando perfil...
                                     </div>
-                                </MobileCard>
-                            ))}
+                                )}
+                            </div>
                         </div>
                     </div>
-                </>
+                </div>
             )}
 
             {/* ==================== TAB: FUNIL DE CONVERSÃO ==================== */}
-            {activeTab === 'funnel' && (
+            {activeTab === 'funil' && (
                 <div className="space-y-6">
                     {funnel ? (
                         <>
@@ -571,7 +570,7 @@ export function DashboardHome() {
             )}
 
             {/* ==================== TAB: SAÚDE FINANCEIRA ==================== */}
-            {activeTab === 'retention' && (
+            {activeTab === 'retencao' && (
                 <div className="space-y-6">
                     {retention ? (
                         <>
@@ -816,10 +815,10 @@ export function DashboardHome() {
                                                         {item.imageUrl ? (
                                                             <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
                                                         ) : (
-                                                            <div className="w-full h-full flex items-center justify-center text-gray-300">
-                                                                <Package size={24} />
-                                                            </div>
-                                                        )}
+                                                                <div className="w-full h-full flex items-center justify-center text-gray-300">
+                                                                    <Package size={24} />
+                                                                </div>
+                                                            )}
                                                     </div>
                                                     <p className="text-xs font-medium text-gray-800 truncate">{item.name}</p>
                                                     <p className="text-[10px] font-bold text-gray-500">{fmt(item.price)}</p>
