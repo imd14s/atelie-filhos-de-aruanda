@@ -7,6 +7,7 @@ public enum AutomationType {
     NEWSLETTER_CONFIRM("Confirmação de inscrição na newsletter."),
     USER_VERIFY("Verificação de conta de novo usuário."),
     ORDER_CONFIRM("Confirmação de recebimento de novo pedido."),
+    ORDER_PAYMENT_CONFIRMED("Notificação de confirmação de pagamento do pedido."),
     PASSWORD_RESET("Recuperação de acesso e troca de senha."),
     PASSWORD_CHANGE("Notificação de alteração de senha da conta."),
     PRODUCT_PRICE_DROP("Notificação de baixa de preço de produto favoritado."),

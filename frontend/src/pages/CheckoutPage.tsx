@@ -269,8 +269,12 @@ const CheckoutPage: React.FC = () => {
         if (successOrder && formData.metodoPagamento === 'pix' && !isPaid) {
             intervalId = setInterval(async () => {
                 try {
-                    const order = await orderService.getOrderById(String(successOrder.orderId));
-                    if (order.status === 'PAID') {
+                    const orderId = String(successOrder.orderId);
+                    const updatedOrder = await orderService.getOrderById(orderId);
+                    console.log(`[Checkout Polling] Status do pedido ${orderId}: ${updatedOrder.status}`);
+
+                    if (updatedOrder.status === 'PAID') {
+                        console.log(`[Checkout Polling] Pagamento CONFIRMADO para ${orderId}. Atualizando UI...`);
                         setIsPaid(true);
                         clearInterval(intervalId);
                     }

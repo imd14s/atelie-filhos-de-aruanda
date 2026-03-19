@@ -27,7 +27,8 @@ public class CommunicationService {
                 || type == AutomationType.PASSWORD_RESET
                 || type == AutomationType.ORDER_CONFIRM
                 || type == AutomationType.ORDER_SHIPPED
-                || type == AutomationType.ORDER_OUT_FOR_DELIVERY)
+                || type == AutomationType.ORDER_OUT_FOR_DELIVERY
+                || type == AutomationType.ORDER_PAYMENT_CONFIRMED)
                         ? EmailQueue.EmailPriority.HIGH
                         : EmailQueue.EmailPriority.MEDIUM;
         sendAutomation(type, recipient, context, priority);
@@ -139,6 +140,10 @@ public class CommunicationService {
             case ORDER_CONFIRM -> new DefaultTemplate(
                 "Pedido Recebido: #{{{order_id}}}",
                 "Olá {{{customer_name}}},<br><br>Recebemos o seu pedido <b>#{{{order_id}}}</b> com sucesso!<br><br><b>Itens:</b> {{{product_name}}}<br><b>Total:</b> {{{total_amount}}}<br><br>Assim que o pagamento for confirmado, iniciaremos o preparo para envio.<br><br>Obrigado por comprar conosco!<br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda"
+            );
+            case ORDER_PAYMENT_CONFIRMED -> new DefaultTemplate(
+                "Pagamento Confirmado: Pedido #{{{order_id}}}",
+                "Olá {{{customer_name}}},<br><br>Seu pagamento para o pedido <b>#{{{order_id}}}</b> foi confirmado com sucesso!<br><br><b>Itens:</b> {{{product_name}}}<br><b>Total:</b> {{{total_amount}}}<br><br>Já estamos preparando tudo com muito carinho e você receberá atualizações sobre o envio em breve.<br><br>Obrigado por escolher o Ateliê Filhos de Aruanda!"
             );
             case PASSWORD_RESET -> new DefaultTemplate(
                 "Recuperação de Acesso",

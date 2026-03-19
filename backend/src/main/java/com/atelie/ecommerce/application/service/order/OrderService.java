@@ -283,7 +283,7 @@ public class OrderService {
                     .collect(Collectors.joining(", "));
  
             communicationService.sendAutomation(
-                    AutomationType.ORDER_CONFIRM,
+                    AutomationType.ORDER_PAYMENT_CONFIRMED,
                     order.getCustomerEmail(),
                     Map.of(
                             "customer_name", order.getCustomerName(),

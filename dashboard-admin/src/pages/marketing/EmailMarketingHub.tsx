@@ -82,6 +82,7 @@ interface SMTPConfig {
 const AUTOMATION_TYPES = [
     { id: 'USER_VERIFY', label: 'Verificação de Conta', icon: '👤' },
     { id: 'ORDER_CONFIRM', label: 'Confirmação de Pedido', icon: '🛍️' },
+    { id: 'ORDER_PAYMENT_CONFIRMED', label: 'Pagamento Confirmado', icon: '💰' },
     { id: 'PASSWORD_RESET', label: 'Troca de Senha', icon: '🔑' },
     { id: 'PASSWORD_CHANGE', label: 'Aviso de Senha Alterada', icon: '🛡️' },
     { id: 'NEWSLETTER_CONFIRM', label: 'Boas-vindas Newsletter', icon: '✨' },
@@ -117,6 +118,19 @@ const DEFAULT_TEMPLATES: Record<string, { subject: string, content: string }> = 
                 <p>Assim que o pagamento for confirmado, iniciaremos a preparação com todo carinho.</p>
                 <div style="margin-top: 30px; border-top: 1px solid #eee; pt: 20px;">
                     <p style="font-size: 12px; color: #777;">Acompanhe o status na sua área do cliente.</p>
+                </div>
+            </div>
+        `
+    },
+    ORDER_PAYMENT_CONFIRMED: {
+        subject: 'Pagamento Confirmado! - {{{product_name}}}',
+        content: `
+            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+                <h2 style="color: #0f2A44;">Seu pagamento foi confirmado, {{{customer_name}}}!</h2>
+                <p>O pagamento do produto <strong>{{{product_name}}}</strong> foi processado com sucesso.</p>
+                <p>Já estamos preparando sua encomenda para o envio!</p>
+                <div style="margin-top: 30px; border-top: 1px solid #eee; pt: 20px;">
+                    <p style="font-size: 12px; color: #777;">Você receberá um novo aviso assim que o objeto for postado.</p>
                 </div>
             </div>
         `
