@@ -12,7 +12,7 @@ spring:
       connection-timeout: 20000
       idle-timeout: 300000
       max-lifetime: 1200000
-      leak-detection-threshold: 2000
+      leak-detection-threshold: 10000
   jpa:
     open-in-view: false
     hibernate:
