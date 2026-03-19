@@ -245,9 +245,10 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
             } else {
                 mpRequest.put("payment_method_id", paymentMethodId);
                 
-                    // PIX Expiration: 1 hora a partir de agora com offset numérico (evitar literal 'Z')
+                    // PIX Expiration: 3 dias a partir de agora com offset numérico (evitar literal 'Z')
+                    // Recomendação MP: Pelo menos 3 dias para garantir tempo de creditamento (até 2h úteis)
                     java.time.ZonedDateTime expiration = java.time.ZonedDateTime.now(java.time.ZoneId.of("America/Sao_Paulo"))
-                            .plusMinutes(60)
+                            .plusDays(3)
                             .truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
                     
                     // Formato rigoroso da API MP: yyyy-MM-dd'T'HH:mm:ss.SSSxxx (Ex: 2026-03-19T05:44:49.000-03:00)
