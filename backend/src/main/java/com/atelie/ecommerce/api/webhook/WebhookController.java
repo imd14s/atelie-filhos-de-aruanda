@@ -98,14 +98,23 @@ public class WebhookController {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Malformed Signature");
             }
 
-            // MED-4: Priorizar ID da URL (data.id) conforme documentação oficial V2
+            // Medida de Resiliência: Tentar múltiplos parâmetros de ID comuns (V2 e V1/IPN)
             String dataId = request.getParameter("data.id");
+            if (dataId == null || dataId.isBlank()) {
+                dataId = request.getParameter("id"); // Formato IPN básico
+            }
+            if (dataId == null || dataId.isBlank()) {
+                dataId = request.getParameter("resource"); // Formato IPN alternativo
+            }
+            
             if (dataId == null || dataId.isBlank()) {
                 dataId = extractDataId(rawPayload);
             }
-
+ 
             if (dataId == null || dataId.isBlank()) {
-                log.warn("Webhook MP sem data.id ou id identificável. Impossível validar assinatura.");
+                log.warn("Webhook MP sem data.id ou id identificável no corpo ou na URL. Query: {}. Payload: {}", 
+                    request.getQueryString(),
+                    rawPayload.length() > 100 ? rawPayload.substring(0, 100) + "..." : rawPayload);
                 return ResponseEntity.ok().build();
             }
 
@@ -298,20 +307,33 @@ public class WebhookController {
      * MED-4: Extrai o data.id do payload JSON para compor o manifest de assinatura.
      */
     private String extractDataId(String rawPayload) {
+        if (rawPayload == null || rawPayload.isBlank()) return null;
+        
         try {
-            JsonNode root = objectMapper.readTree(rawPayload);
-            // Tentar data.id
-            JsonNode dataNode = root.path("data").path("id");
-            if (!dataNode.isMissingNode() && !dataNode.isNull()) {
-                return dataNode.asText();
-            }
-            // Fallback: tentar campo "id" direto (formato antigo)
-            JsonNode idNode = root.path("id");
-            if (!idNode.isMissingNode() && !idNode.isNull()) {
-                return idNode.asText();
+            // Tenta detectar se é JSON antes de fazer parse
+            if (rawPayload.trim().startsWith("{") || rawPayload.trim().startsWith("[")) {
+                JsonNode root = objectMapper.readTree(rawPayload);
+                // V2: data.id
+                JsonNode dataNode = root.path("data").path("id");
+                if (!dataNode.isMissingNode() && !dataNode.isNull()) {
+                    return dataNode.asText();
+                }
+                // V1/IPN Fallback no JSON: id
+                JsonNode idNode = root.path("id");
+                if (!idNode.isMissingNode() && !idNode.isNull()) {
+                    return idNode.asText();
+                }
+            } else if (rawPayload.contains("id=")) {
+                // Caso seja URL Encoded (IPN puro)
+                String[] pairs = rawPayload.split("&");
+                for (String pair : pairs) {
+                    if (pair.startsWith("id=")) {
+                        return pair.substring(3).trim();
+                    }
+                }
             }
         } catch (Exception e) {
-            log.warn("[Webhook] Erro ao extrair data.id do payload: {}", e.getMessage());
+            log.warn("[Webhook] Resiliência: Falha ao extrair ID do payload. Erro: {}", e.getMessage());
         }
         return null;
     }
