@@ -141,7 +141,7 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
             
             // Garantir paridade e precisão de 2 casas decimais
             BigDecimal totalAmount = amount.setScale(2, RoundingMode.HALF_UP);
-            mpRequest.put("transaction_amount", totalAmount.doubleValue());
+            mpRequest.put("transaction_amount", totalAmount);
             mpRequest.put("description", "Pedido #" + orderId);
             mpRequest.put("external_reference", orderId);
             

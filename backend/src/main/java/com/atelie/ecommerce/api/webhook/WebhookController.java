@@ -246,8 +246,19 @@ public class WebhookController {
             Order order = orderRepository.findById(orderId.toString())
                     .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
 
-            if (paidAmount.compareTo(order.getTotalAmount()) < 0) {
-                throw new java.lang.SecurityException("Valor pago menor que o total");
+            // MED-2: Tolerância de 2 centavos para lidar com arredondamentos de ponto flutuante ou taxas MP
+            BigDecimal expectedAmount = order.getFinalTotal();
+            BigDecimal diff = expectedAmount.subtract(paidAmount).abs();
+
+            if (paidAmount.compareTo(expectedAmount) < 0 && diff.compareTo(new BigDecimal("0.02")) > 0) {
+                log.error("[Webhook] Divergência de valor CRÍTICA: Pedido {} espera {}, mas recebeu {}. Diferença: {}",
+                        orderId, expectedAmount, paidAmount, diff);
+                throw new java.lang.SecurityException("Valor pago insuficiente (Diferença > 0.02)");
+            }
+
+            if (diff.compareTo(new BigDecimal("0.02")) <= 0 && diff.compareTo(BigDecimal.ZERO) > 0) {
+                log.info("[Webhook] Diferença aceitável de centavos detectada: {} (Pedido: {}, Recebido: {})",
+                        diff, expectedAmount, paidAmount);
             }
         }
     }

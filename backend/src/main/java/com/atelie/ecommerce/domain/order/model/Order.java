@@ -56,7 +56,17 @@ public class Order {
     private String cancelReason;
     private String refundId;
     private String paymentIdExternal;
-    
+
+    /**
+     * Calcula o valor final real do pedido: Subtotal + Frete - Desconto.
+     */
+    public BigDecimal getFinalTotal() {
+        BigDecimal subtotal = totalAmount != null ? totalAmount : BigDecimal.ZERO;
+        BigDecimal shipping = shippingCost != null ? shippingCost : BigDecimal.ZERO;
+        BigDecimal disc = discount != null ? discount : BigDecimal.ZERO;
+        return subtotal.add(shipping).subtract(disc);
+    }
+
     // Links de Documentos
     private String invoiceUrl;
     private String labelUrlMe;
