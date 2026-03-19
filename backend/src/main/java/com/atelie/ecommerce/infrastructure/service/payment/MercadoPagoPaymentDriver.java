@@ -108,6 +108,8 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
             BigDecimal amount = coerceToBigDecimal(request.get("amount"));
             String paymentMethodId = coerceToString(request.getOrDefault("payment_method_id", "pix"));
             String token = coerceToString(request.get("token"));
+            String cardId = coerceToString(request.get("cardId"));
+            String payerId = coerceToString(request.get("payer_id"));
             String deviceId = coerceToString(request.get("device_id"));
             String customerPhone = coerceToString(request.get("customerPhone"));
             
@@ -140,12 +142,15 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
                 customerName = "Test User"; // Nome genérico para sandbox
             }
 
-            boolean isCardPayment = token != null && !token.isBlank();
+            boolean isCardPayment = (token != null && !token.isBlank()) || (cardId != null && !cardId.isBlank());
 
             Map<String, Object> mpRequest = new HashMap<>();
             
             // Garantir paridade e precisão de 2 casas decimais
             BigDecimal totalAmount = amount.setScale(2, RoundingMode.HALF_UP);
+            if (totalAmount.compareTo(BigDecimal.ZERO) <= 0) {
+                totalAmount = new BigDecimal("0.01"); // Prevenir falha de amount zerado no MP
+            }
             mpRequest.put("transaction_amount", totalAmount);
             mpRequest.put("description", "Pedido #" + orderId);
             mpRequest.put("external_reference", orderId);
@@ -162,6 +167,10 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
             // Monta o objeto payer (Minimalista para Sandbox, Detalhado para Produção)
             Map<String, Object> payer = new HashMap<>();
             payer.put("email", customerEmail);
+            
+            if (payerId != null && !payerId.isBlank()) {
+                payer.put("id", payerId);
+            }
             
             if ("sandbox".equalsIgnoreCase(mode)) {
                 // Em Sandbox, enviamos o mínimo possível para evitar erro 500
@@ -201,11 +210,18 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
                 if (customerPhone != null && !customerPhone.isBlank()) {
                     Map<String, Object> phoneMap = new HashMap<>();
                     String digits = customerPhone.replaceAll("\\D", "");
-                    if (digits.length() >= 10) {
+                    if (digits.length() == 10 || digits.length() == 11) {
+                        phoneMap.put("area_code", digits.substring(0, 2));
+                        phoneMap.put("number", digits.substring(2));
+                        payer.put("phone", phoneMap);
+                    } else if (digits.length() > 11) {
+                        // Cortar magicamente para pegar só os últimos 11 (ex: DDI intruso)
+                        digits = digits.substring(digits.length() - 11);
                         phoneMap.put("area_code", digits.substring(0, 2));
                         phoneMap.put("number", digits.substring(2));
                         payer.put("phone", phoneMap);
                     }
+                    // ignorar pro MP se não der pra arrumar e tiver menos digitos
                 }
 
                 if (shipping != null) {
@@ -224,6 +240,17 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
                 // COMPLIANCE Itens: Apenas em Produção para reduzir chance de erro 500 em Sandbox
                 java.util.List<Map<String, Object>> rawItems = (java.util.List<Map<String, Object>>) request.get("items");
                 if (rawItems != null && !rawItems.isEmpty()) {
+                    // Truncate sizes de titles longos demais
+                    for (Map<String, Object> itemMap : rawItems) {
+                        Object tObj = itemMap.get("title");
+                        if (tObj instanceof String tStr && tStr.length() > 255) {
+                            itemMap.put("title", tStr.substring(0, 252) + "...");
+                        }
+                        Object dObj = itemMap.get("description");
+                        if (dObj instanceof String dStr && dStr.length() > 255) {
+                            itemMap.put("description", dStr.substring(0, 252) + "...");
+                        }
+                    }
                     Map<String, Object> additionalInfo = new HashMap<>();
                     additionalInfo.put("items", rawItems);
                     mpRequest.put("additional_info", additionalInfo);
@@ -233,7 +260,11 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
             mpRequest.put("statement_descriptor", "MundoDeAruanda"); // Encurtado para evitar erro 500 no MP (Max 16 chars)
 
             if (isCardPayment) {
-                mpRequest.put("token", token);
+                if (token != null && !token.isBlank()) {
+                    mpRequest.put("token", token);
+                } else if (cardId != null && !cardId.isBlank()) {
+                    mpRequest.put("card_id", cardId);
+                }
                 
                 Object instObj = request.getOrDefault("installments", 1);
                 Integer formattedInstallments = 1;

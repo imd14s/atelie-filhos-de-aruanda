@@ -4,6 +4,7 @@ import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
 import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
 import com.atelie.ecommerce.application.service.order.OrderService;
+import com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
@@ -48,6 +49,9 @@ class CheckoutControllerIntegrationTest {
     @MockBean
     private PaymentService paymentService;
 
+    @MockBean
+    private MercadoPagoCustomerClient mpCustomerClient;
+
     @Test
     @DisplayName("Deve processar checkout com sucesso para PIX")
     void shouldProcessCheckoutSuccessfullyForPix() throws Exception {
@@ -72,8 +76,9 @@ class CheckoutControllerIntegrationTest {
                 "pending", "MERCADOPAGO", new BigDecimal("100.00"), false, Map.of("qr_code", "000201...")
         );
 
+        when(mpCustomerClient.getOrCreateCustomerId(any(UUID.class))).thenReturn("cust_123");
         when(orderService.createOrder(any())).thenReturn(mockOrder);
-        when(paymentService.processPayment(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
+        when(paymentService.processPayment(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(mockPayment);
 
         mockMvc.perform(post("/api/checkout/process")
@@ -107,8 +112,9 @@ class CheckoutControllerIntegrationTest {
                 "approved", "MERCADOPAGO", new BigDecimal("100.00"), false, Map.of()
         );
 
+        when(mpCustomerClient.getOrCreateCustomerId(any(UUID.class))).thenReturn("cust_123");
         when(orderService.createOrder(any())).thenReturn(mockOrder);
-        when(paymentService.processPayment(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
+        when(paymentService.processPayment(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(mockPayment);
 
         mockMvc.perform(post("/api/checkout/process")

@@ -52,8 +52,11 @@ public class CreateProductRequest {
     public static class VariantRequest {
         private UUID id;
         private String sku;
+        
         @JsonProperty("title")
+        @jakarta.validation.constraints.Size(max = 255, message = "O título do produto ou variante não pode exceder 255 caracteres")
         private String name;
+        
         private String description;
         private java.math.BigDecimal price;
         private java.math.BigDecimal originalPrice;

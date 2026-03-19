@@ -99,6 +99,9 @@ public class CheckoutController {
                                 .add(order.getShippingCost() != null ? order.getShippingCost() : BigDecimal.ZERO)
                                 .subtract(order.getDiscount() != null ? order.getDiscount() : BigDecimal.ZERO);
 
+                // 4.5 Recuperar Customer ID do Mercado Pago (Obrigatório para cartão salvo)
+                String mpCustomerId = mpCustomerClient.getOrCreateCustomerId(userId);
+
                 // 5. Gerar o pagamento (card_token é single-use no MP)
                 PaymentResponse payment = paymentService.processPayment(
                                 UUID.fromString(order.getId().toString()),
@@ -114,7 +117,8 @@ public class CheckoutController {
                                 order.getItems(),
                                 request.deviceId(),
                                 request.customerPhone(),
-                                request.shipping());
+                                request.shipping(),
+                                mpCustomerId);
 
                 // 5. Salva ID externo do pagamento para estornos futuros
                 if (payment.metadata() != null && payment.metadata().get("external_id") != null) {

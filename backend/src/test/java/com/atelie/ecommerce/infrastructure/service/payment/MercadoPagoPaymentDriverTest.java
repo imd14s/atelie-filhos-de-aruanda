@@ -8,6 +8,9 @@ import org.springframework.boot.test.autoconfigure.web.client.RestClientTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import java.util.stream.Stream;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -77,33 +80,74 @@ class MercadoPagoPaymentDriverTest {
         assertEquals("mock-qr-code", result.get("qr_code"));
     }
 
-    @Test
-    @DisplayName("Deve executar pagamento com cartão de crédito com sucesso")
-    void executeCreditCardPayment_Success() {
-        Map<String, Object> request = new HashMap<>();
-        request.put("payment_method_id", "credit_card");
-        request.put("amount", new BigDecimal("200.00"));
-        request.put("token", "card_token_123");
-        request.put("email", "customer@example.com");
-
-        String mockResponse = """
-            {
-                "id": 987654321,
-                "status": "approved",
-                "status_detail": "accredited"
-            }
-            """;
-
+    @ParameterizedTest
+    @MethodSource("paymentScenarios")
+    @DisplayName("Deve executar pagamentos de cartão (Novo e Salvo) com os parâmetros corretos")
+    void executeCardPayments_DDT(PaymentScenario scenario) {
+        // Arranjo
         this.server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
                 .andExpect(method(org.springframework.http.HttpMethod.POST))
-                .andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
+                .andExpect(jsonPath("$.transaction_amount").value(scenario.amount().doubleValue()))
+                .andExpect(jsonPath("$.installments").value(scenario.installments()))
+                .andExpect(request -> {
+                    String body = request.getBody().toString();
+                    if (scenario.expectedToken() != null) {
+                        assertTrue(body.contains("\"token\":\"" + scenario.expectedToken() + "\""), "Deve conter token");
+                    }
+                    if (scenario.expectedCardId() != null) {
+                        assertTrue(body.contains("\"card_id\":\"" + scenario.expectedCardId() + "\""), "Deve conter card_id");
+                    }
+                    if (scenario.expectedPayerId() != null) {
+                        assertTrue(body.contains("\"id\":\"" + scenario.expectedPayerId() + "\""), "Deve conter payer.id");
+                    }
+                })
+                .andRespond(withSuccess("{\"id\": 123, \"status\": \"approved\"}", MediaType.APPLICATION_JSON));
 
-        Map<String, Object> result = driver.execute(request, config);
+        // Execução
+        Map<String, Object> result = driver.execute(scenario.request(), config);
 
-        assertNotNull(result, "Resultado não deve ser nulo");
+        // Asserção
+        assertNotNull(result);
         assertEquals("approved", result.get("status"));
-        assertEquals("accredited", result.get("status_detail"));
     }
+
+    static Stream<PaymentScenario> paymentScenarios() {
+        return Stream.of(
+            // Cenário 1: Novo Cartão (Fluxo atual funcional)
+            new PaymentScenario(
+                "Novo Cartão",
+                Map.of(
+                    "payment_method_id", "credit_card",
+                    "amount", new BigDecimal("100.00"),
+                    "token", "c_token_123",
+                    "installments", 1
+                ),
+                new BigDecimal("100.00"), 1, "c_token_123", null, null
+            ),
+            // Cenário 2: Cartão Salvo (Fluxo que falha atualmente)
+            new PaymentScenario(
+                "Cartão Salvo",
+                Map.of(
+                    "payment_method_id", "credit_card",
+                    "amount", new BigDecimal("250.00"),
+                    "cardId", "card_saved_999",
+                    "payer_id", "cust_123",
+                    "installments", 2
+                ),
+                new BigDecimal("250.00"), 2, null, "card_saved_999", "cust_123"
+            )
+        );
+    }
+
+    record PaymentScenario(
+        String name,
+        Map<String, Object> request,
+        BigDecimal amount,
+        int installments,
+        String expectedToken,
+        String expectedCardId,
+        String expectedPayerId
+    ) {}
 
     @Test
     @DisplayName("Deve executar estorno com sucesso")

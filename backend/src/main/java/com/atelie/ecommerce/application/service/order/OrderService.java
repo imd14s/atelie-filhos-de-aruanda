@@ -242,7 +242,13 @@ public class OrderService {
                 }
             }
         }
- 
+
+        BigDecimal maxDiscount = totalOrder.multiply(new BigDecimal("0.50")).setScale(2, java.math.RoundingMode.HALF_UP);
+        if (finalDiscount.compareTo(maxDiscount) > 0) {
+            log.warn("Desconto de R$ {} excede o limite de 50% do pedido. Limitando a R$ {}", finalDiscount, maxDiscount);
+            finalDiscount = maxDiscount;
+        }
+
         order.setDiscount(finalDiscount);
         order.setCouponCode(request.couponCode());
  

@@ -64,3 +64,6 @@ sempre ira fazer teste cobrindo varios case de uso, e prevenção de erros.
 - **Camadas de UI (Z-Index):** As notificações (toasts) possuem prioridade máxima de visibilidade e devem utilizar `z-index: 10000` para garantir que fiquem acima de qualquer modal, drawer ou overlay de sistema (que operam entre 2000 e 9999).
 - **Semantização:** Utilizar HTML5 semântico rigoroso para garantir acessibilidade e SEO.
 - **Tolerância Zero para 'any':** Todo o código TypeScript deve ser rigorosamente tipado, proibindo o uso de `any` ou supressões de erro de tipo.
+
+# Regras de Marketing e Descontos (Cupons)
+- **Desconto Máximo Absoluto (Teto de 50%):** Sob nenhuma hipótese o sistema permitirá a criação de um cupom ou a aplicação de um desconto cuja soma ultrapasse 50% do valor total do pedido ou do item. Para cupons percentuais (`PERCENTAGE`), o valor nunca pode exceder `50.00`. Para cupons fixos (`FIXED`), o desconto concedido nunca poderá reduzir o valor do carrinho em mais de 50%.

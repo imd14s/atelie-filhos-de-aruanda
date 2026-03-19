@@ -41,6 +41,7 @@ public class CreateUserDTO {
     // Optional role, defaults to EMPLOYEE in controller logic if null
     private String role;
 
+    @jakarta.validation.constraints.Pattern(regexp = "^\\+?[1-9]\\d{9,14}$|^$", message = "Telefone deve conter apenas números (e opcionalmente +), entre 10 e 15 dígitos")
     private String cellphone;
 
     private java.time.LocalDate birthDate;

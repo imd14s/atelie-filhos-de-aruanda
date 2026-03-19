@@ -148,7 +148,7 @@ Este documento é o dicionário de dados oficial e exaustivo do banco de dados. 
 | `id` | `UUID` | **PK** | |
 | `code` | `VARCHAR(50)` | **UNIQUE**, **NOT NULL** | Código do cupom. |
 | `type` | `VARCHAR(20)` | **NOT NULL** | `PERCENTAGE`/`FIXED`. |
-| `value` | `NUMERIC(19,2)` | **NOT NULL** | |
+| `value` | `NUMERIC(19,2)` | **NOT NULL** | Desconto máx: 50%. |
 | `usage_limit` | `INTEGER` | | Limite total. |
 | `active` | `BOOLEAN` | **DEFAULT TRUE** | |
 

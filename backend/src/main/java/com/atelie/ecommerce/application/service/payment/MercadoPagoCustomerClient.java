@@ -55,6 +55,11 @@ public class MercadoPagoCustomerClient {
         return this.restClient;
     }
 
+    public String getOrCreateCustomerId(UUID userId) {
+        if (userId == null) return null;
+        return userRepository.findById(userId).map(this::getOrCreateCustomerId).orElse(null);
+    }
+
     public String getOrCreateCustomerId(User user) {
         if (user.getMpCustomerId() != null && !user.getMpCustomerId().isBlank()) {
             return user.getMpCustomerId();
