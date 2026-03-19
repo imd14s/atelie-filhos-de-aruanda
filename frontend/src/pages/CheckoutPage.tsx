@@ -142,8 +142,10 @@ const CheckoutPage: React.FC = () => {
     const { mp, loading: mpLoading, isConfigured, error: mpError, config } = useMercadoPago();
     const [cardForm, setCardForm] = useState<CardFormInstance | null>(null);
     const cardFormRef = useRef<CardFormInstance | null>(null);
+    const successRef = useRef<HTMLDivElement>(null);
     const [formKey, setFormKey] = useState<number>(Date.now());
     const pendingOrderRef = useRef<CreateOrderData | null>(null);
+    const [isPaid, setIsPaid] = useState<boolean>(false);
 
     // Cálculos de preço
     const subtotal = Array.isArray(cart) ? cart.reduce((acc, item) => acc + (item.price * item.quantity), 0) : 0;
@@ -234,6 +236,36 @@ const CheckoutPage: React.FC = () => {
 
         return () => window.removeEventListener('cart-updated', handleCartChange);
     }, []);
+
+    // Scroll para o QR Code quando o pedido for criado (PIX)
+    useEffect(() => {
+        if (successOrder && formData.metodoPagamento === 'pix' && successRef.current) {
+            successRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }, [successOrder]);
+
+    // Polling de status para PIX
+    useEffect(() => {
+        let intervalId: NodeJS.Timeout;
+
+        if (successOrder && formData.metodoPagamento === 'pix' && !isPaid) {
+            intervalId = setInterval(async () => {
+                try {
+                    const order = await orderService.getOrderById(String(successOrder.orderId));
+                    if (order.status === 'PAID') {
+                        setIsPaid(true);
+                        clearInterval(intervalId);
+                    }
+                } catch (e) {
+                    console.error("Erro no polling de status:", e);
+                }
+            }, 5000); // Poll a cada 5 segundos
+        }
+
+        return () => {
+            if (intervalId) clearInterval(intervalId);
+        };
+    }, [successOrder, isPaid]);
 
     // Inicializa/Reseta CardForm
     useEffect(() => {
@@ -675,29 +707,41 @@ const CheckoutPage: React.FC = () => {
 
     if (successOrder) {
         return (
-            <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center p-4 text-center">
+            <div ref={successRef} className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center p-4 text-center">
                 <SEO title="Pedido Confirmado" />
                 <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-8 animate-bounce">
                     <CheckCircle size={40} />
                 </div>
-                <h1 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-4">Que o Axé te acompanhe!</h1>
                 
-                <div className="max-w-md w-full mb-8">
-                    {formData.metodoPagamento === 'pix' ? (
-                        <div className="space-y-6">
-                            <p className="font-lato text-sm text-[var(--azul-profundo)]/60">
-                                Seu pedido <strong>#{successOrder.orderId}</strong> foi recebido com sucesso. 
-                                Para finalizar, realize o pagamento via PIX abaixo:
-                            </p>
-                            <PixPaymentDisplay payment={successOrder.payment} />
-                        </div>
-                    ) : (
-                        <p className="font-lato text-base text-[var(--azul-profundo)]/60">
-                            Seu pedido <strong>#{successOrder.orderId}</strong> foi recebido com sucesso.
-                            Você receberá um e-mail com os detalhes e o código de rastreio em breve.
+                {isPaid ? (
+                    <div className="animate-in fade-in zoom-in duration-700">
+                        <h1 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-4">Pagamento Confirmado!</h1>
+                        <p className="font-lato text-base text-[var(--azul-profundo)]/60 mb-8 max-w-md">
+                            Recebemos seu Axé! Seu pedido <strong>#{successOrder.orderId}</strong> já está sendo processado e você receberá atualizações por e-mail.
                         </p>
-                    )}
-                </div>
+                    </div>
+                ) : (
+                    <>
+                        <h1 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-4">Que o Axé te acompanhe!</h1>
+                        <div className="max-w-md w-full mb-8">
+                            {formData.metodoPagamento === 'pix' ? (
+                                <div className="space-y-6">
+                                    <p className="font-lato text-sm text-[var(--azul-profundo)]/60">
+                                        Seu pedido <strong>#{successOrder.orderId}</strong> foi recebido com sucesso. 
+                                        Para finalizar, realize o pagamento via PIX abaixo:
+                                    </p>
+                                    <PixPaymentDisplay payment={successOrder.payment} />
+                                </div>
+                            ) : (
+                                <p className="font-lato text-base text-[var(--azul-profundo)]/60">
+                                    Seu pedido <strong>#{successOrder.orderId}</strong> foi recebido com sucesso.
+                                    Você receberá um e-mail com os detalhes e o código de rastreio em breve.
+                                </p>
+                            )}
+                        </div>
+                    </>
+                )}
+
                 <Link to="/" className="bg-[var(--azul-profundo)] text-white px-10 py-4 font-lato text-xs uppercase tracking-widest hover:bg-[var(--dourado-suave)] transition-all">
                     Voltar para o Início
                 </Link>

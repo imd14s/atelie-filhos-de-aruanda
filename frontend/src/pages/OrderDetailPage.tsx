@@ -56,18 +56,28 @@ const OrderDetailPage: React.FC = () => {
         fetchOrder();
     }, [id]);
 
-    // Refresh ao focar aba
+    // Polling de status para PIX
     useEffect(() => {
-        const handleFocus = () => {
-            if (id && !loading) {
-                orderService.getOrderById(id)
-                    .then(data => setOrder(data))
-                    .catch(e => console.error("Foco refresh falhou", e));
-            }
+        let intervalId: NodeJS.Timeout;
+
+        if (id && order && order.status === 'PENDING' && order.paymentMethod === 'pix') {
+            intervalId = setInterval(async () => {
+                try {
+                    const updatedOrder = await orderService.getOrderById(id);
+                    if (updatedOrder.status === 'PAID') {
+                        setOrder(updatedOrder);
+                        clearInterval(intervalId);
+                    }
+                } catch (e) {
+                    console.error("Erro no polling de status:", e);
+                }
+            }, 5000);
+        }
+
+        return () => {
+            if (intervalId) clearInterval(intervalId);
         };
-        window.addEventListener('focus', handleFocus);
-        return () => window.removeEventListener('focus', handleFocus);
-    }, [id, loading]);
+    }, [id, order?.status, order?.paymentMethod]);
 
     const handleCancelOrder = async () => {
         if (!id) return;
