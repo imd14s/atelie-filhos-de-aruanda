@@ -238,17 +238,14 @@ const CheckoutPage: React.FC = () => {
         return () => window.removeEventListener('cart-updated', handleCartChange);
     }, []);
 
-    // Scroll para o QR Code quando o pedido for criado (PIX)
+    // Scroll para o topo da mensagem de sucesso quando o pedido for criado
     useEffect(() => {
-        if (successOrder && formData.metodoPagamento === 'pix') {
+        if (successOrder) {
             const timer = setTimeout(() => {
-                // Tenta scrollar para o container específico do PIX primeiro
-                if (pixDataRef.current) {
-                    pixDataRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                } else if (successRef.current) {
+                if (successRef.current) {
                     successRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
-            }, 300); // 300ms de delay para garantir renderização completa
+            }, 300);
             return () => clearTimeout(timer);
         }
     }, [successOrder]);
@@ -728,9 +725,9 @@ const CheckoutPage: React.FC = () => {
 
     if (successOrder) {
         return (
-            <div ref={successRef} className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center p-4 text-center">
+            <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col items-center justify-center p-4 text-center">
                 <SEO title="Pedido Confirmado" />
-                <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-8 animate-bounce">
+                <div ref={successRef} className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-8 animate-bounce">
                     <CheckCircle size={40} />
                 </div>
                 
