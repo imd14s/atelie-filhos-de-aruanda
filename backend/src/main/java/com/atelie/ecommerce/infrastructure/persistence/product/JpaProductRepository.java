@@ -25,10 +25,8 @@ public interface JpaProductRepository extends JpaRepository<ProductEntity, UUID>
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media", "category" })
     Optional<ProductEntity> findById(UUID id);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media", "category" })
     Page<ProductEntity> findAll(Pageable pageable);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media", "category" })
     Page<ProductEntity> findByActiveTrue(Pageable pageable);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media", "category" })
@@ -41,10 +39,8 @@ public interface JpaProductRepository extends JpaRepository<ProductEntity, UUID>
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media", "category" })
     List<ProductEntity> findByCategory_Id(UUID categoryId);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media", "category" })
     Page<ProductEntity> findByCategory_Id(UUID categoryId, Pageable pageable);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media", "category" })
     @Query("SELECT p FROM ProductEntity p JOIN p.variants v WHERE v.isMain = true AND LOWER(v.name) LIKE LOWER(CONCAT('%', :name, '%'))")
     Page<ProductEntity> findByNameContainingIgnoreCase(@org.springframework.data.repository.query.Param("name") String name, Pageable pageable);
 
@@ -59,11 +55,9 @@ public interface JpaProductRepository extends JpaRepository<ProductEntity, UUID>
            nativeQuery = true)
     Page<ProductEntity> fullTextSearch(@org.springframework.data.repository.query.Param("query") String query, Pageable pageable);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media", "category" })
     @Query("SELECT p FROM ProductEntity p JOIN p.marketplaces m WHERE m.code = :code AND p.active = true")
     Page<ProductEntity> findByMarketplaces_CodeAndActiveTrue(@org.springframework.data.repository.query.Param("code") String code, Pageable pageable);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media", "category" })
     @Query("SELECT p FROM ProductEntity p JOIN p.marketplaces m WHERE m.code = :code AND p.category.id = :categoryId AND p.active = true")
     Page<ProductEntity> findByMarketplaces_CodeAndCategory_IdAndActiveTrue(
             @org.springframework.data.repository.query.Param("code") String code, 

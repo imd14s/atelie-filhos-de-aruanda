@@ -245,9 +245,9 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
             } else {
                 mpRequest.put("payment_method_id", paymentMethodId);
                 
-                    // PIX Expiration: 30 minutos a partir de agora (UTC format com 'Z' literal para compliance MP)
+                    // PIX Expiration: 1 hora a partir de agora (Margem de segurança para drift de relógio)
                     java.time.OffsetDateTime expiration = java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC)
-                            .plusMinutes(30)
+                            .plusMinutes(60)
                             .truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
                     
                     // Formato rigoroso: yyyy-MM-dd'T'HH:mm:ss'Z'

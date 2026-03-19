@@ -1,5 +1,5 @@
 import api from './api';
-import { CreateOrderData, ShippingOption, CartItem, Order, Product, MercadoPagoConfig } from '../types';
+import { CreateOrderData, ShippingOption, CartItem, Order, Product, MercadoPagoConfig, CheckoutResponse } from '../types';
 import { TENANT_HEADER } from './productService';
 
 /**
@@ -8,7 +8,7 @@ import { TENANT_HEADER } from './productService';
  */
 
 export const orderService = {
-    createOrder: async (orderData: CreateOrderData): Promise<Order> => {
+    createOrder: async (orderData: CreateOrderData): Promise<CheckoutResponse> => {
         try {
             const payload = {
                 customerName: orderData.customerName || `${orderData.nome || ''} ${orderData.sobrenome || ''}`.trim(),

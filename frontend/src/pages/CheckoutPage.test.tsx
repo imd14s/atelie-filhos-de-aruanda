@@ -65,7 +65,7 @@ globalThis.fetch = jest.fn() as jest.Mock;
 
 describe('CheckoutPage - 100% Coverage Final Suite', () => {
     const mockItem = { id: '1', name: 'Item Axé Especial', price: 20, quantity: 1, images: ['img1.jpg'] };
-    const mockShip = { provider: 'Correios', price: 10, days: 3 };
+    const mockShip = { provider: 'SEDEX (Correios)', price: 10, days: 3 };
 
     beforeEach(() => {
         jest.clearAllMocks();
@@ -92,7 +92,8 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
             }
         });
         (fetch as jest.Mock).mockResolvedValue({
-            json: () => Promise.resolve({ logradouro: 'Rua Axé', bairro: 'Centro', localidade: 'C', uf: 'SP' })
+            ok: true,
+            json: () => Promise.resolve({ logradouro: 'Rua Axé', bairro: 'Centro', localidade: 'C', uf: 'SP', erro: false })
         });
     });
 
@@ -128,7 +129,20 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     }, 20000);
 
     it('should process manual checkout successfully', async () => {
-        (orderService.createOrder as jest.Mock).mockResolvedValue({ id: 'ORD-123' });
+        (orderService.createOrder as jest.Mock).mockResolvedValue({ 
+            orderId: 'ORD-123',
+            payment: { 
+                status: 'pending',
+                provider: 'mercadopago',
+                amount: 30,
+                sandbox: true,
+                metadata: {
+                    qr_code: 'qr',
+                    qr_code_base64: 'b64',
+                    copy_paste: 'cp'
+                }
+            }
+        });
         render(<CheckoutPage />);
         await screen.findByText(/Item/i, {}, { timeout: 10000 });
 
@@ -138,15 +152,23 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
         fireEvent.change(screen.getByPlaceholderText('Seu sobrenome'), { target: { value: 'Silva', name: 'sobrenome' } });
         fireEvent.change(screen.getByPlaceholderText('123'), { target: { value: '10', name: 'numero' } });
         fireEvent.change(screen.getAllByPlaceholderText('00000-000')[0], { target: { value: '01001000', name: 'cep' } });
+        
+        // Aguarda o frete carregar
+        await screen.findAllByText(/SEDEX/i, {}, { timeout: 10000 });
+        
         fireEvent.change(screen.getByPlaceholderText('Nome da rua'), { target: { value: 'Rua das Flores', name: 'rua' } });
 
-        fireEvent.click(screen.getByText(/Finalizar/i));
+        await waitFor(() => {
+            const btn = screen.getByText(/Finalizar Pedido/i);
+            expect(btn).not.toBeDisabled();
+            fireEvent.click(btn);
+        }, { timeout: 10000 });
 
         await waitFor(() => {
             expect(orderService.createOrder).toHaveBeenCalled();
             expect(screen.getByText(/Que o Axé te acompanhe/i)).toBeInTheDocument();
         }, { timeout: 12000 });
-    });
+    }, 30000);
 
     it('should handle coupon application success and error', async () => {
         render(<CheckoutPage />);
@@ -200,7 +222,16 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     it('should select a saved card and process payment', async () => {
         const card = { id: 'c1', last_four_digits: '4444', payment_method: { id: 'visa' }, expiration_month: 12, expiration_year: 2025 };
         (authService.cards.get as jest.Mock).mockResolvedValue([card]);
-        (orderService.createOrder as jest.Mock).mockResolvedValue({ id: 'ORD-CARD-SAVED' });
+        (orderService.createOrder as jest.Mock).mockResolvedValue({ 
+            orderId: 'ORD-CARD-SAVED',
+            payment: { 
+                status: 'approved',
+                provider: 'mercadopago',
+                amount: 30,
+                sandbox: true,
+                metadata: {}
+            }
+        });
 
         render(<CheckoutPage />);
         await screen.findByText(/Item/i);
@@ -278,19 +309,41 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     });
 
     it('should show success screen after order creation', async () => {
-        (orderService.createOrder as jest.Mock).mockResolvedValue({ id: 'ORD-SUCCESS' });
+        (orderService.createOrder as jest.Mock).mockResolvedValue({ 
+            orderId: 'ORD-SUCCESS',
+            payment: { 
+                status: 'pending',
+                provider: 'mercadopago',
+                amount: 30,
+                sandbox: true,
+                metadata: {
+                    qr_code: 'qr',
+                    qr_code_base64: 'b64',
+                    copy_paste: 'cp'
+                }
+            }
+        });
         render(<CheckoutPage />);
         await screen.findByText(/Item/i);
 
-        // Fill data
+        // Fill all required fields
+        fireEvent.change(screen.getByPlaceholderText('exemplo@email.com'), { target: { value: 'user@test.com', name: 'email' } });
+        fireEvent.change(screen.getByPlaceholderText('Seu nome'), { target: { value: 'Maria', name: 'nome' } });
         fireEvent.change(screen.getByPlaceholderText(/000.000.000/i), { target: { value: '12345678909', name: 'documento' } });
+        fireEvent.change(screen.getAllByPlaceholderText('00000-000')[0], { target: { value: '01001000', name: 'cep' } });
 
-        const finalizeBtn = screen.getByText(/Finalizar/i);
-        fireEvent.click(finalizeBtn);
+        // Aguarda o frete carregar
+        await screen.findAllByText(/SEDEX/i, {}, { timeout: 10000 });
+
+        await waitFor(() => {
+            const btn = screen.getByText(/Finalizar Pedido/i);
+            expect(btn).not.toBeDisabled();
+            fireEvent.click(btn);
+        }, { timeout: 10000 });
 
         expect(await screen.findByText(/recebido com sucesso/i)).toBeInTheDocument();
         expect(screen.getByText(/ORD-SUCCESS/i)).toBeInTheDocument();
-    });
+    }, 30000);
 
     it('should handle ViaCEP error', async () => {
         (fetch as jest.Mock).mockRejectedValue(new Error('Network error'));

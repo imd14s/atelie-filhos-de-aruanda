@@ -10,7 +10,8 @@ import { trackBeginCheckout, trackPurchase } from '../utils/gtag';
 import { getUTM } from '../utils/utm';
 import SEO from '../components/SEO';
 import { useMercadoPago } from '../hooks/useMercadoPago';
-import { User, Address, Card, Coupon, ShippingOption, CartItem, Order, CreateOrderData } from '../types';
+import { User, Address, Card, Coupon, ShippingOption, CartItem, Order, CreateOrderData, CheckoutResponse } from '../types';
+import PixPaymentDisplay from '../components/checkout/PixPaymentDisplay';
 
 interface CheckoutFormData {
     email: string;
@@ -97,7 +98,7 @@ const CheckoutPage: React.FC = () => {
 
     const [cart, setCart] = useState<CartItem[]>([]);
     const [loading, setLoading] = useState<boolean>(false);
-    const [successOrder, setSuccessOrder] = useState<Order | null>(null);
+    const [successOrder, setSuccessOrder] = useState<CheckoutResponse | null>(null);
     const [couponCode, setCouponCode] = useState<string>('');
     const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
     const [couponError, setCouponError] = useState<string>('');
@@ -629,7 +630,7 @@ const CheckoutPage: React.FC = () => {
                     const result = await orderService.createOrder(order);
                     setSuccessOrder(result);
                     trackPurchase(
-                        String(result.id),
+                        String(result.orderId),
                         cart.map((item: CartItem) => ({ item_id: item.id, item_name: item.name, price: item.price, quantity: item.quantity })),
                         total,
                         currentShipping?.price,
@@ -653,7 +654,7 @@ const CheckoutPage: React.FC = () => {
                 const result = await orderService.createOrder(order);
                 setSuccessOrder(result);
                 trackPurchase(
-                    String(result.id),
+                    String(result.orderId),
                     cart.map((item: CartItem) => ({ item_id: item.id, item_name: item.name, price: item.price, quantity: item.quantity })),
                     total,
                     currentShipping?.price,
@@ -680,10 +681,23 @@ const CheckoutPage: React.FC = () => {
                     <CheckCircle size={40} />
                 </div>
                 <h1 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-4">Que o Axé te acompanhe!</h1>
-                <p className="font-lato text-base text-[var(--azul-profundo)]/60 mb-8 max-w-md">
-                    Seu pedido <strong>#{successOrder.id}</strong> foi recebido com sucesso.
-                    Você receberá um e-mail com os detalhes e o código de rastreio em breve.
-                </p>
+                
+                <div className="max-w-md w-full mb-8">
+                    {formData.metodoPagamento === 'pix' ? (
+                        <div className="space-y-6">
+                            <p className="font-lato text-sm text-[var(--azul-profundo)]/60">
+                                Seu pedido <strong>#{successOrder.orderId}</strong> foi recebido com sucesso. 
+                                Para finalizar, realize o pagamento via PIX abaixo:
+                            </p>
+                            <PixPaymentDisplay payment={successOrder.payment} />
+                        </div>
+                    ) : (
+                        <p className="font-lato text-base text-[var(--azul-profundo)]/60">
+                            Seu pedido <strong>#{successOrder.orderId}</strong> foi recebido com sucesso.
+                            Você receberá um e-mail com os detalhes e o código de rastreio em breve.
+                        </p>
+                    )}
+                </div>
                 <Link to="/" className="bg-[var(--azul-profundo)] text-white px-10 py-4 font-lato text-xs uppercase tracking-widest hover:bg-[var(--dourado-suave)] transition-all">
                     Voltar para o Início
                 </Link>
