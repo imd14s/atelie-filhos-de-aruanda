@@ -1036,7 +1036,7 @@ const CheckoutPage: React.FC = () => {
                                     <span className="font-lato text-xs uppercase tracking-widest">Calculando opções de frete...</span>
                                 </div>
                             ) : shippingOptions.length > 0 ? (
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
                                     {shippingOptions.map((opt, i) => (
                                         <label
                                             key={i}

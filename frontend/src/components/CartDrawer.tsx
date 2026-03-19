@@ -169,7 +169,7 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
                                 {shippingError && <p className="text-red-500 text-[10px] font-lato">{shippingError}</p>}
 
                                 {shippingOptions.length > 0 && (
-                                    <div className="space-y-2 pt-2">
+                                    <div className="space-y-2 pt-2 max-h-60 overflow-y-auto custom-scrollbar pr-1">
                                         {shippingOptions.map((opt, i) => (
                                             <label key={i} className={`flex items-center justify-between p-3 border cursor-pointer transition-all ${shippingSelected?.provider === opt.provider ? 'border-[#C9A24D] bg-[#C9A24D]/5' : 'border-[#0f2A44]/5'}`}>
                                                 <div className="flex items-center gap-3">
