@@ -245,15 +245,15 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
             } else {
                 mpRequest.put("payment_method_id", paymentMethodId);
                 
-                    // PIX Expiration: 1 hora a partir de agora (Margem de segurança para drift de relógio)
-                    java.time.OffsetDateTime expiration = java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC)
+                    // PIX Expiration: 1 hora a partir de agora com offset numérico (evitar literal 'Z')
+                    java.time.ZonedDateTime expiration = java.time.ZonedDateTime.now(java.time.ZoneId.of("America/Sao_Paulo"))
                             .plusMinutes(60)
-                            .truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+                            .truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
                     
-                    // Formato rigoroso: yyyy-MM-dd'T'HH:mm:ss'Z'
-                    String formattedExpiration = expiration.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'"));
+                    // Formato rigoroso da API MP: yyyy-MM-dd'T'HH:mm:ss.SSSxxx (Ex: 2026-03-19T05:44:49.000-03:00)
+                    String formattedExpiration = expiration.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSxxx"));
                     mpRequest.put("date_of_expiration", formattedExpiration);
-                    log.info("[MP-PAYMENT] Definindo expiração PIX (UTC): {}", formattedExpiration);
+                    log.info("[MP-PAYMENT] Definindo expiração PIX (Offset): {}", formattedExpiration);
             }
 
             // SEGURANÇA (LGPD): Ofuscando logs de payload
