@@ -65,7 +65,7 @@ cloudinary:
   url: ${CLOUDINARY_URL:}
 
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${PORT:8000}
   tomcat:
     threads:
       max: 200
