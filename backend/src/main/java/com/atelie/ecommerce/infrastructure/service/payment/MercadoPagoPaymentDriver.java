@@ -248,8 +248,10 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
                 // PIX Expiration: 30 minutos a partir de agora (Compliance e prevenção de erro 500)
                 if ("pix".equalsIgnoreCase(paymentMethodId)) {
                     java.time.OffsetDateTime expiration = java.time.OffsetDateTime.now(java.time.ZoneId.of("America/Sao_Paulo"))
-                            .plusMinutes(30);
+                            .plusMinutes(30)
+                            .truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
                     // Formato esperado pelo MP: yyyy-MM-dd'T'HH:mm:ss.SSSZ (ou similar ISO 8601)
+                    // Truncar para segundos remove os nanosegundos que causam erro 500/400 no MP
                     String formattedExpiration = expiration.format(java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME);
                     mpRequest.put("date_of_expiration", formattedExpiration);
                     log.info("[MP-PAYMENT] Definindo expiração PIX para: {}", formattedExpiration);
