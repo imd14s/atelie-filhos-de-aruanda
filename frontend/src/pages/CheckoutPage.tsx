@@ -143,6 +143,7 @@ const CheckoutPage: React.FC = () => {
     const [cardForm, setCardForm] = useState<CardFormInstance | null>(null);
     const cardFormRef = useRef<CardFormInstance | null>(null);
     const successRef = useRef<HTMLDivElement>(null);
+    const pixDataRef = useRef<HTMLDivElement>(null);
     const [formKey, setFormKey] = useState<number>(Date.now());
     const pendingOrderRef = useRef<CreateOrderData | null>(null);
     const [isPaid, setIsPaid] = useState<boolean>(false);
@@ -239,10 +240,30 @@ const CheckoutPage: React.FC = () => {
 
     // Scroll para o QR Code quando o pedido for criado (PIX)
     useEffect(() => {
-        if (successOrder && formData.metodoPagamento === 'pix' && successRef.current) {
-            successRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (successOrder && formData.metodoPagamento === 'pix') {
+            const timer = setTimeout(() => {
+                // Tenta scrollar para o container específico do PIX primeiro
+                if (pixDataRef.current) {
+                    pixDataRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else if (successRef.current) {
+                    successRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }, 300); // 300ms de delay para garantir renderização completa
+            return () => clearTimeout(timer);
         }
     }, [successOrder]);
+
+    // Scroll suave ao selecionar o método de pagamento no formulário
+    useEffect(() => {
+        if (formData.metodoPagamento === 'pix' && !successOrder) {
+            // Pequeno feedback visual ao selecionar PIX
+            const paymentSection = document.getElementById('payment-section');
+            if (paymentSection) {
+                // Não scrolla tudo, apenas garante que a seção está visível
+                // paymentSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+    }, [formData.metodoPagamento]);
 
     // Polling de status para PIX
     useEffect(() => {
@@ -730,7 +751,9 @@ const CheckoutPage: React.FC = () => {
                                         Seu pedido <strong>#{successOrder.orderId}</strong> foi recebido com sucesso. 
                                         Para finalizar, realize o pagamento via PIX abaixo:
                                     </p>
-                                    <PixPaymentDisplay payment={successOrder.payment} />
+                                    <div ref={pixDataRef} className="w-full">
+                                        <PixPaymentDisplay payment={successOrder.payment} />
+                                    </div>
                                 </div>
                             ) : (
                                 <p className="font-lato text-base text-[var(--azul-profundo)]/60">
