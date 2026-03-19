@@ -1,6 +1,6 @@
 import type { Order } from '../../types/order';
 import BaseModal from '../../components/ui/BaseModal';
-import { FileText, Truck, Calendar, CreditCard, Tag, Package, ExternalLink, RefreshCcw, CheckCircle, AlertTriangle, Loader2, User, Mail, Hash, MapPin, XCircle, Ban } from 'lucide-react';
+import { FileText, Truck, Calendar, CreditCard, Tag, Package, ExternalLink, RefreshCcw, CheckCircle, AlertTriangle, Loader2, User, Mail, Hash, MapPin, XCircle, Ban, Phone } from 'lucide-react';
 import { getImageUrl } from '../../utils/imageUtils';
 import { useState } from 'react';
 import { OrderService } from '../../services/OrderService';
@@ -266,6 +266,15 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                     <span className="text-sm font-medium text-gray-700">{order.customerDocument || 'Não informado'}</span>
                                 </div>
                             </div>
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
+                                    <Phone size={18} />
+                                </div>
+                                <div className="flex flex-col">
+                                    <span className="text-[10px] uppercase font-bold text-gray-400">Telefone</span>
+                                    <span className="text-sm font-medium text-gray-700">{order.customerPhone || 'Não informado'}</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -308,6 +317,15 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                         <h3 className="text-sm font-bold text-indigo-800">Logística e Documentação</h3>
                     </div>
                     <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="sm:col-span-2 p-3 bg-white border border-gray-100 rounded-lg flex items-center gap-3">
+                            <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+                                <Truck size={20} />
+                            </div>
+                            <div className="flex flex-col">
+                                <span className="text-[10px] uppercase font-black text-indigo-400 tracking-widest">Transportadora Escolhida</span>
+                                <span className="text-sm font-bold text-gray-800 uppercase">{order.shippingProvider || 'NÃO INFORMADO'}</span>
+                            </div>
+                        </div>
                         {order.invoiceUrl ? (
                             <a href={order.invoiceUrl} target="_blank" rel="noreferrer" className="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-lg hover:border-indigo-300 hover:shadow-md transition-all group">
                                 <div className="flex items-center gap-3">

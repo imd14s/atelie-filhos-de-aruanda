@@ -30,13 +30,18 @@ public class MelhorEnvioClient {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(payload)
                 .exchange((request, response) -> {
+                    byte[] bodyBytes = response.getBody().readAllBytes();
+                    String responseBody = new String(bodyBytes);
+                    
                     if (response.getStatusCode().isError()) {
-                        byte[] bodyBytes = response.getBody().readAllBytes();
-                        String responseBody = new String(bodyBytes);
-                        log.warn("Melhor Envio API Error: Status={} Body={}", response.getStatusCode(), responseBody);
+                        log.warn("[DEBUG] Melhor Envio API Error: Status={} Body={}", response.getStatusCode(), responseBody);
                         throw new RuntimeException("Melhor Envio API Error: " + response.getStatusCode() + " - " + responseBody);
                     }
-                    return response.bodyTo(new org.springframework.core.ParameterizedTypeReference<List<Map<String, Object>>>() {});
+                    
+                    log.info("[DEBUG] Resposta bruta do Melhor Envio: {}", responseBody);
+                    
+                    com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+                    return mapper.readValue(responseBody, new com.fasterxml.jackson.core.type.TypeReference<List<Map<String, Object>>>() {});
                 });
     }
 

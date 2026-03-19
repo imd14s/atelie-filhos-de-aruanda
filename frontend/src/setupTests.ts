@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 import { TextEncoder, TextDecoder } from 'node:util';
 
 jest.mock('./config/env', () => ({
-    VITE_API_URL: 'http://localhost:8080/api',
+    VITE_API_URL: 'http://localhost:8000/api',
     VITE_GOOGLE_CLIENT_ID: 'mock-google-id',
     VITE_STRIPE_PUBLIC_KEY: 'mock-stripe-key',
     VITE_MERCADO_PAGO_PUBLIC_KEY: 'mock-mp-key'

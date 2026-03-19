@@ -25,7 +25,7 @@ export function getImageUrl(url?: string): string {
     }
 
     // Prepara a base da API removendo o sufixo /api se presente
-    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
+    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
     const cleanBase = apiUrl.replace(/\/api$/, '');
 
     // Adiciona a barra inicial se não estiver presente na URL relativa

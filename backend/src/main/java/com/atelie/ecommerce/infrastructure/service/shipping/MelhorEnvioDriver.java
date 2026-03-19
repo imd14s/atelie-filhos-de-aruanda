@@ -8,11 +8,8 @@ import com.atelie.ecommerce.application.service.shipping.MelhorEnvioAuthService;
 import com.atelie.ecommerce.domain.provider.RouteContext;
 import com.atelie.ecommerce.domain.provider.RuleMatcher;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
-import com.atelie.ecommerce.domain.shipping.model.ShippingProvider;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.shipping.JpaShippingProviderRepository;
-import com.atelie.ecommerce.infrastructure.persistence.shipping.entity.ShippingProviderEntity;
 import com.atelie.ecommerce.infrastructure.shipping.melhorenvio.MelhorEnvioClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,7 +29,6 @@ public class MelhorEnvioDriver implements ServiceDriver {
     private final J3FlexCepService j3FlexCepService;
     private final MelhorEnvioAuthService authService;
     private final JpaProductRepository productRepository;
-    private final JpaShippingProviderRepository shippingProviderRepository;
     private final RuleMatcher ruleMatcher;
 
     public MelhorEnvioDriver(MelhorEnvioClient melhorEnvioClient,
@@ -40,14 +36,12 @@ public class MelhorEnvioDriver implements ServiceDriver {
                              J3FlexCepService j3FlexCepService,
                              MelhorEnvioAuthService authService,
                              JpaProductRepository productRepository,
-                             JpaShippingProviderRepository shippingProviderRepository,
                              RuleMatcher ruleMatcher) {
         this.melhorEnvioClient = melhorEnvioClient;
         this.dynamicConfigService = dynamicConfigService;
         this.j3FlexCepService = j3FlexCepService;
         this.authService = authService;
         this.productRepository = productRepository;
-        this.shippingProviderRepository = shippingProviderRepository;
         this.ruleMatcher = ruleMatcher;
     }
 
@@ -124,10 +118,30 @@ public class MelhorEnvioDriver implements ServiceDriver {
             payload.put("products", items.stream().map(i -> {
                 Map<String, Object> p = new HashMap<>(i);
                 p.put("unitary_value", toBigDecimal(i.get("price")));
+                // Conversão de peso unitário do produto para KG se estiver vindo em Gramas
+                BigDecimal wGrams = toBigDecimal(i.get("weight"));
+                p.put("weight", wGrams.divide(new BigDecimal("1000.0"), 3, BigDecimal.ROUND_HALF_UP));
                 return p;
             }).collect(Collectors.toList()));
 
-            payload.put("volumes", request.get("volumes")); // Lista de volumes calculada previamente
+            // Ajustar volumes para KG e dimensões mínimas
+            List<Map<String, Object>> volumes = (List<Map<String, Object>>) request.get("volumes");
+            if (volumes != null) {
+                volumes = volumes.stream().map(v -> {
+                    Map<String, Object> nv = new HashMap<>(v);
+                    BigDecimal weightGrams = toBigDecimal(v.get("weight"));
+                    BigDecimal weightKg = weightGrams.divide(new BigDecimal("1000.0"), 3, BigDecimal.ROUND_HALF_UP);
+                    if (weightKg.compareTo(new BigDecimal("0.100")) < 0) weightKg = new BigDecimal("0.100");
+                    
+                    nv.put("weight", weightKg);
+                    nv.put("height", Math.max(toBigDecimal(v.get("height")).doubleValue(), 16.0));
+                    nv.put("width", Math.max(toBigDecimal(v.get("width")).doubleValue(), 16.0));
+                    nv.put("length", Math.max(toBigDecimal(v.get("length")).doubleValue(), 16.0));
+                    return nv;
+                }).collect(Collectors.toList());
+                payload.put("volumes", volumes);
+            }
+
             payload.put("options", Map.of("receipt", false, "own_hand", false));
 
             // 1. Adicionar ao carrinho
@@ -195,8 +209,30 @@ public class MelhorEnvioDriver implements ServiceDriver {
                     "postal_code", seller.get("cep")
             ));
 
-            payload.put("products", items);
-            payload.put("volumes", request.get("volumes")); // Lista de volumes com weight, height, etc.
+            payload.put("products", items.stream().map(i -> {
+                Map<String, Object> p = new HashMap<>(i);
+                BigDecimal wGrams = toBigDecimal(i.get("weight"));
+                p.put("weight", wGrams.divide(new BigDecimal("1000.0"), 3, BigDecimal.ROUND_HALF_UP));
+                return p;
+            }).collect(Collectors.toList()));
+
+            // Ajustar volumes para Logística Reversa (KG e dimensões mínimas)
+            List<Map<String, Object>> volumesRev = (List<Map<String, Object>>) request.get("volumes");
+            if (volumesRev != null) {
+                volumesRev = volumesRev.stream().map(v -> {
+                    Map<String, Object> nv = new HashMap<>(v);
+                    BigDecimal weightGrams = toBigDecimal(v.get("weight"));
+                    BigDecimal weightKg = weightGrams.divide(new BigDecimal("1000.0"), 3, BigDecimal.ROUND_HALF_UP);
+                    if (weightKg.compareTo(new BigDecimal("0.100")) < 0) weightKg = new BigDecimal("0.100");
+                    
+                    nv.put("weight", weightKg);
+                    nv.put("height", Math.max(toBigDecimal(v.get("height")).doubleValue(), 16.0));
+                    nv.put("width", Math.max(toBigDecimal(v.get("width")).doubleValue(), 16.0));
+                    nv.put("length", Math.max(toBigDecimal(v.get("length")).doubleValue(), 16.0));
+                    return nv;
+                }).collect(Collectors.toList());
+                payload.put("volumes", volumesRev);
+            }
             payload.put("options", Map.of("receipt", false, "own_hand", false, "reverse", true));
 
             // 1. Adicionar ao carrinho
@@ -228,6 +264,7 @@ public class MelhorEnvioDriver implements ServiceDriver {
             String originZipCode = DriverConfigReader.requireString(config, "zipCode");
             List<String> allowedCarriers = (List<String>) config.getOrDefault("allowedCarriers",
                     Collections.emptyList());
+            log.info("[DEBUG] Melhor Envio - Transportadoras permitidas (config): {}", allowedCarriers);
 
             String destinationZipCode = (String) request.get("cep");
             List<Map<String, Object>> items = (List<Map<String, Object>>) request.getOrDefault("items",
@@ -237,7 +274,7 @@ public class MelhorEnvioDriver implements ServiceDriver {
                 return error("Carrinho vazio");
 
             // 1. Cálculo de Cubagem (Caixa Única)
-            BigDecimal totalWeight = BigDecimal.ZERO;
+            BigDecimal totalWeightGrams = BigDecimal.ZERO;
             BigDecimal totalVolume = BigDecimal.ZERO;
 
             List rawItems = (List) items;
@@ -263,24 +300,39 @@ public class MelhorEnvioDriver implements ServiceDriver {
                     ProductEntity product = productRepository.findById(productId).orElse(null);
                     if (product != null) {
                         BigDecimal weight = product.getWeight() != null ? product.getWeight() : BigDecimal.ZERO;
-                        BigDecimal h = product.getHeight() != null ? product.getHeight() : BigDecimal.ONE;
-                        BigDecimal w = product.getWidth() != null ? product.getWidth() : BigDecimal.ONE;
-                        BigDecimal l = product.getLength() != null ? product.getLength() : BigDecimal.ONE;
+                        // Se não houver dimensões cadastradas, adotar fallback para no mínimo formar uma caixa de 16x16x16 futuramente
+                        BigDecimal h = product.getHeight() != null && product.getHeight().doubleValue() > 0 ? product.getHeight() : new BigDecimal("16.0");
+                        BigDecimal w = product.getWidth() != null && product.getWidth().doubleValue() > 0 ? product.getWidth() : new BigDecimal("16.0");
+                        BigDecimal l = product.getLength() != null && product.getLength().doubleValue() > 0 ? product.getLength() : new BigDecimal("16.0");
 
-                        totalWeight = totalWeight.add(weight.multiply(new BigDecimal(quantity)));
+                        totalWeightGrams = totalWeightGrams.add(weight.multiply(new BigDecimal(quantity)));
                         BigDecimal vol = h.multiply(w).multiply(l).multiply(new BigDecimal(quantity));
                         totalVolume = totalVolume.add(vol);
+                        
+                        log.info("[DEBUG] Item: {}, Peso (g): {}, Dimensões (cm): {}x{}x{}, Qtd: {}, Volume Acumulado: {}", 
+                                product.getName(), weight, h, w, l, quantity, totalVolume);
+                    } else {
+                        log.warn("[DEBUG] Produto ID {} não encontrado para cálculo de frete.", productId);
                     }
                 }
             }
 
-            // Heurística de caixa única baseada no volume total (Raiz cúbica para dimensões
-            // equilibradas)
+            // Converter peso de Gramas para Quilogramas (Exigência do Melhor Envio)
+            BigDecimal totalWeightKg = totalWeightGrams.divide(new BigDecimal("1000.00"), 3, BigDecimal.ROUND_HALF_UP);
+            if (totalWeightKg.compareTo(new BigDecimal("0.100")) < 0) {
+                totalWeightKg = new BigDecimal("0.100"); // Peso mínimo exigido pelos Correios
+            }
+
+            // Heurística de caixa única baseada no volume total (Raiz cúbica para dimensões equilibradas)
             double side = Math.pow(totalVolume.doubleValue(), 1.0 / 3.0);
-            BigDecimal dimension = new BigDecimal(Math.max(side, 1.0)).setScale(2, BigDecimal.ROUND_HALF_UP);
+            
+            // Garantir que a aresta da caixa cúbica imaginária não seja inferior a 16cm (Exigência mínima dos Correios)
+            BigDecimal dimension = new BigDecimal(Math.max(side, 16.0)).setScale(2, BigDecimal.ROUND_HALF_UP);
+            
+            log.info("[DEBUG] Cubagem concluída. Peso Total (kg): {}, Lado da Caixa estimado (cm): {}", totalWeightKg, dimension);
 
             Map<String, Object> packagePayload = new HashMap<>();
-            packagePayload.put("weight", totalWeight);
+            packagePayload.put("weight", totalWeightKg);
             packagePayload.put("width", dimension);
             packagePayload.put("height", dimension);
             packagePayload.put("length", dimension);
@@ -289,34 +341,70 @@ public class MelhorEnvioDriver implements ServiceDriver {
             apiRequest.put("from", Map.of("postal_code", originZipCode));
             apiRequest.put("to", Map.of("postal_code", destinationZipCode));
             apiRequest.put("package", packagePayload);
+            
+            log.info("[DEBUG] Melhor Envio - Payload preparado para API: {}", apiRequest);
 
             // 2. Chamada à API
             List<Map<String, Object>> responses = melhorEnvioClient.calculate(baseUrl, token, apiRequest);
+            log.info("[DEBUG] Melhor Envio - Respostas recebidas ({}): {}", responses.size(), 
+                responses.stream().map(r -> r.get("name")).collect(Collectors.toList()));
 
             // 3. Filtragem e Aplicação de Regras (Frete Grátis via SpEL)
             BigDecimal subtotal = DriverConfigReader.requireMoney(request.get("subtotal"), "subtotal");
-            Optional<ShippingProvider> providerOpt = shippingProviderRepository.findByName("Melhor Envio")
-                    .map(this::toDomain);
+            
+            // Lendo as regras diretamente do config injetado (via configJson do Painel)
+            Map<String, Object> rules = (Map<String, Object>) config.get("rules");
 
             List<Map<String, Object>> filtered = responses.stream()
                     .filter(r -> r.get("error") == null)
                     .filter(r -> r.get("price") != null)
-                    .filter(r -> allowedCarriers.isEmpty() || allowedCarriers.contains(r.get("name").toString()))
+                    .filter(r -> {
+                        if (allowedCarriers.isEmpty()) return true;
+                        
+                        String carrierName = r.get("name").toString().trim().toLowerCase();
+                        String companyName = "";
+                        if (r.get("company") instanceof Map) {
+                            Map<String, Object> company = (Map<String, Object>) r.get("company");
+                            if (company.get("name") != null) {
+                                companyName = company.get("name").toString().trim().toLowerCase();
+                            }
+                        }
+
+                        final String finalCarrier = carrierName;
+                        final String finalCompany = companyName;
+
+                        return allowedCarriers.stream().anyMatch(allowed -> {
+                            String a = allowed.trim().toLowerCase();
+                            // Match exato ou parcial no nome do serviço (ex: ".Package")
+                            // ou no nome da empresa (ex: "Jadlog")
+                            return finalCarrier.contains(a) || a.contains(finalCarrier) ||
+                                   finalCompany.contains(a) || a.contains(finalCompany);
+                        });
+                    })
                     .map(r -> {
                         Map<String, Object> opt = new HashMap<>();
                         String name = r.get("name").toString();
+                        
+                        // Prefixar o nome da empresa para melhor legibilidade (ex: "Jadlog .Package")
+                        if (r.get("company") instanceof Map) {
+                            Map<String, Object> company = (Map<String, Object>) r.get("company");
+                            if (company.get("name") != null) {
+                                String companyName = company.get("name").toString();
+                                if (!name.toLowerCase().contains(companyName.toLowerCase())) {
+                                    name = companyName + " " + name;
+                                }
+                            }
+                        }
+
                         BigDecimal originalPrice = toBigDecimal(r.get("price"));
 
                         boolean isFree = false;
-                        if (providerOpt.isPresent()) {
-                            ShippingProvider sp = providerOpt.get();
-                            if (sp.getRules() != null && !sp.getRules().isEmpty()) {
-                                RouteContext routeCtx = new RouteContext("BR", destinationZipCode, subtotal, request);
-                                // Se bater em qualquer regra SpEL configurada visualmente, dá frete grátis
-                                isFree = sp.getRules().values().stream()
-                                        .map(Object::toString)
-                                        .anyMatch(spel -> ruleMatcher.matches(routeCtx, spel).matched());
-                            }
+                        if (rules != null && !rules.isEmpty()) {
+                            RouteContext routeCtx = new RouteContext("BR", destinationZipCode, subtotal, request);
+                            // Se bater em qualquer regra SpEL configurada visualmente, dá frete grátis
+                            isFree = rules.values().stream()
+                                    .map(Object::toString)
+                                    .anyMatch(spel -> ruleMatcher.matches(routeCtx, spel).matched());
                         }
 
                         opt.put("name", name);
@@ -360,18 +448,6 @@ public class MelhorEnvioDriver implements ServiceDriver {
         } catch (Exception e) {
             return BigDecimal.ZERO;
         }
-    }
-
-    private ShippingProvider toDomain(ShippingProviderEntity entity) {
-        if (entity == null) return null;
-        return ShippingProvider.builder()
-                .id(entity.getId())
-                .name(entity.getName())
-                .enabled(entity.getEnabled() != null && entity.getEnabled())
-                .config(entity.getConfig())
-                .rules(entity.getRules())
-                .headers(entity.getHeaders())
-                .build();
     }
 
     private Map<String, Object> error(String msg) {

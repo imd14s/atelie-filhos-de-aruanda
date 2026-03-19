@@ -46,7 +46,7 @@ kill_port() {
 }
 
 log "LIMPEZA" "Liberando portas..."
-kill_port 8080
+kill_port ${SERVER_PORT:-8000}
 kill_port 3000
 kill_port 5173
 
@@ -84,7 +84,7 @@ log "STORE" "Iniciando na porta 5173..."
 STORE_PID=$!
 
 # ── 6. Backend ──
-log "BACKEND" "Compilando e iniciando (porta 8080)..."
+log "BACKEND" "Compilando e iniciando (porta ${SERVER_PORT:-8000})..."
 (cd "$ROOT_DIR/backend" && set -a && [ -f .env ] && source .env && set +a && mvn spring-boot:run -DskipTests) > "$BACKEND_LOG" 2>&1 &
 BACKEND_PID=$!
 
@@ -108,7 +108,7 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 # Validar Backend
 if $STARTED; then
   BOOT_TIME=$(grep "Started EcommerceApplication" "$BACKEND_LOG" | grep -oP '\d+\.\d+ seconds' || echo "?")
-  ok "Backend  → http://localhost:8080  ($BOOT_TIME)"
+  ok "Backend  → http://localhost:${SERVER_PORT:-8000}  ($BOOT_TIME)"
 else
   fail "Backend  → FALHA ao iniciar (ver $BACKEND_LOG)"
 fi

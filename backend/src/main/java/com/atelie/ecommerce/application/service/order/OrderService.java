@@ -55,7 +55,7 @@ public class OrderService {
     private final CouponService couponService;
  
     @Transactional
-    public Order processMarketplaceOrder(String source, String externalId, String customerName, String customerEmail, List<CreateOrderItemRequest> items) {
+    public Order processMarketplaceOrder(String source, String externalId, String customerName, String customerEmail, String customerPhone, List<CreateOrderItemRequest> items) {
         Optional<Order> existing = orderRepository.findByExternalIdAndSource(externalId, source);
         if (existing.isPresent()) {
             return existing.get();
@@ -67,6 +67,7 @@ public class OrderService {
                 .externalId(externalId)
                 .customerName(customerName)
                 .customerEmail(customerEmail)
+                .customerPhone(customerPhone)
                 .status(OrderStatus.PENDING)
                 .createdAt(OffsetDateTime.now())
                 .updatedAt(OffsetDateTime.now())
@@ -164,6 +165,7 @@ public class OrderService {
                 .shippingProvider(request.shippingProvider())
                 .shippingServiceId(request.shippingServiceId())
                 .customerDocument(request.customerDocument())
+                .customerPhone(request.customerPhone())
                 .installments(request.installments())
                 .paymentMethod(request.paymentMethod())
                 .items(new ArrayList<>())

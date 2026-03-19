@@ -20,8 +20,10 @@ export interface Order {
   paymentIdExternal?: string;
   customerEmail?: string;
   customerDocument?: string;
+  customerPhone?: string;
   installments?: number;
   shippingAddress?: string;
+  shippingProvider?: string;
 }
 
 export interface OrderItem {

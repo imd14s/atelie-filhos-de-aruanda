@@ -26,12 +26,19 @@ public class ShippingController {
 
     @PostMapping("/quote")
     public ResponseEntity<ShippingQuoteResponse> quote(@Valid @RequestBody ShippingQuoteRequest req) {
-        log.info("[DEBUG] Requisição de frete para o CEP: {}", req.getCep());
+        log.info("[DEBUG] Requisição de frete iniciada - CEP: {}, Subtotal: {}, Itens: {}, Provider Forçado: {}", 
+                req.getCep(), req.getSubtotal(), (req.getItems() != null ? req.getItems().size() : 0), req.getProvider());
+        
+        long startTime = System.currentTimeMillis();
         try {
             ShippingQuoteResponse response = shippingService.quote(req.getCep(), req.getSubtotal(), req.getProvider(),
                     req.getItems());
-            log.info("[DEBUG] Cálculo de frete concluído. Provider: {}, Preço: {}", response.getProvider(),
-                    response.getShippingCost());
+            
+            long duration = System.currentTimeMillis() - startTime;
+            log.info("[DEBUG] Cálculo de frete concluído em {}ms. Provedor Principal: {}, Preço: {}, Opções Disponíveis: {}", 
+                    duration, response.getProvider(), response.getShippingCost(), 
+                    (response.getOptions() != null ? response.getOptions().size() : 0));
+            
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             log.error("[DEBUG] Erro crítico no cálculo de frete: {}", e.getMessage(), e);

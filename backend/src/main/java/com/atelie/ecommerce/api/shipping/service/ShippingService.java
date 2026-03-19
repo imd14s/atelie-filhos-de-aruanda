@@ -44,6 +44,9 @@ public class ShippingService {
         }
 
         List<ServiceProvider> providers = providerGateway.findEnabledByTypeOrdered(ServiceType.SHIPPING);
+        log.info("[DEBUG] Provedores de frete habilitados encontrados: {}", 
+                providers.stream().map(ServiceProvider::code).collect(java.util.stream.Collectors.toList()));
+        
         List<Map<String, Object>> allOptions = new ArrayList<>();
 
         String mainProviderName = "Nenhum disponível";
@@ -51,15 +54,18 @@ public class ShippingService {
         BigDecimal bestCost = null;
 
         for (ServiceProvider p : providers) {
-            if (forcedProvider != null && !p.code().equals(forcedProvider))
+            if (forcedProvider != null && !p.code().equals(forcedProvider)) {
+                log.info("[DEBUG] Pulando provedor {} (forçado: {})", p.code(), forcedProvider);
                 continue;
+            }
 
-            log.debug("[DEBUG] Cotando frete com provedor: {}", p.code());
+            log.info("[DEBUG] Executando cotação no driver: {}", p.code());
             ServiceResult result = orchestrator.executeWithProvider(p, request, "PRODUCTION");
 
             if (result.success()) {
                 Map<String, Object> payload = result.payload();
                 boolean eligible = (Boolean) payload.getOrDefault("eligible", false);
+                log.info("[DEBUG] Resultado do driver {}: Sucesso. Elegível: {}", p.code(), eligible);
 
                 if (eligible) {
                     anyEligible = true;
@@ -67,6 +73,7 @@ public class ShippingService {
                     // Se o driver retornar múltiplas opções (ex: Melhor Envio)
                     if (payload.containsKey("options") && payload.get("options") instanceof List) {
                         List<Map<String, Object>> driverOptions = (List<Map<String, Object>>) payload.get("options");
+                        log.info("[DEBUG] Driver {} retornou {} opções de frete.", p.code(), driverOptions.size());
                         for (Map<String, Object> opt : driverOptions) {
                             Map<String, Object> consolidatedOpt = new HashMap<>(opt);
                             consolidatedOpt.put("provider_code", p.code());
@@ -74,6 +81,7 @@ public class ShippingService {
                         }
                     } else {
                         // Opção única (ex: J3 Flex)
+                        log.info("[DEBUG] Driver {} retornou opção única: {}", p.code(), payload.get("cost"));
                         Map<String, Object> opt = new HashMap<>();
                         opt.put("name", payload.getOrDefault("provider", p.name()));
                         opt.put("price", payload.get("cost"));
@@ -84,7 +92,7 @@ public class ShippingService {
                     }
                 }
             } else {
-                log.warn("[DEBUG] Falha ao cotar frete para provedor {}: {}", p.code(), result.error());
+                log.warn("[DEBUG] FALHA na cotação do driver {}: {}", p.code(), result.error());
             }
         }
 

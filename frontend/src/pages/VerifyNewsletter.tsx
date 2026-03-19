@@ -25,7 +25,7 @@ const VerifyNewsletter: React.FC = () => {
 
             try {
                 const response = await axios.post<{ message: string }>(
-                    `${import.meta.env.VITE_API_URL || 'http://localhost:8080'}/api/newsletter/verify`,
+                    `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/newsletter/verify`,
                     { token }
                 );
                 setStatus('success');

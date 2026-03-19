@@ -321,6 +321,7 @@ public class MercadoLivreAdapter implements IMarketplaceAdapter {
                         externalOrderId,
                         customerName,
                         null,
+                        null,
                         items);
 
                 log.info("Processado com sucesso pedido MercadoLivre: {}", externalOrderId);
