@@ -147,6 +147,8 @@ const CheckoutPage: React.FC = () => {
     const [formKey, setFormKey] = useState<number>(Date.now());
     const pendingOrderRef = useRef<CreateOrderData | null>(null);
     const [isPaid, setIsPaid] = useState<boolean>(false);
+    const [showCvvModal, setShowCvvModal] = useState<boolean>(false);
+    const [cvv, setCvv] = useState<string>('');
 
     // Cálculos de preço
     const subtotal = Array.isArray(cart) ? cart.reduce((acc, item) => acc + (item.price * item.quantity), 0) : 0;
@@ -684,13 +686,20 @@ const CheckoutPage: React.FC = () => {
             // 3. Lógica de Pagamento
             if (formData.metodoPagamento === 'card') {
                 if (!isAddingNewCard && selectedCardId) {
+                    if (!cvv) {
+                        setShowCvvModal(true);
+                        setLoading(false);
+                        return;
+                    }
                     const selectedCard = (savedCards || []).find(c => c.id === selectedCardId);
                     order.cardId = selectedCardId;
                     order.paymentMethodId = selectedCard?.payment_method?.id || undefined;
+                    order.securityCode = cvv;
                     console.log('[Checkout] Pagando com cartão salvo:', { cardId: selectedCardId, methodId: order.paymentMethodId });
                     
                     const result = await orderService.createOrder(order);
                     setSuccessOrder(result);
+                    setCvv(''); // Limpa o CVV após o sucesso
                     trackPurchase(
                         String(result.orderId),
                         cart.map((item: CartItem) => ({ item_id: item.id, item_name: item.name, price: item.price, quantity: item.quantity })),
@@ -1400,6 +1409,57 @@ const CheckoutPage: React.FC = () => {
                     </div>
                 </div>
             </div>
+            {/* Modal de CVV Premium */}
+            {showCvvModal && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[var(--azul-profundo)]/40 backdrop-blur-sm animate-in fade-in duration-300">
+                    <div className="bg-white w-full max-w-sm p-8 shadow-2xl animate-in zoom-in-95 duration-300">
+                        <div className="flex justify-between items-start mb-6">
+                            <div>
+                                <h3 className="font-playfair text-2xl text-[var(--azul-profundo)] mb-1">Confirmação de Segurança</h3>
+                                <p className="font-lato text-[10px] text-[var(--azul-profundo)]/50 uppercase tracking-widest">Insira o CVV do seu cartão salvo</p>
+                            </div>
+                            <button onClick={() => { setShowCvvModal(false); setCvv(''); }} className="text-[var(--azul-profundo)]/20 hover:text-[var(--azul-profundo)] transition-colors">
+                                <ChevronLeft size={24} className="rotate-180" />
+                            </button>
+                        </div>
+
+                        <div className="space-y-6">
+                            <div className="relative">
+                                <label className="block text-[9px] font-bold text-[var(--azul-profundo)]/40 uppercase tracking-widest mb-2">Código de Segurança (CVV)</label>
+                                <div className="relative">
+                                    <input
+                                        type="password"
+                                        maxLength={4}
+                                        placeholder="***"
+                                        value={cvv}
+                                        onChange={(e) => setCvv(e.target.value.replace(/\D/g, ''))}
+                                        className="w-full border-b-2 border-[var(--azul-profundo)]/10 bg-transparent py-4 font-lato text-2xl tracking-[0.5em] outline-none focus:border-[var(--dourado-suave)] transition-all placeholder:text-[var(--azul-profundo)]/10"
+                                        autoFocus
+                                    />
+                                    <CreditCard className="absolute right-0 top-1/2 -translate-y-1/2 text-[var(--azul-profundo)]/10" size={24} />
+                                </div>
+                            </div>
+
+                            <p className="font-lato text-[9px] text-[var(--azul-profundo)]/40 uppercase tracking-wider leading-relaxed">
+                                Por segurança, o Mercado Pago solicita o código de 3 ou 4 dígitos impresso no verso do seu cartão para autorizar esta transação.
+                            </p>
+
+                            <button
+                                onClick={() => {
+                                    if (cvv.length >= 3) {
+                                        setShowCvvModal(false);
+                                        handleSubmit(new Event('submit') as any);
+                                    }
+                                }}
+                                disabled={cvv.length < 3 || loading}
+                                className="w-full bg-[var(--azul-profundo)] text-white py-4 font-lato text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[var(--dourado-suave)] transition-all disabled:opacity-30 shadow-lg flex items-center justify-center gap-2"
+                            >
+                                {loading ? <Loader2 size={16} className="animate-spin" /> : 'Confirmar Pagamento'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

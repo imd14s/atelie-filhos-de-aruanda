@@ -119,7 +119,8 @@ public class CheckoutController {
                                 request.deviceId(),
                                 request.customerPhone(),
                                 request.shipping(),
-                                mpCustomerId);
+                                mpCustomerId,
+                                request.securityCode());
 
                 // 5. Salva ID externo do pagamento para estornos futuros
                 if (payment.metadata() != null && payment.metadata().get("external_id") != null) {

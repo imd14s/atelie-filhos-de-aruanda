@@ -158,7 +158,7 @@ public class MercadoPagoCustomerClient {
         }
     }
 
-    public String createCardToken(String customerId, String cardId) {
+    public String createCardToken(String customerId, String cardId, String securityCode) {
         if (customerId == null || cardId == null) return null;
         String accessToken = getAccessToken();
         if (accessToken == null) return null;
@@ -167,6 +167,10 @@ public class MercadoPagoCustomerClient {
             Map<String, Object> body = new HashMap<>();
             body.put("card_id", cardId);
             body.put("customer_id", customerId);
+            
+            if (securityCode != null && !securityCode.isBlank()) {
+                body.put("security_code", securityCode);
+            }
 
             JsonNode response = getRestClient().post()
                     .uri(getBaseUrl() + "/v1/card_tokens")

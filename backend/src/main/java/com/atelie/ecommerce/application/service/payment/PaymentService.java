@@ -28,7 +28,7 @@ public class PaymentService {
 
     public PaymentResponse createPixPayment(UUID orderId, String customerName, String customerEmail,
             BigDecimal amount, String customerDocument) {
-        return processPayment(orderId, customerName, customerEmail, amount, "pix", null, null, null, null, null, customerDocument, null, null, null, null, null);
+        return processPayment(orderId, customerName, customerEmail, amount, "pix", null, null, null, null, null, customerDocument, null, null, null, null, null, null);
     }
 
     public PaymentResponse processPayment(UUID orderId, String customerName, String customerEmail,
@@ -36,7 +36,7 @@ public class PaymentService {
             Integer installments, String issuerId, String customerDocument, 
             java.util.List<com.atelie.ecommerce.domain.order.model.OrderItem> orderItems, String deviceId,
             String customerPhone, com.atelie.ecommerce.api.checkout.dto.CheckoutShippingRequest shipping,
-            String customerId) {
+            String customerId, String securityCode) {
 
         Map<String, Object> request = new HashMap<>();
         request.put("orderId", orderId.toString());
@@ -88,7 +88,7 @@ public class PaymentService {
         } else if (cardId != null && customerId != null) {
             // Tokenização automática no backend para canais que não tokenizaram no frontend (ex: One-Click)
             org.slf4j.LoggerFactory.getLogger(PaymentService.class).info(">>>> [PAYMENT-DEBUG] Tokenizing cardId {} for customerId {}", cardId, customerId);
-            String generatedToken = customerClient.createCardToken(customerId, cardId);
+            String generatedToken = customerClient.createCardToken(customerId, cardId, securityCode);
             if (generatedToken != null) {
                 request.put("token", generatedToken);
                 org.slf4j.LoggerFactory.getLogger(PaymentService.class).info(">>>> [PAYMENT-DEBUG] Token generated successfully: {}", generatedToken);

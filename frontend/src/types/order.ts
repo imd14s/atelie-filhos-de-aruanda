@@ -50,6 +50,7 @@ export interface CreateOrderData {
     deviceId?: string;
     paymentMethodId?: string;
     customerPhone?: string;
+    securityCode?: string;
 }
 
 export interface ShippingOption {
