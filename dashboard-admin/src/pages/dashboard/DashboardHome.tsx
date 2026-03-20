@@ -17,7 +17,7 @@ import {
     DollarSign, ShoppingBag, Package, TrendingUp,
     AlertTriangle, Eye, ShoppingCart, CreditCard,
     Users, Repeat, Search, User, Mail, Calendar,
-    Activity, Zap, Clock, AlertCircle, Server, Loader2, Lightbulb
+    Activity, Zap, Clock, AlertCircle, Server, Loader2
 } from 'lucide-react';
 import Skeleton from '../../components/ui/Skeleton';
 import OrderDetailModal from '../orders/OrderDetailModal';
