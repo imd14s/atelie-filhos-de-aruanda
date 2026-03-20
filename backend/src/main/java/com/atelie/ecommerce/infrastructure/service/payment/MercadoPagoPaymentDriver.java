@@ -134,14 +134,9 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
                 );
             }
 
-            // Sandbox Data Override: Exigência do Mercado Pago para evitar erro 500 internal_error
+            // Sandbox Mode detection for credentials
             String mode = coerceToString(config.getOrDefault("mode", "sandbox"));
-            if ("sandbox".equalsIgnoreCase(mode)) {
-                log.info("[MP-SANDBOX] Modo de teste detectado. Substituindo dados reais por credenciais de teste.");
-                customerEmail = "test_user_3267435842@testuser.com";
-                customerDocument = "19119119100"; // CPF de teste padrão
-                customerName = "Test User"; // Nome genérico para sandbox
-            }
+            log.info("[MP-PAYMENT] Iniciando processamento de pagamento em modo: {}", mode.toUpperCase());
 
             boolean isCardPayment = (token != null && !token.isBlank()) || (cardId != null && !cardId.isBlank());
 
@@ -173,92 +168,71 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
                 payer.put("id", payerId);
             }
             
-            if ("sandbox".equalsIgnoreCase(mode)) {
-                // Em Sandbox, enviamos o mínimo possível para evitar erro 500
-                log.info("[MP-SANDBOX] Usando payload MINIMALISTA para evitar internal_error.");
-                
-                // Documento (Obrigatório para PIX no Brasil)
+            // Produção e Sandbox: Payload completo e detalhado
+            if (customerName != null && !customerName.isBlank()) {
+                String[] names = customerName.trim().split("\\s+");
+                payer.put("first_name", names[0]);
+                if (names.length > 1) {
+                    payer.put("last_name", customerName.substring(names[0].length()).trim());
+                } else {
+                    payer.put("last_name", "User"); 
+                }
+            }
+
+            if (customerDocument != null && !customerDocument.isBlank()) {
                 Map<String, Object> identification = new HashMap<>();
-                identification.put("type", "CPF");
+                String type = (customerDocumentType != null && !customerDocumentType.isBlank()) 
+                                ? customerDocumentType 
+                                : (customerDocument.length() > 11 ? "CNPJ" : "CPF");
+                identification.put("type", type);
                 identification.put("number", customerDocument.replaceAll("\\D", ""));
                 payer.put("identification", identification);
-                
-                // Nome e Sobrenome básicos
-                payer.put("first_name", "Test");
-                payer.put("last_name", "User");
-                
-                mpRequest.put("payer", payer);
-                // NÃO enviamos additional_info (items), address ou phone em Sandbox para isolar o erro 500
-            } else {
-                // Produção: Payload completo e detalhado
-                if (customerName != null && !customerName.isBlank()) {
-                    String[] names = customerName.trim().split("\\s+");
-                    payer.put("first_name", names[0]);
-                    if (names.length > 1) {
-                        payer.put("last_name", customerName.substring(names[0].length()).trim());
-                    } else {
-                        payer.put("last_name", "User"); 
+            }
+
+            if (customerPhone != null && !customerPhone.isBlank()) {
+                Map<String, Object> phoneMap = new HashMap<>();
+                String digits = customerPhone.replaceAll("\\D", "");
+                if (digits.length() == 10 || digits.length() == 11) {
+                    phoneMap.put("area_code", digits.substring(0, 2));
+                    phoneMap.put("number", digits.substring(2));
+                    payer.put("phone", phoneMap);
+                } else if (digits.length() > 11) {
+                    digits = digits.substring(digits.length() - 11);
+                    phoneMap.put("area_code", digits.substring(0, 2));
+                    phoneMap.put("number", digits.substring(2));
+                    payer.put("phone", phoneMap);
+                }
+            }
+
+            if (shipping != null) {
+                Map<String, Object> address = new HashMap<>();
+                address.put("zip_code", shipping.zipCode() != null ? shipping.zipCode().replaceAll("\\D", "") : "");
+                address.put("street_name", shipping.street());
+                address.put("street_number", shipping.number());
+                address.put("neighborhood", shipping.neighborhood());
+                address.put("city", shipping.city());
+                address.put("federal_unit", shipping.state());
+                payer.put("address", address);
+            }
+            
+            mpRequest.put("payer", payer);
+
+            // COMPLIANCE Itens: Enviado em ambos os modos para total paridade
+            java.util.List<Map<String, Object>> rawItems = (java.util.List<Map<String, Object>>) request.get("items");
+            if (rawItems != null && !rawItems.isEmpty()) {
+                for (Map<String, Object> itemMap : rawItems) {
+                    Object tObj = itemMap.get("title");
+                    if (tObj instanceof String tStr && tStr.length() > 255) {
+                        itemMap.put("title", tStr.substring(0, 252) + "...");
+                    }
+                    Object dObj = itemMap.get("description");
+                    if (dObj instanceof String dStr && dStr.length() > 255) {
+                        itemMap.put("description", dStr.substring(0, 252) + "...");
                     }
                 }
-
-                if (customerDocument != null && !customerDocument.isBlank()) {
-                    Map<String, Object> identification = new HashMap<>();
-                    String type = (customerDocumentType != null && !customerDocumentType.isBlank()) 
-                                    ? customerDocumentType 
-                                    : (customerDocument.length() > 11 ? "CNPJ" : "CPF");
-                    identification.put("type", type);
-                    identification.put("number", customerDocument.replaceAll("\\D", ""));
-                    payer.put("identification", identification);
-                }
-
-                if (customerPhone != null && !customerPhone.isBlank()) {
-                    Map<String, Object> phoneMap = new HashMap<>();
-                    String digits = customerPhone.replaceAll("\\D", "");
-                    if (digits.length() == 10 || digits.length() == 11) {
-                        phoneMap.put("area_code", digits.substring(0, 2));
-                        phoneMap.put("number", digits.substring(2));
-                        payer.put("phone", phoneMap);
-                    } else if (digits.length() > 11) {
-                        // Cortar magicamente para pegar só os últimos 11 (ex: DDI intruso)
-                        digits = digits.substring(digits.length() - 11);
-                        phoneMap.put("area_code", digits.substring(0, 2));
-                        phoneMap.put("number", digits.substring(2));
-                        payer.put("phone", phoneMap);
-                    }
-                    // ignorar pro MP se não der pra arrumar e tiver menos digitos
-                }
-
-                if (shipping != null) {
-                    Map<String, Object> address = new HashMap<>();
-                    address.put("zip_code", shipping.zipCode() != null ? shipping.zipCode().replaceAll("\\D", "") : "");
-                    address.put("street_name", shipping.street());
-                    address.put("street_number", shipping.number());
-                    address.put("neighborhood", shipping.neighborhood());
-                    address.put("city", shipping.city());
-                    address.put("federal_unit", shipping.state());
-                    payer.put("address", address);
-                }
-                
-                mpRequest.put("payer", payer);
-
-                // COMPLIANCE Itens: Apenas em Produção para reduzir chance de erro 500 em Sandbox
-                java.util.List<Map<String, Object>> rawItems = (java.util.List<Map<String, Object>>) request.get("items");
-                if (rawItems != null && !rawItems.isEmpty()) {
-                    // Truncate sizes de titles longos demais
-                    for (Map<String, Object> itemMap : rawItems) {
-                        Object tObj = itemMap.get("title");
-                        if (tObj instanceof String tStr && tStr.length() > 255) {
-                            itemMap.put("title", tStr.substring(0, 252) + "...");
-                        }
-                        Object dObj = itemMap.get("description");
-                        if (dObj instanceof String dStr && dStr.length() > 255) {
-                            itemMap.put("description", dStr.substring(0, 252) + "...");
-                        }
-                    }
-                    Map<String, Object> additionalInfo = new HashMap<>();
-                    additionalInfo.put("items", rawItems);
-                    mpRequest.put("additional_info", additionalInfo);
-                }
+                Map<String, Object> additionalInfo = new HashMap<>();
+                additionalInfo.put("items", rawItems);
+                mpRequest.put("additional_info", additionalInfo);
             }
 
             mpRequest.put("statement_descriptor", "MundoDeAruanda"); // Encurtado para evitar erro 500 no MP (Max 16 chars)
@@ -342,26 +316,8 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
                         })
                         .body(Map.class);
             } catch (Exception e) {
-                if ("sandbox".equalsIgnoreCase(mode)) {
-                    log.error("[MP-SANDBOX] A API do Mercado Pago falhou (ERRO 500 ou Conexão). Ativando MOCK SUCCESS para não bloquear o teste.", e);
-                    
-                    // Simula uma resposta de sucesso para Sandbox
-                    mpResponse = new HashMap<>();
-                    mpResponse.put("status", "pending");
-                    mpResponse.put("status_detail", "pending_waiting_transfer");
-                    mpResponse.put("id", "MOCK-" + UUID.randomUUID().toString().substring(0, 8));
-                    
-                    if ("pix".equalsIgnoreCase(paymentMethodId)) {
-                        Map<String, Object> poi = new HashMap<>();
-                        Map<String, Object> td = new HashMap<>();
-                        td.put("qr_code", "00020101021226850014br.gov.bcb.pix0123MOCK_PIX_DATA_FOR_TESTING_ONLY_52040000530398654041.005802BR5913TestUser6009SAO PAULO62070503***6304ABCD");
-                        td.put("qr_code_base64", "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="); // Ponto preto 1x1 base64
-                        poi.put("transaction_data", td);
-                        mpResponse.put("point_of_interaction", poi);
-                    }
-                } else {
-                    throw e; // Em produção, repassa o erro normalmente
-                }
+                log.error("[MP-PAYMENT] Falha na API do Mercado Pago (Modo: {})", mode, e);
+                throw new RuntimeException("Falha ao processar pagamento com Mercado Pago: " + e.getMessage(), e);
             }
 
             Map<String, Object> result = new HashMap<>();
