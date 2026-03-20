@@ -151,13 +151,15 @@ public class CheckoutController {
                                 String savedCardId = cardData != null ? String.valueOf(cardData.get("id")) : null;
                                 if (savedCardId != null && !savedCardId.equals("null")) {
                                         org.slf4j.LoggerFactory.getLogger(CheckoutController.class)
-                                                        .info("Cartão {} vinculado ao pagamento.", savedCardId);
+                                                        .info("Cartão {} vinculado ao pagamento com sucesso.", savedCardId);
                                 } else if (request.paymentToken() != null) {
                                         mpCustomerClient.saveCardByEmail(request.customerEmail(), request.paymentToken());
+                                        org.slf4j.LoggerFactory.getLogger(CheckoutController.class)
+                                                        .info("Solicitação de salvamento de cartão enviada para o e-mail: {}", request.customerEmail());
                                 }
                         } catch (Exception e) {
                                 org.slf4j.LoggerFactory.getLogger(CheckoutController.class)
-                                                .error("Erro ao salvar cartão durante checkout", e);
+                                                .error("Falha ao salvar cartão durante o checkout (não impede a conclusão do pedido): {}", e.getMessage());
                         }
                 }
 

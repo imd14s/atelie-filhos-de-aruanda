@@ -4,6 +4,14 @@ Este documento cataloga exaustivamente todos os testes do projeto, detalhando as
 
 ---
 
+## 📜 Regras de Testes
+
+- **Garantia de Qualidade:** Não fazemos testes manuais; garantimos o funcionamento exclusivamente através de testes de integração e funcionalidade automatizados.
+- **Isolamento:** Testes de domínio devem ser puros; testes de integração de infraestrutura devem usar Testcontainers.
+- **Data-Driven (DDT):** Utilizar matrizes de dados fortemente tipadas para cobrir múltiplos cenários (Caminhos Felizes, Edge Cases e Falhas).
+
+---
+
 ## 🏛️ Backend (API)
 
 ### Autenticação e Gestão de Usuários

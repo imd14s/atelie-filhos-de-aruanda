@@ -11,6 +11,7 @@ declare global {
     submit(): void;
     unmount(): void;
     update(field: string, value: any): void;
+    validate(): { field: string, error: string }[];
   }
 
   interface MercadoPagoInstance {

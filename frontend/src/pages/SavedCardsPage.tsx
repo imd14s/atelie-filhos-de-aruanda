@@ -94,12 +94,22 @@ const SavedCardsPage: React.FC = () => {
 
                                 try {
                                     if (!cardFormRef.current) return;
+                                    
+                                    // Trigger visual validation in all iframes
+                                    const validationErrors = cardFormRef.current.validate();
+                                    if (validationErrors && validationErrors.length > 0) {
+                                        console.warn('[SavedCardsPage] Validação falhou:', validationErrors);
+                                        return; // Errors are displayed by the SDK in the fields
+                                    }
+
                                     const formData = cardFormRef.current.getCardFormData();
                                     if (formData.token) {
                                         await cardService.saveCard(formData.token);
                                         fetchCards();
                                         setShowAddForm(false);
                                         cardFormRef.current = null;
+                                    } else {
+                                        throw new Error('Não foi possível gerar o token do cartão. Verifique os dados.');
                                     }
                                 } catch (err: unknown) {
                                     const errorMsg = err as { message?: string };

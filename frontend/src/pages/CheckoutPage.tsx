@@ -750,6 +750,15 @@ const CheckoutPage: React.FC = () => {
                 } else {
                     const cf = cardFormRef.current;
                     if (!cf) throw new Error("Sistema de pagamento não inicializado. Aguarde.");
+                    
+                    // Trigger visual validation in all iframes
+                    const validationErrors = cf.validate();
+                    if (validationErrors && validationErrors.length > 0) {
+                        console.warn('[Checkout] Validação do formulário falhou:', validationErrors);
+                        setLoading(false);
+                        return; // Errors are displayed by the SDK in the fields
+                    }
+
                     pendingOrderRef.current = order;
                     const form = document.getElementById('form-checkout') as HTMLFormElement;
                     if (form) {

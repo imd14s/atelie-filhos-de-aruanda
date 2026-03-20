@@ -54,6 +54,11 @@ public class CustomerCardController {
         }
         String customerId = mpClient.getOrCreateCustomerId(user);
         Map<String, Object> saved = mpClient.saveCard(customerId, cardToken);
+        
+        if (Boolean.TRUE.equals(saved.get("error"))) {
+            return ResponseEntity.unprocessableEntity().body(saved);
+        }
+        
         return ResponseEntity.ok(saved);
     }
 
