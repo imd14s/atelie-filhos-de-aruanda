@@ -129,29 +129,10 @@ public class AuthController {
              return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
-        if (auth.getPrincipal() instanceof com.atelie.ecommerce.infrastructure.security.UserPrincipal principal) {
-             return ResponseEntity.ok(LoginResponse.builder()
-                .id(java.util.UUID.fromString(principal.getId()))
-                .name(principal.getName())
-                .email(principal.getUsername())
-                .role(role)
-                .photoUrl(principal.getPhotoUrl())
-                .emailVerified(true) // assume verified if they got a token
-                .subscribedNewsletter(principal.isSubscribedNewsletter())
-                .cellphone(principal.getCellphone())
-                .document(principal.getDocument())
-                .documentType(principal.getDocumentType())
-                .birthDate(principal.getBirthDate())
-                .gender(principal.getGender())
-                .build());
-        } else if (auth.getPrincipal() instanceof org.springframework.security.core.userdetails.UserDetails userDetails) {
-             return ResponseEntity.ok(LoginResponse.builder()
-                .name(userDetails.getUsername())
-                .email(userDetails.getUsername())
-                .role(role)
-                .build());
-        }
+        String username = auth.getPrincipal() instanceof org.springframework.security.core.userdetails.UserDetails userDetails 
+                ? userDetails.getUsername() 
+                : auth.getName();
 
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(authService.getUserProfile(username));
     }
 }

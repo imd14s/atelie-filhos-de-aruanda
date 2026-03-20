@@ -8,6 +8,7 @@ import Button from './ui/Button';
 import Spinner from './ui/Spinner';
 import { useToast } from '../context/ToastContext';
 import { Product } from '../types';
+import analyticsService from '../services/analyticsService';
 
 interface ProductCardProps {
     product: Product;
@@ -67,6 +68,14 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
         setTimeout(() => {
             cartService.add(cartProduct, 1, parentVariant?.id ?? null);
+            
+            // Analytics: Evento CART_ADD
+            analyticsService.trackCartAdd(product.id, 1, {
+                name: displayName,
+                price: cartProduct.price,
+                variantId: parentVariant?.id
+            });
+
             addToast(`${displayName} adicionado!`, "success");
             setAdded(true);
             setLoading(false);

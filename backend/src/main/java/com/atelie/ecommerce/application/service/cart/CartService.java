@@ -79,24 +79,6 @@ public class CartService {
             cart.getItems().add(item);
         }
 
-        // Registrar evento de analytics para o funil
-        try {
-            items.forEach(item -> {
-                UUID productId = item.get("id") != null ? UUID.fromString(item.get("id").toString()) : null;
-                if (productId != null) {
-                    analyticsService.recordEvent(new com.atelie.ecommerce.api.analytics.dto.AnalyticsEventRequest(
-                            "CART_ADD",
-                            productId,
-                            userId,
-                            null, null, null, null, null, null,
-                            Map.of("quantity", item.get("quantity") != null ? item.get("quantity") : 1)
-                    ));
-                }
-            });
-        } catch (Exception e) {
-            log.warn("Falha ao registrar evento de analytics no syncCart: {}", e.getMessage());
-        }
-
         return cartRepository.save(cart);
     }
 

@@ -332,4 +332,26 @@ public class AuthService {
             registerCustomer(request);
         }
     }
+
+    public LoginResponse getUserProfile(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException(
+                        "Usuário não encontrado."));
+
+        return LoginResponse.builder()
+                .id(user.getId())
+                .name(user.getName())
+                .email(user.getEmail())
+                .role(user.getRole().name())
+                .emailVerified(user.getEmailVerified())
+                .photoUrl(user.getPhotoUrl())
+                .googleId(user.getGoogleId())
+                .subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))
+                .cellphone(user.getCellphone())
+                .document(user.getDocument())
+                .documentType(user.getDocumentType())
+                .birthDate(user.getBirthDate())
+                .gender(user.getGender())
+                .build();
+    }
 }

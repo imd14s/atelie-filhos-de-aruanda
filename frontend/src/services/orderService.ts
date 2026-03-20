@@ -31,6 +31,7 @@ export const orderService = {
                 userId: orderData.userId || null,
                 discount: orderData.discount || 0,
                 customerDocument: orderData.documentNumber || null,
+                customerDocumentType: orderData.documentType || null,
                 customerPhone: orderData.customerPhone || null,
                 installments: orderData.installments || 1,
                 issuerId: orderData.issuerId || null,

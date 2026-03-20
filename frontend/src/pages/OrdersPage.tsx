@@ -8,6 +8,7 @@ import api from '../services/api';
 import { cartService } from '../services/cartService';
 import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
 import { User, Order } from '../types';
+import analyticsService from '../services/analyticsService';
 
 interface UserContext {
     user: User | null;
@@ -123,6 +124,13 @@ const OrdersPage: React.FC = () => {
                         price: price,
                         images: images
                     }, 1);
+
+                    // Analytics: Evento CART_ADD
+                    analyticsService.trackCartAdd(productId, 1, {
+                        name: productName,
+                        price: price,
+                        reorder: true
+                    });
                 }
             });
         });
