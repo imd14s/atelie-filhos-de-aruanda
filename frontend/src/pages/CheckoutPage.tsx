@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { ChevronLeft, CreditCard, ShoppingBag, Truck, ShieldCheck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, Mail, User as UserIcon, MapPin, Hash, FileText } from 'lucide-react';
+import { ChevronLeft, CreditCard, ShoppingBag, Truck, ShieldCheck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, Mail, User as UserIcon, MapPin, Hash, FileText, Pencil } from 'lucide-react';
 import { cartService } from '../services/cartService';
 import { authService } from '../services/authService';
 import { orderService, configService } from '../services/orderService';
@@ -32,6 +32,7 @@ interface CheckoutFormData {
     telefone: string;
     saveAddress: boolean;
     saveCard: boolean;
+    labelEndereco?: string;
 }
 
 // Helpers de validação
@@ -125,8 +126,11 @@ const CheckoutPage: React.FC = () => {
         tipoDocumento: (user.documentType as 'CPF' | 'CNPJ') || 'CPF',
         documento: user.document || '',
         saveAddress: false,
-        saveCard: false
+        saveCard: false,
+        labelEndereco: ''
     });
+
+    const [isEditingAddress, setIsEditingAddress] = useState<boolean>(false);
 
     const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
@@ -499,6 +503,7 @@ const CheckoutPage: React.FC = () => {
         const normalizedCep = addr.zipCode.replace(/\D/g, '');
         setSelectedAddressId(addr.id || null);
         setIsAddingNewAddress(false);
+        setIsEditingAddress(false);
         setFormData(prev => ({
             ...prev,
             rua: addr.street,
@@ -507,9 +512,28 @@ const CheckoutPage: React.FC = () => {
             bairro: addr.neighborhood,
             cidade: addr.city,
             estado: addr.state,
-            cep: normalizedCep
+            cep: normalizedCep,
+            labelEndereco: addr.label || ''
         }));
         handleCalculateShipping(normalizedCep);
+    };
+
+    const handleEditAddress = (addr: Address) => {
+        const normalizedCep = addr.zipCode.replace(/\D/g, '');
+        setSelectedAddressId(addr.id || null);
+        setIsAddingNewAddress(true);
+        setIsEditingAddress(true);
+        setFormData(prev => ({
+            ...prev,
+            rua: addr.street,
+            numero: addr.number,
+            complemento: addr.complement || '',
+            bairro: addr.neighborhood,
+            cidade: addr.city,
+            estado: addr.state,
+            cep: normalizedCep,
+            labelEndereco: addr.label || ''
+        }));
     };
 
     const validateCurrentCoupon = async (code: string) => {
@@ -646,9 +670,10 @@ const CheckoutPage: React.FC = () => {
         setLoading(true);
         try {
             const userId = user.id || user.googleId;
-            // 1. Salvar endereço se solicitado
-            if (formData.saveAddress && isAddingNewAddress && userId) {
-                // Validação local antes de enviar ao backend
+            
+            // 1. Salvar ou Atualizar endereço se solicitado (agenda de endereços)
+            if ((formData.saveAddress || isEditingAddress) && isAddingNewAddress && userId) {
+                // Validação local
                 const missingFields: string[] = [];
                 if (!formData.rua.trim()) missingFields.push('Rua');
                 if (!formData.numero.trim()) missingFields.push('Número');
@@ -665,7 +690,7 @@ const CheckoutPage: React.FC = () => {
                 const normalizedCep = formData.cep.replace(/\D/g, '');
 
                 const addrData: Address = {
-                    label: 'Principal',
+                    label: formData.labelEndereco || 'Principal',
                     street: formData.rua.trim(),
                     number: formData.numero.trim(),
                     neighborhood: formData.bairro.trim(),
@@ -674,21 +699,27 @@ const CheckoutPage: React.FC = () => {
                     zipCode: normalizedCep,
                     complement: formData.complemento?.trim() || ''
                 };
+
                 try {
-                    await authService.address.create(userId, addrData);
-                } catch (addrErr: unknown) {
-                    // Tenta extrair detalhes da resposta 400 do backend
-                    const axiosErr = addrErr as { response?: { data?: { detail?: string; errors?: Record<string, string> } } };
-                    if (axiosErr?.response?.data?.errors) {
-                        const fieldErrors = Object.entries(axiosErr.response.data.errors)
-                            .map(([field, msg]) => `${field}: ${msg}`)
-                            .join(', ');
-                        throw new Error(`Erro ao salvar endereço: ${fieldErrors}`);
+                    if (isEditingAddress && selectedAddressId) {
+                        await authService.address.update(userId, selectedAddressId, addrData);
+                        addToast("Endereço atualizado com sucesso!", 'success');
+                    } else {
+                        await authService.address.create(userId, addrData);
+                        addToast("Endereço salvo com sucesso!", 'success');
                     }
-                    throw new Error(axiosErr?.response?.data?.detail || 'Erro ao salvar endereço. Verifique os campos e tente novamente.');
+                    
+                    // Recarregar endereços e sair do modo de adição/edição
+                    const updatedAddresses = await authService.address.get(userId);
+                    setSavedAddresses(updatedAddresses);
+                    setIsAddingNewAddress(false);
+                    setIsEditingAddress(false);
+                } catch (addrErr: unknown) {
+                    console.error("Erro ao gerenciar endereço:", addrErr);
+                    // Não trava o checkout se falhar em salvar na agenda, apenas avisa
+                    addToast("Não foi possível salvar o endereço na sua agenda, mas o pedido continuará.", 'info');
                 }
             }
-
 
             const utmData = getUTM();
             // 2. Preparar dados do pedido
@@ -713,7 +744,7 @@ const CheckoutPage: React.FC = () => {
                 saveCard: formData.saveCard,
                 couponCode: appliedCoupon?.code,
                 discount: discount + pixDiscount,
-                userId: userId,
+                userId: userId || undefined,
                 saveAddress: formData.saveAddress,
                 documentType: formData.tipoDocumento,
                 documentNumber: formData.documento,
@@ -736,9 +767,7 @@ const CheckoutPage: React.FC = () => {
                     order.cardId = selectedCardId;
                     order.paymentMethodId = selectedCard?.payment_method?.id || undefined;
                     order.securityCode = cvv;
-                    // Envia as parcelas selecionadas globalmente
                     order.installments = selectedInstallments;
-                    console.log('[Checkout] Pagando com cartão salvo:', { cardId: selectedCardId, methodId: order.paymentMethodId, installments: selectedInstallments });
                     
                     const result = await orderService.createOrder(order);
                     setSuccessOrder(result);
@@ -751,8 +780,7 @@ const CheckoutPage: React.FC = () => {
                         appliedCoupon?.code,
                     );
                     await cartService.clear();
-                    setCvv(''); // Limpa o CVV após o sucesso total
-
+                    setCvv('');
                 } else {
                     const cf = cardFormRef.current;
                     if (!cf) throw new Error("Sistema de pagamento não inicializado. Aguarde.");
@@ -782,11 +810,10 @@ const CheckoutPage: React.FC = () => {
         } catch (error: unknown) {
             const err = error as { message?: string };
             addToast(err.message || "Erro ao processar o pedido. Tente novamente.", 'error');
-            setCvv(''); // Limpa o CVV em caso de erro para permitir nova tentativa com popup
+            setCvv('');
         } finally {
             setLoading(false);
         }
-
     };
 
     if (successOrder) {
@@ -973,8 +1000,20 @@ const CheckoutPage: React.FC = () => {
                                             className={`p-4 border cursor-pointer transition-all ${selectedAddressId === addr.id && !isAddingNewAddress ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/30'}`}
                                         >
                                             <div className="flex justify-between items-start mb-2">
-                                                <span className="font-lato text-[10px] font-bold uppercase tracking-widest text-[var(--azul-profundo)]">{addr.street}, {addr.number}</span>
-                                                {selectedAddressId === addr.id && !isAddingNewAddress && <Check size={14} className="text-[var(--dourado-suave)]" />}
+                                                <div className="flex flex-col">
+                                                    <span className="font-lato text-[10px] font-bold uppercase tracking-widest text-[var(--azul-profundo)]">{addr.label || `${addr.street}, ${addr.number}`}</span>
+                                                    <p className="font-lato text-[10px] text-[var(--azul-profundo)]/40">{addr.street}, {addr.number}</p>
+                                                </div>
+                                                <div className="flex gap-2">
+                                                    <button 
+                                                        onClick={(e) => { e.stopPropagation(); handleEditAddress(addr); }}
+                                                        className="p-1.5 hover:bg-gray-100 rounded-full transition-colors text-[var(--azul-profundo)]/40 hover:text-[var(--dourado-suave)]"
+                                                        title="Editar endereço"
+                                                    >
+                                                        <Pencil size={12} />
+                                                    </button>
+                                                    {selectedAddressId === addr.id && !isAddingNewAddress && <Check size={14} className="text-[var(--dourado-suave)]" />}
+                                                </div>
                                             </div>
                                             <p className="font-lato text-xs text-[var(--azul-profundo)]/60 line-clamp-1">{addr.city} - {addr.state}</p>
                                             <p className="font-lato text-[10px] text-[var(--azul-profundo)]/40 mt-1">{addr.zipCode}</p>
@@ -983,6 +1022,7 @@ const CheckoutPage: React.FC = () => {
                                     <button
                                         onClick={() => {
                                             setIsAddingNewAddress(true);
+                                            setIsEditingAddress(false);
                                             setSelectedAddressId(null);
                                             setFormData(prev => ({
                                                 ...prev,
@@ -1002,16 +1042,29 @@ const CheckoutPage: React.FC = () => {
                                 </div>
                             )}
 
-                            {isAddingNewAddress && (
-                                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 animate-in fade-in slide-in-from-top-4">
-                                    <div className="md:col-span-12 space-y-1.5 group">
-                                        <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">Nome no Endereço</label>
-                                        <input
-                                            type="text" name="nome" required placeholder="Ex: Casa, Trabalho"
-                                            value={formData.nome} onChange={handleInputChange}
-                                            className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
-                                        />
-                                    </div>
+                                    {isAddingNewAddress && (
+                                        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 animate-in fade-in slide-in-from-top-4">
+                                            <div className="md:col-span-12 border-b border-[var(--azul-profundo)]/5 pb-4 mb-2 flex items-center justify-between">
+                                                <h3 className="font-playfair text-xl text-[var(--azul-profundo)]">
+                                                    {isEditingAddress ? 'Editar Endereço' : 'Novo Endereço de Entrega'}
+                                                </h3>
+                                                {isEditingAddress && (
+                                                    <button 
+                                                        onClick={() => { setIsAddingNewAddress(false); setIsEditingAddress(false); setSelectedAddressId(null); }}
+                                                        className="text-[var(--azul-profundo)]/40 hover:text-[var(--azul-profundo)] font-lato text-[10px] uppercase tracking-widest transition-colors"
+                                                    >
+                                                        Cancelar Edição
+                                                    </button>
+                                                )}
+                                            </div>
+                                            <div className="md:col-span-12 space-y-1.5 group">
+                                                <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">Nome no Endereço (Ex: Casa, Trabalho)</label>
+                                                <input
+                                                    type="text" name="labelEndereco" required placeholder="Ex: Casa, Trabalho"
+                                                    value={formData.labelEndereco} onChange={handleInputChange}
+                                                    className="w-full border border-[var(--azul-profundo)]/10 bg-white px-5 py-3.5 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] focus:ring-1 focus:ring-[var(--dourado-suave)]/20 transition-all duration-200"
+                                                />
+                                            </div>
                                     <div className="md:col-span-4 space-y-1.5 group">
                                         <label className="block font-lato text-[11px] uppercase tracking-wider text-[var(--azul-profundo)]/60 font-bold ml-1">CEP</label>
                                         <input

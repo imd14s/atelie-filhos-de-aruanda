@@ -183,6 +183,17 @@ export const authService = {
                 throw e;
             }
         },
+        update: async (userId: string, addressId: string, addressData: Address): Promise<Address> => {
+            try {
+                const response = await api.put(`/addresses/${addressId}/user/${userId}`, addressData, {
+                    headers: TENANT_HEADER
+                });
+                return response.data;
+            } catch (e) {
+                console.error("[authService] Erro ao atualizar endereço", e);
+                throw e;
+            }
+        },
         delete: async (userId: string, addressId: string): Promise<void> => {
             try {
                 await api.delete(`/addresses/${addressId}/user/${userId}`, {

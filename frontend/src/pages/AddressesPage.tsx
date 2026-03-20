@@ -4,6 +4,7 @@ import SEO from '../components/SEO';
 import { useOutletContext } from 'react-router-dom';
 import addressService from '../services/addressService';
 import { User, Address } from '../types';
+import { useToast } from '../context/ToastContext';
 
 interface UserContext {
     user: User | null;
@@ -23,13 +24,13 @@ const emptyAddress: Address = {
 
 const AddressesPage: React.FC = () => {
     const { user } = useOutletContext<UserContext>();
+    const { addToast } = useToast();
     const [addresses, setAddresses] = useState<Address[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [showForm, setShowForm] = useState<boolean>(false);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [formData, setFormData] = useState<Address>({ ...emptyAddress });
     const [saving, setSaving] = useState<boolean>(false);
-    const [error, setError] = useState<string>('');
 
     useEffect(() => {
         const userId = user?.id || user?.googleId;
@@ -62,14 +63,12 @@ const AddressesPage: React.FC = () => {
             isDefault: addr.isDefault || false
         });
         setShowForm(true);
-        setError('');
     };
 
     const handleNew = () => {
         setEditingId(null);
         setFormData({ ...emptyAddress });
         setShowForm(true);
-        setError('');
     };
 
     const handleDelete = async (id: string) => {
@@ -78,8 +77,9 @@ const AddressesPage: React.FC = () => {
         try {
             await addressService.delete(userId, id);
             setAddresses(prev => prev.filter(a => a.id !== id));
+            addToast("Endereço removido com sucesso!", "success");
         } catch {
-            setError('Erro ao remover endereço.');
+            addToast("Erro ao remover endereço.", "error");
         }
     };
 
@@ -88,22 +88,47 @@ const AddressesPage: React.FC = () => {
         const userId = user?.id || user?.googleId;
         if (!userId) return;
 
-        if (!formData.street || !formData.city || !formData.state || !formData.zipCode) {
-            setError('Preencha os campos obrigatórios.');
+        // Validação rigorosa conforme o backend
+        const missingFields: string[] = [];
+        if (!formData.street.trim()) missingFields.push('Rua');
+        if (!formData.number.trim()) missingFields.push('Número');
+        if (!formData.neighborhood.trim()) missingFields.push('Bairro');
+        if (!formData.city.trim()) missingFields.push('Cidade');
+        if (!formData.state.trim() || formData.state.trim().length !== 2) missingFields.push('UF (2 letras)');
+        if (!formData.zipCode.trim() || formData.zipCode.replace(/\D/g, '').length !== 8) missingFields.push('CEP');
+
+        if (missingFields.length > 0) {
+            addToast(`Preencha os campos obrigatórios: ${missingFields.join(', ')}`, 'error');
             return;
         }
+
         setSaving(true);
-        setError('');
+        
+        // Normalização
+        const normalizedData: Address = {
+            ...formData,
+            street: formData.street.trim(),
+            number: formData.number.trim(),
+            neighborhood: formData.neighborhood.trim(),
+            city: formData.city.trim(),
+            state: formData.state.trim().toUpperCase(),
+            zipCode: formData.zipCode.replace(/\D/g, ''),
+            complement: formData.complement?.trim() || ''
+        };
+
         try {
             if (editingId) {
-                await addressService.update(userId, editingId, formData);
+                await addressService.update(userId, editingId, normalizedData);
+                addToast("Endereço atualizado com sucesso!", "success");
             } else {
-                await addressService.create(userId, formData);
+                await addressService.create(userId, normalizedData);
+                addToast("Endereço cadastrado com sucesso!", "success");
             }
             setShowForm(false);
             fetchAddresses(userId);
-        } catch {
-            setError('Erro ao salvar endereço.');
+        } catch (err: unknown) {
+            console.error("Erro ao salvar endereço:", err);
+            addToast("Erro ao salvar endereço. Verifique os dados e tente novamente.", "error");
         }
         setSaving(false);
     };
@@ -133,12 +158,6 @@ const AddressesPage: React.FC = () => {
                     </button>
                 </div>
 
-                {error && (
-                    <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md mb-4 text-sm">
-                        {error}
-                    </div>
-                )}
-
                 {/* Formulário */}
                 {showForm && (
                     <div className="bg-white rounded-md shadow-sm border border-gray-200 p-6 mb-6">
@@ -155,7 +174,7 @@ const AddressesPage: React.FC = () => {
                             <input name="street" value={formData.street} onChange={handleChange} placeholder="Rua / Avenida *" required className="border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
                             <input name="number" value={formData.number} onChange={handleChange} placeholder="Número *" required className="border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
                             <input name="complement" value={formData.complement} onChange={handleChange} placeholder="Complemento" className="border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
-                            <input name="neighborhood" value={formData.neighborhood} onChange={handleChange} placeholder="Bairro" className="border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
+                            <input name="neighborhood" value={formData.neighborhood} onChange={handleChange} placeholder="Bairro *" required className="border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
                             <input name="city" value={formData.city} onChange={handleChange} placeholder="Cidade *" required className="border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
                             <div className="grid grid-cols-2 gap-4">
                                 <input name="state" value={formData.state} onChange={handleChange} placeholder="UF *" required maxLength={2} className="border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
