@@ -266,8 +266,6 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
             if (isCardPayment) {
                 if (token != null && !token.isBlank()) {
                     mpRequest.put("token", token);
-                } else if (cardId != null && !cardId.isBlank()) {
-                    mpRequest.put("card_id", cardId);
                 }
                 
                 Object instObj = request.getOrDefault("installments", 1);

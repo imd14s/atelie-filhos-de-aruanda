@@ -95,7 +95,7 @@ class MercadoPagoPaymentDriverTest {
                         assertTrue(body.contains("\"token\":\"" + scenario.expectedToken() + "\""), "Deve conter token");
                     }
                     if (scenario.expectedCardId() != null) {
-                        assertTrue(body.contains("\"card_id\":\"" + scenario.expectedCardId() + "\""), "Deve conter card_id");
+                        assertFalse(body.contains("\"card_id\""), "Não deve conter card_id na raiz do payload");
                     }
                     if (scenario.expectedPayerId() != null) {
                         assertTrue(body.contains("\"id\":\"" + scenario.expectedPayerId() + "\""), "Deve conter payer.id");
