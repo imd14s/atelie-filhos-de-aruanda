@@ -134,9 +134,14 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
                 );
             }
 
-            // Sandbox Mode detection for credentials
-            String mode = coerceToString(config.getOrDefault("mode", "sandbox"));
+            // Modo padrão 'production' para segurança caso não esteja configurado explicitamente
+            String mode = coerceToString(config.getOrDefault("mode", "production"));
             log.info("[MP-PAYMENT] Iniciando processamento de pagamento em modo: {}", mode.toUpperCase());
+
+            if (!"production".equalsIgnoreCase(mode) && !"sandbox".equalsIgnoreCase(mode)) {
+                log.warn("[MP-PAYMENT] Modo desconhecido '{}', assumindo PRODUCTION por segurança.", mode);
+                mode = "production";
+            }
 
             boolean isCardPayment = (token != null && !token.isBlank()) || (cardId != null && !cardId.isBlank());
 
@@ -477,10 +482,34 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
     }
 
     private String getAccessToken(Map<String, Object> config) {
-        String mode = (String) config.getOrDefault("mode", "sandbox");
-        Map credentials = "sandbox".equalsIgnoreCase(mode) ? (Map) config.get("test_credentials")
-                : (Map) config.get("production_credentials");
-        return credentials != null ? (String) credentials.get("accessToken") : null;
+        // 1. Detecta o modo (sandbox ou production) do toggle do Dashboard
+        String mode = (String) config.getOrDefault("mode", "production");
+        mode = mode.toLowerCase();
+        
+        // 2. Seleciona as credenciais baseadas no ambiente
+        Map<String, Object> credentials;
+        if ("sandbox".equals(mode)) {
+            credentials = (Map<String, Object>) config.get("test_credentials");
+        } else {
+            credentials = (Map<String, Object>) config.get("production_credentials");
+        }
+
+        // 3. Fallback para chaves legado se as novas pastas estiverem vazias ou nulas
+        if (credentials == null || !credentials.containsKey("accessToken") || credentials.get("accessToken") == null || ((String)credentials.get("accessToken")).isBlank()) {
+            credentials = (Map<String, Object>) config.get("credentials");
+        }
+
+        if (credentials != null && credentials.containsKey("accessToken")) {
+            String token = (String) credentials.get("accessToken");
+            if (token != null && !token.isBlank()) {
+                String masked = token.length() > 10 ? token.substring(0, 10) + "..." : "***";
+                log.info("[MP-DRIVER] Usando credenciais de {}. Token: {}", mode.toUpperCase(), masked);
+                return token;
+            }
+        }
+
+        log.warn("[MP-DRIVER] Nenhum Access Token configurado para o modo {}", mode);
+        return null;
     }
 
     private String getBaseUrl() {

@@ -154,17 +154,30 @@ public class MercadoPagoCustomerClient {
                     .body(JsonNode.class);
             return objectMapper.convertValue(response, new TypeReference<Map<String, Object>>() {});
         } catch (RestClientResponseException e) {
-            log.error("[MpCustomer] Erro na API do Mercado Pago ao salvar cartão: {} - {}", e.getStatusCode(), e.getResponseBodyAsString());
+            String responseBody = e.getResponseBodyAsString();
+            log.error("[MpCustomer] Erro Mercado Pago (SaveCard): {} - {}", e.getStatusCode(), responseBody);
             try {
-                Map<String, Object> errorBody = objectMapper.readValue(e.getResponseBodyAsString(), new TypeReference<Map<String, Object>>() {});
+                Map<String, Object> errorBody = objectMapper.readValue(responseBody, new TypeReference<Map<String, Object>>() {});
                 errorBody.put("error", true);
-                if (!errorBody.containsKey("message") && errorBody.containsKey("cause")) {
-                    // MP as vezes retorna lista de causas
-                    errorBody.put("message", "Erro na validação do cartão");
+                
+                // Captura a mensagem amigável se disponível nas 'cause' do MP
+                if (errorBody.containsKey("cause") && errorBody.get("cause") instanceof List) {
+                    List<?> causes = (List<?>) errorBody.get("cause");
+                    if (!causes.isEmpty() && causes.get(0) instanceof Map) {
+                        Map<?, ?> firstCause = (Map<?, ?>) causes.get(0);
+                        if (firstCause.containsKey("description")) {
+                            errorBody.put("message", firstCause.get("description"));
+                        }
+                    }
                 }
+                
+                if (!errorBody.containsKey("message")) {
+                    errorBody.put("message", "O Mercado Pago não pôde validar este cartão. Verifique os dados.");
+                }
+                
                 return errorBody;
             } catch (Exception ex) {
-                return Map.of("error", true, "message", e.getMessage());
+                return Map.of("error", true, "message", "Erro na comunicação com o provedor de pagamento.");
             }
         } catch (Exception e) {
             log.error("[MpCustomer] Erro ao salvar cartao: {}", e.getMessage());
@@ -235,11 +248,35 @@ public class MercadoPagoCustomerClient {
             Optional<String> configJson = configGateway.findConfigJson("MERCADO_PAGO", "PRODUCTION");
             if (configJson.isPresent()) {
                 JsonNode root = objectMapper.readTree(configJson.get());
-                String mode = root.path("mode").asText("sandbox");
-                JsonNode credentials = "sandbox".equalsIgnoreCase(mode) ? root.path("test_credentials") : root.path("production_credentials");
-                return credentials.path("accessToken").asText(null);
+                
+                // 1. Detecta o modo (sandbox ou production) do toggle do Dashboard
+                String mode = root.path("mode").asText("production").toLowerCase();
+                
+                // 2. Seleciona as credenciais baseadas no ambiente
+                JsonNode credentials;
+                if ("sandbox".equals(mode)) {
+                    credentials = root.path("test_credentials");
+                } else {
+                    credentials = root.path("production_credentials");
+                }
+
+                // 3. Fallback para chaves legado se as novas pastas estiverem vazias
+                if (credentials.isMissingNode() || credentials.path("accessToken").isMissingNode() || credentials.path("accessToken").asText().isBlank()) {
+                    credentials = root.path("credentials");
+                }
+
+                String token = credentials.path("accessToken").asText(null);
+                if (token != null && !token.isBlank()) {
+                    String masked = token.length() > 10 ? token.substring(0, 10) + "..." : "***";
+                    log.info("[MP-CONFIG] Usando credenciais de {}. Token: {}", mode.toUpperCase(), masked);
+                    return token;
+                }
+                
+                log.warn("[MP-CONFIG] Nenhum Access Token configurado para o modo {}", mode);
             }
-        } catch (Exception e) {}
+        } catch (Exception e) {
+            log.error("[MP-CONFIG] Erro ao carregar chaves do Mercado Pago do banco", e);
+        }
         return null;
     }
 

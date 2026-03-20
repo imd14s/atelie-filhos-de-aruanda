@@ -49,16 +49,24 @@ public class PublicConfigController {
                         log.debug("[DEBUG] JSON bruto recuperado: {}", json);
                         JsonNode root = objectMapper.readTree(json);
                         
-                        String mode = root.path("mode").asText("production");
-                        JsonNode credentialsBase = "sandbox".equalsIgnoreCase(mode) ? root.path("test_credentials") : root.path("production_credentials");
+                        // 1. Detecta o modo (sandbox ou production) do toggle do Dashboard
+                        String mode = root.path("mode").asText("production").toLowerCase();
                         
-                        // Fallback para legado se as novas subpastas de dual keys n\u00e3o existirem e voltar para "credentials"
-                        if (credentialsBase.isMissingNode() && !root.path("credentials").isMissingNode()) {
+                        // 2. Seleciona as credenciais baseadas no ambiente
+                        JsonNode credentialsBase;
+                        if ("sandbox".equals(mode)) {
+                            credentialsBase = root.path("test_credentials");
+                        } else {
+                            credentialsBase = root.path("production_credentials");
+                        }
+                        
+                        // 3. Fallback para chaves legado se as novas pastas estiverem vazias
+                        if (credentialsBase.isMissingNode() || credentialsBase.path("publicKey").isMissingNode() || credentialsBase.path("publicKey").asText().isBlank()) {
                             credentialsBase = root.path("credentials");
                         }
                         
                         String publicKey = credentialsBase.path("publicKey").asText();
-                        log.info("[DEBUG] Chave p\u00fablica extra\u00edda com sucesso. Modo operante: {}", mode);
+                        log.info("[MP-PUBLIC-CONFIG] Modo: {}. Public Key: {}...", mode.toUpperCase(), (publicKey != null && publicKey.length() > 10 ? publicKey.substring(0, 10) : "VAZIA"));
 
                         if (publicKey == null || publicKey.isBlank()) {
                             log.warn("[DEBUG] Chave pública encontrada está vazia ou nula no JSON");

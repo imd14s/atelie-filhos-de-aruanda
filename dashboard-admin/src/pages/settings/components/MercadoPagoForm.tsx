@@ -41,7 +41,7 @@ export function MercadoPagoForm({ initialConfig, onSave, onCancel }: Props) {
             currency: initialConfig.identification?.currency || 'BRL',
             market: initialConfig.identification?.market || 'BR',
         },
-        mode: initialConfig.mode || 'sandbox',
+        mode: initialConfig.mode || 'production',
         production_credentials: {
             accessToken: initialConfig.production_credentials?.accessToken || initialConfig.credentials?.accessToken || '',
             publicKey: initialConfig.production_credentials?.publicKey || initialConfig.credentials?.publicKey || '',
