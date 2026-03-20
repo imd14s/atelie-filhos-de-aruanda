@@ -6,6 +6,7 @@ import cardService from '../services/cardService';
 import { useMercadoPago } from '../hooks/useMercadoPago';
 import { User, Card } from '../types';
 import { translateMPError, mapCardFormErrors } from '../utils/paymentUtils';
+import { useToast } from '../context/ToastContext';
 
 interface UserContext {
     user: User | null;
@@ -26,7 +27,7 @@ const SavedCardsPage: React.FC = () => {
     const [loading, setLoading] = useState<boolean>(true);
     const [showAddForm, setShowAddForm] = useState<boolean>(false);
     const [saving, setSaving] = useState<boolean>(false);
-    const [error, setError] = useState<string>('');
+    const { addToast } = useToast();
     const cardFormRef = useRef<CardFormInstance | null>(null);
     const [formKey, setFormKey] = useState<number>(Date.now());
 
@@ -80,43 +81,43 @@ const SavedCardsPage: React.FC = () => {
                         },
                         callbacks: {
                             onFormMounted: (error: unknown) => {
-                                if (error) {
-                                    console.error('[SavedCardsPage] Erro ao montar form:', error);
-                                    setError('Erro ao carregar campos seguros. Tente recarregar a página.');
-                                    cardFormRef.current = null;
-                                } else {
-                                    console.log('[SavedCardsPage] CardForm montado com sucesso.');
-                                }
-                            },
-                            onSubmit: async (event: React.FormEvent) => {
-                                event.preventDefault();
-                                setSaving(true);
-                                setError('');
-
-                                try {
-                                    if (!cardFormRef.current) return;
-                                    
-                                    const formData = cardFormRef.current.getCardFormData();
-                                    if (formData.token) {
-                                        await cardService.saveCard(formData.token);
-                                        fetchCards();
-                                        setShowAddForm(false);
+                                    if (error) {
+                                        console.error('[SavedCardsPage] Erro ao montar form:', error);
+                                        addToast('Erro ao carregar campos seguros. Tente recarregar a página.', 'error');
                                         cardFormRef.current = null;
                                     } else {
-                                        throw new Error('empty_token');
+                                        console.log('[SavedCardsPage] CardForm montado com sucesso.');
                                     }
-                                } catch (err: any) {
-                                    console.error('[SavedCardsPage] Erro ao salvar cartão:', err);
-                                    setError(translateMPError(err));
-                                } finally {
+                                },
+                                onSubmit: async (event: React.FormEvent) => {
+                                    event.preventDefault();
+                                    setSaving(true);
+
+                                    try {
+                                        if (!cardFormRef.current) return;
+                                        
+                                        const formData = cardFormRef.current.getCardFormData();
+                                        if (formData.token) {
+                                            await cardService.saveCard(formData.token);
+                                            fetchCards();
+                                            setShowAddForm(false);
+                                            cardFormRef.current = null;
+                                            addToast('Cartão salvo com sucesso!', 'success');
+                                        } else {
+                                            throw new Error('empty_token');
+                                        }
+                                    } catch (err: any) {
+                                        console.error('[SavedCardsPage] Erro ao salvar cartão:', err);
+                                        addToast(translateMPError(err), 'error');
+                                    } finally {
+                                        setSaving(false);
+                                    }
+                                },
+                                onError: (errors: any[]) => {
+                                    console.error('[SavedCardsPage] Erros no cardForm:', errors);
+                                    addToast(mapCardFormErrors(errors), 'error');
                                     setSaving(false);
                                 }
-                            },
-                            onError: (errors: any[]) => {
-                                console.error('[SavedCardsPage] Erros no cardForm:', errors);
-                                setError(mapCardFormErrors(errors));
-                                setSaving(false);
-                            }
                         }
                     });
                     
@@ -158,8 +159,9 @@ const SavedCardsPage: React.FC = () => {
         try {
             await cardService.deleteCard(cardId);
             setCards(prev => prev.filter(c => c.id !== cardId));
+            addToast('Cartão removido com sucesso!', 'success');
         } catch (err) {
-            setError('Erro ao remover cartão.');
+            addToast('Erro ao remover cartão.', 'error');
         }
     };
 
@@ -219,14 +221,6 @@ const SavedCardsPage: React.FC = () => {
                                 Uma pequena cobrança temporária poderá ser feita para validar o cartão e será estornada imediatamente.
                             </p>
                         </div>
-                    </div>
-                )}
-
-                {/* Erro */}
-                {(error || mpError) && (
-                    <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md mb-6 flex items-center gap-2 text-sm">
-                        <AlertTriangle size={16} />
-                        {error || mpError}
                     </div>
                 )}
 

@@ -13,6 +13,7 @@ import { useMercadoPago } from '../hooks/useMercadoPago';
 import { User, Address, Card, Coupon, ShippingOption, CartItem, Order, CreateOrderData, CheckoutResponse } from '../types';
 import PixPaymentDisplay from '../components/checkout/PixPaymentDisplay';
 import { translateMPError, mapCardFormErrors } from '../utils/paymentUtils';
+import { useToast } from '../context/ToastContext';
 
 interface CheckoutFormData {
     email: string;
@@ -140,6 +141,7 @@ const CheckoutPage: React.FC = () => {
     const [currentShipping, setCurrentShipping] = useState<ShippingOption | null>(shippingSelected || null);
     const [configMissing, setConfigMissing] = useState<{ mp: boolean; shipping: boolean }>({ mp: false, shipping: false });
 
+    const { addToast } = useToast();
     const { mp, loading: mpLoading, isConfigured, error: mpError, config } = useMercadoPago();
     const [cardForm, setCardForm] = useState<CardFormInstance | null>(null);
     const cardFormRef = useRef<CardFormInstance | null>(null);
@@ -387,9 +389,7 @@ const CheckoutPage: React.FC = () => {
                                 }
                             } catch (error: unknown) {
                                 const err = error as { message?: string };
-                                window.dispatchEvent(new CustomEvent('show-alert', {
-                                    detail: err.message || "Erro ao processar pagamento. Verifique os dados do cartão."
-                                }));
+                                addToast(err.message || "Erro ao processar pagamento. Verifique os dados do cartão.", 'error');
                             } finally {
                                 setLoading(false);
                                 pendingOrderRef.current = null;
@@ -399,9 +399,7 @@ const CheckoutPage: React.FC = () => {
                             console.error('[Checkout] Erros no cardForm:', errors);
                             const friendlyMessage = mapCardFormErrors(errors);
                             if (friendlyMessage) {
-                                window.dispatchEvent(new CustomEvent('show-alert', {
-                                    detail: friendlyMessage
-                                }));
+                                addToast(friendlyMessage, 'error');
                             }
                             setLoading(false);
                         }
@@ -783,9 +781,7 @@ const CheckoutPage: React.FC = () => {
             }
         } catch (error: unknown) {
             const err = error as { message?: string };
-            window.dispatchEvent(new CustomEvent('show-alert', {
-                detail: err.message || "Erro ao processar o pedido. Tente novamente."
-            }));
+            addToast(err.message || "Erro ao processar o pedido. Tente novamente.", 'error');
             setCvv(''); // Limpa o CVV em caso de erro para permitir nova tentativa com popup
         } finally {
             setLoading(false);

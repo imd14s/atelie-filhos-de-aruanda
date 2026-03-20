@@ -6,6 +6,7 @@ import subscriptionService from '../services/subscriptionService';
 import { productService } from '../services/productService';
 import addressService from '../services/addressService';
 import { SubscriptionPlan, Address, Product, User } from '../types';
+import { useToast } from '../context/ToastContext';
 
 interface SelectionProduct {
     id: string;
@@ -30,6 +31,7 @@ const SubscriptionCheckoutPage: React.FC = () => {
     const [selectedProducts, setSelectedProducts] = useState<SelectionProduct[]>([]);
     const [selectedAddress, setSelectedAddress] = useState<Address | null>(null);
     const [userAddresses, setUserAddresses] = useState<Address[]>([]);
+    const { addToast } = useToast();
 
     // Product Search State (for CUSTOM kit)
     const [searchTerm, setSearchTerm] = useState<string>('');
@@ -38,7 +40,7 @@ const SubscriptionCheckoutPage: React.FC = () => {
 
     useEffect(() => {
         if (!user) {
-            window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Faça login para assinar um plano.' }));
+            addToast('Faça login para assinar um plano.', 'error');
             navigate('/assinaturas');
             return;
         }
@@ -107,7 +109,7 @@ const SubscriptionCheckoutPage: React.FC = () => {
 
     const handleAddProduct = (product: Product) => {
         if (!plan || (plan.maxProducts && selectedProducts.length >= plan.maxProducts)) {
-            window.dispatchEvent(new CustomEvent('show-alert', { detail: `Limite máximo de ${plan?.maxProducts} produtos atingido.` }));
+            addToast(`Limite máximo de ${plan?.maxProducts} produtos atingido.`, 'error');
             return;
         }
         setSelectedProducts(prev => {
@@ -134,11 +136,11 @@ const SubscriptionCheckoutPage: React.FC = () => {
         if (!plan || !user) return;
 
         if (plan.type === 'CUSTOM' && plan.minProducts && selectedProducts.length < plan.minProducts) {
-            window.dispatchEvent(new CustomEvent('show-alert', { detail: `Selecione pelo menos ${plan.minProducts} produtos.` }));
+            addToast(`Selecione pelo menos ${plan.minProducts} produtos.`, 'error');
             return;
         }
         if (!selectedAddress) {
-            window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Selecione um endereço de entrega.' }));
+            addToast('Selecione um endereço de entrega.', 'error');
             return;
         }
 
@@ -153,7 +155,7 @@ const SubscriptionCheckoutPage: React.FC = () => {
             setSuccess(true);
         } catch (err) {
             console.error("Erro ao assinar:", err);
-            window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Erro ao processar assinatura. Tente novamente.' }));
+            addToast('Erro ao processar assinatura. Tente novamente.', 'error');
         } finally {
             setSubmitting(false);
         }
