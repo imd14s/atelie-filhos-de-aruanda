@@ -35,13 +35,15 @@ public class WebhookController {
     private final RestClient restClient;
     private final Environment env;
     private final ServiceProviderConfigGateway configGateway;
+    private final com.atelie.ecommerce.application.service.marketing.CommunicationService communicationService;
 
     public WebhookController(OrderService orderService, OrderRepository orderRepository,
             InvoiceService invoiceService,
             com.atelie.ecommerce.application.integration.MarketplaceCoreService marketplaceCoreService,
             com.fasterxml.jackson.databind.ObjectMapper objectMapper,
             Environment env,
-            ServiceProviderConfigGateway configGateway) {
+            ServiceProviderConfigGateway configGateway,
+            com.atelie.ecommerce.application.service.marketing.CommunicationService communicationService) {
         this.orderService = orderService;
         this.orderRepository = orderRepository;
         this.invoiceService = invoiceService;
@@ -49,6 +51,7 @@ public class WebhookController {
         this.objectMapper = objectMapper;
         this.env = env;
         this.configGateway = configGateway;
+        this.communicationService = communicationService;
 
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(5000);
@@ -106,15 +109,15 @@ public class WebhookController {
             if (dataId == null || dataId.isBlank()) {
                 dataId = request.getParameter("resource"); // Formato IPN alternativo
             }
-            
+
             if (dataId == null || dataId.isBlank()) {
                 dataId = extractDataId(rawPayload);
             }
- 
+
             if (dataId == null || dataId.isBlank()) {
-                log.warn("Webhook MP sem data.id ou id identificável no corpo ou na URL. Query: {}. Payload: {}", 
-                    request.getQueryString(),
-                    rawPayload.length() > 100 ? rawPayload.substring(0, 100) + "..." : rawPayload);
+                log.warn("Webhook MP sem data.id ou id identificável no corpo ou na URL. Query: {}. Payload: {}",
+                        request.getQueryString(),
+                        rawPayload.length() > 100 ? rawPayload.substring(0, 100) + "..." : rawPayload);
                 return ResponseEntity.ok().build();
             }
 
@@ -125,30 +128,34 @@ public class WebhookController {
             String trimmedSecret = webhookSecret.trim();
             byte[] keyBytes = trimmedSecret.getBytes(java.nio.charset.StandardCharsets.UTF_8);
 
-            // Log de segurança: mostrar apenas início e fim do segredo para validar se é o correto
+            // Log de segurança: mostrar apenas início e fim do segredo para validar se é o
+            // correto
             if (trimmedSecret.length() > 8) {
-                log.info("VALIDAÇÃO: Usando segredo literal (UTF-8) com prefixo {}... e sufixo {}", 
-                    trimmedSecret.substring(0, 4), 
-                    trimmedSecret.substring(trimmedSecret.length() - 4));
+                log.info("VALIDAÇÃO: Usando segredo literal (UTF-8) com prefixo {}... e sufixo {}",
+                        trimmedSecret.substring(0, 4),
+                        trimmedSecret.substring(trimmedSecret.length() - 4));
             }
 
             // ESTRATÉGIA RESILIENTE: Testar múltiplos headers para o Request-Id
-            // Alguns proxies (Koyeb, Cloudflare, Nginx) sobrescrevem o x-request-id original.
-            String[] requestIdHeaders = { "x-request-id", "x-original-request-id", "x-forwarded-request-id", "x-mercadopago-request-id" };
+            // Alguns proxies (Koyeb, Cloudflare, Nginx) sobrescrevem o x-request-id
+            // original.
+            String[] requestIdHeaders = { "x-request-id", "x-original-request-id", "x-forwarded-request-id",
+                    "x-mercadopago-request-id" };
             boolean validated = false;
             String manifestUsed = "";
             String generatedHash = "";
 
             for (String headerName : requestIdHeaders) {
                 String candidateRequestId = request.getHeader(headerName);
-                if (candidateRequestId == null || candidateRequestId.isBlank()) continue;
-                
+                if (candidateRequestId == null || candidateRequestId.isBlank())
+                    continue;
+
                 String cleanRequestId = candidateRequestId.trim();
-                
+
                 // Tenta Manifest com e sem ponto e vírgula final
                 String[] manifests = {
-                    "id:" + dataId + ";request-id:" + cleanRequestId + ";ts:" + cleanTs + ";",
-                    "id:" + dataId + ";request-id:" + cleanRequestId + ";ts:" + cleanTs
+                        "id:" + dataId + ";request-id:" + cleanRequestId + ";ts:" + cleanTs + ";",
+                        "id:" + dataId + ";request-id:" + cleanRequestId + ";ts:" + cleanTs
                 };
 
                 for (String m : manifests) {
@@ -159,23 +166,28 @@ public class WebhookController {
                         break;
                     }
                 }
-                if (validated) break;
+                if (validated)
+                    break;
             }
 
             if (!validated) {
                 log.warn("FALHA NA ASSINATURA HMAC - Hash Recebido: {}", v1);
-                log.warn("Possível limitação de Proxy/Gateway (Koyeb) que reescreve o header x-request-id original. Prosseguindo com validação segura (Zero-Trust) via consulta direta à API do Mercado Pago...");
-                
+                log.warn(
+                        "Possível limitação de Proxy/Gateway (Koyeb) que reescreve o header x-request-id original. Prosseguindo com validação segura (Zero-Trust) via consulta direta à API do Mercado Pago...");
+
                 // DIAGNOSTICO - Loga Headers apenas para debug se der erro
                 java.util.Enumeration<String> hn = request.getHeaderNames();
                 while (hn.hasMoreElements()) {
                     String n = hn.nextElement();
-                    if (n.equalsIgnoreCase("x-request-id") || n.equalsIgnoreCase("x-mercadopago-request-id") || n.toLowerCase().startsWith("x-")) {
+                    if (n.equalsIgnoreCase("x-request-id") || n.equalsIgnoreCase("x-mercadopago-request-id")
+                            || n.toLowerCase().startsWith("x-")) {
                         log.debug("Header [{}]: {}", n, request.getHeader(n));
                     }
                 }
-                // REMOVIDO: return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Invalid Webhook Signature");
-                // Motivo: Segurança garantida pelo método fetchPaymentFromMercadoPago na linha abaixo.
+                // REMOVIDO: return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Invalid
+                // Webhook Signature");
+                // Motivo: Segurança garantida pelo método fetchPaymentFromMercadoPago na linha
+                // abaixo.
             } else {
                 log.info("Webhook Mercado Pago validado com sucesso via criptografia HMAC.");
             }
@@ -223,6 +235,30 @@ public class WebhookController {
                 log.info("Processo de aprovação e NFe iniciado para pedido {}", orderId);
             } else if ("rejected".equalsIgnoreCase(statusStr) || "cancelled".equalsIgnoreCase(statusStr)) {
                 orderService.cancelOrder(orderId, "Pagamento " + statusStr, null, true);
+
+                // Disparar e-mail de pagamento rejeitado
+                try {
+                    Order order = orderRepository.findById(orderId.toString()).orElse(null);
+                    if (order != null) {
+                        java.util.Map<String, Object> context = new java.util.HashMap<>();
+                        context.put("customer_name", order.getCustomerName());
+                        context.put("order_id", order.getId());
+                        context.put("status_message",
+                                "rejected".equalsIgnoreCase(statusStr) ? "Pagamento Rejeitado" : "Pagamento Cancelado");
+
+                        // Link para o checkout (ajustar conforme a URL base do projeto se necessário)
+                        String baseUrl = env.getProperty("FRONTEND_URL");
+                        context.put("checkout_link", baseUrl + "/checkout?orderId=" + order.getId());
+
+                        communicationService.sendAutomation(
+                                com.atelie.ecommerce.domain.marketing.model.AutomationType.PAYMENT_REJECTED,
+                                order.getCustomerEmail(),
+                                context);
+                        log.info("E-mail de pagamento rejeitado enviado para o pedido {}", orderId);
+                    }
+                } catch (Exception e) {
+                    log.error("Erro ao enviar e-mail de pagamento rejeitado para o pedido {}", orderId, e);
+                }
             }
 
         } catch (Exception e) {
@@ -255,7 +291,8 @@ public class WebhookController {
             Order order = orderRepository.findById(orderId.toString())
                     .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
 
-            // MED-2: Tolerância de 2 centavos para lidar com arredondamentos de ponto flutuante ou taxas MP
+            // MED-2: Tolerância de 2 centavos para lidar com arredondamentos de ponto
+            // flutuante ou taxas MP
             BigDecimal expectedAmount = order.getFinalTotal();
             BigDecimal diff = expectedAmount.subtract(paidAmount).abs();
 
@@ -307,8 +344,9 @@ public class WebhookController {
      * MED-4: Extrai o data.id do payload JSON para compor o manifest de assinatura.
      */
     private String extractDataId(String rawPayload) {
-        if (rawPayload == null || rawPayload.isBlank()) return null;
-        
+        if (rawPayload == null || rawPayload.isBlank())
+            return null;
+
         try {
             // Tenta detectar se é JSON antes de fazer parse
             if (rawPayload.trim().startsWith("{") || rawPayload.trim().startsWith("[")) {

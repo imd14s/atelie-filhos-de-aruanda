@@ -91,6 +91,7 @@ const AUTOMATION_TYPES = [
     { id: 'PRODUCT_PRICE_DROP', label: 'Alerta de Preço', icon: '🏷️' },
     { id: 'ORDER_DELIVERED', label: 'Pedido Entregue', icon: '✅' },
     { id: 'ORDER_CANCELLED', label: 'Pedido Cancelado', icon: '❌' },
+    { id: 'PAYMENT_REJECTED', label: 'Pagamento Rejeitado', icon: '💳' },
     { id: 'CRM_REPLY', label: 'Resposta de Suporte', icon: '💬' },
     { id: 'CAMPAIGN', label: 'Campanha Manual', icon: '🚀' }
 ];
@@ -233,6 +234,23 @@ const DEFAULT_TEMPLATES: Record<string, { subject: string, content: string }> = 
                 <p>Olá, {{{customer_name}}}. Informamos que o seu pedido <strong>#{{{order_id}}}</strong> foi cancelado.</p>
                 <p><strong>Motivo:</strong> {{{reason}}}</p>
                 <p>Se tiver dúvidas, entre em contato com nosso suporte.</p>
+            </div>
+        `
+    },
+    PAYMENT_REJECTED: {
+        subject: 'Problema com o Pagamento: Pedido #{{{order_id}}} 💳',
+        content: `
+            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+                <h2 style="color: #0f2A44;">Ops! Tivemos um problema com seu pagamento</h2>
+                <p>Olá, {{{customer_name}}}. Informamos que houve um problema no processamento do pagamento do seu pedido <strong>#{{{order_id}}}</strong>.</p>
+                <div style="background: #fff5f5; padding: 15px; border-radius: 8px; border-left: 4px solid #f56565; color: #c53030; margin: 20px 0;">
+                    <strong>Status:</strong> {{{status_message}}}
+                </div>
+                <p>Mas não se preocupe, seu pedido ainda está reservado! Você pode tentar realizar o pagamento novamente clicando no botão abaixo:</p>
+                <div style="text-align: center; margin: 30px 0;">
+                    <a href="{{{checkout_link}}}" style="background: #C9A24D; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">TENTAR NOVAMENTE</a>
+                </div>
+                <p style="font-size: 12px; color: #777;">Se precisar de ajuda, responda a este e-mail ou entre em contato com nosso suporte.</p>
             </div>
         `
     },
