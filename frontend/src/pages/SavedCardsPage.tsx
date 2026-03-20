@@ -101,7 +101,6 @@ const SavedCardsPage: React.FC = () => {
                                             await cardService.saveCard(formData.token);
                                             fetchCards();
                                             setShowAddForm(false);
-                                            cardFormRef.current = null;
                                             addToast('Cartão salvo com sucesso!', 'success');
                                         } else {
                                             throw new Error('empty_token');
@@ -186,7 +185,10 @@ const SavedCardsPage: React.FC = () => {
                         <p className="text-gray-500 text-sm mt-1">Gerencie seus métodos de pagamento para compras e assinaturas.</p>
                     </div>
                     <button
-                        onClick={() => setShowAddForm(!showAddForm)}
+                        onClick={() => {
+                            if (!showAddForm) setFormKey(Date.now());
+                            setShowAddForm(!showAddForm);
+                        }}
                         className="flex items-center gap-2 bg-[var(--azul-profundo)] text-white px-5 py-2.5 rounded text-sm font-semibold hover:bg-[#0a1e33] transition-colors"
                     >
                         <Plus size={18} />
