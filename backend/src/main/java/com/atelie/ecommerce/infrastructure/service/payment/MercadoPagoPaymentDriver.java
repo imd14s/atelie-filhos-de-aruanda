@@ -112,6 +112,7 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
             String payerId = coerceToString(request.get("payer_id"));
             String deviceId = coerceToString(request.get("device_id"));
             String customerPhone = coerceToString(request.get("customerPhone"));
+            String customerDocumentType = coerceToString(request.get("customerDocumentType"));
             
             CheckoutShippingRequest shipping = null;
             Object shippingObj = request.get("shipping");
@@ -202,7 +203,10 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
 
                 if (customerDocument != null && !customerDocument.isBlank()) {
                     Map<String, Object> identification = new HashMap<>();
-                    identification.put("type", customerDocument.length() > 11 ? "CNPJ" : "CPF");
+                    String type = (customerDocumentType != null && !customerDocumentType.isBlank()) 
+                                    ? customerDocumentType 
+                                    : (customerDocument.length() > 11 ? "CNPJ" : "CPF");
+                    identification.put("type", type);
                     identification.put("number", customerDocument.replaceAll("\\D", ""));
                     payer.put("identification", identification);
                 }

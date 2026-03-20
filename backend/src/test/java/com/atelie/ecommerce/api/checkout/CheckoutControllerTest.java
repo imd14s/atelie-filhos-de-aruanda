@@ -49,7 +49,11 @@ public class CheckoutControllerTest {
                 "test@email.com",
                 "pix",
                 null,
-                null, null, null, null,
+                null, 
+                null, 
+                null, 
+                null, // customerDocumentType
+                1,    // installments 
                 null, // items = null → @NotNull violado
                 null, null, null, null, null, null, null, null, null, null, null
         );
@@ -69,7 +73,11 @@ public class CheckoutControllerTest {
                 "test@email.com",
                 "pix",
                 null,
-                null, null, null, null,
+                null, 
+                null, 
+                null, 
+                null, // customerDocumentType
+                1,    // installments
                 List.of(item),
                 null, null, null, null, null, null, null, null, null, null, null
         );
