@@ -11,5 +11,6 @@ public record DemographicMetricsResponse(
         long guestUsers,
         Map<String, Long> devices,   // MOBILE, DESKTOP, etc
         Map<String, Long> locations, // Estado ou Cidade
-        Map<String, Long> ageGroups  // 18-24, 25-34, etc
+        Map<String, Long> ageGroups, // 18-24, 25-34, etc
+        Map<String, Long> genderGroups // Masculino, Feminino, etc
 ) {}

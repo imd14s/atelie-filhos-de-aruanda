@@ -404,22 +404,33 @@ public class AnalyticsService {
                 .filter(e -> e.getState() != null)
                 .collect(Collectors.groupingBy(AnalyticsEventEntity::getState, Collectors.counting()));
 
-        // FAIXA ETÁRIA (Simulado via birthDate se disponível)
+        // FAIXA ETÁRIA E GÊNERO
         Map<String, Long> ageGroups = new java.util.HashMap<>();
-        userRepository.findAll().stream()
-                .filter(u -> u.getBirthDate() != null)
-                .forEach(u -> {
-                    int age = java.time.Period.between(u.getBirthDate(), java.time.LocalDate.now()).getYears();
-                    String group = getAgeGroup(age);
-                    ageGroups.put(group, ageGroups.getOrDefault(group, 0L) + 1);
-                });
+        Map<String, Long> genderGroups = new java.util.HashMap<>();
+        
+        userRepository.findAll().forEach(u -> {
+            // Sexo/Gênero
+            if (u.getGender() != null) {
+                String g = u.getGender().equalsIgnoreCase("M") ? "Masculino" : 
+                           u.getGender().equalsIgnoreCase("F") ? "Feminino" : "Outro";
+                genderGroups.put(g, genderGroups.getOrDefault(g, 0L) + 1);
+            }
+
+            // Idade
+            if (u.getBirthDate() != null) {
+                int age = java.time.Period.between(u.getBirthDate(), java.time.LocalDate.now()).getYears();
+                String group = getAgeGroup(age);
+                ageGroups.put(group, ageGroups.getOrDefault(group, 0L) + 1);
+            }
+        });
 
         return new DemographicMetricsResponse(
                 loggedUsers,
                 totalUsers - loggedUsers,
                 devices,
                 locations,
-                ageGroups);
+                ageGroups,
+                genderGroups);
     }
 
     private List<AnalyticsEventEntity> eventsInLast30Days() {

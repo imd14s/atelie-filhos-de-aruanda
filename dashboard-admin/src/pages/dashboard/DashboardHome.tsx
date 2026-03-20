@@ -263,35 +263,8 @@ export const DashboardHome = () => {
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        {/* Resumo Executivo & Main Charts */}
+                        {/* Main Charts */}
                         <div className="lg:col-span-2 space-y-6">
-                            {/* Resumo Executivo */}
-                            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-                                <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2 mb-4">
-                                    <TrendingUp size={20} className="text-atelie-accent" />
-                                    Resumo Executivo
-                                </h3>
-                                <div className="space-y-4">
-                                    <p className="text-sm text-gray-600 leading-relaxed">
-                                        O desempenho atual mostra um ticket médio de <span className="font-bold text-gray-800">{fmt(metrics?.averageTicket || 0)}</span>. 
-                                        { (metrics?.totalOrders || 0) > 0 ? (
-                                            ` Com um total de ${metrics?.totalOrders} pedidos, observamos um engajamento sólido nos produtos principais.`
-                                        ) : (
-                                            " Ainda estamos em fase de tração inicial com poucos pedidos no período selecionado."
-                                        )}
-                                    </p>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                                        <div className="p-4 bg-green-50 rounded-xl border border-green-100">
-                                            <h4 className="text-xs font-bold text-green-700 uppercase mb-1">Ponto de Força</h4>
-                                            <p className="text-sm text-green-800">Alta taxa de visualizações nos produtos de destaque, indicando bom interesse inicial.</p>
-                                        </div>
-                                        <div className="p-4 bg-amber-50 rounded-xl border border-amber-100">
-                                            <h4 className="text-xs font-bold text-amber-700 uppercase mb-1">Oportunidade</h4>
-                                            <p className="text-sm text-amber-800">Otimizar a conversão do carrinho para finalização de compra via remarketing.</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
 
                             {/* Evolução de Receita */}
                             <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
@@ -423,29 +396,8 @@ export const DashboardHome = () => {
                             </div>
                         </div>
 
-                        {/* Sidebar: Action Plan & Demographics */}
+                        {/* Sidebar: Demographics */}
                         <div className="space-y-6">
-                            <div className="bg-gray-900 text-white p-6 rounded-2xl shadow-lg border border-gray-800">
-                                <h3 className="text-lg font-bold flex items-center gap-2 mb-4">
-                                    <Lightbulb size={20} className="text-yellow-400" />
-                                    Plano de Ação
-                                </h3>
-                                <div className="space-y-4">
-                                    <div className="border-l-2 border-atelie-accent pl-4 py-1">
-                                        <h4 className="text-xs font-bold text-atelie-accent uppercase mb-1">Incentivo de Conversão</h4>
-                                        <p className="text-xs text-gray-300">Oferecer cupom de primeira compra para usuários que abandonaram o carrinho.</p>
-                                    </div>
-                                    <div className="border-l-2 border-blue-400 pl-4 py-1">
-                                        <h4 className="text-xs font-bold text-blue-400 uppercase mb-1">Ajuste de Estoque</h4>
-                                        <p className="text-xs text-gray-300">Aumentar reposição dos 3 produtos mais visualizados para evitar ruptura.</p>
-                                    </div>
-                                    <div className="border-l-2 border-purple-400 pl-4 py-1">
-                                        <h4 className="text-xs font-bold text-purple-400 uppercase mb-1">UX/UI</h4>
-                                        <p className="text-xs text-gray-300">Simplificar o checkout para reduzir a taxa de abandono.</p>
-                                    </div>
-                                </div>
-                            </div>
-
                             <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col">
                                 <div className="flex items-center justify-between mb-6">
                                     <h3 className="font-semibold text-gray-800 flex items-center gap-2">
@@ -455,35 +407,82 @@ export const DashboardHome = () => {
                                 </div>
                                 {demographics ? (
                                     <div className="space-y-6">
+                                        {/* Status de Login */}
                                         <div>
-                                            <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Status de Login</p>
-                                            <div className="flex items-end gap-2">
-                                                <span className="text-2xl font-bold text-gray-800">{fmtNum(demographics.loggedUsers)}</span>
-                                                <span className="text-xs text-gray-500 mb-1">autenticados</span>
+                                            <div className="flex justify-between items-center mb-1">
+                                                <p className="text-[10px] text-gray-400 uppercase font-bold">Status de Login</p>
+                                                <span className="text-[10px] font-bold text-indigo-600">
+                                                    {((demographics.loggedUsers / (demographics.loggedUsers + demographics.guestUsers || 1)) * 100).toFixed(0)}% Logados
+                                                </span>
                                             </div>
-                                            <div className="w-full bg-gray-100 h-1.5 rounded-full mt-2 overflow-hidden">
+                                            <div className="w-full bg-gray-100 h-1.5 rounded-full overflow-hidden">
                                                 <div 
                                                     className="bg-indigo-500 h-full rounded-full" 
                                                     style={{ width: `${(demographics.loggedUsers / (demographics.loggedUsers + demographics.guestUsers || 1)) * 100}%` }}
                                                 />
                                             </div>
                                         </div>
+
+                                        {/* Distribuição por Gênero */}
+                                        {demographics.genderGroups && Object.keys(demographics.genderGroups).length > 0 && (
+                                            <div>
+                                                <p className="text-[10px] text-gray-400 uppercase font-bold mb-2">Gênero</p>
+                                                <div className="space-y-2">
+                                                    {Object.entries(demographics.genderGroups).map(([gender, count]) => (
+                                                        <div key={gender} className="flex flex-col gap-1">
+                                                            <div className="flex justify-between text-[11px]">
+                                                                <span className="text-gray-600">{gender}</span>
+                                                                <span className="font-bold text-gray-800">{fmtNum(count)}</span>
+                                                            </div>
+                                                            <div className="w-full bg-gray-50 h-1 rounded-full overflow-hidden">
+                                                                <div 
+                                                                    className="bg-rose-400 h-full rounded-full" 
+                                                                    style={{ 
+                                                                        width: `${(count / Object.values(demographics.genderGroups).reduce((a,b) => a+b, 0)) * 100}%`,
+                                                                        backgroundColor: gender === 'Masculino' ? '#818cf8' : gender === 'Feminino' ? '#f472b6' : '#94a3b8'
+                                                                    }}
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Faixa Etária */}
+                                        {demographics.ageGroups && Object.keys(demographics.ageGroups).length > 0 && (
+                                            <div>
+                                                <p className="text-[10px] text-gray-400 uppercase font-bold mb-2">Faixa Etária</p>
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    {Object.entries(demographics.ageGroups).sort().map(([age, count]) => (
+                                                        <div key={age} className="p-2 bg-gray-50 rounded-lg border border-gray-100">
+                                                            <p className="text-[9px] text-gray-500 font-medium">{age}</p>
+                                                            <p className="text-xs font-bold text-gray-800">{fmtNum(count)} u.</p>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Dispositivos */}
                                         <div>
-                                            <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Principais Dispositivos</p>
+                                            <p className="text-[10px] text-gray-400 uppercase font-bold mb-2">Dispositivos</p>
                                             <div className="space-y-2">
                                                 {Object.entries(demographics.devices).slice(0, 3).map(([device, count]) => (
                                                     <div key={device} className="flex justify-between items-center text-xs">
                                                         <span className="text-gray-600 capitalize">{device}</span>
-                                                        <span className="font-semibold">{fmtNum(count as number)}</span>
+                                                        <span className="font-semibold text-gray-800">{fmtNum(count as number)}</span>
                                                     </div>
                                                 ))}
                                             </div>
                                         </div>
+
+                                        {/* Localização */}
                                         <div>
-                                            <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Localização (UF)</p>
-                                            <div className="flex flex-wrap gap-2">
-                                                {Object.entries(demographics.locations).slice(0, 5).map(([loc, count]) => (
-                                                    <span key={loc} className="text-[10px] bg-slate-50 text-slate-600 px-2 py-0.5 rounded border border-slate-100 font-bold">
+                                            <p className="text-[10px] text-gray-400 uppercase font-bold mb-2">Localização (UF)</p>
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {Object.entries(demographics.locations).slice(0, 8).map(([loc, count]) => (
+                                                    <span key={loc} className="text-[9px] bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded border border-indigo-100 font-bold">
                                                         {loc}: {count as number}
                                                     </span>
                                                 ))}

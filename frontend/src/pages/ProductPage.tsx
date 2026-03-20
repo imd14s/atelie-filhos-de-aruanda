@@ -86,13 +86,6 @@ const ProductPage: React.FC = () => {
                     item_category: typeof data.category === 'string' ? data.category : data.category?.name,
                 });
 
-                // Novo Analytics: Evento VIEW
-                analyticsService.trackView(data.id, {
-                    name: data.name,
-                    price: data.price,
-                    category: typeof data.category === 'string' ? data.category : data.category?.name
-                });
-
                 // Registrar no histórico de navegação via API se o usuário estiver logado
                 if (user?.id) {
                     orderService.history.add(data.id);
@@ -151,6 +144,20 @@ const ProductPage: React.FC = () => {
         };
         fetchProduct();
     }, [id]);
+    
+    // Rastreamento Analítico de Visualização (Produto + Variante)
+    useEffect(() => {
+        if (!product || !id) return;
+
+        analyticsService.trackView(product.id, {
+            name: product.name,
+            price: product.price,
+            category: typeof product.category === 'string' ? product.category : product.category?.name,
+            variantId: currentVariant?.id,
+            color: currentVariant?.color,
+            size: currentVariant?.size
+        });
+    }, [product?.id, currentVariant?.id]);
 
     const availableAttributes = useMemo(() => {
         if (!product?.variants) return {};

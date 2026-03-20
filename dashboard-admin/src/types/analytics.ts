@@ -101,6 +101,7 @@ export interface DemographicMetrics {
     devices: Record<string, number>;
     locations: Record<string, number>;
     ageGroups: Record<string, number>;
+    genderGroups: Record<string, number>;
 }
 
 // Performance Técnica

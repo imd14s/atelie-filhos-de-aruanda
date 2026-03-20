@@ -27,6 +27,7 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 import java.util.Collections;
 import java.util.Map;
@@ -112,6 +113,11 @@ public class AuthService {
                 .photoUrl(user.getPhotoUrl())
                 .googleId(user.getGoogleId())
                 .subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))
+                .cellphone(user.getCellphone())
+                .document(user.getDocument())
+                .documentType(user.getDocumentType())
+                .birthDate(user.getBirthDate())
+                .gender(user.getGender())
                 .build();
     }
 
@@ -281,6 +287,11 @@ public class AuthService {
                 .emailVerified(user.getEmailVerified())
                 .photoUrl(user.getPhotoUrl())
                 .subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))
+                .cellphone(user.getCellphone())
+                .document(user.getDocument())
+                .documentType(user.getDocumentType())
+                .birthDate(user.getBirthDate())
+                .gender(user.getGender())
                 .build();
     }
 

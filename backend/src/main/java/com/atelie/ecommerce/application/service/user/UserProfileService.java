@@ -82,23 +82,33 @@ public class UserProfileService {
 
         boolean updated = false;
 
+        org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(UserProfileService.class);
+        logger.info("[PROFILE-SYNC] Verificando dados faltantes para usuario: {}. Doc: {}, Type: {}, Phone: {}", 
+                userId, document, documentType, cellphone);
+
         if ((user.getDocument() == null || user.getDocument().isBlank()) && document != null && !document.isBlank()) {
+            logger.info("[PROFILE-SYNC] Atualizando documento: {} -> {}", user.getDocument(), document);
             user.setDocument(document);
             updated = true;
         }
 
         if (documentType != null && !documentType.isBlank() && (user.getDocumentType() == null || user.getDocumentType().isBlank())) {
+            logger.info("[PROFILE-SYNC] Atualizando tipo documento: {} -> {}", user.getDocumentType(), documentType);
             user.setDocumentType(documentType);
             updated = true;
         }
 
         if ((user.getCellphone() == null || user.getCellphone().isBlank()) && cellphone != null && !cellphone.isBlank()) {
+            logger.info("[PROFILE-SYNC] Atualizando celular: {} -> {}", user.getCellphone(), cellphone);
             user.setCellphone(cellphone);
             updated = true;
         }
 
         if (updated) {
+            logger.info("[PROFILE-SYNC] Salvando atualizações de perfil para usuario: {}", userId);
             userRepository.save(user);
+        } else {
+            logger.info("[PROFILE-SYNC] Nenhuma atualização necessária para usuario: {}", userId);
         }
     }
 }
