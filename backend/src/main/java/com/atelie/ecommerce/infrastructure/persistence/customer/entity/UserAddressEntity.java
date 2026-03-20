@@ -15,10 +15,11 @@ import java.util.UUID;
 public class UserAddressEntity {
 
     @Id
+    @Column(updatable = false)
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false)
+    @JoinColumn(name = "user_id", nullable = false, updatable = false)
     private UserEntity user;
 
     @Column(nullable = false)
@@ -48,7 +49,7 @@ public class UserAddressEntity {
     @Column(name = "is_default")
     private Boolean isDefault = false;
 
-    @Column(name = "created_at")
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at")
