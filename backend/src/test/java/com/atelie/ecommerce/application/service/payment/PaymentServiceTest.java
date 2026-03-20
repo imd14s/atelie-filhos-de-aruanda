@@ -83,7 +83,7 @@ class PaymentServiceTest {
 
         when(orchestrator.execute(any(), anyMap(), anyString())).thenReturn(result);
 
-        PaymentResponse response = paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "visa", "token_123", null, 1, null, null, null, null, null, null, null);
+        PaymentResponse response = paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "visa", "token_123", null, 1, null, null, null, null, null, null, null, null);
 
         assertTrue(response.sandbox());
     }
@@ -98,7 +98,7 @@ class PaymentServiceTest {
         when(orchestrator.execute(any(), anyMap(), anyString())).thenReturn(result);
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> 
-            paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "master", "invalid", null, 1, null, null, null, null, null, null, null)
+            paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "master", "invalid", null, 1, null, null, null, null, null, null, null, null)
         );
 
         assertTrue(exception.getMessage().contains("Cartão recusado"));
@@ -131,10 +131,10 @@ class PaymentServiceTest {
         payload.put("mp_public_key_used", "APP_USR-123");
         ServiceResult result = new ServiceResult(true, "MERCADOPAGO", payload, null);
 
-        when(customerClient.createCardToken(eq(customerId), eq(cardId))).thenReturn(generatedToken);
+        when(customerClient.createCardToken(eq(customerId), eq(cardId), any())).thenReturn(generatedToken);
         when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), eq("PRODUCTION"))).thenReturn(result);
 
-        paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "visa", null, cardId, 1, null, null, null, null, null, null, customerId);
+        paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "visa", null, cardId, 1, null, null, null, null, null, null, customerId, null);
 
         // Verifica se o orquestrador recebeu o token gerado e não o cardId original
         org.mockito.ArgumentCaptor<Map<String, Object>> captor = org.mockito.ArgumentCaptor.forClass(Map.class);

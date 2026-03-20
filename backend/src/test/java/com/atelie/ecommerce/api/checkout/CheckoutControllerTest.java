@@ -51,7 +51,7 @@ public class CheckoutControllerTest {
                 null,
                 null, null, null, null,
                 null, // items = null → @NotNull violado
-                null, null, null, null, null, null, null, null, null, null
+                null, null, null, null, null, null, null, null, null, null, null
         );
 
         mockMvc.perform(post("/api/checkout/process")
@@ -71,7 +71,7 @@ public class CheckoutControllerTest {
                 null,
                 null, null, null, null,
                 List.of(item),
-                null, null, null, null, null, null, null, null, null, null
+                null, null, null, null, null, null, null, null, null, null, null
         );
 
         mockMvc.perform(post("/api/checkout/process")
