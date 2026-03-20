@@ -176,6 +176,10 @@ const CheckoutPage: React.FC = () => {
 
     useEffect(() => {
         const initCheckout = async () => {
+            // Recarregar dados do usuário da API para garantir que temos o perfil completo
+            const updatedUser = await authService.fetchMe(true);
+            const user = updatedUser || JSON.parse(localStorage.getItem('user') || '{}');
+
             const currentCart = await cartService.get();
             setCart(currentCart);
 
@@ -194,11 +198,12 @@ const CheckoutPage: React.FC = () => {
             }
 
             if (user.id) {
+                const nameParts = user.name ? user.name.split(' ') : [];
                 setFormData(prev => ({
                     ...prev,
                     email: user.email || prev.email,
-                    nome: user.name?.split(' ')[0] || prev.nome,
-                    sobrenome: user.name?.split(' ').slice(1).join(' ') || prev.sobrenome,
+                    nome: nameParts[0] || prev.nome,
+                    sobrenome: nameParts.slice(1).join(' ') || prev.sobrenome,
                     telefone: user.cellphone || prev.telefone,
                     tipoDocumento: (user.documentType as 'CPF' | 'CNPJ') || prev.tipoDocumento,
                     documento: user.document || prev.documento
@@ -366,7 +371,10 @@ const CheckoutPage: React.FC = () => {
                                     order.paymentToken = cardData.token;
                                     order.installments = cardData.installments ? parseInt(cardData.installments) : 1;
                                     order.issuerId = cardData.issuer || null;
-                                    order.paymentMethodId = cardData.payment_method_id || undefined;
+                                    
+                                    // Extração robusta do paymentMethodId (bandeira)
+                                    const brand = cardData.payment_method_id || (cardData as any).paymentMethodId;
+                                    order.paymentMethodId = brand || undefined;
 
                                     const result = await orderService.createOrder(order);
                                     setSuccessOrder(result);
@@ -411,18 +419,8 @@ const CheckoutPage: React.FC = () => {
             }
             setCardForm(null);
         };
-    }, [mp, isConfigured, isAddingNewCard, formData.metodoPagamento, config]);
+    }, [mp, isConfigured, isAddingNewCard, formData.metodoPagamento, config, total]);
 
-    // Atualiza o valor no cardForm quando o total mudar (frete, cupom, pix select)
-    useEffect(() => {
-        if (cardFormRef.current && total > 0) {
-            try {
-                cardFormRef.current.update('amount', total.toFixed(2));
-            } catch (e) {
-                console.error("[Checkout] Erro ao atualizar valor no cardForm:", e);
-            }
-        }
-    }, [total]);
 
     const handleCalculateShipping = async (targetCep: string) => {
         if (!targetCep || targetCep.length < 8) return;
@@ -699,7 +697,6 @@ const CheckoutPage: React.FC = () => {
                     
                     const result = await orderService.createOrder(order);
                     setSuccessOrder(result);
-                    setCvv(''); // Limpa o CVV após o sucesso
                     trackPurchase(
                         String(result.orderId),
                         cart.map((item: CartItem) => ({ item_id: item.id, item_name: item.name, price: item.price, quantity: item.quantity })),
@@ -709,6 +706,8 @@ const CheckoutPage: React.FC = () => {
                         appliedCoupon?.code,
                     );
                     await cartService.clear();
+                    setCvv(''); // Limpa o CVV após o sucesso total
+
                 } else {
                     const cf = cardFormRef.current;
                     if (!cf) throw new Error("Sistema de pagamento não inicializado. Aguarde.");
@@ -739,9 +738,11 @@ const CheckoutPage: React.FC = () => {
             window.dispatchEvent(new CustomEvent('show-alert', {
                 detail: err.message || "Erro ao processar o pedido. Tente novamente."
             }));
+            setCvv(''); // Limpa o CVV em caso de erro para permitir nova tentativa com popup
         } finally {
             setLoading(false);
         }
+
     };
 
     if (successOrder) {

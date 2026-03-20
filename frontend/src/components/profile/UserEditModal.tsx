@@ -43,9 +43,14 @@ const UserEditModal: React.FC<UserEditModalProps> = ({ user, onClose, onSuccess 
         setLoading(true);
         setError(null);
         try {
-            await api.patch('/users/profile', formData);
-            authService.updateUserLocal(formData);
-            onSuccess(formData);
+            const dataToSubmit = {
+                ...formData,
+                cellphone: formData.cellphone.replace(/\D/g, ''),
+                document: formData.document.replace(/\D/g, '')
+            };
+            await api.patch('/users/profile', dataToSubmit);
+            authService.updateUserLocal(dataToSubmit);
+            onSuccess(dataToSubmit);
         } catch (err: any) {
             setError(err.response?.data?.message || 'Erro ao atualizar perfil.');
         } finally {

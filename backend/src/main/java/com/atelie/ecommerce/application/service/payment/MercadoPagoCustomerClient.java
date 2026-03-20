@@ -166,21 +166,28 @@ public class MercadoPagoCustomerClient {
         try {
             Map<String, Object> body = new HashMap<>();
             body.put("card_id", cardId);
-            body.put("customer_id", customerId);
             
             if (securityCode != null && !securityCode.isBlank()) {
                 body.put("security_code", securityCode);
             }
 
+            log.info("[MpCustomer] Solicitando token de cartão para cardId: {}", cardId);
+            
             JsonNode response = getRestClient().post()
                     .uri(getBaseUrl() + "/v1/card_tokens")
                     .headers(h -> h.setBearerAuth(accessToken))
                     .body(body)
                     .retrieve()
+                    .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (req, res) -> {
+                        String errorBody = new String(res.getBody().readAllBytes());
+                        log.error("[MpCustomer] Erro na API do Mercado Pago (Tokenização): {} - {}", res.getStatusCode(), errorBody);
+                    })
                     .body(JsonNode.class);
 
             if (response != null && response.has("id")) {
                 return response.get("id").asText();
+            } else {
+                log.warn("[MpCustomer] Resposta da API sem 'id': {}", response);
             }
         } catch (Exception e) {
             log.error("[MpCustomer] Erro ao criar token de cartao salvo: {}", e.getMessage());

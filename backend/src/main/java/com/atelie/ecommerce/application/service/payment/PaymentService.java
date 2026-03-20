@@ -71,16 +71,7 @@ public class PaymentService {
         }
 
         // Traduz o método de pagamento do frontend para o formato esperado pelo MP
-        String mpPaymentMethodId = paymentMethodId;
-        if (mpPaymentMethodId == null || mpPaymentMethodId.isBlank()) {
-            if ("card".equalsIgnoreCase(paymentMethod)) {
-                mpPaymentMethodId = "credit_card"; // Fallback apenas se o SDK não enviar a bandeira
-            } else {
-                mpPaymentMethodId = paymentMethod; // "pix", "boleto", etc.
-            }
-        }
-        
-        request.put("payment_method_id", mpPaymentMethodId);
+        request.put("payment_method_id", paymentMethodId != null ? paymentMethodId : paymentMethod);
         request.put("payment_method", paymentMethod);
 
         if (paymentToken != null) {

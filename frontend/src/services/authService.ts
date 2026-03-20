@@ -113,7 +113,12 @@ export const authService = {
             emailVerified: data.emailVerified,
             photoUrl: data.photoUrl,
             googleId: data.googleId,
-            subscribedNewsletter: data.subscribedNewsletter
+            subscribedNewsletter: data.subscribedNewsletter,
+            cellphone: data.cellphone,
+            birthDate: data.birthDate,
+            gender: data.gender,
+            document: data.document,
+            documentType: data.documentType
         };
         currentUser = userObj;
         localStorage.setItem('user', JSON.stringify(userObj));

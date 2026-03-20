@@ -19,9 +19,15 @@ public class UserPrincipal implements UserDetails {
     private final boolean active;
     private final String photoUrl;
     private final boolean subscribedNewsletter;
+    private final String cellphone;
+    private final String document;
+    private final String documentType;
+    private final java.time.LocalDate birthDate;
+    private final String gender;
 
     public UserPrincipal(String id, String name, String email, String password, String photoUrl, boolean active,
-            Collection<? extends GrantedAuthority> authorities, boolean subscribedNewsletter) {
+            Collection<? extends GrantedAuthority> authorities, boolean subscribedNewsletter,
+            String cellphone, String document, String documentType, java.time.LocalDate birthDate, String gender) {
         this.id = id;
         this.name = name;
         this.email = email;
@@ -30,6 +36,11 @@ public class UserPrincipal implements UserDetails {
         this.active = active;
         this.authorities = authorities;
         this.subscribedNewsletter = subscribedNewsletter;
+        this.cellphone = cellphone;
+        this.document = document;
+        this.documentType = documentType;
+        this.birthDate = birthDate;
+        this.gender = gender;
     }
 
     public static UserPrincipal create(User user) {
@@ -46,7 +57,12 @@ public class UserPrincipal implements UserDetails {
                 user.getPhotoUrl(),
                 Boolean.TRUE.equals(user.getActive()),
                 List.of(new SimpleGrantedAuthority(roleName)),
-                Boolean.TRUE.equals(user.getSubscribedNewsletter()));
+                Boolean.TRUE.equals(user.getSubscribedNewsletter()),
+                user.getCellphone(),
+                user.getDocument(),
+                user.getDocumentType(),
+                user.getBirthDate(),
+                user.getGender());
     }
 
     public static UserPrincipal create(UserEntity user) {
@@ -63,12 +79,17 @@ public class UserPrincipal implements UserDetails {
                 user.getPhotoUrl(),
                 Boolean.TRUE.equals(user.getActive()),
                 List.of(new SimpleGrantedAuthority(roleName)),
-                Boolean.TRUE.equals(user.getSubscribedNewsletter()));
+                Boolean.TRUE.equals(user.getSubscribedNewsletter()),
+                user.getCellphone(),
+                user.getDocument(),
+                user.getDocumentType(),
+                user.getBirthDate(),
+                user.getGender());
     }
 
     public static UserPrincipal create(String id, String name, String email, String photoUrl,
             Collection<? extends GrantedAuthority> authorities, boolean subscribedNewsletter) {
-        return new UserPrincipal(id, name, email, null, photoUrl, true, authorities, subscribedNewsletter);
+        return new UserPrincipal(id, name, email, null, photoUrl, true, authorities, subscribedNewsletter, null, null, null, null, null);
     }
 
     public boolean isSubscribedNewsletter() {
@@ -85,6 +106,26 @@ public class UserPrincipal implements UserDetails {
 
     public String getEmail() {
         return email;
+    }
+
+    public String getCellphone() {
+        return cellphone;
+    }
+
+    public String getDocument() {
+        return document;
+    }
+
+    public String getDocumentType() {
+        return documentType;
+    }
+
+    public java.time.LocalDate getBirthDate() {
+        return birthDate;
+    }
+
+    public String getGender() {
+        return gender;
     }
 
     public String getPhotoUrl() {

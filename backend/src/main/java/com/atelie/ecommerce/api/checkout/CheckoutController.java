@@ -8,6 +8,7 @@ import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
+import com.atelie.ecommerce.application.service.user.UserProfileService;
 import com.atelie.ecommerce.domain.order.model.Order;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -30,12 +31,14 @@ public class CheckoutController {
         private final OrderService orderService;
         private final PaymentService paymentService;
         private final MercadoPagoCustomerClient mpCustomerClient;
+        private final UserProfileService userProfileService;
 
         public CheckoutController(OrderService orderService, PaymentService paymentService,
-                        MercadoPagoCustomerClient mpCustomerClient) {
+                        MercadoPagoCustomerClient mpCustomerClient, UserProfileService userProfileService) {
                 this.orderService = orderService;
                 this.paymentService = paymentService;
                 this.mpCustomerClient = mpCustomerClient;
+                this.userProfileService = userProfileService;
         }
 
         @PostMapping("/process")
@@ -93,6 +96,15 @@ public class CheckoutController {
                                 request.customerDocument(), request.customerPhone(), request.installments());
 
                 Order order = orderService.createOrder(orderRequest);
+
+                // 3.5 Atualizar perfil se faltar dados (e se usuário estiver logado)
+                if (userId != null) {
+                        userProfileService.updateProfileIfMissing(
+                                        userId,
+                                        request.customerDocument(),
+                                        request.customerDocumentType(),
+                                        request.customerPhone());
+                }
 
                 // 4. Calcular valor real total (Subtotal + Frete - Desconto)
                 BigDecimal finalTotal = order.getTotalAmount()

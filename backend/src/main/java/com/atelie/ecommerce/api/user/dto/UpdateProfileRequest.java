@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.api.user.dto;
 
+import java.time.LocalDate;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -17,4 +18,6 @@ public class UpdateProfileRequest {
 
     private String document;
     private String documentType;
+    private LocalDate birthDate;
+    private String gender;
 }

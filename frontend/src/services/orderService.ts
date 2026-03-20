@@ -38,7 +38,8 @@ export const orderService = {
                 utm_medium: orderData.utm_medium || null,
                 utm_campaign: orderData.utm_campaign || null,
                 deviceId: orderData.deviceId || null,
-                paymentMethodId: orderData.paymentMethodId || null
+                paymentMethodId: orderData.paymentMethodId || null,
+                securityCode: orderData.securityCode || null
             };
 
             const response = await api.post('/checkout/process', payload, {

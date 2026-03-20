@@ -59,15 +59,46 @@ public class UserProfileService {
         if (request.getCellphone() != null) {
             user.setCellphone(request.getCellphone());
         }
-        // birthDate and gender logically updated here if they were in UpdateProfileRequest
-        // For example:
-        // if (request.getBirthDate() != null) {
-        //     user.setBirthDate(request.getBirthDate());
-        // }
-        // if (request.getGender() != null) {
-        //     user.setGender(request.getGender());
-        // }
+        if (request.getDocument() != null) {
+            user.setDocument(request.getDocument());
+        }
+        if (request.getDocumentType() != null) {
+            user.setDocumentType(request.getDocumentType());
+        }
+        if (request.getBirthDate() != null) {
+            user.setBirthDate(request.getBirthDate());
+        }
+        if (request.getGender() != null) {
+            user.setGender(request.getGender());
+        }
 
         userRepository.save(user);
+    }
+
+    @Transactional
+    public void updateProfileIfMissing(UUID userId, String document, String documentType, String cellphone) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
+
+        boolean updated = false;
+
+        if ((user.getDocument() == null || user.getDocument().isBlank()) && document != null && !document.isBlank()) {
+            user.setDocument(document);
+            updated = true;
+        }
+
+        if (documentType != null && !documentType.isBlank() && (user.getDocumentType() == null || user.getDocumentType().isBlank())) {
+            user.setDocumentType(documentType);
+            updated = true;
+        }
+
+        if ((user.getCellphone() == null || user.getCellphone().isBlank()) && cellphone != null && !cellphone.isBlank()) {
+            user.setCellphone(cellphone);
+            updated = true;
+        }
+
+        if (updated) {
+            userRepository.save(user);
+        }
     }
 }

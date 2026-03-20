@@ -13,6 +13,7 @@ public record CheckoutProcessRequest(
     String paymentToken,
     String cardId,
     String customerDocument,
+    String customerDocumentType,
     @Min(value = 1, message = "Mínimo 1 parcela") @Max(value = 12, message = "Máximo 12 parcelas") Integer installments,
     @NotNull(message = "O pedido deve conter itens") @Size(min = 1, message = "O pedido deve conter ao menos 1 item") List<@Valid CheckoutItemRequest> items,
     @Valid CheckoutShippingRequest shipping,

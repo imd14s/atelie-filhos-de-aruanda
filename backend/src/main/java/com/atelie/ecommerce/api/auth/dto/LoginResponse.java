@@ -18,6 +18,11 @@ public class LoginResponse {
     private String photoUrl;
     private String googleId;
     private boolean subscribedNewsletter;
+    private String cellphone;
+    private String document;
+    private String documentType;
+    private java.time.LocalDate birthDate;
+    private String gender;
 
     // Construtor preventivo: permite criar apenas com o token sem quebrar o
     // Controller
