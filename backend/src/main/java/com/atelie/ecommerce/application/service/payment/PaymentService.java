@@ -18,10 +18,12 @@ public class PaymentService {
 
     private final ServiceOrchestrator orchestrator;
     private final Environment env;
+    private final MercadoPagoCustomerClient customerClient;
 
-    public PaymentService(ServiceOrchestrator orchestrator, Environment env) {
+    public PaymentService(ServiceOrchestrator orchestrator, Environment env, MercadoPagoCustomerClient customerClient) {
         this.orchestrator = orchestrator;
         this.env = env;
+        this.customerClient = customerClient;
     }
 
     public PaymentResponse createPixPayment(UUID orderId, String customerName, String customerEmail,
@@ -81,8 +83,19 @@ public class PaymentService {
         request.put("payment_method_id", mpPaymentMethodId);
         request.put("payment_method", paymentMethod);
 
-        if (paymentToken != null)
+        if (paymentToken != null) {
             request.put("token", paymentToken);
+        } else if (cardId != null && customerId != null) {
+            // Tokenização automática no backend para canais que não tokenizaram no frontend (ex: One-Click)
+            org.slf4j.LoggerFactory.getLogger(PaymentService.class).info(">>>> [PAYMENT-DEBUG] Tokenizing cardId {} for customerId {}", cardId, customerId);
+            String generatedToken = customerClient.createCardToken(customerId, cardId);
+            if (generatedToken != null) {
+                request.put("token", generatedToken);
+                org.slf4j.LoggerFactory.getLogger(PaymentService.class).info(">>>> [PAYMENT-DEBUG] Token generated successfully: {}", generatedToken);
+            } else {
+                org.slf4j.LoggerFactory.getLogger(PaymentService.class).warn(">>>> [PAYMENT-DEBUG] Failed to generate token for cardId {}", cardId);
+            }
+        }
         if (cardId != null)
             request.put("cardId", cardId);
         if (installments != null)

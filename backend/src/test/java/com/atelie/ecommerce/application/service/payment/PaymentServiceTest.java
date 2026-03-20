@@ -31,6 +31,9 @@ class PaymentServiceTest {
     @Mock
     private Environment env;
 
+    @Mock
+    private MercadoPagoCustomerClient customerClient;
+
     @InjectMocks
     private PaymentService paymentService;
 
@@ -114,5 +117,31 @@ class PaymentServiceTest {
 
         assertTrue(response.success());
         assertEquals("refunded", response.payload().get("status"));
+    }
+
+    @Test
+    @DisplayName("Deve tokenizar cartão salvo automaticamente quando cardId é enviado")
+    void shouldTokenizeSavedCardWhenCardIdIsProvided() {
+        String cardId = "card_999";
+        String customerId = "cust_123";
+        String generatedToken = "token_generated_by_client";
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("status", "approved");
+        payload.put("mp_public_key_used", "APP_USR-123");
+        ServiceResult result = new ServiceResult(true, "MERCADOPAGO", payload, null);
+
+        when(customerClient.createCardToken(eq(customerId), eq(cardId))).thenReturn(generatedToken);
+        when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), eq("PRODUCTION"))).thenReturn(result);
+
+        paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "visa", null, cardId, 1, null, null, null, null, null, null, customerId);
+
+        // Verifica se o orquestrador recebeu o token gerado e não o cardId original
+        org.mockito.ArgumentCaptor<Map<String, Object>> captor = org.mockito.ArgumentCaptor.forClass(Map.class);
+        org.mockito.Mockito.verify(orchestrator).execute(any(), captor.capture(), anyString());
+        
+        Map<String, Object> capturedRequest = captor.getValue();
+        assertEquals(generatedToken, capturedRequest.get("token"));
+        assertEquals(cardId, capturedRequest.get("cardId"));
     }
 }

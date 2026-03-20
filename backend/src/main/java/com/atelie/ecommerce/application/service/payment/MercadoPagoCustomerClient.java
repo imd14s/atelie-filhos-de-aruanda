@@ -158,6 +158,32 @@ public class MercadoPagoCustomerClient {
         }
     }
 
+    public String createCardToken(String customerId, String cardId) {
+        if (customerId == null || cardId == null) return null;
+        String accessToken = getAccessToken();
+        if (accessToken == null) return null;
+
+        try {
+            Map<String, Object> body = new HashMap<>();
+            body.put("card_id", cardId);
+            body.put("customer_id", customerId);
+
+            JsonNode response = getRestClient().post()
+                    .uri(getBaseUrl() + "/v1/card_tokens")
+                    .headers(h -> h.setBearerAuth(accessToken))
+                    .body(body)
+                    .retrieve()
+                    .body(JsonNode.class);
+
+            if (response != null && response.has("id")) {
+                return response.get("id").asText();
+            }
+        } catch (Exception e) {
+            log.error("[MpCustomer] Erro ao criar token de cartao salvo: {}", e.getMessage());
+        }
+        return null;
+    }
+
     public void saveCardByEmail(String email, String cardToken) {
         userRepository.findByEmail(email).ifPresent(user -> {
             String customerId = getOrCreateCustomerId(user);
