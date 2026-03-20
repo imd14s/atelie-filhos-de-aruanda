@@ -12,5 +12,5 @@ public record CreatePixPaymentRequest(
         @NotNull UUID orderId,
         @NotBlank @Email String email,
         @NotBlank String cpf,
-        @NotNull @Positive BigDecimal amount
+        @Deprecated @NotNull @Positive BigDecimal amount
 ) {}

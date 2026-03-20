@@ -60,6 +60,12 @@ O backend está no pacote `com.atelie.ecommerce`. A violação destas regras cau
 ### 5. Service Engine e Actions
 - **Extensibilidade:** Novos fluxos de integração (como busca de parcelas) devem ser registrados como novas `actions` nos drivers existentes (ex: `GET_INSTALLMENTS`).
 
+### 6. Zero Trust & Integridade Financeira (CRÍTICO)
+- **Autoridade Única:** O Backend é a única fonte da verdade para Preços, Fretes e Descontos.
+- **Validação de Entrada:** NUNCA confie em valores monetários (`amount`, `shippingCost`, `discount`) vindos do frontend em requisições de criação de Pedido ou Pagamento.
+- **Recálculo Obrigatório:** Todo pedido deve ter seu total, fretes e cupons recalculados no backend consultando o Banco de Dados e serviços de cotação internos antes da persistência.
+- **Discrepâncias:** Qualquer divergência entre o valor enviado pelo frontend e o calculado pelo backend deve disparar um log de aviso (`WARN`) de segurança e o valor do backend deve prevalecer.
+
 ## 🧪 Estrutura de Testes (src/test/java)
 - **Testes Unitários:** Devem espelhar a estrutura de pacotes principal. A camada `domain/` e `application/` devem ser testadas exclusivamente com JUnit 5 + Mockito, sem contexto Spring.
 - **Testes de Integração:** Destinados à `infrastructure/` (repositórios JPA), utilizando Testcontainers para levantar bancos de dados isolados.

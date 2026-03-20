@@ -10,6 +10,7 @@ import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.application.service.marketing.CouponService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
+import com.atelie.ecommerce.api.shipping.service.ShippingService;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
@@ -27,6 +28,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.Authentication;
  
 import java.util.UUID;
 import java.util.Map;
@@ -53,6 +56,7 @@ public class OrderService {
     private final ShippingAutomationService shippingAutomationService;
     private final PaymentService paymentService;
     private final CouponService couponService;
+    private final ShippingService shippingService;
  
     @Transactional
     public Order processMarketplaceOrder(String source, String externalId, String customerName, String customerEmail, String customerPhone, List<CreateOrderItemRequest> items) {
@@ -138,7 +142,22 @@ public class OrderService {
     public Order createOrder(CreateOrderRequest request) {
         String userId = null;
         if (request.userId() != null) {
-            userId = request.userId().toString();
+            final String requestUserId = request.userId().toString();
+            userId = requestUserId;
+            
+            // ZERO TRUST: Validar se o userId do request pertence ao usuário autenticado
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.isAuthenticated() && !auth.getPrincipal().equals("anonymousUser")) {
+                final String authenticatedEmail = auth.getName();
+                
+                // Buscar o usuário autênticado para conferir o ID
+                userRepository.findByEmail(authenticatedEmail).ifPresent(authUser -> {
+                    if (!authUser.getId().toString().equals(requestUserId)) {
+                        log.warn("[SECURITY-ALERT] Usuário {} tentou criar pedido para outro userId: {}", authenticatedEmail, requestUserId);
+                        throw new ForbiddenException("Você não tem permissão para criar pedidos para outro usuário.");
+                    }
+                });
+            }
         }
         
         Order order = Order.builder()
@@ -161,7 +180,7 @@ public class OrderService {
                 .shippingCity(request.shippingCity())
                 .shippingState(request.shippingState())
                 .shippingZipCode(request.shippingZipCode())
-                .shippingCost(request.shippingCost())
+                // .shippingCost(request.shippingCost()) // Ignorado: será recalculado abaixo
                 .shippingProvider(request.shippingProvider())
                 .shippingServiceId(request.shippingServiceId())
                 .customerDocument(request.customerDocument())
@@ -223,16 +242,50 @@ public class OrderService {
  
         order.setTotalAmount(totalOrder);
  
-        BigDecimal finalDiscount = request.discount() != null ? request.discount() : BigDecimal.ZERO;
+        // 1. RE-CÁLCULO DE FRETE (Zero Trust)
+        BigDecimal recalculatedShippingCost = BigDecimal.ZERO;
+        if (request.shippingZipCode() != null && !request.shippingZipCode().isBlank()) {
+            try {
+                var shippingItems = request.items().stream()
+                        .map(i -> {
+                            var item = new com.atelie.ecommerce.api.shipping.dto.ShippingQuoteRequest.ShippingItem();
+                            item.setProductId(i.productId());
+                            item.setQuantity(i.quantity());
+                            return item;
+                        }).collect(Collectors.toList());
+
+                var quoteResponse = shippingService.quote(request.shippingZipCode(), totalOrder, request.shippingProvider(), shippingItems);
+                
+                if (quoteResponse != null && quoteResponse.getOptions() != null) {
+                    // Tenta encontrar o serviço exato pelo ID ou Provider
+                    recalculatedShippingCost = quoteResponse.getOptions().stream()
+                            .filter(opt -> {
+                                String optId = (String) opt.get("id");
+                                return optId != null && optId.equals(request.shippingServiceId());
+                            })
+                            .map(opt -> new BigDecimal(opt.get("price").toString()))
+                            .findFirst()
+                            .orElse(quoteResponse.getShippingCost() != null ? quoteResponse.getShippingCost() : BigDecimal.ZERO);
+                }
+            } catch (Exception e) {
+                log.error("Erro ao re-calcular frete para pedido. Usando valor do request como fallback (PERIGO), ou zero.", e);
+                recalculatedShippingCost = request.shippingCost() != null ? request.shippingCost() : BigDecimal.ZERO;
+            }
+        }
+        order.setShippingCost(recalculatedShippingCost);
+
+        // 2. RE-CÁLCULO DE DESCONTO (Zero Trust)
+        BigDecimal finalDiscount = BigDecimal.ZERO;
         
-        if (finalDiscount.compareTo(BigDecimal.ZERO) == 0 && request.couponCode() != null && !request.couponCode().isBlank()) {
+        // Desconto por Cupom
+        if (request.couponCode() != null && !request.couponCode().isBlank()) {
             Map<String, Object> validation = couponService.validate(
                     request.couponCode(),
                     request.userId(),
                     totalOrder,
                     order.getItems().stream().map(OrderItem::getProductId).collect(Collectors.toList())
             );
- 
+
             if (Boolean.TRUE.equals(validation.get("valid"))) {
                 Coupon coupon = (Coupon) validation.get("coupon");
                 if (coupon.getType() == Coupon.CouponType.PERCENTAGE) {
@@ -241,6 +294,12 @@ public class OrderService {
                     finalDiscount = coupon.getValue();
                 }
             }
+        }
+
+        // Desconto de PIX (5% fixo se não houver cupom)
+        if (finalDiscount.compareTo(BigDecimal.ZERO) == 0 && "pix".equalsIgnoreCase(request.paymentMethod())) {
+            finalDiscount = totalOrder.multiply(new BigDecimal("0.05")).setScale(2, java.math.RoundingMode.HALF_UP);
+            log.info("Aplicando desconto automático de 5% para pagamento PIX.");
         }
 
         BigDecimal maxDiscount = totalOrder.multiply(new BigDecimal("0.50")).setScale(2, java.math.RoundingMode.HALF_UP);

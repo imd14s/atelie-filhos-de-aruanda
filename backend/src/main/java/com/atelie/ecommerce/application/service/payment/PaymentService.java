@@ -5,6 +5,9 @@ import com.atelie.ecommerce.api.serviceengine.ServiceOrchestrator;
 import com.atelie.ecommerce.api.serviceengine.ServiceResult;
 import com.atelie.ecommerce.application.service.payment.dto.CreatePixPaymentRequest;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
+import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.repository.OrderRepository;
+import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 
@@ -19,11 +22,14 @@ public class PaymentService {
     private final ServiceOrchestrator orchestrator;
     private final Environment env;
     private final MercadoPagoCustomerClient customerClient;
+    private final OrderRepository orderRepository;
 
-    public PaymentService(ServiceOrchestrator orchestrator, Environment env, MercadoPagoCustomerClient customerClient) {
+    public PaymentService(ServiceOrchestrator orchestrator, Environment env, 
+                          MercadoPagoCustomerClient customerClient, OrderRepository orderRepository) {
         this.orchestrator = orchestrator;
         this.env = env;
         this.customerClient = customerClient;
+        this.orderRepository = orderRepository;
     }
 
     public PaymentResponse createPixPayment(UUID orderId, String customerName, String customerEmail,
@@ -32,11 +38,41 @@ public class PaymentService {
     }
 
     public PaymentResponse processPayment(UUID orderId, String customerName, String customerEmail,
-            BigDecimal amount, String paymentMethod, String paymentMethodId, String paymentToken, String cardId,
+            BigDecimal amountFromRequest, String paymentMethod, String paymentMethodId, String paymentToken, String cardId,
             Integer installments, String issuerId, String customerDocument, 
             java.util.List<com.atelie.ecommerce.domain.order.model.OrderItem> orderItems, String deviceId,
             String customerPhone, com.atelie.ecommerce.api.checkout.dto.CheckoutShippingRequest shipping,
             String customerId, String securityCode) {
+
+        // ZERO TRUST: Buscar o pedido no banco para garantir o valor real
+        Order order = orderRepository.findById(orderId.toString())
+                .orElseThrow(() -> new NotFoundException("Pedido não encontrado ID: " + orderId));
+        
+        BigDecimal actualAmount = order.getFinalTotal();
+        
+        // ZERO TRUST: Garantir que o pedido pertence ao usuário autenticado
+        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !auth.getPrincipal().equals("anonymousUser")) {
+            String authenticatedEmail = auth.getName();
+            // Note: Order.userId is String, auth.getName() is email. 
+            // We should check if order.customerEmail matches or fetch the userId.
+            if (order.getCustomerEmail() != null && !order.getCustomerEmail().equals(authenticatedEmail)) {
+                // Se o email do pedido não coincide com o do token, bloquear.
+                org.slf4j.LoggerFactory.getLogger(PaymentService.class).warn(
+                    "[SECURITY-ALERT] Tentativa de pagamento de pedido de outro usuário! Autenticado: {}, Dono do Pedido: {}",
+                    authenticatedEmail, order.getCustomerEmail()
+                );
+                throw new com.atelie.ecommerce.api.common.exception.ForbiddenException("Você não tem permissão para pagar este pedido.");
+            }
+        }
+        
+        // Log de aviso se houver discrepância (tentativa de fraude ou erro de sync)
+        if (amountFromRequest != null && amountFromRequest.compareTo(actualAmount) != 0) {
+            org.slf4j.LoggerFactory.getLogger(PaymentService.class).warn(
+                "[SECURITY-ALERT] Discrepância de valor detectada! Frontend enviou: {}, Backend calculado: {}. Usando Backend.",
+                amountFromRequest, actualAmount
+            );
+        }
 
         Map<String, Object> request = new HashMap<>();
         request.put("orderId", orderId.toString());
@@ -44,7 +80,7 @@ public class PaymentService {
         request.put("customerEmail", customerEmail);
         request.put("customerDocument", customerDocument);
         request.put("customerPhone", customerPhone);
-        request.put("amount", amount);
+        request.put("amount", actualAmount);
         request.put("device_id", deviceId);
         request.put("shipping", shipping);
         request.put("payer_id", customerId);
@@ -114,7 +150,7 @@ public class PaymentService {
         return new PaymentResponse(
                 (String) result.payload().getOrDefault("status", "pending"),
                 result.providerCode(),
-                amount,
+                actualAmount,
                 isSandbox,
                 result.payload());
     }
