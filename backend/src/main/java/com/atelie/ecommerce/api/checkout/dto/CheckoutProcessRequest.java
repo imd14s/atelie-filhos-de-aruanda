@@ -9,6 +9,7 @@ public record CheckoutProcessRequest(
     @NotBlank(message = "Nome do cliente é obrigatório") String customerName,
     @NotBlank(message = "Email do cliente é obrigatório") @Email(message = "Email inválido") String customerEmail,
     String paymentMethod,
+    String paymentMethodId,
     String paymentToken,
     String cardId,
     String customerDocument,

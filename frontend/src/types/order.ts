@@ -48,6 +48,7 @@ export interface CreateOrderData {
     utm_medium?: string;
     utm_campaign?: string;
     deviceId?: string;
+    paymentMethodId?: string;
     customerPhone?: string;
 }
 

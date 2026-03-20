@@ -48,6 +48,7 @@ public class CheckoutControllerTest {
                 "Test Customer",
                 "test@email.com",
                 "pix",
+                null,
                 null, null, null, null,
                 null, // items = null → @NotNull violado
                 null, null, null, null, null, null, null, null, null, null
@@ -67,6 +68,7 @@ public class CheckoutControllerTest {
                 "", // customerName blank → @NotBlank violado
                 "test@email.com",
                 "pix",
+                null,
                 null, null, null, null,
                 List.of(item),
                 null, null, null, null, null, null, null, null, null, null

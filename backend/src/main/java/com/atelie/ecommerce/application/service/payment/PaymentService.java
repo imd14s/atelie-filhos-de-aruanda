@@ -26,11 +26,11 @@ public class PaymentService {
 
     public PaymentResponse createPixPayment(UUID orderId, String customerName, String customerEmail,
             BigDecimal amount, String customerDocument) {
-        return processPayment(orderId, customerName, customerEmail, amount, "pix", null, null, null, null, customerDocument, null, null, null, null, null);
+        return processPayment(orderId, customerName, customerEmail, amount, "pix", null, null, null, null, null, customerDocument, null, null, null, null, null);
     }
 
     public PaymentResponse processPayment(UUID orderId, String customerName, String customerEmail,
-            BigDecimal amount, String paymentMethod, String paymentToken, String cardId,
+            BigDecimal amount, String paymentMethod, String paymentMethodId, String paymentToken, String cardId,
             Integer installments, String issuerId, String customerDocument, 
             java.util.List<com.atelie.ecommerce.domain.order.model.OrderItem> orderItems, String deviceId,
             String customerPhone, com.atelie.ecommerce.api.checkout.dto.CheckoutShippingRequest shipping,
@@ -63,12 +63,15 @@ public class PaymentService {
         }
 
         // Traduz o método de pagamento do frontend para o formato esperado pelo MP
-        String mpPaymentMethodId;
-        if ("card".equalsIgnoreCase(paymentMethod)) {
-            mpPaymentMethodId = "credit_card";
-        } else {
-            mpPaymentMethodId = paymentMethod; // "pix", "boleto", etc.
+        String mpPaymentMethodId = paymentMethodId;
+        if (mpPaymentMethodId == null || mpPaymentMethodId.isBlank()) {
+            if ("card".equalsIgnoreCase(paymentMethod)) {
+                mpPaymentMethodId = "credit_card"; // Fallback apenas se o SDK não enviar a bandeira
+            } else {
+                mpPaymentMethodId = paymentMethod; // "pix", "boleto", etc.
+            }
         }
+        
         request.put("payment_method_id", mpPaymentMethodId);
         request.put("payment_method", paymentMethod);
 

@@ -109,6 +109,7 @@ public class CheckoutController {
                                 request.customerEmail(),
                                 finalTotal,
                                 request.paymentMethod(),
+                                request.paymentMethodId(),
                                 request.paymentToken(),
                                 request.cardId(),
                                 request.installments(),

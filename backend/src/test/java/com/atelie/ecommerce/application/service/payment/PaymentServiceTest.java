@@ -80,7 +80,7 @@ class PaymentServiceTest {
 
         when(orchestrator.execute(any(), anyMap(), anyString())).thenReturn(result);
 
-        PaymentResponse response = paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "token_123", null, 1, null, null, null, null, null, null, null);
+        PaymentResponse response = paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "visa", "token_123", null, 1, null, null, null, null, null, null, null);
 
         assertTrue(response.sandbox());
     }
@@ -95,7 +95,7 @@ class PaymentServiceTest {
         when(orchestrator.execute(any(), anyMap(), anyString())).thenReturn(result);
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> 
-            paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "invalid", null, 1, null, null, null, null, null, null, null)
+            paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "master", "invalid", null, 1, null, null, null, null, null, null, null)
         );
 
         assertTrue(exception.getMessage().contains("Cartão recusado"));

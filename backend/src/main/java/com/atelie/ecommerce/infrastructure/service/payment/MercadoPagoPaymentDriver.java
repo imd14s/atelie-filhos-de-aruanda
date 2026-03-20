@@ -259,6 +259,10 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
 
             mpRequest.put("statement_descriptor", "MundoDeAruanda"); // Encurtado para evitar erro 500 no MP (Max 16 chars)
 
+            if (paymentMethodId != null && !paymentMethodId.isBlank()) {
+                mpRequest.put("payment_method_id", paymentMethodId);
+            }
+
             if (isCardPayment) {
                 if (token != null && !token.isBlank()) {
                     mpRequest.put("token", token);
@@ -279,7 +283,6 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
                     mpRequest.put("issuer_id", request.get("issuer_id"));
                 }
             } else {
-                mpRequest.put("payment_method_id", paymentMethodId);
                 
                     // PIX Expiration: 3 dias a partir de agora com offset numérico (evitar literal 'Z')
                     // Recomendação MP: Pelo menos 3 dias para garantir tempo de creditamento (até 2h úteis)

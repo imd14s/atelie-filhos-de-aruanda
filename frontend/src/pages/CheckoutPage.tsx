@@ -364,6 +364,7 @@ const CheckoutPage: React.FC = () => {
                                     order.paymentToken = cardData.token;
                                     order.installments = cardData.installments ? parseInt(cardData.installments) : 1;
                                     order.issuerId = cardData.issuer || null;
+                                    order.paymentMethodId = cardData.payment_method_id || undefined;
 
                                     const result = await orderService.createOrder(order);
                                     setSuccessOrder(result);
