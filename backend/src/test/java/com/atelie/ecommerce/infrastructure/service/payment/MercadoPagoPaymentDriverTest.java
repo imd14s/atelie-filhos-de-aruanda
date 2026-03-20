@@ -135,6 +135,18 @@ class MercadoPagoPaymentDriverTest {
                     "installments", 2
                 ),
                 new BigDecimal("250.00"), 2, null, "card_saved_999", "cust_123"
+            ),
+            // Cenário 3: Issuer ID Inválido (Deve ser ignorado)
+            new PaymentScenario(
+                "Issuer Inválido",
+                Map.of(
+                    "payment_method_id", "credit_card",
+                    "amount", new BigDecimal("150.00"),
+                    "token", "token_abc",
+                    "issuer_id", "0",
+                    "installments", 1
+                ),
+                new BigDecimal("150.00"), 1, "token_abc", null, null
             )
         );
     }

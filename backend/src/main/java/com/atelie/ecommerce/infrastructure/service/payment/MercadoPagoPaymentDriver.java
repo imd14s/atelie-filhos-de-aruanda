@@ -168,7 +168,7 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
             Map<String, Object> payer = new HashMap<>();
             payer.put("email", customerEmail);
             
-            if (payerId != null && !payerId.isBlank()) {
+            if (payerId != null && !payerId.isBlank() && !payerId.equalsIgnoreCase("null") && !payerId.equalsIgnoreCase("undefined")) {
                 payer.put("id", payerId);
             }
             
@@ -277,8 +277,14 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
                 }
                 mpRequest.put("installments", formattedInstallments);
 
-                if (request.get("issuer_id") != null && !request.get("issuer_id").toString().isBlank()) {
-                    mpRequest.put("issuer_id", request.get("issuer_id"));
+                Object issuerObj = request.get("issuer_id");
+                if (issuerObj != null) {
+                    String issuerIdStr = issuerObj.toString().trim();
+                    if (!issuerIdStr.isBlank() && !issuerIdStr.equals("0") && 
+                        !issuerIdStr.equalsIgnoreCase("null") && 
+                        !issuerIdStr.equalsIgnoreCase("undefined")) {
+                        mpRequest.put("issuer_id", issuerIdStr);
+                    }
                 }
             } else {
                 
@@ -322,8 +328,9 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
                         .onStatus(HttpStatusCode::isError, (req, res) -> {
                             byte[] body = res.getBody().readAllBytes();
                             String responseBody = new String(body);
-                            log.error("[MP-PAYMENT] Erro API: {} - Headers: {} - Body: {}", 
-                                res.getStatusCode(), res.getHeaders(), responseBody);
+                            log.error(">>>> [MP-ERROR] API Return: {} - Body: {}", res.getStatusCode(), responseBody);
+                            
+                            // Tentar lançar uma exceção com mais detalhes estruturados se possível
                             throw new RuntimeException("Mercado Pago API Error: " + res.getStatusCode() + " - " + responseBody);
                         })
                         .body(Map.class);
