@@ -10,6 +10,8 @@ export interface User {
     cellphone?: string;
     birthDate?: string;
     gender?: string;
+    document?: string;
+    documentType?: string;
 }
 
 export interface LoginResponse {
@@ -25,6 +27,8 @@ export interface LoginResponse {
     cellphone?: string;
     birthDate?: string;
     gender?: string;
+    document?: string;
+    documentType?: string;
 }
 
 export interface AuthState {

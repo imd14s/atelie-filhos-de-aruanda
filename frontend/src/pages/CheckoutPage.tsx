@@ -111,8 +111,6 @@ const CheckoutPage: React.FC = () => {
         email: user.email || '',
         nome: user.name?.split(' ')[0] || '',
         sobrenome: user.name?.split(' ').slice(1).join(' ') || '',
-        tipoDocumento: 'CPF',
-        documento: '',
         cep: cep || '',
         rua: '',
         numero: '',
@@ -121,7 +119,9 @@ const CheckoutPage: React.FC = () => {
         cidade: '',
         estado: '',
         metodoPagamento: 'pix',
-        telefone: (user as any).phone || '',
+        telefone: user.cellphone || '',
+        tipoDocumento: (user.documentType as 'CPF' | 'CNPJ') || 'CPF',
+        documento: user.document || '',
         saveAddress: false,
         saveCard: false
     });
@@ -196,7 +196,10 @@ const CheckoutPage: React.FC = () => {
                     ...prev,
                     email: user.email || prev.email,
                     nome: user.name?.split(' ')[0] || prev.nome,
-                    sobrenome: user.name?.split(' ').slice(1).join(' ') || prev.sobrenome
+                    sobrenome: user.name?.split(' ').slice(1).join(' ') || prev.sobrenome,
+                    telefone: user.cellphone || prev.telefone,
+                    tipoDocumento: (user.documentType as 'CPF' | 'CNPJ') || prev.tipoDocumento,
+                    documento: user.document || prev.documento
                 }));
 
                 try {

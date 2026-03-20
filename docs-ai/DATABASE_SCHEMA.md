@@ -21,8 +21,9 @@ Este documento é o dicionário de dados oficial e exaustivo do banco de dados. 
 | `photo_url` | `VARCHAR(512)` | | URL da imagem de perfil. |
 | `google_id` | `VARCHAR(255)` | | ID do Google (OAuth). |
 | `mp_customer_id` | `VARCHAR(100)` | | ID cliente no Mercado Pago. |
-| `phone` | `VARCHAR(20)` | | Telefone fixo do usuário. |
 | `cellphone` | `VARCHAR(20)` | | Número de celular do usuário. |
+| `document` | `VARCHAR(20)` | | CPF ou CNPJ do usuário. |
+| `document_type` | `VARCHAR(20)` | | Tipo do documento (CPF/CNPJ). |
 | `subscribed_newsletter`| `BOOLEAN` | **DEFAULT FALSE** | Consentimento de marketing. |
 | `created_at` | `TIMESTAMP` | **DEFAULT NOW()** | Data criação. |
 | `updated_at` | `TIMESTAMP` | **DEFAULT NOW()** | Data atualização. |
@@ -93,7 +94,7 @@ Este documento é o dicionário de dados oficial e exaustivo do banco de dados. 
 | `product_id` | `UUID` | **FK** (`products.id`) | |
 | `variant_id` | `UUID` | **FK** (`product_variants.id`) | |
 | `url` | `VARCHAR(512)` | **NOT NULL** | Link da mídia. |
-| `type` | `VARCHAR(20)` | **DEFAULT 'IMAGE'** | `IMAGE` ou `VIDEO`. |
+| `type` | `VARCHAR(100)` | **DEFAULT 'IMAGE'** | `IMAGE` ou `VIDEO` (V2). |
 | `is_cover` | `BOOLEAN` | **DEFAULT FALSE** | Capa principal. |
 | `sort_order` | `INTEGER` | **DEFAULT 0** | Ordem na galeria. |
 
@@ -106,12 +107,14 @@ Este documento é o dicionário de dados oficial e exaustivo do banco de dados. 
 | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | **PK** | |
 | `user_id` | `UUID` | **FK** (`users.id`) | |
-| `status` | `VARCHAR(50)` | **DEFAULT 'PENDING'**| Status pedido. |
+| `status` | `VARCHAR(100)` | **NOT NULL** | Status pedido (V2). |
 | `total_amount` | `DECIMAL(19,2)` | **NOT NULL** | Valor final. |
 | `shipping_cost` | `DECIMAL(19,2)` | | Frete calculado. |
 | `tracking_code` | `VARCHAR(100)` | | Rastreio. |
 | `customer_name` | `VARCHAR(255)` | | Nome no ato da compra. |
 | `customer_email` | `VARCHAR(255)` | | E-mail no ato da compra. |
+| `customer_phone` | `VARCHAR(50)` | | Telefone no ato da compra (V2). |
+| `customer_document` | `VARCHAR(255)` | | Documento no ato da compra. |
 | `payment_id` | `VARCHAR(255)` | | Ref. Mercado Pago. |
 
 ### Tabela: `order_items`
@@ -187,6 +190,35 @@ Este documento é o dicionário de dados oficial e exaustivo do banco de dados. 
 | `nome_ia` | `VARCHAR(255)` | **NOT NULL** | Ex: Gemini. |
 | `api_key` | `VARCHAR(255)` | | Chave de API. |
 | `pre_prompt` | `TEXT` | | Comportamento IA. |
+
+### Tabela: `payment_providers`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | |
+| `name` | `VARCHAR(255)` | | Nome do provedor. |
+| `enabled` | `BOOLEAN` | **DEFAULT FALSE** | Status global. |
+| `config` | `JSONB` | | Configurações gerais. |
+| `created_at` | `TIMESTAMP` | **DEFAULT NOW()** | |
+| `updated_at` | `TIMESTAMP` | **DEFAULT NOW()** | |
+
+### Tabela: `service_provider_configs`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | |
+| `provider_id` | `UUID` | **FK** | Referência ao provedor. |
+| `environment` | `VARCHAR(20)`| **NOT NULL** | `TEST` ou `PROD`. |
+| `config_json` | `JSON` | **NOT NULL** | Parâmetros dinâmicos. |
+| `version` | `INTEGER` | **DEFAULT 1** | Controle de versão. |
+| `active` | `BOOLEAN` | **DEFAULT TRUE** | |
+
+### Tabela: `analytics_events`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | |
+| `event_type` | `VARCHAR(100)`| **NOT NULL** | Tipo (V2). |
+| `browser` | `VARCHAR(512)`| | User-agent (V2). |
+| `device_type` | `VARCHAR(255)`| | Mobile/Desktop (V2). |
+| `timestamp` | `TIMESTAMP` | **DEFAULT NOW()** | |
 
 ---
 

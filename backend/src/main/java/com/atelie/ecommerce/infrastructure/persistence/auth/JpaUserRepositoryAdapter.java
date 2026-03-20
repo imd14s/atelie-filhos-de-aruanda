@@ -80,6 +80,8 @@ public class JpaUserRepositoryAdapter implements UserRepository {
                 .photoUrl(entity.getPhotoUrl())
                 .googleId(entity.getGoogleId())
                 .cellphone(entity.getCellphone())
+                .document(entity.getDocument())
+                .documentType(entity.getDocumentType())
                 .birthDate(entity.getBirthDate())
                 .gender(entity.getGender())
                 .verificationSentAt(entity.getVerificationSentAt())
@@ -107,6 +109,8 @@ public class JpaUserRepositoryAdapter implements UserRepository {
         entity.setBirthDate(user.getBirthDate());
         entity.setGender(user.getGender());
         entity.setCellphone(user.getCellphone());
+        entity.setDocument(user.getDocument());
+        entity.setDocumentType(user.getDocumentType());
         entity.setVerificationSentAt(user.getVerificationSentAt());
         return entity;
     }

@@ -52,6 +52,8 @@ CREATE TABLE users (
     google_id VARCHAR(255),
     subscribed_newsletter BOOLEAN DEFAULT FALSE,
     cellphone VARCHAR(20),
+    document VARCHAR(20),     -- Novo Campo
+    document_type VARCHAR(20), -- Novo Campo
     birth_date DATE,
     gender VARCHAR(20),
     verification_sent_at TIMESTAMP,
@@ -125,7 +127,7 @@ CREATE TABLE product_media (
     product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
     variant_id UUID REFERENCES product_variants(id) ON DELETE SET NULL,
     url VARCHAR(512) NOT NULL,
-    type VARCHAR(20) NOT NULL DEFAULT 'IMAGE', -- IMAGE, VIDEO
+    type VARCHAR(100) NOT NULL DEFAULT 'IMAGE', -- IMAGE, VIDEO (V2: VARCHAR 20 -> 100)
     is_cover BOOLEAN NOT NULL DEFAULT FALSE,
     sort_order INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
@@ -137,13 +139,13 @@ CREATE TABLE orders (
     user_id UUID REFERENCES users(id) ON DELETE SET NULL,
     customer_name VARCHAR(255),
     customer_email VARCHAR(255),
-    customer_phone VARCHAR(20),
+    customer_phone VARCHAR(50), -- V2: VARCHAR 20 -> 50
     customer_document VARCHAR(255),
-    status VARCHAR(50) NOT NULL,
+    status VARCHAR(100) NOT NULL, -- V2: VARCHAR 50 -> 100
     total_amount DECIMAL(19,2) NOT NULL,
     payment_method VARCHAR(100),
     discount DECIMAL(19,2),
-    source VARCHAR(50),
+    source VARCHAR(255), -- V2: VARCHAR 50 -> 255
     external_id VARCHAR(255),
     utm_source VARCHAR(255),
     utm_medium VARCHAR(255),
@@ -247,7 +249,6 @@ CREATE TABLE payment_providers (
     name VARCHAR(255),
     enabled BOOLEAN DEFAULT FALSE,
     config JSONB,
-    installments JSONB,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
@@ -510,7 +511,7 @@ CREATE TABLE inventory_movements (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     product_id UUID NOT NULL REFERENCES products(id),
     variant_id UUID,
-    type VARCHAR(50) NOT NULL,
+    type VARCHAR(100) NOT NULL, -- V2: VARCHAR 50 -> 100
     quantity INTEGER NOT NULL,
     reason TEXT,
     reference_id VARCHAR(255),
@@ -541,18 +542,18 @@ CREATE TABLE review_media (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     review_id UUID NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
     url VARCHAR(512) NOT NULL,
-    type VARCHAR(20) NOT NULL DEFAULT 'IMAGE',
+    type VARCHAR(100) NOT NULL DEFAULT 'IMAGE', -- V2: VARCHAR 20 -> 100
     created_at TIMESTAMP DEFAULT NOW()
 );
 
 CREATE TABLE analytics_events (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    event_type VARCHAR(50) NOT NULL,
+    event_type VARCHAR(100) NOT NULL, -- V2: VARCHAR 50 -> 100
     product_id UUID REFERENCES products(id) ON DELETE SET NULL,
     user_id UUID REFERENCES users(id) ON DELETE SET NULL,
     session_id VARCHAR(255),
-    device_type VARCHAR(50),
-    browser VARCHAR(50),
+    device_type VARCHAR(255), -- V2: VARCHAR 50 -> 255
+    browser VARCHAR(512), -- V2: VARCHAR 50 -> 512
     country VARCHAR(100),
     state VARCHAR(100),
     city VARCHAR(100),

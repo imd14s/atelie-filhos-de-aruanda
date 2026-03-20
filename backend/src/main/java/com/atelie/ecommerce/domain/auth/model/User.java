@@ -31,6 +31,8 @@ public class User {
     private LocalDateTime verificationSentAt;
 
     private String cellphone;
+    private String document;      // Novo Campo
+    private String documentType;  // Novo Campo (CPF/CNPJ)
     private java.time.LocalDate birthDate;
     private String gender;
     private Boolean subscribedNewsletter;

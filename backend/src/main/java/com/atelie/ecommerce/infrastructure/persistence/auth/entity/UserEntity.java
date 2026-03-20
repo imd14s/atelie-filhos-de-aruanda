@@ -72,6 +72,12 @@ public class UserEntity {
     @Column(name = "cellphone")
     private String cellphone;
 
+    @Column(name = "document")
+    private String document;
+
+    @Column(name = "document_type")
+    private String documentType;
+
     @Column(name = "birth_date")
     private LocalDate birthDate;
 
@@ -249,6 +255,22 @@ public class UserEntity {
 
     public void setCellphone(String cellphone) {
         this.cellphone = cellphone;
+    }
+
+    public String getDocument() {
+        return document;
+    }
+
+    public void setDocument(String document) {
+        this.document = document;
+    }
+
+    public String getDocumentType() {
+        return documentType;
+    }
+
+    public void setDocumentType(String documentType) {
+        this.documentType = documentType;
     }
 
     public LocalDate getBirthDate() {

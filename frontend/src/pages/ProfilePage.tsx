@@ -7,7 +7,9 @@ import api from '../services/api';
 import { authService } from '../services/authService';
 import { User } from '../types';
 import PasswordChangeForm from '../components/profile/PasswordChangeForm';
+import UserEditModal from '../components/profile/UserEditModal';
 import SEO from '../components/SEO';
+import { formatPhone } from '../utils/formatters';
 
 interface UserContext {
     user: User | null;
@@ -23,45 +25,10 @@ const ProfilePage: React.FC = () => {
     const [loading, setLoading] = useState<boolean>(false);
     const [actionMsg, setActionMsg] = useState<string>('');
 
-    const [formData, setFormData] = useState({
-        name: user?.name || '',
-        cellphone: user?.cellphone || '',
-        birthDate: user?.birthDate || '',
-        gender: user?.gender || ''
-    });
-
-    const formatPhone = (value: string) => {
-        const numbers = value.replace(/\D/g, '');
-        return numbers.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3').substring(0, 15);
-    };
-
-    const handleFormChange = (e: ChangeEvent<HTMLInputElement>) => {
-        const { name, value } = e.target;
-        if (name === 'cellphone') {
-            setFormData(prev => ({ ...prev, [name]: formatPhone(value) }));
-        } else {
-            setFormData(prev => ({ ...prev, [name]: value }));
-        }
-    };
-
-    const handleUpdateProfile = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setLoading(true);
-        setActionMsg('');
-        try {
-            await api.patch('/users/profile', formData);
-            authService.updateUserLocal(formData);
-            setActionMsg('Perfil atualizado com sucesso!');
-            setTimeout(() => {
-                setModal(null);
-                setActionMsg('');
-            }, 2000);
-        } catch (error: unknown) {
-            const err = error as { response?: { data?: { message?: string } } };
-            setActionMsg(err.response?.data?.message || 'Erro ao atualizar perfil.');
-        } finally {
-            setLoading(false);
-        }
+    const handleUpdateSuccess = (updatedData: Partial<User>) => {
+        setActionMsg('Perfil atualizado com sucesso!');
+        setModal(null);
+        setTimeout(() => setActionMsg(''), 3000);
     };
 
     // State for Cropping
@@ -312,7 +279,15 @@ const ProfilePage: React.FC = () => {
             </div>
 
             {/* Modals Extras */}
-            {modal && (
+            {modal === 'info' && (
+                <UserEditModal
+                    user={user}
+                    onClose={() => setModal(null)}
+                    onSuccess={handleUpdateSuccess}
+                />
+            )}
+
+            {modal && modal !== 'info' && (
                 <div 
                     className="fixed inset-0 z-[1000] bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm cursor-pointer"
                     onClick={() => { setModal(null); setActionMsg(''); }}
@@ -327,95 +302,7 @@ const ProfilePage: React.FC = () => {
                             <X size={20} />
                         </button>
 
-                        {modal === 'info' && (
-                            <div>
-                                <h2 className="text-xl font-bold mb-1 text-gray-800">Informações Pessoais</h2>
-                                <p className="text-sm text-gray-500 mb-6">Mantenha seus dados de contato atualizados para facilitar suas compras.</p>
-                                
-                                <form onSubmit={handleUpdateProfile} className="space-y-4">
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">E-mail (Não editável)</label>
-                                        <div className="w-full bg-gray-50 border border-gray-200 rounded px-3 py-2 text-gray-500 flex items-center gap-2 cursor-not-allowed">
-                                            <Mail size={16} />
-                                            {user.email}
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Nome Completo</label>
-                                        <input
-                                            type="text"
-                                            name="name"
-                                            value={formData.name}
-                                            onChange={handleFormChange}
-                                            className="w-full border border-gray-300 rounded px-3 py-2 focus:ring-2 focus:ring-[var(--azul-profundo)] outline-none transition-all"
-                                            placeholder="Seu nome completo"
-                                            required
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Celular / WhatsApp</label>
-                                        <input
-                                            type="text"
-                                            name="cellphone"
-                                            placeholder="(00) 00000-0000"
-                                            value={formData.cellphone}
-                                            onChange={handleFormChange}
-                                            className="w-full border border-gray-300 rounded px-3 py-2 focus:ring-2 focus:ring-[var(--azul-profundo)] outline-none transition-all"
-                                            required
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Data de Nascimento</label>
-                                        <input
-                                            type="date"
-                                            name="birthDate"
-                                            value={formData.birthDate}
-                                            onChange={(e) => setFormData(prev => ({ ...prev, birthDate: e.target.value }))}
-                                            className="w-full border border-gray-300 rounded px-3 py-2 focus:ring-2 focus:ring-[var(--azul-profundo)] outline-none transition-all"
-                                            required
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Gênero</label>
-                                        <select
-                                            name="gender"
-                                            value={formData.gender}
-                                            onChange={(e) => setFormData(prev => ({ ...prev, gender: e.target.value }))}
-                                            className="w-full border border-gray-300 rounded px-3 py-2 focus:ring-2 focus:ring-[var(--azul-profundo)] outline-none transition-all bg-white"
-                                            required
-                                        >
-                                            <option value="">Selecione...</option>
-                                            <option value="Feminino">Feminino</option>
-                                            <option value="Masculino">Masculino</option>
-                                            <option value="Não-binário">Não-binário</option>
-                                            <option value="Mulher Trans">Mulher Trans</option>
-                                            <option value="Homem Trans">Homem Trans</option>
-                                            <option value="Outro">Outro</option>
-                                            <option value="Prefiro não responder">Prefiro não responder</option>
-                                        </select>
-                                    </div>
-
-                                    <div className="pt-2">
-                                        <button
-                                            type="submit"
-                                            disabled={loading}
-                                            className="w-full bg-[var(--azul-profundo)] text-white py-3 rounded-lg font-bold hover:bg-[#0a1e33] flex items-center justify-center gap-2 transition-transform active:scale-95 shadow-md"
-                                        >
-                                            {loading ? <Loader2 size={18} className="animate-spin" /> : 'Salvar Alterações'}
-                                        </button>
-                                    </div>
-                                </form>
-                                {actionMsg && (
-                                    <p className={`mt-4 p-3 rounded-lg text-sm font-bold text-center ${actionMsg.includes('sucesso') ? 'bg-green-50 text-green-700 border border-green-100' : 'bg-red-50 text-red-700 border border-red-100'}`}>
-                                        {actionMsg}
-                                    </p>
-                                )}
-                            </div>
-                        )}
+                        {/* O modal 'info' agora é renderizado via componente dedicado foras deste bloco */}
 
                         {modal === 'security' && (
                             <div>
