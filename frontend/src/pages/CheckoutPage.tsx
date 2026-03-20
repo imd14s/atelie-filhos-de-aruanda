@@ -684,7 +684,11 @@ const CheckoutPage: React.FC = () => {
             // 3. Lógica de Pagamento
             if (formData.metodoPagamento === 'card') {
                 if (!isAddingNewCard && selectedCardId) {
+                    const selectedCard = (savedCards || []).find(c => c.id === selectedCardId);
                     order.cardId = selectedCardId;
+                    order.paymentMethodId = selectedCard?.payment_method?.id || undefined;
+                    console.log('[Checkout] Pagando com cartão salvo:', { cardId: selectedCardId, methodId: order.paymentMethodId });
+                    
                     const result = await orderService.createOrder(order);
                     setSuccessOrder(result);
                     trackPurchase(

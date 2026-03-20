@@ -47,6 +47,12 @@ public class PaymentService {
         request.put("shipping", shipping);
         request.put("payer_id", customerId);
 
+        // LOG DE DEBUG PARA RASTREIO DE PARAMETROS (Temporário para Produção)
+        org.slf4j.LoggerFactory.getLogger(PaymentService.class).info(
+            ">>>> [PAYMENT-DEBUG] Recebido: method={}, methodId={}, token={}, cardId={}, customerId={}", 
+            paymentMethod, paymentMethodId, (paymentToken != null ? "PRESENTE" : "NULL"), cardId, customerId
+        );
+
         // Mapeamento de itens para o Driver (Compliance Mercado Pago)
         if (orderItems != null && !orderItems.isEmpty()) {
             java.util.List<Map<String, Object>> items = orderItems.stream().map(item -> {
