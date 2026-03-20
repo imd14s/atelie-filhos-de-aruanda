@@ -3,7 +3,7 @@ import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { ChevronLeft, CreditCard, ShoppingBag, Truck, ShieldCheck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, Mail, User as UserIcon, MapPin, Hash, FileText } from 'lucide-react';
 import { cartService } from '../services/cartService';
 import { authService } from '../services/authService';
-import { orderService } from '../services/orderService';
+import { orderService, configService } from '../services/orderService';
 import marketingService from '../services/marketingService';
 import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
 import { trackBeginCheckout, trackPurchase } from '../utils/gtag';
@@ -149,6 +149,11 @@ const CheckoutPage: React.FC = () => {
     const [isPaid, setIsPaid] = useState<boolean>(false);
     const [showCvvModal, setShowCvvModal] = useState<boolean>(false);
     const [cvv, setCvv] = useState<string>('');
+
+    // Novos estados para parcelamento dinâmico
+    const [installmentOptions, setInstallmentOptions] = useState<any[]>([]);
+    const [selectedInstallments, setSelectedInstallments] = useState<number>(1);
+    const [fetchingInstallments, setFetchingInstallments] = useState<boolean>(false);
 
     // Cálculos de preço
     const subtotal = Array.isArray(cart) ? cart.reduce((acc, item) => acc + (item.price * item.quantity), 0) : 0;
@@ -308,12 +313,10 @@ const CheckoutPage: React.FC = () => {
         const initCardForm = () => {
             if (!mounted) return;
             
-            // Verificação básica de requisitos
             if (!mp || !isConfigured || !isAddingNewCard || formData.metodoPagamento !== 'card') {
                 return;
             }
 
-            // Se já temos uma instância ativa e funcional, não fazemos nada
             if (cardFormRef.current) return;
 
             const container = document.getElementById('cardNumber');
@@ -326,7 +329,7 @@ const CheckoutPage: React.FC = () => {
             }
 
             try {
-                console.log('[Checkout] Inicializando CardForm...');
+                console.log('[Checkout] Inicializando CardForm (Sem Parcelas Internas)...');
                 const cf = mp.cardForm({
                     amount: total.toFixed(2),
                     iframe: true,
@@ -339,21 +342,22 @@ const CheckoutPage: React.FC = () => {
                         identificationType: { id: 'identificationType' },
                         identificationNumber: { id: 'identificationNumber' },
                         issuer: { id: 'issuer' },
-                        installments: { id: 'installments' },
+                        // Removemos o campo 'installments' da configuração interna do form
                         cardholderEmail: { id: 'cardholderEmail' }
-                    },
-                    installments: {
-                        minInstallments: 1,
-                        maxInstallments: config?.card.maxInstallments || 12
                     },
                     callbacks: {
                         onFormMounted: (error: unknown) => {
                             if (error) {
                                 console.error('[Checkout] Erro ao montar fields:', error);
-                                // Se falhou a montagem, limpamos a ref para tentar novamente se necessário
                                 cardFormRef.current = null;
                             } else {
                                 console.log('[Checkout] CardForm montado com sucesso.');
+                            }
+                        },
+                        onBinChange: (bin: string) => {
+                            console.log('[Checkout] BIN alterado:', bin);
+                            if (bin && bin.length >= 6) {
+                                handleFetchInstallments(total, bin);
                             }
                         },
                         onSubmit: async (event: React.FormEvent) => {
@@ -369,10 +373,10 @@ const CheckoutPage: React.FC = () => {
                                 const order = pendingOrderRef.current;
                                 if (order) {
                                     order.paymentToken = cardData.token;
-                                    order.installments = cardData.installments ? parseInt(cardData.installments) : 1;
+                                    // Usamos o estado global de parcelas em vez do dado do form interno
+                                    order.installments = selectedInstallments;
                                     order.issuerId = cardData.issuer || null;
                                     
-                                    // Extração robusta do paymentMethodId (bandeira)
                                     const brand = cardData.payment_method_id || (cardData as any).paymentMethodId;
                                     order.paymentMethodId = brand || undefined;
 
@@ -407,7 +411,6 @@ const CheckoutPage: React.FC = () => {
 
         return () => {
             mounted = false;
-            // Opção 1: Chamada obrigatória do unmount() para limpar iframes e listeners PCI
             if (cardFormRef.current) {
                 console.log('[Checkout] Desmontando CardForm (Cleanup)...');
                 try {
@@ -419,8 +422,42 @@ const CheckoutPage: React.FC = () => {
             }
             setCardForm(null);
         };
-    }, [mp, isConfigured, isAddingNewCard, formData.metodoPagamento, config, total]);
+    }, [mp, isConfigured, isAddingNewCard, formData.metodoPagamento, config, total, selectedInstallments]);
 
+
+    // Helper para buscar parcelamento
+    const handleFetchInstallments = async (amount: number, bin?: string, pmId?: string) => {
+        setFetchingInstallments(true);
+        try {
+            const data = await configService.getInstallments(amount, bin, pmId);
+            if (data && Array.isArray(data)) {
+                // Mercado Pago retorna uma lista, pegamos as opções do primeiro item (geralmente o resolve o BIN)
+                const options = data[0]?.payer_costs || [];
+                setInstallmentOptions(options);
+                // Reset para 1 parcela se a selecionada não estiver na lista ou ao mudar o BIN
+                setSelectedInstallments(1);
+            }
+        } catch (e) {
+            console.error("[Checkout] Erro ao buscar parcelas", e);
+            setInstallmentOptions([]);
+        } finally {
+            setFetchingInstallments(false);
+        }
+    };
+
+    // Efeito para buscar parcelas ao selecionar cartão salvo
+    useEffect(() => {
+        if (!isAddingNewCard && selectedCardId && formData.metodoPagamento === 'card') {
+            const card = savedCards?.find(c => c.id === selectedCardId);
+            if (card) {
+                // Para cartões salvos, usamos o payment_method_id e o issuer se disponível
+                handleFetchInstallments(total, undefined, card.payment_method?.id);
+            }
+        } else if (isAddingNewCard) {
+            // Limpa as opções se mudar para novo cartão (espera digitar o BIN)
+            setInstallmentOptions([]);
+        }
+    }, [selectedCardId, isAddingNewCard, formData.metodoPagamento, total]);
 
     const handleCalculateShipping = async (targetCep: string) => {
         if (!targetCep || targetCep.length < 8) return;
@@ -693,7 +730,9 @@ const CheckoutPage: React.FC = () => {
                     order.cardId = selectedCardId;
                     order.paymentMethodId = selectedCard?.payment_method?.id || undefined;
                     order.securityCode = cvv;
-                    console.log('[Checkout] Pagando com cartão salvo:', { cardId: selectedCardId, methodId: order.paymentMethodId });
+                    // Envia as parcelas selecionadas globalmente
+                    order.installments = selectedInstallments;
+                    console.log('[Checkout] Pagando com cartão salvo:', { cardId: selectedCardId, methodId: order.paymentMethodId, installments: selectedInstallments });
                     
                     const result = await orderService.createOrder(order);
                     setSuccessOrder(result);
@@ -1334,6 +1373,43 @@ const CheckoutPage: React.FC = () => {
                                         <span>Total</span>
                                         <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(total)}</span>
                                     </div>
+
+                                    {/* Seletor de Parcelamento Refatorado (Summary) */}
+                                    {formData.metodoPagamento === 'card' && (
+                                        <div className="mt-4 pt-4 border-t border-[#0f2A44]/5 animate-in fade-in slide-in-from-right-1">
+                                            <div className="flex items-center justify-between mb-2">
+                                                <label className="text-[10px] font-bold text-[#0f2A44]/40 uppercase tracking-widest flex items-center gap-2">
+                                                    <CreditCard size={12} />
+                                                    Opções de Parcelamento
+                                                </label>
+                                                {fetchingInstallments && <Loader2 size={12} className="animate-spin text-[var(--dourado-suave)]" />}
+                                            </div>
+                                            
+                                            <select
+                                                value={selectedInstallments}
+                                                onChange={(e) => setSelectedInstallments(Number(e.target.value))}
+                                                disabled={fetchingInstallments || (installmentOptions.length === 0)}
+                                                className="w-full bg-white border border-[var(--azul-profundo)]/10 px-4 py-3 font-lato text-[11px] outline-none focus:border-[var(--dourado-suave)] shadow-sm transition-all appearance-none cursor-pointer disabled:opacity-50"
+                                                style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 24 24\' stroke=\'currentColor\'%3E%3Cpath stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M19 9l-7 7-7-7\' /%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 1rem center', backgroundSize: '1rem' }}
+                                            >
+                                                {installmentOptions.length > 0 ? (
+                                                    installmentOptions.map((opt) => (
+                                                        <option key={opt.installments} value={opt.installments}>
+                                                            {opt.recommended_message}
+                                                        </option>
+                                                    ))
+                                                ) : (
+                                                    <option value={1}>1x {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(total)} à vista</option>
+                                                )}
+                                            </select>
+                                            
+                                            {installmentOptions.length === 0 && !fetchingInstallments && isAddingNewCard && (
+                                                <p className="text-[9px] text-[#0f2A44]/40 mt-2 font-lato uppercase tracking-wider italic">
+                                                    * Digite o cartão para ver as parcelas
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
 
                                 {/* Cupom */}
@@ -1437,6 +1513,10 @@ const CheckoutPage: React.FC = () => {
                                         className="w-full border-b-2 border-[var(--azul-profundo)]/10 bg-transparent py-4 font-lato text-2xl tracking-[0.5em] outline-none focus:border-[var(--dourado-suave)] transition-all placeholder:text-[var(--azul-profundo)]/10"
                                         autoFocus
                                     />
+                                    {/* Campo identificação removido do form interno */}
+                                    <div className="hidden">
+                                        <select id="installments" name="installments"></select>
+                                    </div>
                                     <CreditCard className="absolute right-0 top-1/2 -translate-y-1/2 text-[var(--azul-profundo)]/10" size={24} />
                                 </div>
                             </div>
