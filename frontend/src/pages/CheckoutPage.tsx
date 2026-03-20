@@ -12,6 +12,7 @@ import SEO from '../components/SEO';
 import { useMercadoPago } from '../hooks/useMercadoPago';
 import { User, Address, Card, Coupon, ShippingOption, CartItem, Order, CreateOrderData, CheckoutResponse } from '../types';
 import PixPaymentDisplay from '../components/checkout/PixPaymentDisplay';
+import { translateMPError, mapCardFormErrors } from '../utils/paymentUtils';
 
 interface CheckoutFormData {
     email: string;
@@ -394,8 +395,15 @@ const CheckoutPage: React.FC = () => {
                                 pendingOrderRef.current = null;
                             }
                         },
-                        onError: (errors: unknown[]) => {
+                        onError: (errors: any[]) => {
                             console.error('[Checkout] Erros no cardForm:', errors);
+                            const friendlyMessage = mapCardFormErrors(errors);
+                            if (friendlyMessage) {
+                                window.dispatchEvent(new CustomEvent('show-alert', {
+                                    detail: friendlyMessage
+                                }));
+                            }
+                            setLoading(false);
                         }
                     }
                 });
@@ -751,14 +759,6 @@ const CheckoutPage: React.FC = () => {
                     const cf = cardFormRef.current;
                     if (!cf) throw new Error("Sistema de pagamento não inicializado. Aguarde.");
                     
-                    // Trigger visual validation in all iframes
-                    const validationErrors = cf.validate();
-                    if (validationErrors && validationErrors.length > 0) {
-                        console.warn('[Checkout] Validação do formulário falhou:', validationErrors);
-                        setLoading(false);
-                        return; // Errors are displayed by the SDK in the fields
-                    }
-
                     pendingOrderRef.current = order;
                     const form = document.getElementById('form-checkout') as HTMLFormElement;
                     if (form) {
@@ -1266,15 +1266,21 @@ const CheckoutPage: React.FC = () => {
                                                         )}
 
                                                         {user.id && (
-                                                            <label className="md:col-span-2 flex items-center gap-2 cursor-pointer mt-2">
-                                                                <input
-                                                                    type="checkbox"
-                                                                    checked={formData.saveCard}
-                                                                    onChange={(e) => setFormData(prev => ({ ...prev, saveCard: e.target.checked }))}
-                                                                    className="accent-[var(--azul-profundo)]"
-                                                                />
-                                                                <span className="font-lato text-[10px] uppercase tracking-widest text-[var(--azul-profundo)]/60">Salvar este cartão para futuras compras</span>
-                                                            </label>
+                                                            <div className="md:col-span-2 space-y-2 mt-2">
+                                                                <label className="flex items-center gap-2 cursor-pointer">
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        checked={formData.saveCard}
+                                                                        onChange={(e) => setFormData(prev => ({ ...prev, saveCard: e.target.checked }))}
+                                                                        className="accent-[var(--azul-profundo)]"
+                                                                    />
+                                                                    <span className="font-lato text-[10px] uppercase tracking-widest text-[var(--azul-profundo)]/60">Salvar este cartão para futuras compras</span>
+                                                                </label>
+                                                                <p className="text-[10px] text-amber-600 font-medium flex items-center gap-1.5 ml-0.5">
+                                                                    <AlertCircle size={12} />
+                                                                    Uma pequena cobrança temporária poderá ser feita para validar o cartão e será estornada imediatamente.
+                                                                </p>
+                                                            </div>
                                                         )}
                                                     </div>
                                                 </div>

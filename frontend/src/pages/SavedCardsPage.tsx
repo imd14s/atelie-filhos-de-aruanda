@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { CreditCard, Plus, Trash2, ShieldCheck, AlertTriangle, Loader2 } from 'lucide-react';
+import { CreditCard, Plus, Trash2, ShieldCheck, AlertTriangle, Loader2, AlertCircle } from 'lucide-react';
 import SEO from '../components/SEO';
 import { useOutletContext } from 'react-router-dom';
 import cardService from '../services/cardService';
 import { useMercadoPago } from '../hooks/useMercadoPago';
 import { User, Card } from '../types';
+import { translateMPError, mapCardFormErrors } from '../utils/paymentUtils';
 
 interface UserContext {
     user: User | null;
@@ -95,13 +96,6 @@ const SavedCardsPage: React.FC = () => {
                                 try {
                                     if (!cardFormRef.current) return;
                                     
-                                    // Trigger visual validation in all iframes
-                                    const validationErrors = cardFormRef.current.validate();
-                                    if (validationErrors && validationErrors.length > 0) {
-                                        console.warn('[SavedCardsPage] Validação falhou:', validationErrors);
-                                        return; // Errors are displayed by the SDK in the fields
-                                    }
-
                                     const formData = cardFormRef.current.getCardFormData();
                                     if (formData.token) {
                                         await cardService.saveCard(formData.token);
@@ -109,19 +103,18 @@ const SavedCardsPage: React.FC = () => {
                                         setShowAddForm(false);
                                         cardFormRef.current = null;
                                     } else {
-                                        throw new Error('Não foi possível gerar o token do cartão. Verifique os dados.');
+                                        throw new Error('empty_token');
                                     }
-                                } catch (err: unknown) {
-                                    const errorMsg = err as { message?: string };
-                                    setError(errorMsg.message || 'Erro ao salvar cartão.');
+                                } catch (err: any) {
+                                    console.error('[SavedCardsPage] Erro ao salvar cartão:', err);
+                                    setError(translateMPError(err));
                                 } finally {
                                     setSaving(false);
                                 }
                             },
-                            onError: (errors: { message?: string }[]) => {
+                            onError: (errors: any[]) => {
                                 console.error('[SavedCardsPage] Erros no cardForm:', errors);
-                                const errorMsg = errors.find(e => e.message)?.message || 'Verifique os dados do cartão.';
-                                setError(errorMsg);
+                                setError(mapCardFormErrors(errors));
                                 setSaving(false);
                             }
                         }
@@ -221,6 +214,10 @@ const SavedCardsPage: React.FC = () => {
                         <div>
                             <p className="text-sm text-gray-800 font-semibold mb-1">Seus dados estão seguros</p>
                             <p className="text-xs text-gray-500">Os cartões são tokenizados pelo Mercado Pago. Nunca armazenamos dados sensíveis do cartão diretamente.</p>
+                            <p className="text-[10px] text-amber-600 font-medium mt-2 flex items-center gap-1">
+                                <AlertCircle size={10} />
+                                Uma pequena cobrança temporária poderá ser feita para validar o cartão e será estornada imediatamente.
+                            </p>
                         </div>
                     </div>
                 )}

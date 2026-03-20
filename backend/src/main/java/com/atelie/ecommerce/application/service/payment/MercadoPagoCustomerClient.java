@@ -14,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.util.*;
 
@@ -152,6 +153,19 @@ public class MercadoPagoCustomerClient {
                     .retrieve()
                     .body(JsonNode.class);
             return objectMapper.convertValue(response, new TypeReference<Map<String, Object>>() {});
+        } catch (RestClientResponseException e) {
+            log.error("[MpCustomer] Erro na API do Mercado Pago ao salvar cartão: {} - {}", e.getStatusCode(), e.getResponseBodyAsString());
+            try {
+                Map<String, Object> errorBody = objectMapper.readValue(e.getResponseBodyAsString(), new TypeReference<Map<String, Object>>() {});
+                errorBody.put("error", true);
+                if (!errorBody.containsKey("message") && errorBody.containsKey("cause")) {
+                    // MP as vezes retorna lista de causas
+                    errorBody.put("message", "Erro na validação do cartão");
+                }
+                return errorBody;
+            } catch (Exception ex) {
+                return Map.of("error", true, "message", e.getMessage());
+            }
         } catch (Exception e) {
             log.error("[MpCustomer] Erro ao salvar cartao: {}", e.getMessage());
             return Map.of("error", true, "message", e.getMessage());

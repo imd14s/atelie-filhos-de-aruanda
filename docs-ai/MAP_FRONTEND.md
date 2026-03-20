@@ -20,6 +20,7 @@
   - PROIBIDO usar `fetch` ou `axios` diretamente nas Pages ou Components.
   - Todas as respostas de API devem ser tipadas usando as interfaces definidas em `src/types/` (ex: `Promise<ProductResponse>`).
   - O arquivo `api.ts` contém a configuração base.
+  - **Tratamento de Erros (UX):** É expressamente proibido exibir mensagens de erro vindas diretamente da API sem o devido tratamento. Toda mensagem deve ser traduzida e simplificada para uma linguagem amigável ao usuário final antes de ser exibida no DOM.
 
 ### 3. `src/components/` (Componentes Visuais)
 - **O que faz:** Elementos de UI reutilizáveis (ex: `ProductCard.tsx`, `Header.tsx`).

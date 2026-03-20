@@ -20,6 +20,7 @@
   - Todas as respostas de API devem ser tipadas usando as interfaces definidas em `src/types/`.
   - Exemplo: `ProductService.ts` deve retornar `Promise<Product>`.
   - Usa a configuração centralizada em `src/api/axios.ts`.
+  - **Abstração de Erros:** Proibido o repasse de mensagens técnicas da API para o UI. Utilize um mapeador ou serviço de tradução para garantir que o administrador receba mensagens claras e acionáveis.
 
 ### 3. `src/components/` (Componentes Isolados)
 - Dividido em genéricos (`ui/Button.tsx`, `ui/BaseModal.tsx`) e de domínio (`products/MediaGallery.tsx`).
