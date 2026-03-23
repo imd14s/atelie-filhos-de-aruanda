@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { ChevronLeft, CreditCard, ShoppingBag, Truck, ShieldCheck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, Mail, User as UserIcon, MapPin, Hash, FileText, Pencil } from 'lucide-react';
+import { ChevronLeft, ChevronDown, CreditCard, ShoppingBag, Truck, ShieldCheck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, Mail, User as UserIcon, MapPin, Hash, FileText, Pencil } from 'lucide-react';
 import { cartService } from '../services/cartService';
 import { authService } from '../services/authService';
 import { orderService, configService } from '../services/orderService';
@@ -349,7 +349,7 @@ const CheckoutPage: React.FC = () => {
                         identificationType: { id: 'identificationType' },
                         identificationNumber: { id: 'identificationNumber' },
                         issuer: { id: 'issuer' },
-                        // Removemos o campo 'installments' da configuração interna do form
+                        installments: { id: 'installments' },
                         cardholderEmail: { id: 'cardholderEmail' }
                     },
                     callbacks: {
@@ -432,7 +432,7 @@ const CheckoutPage: React.FC = () => {
             }
             setCardForm(null);
         };
-    }, [mp, isConfigured, isAddingNewCard, formData.metodoPagamento, config]);
+    }, [mp, isConfigured, isAddingNewCard, formData.metodoPagamento, config, formKey]);
 
     // Atualiza o valor do formulário sem remontar
     useEffect(() => {
@@ -1273,10 +1273,7 @@ const CheckoutPage: React.FC = () => {
                                             )}
 
                                             {isAddingNewCard && (
-                                                <div className="p-6 border border-[var(--azul-profundo)]/10 bg-white">
-                                                    <h3 className="font-lato text-xs font-bold uppercase tracking-widest text-[var(--azul-profundo)] mb-6 flex items-center gap-2">
-                                                        <ShieldCheck size={16} className="text-green-600" /> Novo Cartão via Mercado Pago
-                                                    </h3>
+                                                <div className="mt-6 border-t border-gray-100 pt-8 animate-in fade-in slide-in-from-top-4 duration-500">
                                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                         {!isConfigured && !mpLoading ? (
                                                             <div className="md:col-span-2 bg-amber-50 border border-amber-200 p-4 rounded text-amber-800 text-xs flex items-start gap-3">
@@ -1287,43 +1284,82 @@ const CheckoutPage: React.FC = () => {
                                                                 </div>
                                                             </div>
                                                         ) : (
-                                                            <div key={formKey} className="contents">
-                                                                <form id="form-checkout" className="contents">
-                                                                    <input type="hidden" id="cardholderEmail" value={formData.email} />
-                                                                    <div className="md:col-span-2">
-                                                                        <label className="block text-xs text-gray-500 mb-1">Número do Cartão</label>
-                                                                        <div id="cardNumber" className="h-12 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 shadow-inner"></div>
-                                                                    </div>
-                                                                    <div className="md:col-span-2">
-                                                                        <label className="block text-xs text-gray-500 mb-1">Nome Impresso no Cartão</label>
-                                                                        <input type="text" id="cardholderName" placeholder="JOAO M SILVA" className="w-full border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] uppercase shadow-inner" />
-                                                                    </div>
-                                                                    <div>
-                                                                        <label className="block text-xs text-gray-500 mb-1">Validade</label>
-                                                                        <div id="expirationDate" className="h-12 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 shadow-inner"></div>
-                                                                    </div>
-                                                                    <div>
-                                                                        <label className="block text-xs text-gray-500 mb-1">CVV</label>
-                                                                        <div id="securityCode" className="h-12 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 shadow-inner"></div>
-                                                                    </div>
-                                                                    <div>
-                                                                        <label className="block text-xs text-gray-500 mb-1">Tipo de Doc.</label>
-                                                                        <select id="identificationType" className="w-full h-12 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] shadow-inner"></select>
-                                                                    </div>
-                                                                    <div>
-                                                                        <label className="block text-xs text-gray-500 mb-1">Número do Doc.</label>
-                                                                        <input type="text" id="identificationNumber" placeholder="CPF/CNPJ" className="w-full border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] shadow-inner" />
-                                                                    </div>
-                                                                    <div>
-                                                                        <label className="block text-xs text-gray-500 mb-1">Banco Emissor</label>
-                                                                        <select id="issuer" className="w-full h-12 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] shadow-inner"></select>
-                                                                    </div>
-                                                                    <div>
-                                                                        <label className="block text-xs text-gray-500 mb-1">Parcelamento</label>
-                                                                        <select id="installments" className="w-full h-12 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-sm outline-none focus:border-[var(--dourado-suave)] shadow-inner"></select>
-                                                                    </div>
-                                                                </form>
-                                                            </div>
+                                                             <div key={formKey} className="md:col-span-2">
+                                                                 <form id="form-checkout" className="space-y-6">
+                                                                     <input 
+                                                                         type="email" 
+                                                                         id="cardholderEmail" 
+                                                                         value={formData.email} 
+                                                                         readOnly 
+                                                                         className="sr-only" 
+                                                                         tabIndex={-1} 
+                                                                         aria-hidden="true"
+                                                                     />
+                                                                     
+                                                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                                                         <div className="md:col-span-2">
+                                                                             <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Número do Cartão</label>
+                                                                             <div id="cardNumber" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors text-sm"></div>
+                                                                         </div>
+
+                                                                         <div className="md:col-span-2">
+                                                                             <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Nome do Titular</label>
+                                                                             <input 
+                                                                                 type="text" 
+                                                                                 id="cardholderName" 
+                                                                                 placeholder="Como impresso no cartão" 
+                                                                                 className="w-full h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus:outline-none focus:border-[var(--dourado-suave)] transition-colors text-sm uppercase" 
+                                                                             />
+                                                                         </div>
+
+                                                                         <div>
+                                                                             <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Vencimento</label>
+                                                                             <div id="expirationDate" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors text-sm"></div>
+                                                                         </div>
+
+                                                                         <div>
+                                                                             <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Código de Segurança</label>
+                                                                             <div id="securityCode" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors text-sm"></div>
+                                                                         </div>
+
+                                                                         <div>
+                                                                             <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Tipo de Documento</label>
+                                                                             <select id="identificationType" className="w-full h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus:outline-none focus:border-[var(--dourado-suave)] transition-colors text-sm"></select>
+                                                                         </div>
+
+                                                                         <div>
+                                                                             <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Número do Documento</label>
+                                                                             <input 
+                                                                                 type="text" 
+                                                                                 id="identificationNumber" 
+                                                                                 className="w-full h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus:outline-none focus:border-[var(--dourado-suave)] transition-colors text-sm" 
+                                                                             />
+                                                                         </div>
+
+                                                                         <div className="hidden">
+                                                                             <select id="issuer"></select>
+                                                                             <select id="installments"></select>
+                                                                         </div>
+                                                                     </div>
+
+                                                                     <div className="flex gap-4 pt-4">
+                                                                         <button
+                                                                             type="button"
+                                                                             onClick={() => setIsAddingNewCard(false)}
+                                                                             className="flex-1 px-6 py-3 border border-gray-300 rounded-md text-xs font-bold uppercase tracking-widest text-gray-500 hover:bg-gray-50 transition-colors"
+                                                                         >
+                                                                             Cancelar
+                                                                         </button>
+                                                                         <button
+                                                                             type="button"
+                                                                             id="form-checkout__submit"
+                                                                             className="flex-1 bg-[var(--azul-profundo)] text-white px-6 py-3 rounded-md text-xs font-bold uppercase tracking-widest hover:bg-[#0a1e33] transition flex items-center justify-center gap-2"
+                                                                         >
+                                                                             Salvar Cartão
+                                                                         </button>
+                                                                     </div>
+                                                                 </form>
+                                                             </div>
                                                         )}
 
                                                         {user.id && (

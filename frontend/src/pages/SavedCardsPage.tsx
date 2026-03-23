@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { CreditCard, Plus, Trash2, ShieldCheck, AlertTriangle, Loader2, AlertCircle } from 'lucide-react';
+import { CreditCard, Plus, Trash2, ShieldCheck, AlertTriangle, Loader2, AlertCircle, ChevronDown } from 'lucide-react';
 import SEO from '../components/SEO';
 import { useOutletContext } from 'react-router-dom';
 import cardService from '../services/cardService';
@@ -144,7 +144,7 @@ const SavedCardsPage: React.FC = () => {
                 cardFormRef.current = null;
             }
         };
-    }, [showAddForm, mp, isConfigured]);
+    }, [showAddForm, mp, isConfigured, formKey]);
     const fetchCards = () => {
         setLoading(true);
         cardService.listCards()
@@ -245,28 +245,41 @@ const SavedCardsPage: React.FC = () => {
                                 <p className="text-[10px] uppercase font-bold tracking-widest text-gray-400">Os campos seguros serão carregados automaticamente <br /> após a configuração da Chave Pública no Dashboard.</p>
                             </div>
                         ) : (
-                            <div key={formKey} className="contents">
+                            <div key={formKey}>
                                 <form id="mp-card-form" onSubmit={handleFormSubmit} className="space-y-6">
-                                <input type="hidden" id="mp-cardholder-email" value={user.email} />
+                                <input 
+                                    type="email" 
+                                    id="mp-cardholder-email" 
+                                    value={user.email} 
+                                    readOnly 
+                                    className="sr-only" 
+                                    tabIndex={-1} 
+                                    aria-hidden="true" 
+                                />
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div className="md:col-span-2">
                                         <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Número do Cartão</label>
-                                        <div id="mp-card-number" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors"></div>
+                                        <div id="mp-card-number" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors text-sm"></div>
                                     </div>
 
                                     <div className="md:col-span-2">
                                         <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Nome do Titular</label>
-                                        <input type="text" id="mp-cardholder-name" placeholder="Como impresso no cartão" className="w-full h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus:outline-none focus:border-[var(--dourado-suave)] transition-colors text-sm uppercase" />
+                                        <input 
+                                            type="text" 
+                                            id="mp-cardholder-name" 
+                                            placeholder="Como impresso no cartão" 
+                                            className="w-full h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus:outline-none focus:border-[var(--dourado-suave)] transition-colors text-sm uppercase" 
+                                        />
                                     </div>
 
                                     <div>
                                         <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Vencimento</label>
-                                        <div id="mp-expiration-date" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors"></div>
+                                        <div id="mp-expiration-date" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors text-sm"></div>
                                     </div>
 
                                     <div>
                                         <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Código de Segurança</label>
-                                        <div id="mp-security-code" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors"></div>
+                                        <div id="mp-security-code" className="h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus-within:border-[var(--dourado-suave)] transition-colors text-sm"></div>
                                     </div>
 
                                     <div>
@@ -276,7 +289,11 @@ const SavedCardsPage: React.FC = () => {
 
                                     <div>
                                         <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Número do Documento</label>
-                                        <input type="text" id="mp-identification-number" className="w-full h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus:outline-none focus:border-[var(--dourado-suave)] transition-colors text-sm" />
+                                        <input 
+                                            type="text" 
+                                            id="mp-identification-number" 
+                                            className="w-full h-12 border border-gray-200 rounded-md px-4 py-3 bg-gray-50 focus:outline-none focus:border-[var(--dourado-suave)] transition-colors text-sm" 
+                                        />
                                     </div>
 
                                     {/* Campos ocultos exigidos pelo SDK do MP para montar o cardForm */}
