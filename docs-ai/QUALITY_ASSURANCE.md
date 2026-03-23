@@ -153,6 +153,40 @@ Orientamos o desenvolvimento pela criação prévia de testes, garantindo que a 
         - foi testada a elegibilidade rigorosa: posse do pedido, status do pedido e presença do produto
         - foi testado o suporte a variantes (SKU) e mídias anexas em reviews
         - foi testado o limite de 300 caracteres com truncamento automático
+    - `ProductQuestionServiceTest.java` (100% Linhas, 100% Branches) [Fase 1 DDT Concluída]
+        - foi testado o fluxo de perguntas em produtos por usuários autenticados
+        - foi testada a resiliência do mapeamento para perguntas sem vínculo de produto/usuário (orphaned)
+        - foi testado o tratamento de erros para produto ou usuário inexistente
+
+### Assinaturas e Recorrência
+- **Regra: Gestão de planos e assinaturas deve ser segura e validar regras de frequência.**
+    - `UserSubscriptionServiceTest.java` (100% Linhas, 100% Branches) [Fase 1 DDT Concluída]
+        - foi testada a criação de assinaturas com validação rigorosa de plano, frequência e endereçamento
+        - foi testado o cálculo de próxima cobrança para diferentes frequências (semanal x mensal)
+    - `SubscriptionPlanServiceTest.java` (100% Linhas, 100% Branches) [Fase 1 DDT Concluída]
+        - foi testada a manutenção de planos com upload de imagens via MediaStorageService
+        - foi testada a inicialização reativa de coleções (frequencyRules/products) e filtragem de itens inválidos
+        - foi testada a integridade de relacionamentos bidirecionais e IDs compostos
+
+### Marketing e Promoções
+- **Regra: Cupons e Comunicações devem validar restrições de uso e propriedade.**
+    - `CouponServiceTest.java` (100% Linhas, 100% Branches) [Fase 1 DDT Concluída]
+        - foi testada a validação exaustiva de cupons (expiração, limite de uso, valor mínimo, dono)
+        - foi testada a restrição de produtos permitidos no carrinho (incluindo IDs inválidos)
+        - foi testado o controle atômico de contadores de uso (increment/decrement)
+    - `NewsletterServiceTest.java` (100% Linhas, 100% Branches) [Fase 1 DDT Concluída]
+        - foi testada a inscrição de novos usuários e sincronização com perfis existentes
+        - foi testada a verificação de e-mail e fluxos de cancelamento (opt-out)
+        - foi testada a resiliência em falhas de disparo de e-mails automáticos via CommunicationService
+    - `EmailTemplateServiceTest.java` (100% Linhas, 100% Branches) [Fase 1 DDT Concluída]
+        - foi testada a persistência e recuperação por slug para automações
+        - foi testado o mapeamento integral entre modelo de domínio e entidade de infraestrutura
+- **Regra: Movimentações de estoque devem ser rastreáveis e auditáveis.**
+    - `InventoryServiceTest.java` (100% Linhas, 100% Branches) [Fase 1 DDT Concluída]
+        - foi testado o registro de movimentações (IN/OUT/RESERVED) por variantes de produto
+        - foi testada a auditoria de estoque calculado (auditCalculatedStockByVariant)
+        - foi testada a resiliência do sistema de metadados flexíveis (trySet) via reflexão
+        - foi testada a integridade de dados: variantes inexistentes ou quantidades negativas lançam exceção
 
 ### Infraestrutura, Segurança e Integrações
 - **Regra: Dados sensíveis e integrações externas devem ser protegidos e auditados.**
