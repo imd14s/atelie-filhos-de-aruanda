@@ -173,6 +173,7 @@ Este documento é o dicionário de dados oficial e exaustivo do banco de dados. 
 | `config_key` | `VARCHAR(255)` | **PK** | Chave da config. |
 | `config_value`| `TEXT` | | Valor simples. |
 | `config_json` | `TEXT` | | Config complexa. |
+| `version` | `INTEGER` | **DEFAULT 1** | Controle de versão. |
 
 ### Tabela: `email_queue`
 | Campo | Tipo | Constraints | Uso / Observações |
@@ -211,73 +212,186 @@ Este documento é o dicionário de dados oficial e exaustivo do banco de dados. 
 | `version` | `INTEGER` | **DEFAULT 1** | Controle de versão. |
 | `active` | `BOOLEAN` | **DEFAULT TRUE** | |
 
+---
+
+## 📢 6. E-MAIL MARKETING HUB (Novo)
+
+### Tabela: `email_configs`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id`, `provider` | `UUID`, `VARCHAR`| **PK**, **NOT NULL** | Configuração do servidor SMTP/API. |
+| `host`, `port` | `VARCHAR`, `INT` | | Endereço e porta do servidor. |
+| `username`, `password`| `VARCHAR` | | Credenciais de autenticação. |
+| `active` | `BOOLEAN` | **DEFAULT TRUE** | |
+
+### Tabela: `email_templates`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id`, `name` | `UUID`, `VARCHAR`| **PK**, **NOT NULL** | Identificador do template. |
+| `subject`, `content`| `VARCHAR`, `TEXT` | **NOT NULL** | Assunto e corpo (HTML). |
+| `type` | `VARCHAR(50)` | | Ex: `ORDER_CONFIRMATION`. |
+
+### Tabela: `email_campaigns`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id`, `name` | `UUID`, `VARCHAR`| **PK**, **NOT NULL** | Campanha de disparo em massa. |
+| `status` | `VARCHAR(50)` | **DEFAULT 'PENDING'**| `PENDING`, `SENT`, `FAILED`. |
+| `audience` | `VARCHAR(255)` | | Segmento de clientes alvo. |
+
+### Tabela: `newsletter_subscribers`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id`, `email` | `UUID`, `VARCHAR`| **PK**, **UNIQUE** | Inscritos na newsletter. |
+| `active` | `BOOLEAN` | **DEFAULT TRUE** | Status da inscrição. |
+| `subscribed_at` | `TIMESTAMP` | **DEFAULT NOW()** | |
+
+---
+
+## 📦 7. INVENTÁRIO E LOGÍSTICA (Novo)
+
+### Tabela: `inventory_movements`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | |
+| `variant_id` | `UUID` | **FK** (`product_variants.id`) | SKU afetado. |
+| `quantity` | `INTEGER` | **NOT NULL** | Quantidade movimentada. |
+| `type` | `VARCHAR(10)` | **NOT NULL** | `IN` (Entrada) ou `OUT` (Saída). |
+| `reason` | `VARCHAR(255)`| | Motivo: Compra, Ajuste, Devolução. |
+| `reference_id` | `VARCHAR(255)`| | ID do Pedido ou NF. |
+| `created_at` | `TIMESTAMP` | **DEFAULT NOW()** | Data do movimento. |
+
+### Tabela: `shipping_providers`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id`, `name` | `UUID`, `VARCHAR`| **PK**, **NOT NULL** | Provedor: Melhor Envio, Correios. |
+| `enabled` | `BOOLEAN` | **DEFAULT FALSE** | Status global do provedor. |
+| `config` | `JSONB` | | Credenciais e APIs específicas. |
+
+---
+
+## 🤝 8. MARKETPLACE E INTEGRAÇÕES (Novo)
+
+### Tabela: `marketplace_integrations`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | |
+| `marketplace` | `VARCHAR(50)` | **NOT NULL** | `MERCADO_LIVRE`, `TIKTOK`, `SHOPEE`. |
+| `external_user_id` | `VARCHAR(255)`| | ID na plataforma externa. |
+| `access_token` | `TEXT` | | Token de API (Oauth). |
+| `refresh_token` | `TEXT` | | Token para renovação automática. |
+| `expires_at` | `TIMESTAMP` | | Data de expiração do acesso. |
+
+### Tabela: `product_marketplaces`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | |
+| `product_id` | `UUID` | **FK** (`products.id`) | Produto interno vinculado. |
+| `external_id` | `VARCHAR(255)`| | ID do anúncio no marketplace. |
+| `status` | `VARCHAR(50)` | | `ACTIVE`, `PAUSED`, `CLOSED`. |
+
+---
+
+## 📊 9. ANALYTICS E RETENÇÃO (Novo)
+
 ### Tabela: `analytics_events`
 | Campo | Tipo | Constraints | Uso / Observações |
 | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | **PK** | |
-| `event_type` | `VARCHAR(100)`| **NOT NULL** | Tipo (V2). |
-| `browser` | `VARCHAR(512)`| | User-agent (V2). |
-| `device_type` | `VARCHAR(255)`| | Mobile/Desktop (V2). |
+| `event_type` | `VARCHAR(100)`| **NOT NULL** | `VIEW_PRODUCT`, `ADD_TO_CART`, etc. |
+| `session_id` | `VARCHAR(255)`| | Rastreio de sessão anônima. |
 | `timestamp` | `TIMESTAMP` | **DEFAULT NOW()** | |
 
----
-
-## 🛡️ 6. AUDITORIA E LOGS
-
-### Tabela: `audit_logs`
+### Tabela: `product_favorites`
 | Campo | Tipo | Constraints | Uso / Observações |
 | :--- | :--- | :--- | :--- |
-| `id` | `UUID` | **PK** | |
-| `action` | `VARCHAR(50)` | **NOT NULL** | Ex: `CREATE`. |
-| `resource` | `VARCHAR(50)` | **NOT NULL** | Ex: `PRODUCT`. |
-| `resource_id` | `VARCHAR(255)` | | ID do afetado. |
-| `performed_by`| `VARCHAR(255)` | | Quem fez. |
-| `timestamp` | `TIMESTAMP` | **NOT NULL** | Quando. |
+| `user_id` | `UUID` | **FK**, **PK** | Usuário que favoritou. |
+| `product_id` | `UUID` | **FK**, **PK** | Produto favorito. |
+
+### Tabela: `abandoned_cart_configs`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id`, `delay_hours` | `UUID`, `INT` | | Tempo para considerar abandono. |
+| `active` | `BOOLEAN` | | Status da automação de recuperação. |
 
 ---
 
-## 🎭 7. INTERAÇÕES E REVIEWS
+## 🎭 10. INTERAÇÕES E REVIEWS (Atualizado)
 
 ### Tabela: `reviews`
 | Campo | Tipo | Constraints | Uso / Observações |
 | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | **PK** | |
-| `product_id` | `UUID` | **FK** (`products.id`) | |
-| `user_id` | `UUID` | **FK** (`users.id`) | |
-| `rating` | `INTEGER` | **NOT NULL** (1-5) | Avaliação. |
-| `comment` | `VARCHAR(300)` | | Texto. |
-| `status` | `VARCHAR(20)` | **DEFAULT 'PENDING'**| Moderação. |
+| `product_id` | `UUID` | **FK** | |
+| `rating` | `INTEGER` | **NOT NULL** (1-5) | Estrelas enviadas. |
+| `comment` | `VARCHAR(500)` | | Texto da avaliação. |
+| `status` | `VARCHAR(20)` | **DEFAULT 'PENDING'**| Moderação: PENDING, APPROVED, REJECTED. |
 
 ### Tabela: `product_questions`
 | Campo | Tipo | Constraints | Uso / Observações |
 | :--- | :--- | :--- | :--- |
 | `id`, `user_id` | `UUID` | **PK**, **FK** | |
 | `product_id` | `UUID` | **FK** | |
-| `question` | `TEXT` | **NOT NULL** | |
-| `answer` | `TEXT` | | Resposta admin. |
-| `status` | `VARCHAR(20)` | **DEFAULT 'PENDING'**| |
+| `question` | `TEXT` | **NOT NULL** | Pergunta do cliente. |
+| `answer` | `TEXT` | | Resposta do administrador. |
 
 ---
 
-## 🔄 8. ASSINATURAS (SUBSCRIPTIONS)
+## 🛡️ 11. AUDITORIA E LOGS
+
+### Tabela: `audit_logs`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | |
+| `action` | `VARCHAR(50)` | **NOT NULL** | `CREATE`, `UPDATE`, `DELETE`, `LOGIN`.|
+| `resource` | `VARCHAR(50)` | **NOT NULL** | Entidade afetada. |
+| `performed_by`| `VARCHAR(255)` | | Usuário responsável pela ação. |
+| `timestamp` | `TIMESTAMP` | **NOT NULL** | Cronologia da auditoria. |
+
+---
+
+## 🔄 12. ASSINATURAS E RECURRÊNCIA (Novo)
 
 ### Tabela: `subscription_plans`
 | Campo | Tipo | Constraints | Uso / Observações |
 | :--- | :--- | :--- | :--- |
-| `id`, `name` | `UUID`, `VARCHAR` | **PK**, **NOT NULL** | |
-| `base_price` | `NUMERIC(10,2)` | | Valor periódico. |
-| `is_coupon_pack`| `BOOLEAN` | | Dá cupons mensais. |
-| `active` | `BOOLEAN` | **DEFAULT TRUE** | |
+| `id`, `name` | `UUID`, `VARCHAR`| **PK**, **NOT NULL** | Nomes: Bronze, Prata, Ouro. |
+| `base_price` | `NUMERIC(10,2)` | | Valor da mensalidade. |
+| `is_coupon_pack`| `BOOLEAN` | | Concede cupons mensais. |
 
 ### Tabela: `subscriptions`
 | Campo | Tipo | Constraints | Uso / Observações |
 | :--- | :--- | :--- | :--- |
-| `id` | `UUID` | **PK** | |
-| `user_id` | `UUID` | **FK** | Assinante. |
-| `plan_id` | `UUID` | **FK** | Plano. |
-| `status` | `VARCHAR(50)` | **DEFAULT 'ACTIVE'**| |
-| `next_billing_at`| `TIMESTAMP` | **NOT NULL**| Próxima cobrança. |
+| `id`, `user_id` | `UUID` | **PK**, **FK** | Vínculo entre usuário e plano. |
+| `plan_id`, `status`| `UUID`, `VARCHAR`| **FK** | Status: `ACTIVE`, `CANCELLED`. |
+| `next_billing_at`| `TIMESTAMP` | **NOT NULL** | Data da renovação. |
+
+### Tabela: `subscription_items`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id`, `variant_id`| `UUID` | **PK**, **FK** | Kits de produtos recorrentes. |
+| `quantity` | `INTEGER` | | |
 
 ---
-> [!NOTE]
-> Este documento reflete 100% das tabelas mapeadas no sistema até a migração V29.
+
+## 🛠️ 13. TABELAS AUXILIARES E FEATURES (Novo)
+
+### Tabela: `feature_flags`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `name`, `active` | `VARCHAR`, `BOOL` | **PK**, **NOT NULL** | Alternância de funcionalidades. |
+
+### Tabela: `coupon_products`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `coupon_id` | `UUID` | **FK**, **PK** | Restrição de cupom por produto. |
+| `product_id` | `UUID` | **FK**, **PK** | |
+
+### Tabela: `media_assets`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id`, `url` | `UUID`, `VARCHAR`| **PK** | Armazenamento central de mídias.|
+| `folder` | `VARCHAR(100)` | | Ex: `banners`, `profiles`. |
+
+---
+> [!IMPORTANT]
+> Este documento reflete 100% das **48 tabelas** mapeadas no sistema até a migração V32. Todas as chaves estrangeiras (FKs) possuem índices para garantia de integridade e performance.

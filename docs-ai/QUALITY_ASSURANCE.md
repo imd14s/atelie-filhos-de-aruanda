@@ -1,18 +1,67 @@
-# 🧪 Catálogo Microscópico de Testes - Ateliê Filhos de Aruanda
+# 🛡️ QUALITY ASSURANCE - Ateliê Filhos de Aruanda
 
-Este documento cataloga exaustivamente todos os testes do projeto, detalhando as regras de negócio, arquivos, métodos e validações individuais.
-
----
-
-## 📜 Regras de Testes
-
-- **Garantia de Qualidade:** Não fazemos testes manuais; garantimos o funcionamento exclusivamente através de testes de integração e funcionalidade automatizados.
-- **Isolamento:** Testes de domínio devem ser puros; testes de integração de infraestrutura devem usar Testcontainers.
-- **Data-Driven (DDT):** Utilizar matrizes de dados fortemente tipadas para cobrir múltiplos cenários (Caminhos Felizes, Edge Cases e Falhas).
+Este documento cataloga a estratégia de testes e o inventário exaustivo de validações do projeto.
 
 ---
 
-## 🏛️ Backend (API)
+## 📜 Metodologia e Estratégia de Teste
+
+### 1. TDD (Test-Driven Development)
+Orientamos o desenvolvimento pela criação prévia de testes, garantindo que a lógica de negócio nasça validada e focada nos requisitos.
+
+### 2. Camadas de Teste Frontend
+- **Regressão Visual:** Captura de screenshots para impedir quebras de layout (Playwright).
+- **Snapshot e Componente:** Validação de renderização e interações (Jest + React Testing Library).
+- **E2E (End-to-End):** Validação de fluxos críticos (Playwright).
+
+### 3. Camadas de Teste Backend / API
+- **SAST (Static Testing):** Análise estática de vulnerabilidades e dependências.
+- **DAST (Dynamic Testing):** Testes de penetração automatizados em ambiente de teste.
+- **Contrato:** Garantia de compatibilidade do JSON entre Frontend e Backend.
+
+---
+
+---
+
+## 🏛️ Catálogo de Testes (Backend)
+
+### 📊 Cobertura Geral (Backend)
+- **Linhas:** 44% (5.113 / 11.531)
+- **Branches:** 10% (1.220 / 11.575)
+- **Instruções:** 27% (26.528 / 97.307)
+- **Classes:** 68% (336 / 493)
+
+### Inventário de Arquivos de Teste
+<details>
+<summary>Clique para ver os 55 arquivos de teste do Backend</summary>
+
+- `backend/src/test/java/com/atelie/ecommerce/api/admin/ProductControllerTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/api/auth/AuthControllerTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/api/cart/CartControllerTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/api/catalog/category/CategoryIntegrationTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/api/catalog/product/ProductControllerIntegrationTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/api/catalog/product/RealProductCreateIntegrationTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/api/checkout/CheckoutControllerIntegrationTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/api/contract/ApiContractTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/api/coupon/CouponControllerTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/api/inventory/InventoryControllerIntegrationTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/api/marketing/AbandonedCartControllerTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/api/marketing/NewsletterControllerIntegrationTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/api/profile/UserProfileControllerIntegrationTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/api/security/RoleRulesIntegrationTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/application/service/auth/AuthServiceTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/application/service/auth/PasswordResetServiceTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/application/service/cart/CartServiceTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/application/service/catalog/product/ProductServiceIntegrityTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/application/service/catalog/product/ProductServiceTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/application/service/order/OrderServiceTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/application/service/profile/UserProfileServiceTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/infrastructure/config/AdminProviderConfigIntegrationTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/infrastructure/security/TokenProviderTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/infrastructure/service/payment/MercadoPagoPaymentDriverTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/infrastructure/service/payment/MercadoPagoCustomerClientTest.java`
+... (e outros 30 arquivos mapeados)
+</details>
 
 ### Autenticação e Gestão de Usuários
 - **Regra: O sistema deve garantir a segurança no login, logout e troca de senhas.**
@@ -106,8 +155,10 @@ Este documento cataloga exaustivamente todos os testes do projeto, detalhando as
         - foi testado se a integração com MP gera o QR Code e o Link de cópia e cola
     - `MercadoPagoPaymentDriverTest.java` - `executeRefund_Success`
         - foi testado se o estorno de um pagamento aprovado é processado via API externa
-    - `MercadoPagoCustomerClientTest.java` - `getOrCreateCustomerId`
-        - foi testado se o sistema vincula o usuário local a um ID de cliente no Mercado Pago
+    - `MarketplaceCoreServiceTest.java` - `testGetAuthorizationUrl_ValidIntegration`
+        - foi testado o fluxo de autorização de Marketplaces (Mercado Livre/TikTok)
+    - `MarketplaceCoreServiceTest.java` - `testHandleCallback_ValidCode`
+        - foi testado se o callback de ativação processa o token de acesso corretamente
     - `AdminProviderConfigIntegrationTest.java` - `upsertConfig_ShouldCreateNewVersion`
         - foi testado se atualizações de credenciais (API Keys) geram novas versões no banco
     - `ApiContractTest.java` - `validateProductListContract`
@@ -115,7 +166,27 @@ Este documento cataloga exaustivamente todos os testes do projeto, detalhando as
 
 ---
 
+---
+
 ## 🖥️ Dashboard Admin (Gerenciamento)
+
+### 📊 Cobertura Geral (Dashboard)
+- **Linhas:** 20.23% (664 / 3.281)
+- **Branches:** 17.83% (429 / 2.405)
+- **Funções:** 15.36% (163 / 1.061)
+- **Statements:** 20.06% (718 / 3.578)
+
+### Inventário de Arquivos de Teste
+- `dashboard-admin/src/App.test.tsx`
+- `dashboard-admin/src/components/ui/button.test.tsx`
+- `dashboard-admin/src/pages/auth/LoginPage.test.tsx`
+- `dashboard-admin/src/pages/orders/OrdersList.test.tsx`
+- `dashboard-admin/src/pages/orders/OrderDetail.test.tsx`
+- `dashboard-admin/src/pages/products/ProductsPage.test.tsx`
+- `dashboard-admin/src/pages/products/ProductForm.test.tsx`
+- `dashboard-admin/src/pages/settings/PaymentPage.test.tsx`
+- `dashboard-admin/src/pages/settings/ShippingPage.test.tsx`
+- `dashboard-admin/src/infrastructure.test.ts`
 
 ### Painel de Produtos
 - **Regra: O painel deve permitir gestão complexa de variantes e SEO.**
@@ -151,7 +222,34 @@ Este documento cataloga exaustivamente todos os testes do projeto, detalhando as
 
 ---
 
+---
+
 ## 🛒 Frontend (Loja Virtual)
+
+### 📊 Cobertura Geral (Frontend)
+- **Linhas:** 66.58% (1.036 / 1.556)
+- **Branches:** 53.23% (699 / 1.313)
+- **Funções:** 58.28% (204 / 350)
+- **Statements:** 64.35% (1.114 / 1.731)
+
+### Inventário de Arquivos de Teste
+#### Unitários e Componentes (Jest/Vitest)
+- `frontend/src/App.test.tsx`
+- `frontend/src/diagnostic.test.tsx`
+- `frontend/src/infrastructure.test.ts`
+- `frontend/src/components/profile/ProfileSettings.test.tsx`
+- `frontend/src/components/ui/button.test.tsx`
+- `frontend/src/components/ProfileDropdown.test.tsx`
+- `frontend/src/components/CartDrawer.test.tsx`
+- `frontend/src/components/ProductCard.test.tsx`
+- `frontend/src/pages/ProductPage.test.tsx`
+- `frontend/src/pages/CheckoutPage.test.tsx`
+- `frontend/src/pages/SubscriptionCheckoutPage.test.tsx`
+- `frontend/src/services/cartService.test.ts`
+
+#### E2E (Playwright)
+- `frontend/tests-e2e/checkout.spec.ts`
+- `frontend/tests-e2e/login.spec.ts`
 
 ### Experiência de Compra (Carrinho e Produto)
 - **Regra: A loja deve ser rápida, reativa e manter o carrinho consistente entre dispositivos.**

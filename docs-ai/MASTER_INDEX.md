@@ -1,30 +1,25 @@
 # 🗺️ MASTER AI INDEX - Ateliê Filhos de Aruanda
 
-## 🛑 Regras Globais de Engajamento (Leitura Obrigatória)
-0. **Sempre Atualizar** Sempre mantenha os arquivos `DATABASE_SCHEMA.md`, `MAP_BACKEND.md`, `MAP_FRONTEND.md`, `MAP_DASHBOARD_ADMIN.md`, `REGRAS_DE_NEGOCIO.md` e `TESTES.md` atualizados com dados reais do projeto.
-1. **Zero Suposição:** NUNCA adivinhe a estrutura de diretórios ou padrões arquiteturais. Você DEVE usar este índice para localizar os mapas específicos antes de propor qualquer mudança.
-2. **Regras de Negócio:** Sempre Leia o arquivo `/docs-ai/REGRAS_DE_NEGOCIO.md` para entender as regras de negócio da aplicação.
-3. **Proibido Novas Libs:** Não adicione dependências no `pom.xml` ou `package.json` sem aprovação prévia do usuário.
-4. **Comandos Estritos:**
-   - Se o usuário usar `/plano [feature]`, liste APENAS os arquivos que serão criados/modificados com base na arquitetura. Sem código.
-   - Se o usuário usar `/codigo [arquivo]`, gere APENAS o código daquele arquivo.
-5. **Testes:** Os testes são fonte de verdade é extritamente proibido modificar os testes sem aprovação prévia do usuário. Sempre leia o arquivo `/docs-ai/TESTES.md` e mantenha-o sempre atualizado.
-6. **Proibido** Não usamos sistema de fallback usamos apenas uma linha de código para cada campo, unico lugar permitido fallback no projeto frontend loja com imagens defalt caso a imagem do produto quebre.
-7.**database_schema** Sempre que precisa alterar o banco de dados, leia o arquivo `/docs-ai/DATABASE_SCHEMA.md` e mantenha-o sempre atualizado.
+## 🧭 Visão Geral
+Este é o ponto de entrada único e a bússola para o desenvolvimento deste software. Toda e qualquer alteração deve respeitar os mapas de contexto definidos abaixo.
 
-## 🧭 Roteamento de Módulos (Mapas)
-Identifique em qual área o usuário quer trabalhar e leia o respectivo mapa ANTES de agir:
+## 🛑 Regras de Engajamento
+1. **Zero Suposição:** Consulte os mapas específicos antes de propor mudanças estruturais.
+2. **Modularidade:** Cada área (Frontend, Dashboard, Backend) é autossuficiente em sua documentação.
+3. **Padrão PT-BR:** Toda comunicação e documentação deve ser em Português do Brasil.
+4. **Build Guard:** Respeite rigorosamente o script `pre-push.sh` e as validações de arquitetura.
 
-- **Backend (Java, Spring Boot, Clean Architecture):**
-  - Diretório raiz: `/backend/`
-  - Mapa Arquitetural: Leia `-> /docs-ai/MAP_BACKEND.md`
-  - Schema do Banco de Dados: Leia `-> /docs-ai/DATABASE_SCHEMA.md`
+## 🗺️ Mapas de Contexto
+Identifique a área de atuação e leia o respectivo mapa:
 
-- **Frontend (E-commerce Cliente - React/Vite):**
-  - Diretório raiz: `/frontend/`
-  - *Mapa em construção...*
-
-- **Dashboard Admin (Painel de Gestão - React/Vite):**
-  - Diretório raiz: `/dashboard-admin/`
-  - *Mapa em construção...*
+- [⚙️ Backend (Java / Spring Boot)](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs-ai/MAP_BACKEND.md)
+  - Lógica central, Clean Architecture, APIs e Banco de Dados.
+- [🎨 Frontend Loja (React / Vite)](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs-ai/MAP_FRONTEND.md)
+  - E-commerce do cliente, UI/UX e validações de interface.
+- [📊 Dashboard Admin (React / Vite)](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs-ai/MAP_DASHBOARD.md)
+  - Painel de gestão, RBAC e métricas.
+- [🗄️ Database Schema](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs-ai/DATABASE_SCHEMA.md)
+  - Dicionário de dados e relacionamentos.
+- [🛡️ Quality Assurance](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs-ai/QUALITY_ASSURANCE.md)
+  - Estratégia de testes e catálogo microscópico.
  

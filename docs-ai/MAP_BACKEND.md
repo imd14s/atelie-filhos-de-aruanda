@@ -85,6 +85,31 @@ Quando criar features, siga o isolamento dos diretórios abaixo. Não misture co
 - `shipping` (Frete, MelhorEnvio)
 - `subscription` (Assinaturas e recorrência)
 
+## 🧠 Regras de Negócio do Backend
+
+### 1. Integridade de Catálogo (Produtos e Variantes)
+- **Variante Pai (Main):** Todo produto deve possuir exatamente uma variante marcada como principal (`isMain`). Se nenhuma for definida, o sistema elegerá a primeira ativa.
+- **Sucessão Automática:** Se a variante pai for removida, a próxima variante ativa assume automaticamente os dados base (preço, imagem, etc).
+- **Campos Obrigatórios:** 
+  - Produto: Categoria (`category_id`).
+  - Variante: Nome (`name`) e Preço (`price`).
+  - Variante Principal: Peso e Dimensões (para cálculo de frete).
+- **Geração Automática:** 
+  - **IDs (UUIDs):** Geração exclusiva no Backend para garantir integridade JPA.
+  - **SKU:** Gerado a partir do nome + timestamp se enviado vazio.
+  - **GTIN/EAN:** Gerado EAN interno se enviado vazio.
+
+### 2. Marketing e Descontos (Cupons)
+- **Teto de Desconto (50%):** Sob nenhuma hipótese o sistema permite descontos superiores a 50% do valor total. Cupons percentuais são limitados a `50.00`. Para cupons fixos, o desconto não pode reduzir o carrinho em mais de 50%.
+
+### 3. Segurança e Integridade Financeira (CRÍTICO)
+- **Autoridade Única:** O Backend é a única fonte da verdade para Preços, Fretes e Descontos.
+- **Recálculo Obrigatório:** Todo pedido tem totais e fretes recalculados no backend antes da persistência, ignorando valores monetários enviados pelo frontend.
+
+### 4. Ambientes e Credenciais
+- **Ambientes:** Apenas `Test` e `Prod`.
+- **Credenciais Dinâmicas:** Armazenadas de forma segura no Banco de Dados (Pagamento, Envio, E-mail, Analytics). O `.env` contém apenas variáveis de infraestrutura estática.
+
 ## 🔄 Fluxo Obrigatório para Nova Feature (Exemplo: "Banner")
 1. Crie a interface de persistência pura em `domain/banner/BannerRepository.java`.
 2. Escreva testes isolados e falhos em `src/test/java/.../domain/banner/`.

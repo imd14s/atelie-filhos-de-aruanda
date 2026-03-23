@@ -42,6 +42,24 @@
 - **Testes Unitários/Componente:** Arquivos `.test.tsx` devem residir dentro de uma pasta `__tests__` localizada no mesmo nível do arquivo que está sendo testado (ex: `src/components/__tests__/ProductCard.test.tsx`).
 - **Testes E2E (Playwright):** Devem residir em uma pasta isolada `/e2e` na raiz do projeto Frontend, separados do código fonte da aplicação.
 
+## 🧠 Regras de Negócio do Frontend (Loja)
+
+### 1. Experiência do Usuário (UX) e Design
+- **Aparência Premium:** Seguir a estética de alto padrão com a paleta oficial:
+  - **Azul Profundo**, **Dourado Suave**, **Branco Off-white**.
+- **Tipografia:** Fontes modernas (`Playfair Display`, `Lato`).
+- **Feedback Visual (Toasts):** Devem possuir prioridade máxima (`z-index: 10000`).
+
+### 2. Dinamismo e Reatividade
+- **Título de Produto:** Deve refletir exatamente a variante selecionada (evitar redundâncias).
+- **Preços Dinâmicos:** Selos de `% OFF` e preços riscados só aparecem se aplicáveis.
+- **Sincronização de Estado:** A troca de variante deve atualizar instantaneamente Preço, Estoque e Galeria de Imagens.
+
+### 3. Padrões Técnicos
+- **Semântica:** Uso rigoroso de HTML5 semântico para SEO e acessibilidade.
+- **Tolerância Zero para 'any':** Todo código deve ser rigorosamente tipado.
+- **Imagens de Capa:** Vídeos são permitidos na galeria, mas nunca como imagem de capa (`isCover`).
+
 ## 🔄 Fluxo Obrigatório para Nova Feature (Exemplo: "Página de Promoções")
 1. Defina a interface em `src/types/marketing.ts` (espelhando o DTO do Java).
 2. Adicione os métodos no serviço `src/services/marketingService.ts` retornando o tipo correto.

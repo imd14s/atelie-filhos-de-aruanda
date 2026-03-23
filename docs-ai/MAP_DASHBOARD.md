@@ -37,6 +37,21 @@
 - **Testes Unitários/Componente:** Arquivos `.test.tsx` devem residir dentro de uma pasta `__tests__` localizada no mesmo nível do arquivo que está sendo testado (ex: `src/components/ui/__tests__/Button.test.tsx`). Devem usar Jest + React Testing Library.
 - **Testes E2E (Playwright):** Devem residir em uma pasta isolada `/e2e` na raiz do projeto do Dashboard, separados do código fonte da aplicação, focando nos fluxos administrativos críticos.
 
+## 🧠 Regras de Negócio do Dashboard (Admin)
+
+### 1. Gestão de Acesso e Segurança
+- **RBAC (Role Based Access Control):** Diferenciação estrita entre `ADMIN` (acesso total) e outras roles futuras.
+- **Auditoria:** Ações críticas (excluir produto, cancelar pedido, trocar chaves de API) devem ser confirmadas via modal e registradas em Auditoria.
+
+### 2. Interface e UX Administrativa
+- **Validação de Formulários:** Validação em tempo real para campos críticos (SKU, Preço, Dimensões).
+- **Feedback Visual (Toasts):** Padrão de feedback para sucessos e erros de API com `z-index` elevado.
+- **Filtros e Métricas:** Relatórios e listagens devem suportar filtros dinâmicos persistidos na URL para facilidade de compartilhamento.
+
+### 3. Identidade Visual
+- **Paleta:** Segue o padrão institucional, mas com foco em legibilidade de dados e estados (sucesso, aviso, erro).
+- **Consistência:** Componentes de `ui/` devem ser agnósticos ao domínio.
+
 ## 🔄 Fluxo Obrigatório para Nova Feature (Exemplo: "Configuração de Frete")
 1. Defina a interface em `src/types/store-settings.ts`.
 2. Adicione os métodos CRUD no serviço `src/services/ShippingService.ts`.
