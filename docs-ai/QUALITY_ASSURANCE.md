@@ -146,6 +146,14 @@ Orientamos o desenvolvimento pela criação prévia de testes, garantindo que a 
         - foi testado se o usuário autenticado assina a newsletter com um clique
         - foi testado se o e-mail de boas-vindas é gerado via automação
 
+### Comentários e Avaliações
+- **Regra: Avaliações devem ser autênticas, vinculadas a pedidos reais e moderáveis.**
+    - `ReviewServiceTest.java` (100% Linhas, 92% Branches) [Fase 1 DDT Concluída]
+        - foi testado o ciclo completo de review (criação, aprovação, resposta e deleção)
+        - foi testada a elegibilidade rigorosa: posse do pedido, status do pedido e presença do produto
+        - foi testado o suporte a variantes (SKU) e mídias anexas em reviews
+        - foi testado o limite de 300 caracteres com truncamento automático
+
 ### Infraestrutura, Segurança e Integrações
 - **Regra: Dados sensíveis e integrações externas devem ser protegidos e auditados.**
     - `TokenProviderTest.java` - `generateAndValidateToken`
