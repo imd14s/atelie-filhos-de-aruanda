@@ -1,0 +1,90 @@
+package com.atelie.ecommerce.infrastructure.persistence.marketing;
+
+import com.atelie.ecommerce.domain.marketing.model.Coupon.CouponType;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.CouponEntity;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.test.context.ActiveProfiles;
+
+import java.math.BigDecimal;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@DataJpaTest
+@ActiveProfiles("test")
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+class CouponRepositoryTest {
+
+    @Autowired
+    private TestEntityManager entityManager;
+
+    @Autowired
+    private JpaCouponRepository repository;
+
+    record ConstraintTestCase(
+            String description,
+            String code,
+            CouponType type,
+            BigDecimal value,
+            Class<? extends Throwable> expectedException
+    ) {}
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("constraintScenarios")
+    void constraints_Ddt(ConstraintTestCase testCase) {
+        CouponEntity entity = CouponEntity.builder()
+                .code(testCase.code)
+                .type(testCase.type)
+                .value(testCase.value)
+                .build();
+
+        if (testCase.expectedException != null) {
+            assertThrows(testCase.expectedException, () -> {
+                entityManager.persistAndFlush(entity);
+            });
+        } else {
+            assertDoesNotThrow(() -> {
+                entityManager.persistAndFlush(entity);
+            });
+        }
+    }
+
+    static Stream<Arguments> constraintScenarios() {
+        return Stream.of(
+                Arguments.of(new ConstraintTestCase("Sucesso", "VALOR10", CouponType.FIXED, BigDecimal.TEN, null)),
+                Arguments.of(new ConstraintTestCase("Erro: Código Nulo", null, CouponType.FIXED, BigDecimal.TEN, Exception.class)),
+                Arguments.of(new ConstraintTestCase("Erro: Tipo Nulo", "TIPO_NULL", null, BigDecimal.TEN, Exception.class)),
+                Arguments.of(new ConstraintTestCase("Erro: Valor Nulo", "VAL_NULL", CouponType.FIXED, null, Exception.class))
+        );
+    }
+
+    @Test
+    @DisplayName("Erro: Código Duplicado")
+    void duplicateCode_ThrowsException() {
+        CouponEntity c1 = CouponEntity.builder()
+                .code("DUP123")
+                .type(CouponType.FIXED)
+                .value(BigDecimal.TEN)
+                .build();
+        entityManager.persistAndFlush(c1);
+
+        CouponEntity c2 = CouponEntity.builder()
+                .code("DUP123")
+                .type(CouponType.PERCENTAGE)
+                .value(BigDecimal.valueOf(5))
+                .build();
+
+        assertThrows(Exception.class, () -> {
+            entityManager.persistAndFlush(c2);
+        });
+    }
+}

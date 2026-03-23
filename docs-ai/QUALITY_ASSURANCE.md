@@ -206,6 +206,24 @@ Orientamos o desenvolvimento pela criação prévia de testes, garantindo que a 
     - `ApiContractTest.java` - `validateProductListContract`
         - foi testado se o JSON de resposta da API mantém as chaves obrigatórias (id, name, price)
 
+### 🗄️ Persistência e Integridade (DDT Fase 2)
+- **Regra: A camada de dados deve garantir a integridade via constraints e validações de unicidade.**
+    - `CouponRepositoryTest.java` (100% Linhas)
+        - foi testada a unicidade do código do cupom e campos obrigatórios (tipo, valor)
+    - `NewsletterSubscriberRepositoryTest.java` (100% Linhas)
+        - foi testada a unicidade do e-mail e valores padrão de inscrição
+    - `EmailTemplateRepositoryTest.java` (100% Linhas)
+        - foi testada a unicidade do slug e a recuperação por tipo de automação ativa
+    - `ProductVariantRepositoryTest.java` (100% Linhas)
+        - foi testada a unicidade do SKU e a obrigatoriedade do vínculo com produto
+        - foi testada a segurança em operações atômicas de incremento/decremento de estoque
+    - `SubscriptionPlanRepositoryTest.java` (100% Linhas)
+        - foi testada a integridade de nomes e tipos de planos
+        - foi testada a filtragem correta de planos ativos para o checkout
+    - `JpaUserRepositoryTest.java` (100% Linhas)
+        - foi testada a unicidade do e-mail e obrigatoriedade de senha/papel
+        - foi testada a contagem correta de usuários por papel e status de verificação
+
 ---
 
 ---
