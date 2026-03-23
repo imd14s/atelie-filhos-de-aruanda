@@ -11,6 +11,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -54,30 +55,42 @@ class NewsletterServiceTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("subscribeScenarios")
     void subscribe_Ddt(SubscribeTestCase testCase) {
+        UserEntity user = null;
         if (testCase.userExists) {
-            UserEntity user = new UserEntity();
+            user = new UserEntity();
             user.setName("Test User");
+            user.setSubscribedNewsletter(false);
             when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         } else {
             when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
         }
 
+        NewsletterSubscriber subscriber = null;
         if (testCase.subscriberExists) {
-            NewsletterSubscriber subscriber = NewsletterSubscriber.builder().email(EMAIL).build();
+            subscriber = NewsletterSubscriber.builder().email(EMAIL).active(false).build();
             when(subscriberRepository.findByEmail(EMAIL)).thenReturn(Optional.of(subscriber));
         } else {
             when(subscriberRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
         }
 
         if (testCase.automationError) {
-            doThrow(new RuntimeException("API error")).when(communicationService).sendAutomation(any(), any(), any());
+            lenient().doThrow(new RuntimeException("API error")).when(communicationService).sendAutomation(any(), any(), any());
         }
 
         assertDoesNotThrow(() -> newsletterService.subscribe(EMAIL));
         
-        verify(subscriberRepository).save(any());
+        if (testCase.subscriberExists) {
+            assertTrue(subscriber.getActive());
+            verify(subscriberRepository).save(subscriber);
+        } else {
+            ArgumentCaptor<NewsletterSubscriber> captor = ArgumentCaptor.forClass(NewsletterSubscriber.class);
+            verify(subscriberRepository).save(captor.capture());
+            assertTrue(captor.getValue().getActive());
+        }
+
         if (testCase.userExists) {
-            verify(userRepository).save(any());
+            assertTrue(user.getSubscribedNewsletter());
+            verify(userRepository).save(user);
         }
     }
 

@@ -118,6 +118,37 @@ class CartServiceTest {
     }
 
     @Test
+    void syncCart_ShouldClearExistingItemsBeforeSyncing() {
+        // Carrinho já com 1 item
+        CartItemEntity existingItem = new CartItemEntity();
+        existingItem.setQuantity(5);
+        CartEntity cart = CartEntity.builder()
+                .items(new ArrayList<>(List.of(existingItem)))
+                .build();
+        
+        when(cartRepository.findByUserId(userId)).thenReturn(Optional.of(cart));
+        
+        UUID newProductId = UUID.randomUUID();
+        ProductEntity newProduct = new ProductEntity(newProductId, null, true);
+        newProduct.setName("New Prod");
+        newProduct.setPrice(BigDecimal.TEN);
+        when(productRepository.findById(newProductId)).thenReturn(Optional.of(newProduct));
+        
+        List<Map<String, Object>> itemsData = List.of(
+            Map.of("id", newProductId.toString(), "quantity", 1)
+        );
+
+        when(cartRepository.save(any(CartEntity.class))).thenAnswer(i -> i.getArguments()[0]);
+
+        CartEntity result = cartService.syncCart(userId, itemsData);
+
+        // Deve ter APENAS o novo item (o antigo deve ter sido removido pelo clear())
+        assertEquals(1, result.getItems().size());
+        assertEquals(newProductId, result.getItems().get(0).getProduct().getId());
+        assertEquals(1, result.getItems().get(0).getQuantity());
+    }
+
+    @Test
     void syncCart_ShouldHandleItemsWithoutVariant() {
         CartEntity cart = CartEntity.builder().items(new ArrayList<>()).build();
         when(cartRepository.findByUserId(userId)).thenReturn(Optional.of(cart));

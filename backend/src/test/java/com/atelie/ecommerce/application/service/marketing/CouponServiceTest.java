@@ -170,6 +170,26 @@ class CouponServiceTest {
     }
 
     @Test
+    @DisplayName("validate - Variante resolve para Produto Válido")
+    void validate_VariantResolvesToValidProduct() {
+        UUID variantId = UUID.randomUUID();
+        UUID productId = UUID.randomUUID();
+        
+        Coupon coupon = new Coupon();
+        coupon.setValidProductIds(List.of(productId));
+        when(couponRepository.findByCode(CODE)).thenReturn(Optional.of(coupon));
+        
+        ProductVariantEntity variant = mock(ProductVariantEntity.class);
+        ProductEntity product = new ProductEntity();
+        product.setId(productId);
+        when(variant.getProduct()).thenReturn(product);
+        when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
+
+        Map<String, Object> result = couponService.validate(CODE, USER_ID, BigDecimal.valueOf(100), List.of(variantId.toString()));
+        assertTrue((Boolean) result.get("valid"));
+    }
+
+    @Test
     @DisplayName("validate - Variante sem Produto")
     void validate_VariantWithNoProduct() {
         UUID variantId = UUID.randomUUID();
@@ -178,7 +198,7 @@ class CouponServiceTest {
         }}));
         
         ProductVariantEntity variant = mock(ProductVariantEntity.class);
-        when(variant.getProduct()).thenReturn(null); // Aqui!
+        when(variant.getProduct()).thenReturn(null);
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
 
         Map<String, Object> result = couponService.validate(CODE, USER_ID, BigDecimal.valueOf(100), List.of(variantId.toString()));
@@ -206,6 +226,19 @@ class CouponServiceTest {
         coupon.setUsedCount(null);
         couponService.decrementUsage(CODE); // usedCount == null -> no change
         assertNull(coupon.getUsedCount());
+    }
+
+    @Test
+    @DisplayName("decrementUsage - Sucesso")
+    void decrementUsage_Success() {
+        Coupon coupon = new Coupon();
+        coupon.setUsedCount(5);
+        when(couponRepository.findByCode(CODE)).thenReturn(Optional.of(coupon));
+
+        couponService.decrementUsage(CODE);
+
+        assertEquals(4, coupon.getUsedCount());
+        verify(couponRepository).save(coupon);
     }
 
     @Test

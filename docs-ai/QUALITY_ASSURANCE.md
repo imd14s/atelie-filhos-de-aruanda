@@ -224,6 +224,17 @@ Orientamos o desenvolvimento pela criação prévia de testes, garantindo que a 
         - foi testada a unicidade do e-mail e obrigatoriedade de senha/papel
         - foi testada a contagem correta de usuários por papel e status de verificação
 
+### 📡 Contratos de API (DDT Fase 3)
+- **Regra: A comunicação entre Frontend e Backend deve ser imune a quebras de contrato (JSON).**
+    - `ProductDtoTest.java` (100% Cobertura de Mapeamento)
+        - foi testado o mapeamento de campos customizados como `title` (name), `stock` (stockQuantity) e `category` (categoryId)
+    - `OrderDtoTest.java` (100% Cobertura de Mapeamento)
+        - foi testado o contrato de criação de pedidos e a resposta detalhada com status e itens
+    - `MarketingDtoTest.java` (100% Cobertura de Mapeamento)
+        - foi testado o contrato de validação de cupons e a exposição do modelo de domínio `Coupon`
+    - `AuthDtoTest.java` (100% Cobertura de Mapeamento)
+        - foi testado o contrato de login e registro de usuários, garantindo a integridade dos dados de autenticação
+
 ---
 
 ---
