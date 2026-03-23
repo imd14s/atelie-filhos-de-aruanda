@@ -9,6 +9,7 @@ import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.application.service.marketing.CouponService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.application.service.order.ShippingAutomationService;
+import com.atelie.ecommerce.api.shipping.service.ShippingService;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
@@ -48,6 +49,7 @@ class OrderServiceTest {
     @Mock private ShippingAutomationService shippingAutomationService;
     @Mock private PaymentService paymentService;
     @Mock private CouponService couponService;
+    @Mock private ShippingService shippingService;
  
     @InjectMocks
     private OrderService orderService;
@@ -92,7 +94,12 @@ class OrderServiceTest {
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
         when(orderRepository.save(any(Order.class))).thenAnswer(i -> i.getArguments()[0]);
         when(variantRepository.save(any(ProductVariant.class))).thenAnswer(i -> i.getArguments()[0]);
- 
+        
+        // Mock ShippingService.quote
+        com.atelie.ecommerce.api.shipping.dto.ShippingQuoteResponse quoteResponse = 
+                new com.atelie.ecommerce.api.shipping.dto.ShippingQuoteResponse("Correios", true, false, new BigDecimal("15.00"), null);
+        when(shippingService.quote(anyString(), any(BigDecimal.class), anyString(), anyList())).thenReturn(quoteResponse);
+
         Order result = orderService.createOrder(request);
  
         assertNotNull(result);

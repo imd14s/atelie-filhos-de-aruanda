@@ -432,7 +432,19 @@ const CheckoutPage: React.FC = () => {
             }
             setCardForm(null);
         };
-    }, [mp, isConfigured, isAddingNewCard, formData.metodoPagamento, config, total, selectedInstallments]);
+    }, [mp, isConfigured, isAddingNewCard, formData.metodoPagamento, config]);
+
+    // Atualiza o valor do formulário sem remontar
+    useEffect(() => {
+        if (cardFormRef.current && total) {
+            console.log('[Checkout] Atualizando valor no CardForm:', total);
+            try {
+                cardFormRef.current.update('amount', total.toFixed(2));
+            } catch (e) {
+                console.warn('[Checkout] Erro ao atualizar valor (cardForm pode não estar pronto):', e);
+            }
+        }
+    }, [total]);
 
 
     // Helper para buscar parcelamento
@@ -1579,7 +1591,7 @@ const CheckoutPage: React.FC = () => {
                                     />
                                     {/* Campo identificação removido do form interno */}
                                     <div className="hidden">
-                                        <select id="installments" name="installments"></select>
+                                        <select id="cvv-installments" name="installments"></select>
                                     </div>
                                     <CreditCard className="absolute right-0 top-1/2 -translate-y-1/2 text-[var(--azul-profundo)]/10" size={24} />
                                 </div>

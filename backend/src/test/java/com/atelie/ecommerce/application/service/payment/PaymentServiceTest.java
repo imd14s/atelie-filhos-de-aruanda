@@ -4,6 +4,8 @@ import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
 import com.atelie.ecommerce.api.serviceengine.ServiceOrchestrator;
 import com.atelie.ecommerce.api.serviceengine.ServiceResult;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
+import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -34,6 +36,9 @@ class PaymentServiceTest {
     @Mock
     private MercadoPagoCustomerClient customerClient;
 
+    @Mock
+    private OrderRepository orderRepository;
+
     @InjectMocks
     private PaymentService paymentService;
 
@@ -62,6 +67,17 @@ class PaymentServiceTest {
 
         when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), eq("PRODUCTION")))
                 .thenReturn(result);
+        
+        Order order = Order.builder()
+                .id(orderId.toString())
+                .customerName(customerName)
+                .customerEmail(customerEmail)
+                .items(new java.util.ArrayList<>())
+                .totalAmount(amount)
+                .discount(BigDecimal.ZERO)
+                .shippingCost(BigDecimal.ZERO)
+                .build();
+        when(orderRepository.findById(orderId.toString())).thenReturn(java.util.Optional.of(order));
 
         PaymentResponse response = paymentService.createPixPayment(orderId, customerName, customerEmail, amount, null);
 
@@ -83,6 +99,17 @@ class PaymentServiceTest {
 
         when(orchestrator.execute(any(), anyMap(), anyString())).thenReturn(result);
 
+        Order order = Order.builder()
+                .id(orderId.toString())
+                .customerName(customerName)
+                .customerEmail(customerEmail)
+                .items(new java.util.ArrayList<>())
+                .totalAmount(amount)
+                .discount(BigDecimal.ZERO)
+                .shippingCost(BigDecimal.ZERO)
+                .build();
+        when(orderRepository.findById(orderId.toString())).thenReturn(java.util.Optional.of(order));
+
         PaymentResponse response = paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "visa", "token_123", null, 1, null, null, null, null, null, null, null, null);
 
         assertTrue(response.sandbox());
@@ -96,6 +123,17 @@ class PaymentServiceTest {
         ServiceResult result = new ServiceResult(false, "MERCADOPAGO", payload, "REJECTED");
 
         when(orchestrator.execute(any(), anyMap(), anyString())).thenReturn(result);
+
+        Order order = Order.builder()
+                .id(orderId.toString())
+                .customerName(customerName)
+                .customerEmail(customerEmail)
+                .items(new java.util.ArrayList<>())
+                .totalAmount(amount)
+                .discount(BigDecimal.ZERO)
+                .shippingCost(BigDecimal.ZERO)
+                .build();
+        when(orderRepository.findById(orderId.toString())).thenReturn(java.util.Optional.of(order));
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> 
             paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "master", "invalid", null, 1, null, null, null, null, null, null, null, null)
@@ -133,6 +171,17 @@ class PaymentServiceTest {
 
         when(customerClient.createCardToken(eq(customerId), eq(cardId), any())).thenReturn(generatedToken);
         when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), eq("PRODUCTION"))).thenReturn(result);
+
+        Order order = Order.builder()
+                .id(orderId.toString())
+                .customerName(customerName)
+                .customerEmail(customerEmail)
+                .items(new java.util.ArrayList<>())
+                .totalAmount(amount)
+                .discount(BigDecimal.ZERO)
+                .shippingCost(BigDecimal.ZERO)
+                .build();
+        when(orderRepository.findById(orderId.toString())).thenReturn(java.util.Optional.of(order));
 
         paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "visa", null, cardId, 1, null, null, null, null, null, null, customerId, null);
 
