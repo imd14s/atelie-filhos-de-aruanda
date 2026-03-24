@@ -2,50 +2,119 @@ spring:
   application:
     name: ecommerce-api
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:postgres}
-    username: ${DB_USER:postgres}
-    password: ${DB_PASSWORD:password}
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:atelie_db}}
+    username: ${DB_USER:atelie_user}
+    password: ${DB_PASSWORD:***REMOVED***}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 20000
+      idle-timeout: 300000
+      max-lifetime: 1200000
+      leak-detection-threshold: 10000
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: none
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
+        default_batch_fetch_size: 50
+        order_inserts: true
+        order_updates: true
+        generate_statistics: ${HIBERNATE_STATS:false}
+        jdbc:
+          batch_size: 50
+          time_zone: America/Sao_Paulo
   servlet:
     multipart:
-      max-file-size: 50MB
-      max-request-size: 50MB
+      max-file-size: ${MAX_UPLOAD_MB:50}MB
+      max-request-size: ${MAX_UPLOAD_MB:50}MB
+  jackson:
+    serialization:
+      fail-on-empty-beans: false
+      write-dates-as-timestamps: false
+    time-zone: America/Sao_Paulo
+  mvc:
+    throw-exception-if-no-handler-found: true
+  web:
+    resources:
+      add-mappings: false
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=500,expireAfterWrite=1800s
   flyway:
     enabled: true
     placeholders:
       PGCRYPTO_EXTENSION: ${PGCRYPTO_EXTENSION:CREATE EXTENSION IF NOT EXISTS pgcrypto;}
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:user}
+    password: ${MAIL_PASSWORD:pass}
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+
+cloudinary:
+  url: ${CLOUDINARY_URL:}
 
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${PORT:8000}
+  tomcat:
+    threads:
+      max: 200
+      min-spare: 20
 
 # --- SEGURANÇA (JWT) ---
+app:
+  frontend-url: ${FRONTEND_URL}
+  security:
+    jwt:
+      secret: ${JWT_SECRET:***REMOVED***}
+      expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+      roles-claim: ${JWT_ROLES_CLAIM:roles}
+  upload:
+    allowed-mime-types: ${ALLOWED_IMAGE_MIME:image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime}
+    max-size-mb: ${MAX_UPLOAD_MB:50}
+
 # Em produção, estas variáveis DEVEM ser providas pelo Ambiente (Docker/K8s).
-# Se ausentes, o Spring falhará corretamente com "Could not resolve placeholder".
 
 # --- MEDIA / UPLOADS ---
 # --- INTEGRAÇÕES ---
 
 # --- SWAGGER / OpenAPI ---
+# Em produção, definir SWAGGER_ENABLED=false via ENV.
 springdoc:
   api-docs:
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
-    enabled: true
+    enabled: ${SPRING_DOC_ENABLED:false}
     tags-sorter: alpha
     operations-sorter: alpha
+
+
+# --- LOGGING ---
+logging:
+  level:
+    root: WARN
+    com.atelie.ecommerce: ${LOG_LEVEL:INFO}
+    org.springframework.security: WARN
+    org.hibernate.SQL: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,mappings
+        include: health,metrics,info
   endpoint:
     health:
       show-details: never

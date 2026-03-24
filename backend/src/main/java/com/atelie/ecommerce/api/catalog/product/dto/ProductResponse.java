@@ -1,34 +1,53 @@
 package com.atelie.ecommerce.api.catalog.product.dto;
 
+import com.atelie.ecommerce.api.admin.dto.ServiceProviderResponse;
+import lombok.Builder;
+import lombok.Data;
+
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.ArrayList;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
+@Data
+@Builder
 public class ProductResponse {
-
     private UUID id;
-    private String name;
-    private String description;
-    private BigDecimal price;
-    private UUID categoryId;
-    private Boolean active;
-    private String imageUrl; // Novo campo
-
-    public ProductResponse(UUID id, String name, String description, BigDecimal price, UUID categoryId, Boolean active) {
-        this.id = id;
-        this.name = name;
-        this.description = description;
-        this.price = price;
-        this.categoryId = categoryId;
-        this.active = active;
-    }
-
-    public UUID getId() { return id; }
-    public String getName() { return name; }
-    public String getDescription() { return description; }
-    public BigDecimal getPrice() { return price; }
-    public UUID getCategoryId() { return categoryId; }
-    public Boolean getActive() { return active; }
     
-    public String getImageUrl() { return imageUrl; }
-    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+    @JsonProperty("title")
+    private String name;
+    
+    private String description;
+    
+    private BigDecimal price;
+    private BigDecimal originalPrice;
+    private BigDecimal lastNotifiedPrice;
+    
+    @JsonProperty("stock")
+    private Integer stockQuantity;
+    
+    private BigDecimal weight;
+    private BigDecimal height;
+    private BigDecimal width;
+    private BigDecimal length;
+    private String imageUrl;
+    
+    @JsonProperty("discountPercentage")
+    private Integer discountPercentage;
+    
+    @JsonProperty("category")
+    private UUID categoryId;
+    private List<String> images;
+    private List<ProductMediaResponse> media;
+    private List<ProductVariantResponse> variants;
+    private List<UUID> marketplaceIds;
+    private Boolean active;
+    private Boolean alertEnabled;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    private String slug;
+    private UUID parentVariantId;
 }

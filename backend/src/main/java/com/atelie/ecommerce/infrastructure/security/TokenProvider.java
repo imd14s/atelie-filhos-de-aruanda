@@ -19,39 +19,45 @@ import java.util.function.Function;
 @Component
 public class TokenProvider {
 
-    @Value("${JWT_SECRET}")
+    @Value("${app.security.jwt.secret}")
     private String secret;
 
     // ENV: JWT_EXPIRATION_MS (ex: 86400000)
-    @Value("${JWT_EXPIRATION_MS}")
+    @Value("${app.security.jwt.expiration-ms:86400000}")
     private long expirationMs;
 
     // ENV: JWT_ROLES_CLAIM (default "roles")
-    @Value("${JWT_ROLES_CLAIM:roles}")
+    @Value("${app.security.jwt.roles-claim:roles}")
     private String rolesClaim;
 
     private Key key;
 
     @PostConstruct
     public void init() {
-        byte[] keyBytes = io.jsonwebtoken.io.Decoders.BASE64.decode(secret);
-        this.key = Keys.hmacShaKeyFor(keyBytes);
+        this.key = Keys.hmacShaKeyFor(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     public String generateToken(Authentication authentication) {
         UserDetails userPrincipal = (UserDetails) authentication.getPrincipal();
 
         List<String> roles = authentication.getAuthorities().stream()
-            .map(GrantedAuthority::getAuthority)
-            .toList();
+                .map(GrantedAuthority::getAuthority)
+                .toList();
 
-        return Jwts.builder()
-            .setSubject(userPrincipal.getUsername())
-            .setIssuedAt(new Date())
-            .setExpiration(new Date(System.currentTimeMillis() + expirationMs))
-            .claim(rolesClaim, roles)
-            .signWith(key, SignatureAlgorithm.HS256)
-            .compact();
+        var builder = Jwts.builder()
+                .setSubject(userPrincipal.getUsername())
+                .setIssuedAt(new Date())
+                .setExpiration(new Date(System.currentTimeMillis() + expirationMs))
+                .claim(rolesClaim, roles);
+
+        if (userPrincipal instanceof UserPrincipal up) {
+            builder.claim("uid", up.getId());
+            builder.claim("name", up.getName());
+            builder.claim("photoUrl", up.getPhotoUrl());
+            builder.claim("subscribedNewsletter", up.isSubscribedNewsletter());
+        }
+
+        return builder.signWith(key, SignatureAlgorithm.HS256).compact();
     }
 
     public String getUsernameFromToken(String token) {
@@ -62,7 +68,8 @@ public class TokenProvider {
         Claims claims = getAllClaims(token);
         Object raw = claims.get(rolesClaim);
 
-        if (raw == null) return List.of();
+        if (raw == null)
+            return List.of();
 
         if (raw instanceof List<?>) {
             return ((List<?>) raw).stream().map(String::valueOf).toList();
@@ -85,13 +92,13 @@ public class TokenProvider {
 
     private Claims getAllClaims(String token) {
         return Jwts.parserBuilder()
-            .setSigningKey(key)
-            .build()
-            .parseClaimsJws(token)
-            .getBody();
+                .setSigningKey(key)
+                .build()
+                .parseClaimsJws(token)
+                .getBody();
     }
 
-    private <T> T getClaimFromToken(String token, Function<Claims, T> claimsResolver) {
+    public <T> T getClaimFromToken(String token, Function<Claims, T> claimsResolver) {
         final Claims claims = getAllClaims(token);
         return claimsResolver.apply(claims);
     }

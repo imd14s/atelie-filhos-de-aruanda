@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.api.auth;
 
 import com.atelie.ecommerce.api.auth.dto.LoginRequest;
+import com.atelie.ecommerce.api.auth.dto.LoginResponse;
 import com.atelie.ecommerce.api.auth.dto.RegisterRequest;
 import com.atelie.ecommerce.application.service.auth.AuthService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -39,13 +40,15 @@ public class AuthControllerIntegrationTest {
         void login_ValidCredentials_ShouldReturnToken() throws Exception {
                 LoginRequest request = new LoginRequest("test@example.com", "password");
 
-                given(authService.login(any(LoginRequest.class))).willReturn("mock-jwt-token");
+                given(authService.login(any(LoginRequest.class), any(String.class))).willReturn(new LoginResponse("mock-jwt-token"));
 
                 mockMvc.perform(post("/api/auth/login")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(request)))
                                 .andExpect(status().isOk())
-                                .andExpect(jsonPath("$.token").value("mock-jwt-token"));
+                                .andExpect(cookie().exists("auth_token_customer"))
+                                .andExpect(cookie().value("auth_token_customer", "mock-jwt-token"))
+                                .andExpect(cookie().httpOnly("auth_token_customer", true));
         }
 
         @Test
@@ -53,7 +56,7 @@ public class AuthControllerIntegrationTest {
                 LoginRequest request = new LoginRequest("wrong@example.com", "wrongpass");
 
                 // Simulating standard Spring Security behaviors
-                given(authService.login(any(LoginRequest.class)))
+                given(authService.login(any(LoginRequest.class), any(String.class)))
                                 .willThrow(new BadCredentialsException("Invalid credentials"));
 
                 mockMvc.perform(post("/api/auth/login")
@@ -85,6 +88,7 @@ public class AuthControllerIntegrationTest {
                 request.setName("New User");
                 request.setEmail("newuser@example.com");
                 request.setPassword("password");
+                request.setCellphone("11999999999");
 
                 // Act & Assert
                 // In the new configuration, registration is public (permitAll), so even an
@@ -131,11 +135,35 @@ public class AuthControllerIntegrationTest {
                 request.setEmail("new@example.com");
                 request.setPassword("password");
 
-
                 mockMvc.perform(post("/api/auth/register")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(request)))
                                 .andExpect(status().isCreated()); // or isUnauthorized? Usually AccessDenied -> 403
-                                                                    // Forbidden
+                                                                  // Forbidden
+        }
+
+        @Test
+        void verify_ValidCode_ShouldReturnOk() throws Exception {
+                com.atelie.ecommerce.api.auth.dto.VerifyRequest request = new com.atelie.ecommerce.api.auth.dto.VerifyRequest("test@example.com", "123456");
+
+                given(authService.verifyCustomer(any())).willReturn("Conta verificada com sucesso.");
+
+                mockMvc.perform(post("/api/auth/verify")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isOk())
+                                .andExpect(content().string("Conta verificada com sucesso."));
+        }
+
+        @Test
+        void verify_InvalidCode_ShouldReturnBadRequest() throws Exception {
+                com.atelie.ecommerce.api.auth.dto.VerifyRequest request = new com.atelie.ecommerce.api.auth.dto.VerifyRequest("test@example.com", "wrong");
+
+                given(authService.verifyCustomer(any())).willThrow(new IllegalArgumentException("Código inválido."));
+
+                mockMvc.perform(post("/api/auth/verify")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isBadRequest());
         }
 }

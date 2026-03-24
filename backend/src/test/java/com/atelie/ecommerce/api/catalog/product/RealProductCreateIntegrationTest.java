@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.catalog.product;
 
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -32,10 +32,10 @@ public class RealProductCreateIntegrationTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private CategoryRepository categoryRepository;
+    private JpaCategoryRepository categoryRepository;
 
     @Autowired
-    private ProductRepository productRepository;
+    private JpaProductRepository productRepository;
 
     private UUID categoryId;
 
@@ -68,24 +68,24 @@ public class RealProductCreateIntegrationTest {
                     "media": [
                         { "url": "http://img.com/1.jpg", "type": "IMAGE", "isMain": true }
                     ],
-                    "dimensions": {
-                        "weight": 100,
-                        "width": 10,
-                        "height": 10,
-                        "length": 10
-                    },
-                    "seo": {
-                        "slug": "produto-teste-frontend",
-                        "title": "SEO Title",
-                        "tags": ["tag1", "tag2"]
-                    }
+                    "weight": 1.0,
+                    "width": 10.0,
+                    "height": 10.0,
+                    "length": 10.0,
+                    "marketplaceIds": []
                 }
                 """.formatted(categoryId.toString());
 
-        mockMvc.perform(post("/api/products")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(frontendPayload))
+        org.springframework.mock.web.MockMultipartFile productPart = new org.springframework.mock.web.MockMultipartFile(
+                "product",
+                "",
+                "application/json",
+                frontendPayload.getBytes());
+
+        mockMvc.perform(multipart("/api/products")
+                .file(productPart)
+                .contentType(MediaType.MULTIPART_FORM_DATA))
                 .andDo(print())
-                .andExpect(status().isOk());
+                .andExpect(status().isCreated());
     }
 }

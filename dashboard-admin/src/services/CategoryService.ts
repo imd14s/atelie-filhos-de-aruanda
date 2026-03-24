@@ -13,6 +13,11 @@ export const CategoryService = {
         return data;
     },
 
+    update: async (id: string, payload: { name: string; active: boolean }): Promise<Category> => {
+        const { data } = await api.put<Category>(`/categories/${id}`, payload);
+        return data;
+    },
+
     delete: async (id: string): Promise<void> => {
         await api.delete(`/categories/${id}`);
     }

@@ -1,12 +1,21 @@
 import { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { LayoutDashboard, ShoppingBag, Settings, LogOut, Package, Zap, Users, Shield, Truck, CreditCard, Ticket, Mail, ChevronDown, ChevronRight, Plus, Tag } from 'lucide-react';
+import * as Icons from 'lucide-react';
 import clsx from 'clsx';
-import { StoreSelector } from './StoreSelector';
+
+const {
+  LayoutDashboard, ShoppingBag, Settings, LogOut, Package,
+  Zap, Users, Shield, Truck, CreditCard, Ticket, Mail, FileText,
+  ChevronDown, ChevronRight, Plus, Tag, Plug, Repeat, Menu, X, Bell,
+  TrendingUp
+} = Icons;
+
+console.log('Icons loaded:', { Bell: !!Bell });
+
 
 interface NavItem {
-  icon: any;
+  icon: Icons.LucideIcon;
   label: string;
   path?: string;
   children?: NavItem[];
@@ -15,6 +24,7 @@ interface NavItem {
 export function DashboardLayout() {
   const { logout } = useAuth();
   const location = useLocation();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({
     'Produtos': true,
     'Configurações': true,
@@ -25,9 +35,12 @@ export function DashboardLayout() {
     setExpanded(prev => ({ ...prev, [label]: !prev[label] }));
   };
 
+  const closeSidebar = () => setSidebarOpen(false);
+
   const navItems: NavItem[] = [
     { icon: LayoutDashboard, label: 'Resumo', path: '/' },
     { icon: ShoppingBag, label: 'Pedidos', path: '/orders' },
+    { icon: Mail, label: 'Mensagens', path: '/messages' },
     {
       icon: Package,
       label: 'Produtos',
@@ -42,19 +55,31 @@ export function DashboardLayout() {
       icon: Ticket,
       label: 'Marketing',
       children: [
+        { icon: Mail, label: 'E-mail Marketing', path: '/marketing/email' },
+        { icon: Icons.Heart, label: 'Ranking de Favoritos', path: '/marketing/favorites' },
         { icon: Ticket, label: 'Cupons', path: '/marketing/coupons' },
         { icon: Mail, label: 'Recuperação', path: '/marketing/abandoned-cart' },
       ]
     },
     {
+      icon: Repeat,
+      label: 'Assinaturas',
+      path: '/subscriptions'
+    },
+    {
       icon: Settings,
       label: 'Configurações',
       children: [
-        { icon: Settings, label: 'Gerais', path: '/configs' },
+        { icon: Zap, label: 'IA', path: '/settings/ai' },
+        { icon: Plug, label: 'Integrações', path: '/settings/integrations' },
+        { icon: TrendingUp, label: 'Rastreamento e Conversão', path: '/settings/analytics' },
+        { icon: Users, label: 'Clientes', path: '/settings/users' },
         { icon: Users, label: 'Equipe', path: '/settings/team' },
         { icon: Shield, label: 'Auditoria', path: '/settings/audit' },
         { icon: Truck, label: 'Frete', path: '/settings/shipping' },
         { icon: CreditCard, label: 'Pagamentos', path: '/settings/payment' },
+        { icon: FileText, label: 'Documentos Fiscais', path: '/settings/fiscal' },
+        { icon: Bell, label: 'Alerta de Estoque', path: '/settings/stock-alerts' },
       ]
     },
   ];
@@ -64,7 +89,6 @@ export function DashboardLayout() {
 
     if (item.children) {
       const isExpanded = expanded[item.label];
-      // Check if any child is active to highlight parent
       const isChildActive = item.children.some(child => child.path && location.pathname.startsWith(child.path));
 
       return (
@@ -97,6 +121,7 @@ export function DashboardLayout() {
       <Link
         key={item.path}
         to={item.path!}
+        onClick={closeSidebar}
         className={clsx(
           "flex items-center px-4 py-2 text-sm font-medium rounded-lg transition-colors",
           isActive
@@ -110,31 +135,76 @@ export function DashboardLayout() {
     );
   };
 
+  const sidebarContent = (
+    <>
+      <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+        {navItems.map(item => renderNavItem(item))}
+      </nav>
+
+      <div className="p-4 border-t">
+        <button
+          onClick={logout}
+          className="flex items-center w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg"
+        >
+          <LogOut className="w-5 h-5 mr-3" />
+          Sair
+        </button>
+      </div>
+    </>
+  );
+
   return (
     <div className="flex h-screen bg-gray-100">
-      {/* Sidebar */}
-      <aside className="w-64 bg-white shadow-md flex flex-col flex-shrink-0">
-        <div className="p-4 border-b">
-          <StoreSelector />
-        </div>
+      {/* Mobile Header */}
+      <div className="fixed top-0 left-0 right-0 z-40 bg-white border-b shadow-sm flex items-center justify-between px-4 h-14 md:hidden">
+        <button
+          onClick={() => setSidebarOpen(true)}
+          className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition"
+          aria-label="Abrir menu"
+        >
+          <Menu size={24} />
+        </button>
+        <span className="font-semibold text-gray-800">Painel Admin</span>
+        <div className="w-10" /> {/* Spacer para centralizar título */}
+      </div>
 
-        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-          {navItems.map(item => renderNavItem(item))}
-        </nav>
+      {/* Mobile Overlay */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm md:hidden"
+          onClick={closeSidebar}
+        />
+      )}
 
-        <div className="p-4 border-t">
+      {/* Sidebar Desktop — sempre visível em md+ */}
+      <aside className="hidden md:flex md:w-64 bg-white shadow-md flex-col flex-shrink-0">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Drawer */}
+      <aside
+        className={clsx(
+          "fixed inset-y-0 left-0 w-72 bg-white shadow-xl flex flex-col z-50 transition-transform duration-300 md:hidden",
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        )}
+      >
+        {/* Mobile close button */}
+        <div className="flex items-center justify-between p-4 border-b">
+          <span className="font-semibold text-gray-800">Menu</span>
           <button
-            onClick={logout}
-            className="flex items-center w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg"
+            onClick={closeSidebar}
+            className="p-1 rounded-lg text-gray-500 hover:bg-gray-100 transition"
+            aria-label="Fechar menu"
           >
-            <LogOut className="w-5 h-5 mr-3" />
-            Sair
+            <X size={20} />
           </button>
         </div>
+
+        {sidebarContent}
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-auto p-8">
+      <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 pt-20 md:p-8 md:pt-8">
         <div className="max-w-7xl mx-auto">
           <Outlet />
         </div>

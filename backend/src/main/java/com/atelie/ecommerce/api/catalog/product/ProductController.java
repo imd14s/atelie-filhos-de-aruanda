@@ -1,175 +1,310 @@
 package com.atelie.ecommerce.api.catalog.product;
 
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
+import com.atelie.ecommerce.api.common.exception.BusinessException;
+import com.atelie.ecommerce.api.common.exception.NotFoundException;
+import java.math.BigDecimal;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.LocalDateTime;
-import java.util.List;
+import java.util.ArrayList;
+import java.util.Set;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.UUID;
+import java.util.List;
+import java.time.LocalDateTime;
+import java.util.stream.Collectors;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
+import lombok.extern.slf4j.Slf4j;
+import com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest;
+import com.atelie.ecommerce.api.catalog.product.dto.CreateVariantRequest;
+import com.atelie.ecommerce.api.catalog.product.dto.ProductResponse;
+import com.atelie.ecommerce.api.catalog.product.dto.ProductVariantResponse;
+import com.atelie.ecommerce.api.catalog.product.dto.ProductMediaResponse;
+
+@Slf4j
 @RestController
 @RequestMapping("/api/products")
 public class ProductController {
 
-    private final ProductRepository productRepository;
     private final ProductService productService;
     private final MediaStorageService mediaStorageService;
 
-    public ProductController(ProductRepository productRepository,
-            ProductService productService,
+    public ProductController(ProductService productService,
             MediaStorageService mediaStorageService) {
-        this.productRepository = productRepository;
         this.productService = productService;
         this.mediaStorageService = mediaStorageService;
     }
 
     @GetMapping
+    @Transactional(readOnly = true)
     public ResponseEntity<?> getAll(
             @RequestParam(required = false) String slug,
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) String q,
+            @RequestParam(required = false) String marketplace,
             org.springframework.data.domain.Pageable pageable) {
 
         if (slug != null) {
-            return productRepository.findBySlug(slug)
-                    .map(ResponseEntity::ok)
-                    .orElse(ResponseEntity.notFound().build());
-        }
-
-        if (categoryId != null) {
-            return ResponseEntity.ok(productRepository.findByCategory_Id(categoryId, pageable));
+            return ResponseEntity.ok(toResponse(productService.findBySlug(slug)));
         }
 
         if (q != null && !q.isBlank()) {
-            return ResponseEntity.ok(productService.searchProducts(q, pageable));
+            return ResponseEntity.ok(productService.searchProducts(q, pageable).map(this::toResponse));
         }
 
-        return ResponseEntity.ok(productRepository.findAll(pageable));
+        return ResponseEntity.ok(productService.getAllActiveProducts(categoryId, marketplace, pageable).map(this::toResponse));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ProductEntity> getById(@PathVariable UUID id) {
-        return productRepository.findById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    @Transactional(readOnly = true)
+    public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
+        return ResponseEntity.ok(toResponse(productService.findById(id)));
     }
 
-    @PostMapping
-    public ResponseEntity<ProductEntity> create(@RequestBody ProductCreateRequest request) {
-        if (request.categoryId() == null) {
-            return ResponseEntity.badRequest().build();
+    @PostMapping(consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
+    @Transactional
+    public ResponseEntity<?> create(
+            @RequestPart("product") CreateProductRequest request,
+            @RequestPart(value = "images", required = false) MultipartFile[] images) {
+
+        validateRequest(request);
+
+        com.atelie.ecommerce.domain.catalog.model.Product product = mapRequestToDomain(request);
+        com.atelie.ecommerce.domain.catalog.model.Product savedProduct = productService.saveProduct(product, images);
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(savedProduct));
+    }
+
+    @PutMapping(value = "/{id}", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
+    @Transactional
+    public ResponseEntity<?> update(
+            @PathVariable UUID id,
+            @RequestPart("product") CreateProductRequest request,
+            @RequestPart(value = "images", required = false) MultipartFile[] images) {
+        log.info("DEBUG: Controller recebeu update para ID: {}", id);
+
+        validateRequest(request);
+
+        com.atelie.ecommerce.domain.catalog.model.Product product = mapRequestToDomain(request);
+        product.setId(id); // Garantir que o ID da URL seja usado
+
+        com.atelie.ecommerce.domain.catalog.model.Product updatedProduct = productService.updateProduct(id, product, images);
+        
+        return ResponseEntity.ok(toResponse(updatedProduct));
+    }
+
+    private void validateRequest(CreateProductRequest request) {
+        if (request.getCategoryId() == null) {
+            throw new BusinessException("A categoria é obrigatória.");
         }
+    }
 
-        ProductEntity product = new ProductEntity();
-        product.setName(request.name());
-        product.setDescription(request.description());
-        product.setPrice(request.price());
-        product.setStockQuantity(request.stockQuantity());
+    private List<com.atelie.ecommerce.domain.catalog.model.ProductVariant> mapRequestVariantsToDomain(List<CreateProductRequest.VariantRequest> variantRequests) {
+        if (variantRequests == null) return new ArrayList<>();
+        
+        return variantRequests.stream().map(v -> {
+            com.atelie.ecommerce.domain.catalog.model.ProductVariant variant = com.atelie.ecommerce.domain.catalog.model.ProductVariant.builder()
+                .id(v.id())
+                .sku(v.sku())
+                .price(v.price())
+                .originalPrice(v.originalPrice())
+                .stockQuantity(v.stock() != null ? v.stock() : 0)
+                .name(v.name())
+                .description(v.description())
+                .active(true)
+                .color(v.color())
+                .size(v.size())
+                .imageUrl(v.imageUrl())
+                .isMain(v.isMain())
+                .weight(v.weight())
+                .height(v.height())
+                .width(v.width())
+                .length(v.length())
+                .build();
+            
+            if (v.media() != null) {
+                variant.setMedia(v.media().stream()
+                        .map(m -> com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder()
+                                .url(m.url())
+                                .type(m.type())
+                                .isMain(m.isMain())
+                                .build())
+                        .collect(Collectors.toList()));
+                
+                // Definir imageUrl se houver uma mídia marcada como isMain E for imagem
+                v.media().stream()
+                        .filter(m -> m.isMain() && !"VIDEO".equals(m.type()))
+                        .findFirst()
+                        .ifPresent(m -> variant.setImageUrl(m.url()));
+            }
+            
+            return variant;
+        }).collect(Collectors.toList());
+    }
 
-        if (request.media() != null) {
-            List<String> imageUrls = request.media().stream()
-                    .map(ProductCreateRequest.ProductMediaItem::url)
-                    .toList();
-            product.setImages(imageUrls);
+    private com.atelie.ecommerce.domain.catalog.model.Product mapRequestToDomain(CreateProductRequest request) {
+        // Obter dados comerciais da primeira variante, já que o produto grupo não os possui mais
+        com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest.VariantRequest firstVariant = 
+            (request.getVariants() != null && !request.getVariants().isEmpty()) ? request.getVariants().get(0) : null;
+
+        com.atelie.ecommerce.domain.catalog.model.Product product = com.atelie.ecommerce.domain.catalog.model.Product.builder()
+            .name(firstVariant != null ? firstVariant.name() : "Produto sem título")
+            .description(firstVariant != null ? firstVariant.description() : "")
+            .price(firstVariant != null ? firstVariant.price() : BigDecimal.ZERO)
+            .originalPrice(firstVariant != null ? firstVariant.originalPrice() : BigDecimal.ZERO)
+            .categoryId(request.getCategoryId())
+            .active(request.getActive() != null ? request.getActive() : true)
+            .weight(firstVariant != null && firstVariant.weight() != null ? firstVariant.weight() : BigDecimal.ZERO)
+            .height(firstVariant != null && firstVariant.height() != null ? firstVariant.height() : BigDecimal.ZERO)
+            .width(firstVariant != null && firstVariant.width() != null ? firstVariant.width() : BigDecimal.ZERO)
+            .length(firstVariant != null && firstVariant.length() != null ? firstVariant.length() : BigDecimal.ZERO)
+            .marketplaceIds(request.getMarketplaceIds() != null ? request.getMarketplaceIds() : new ArrayList<>())
+            .parentVariantId(request.getParentVariantId())
+            .alertEnabled(request.getAlertEnabled() != null ? request.getAlertEnabled() : false)
+            .variants(mapRequestVariantsToDomain(request.getVariants()))
+            .build();
+        
+        if (firstVariant != null && firstVariant.imageUrl() != null) {
+            product.setImageUrl(firstVariant.imageUrl());
         }
+        
+        return product;
+    }
 
-        product.setCreatedAt(LocalDateTime.now());
-        product.setUpdatedAt(LocalDateTime.now());
-        product.setActive(request.active() != null ? request.active() : true);
 
-        // Map variants
-        List<com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity> variants = null;
-        if (request.variants() != null) {
-            variants = request.variants().stream().map(v -> {
-                String attrsJson = "{}";
-                try {
-                    if (v.attributes() != null) {
-                        attrsJson = new com.fasterxml.jackson.databind.ObjectMapper()
-                                .writeValueAsString(v.attributes());
-                    }
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
+    private ProductResponse toResponse(com.atelie.ecommerce.domain.catalog.model.Product product) {
+        if (product == null) return null;
+        List<String> images = product.getImages() != null ? new ArrayList<>(product.getImages()) : new ArrayList<>();
+        
+        return ProductResponse.builder()
+                .id(product.getId())
+                .name(product.getName())
+                .description(product.getDescription())
+                .price(product.getPrice())
+                .originalPrice(product.getOriginalPrice())
+                .stockQuantity(product.getStockQuantity())
+                .weight(product.getWeight())
+                .height(product.getHeight())
+                .width(product.getWidth())
+                .length(product.getLength())
+                .imageUrl(product.getImageUrl())
+                .discountPercentage(product.getDiscountPercentage())
+                .categoryId(product.getCategoryId())
+                .images(images)
+                .media(product.getMedia() != null ? product.getMedia().stream()
+                        .map(m -> ProductMediaResponse.builder()
+                                .url(m.getUrl())
+                                .type(m.getType())
+                                .isMain(m.isMain())
+                                .build())
+                        .collect(Collectors.toList()) : new ArrayList<ProductMediaResponse>())
+                .variants(product.getVariants() != null ? product.getVariants().stream().map(this::toVariantResponse).collect(Collectors.toList()) : null)
+                .marketplaceIds(product.getMarketplaceIds())
+                .active(product.getActive())
+                .alertEnabled(product.getAlertEnabled())
+                .createdAt(product.getCreatedAt())
+                .updatedAt(product.getUpdatedAt())
+                .slug(product.getSlug())
+                .parentVariantId(product.getParentVariantId())
+                .build();
+    }
 
-                return com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity.builder()
-                        .sku(v.sku())
-                        .price(v.price())
-                        .stockQuantity(v.stock())
-                        .active(true)
-                        .attributesJson(attrsJson)
-                        .build();
-            }).toList();
-        }
-
-        ProductEntity savedProduct = productService.saveProduct(product, request.categoryId(), variants);
-
-        return ResponseEntity.ok(savedProduct);
+    private ProductVariantResponse toVariantResponse(com.atelie.ecommerce.domain.catalog.model.ProductVariant variant) {
+        if (variant == null) return null;
+        List<String> images = variant.getImages() != null ? new ArrayList<>(variant.getImages()) : new ArrayList<>();
+        
+        return ProductVariantResponse.builder()
+                .id(variant.getId())
+                .sku(variant.getSku())
+                .gtin(variant.getGtin())
+                .name(variant.getName())
+                .description(variant.getDescription())
+                .price(variant.getPrice())
+                .originalPrice(variant.getOriginalPrice())
+                .stockQuantity(variant.getStockQuantity())
+                .color(variant.getColor())
+                .size(variant.getSize())
+                .imageUrl(variant.getImageUrl())
+                .images(images)
+                .media(variant.getMedia() != null ? variant.getMedia().stream()
+                        .map(m -> ProductMediaResponse.builder()
+                                .url(m.getUrl())
+                                .type(m.getType())
+                                .isMain(m.isMain())
+                                .build())
+                        .collect(Collectors.toList()) : new ArrayList<ProductMediaResponse>())
+                .active(variant.getActive())
+                .weight(variant.getWeight())
+                .height(variant.getHeight())
+                .width(variant.getWidth())
+                .length(variant.getLength())
+                .createdAt(variant.getCreatedAt())
+                .updatedAt(variant.getUpdatedAt())
+                .build();
     }
 
     @PostMapping("/upload-image")
     public ResponseEntity<?> uploadImage(@RequestParam("file") MultipartFile file) {
         try {
             var mediaAsset = mediaStorageService.upload(file, "product-image", true);
-            return ResponseEntity.ok(new java.util.HashMap<String, String>() {
-                {
-                    put("id", mediaAsset.getId().toString());
-                    put("url", "/api/media/public/" + mediaAsset.getId());
-                }
-            });
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.badRequest().body(ex.getMessage());
+            Map<String, String> response = new HashMap<>();
+            response.put("id", mediaAsset.getId().toString());
+            response.put("url", "/api/media/public/" + mediaAsset.getId());
+            return ResponseEntity.ok(response);
         } catch (Exception ex) {
             return ResponseEntity.internalServerError().body("Falha no upload: " + ex.getMessage());
         }
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<ProductEntity> update(@PathVariable UUID id, @RequestBody ProductEntity productDetails) {
-        try {
-            return ResponseEntity.ok(productService.updateProduct(id, productDetails));
-        } catch (com.atelie.ecommerce.api.common.exception.NotFoundException e) {
-            return ResponseEntity.notFound().build();
-        }
-    }
-
     @PutMapping("/{id}/toggle-alert")
     public ResponseEntity<Void> toggleAlert(@PathVariable UUID id) {
-        try {
-            productService.toggleAlert(id);
-            return ResponseEntity.ok().build();
-        } catch (com.atelie.ecommerce.api.common.exception.NotFoundException e) {
-            return ResponseEntity.notFound().build();
-        }
+        productService.toggleAlert(id);
+        return ResponseEntity.ok().build();
     }
 
     @PostMapping("/generate-description")
-    public ResponseEntity<?> generateDescription(@RequestBody java.util.Map<String, String> payload) {
+    public ResponseEntity<?> generateDescription(@RequestBody Map<String, String> payload) {
         String title = payload.get("title");
-        if (title == null || title.isBlank())
-            return ResponseEntity.badRequest().body("Title required");
+        String imageUrl = payload.get("imageUrl");
+
+        if (title == null || title.isBlank() || imageUrl == null || imageUrl.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Título e imagem são obrigatórios."));
+        }
 
         try {
-            String desc = productService.generateDescription(title);
-            return ResponseEntity.ok(java.util.Map.of("description", desc));
+            Map<String, String> desc = productService.generateProductInfo(title, imageUrl);
+            return ResponseEntity.ok(desc);
         } catch (com.atelie.ecommerce.api.common.exception.BusinessException e) {
-            return ResponseEntity.badRequest().body(java.util.Map.of("error", e.getMessage()));
+            return ResponseEntity.status(422).body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(java.util.Map.of("error", "Erro interno"));
+            log.error("Erro ao processar IA: {}", e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Erro ao processar IA: " + e.getMessage()));
         }
+    }
+
+    @PatchMapping("/{id}/toggle")
+    public ResponseEntity<Void> toggleActive(@PathVariable UUID id) {
+        productService.toggleProductActive(id);
+        return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        if (productRepository.existsById(id)) {
-            productRepository.deleteById(id);
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.notFound().build();
+        productService.deleteProduct(id);
+        return ResponseEntity.noContent().build();
     }
+
 }

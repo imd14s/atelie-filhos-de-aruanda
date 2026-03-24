@@ -6,8 +6,11 @@ export interface User {
     email: string;
     role: Role;
     active: boolean;
+    subscribedNewsletter?: boolean;
     createdAt: string;
-    // Optional for compatibility if backend doesn't send them yet
+    cellphone?: string;
+    birthDate?: string;
+    gender?: string;
     permissions?: string[];
     lastLogin?: string;
     avatarUrl?: string;
@@ -16,6 +19,9 @@ export interface User {
 export interface CreateUserDTO {
     name: string;
     email: string;
-    password?: string; // Optional only if editing, strictly required for creation
+    password?: string;
     role: Role;
+    cellphone?: string;
+    birthDate?: string;
+    gender?: string;
 }

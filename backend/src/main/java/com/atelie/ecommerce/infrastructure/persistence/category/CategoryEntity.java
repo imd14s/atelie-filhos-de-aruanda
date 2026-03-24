@@ -13,6 +13,9 @@ public class CategoryEntity {
 
     private String name;
     
+    @Column(unique = true, nullable = false)
+    private String slug;
+    
     private Boolean active;
 
     @Column(name = "created_at")
@@ -38,6 +41,35 @@ public class CategoryEntity {
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
 
+    public String getSlug() { return slug; }
+    public void setSlug(String slug) { this.slug = slug; }
+
+    @PrePersist
+    protected void onPrePersist() {
+        if (this.slug == null || this.slug.isBlank()) {
+            this.slug = generateSlug(this.name);
+        }
+        if (createdAt == null) createdAt = LocalDateTime.now();
+        if (updatedAt == null) updatedAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onPreUpdate() {
+        if (this.slug == null || this.slug.isBlank()) {
+            this.slug = generateSlug(this.name);
+        }
+        updatedAt = LocalDateTime.now();
+    }
+
+    private String generateSlug(String name) {
+        if (name == null) return null;
+        return name.toLowerCase()
+                .replaceAll("[^a-z0-9\\s]", "")
+                .replaceAll("\\s+", "-")
+                .replaceAll("-+", "-")
+                .trim();
+    }
+
     public Boolean getActive() { return active; }
     public void setActive(Boolean active) { this.active = active; }
 
@@ -46,15 +78,4 @@ public class CategoryEntity {
 
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
-
-    @PrePersist
-    protected void onCreate() {
-        if (createdAt == null) createdAt = LocalDateTime.now();
-        if (updatedAt == null) updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
 }

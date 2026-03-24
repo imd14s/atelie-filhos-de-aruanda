@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.dashboard;
 
 import com.atelie.ecommerce.application.service.integration.N8nService;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.domain.order.repository.OrderRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,11 +16,11 @@ import java.util.Map;
 @RequestMapping("/api/dashboard")
 public class DashboardController {
 
-    private final ProductRepository productRepository;
+    private final JpaProductRepository productRepository;
     private final OrderRepository orderRepository;
     private final N8nService n8nService;
 
-    public DashboardController(ProductRepository productRepository,
+    public DashboardController(JpaProductRepository productRepository,
                               OrderRepository orderRepository,
                               N8nService n8nService) {
         this.productRepository = productRepository;

@@ -21,11 +21,12 @@ public class ProductIntegrationEntity {
     @JoinColumn(name = "product_id")
     private ProductEntity product;
 
-    @Column(name = "integration_type", nullable = false)
-    private String integrationType;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "integration_id", nullable = false)
+    private com.atelie.ecommerce.infrastructure.persistence.integration.entity.MarketplaceIntegrationEntity integration;
 
-    @Column(name = "external_id")
-    private String externalId;
+    @Column(name = "external_product_id")
+    private String externalProductId;
 
     @Column(name = "sku_external")
     private String skuExternal;
@@ -33,10 +34,62 @@ public class ProductIntegrationEntity {
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
-    public ProductIntegrationEntity(ProductEntity product, String integrationType, String externalId, String skuExternal) {
+    public UUID getId() {
+        return id;
+    }
+
+    public void setId(UUID id) {
+        this.id = id;
+    }
+
+    public ProductEntity getProduct() {
+        return product;
+    }
+
+    public void setProduct(ProductEntity product) {
         this.product = product;
-        this.integrationType = integrationType;
-        this.externalId = externalId;
+    }
+
+    public com.atelie.ecommerce.infrastructure.persistence.integration.entity.MarketplaceIntegrationEntity getIntegration() {
+        return integration;
+    }
+
+    public void setIntegration(
+            com.atelie.ecommerce.infrastructure.persistence.integration.entity.MarketplaceIntegrationEntity integration) {
+        this.integration = integration;
+    }
+
+    public String getExternalProductId() {
+        return externalProductId;
+    }
+
+    public void setExternalProductId(String externalProductId) {
+        this.externalProductId = externalProductId;
+    }
+
+    public String getSkuExternal() {
+        return skuExternal;
+    }
+
+    public void setSkuExternal(String skuExternal) {
+        this.skuExternal = skuExternal;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public ProductIntegrationEntity(ProductEntity product,
+            com.atelie.ecommerce.infrastructure.persistence.integration.entity.MarketplaceIntegrationEntity integration,
+            String externalProductId,
+            String skuExternal) {
+        this.product = product;
+        this.integration = integration;
+        this.externalProductId = externalProductId;
         this.skuExternal = skuExternal;
         this.createdAt = LocalDateTime.now();
     }

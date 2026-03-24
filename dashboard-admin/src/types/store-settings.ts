@@ -1,4 +1,4 @@
-export type ServiceType = 'SHIPPING' | 'PAYMENT';
+export type ServiceType = 'SHIPPING' | 'PAYMENT' | 'MARKETPLACE';
 
 export interface AdminServiceProvider {
     id: string;
@@ -26,9 +26,20 @@ export interface MercadoPagoConfig {
         currency: 'BRL' | 'USD';
         market: string;
     };
-    credentials: {
+    mode?: 'sandbox' | 'production';
+    credentials?: { // legacy compatibility
         accessToken: string;
         publicKey: string;
+    };
+    production_credentials?: {
+        accessToken: string;
+        publicKey: string;
+        webhookSecret?: string;
+    };
+    test_credentials?: {
+        accessToken: string;
+        publicKey: string;
+        webhookSecret?: string;
     };
     webhooks: {
         url: string;
@@ -50,6 +61,7 @@ export interface MercadoPagoConfig {
             pix: {
                 active: boolean;
                 expirationMinutes: number;
+                discountPercent: number;
                 instructions?: string;
             };
             boleto: {
@@ -72,9 +84,9 @@ export interface MercadoPagoConfig {
 
 // Legacy/UI Compatibility
 export interface ShippingProvider extends AdminServiceProvider {
-    config: Record<string, any>;
+    config: Record<string, unknown>;
 }
 
 export interface PaymentProvider extends AdminServiceProvider {
-    config: Record<string, any>;
+    config: Record<string, unknown>;
 }

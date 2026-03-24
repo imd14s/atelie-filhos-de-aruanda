@@ -1,55 +1,236 @@
 import { api } from '../api/axios';
 import type { Product, CreateProductDTO } from '../types/product';
 
+interface BackendMedia {
+  id?: string;
+  url: string;
+  type: 'IMAGE' | 'VIDEO';
+  isMain?: boolean;
+}
+
+interface BackendVariant {
+  id: string;
+  sku: string;
+  stockQuantity?: number;
+  stock?: number;
+  title?: string;
+  price?: number;
+  description?: string;
+  attributesJson?: string;
+  attributes?: Record<string, unknown>;
+  images?: string[];
+  imageUrl?: string;
+  media?: BackendMedia[];
+  color?: string;
+  size?: string;
+}
+
+interface BackendProduct {
+  id: string;
+  category: string | { id: string };
+  active: boolean;
+  parentVariantId?: string;
+  parent_variant_id?: string;
+  variants?: BackendVariant[];
+  marketplaceIds?: string[];
+  tenantId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export const ProductService = {
   getAll: async (): Promise<Product[]> => {
-    const { data } = await api.get<any>('/products');
-    // Se vier paginado (Spring Page), retorna o content. Se vier array direto, retorna data.
+    const { data } = await api.get<{ content?: BackendProduct[] } | BackendProduct[]>('/products');
     const content = Array.isArray(data) ? data : (data.content || []);
 
-    // Map backend 'name' to frontend 'title' to ensure list displays correctly
-    return content.map((p: any) => ({
-      ...p,
-      title: p.name || p.title || 'Sem Título',
-      stock: p.stockQuantity !== undefined ? p.stockQuantity : p.stock
-    }));
+    return content.map((p) => {
+      const parentVariantId = p.parentVariantId || p.parent_variant_id;
+      const variants = (p.variants || []).map(v => ({
+        ...v,
+        stock: v.stockQuantity ?? v.stock ?? 0
+      }));
+      
+      const parentVariant = variants.find(v => v.id === parentVariantId) || variants[0];
+
+      return {
+        ...p,
+        title: parentVariant?.title,
+        price: parentVariant?.price,
+        stock: parentVariant?.stock ?? 0,
+        description: parentVariant?.description,
+        category: (typeof p.category === 'string' ? p.category : p.category?.id || '') as string,
+        variants
+      } as unknown as Product;
+    });
   },
 
   getById: async (id: string): Promise<Product> => {
-    const { data } = await api.get<any>(`/products/${id}`);
+    const { data } = await api.get<BackendProduct>(`/products/${id}`);
+    const res = data;
+    const parentVariantId = data.parentVariantId ?? data.parent_variant_id;
+
+    const variants = (res.variants || []).map((v) => {
+      const vImageUrl = v.imageUrl || '';
+      
+      return {
+        ...v,
+        stock: v.stockQuantity !== undefined ? v.stockQuantity : (v.stock || 0),
+        color: v.color || '',
+        size: v.size || '',
+        media: (v.media || (v.images || []).map((url: string, index: number) => {
+          const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
+          const isMain = vImageUrl ? url === vImageUrl : (index === 0 && !isVideo);
+          
+          return {
+            id: url,
+            url: url,
+            type: isVideo ? 'VIDEO' : 'IMAGE',
+            isMain
+          };
+        })).map((m) => {
+          return {
+            ...m,
+            id: m.id || m.url,
+            isMain: vImageUrl ? m.url === vImageUrl : m.isMain
+          };
+        })
+      } as Product['variants'][0];
+    });
+
+    const parentVariant = variants.find(v => v.id === parentVariantId) || variants[0];
 
     // Adapter: Transform Backend Entity to Frontend Interface
     const product: Product = {
       ...data,
-      // Map 'stockQuantity' (backend) to 'stock' (frontend)
-      stock: data.stockQuantity !== undefined ? data.stockQuantity : data.stock,
-
-      // Parse attributesJson string to attributes object
-      variants: (data.variants || []).map((v: any) => ({
-        ...v,
-        stock: v.stockQuantity, // Map variant stock
-        attributes: v.attributesJson ? JSON.parse(v.attributesJson) : (v.attributes || {}),
-        media: [] // Backend variants don't have media yet
-      })),
-
-      // Map simple string[] images to full ProductMedia[]
-      media: (data.images || []).map((url: string, index: number) => ({
-        id: crypto.randomUUID(), // Generate temp ID for frontend key
-        url: url,
-        type: 'IMAGE',
-        isMain: index === 0
-      }))
-    };
+      id,
+      title: parentVariant?.title,
+      price: parentVariant?.price,
+      stock: parentVariant?.stock ?? 0,
+      description: parentVariant?.description,
+      category: (typeof data.category === 'string' ? data.category : data.category?.id || '') as string,
+      tenantId: (data.tenantId ?? '1') as string,
+      active: (data.active !== false),
+      parentVariantId: parentVariantId as string | undefined,
+      variants
+    } as Product;
 
     return product;
   },
 
   create: async (product: CreateProductDTO) => {
-    return api.post('/products', product);
+    const formData = new FormData();
+    const filesMapping = new Map<string, File>();
+
+    // Helper to process media and collect files
+    const processMedia = (mediaList: Record<string, unknown>[]) => {
+      return (mediaList || []).map(mMap => {
+        const m = mMap as { file?: File; id: string; url: string };
+        if (m.file) {
+          filesMapping.set(m.id, m.file);
+          return { ...m, url: `cid:${m.id}`, file: undefined };
+        }
+        return m;
+      });
+    };
+
+    const productToSave = {
+      ...product,
+      marketplaceIds: (product.marketplaceIds || []).filter(id => 
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+      ),
+      variants: (product.variants || []).map(v => {
+        const originalMedia = (v.media as unknown as Record<string, unknown>[]) || [];
+        const processedMedia = processMedia(originalMedia);
+        
+        // Se a imageUrl for um blob (nova imagem), encontramos qual item da mídia original tinha esse blob
+        let finalImageUrl = v.imageUrl;
+        if (v.imageUrl && v.imageUrl.startsWith('blob:')) {
+          const index = originalMedia.findIndex(m => (m as { url: string }).url === v.imageUrl);
+          if (index !== -1) {
+            finalImageUrl = processedMedia[index].url; // será cid:id
+          }
+        }
+
+        // Garantir que a media correspondente à finalImageUrl esteja marcada como isMain: true
+        const finalMedia = processedMedia.map(m => ({
+          ...m,
+          isMain: m.url === finalImageUrl
+        }));
+
+        return {
+          ...v,
+          imageUrl: finalImageUrl,
+          media: finalMedia
+        };
+      })
+    };
+
+    formData.append('product', new Blob([JSON.stringify(productToSave)], { type: 'application/json' }));
+    filesMapping.forEach((file, id) => {
+      formData.append('images', file, id);
+    });
+
+    return api.post('/products', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
   },
 
   update: async (id: string, product: Partial<CreateProductDTO>) => {
-    return api.put(`/products/${id}`, product);
+    const formData = new FormData();
+    const filesMapping = new Map<string, File>();
+
+    const processMedia = (mediaList: Record<string, unknown>[]) => {
+      return (mediaList || []).map(mMap => {
+        const m = mMap as { file?: File; id: string; url: string };
+        if (m.file) {
+          filesMapping.set(m.id, m.file);
+          return { ...m, url: `cid:${m.id}`, file: undefined };
+        }
+        return m;
+      });
+    };
+
+    const productToUpdate = {
+      ...product,
+      marketplaceIds: (product.marketplaceIds || []).filter(id => 
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+      ),
+      variants: (product.variants || []).map(v => {
+        const originalMedia = (v.media as unknown as Record<string, unknown>[]) || [];
+        const processedMedia = processMedia(originalMedia);
+        
+        // Se a imageUrl for um blob (nova imagem), encontramos qual item da mídia original tinha esse blob
+        let finalImageUrl = v.imageUrl;
+        if (v.imageUrl && v.imageUrl.startsWith('blob:')) {
+          const index = originalMedia.findIndex(m => (m as { url: string }).url === v.imageUrl);
+          if (index !== -1) {
+            finalImageUrl = processedMedia[index].url; // será cid:id
+          }
+        }
+
+        // Garantir que a media correspondente à finalImageUrl esteja marcada como isMain: true
+        const finalMedia = processedMedia.map(m => ({
+          ...m,
+          isMain: m.url === finalImageUrl
+        }));
+
+        return {
+          ...v,
+          imageUrl: finalImageUrl,
+          media: finalMedia
+        };
+      })
+    };
+
+    console.log('DEBUG: Enviando payload de atualização:', productToUpdate);
+    formData.append('product', new Blob([JSON.stringify(productToUpdate)], { type: 'application/json' }));
+    filesMapping.forEach((file, id) => {
+      formData.append('images', file, id);
+    });
+
+    return api.put(`/products/${id}`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
   },
 
   toggleActive: async (id: string) => {
@@ -64,8 +245,8 @@ export const ProductService = {
     await api.put(`/products/${id}/toggle-alert`);
   },
 
-  generateDescription: async (title: string): Promise<string> => {
-    const { data } = await api.post<{ description: string }>('/products/generate-description', { title });
-    return data.description;
+  generateDescription: async (title: string, imageUrl?: string): Promise<{ title: string, description: string }> => {
+    const { data } = await api.post<{ title: string, description: string }>('/products/generate-description', { title, imageUrl });
+    return data;
   }
 };

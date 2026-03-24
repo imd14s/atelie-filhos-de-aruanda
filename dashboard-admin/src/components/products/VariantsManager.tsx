@@ -1,120 +1,112 @@
-import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Trash2, Pencil, Image as ImageIcon, Crown, Star } from 'lucide-react';
 import type { ProductVariant } from '../../types/product';
+import { getImageUrl } from '../../utils/imageUtils';
 
 interface VariantsManagerProps {
     variants: ProductVariant[];
     onChange: (variants: ProductVariant[]) => void;
+    onEdit?: (variant: ProductVariant) => void;
+    onSetParent?: (id: string) => void;
+    parentVariantId?: string | null;
 }
 
-export function VariantsManager({ variants, onChange }: VariantsManagerProps) {
-    const [newVariant, setNewVariant] = useState<Partial<ProductVariant>>({
-        sku: '',
-        price: 0,
-        stock: 0,
-        attributes: { size: '', color: '' }
-    });
-
-    const handleAdd = () => {
-        if (!newVariant.sku) return;
-
-        const variant: ProductVariant = {
-            id: crypto.randomUUID(),
-            sku: newVariant.sku!,
-            price: newVariant.price || 0,
-            stock: newVariant.stock || 0,
-            attributes: { ...newVariant.attributes },
-        };
-
-        onChange([...variants, variant]);
-        setNewVariant({ sku: '', price: 0, stock: 0, attributes: { size: '', color: '' } });
-    };
-
+export function VariantsManager({ variants, onChange, onEdit, onSetParent, parentVariantId }: VariantsManagerProps) {
     const removeVariant = (id: string) => {
         onChange(variants.filter(v => v.id !== id));
     };
 
+    if (variants.length === 0) {
+        return <div className="p-6 text-center text-gray-400 text-sm border rounded bg-gray-50 border-dashed">Nenhuma variante adicionada ainda. Preencha os dados acima e clique em "Adicionar".</div>;
+    }
+
     return (
-        <div className="space-y-4 border rounded-lg p-4 bg-gray-50">
-            <h3 className="font-semibold text-gray-700">Variantes do Produto</h3>
-
-            {/* Form de Adição Rápida */}
-            <div className="grid grid-cols-5 gap-2 items-end">
-                <div>
-                    <label className="text-xs text-gray-500">SKU</label>
-                    <input
-                        className="w-full p-2 border rounded"
-                        value={newVariant.sku}
-                        onChange={e => setNewVariant({ ...newVariant, sku: e.target.value })}
-                        placeholder="SKU-123"
-                    />
-                </div>
-                <div>
-                    <label className="text-xs text-gray-500">Tamanho</label>
-                    <input
-                        className="w-full p-2 border rounded"
-                        value={newVariant.attributes?.size}
-                        onChange={e => setNewVariant({
-                            ...newVariant,
-                            attributes: { ...newVariant.attributes, size: e.target.value }
-                        })}
-                        placeholder="P, M, G"
-                    />
-                </div>
-                <div>
-                    <label className="text-xs text-gray-500">Cor</label>
-                    <input
-                        className="w-full p-2 border rounded"
-                        value={newVariant.attributes?.color}
-                        onChange={e => setNewVariant({
-                            ...newVariant,
-                            attributes: { ...newVariant.attributes, color: e.target.value }
-                        })}
-                        placeholder="Azul"
-                    />
-                </div>
-                <div>
-                    <label className="text-xs text-gray-500">Preço</label>
-                    <input
-                        type="number"
-                        className="w-full p-2 border rounded"
-                        value={newVariant.price || ''}
-                        onChange={e => setNewVariant({ ...newVariant, price: e.target.value ? Number(e.target.value) : 0 })}
-                        placeholder="0.00"
-                    />
-                </div>
-                <button
-                    type="button"
-                    onClick={handleAdd}
-                    className="bg-indigo-600 text-white p-2 rounded flex items-center justify-center hover:bg-indigo-700"
-                >
-                    <Plus size={20} />
-                </button>
-            </div>
-
-            {/* Lista de Variantes */}
-            <div className="bg-white rounded border divide-y">
-                {variants.map(variant => (
-                    <div key={variant.id} className="p-3 flex items-center justify-between text-sm">
-                        <div className="flex gap-4">
-                            <span className="font-mono bg-gray-100 px-2 rounded">{variant.sku}</span>
-                            <span className="text-gray-600">
-                                {variant.attributes.size} / {variant.attributes.color}
-                            </span>
-                            <span className="font-medium">R$ {variant.price.toFixed(2)}</span>
+        <div data-testid="variants-list" className="bg-white rounded border divide-y shadow-sm">
+            {variants.map((variant, index) => (
+                <div key={variant.id || index} data-testid={`variant-row-${index}`} className="p-3 flex items-center justify-between text-sm">
+                    <div className="flex gap-4 items-center flex-wrap">
+                        {variant.imageUrl ? (
+                            <div className="relative">
+                                <img src={getImageUrl(variant.imageUrl)} alt="Variant" className="w-10 h-10 rounded object-cover border" />
+                                {variant.media && variant.media.length > 1 && (
+                                    <span className="absolute -top-2 -right-2 bg-indigo-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full z-10">
+                                        {variant.media.length}
+                                    </span>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="w-10 h-10 rounded bg-gray-100 flex items-center justify-center border text-gray-400">
+                                <ImageIcon size={16} />
+                            </div>
+                        )}
+                        <span className="font-mono bg-indigo-50 text-indigo-700 px-2 py-1 flex items-center rounded text-xs">
+                            {variant.sku || 'SKU Auto-gerado'}
+                        </span>
+                        <div className="flex flex-col">
+                            <input 
+                                readOnly
+                                className="text-gray-900 font-medium bg-transparent border-none p-0 focus:ring-0 w-full cursor-default"
+                                value={variant.title || [variant.size, variant.color].filter(Boolean).join(' - ') || 'Sem atributos'}
+                            />
+                            <div className="flex gap-2 items-center">
+                                <span className="text-gray-500 text-xs">
+                                    {variant.stock} unidades
+                                </span>
+                                {(variant.weight || 0) > 0 && (
+                                    <span className="text-gray-400 text-[10px] bg-gray-50 px-1 border rounded">
+                                        {variant.weight}g | {variant.height}x{variant.width}x{variant.length}cm
+                                    </span>
+                                )}
+                            </div>
                         </div>
+                        <div className="flex flex-col ml-auto text-right">
+                            {variant.originalPrice && variant.originalPrice > variant.price && (
+                                <span className="text-gray-400 text-xs line-through">
+                                    R$ {variant.originalPrice.toFixed(2)}
+                                </span>
+                            )}
+                            <span className="font-medium text-emerald-600 block">
+                                R$ {(variant.price || 0).toFixed(2)}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div className="flex gap-1 ml-4 py-1">
+                        {onSetParent && (
+                            <button
+                                type="button"
+                                onClick={() => onSetParent(variant.id!)}
+                                className={`p-2 rounded transition-colors flex items-center gap-1 ${variant.id === parentVariantId ? 'text-amber-500 bg-amber-50 hover:bg-amber-100' : 'text-gray-400 hover:bg-gray-100'}`}
+                                aria-label={variant.id === parentVariantId ? "Principal" : "Tornar Principal"}
+                                data-testid="set-parent-btn"
+                                title={variant.id === parentVariantId ? "Principal" : "Tornar Principal"}
+                            >
+                                {variant.id === parentVariantId ? <Crown size={18} fill="currentColor" /> : <Star size={18} />}
+                                <span className="sr-only">Tornar Principal</span>
+                            </button>
+                        )}
+                        {onEdit && (
+                            <button
+                                type="button"
+                                onClick={() => onEdit(variant)}
+                                className="text-indigo-500 hover:bg-indigo-50 p-2 rounded transition-colors"
+                                aria-label="Editar variante"
+                                title="Editar variante"
+                            >
+                                <Pencil size={18} />
+                            </button>
+                        )}
                         <button
-                            onClick={() => removeVariant(variant.id)}
-                            className="text-red-500 hover:bg-red-50 p-1 rounded"
+                            type="button"
+                            onClick={() => removeVariant(variant.id!)}
+                            className="text-red-500 hover:bg-red-50 p-2 rounded transition-colors"
+                            aria-label="Remover variante"
+                            title="Remover variante"
                         >
-                            <Trash2 size={16} />
+                            <Trash2 size={18} />
                         </button>
                     </div>
-                ))}
-                {variants.length === 0 && (
-                    <div className="p-4 text-center text-gray-400 text-sm">Nenhuma variante adicionada</div>
-                )}
-            </div>
+                </div>
+            ))}
         </div>
     );
 }

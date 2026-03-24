@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.CouponRepository;
+import com.atelie.ecommerce.domain.marketing.repository.CouponRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

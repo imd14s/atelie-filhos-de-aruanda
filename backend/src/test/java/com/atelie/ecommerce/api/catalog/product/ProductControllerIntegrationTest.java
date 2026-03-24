@@ -2,9 +2,9 @@ package com.atelie.ecommerce.api.catalog.product;
 
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryRepository;
+import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,10 +40,10 @@ public class ProductControllerIntegrationTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private ProductRepository productRepository;
+    private JpaProductRepository productRepository;
 
     @Autowired
-    private CategoryRepository categoryRepository;
+    private JpaCategoryRepository categoryRepository;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -65,25 +65,38 @@ public class ProductControllerIntegrationTest {
         categoryRepository.save(category);
     }
 
+    private com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest createBaseRequest(String name) {
+        com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest request = new com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest();
+        request.setCategoryId(category.getId());
+        request.setActive(true);
+
+        com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest.VariantRequest variant = new com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest.VariantRequest();
+        variant.setName(name);
+        variant.setDescription("Description");
+        variant.setPrice(new BigDecimal("99.90"));
+        variant.setIsMain(true);
+
+        request.setVariants(List.of(variant));
+        return request;
+    }
+
     @Test
     @WithMockUser(roles = "ADMIN")
     void createProduct_WithValidData_ShouldSucceed() throws Exception {
-        ProductCreateRequest request = new ProductCreateRequest(
-                "Test Product",
-                "Description",
-                new BigDecimal("99.90"),
-                10,
-                category.getId(),
-                List.of(new ProductCreateRequest.ProductMediaItem("image1.jpg", "IMAGE", true)),
-                List.of(), // variants
-                true);
+        var request = createBaseRequest("Test Product");
 
-        mockMvc.perform(post("/api/products")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
+        org.springframework.mock.web.MockMultipartFile productPart = new org.springframework.mock.web.MockMultipartFile(
+                "product",
+                "",
+                "application/json",
+                objectMapper.writeValueAsString(request).getBytes());
+
+        mockMvc.perform(multipart("/api/products")
+                .file(productPart)
+                .contentType(MediaType.MULTIPART_FORM_DATA))
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNotEmpty())
-                .andExpect(jsonPath("$.name").value("Test Product"));
+                .andExpect(jsonPath("$.title").value("Test Product"));
     }
 
     @Test
@@ -95,25 +108,28 @@ public class ProductControllerIntegrationTest {
                 MediaType.IMAGE_JPEG_VALUE,
                 "fake image content".getBytes());
 
-        given(mediaStorageService.storeImage(any())).willReturn("stored-image.jpg");
+        com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetEntity mockAsset = new com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetEntity();
+        mockAsset.setId(1L);
+        mockAsset.setStorageKey("stored-image.jpg");
+
+        given(mediaStorageService.upload(any(), any(), any(Boolean.class))).willReturn(mockAsset);
 
         mockMvc.perform(multipart("/api/products/upload-image")
                 .file(file))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("stored-image.jpg")));
+                .andExpect(jsonPath("$.id").value(mockAsset.getId().toString()))
+                .andExpect(jsonPath("$.url").value("/api/media/public/" + mockAsset.getId()));
     }
 
     @Test
     void searchProducts_BySlug_ShouldReturnOne() throws Exception {
-        ProductEntity product = new ProductEntity();
-        product.setId(UUID.randomUUID());
+        ProductEntity product = new ProductEntity(UUID.randomUUID(), category, true);
         product.setName("Slug Product");
         product.setDescription("Desc");
         product.setPrice(BigDecimal.TEN);
+        product.getMainVariant().setSku("SLUG-" + UUID.randomUUID().toString().substring(0, 8));
         product.setStockQuantity(10); // Ensure valid state
-        product.setCategory(category);
         product.setSlug("slug-product");
-        product.setActive(true);
         productRepository.save(product);
 
         mockMvc.perform(get("/api/products")
@@ -123,25 +139,23 @@ public class ProductControllerIntegrationTest {
                 // returns Optional<Product> for slug search?
                 // Checking controller: findBySlug returns Optional, map to ok/notFound. So it
                 // returns single object.
-                .andExpect(jsonPath("$.name").value("Slug Product"));
+                .andExpect(jsonPath("$.title").value("Slug Product"));
     }
 
     @Test
     void searchProducts_ByCategory_ShouldReturnList() throws Exception {
-        ProductEntity product = new ProductEntity();
-        product.setId(UUID.randomUUID());
+        ProductEntity product = new ProductEntity(UUID.randomUUID(), category, true);
         product.setName("Category Product");
         product.setDescription("Desc");
         product.setPrice(BigDecimal.TEN);
+        product.getMainVariant().setSku("CAT-" + UUID.randomUUID().toString().substring(0, 8));
         product.setStockQuantity(10);
-        product.setCategory(category);
-        product.setActive(true);
         productRepository.save(product);
 
         mockMvc.perform(get("/api/products")
                 .param("categoryId", category.getId().toString()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].name").value("Category Product"));
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].title").value("Category Product"));
     }
 }

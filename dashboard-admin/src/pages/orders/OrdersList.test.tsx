@@ -1,25 +1,24 @@
 import { render, screen, fireEvent, waitFor } from '../../test-utils';
 import { OrdersPage } from './OrdersList';
 import { OrderService } from '../../services/OrderService';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-
+import type { Order } from '../../types/order';
 // Mock OrderService
-vi.mock('../../services/OrderService', () => ({
+jest.mock('../../services/OrderService', () => ({
     OrderService: {
-        getAll: vi.fn(),
-        cancel: vi.fn(),
+        getAll: jest.fn(),
+        cancel: jest.fn(),
     }
 }));
 
 describe('OrdersPage Component', () => {
     const mockOrders = [
-        { id: 'ORD1', customerName: 'Cliente 1', total: 100, status: 'PAID', createdAt: '2024-02-10T10:00:00Z' },
-        { id: 'ORD2', customerName: 'Cliente 2', total: 50, status: 'PENDING', createdAt: '2024-02-10T11:00:00Z' }
+        { id: 'ORD1', customerName: 'Cliente 1', totalAmount: 100, shippingCost: 0, discount: 0, status: 'PAID', createdAt: '2024-02-10T10:00:00Z' },
+        { id: 'ORD2', customerName: 'Cliente 2', totalAmount: 50, shippingCost: 0, discount: 0, status: 'PENDING', createdAt: '2024-02-10T11:00:00Z' }
     ];
 
     beforeEach(() => {
-        vi.clearAllMocks();
-        (OrderService.getAll as any).mockResolvedValue(mockOrders);
+        jest.clearAllMocks();
+        (OrderService.getAll as jest.Mock).mockResolvedValue(mockOrders as unknown as Order[]);
     });
 
     it('should render orders list correctly', async () => {
@@ -29,12 +28,12 @@ describe('OrdersPage Component', () => {
         expect(screen.getByText('Cliente 2')).toBeInTheDocument();
         // Check for presence of formatted total (ignoring exact locale formatting)
         expect(screen.getByText(/100,00/)).toBeInTheDocument();
-        expect(screen.getByText('PAID')).toBeInTheDocument();
-        expect(screen.getByText('PENDING')).toBeInTheDocument();
+        expect(screen.getByText('Pago')).toBeInTheDocument();
+        expect(screen.getByText('Pendente')).toBeInTheDocument();
     });
 
     it('should open cancel modal and cancel order', async () => {
-        (OrderService.cancel as any).mockResolvedValue({});
+        (OrderService.cancel as jest.Mock).mockResolvedValue({} as never);
         render(<OrdersPage />);
 
         const cancelButtons = await screen.findAllByTitle('Cancelar Pedido');
@@ -42,7 +41,7 @@ describe('OrdersPage Component', () => {
 
         expect(screen.getByText('Cancelar Pedido')).toBeInTheDocument();
 
-        const textArea = screen.getByRole('textbox');
+        const textArea = screen.getByPlaceholderText(/Ex: Produto fora de estoque/i);
         fireEvent.change(textArea, { target: { value: 'Motivo de teste' } });
 
         const confirmButton = screen.getByText('Confirmar Cancelamento');
@@ -51,7 +50,7 @@ describe('OrdersPage Component', () => {
         await waitFor(() => {
             expect(OrderService.cancel).toHaveBeenCalledWith('ORD2', 'Motivo de teste');
             // Check if status updated in the list
-            const cancelledStatus = screen.getAllByText('CANCELED');
+            const cancelledStatus = screen.getAllByText('Cancelado');
             expect(cancelledStatus.length).toBeGreaterThan(0);
         });
     });

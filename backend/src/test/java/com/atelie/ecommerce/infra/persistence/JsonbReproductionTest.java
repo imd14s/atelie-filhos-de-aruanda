@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.infra.persistence;
 
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryRepository;
+import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,13 +18,13 @@ import java.math.BigDecimal;
 public class JsonbReproductionTest {
 
     @Autowired
-    private ProductVariantRepository variantRepository;
+    private JpaProductVariantRepository variantRepository;
 
     @Autowired
-    private ProductRepository productRepository;
+    private JpaProductRepository productRepository;
 
     @Autowired
-    private CategoryRepository categoryRepository;
+    private JpaCategoryRepository categoryRepository;
 
     @Test
     public void testSaveVariantWithJsonb() {
@@ -41,12 +41,14 @@ public class JsonbReproductionTest {
         productRepository.save(product);
 
         // Save Variant with JSONB
-        ProductVariantEntity variant = new ProductVariantEntity();
-        variant.setProduct(product);
-        variant.setSku("SKU-123");
-        variant.setStockQuantity(10);
-        variant.setAttributesJson("{\"color\": \"red\"}"); // JSON content
-        variant.setActive(true);
+        ProductVariantEntity variant = new ProductVariantEntity(
+                product,
+                "SKU-123",
+                null,
+                null,
+                10,
+                "{\"color\": \"red\"}",
+                true);
 
         variantRepository.save(variant);
     }

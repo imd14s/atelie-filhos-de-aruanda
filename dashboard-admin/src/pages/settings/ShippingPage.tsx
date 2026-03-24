@@ -1,16 +1,30 @@
-import { useEffect, useState } from 'react';
-import { Truck, AlertCircle, Plus, LayoutGrid, ShieldCheck, Trash2, X, Code, Save } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Truck, AlertCircle, Plus, LayoutGrid, ShieldCheck, Trash2, Code, Save } from 'lucide-react';
+
 import { AdminProviderService } from '../../services/AdminProviderService';
 import type { AdminServiceProvider } from '../../types/store-settings';
+import { MelhorEnvioConfig, type MelhorEnvioConfigData } from '../../components/shipping/MelhorEnvioConfig';
+import { MandaBemConfig, type MandaBemConfigData } from '../../components/shipping/MandaBemConfig';
+import { J3FlexConfig, type J3Config } from '../../components/shipping/J3FlexConfig';
+import BaseModal from '../../components/ui/BaseModal';
+import Button from '../../components/ui/Button';
+import { useToast } from '../../context/ToastContext';
+
+const RECOMMENDED_PROVIDERS = [
+    { name: 'Melhor Envio', code: 'MELHOR_ENVIO', driverKey: 'shipping.melhorenvio', icon: '📦' },
+    { name: 'J3 Flex', code: 'J3_FLEX', driverKey: 'shipping.j3flex', icon: '🚚' },
+    { name: 'Manda Bem', code: 'MANDA_BEM', driverKey: 'shipping.mandabem', icon: '🚚' },
+];
 
 export function ShippingPage() {
     const [providers, setProviders] = useState<AdminServiceProvider[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [editingProvider, setEditingProvider] = useState<AdminServiceProvider | null>(null);
-    const [configJson, setConfigJson] = useState<string>('');
+    const [configData, setConfigData] = useState<MelhorEnvioConfigData | MandaBemConfigData | J3Config | Record<string, unknown>>({});
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-    const [newProvider, setNewProvider] = useState({ name: '', code: '' });
+    const [newProvider, setNewProvider] = useState({ name: '', code: '', driverKey: '' });
+    const { addToast } = useToast();
 
     useEffect(() => {
         loadData();
@@ -33,9 +47,10 @@ export function ShippingPage() {
     const handleToggle = async (id: string, currentStatus: boolean) => {
         try {
             await AdminProviderService.toggleProvider(id, !currentStatus);
-            setProviders(prev => prev.map(p => p.id === id ? { ...p, enabled: !currentStatus } : p));
-        } catch (err) {
-            alert('Erro ao atualizar status');
+            setProviders((prev: AdminServiceProvider[]) => prev.map(p => p.id === id ? { ...p, enabled: !currentStatus } : p));
+            addToast('Status atualizado com sucesso!', 'success');
+        } catch {
+            addToast('Erro ao atualizar status', 'error');
         }
     };
 
@@ -43,10 +58,11 @@ export function ShippingPage() {
         if (!confirm('Tem certeza que deseja remover este provedor de frete? Todas as configurações serão perdidas.')) return;
         try {
             await AdminProviderService.deleteProvider(id);
-            setProviders(prev => prev.filter(p => p.id !== id));
+            setProviders((prev: AdminServiceProvider[]) => prev.filter(p => p.id !== id));
             if (editingProvider?.id === id) setEditingProvider(null);
-        } catch (err) {
-            alert('Erro ao remover provedor.');
+            addToast('Provedor removido!', 'success');
+        } catch {
+            addToast('Erro ao remover provedor.', 'error');
         }
     };
 
@@ -61,10 +77,11 @@ export function ShippingPage() {
                 healthEnabled: true
             });
             setIsAddModalOpen(false);
-            setNewProvider({ name: '', code: '' });
+            setNewProvider({ name: '', code: '', driverKey: '' });
+            addToast('Provedor criado com sucesso!', 'success');
             loadData();
-        } catch (err) {
-            alert('Erro ao criar provedor.');
+        } catch {
+            addToast('Erro ao criar provedor.', 'error');
         }
     };
 
@@ -73,9 +90,16 @@ export function ShippingPage() {
             setEditingProvider(null);
             return;
         }
-        const config = await AdminProviderService.getProviderConfig(provider.id);
-        setEditingProvider(provider);
-        setConfigJson(config ? config.configJson : '{}');
+        
+        try {
+            const config = await AdminProviderService.getProviderConfig(provider.id);
+            setEditingProvider(provider);
+            setConfigData(config && config.configJson ? JSON.parse(config.configJson) : {});
+        } catch (err) {
+            console.error('Erro ao carregar configuração:', err);
+            setEditingProvider(provider);
+            setConfigData({});
+        }
     };
 
     const handleSaveConfig = async () => {
@@ -83,13 +107,13 @@ export function ShippingPage() {
         try {
             await AdminProviderService.saveProviderConfig({
                 providerId: editingProvider.id,
-                configJson: configJson,
+                configJson: JSON.stringify(configData),
                 environment: 'PRODUCTION'
             });
-            alert('Configuração de frete salva!');
+            addToast('Configuração de frete salva!', 'success');
             setEditingProvider(null);
-        } catch (err) {
-            alert('Erro ao salvar configuração.');
+        } catch {
+            addToast('Erro ao salvar configuração.', 'error');
         }
     };
 
@@ -108,12 +132,13 @@ export function ShippingPage() {
                         </div>
                     </div>
                 </div>
-                <button
+                <Button
                     onClick={() => setIsAddModalOpen(true)}
-                    className="flex items-center gap-2 bg-gray-900 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-gray-800 transition shadow-lg active:scale-95"
+                    variant="primary"
+                    className="shadow-lg"
                 >
                     <Plus size={20} /> Adicionar Provedor
-                </button>
+                </Button>
             </header>
 
             {error && (
@@ -151,9 +176,8 @@ export function ShippingPage() {
                                     <div>
                                         <div className="flex items-center gap-3">
                                             <h3 className="text-xl font-black text-gray-800">{provider.name}</h3>
-                                            <span className="bg-gray-100 text-gray-500 text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-widest">{provider.code}</span>
                                         </div>
-                                        <p className="text-sm text-gray-400 mt-1 font-medium">Logística: <span className="font-mono">{provider.id}</span></p>
+                                        <p className="text-sm text-gray-400 mt-1 font-medium">Serviço de Logística</p>
                                     </div>
                                 </div>
 
@@ -190,24 +214,47 @@ export function ShippingPage() {
 
                             {editingProvider?.id === provider.id && (
                                 <div className="p-8 pt-0 animate-slide-down space-y-4">
-                                    <div className="bg-gray-50 p-6 rounded-2xl border border-gray-200 space-y-3">
-                                        <label className="text-xs font-bold text-gray-500 uppercase flex items-center gap-2 tracking-widest">
-                                            <Code size={14} /> Payload de Configuração (JSONB)
-                                        </label>
-                                        <textarea
-                                            value={configJson}
-                                            onChange={(e) => setConfigJson(e.target.value)}
-                                            className="w-full h-48 p-4 font-mono text-sm border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none shadow-inner"
-                                            placeholder='{ "apiKey": "...", "token": "..." }'
+                                    {provider.code === 'MELHOR_ENVIO' ? (
+                                        <MelhorEnvioConfig
+                                            config={configData as MelhorEnvioConfigData}
+                                            onChange={setConfigData as (newConfig: MelhorEnvioConfigData) => void}
                                         />
-                                        <div className="flex justify-end pt-2">
-                                            <button
-                                                onClick={handleSaveConfig}
-                                                className="bg-indigo-600 text-white px-8 py-2.5 rounded-xl font-bold hover:bg-indigo-700 flex items-center gap-2 shadow-lg shadow-indigo-100 transition active:scale-95"
-                                            >
-                                                <Save size={18} /> Salvar Alterações
-                                            </button>
+                                    ) : provider.code === 'MANDA_BEM' ? (
+                                        <MandaBemConfig
+                                            config={configData as MandaBemConfigData}
+                                            onChange={setConfigData as (newConfig: MandaBemConfigData) => void}
+                                        />
+                                    ) : provider.code === 'J3_FLEX' ? (
+                                        <J3FlexConfig
+                                            config={configData as J3Config}
+                                            onChange={setConfigData as (newConfig: J3Config) => void}
+                                        />
+                                    ) : (
+                                        <div className="bg-gray-50 p-6 rounded-2xl border border-gray-200 space-y-3">
+                                            <label className="text-xs font-bold text-gray-500 uppercase flex items-center gap-2 tracking-widest">
+                                                <Code size={14} /> Payload de Configuração (JSONB)
+                                            </label>
+                                            <textarea
+                                                value={JSON.stringify(configData, null, 2)}
+                                                onChange={(e) => {
+                                                    try { setConfigData(JSON.parse(e.target.value)); } catch {
+                                                        // Ignora erro de parsing JSON parcial
+                                                    }
+                                                }}
+                                                className="w-full h-48 p-4 font-mono text-sm border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none shadow-inner"
+                                                placeholder='{ "apiKey": "...", "token": "..." }'
+                                            />
                                         </div>
+                                    )}
+
+                                    <div className="flex justify-end pt-2">
+                                        <Button
+                                            onClick={handleSaveConfig}
+                                            variant="primary"
+                                            className="px-8 shadow-lg shadow-indigo-100"
+                                        >
+                                            <Save size={18} /> Salvar Alterações
+                                        </Button>
                                     </div>
                                 </div>
                             )}
@@ -217,55 +264,88 @@ export function ShippingPage() {
             )}
 
             {/* Modal de Adicionar Provedor */}
-            {isAddModalOpen && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-                    <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-slide-up">
-                        <div className="p-6 border-b flex justify-between items-center bg-gray-50">
-                            <h3 className="text-xl font-bold text-gray-800">Novo Provedor de Frete</h3>
-                            <button onClick={() => setIsAddModalOpen(false)} className="p-2 hover:bg-gray-200 rounded-full transition">
-                                <X size={20} />
-                            </button>
-                        </div>
-                        <div className="p-6 space-y-4">
-                            <div className="space-y-1">
-                                <label className="text-sm font-semibold text-gray-600">Nome Transportadora</label>
-                                <input
-                                    type="text"
-                                    placeholder="Ex: Melhor Envio"
-                                    className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
-                                    value={newProvider.name}
-                                    onChange={e => setNewProvider({ ...newProvider, name: e.target.value })}
-                                />
-                            </div>
-                            <div className="space-y-1">
-                                <label className="text-sm font-semibold text-gray-600">Código de Serviço</label>
-                                <input
-                                    type="text"
-                                    placeholder="Ex: MELHOR_ENVIO"
-                                    className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none uppercase font-mono"
-                                    value={newProvider.code}
-                                    onChange={e => setNewProvider({ ...newProvider, code: e.target.value.toUpperCase() })}
-                                />
-                            </div>
-                        </div>
-                        <div className="p-6 bg-gray-50 flex gap-3">
+            <BaseModal
+                isOpen={isAddModalOpen}
+                onClose={() => setIsAddModalOpen(false)}
+                title="Novo Provedor de Frete"
+                maxWidth="max-w-md"
+            >
+                <div className="space-y-6">
+                    <div className="grid grid-cols-2 gap-3 mb-2">
+                        {RECOMMENDED_PROVIDERS.map(p => (
                             <button
-                                onClick={() => setIsAddModalOpen(false)}
-                                className="flex-1 py-3 text-gray-500 font-bold hover:text-gray-800 transition"
+                                key={p.code}
+                                onClick={() => setNewProvider({ name: p.name, code: p.code, driverKey: p.driverKey })}
+                                className={`p-4 rounded-2xl border-2 transition-all text-left flex items-center gap-3 ${newProvider.code === p.code
+                                    ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                                    : 'border-gray-100 hover:border-indigo-200 bg-gray-50'
+                                    }`}
                             >
-                                Cancelar
+                                <span className="text-2xl">{p.icon}</span>
+                                <div>
+                                    <div className="font-bold text-[13px]">{p.name}</div>
+                                    <div className="text-[10px] opacity-70 uppercase tracking-wider font-mono">{p.code}</div>
+                                </div>
                             </button>
-                            <button
-                                onClick={handleAddProvider}
-                                disabled={!newProvider.name || !newProvider.code}
-                                className="flex-1 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 text-white py-3 rounded-xl font-bold shadow-lg shadow-indigo-100 transition active:scale-95"
-                            >
-                                Criar Provedor
-                            </button>
+                        ))}
+                    </div>
+
+                    <div className="space-y-4 pt-4 border-t border-dashed">
+                        <div className="space-y-1">
+                            <label className="text-sm font-semibold text-gray-600">Nome Transportadora</label>
+                            <input
+                                type="text"
+                                placeholder="Ex: Melhor Envio"
+                                className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
+                                value={newProvider.name}
+                                onChange={e => setNewProvider({ ...newProvider, name: e.target.value })}
+                            />
+                        </div>
+                        <div className="space-y-1">
+                            <label className="text-sm font-semibold text-gray-600">Código de Serviço</label>
+                            <input
+                                type="text"
+                                placeholder="Ex: MELHOR_ENVIO"
+                                className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none uppercase font-mono"
+                                value={newProvider.code}
+                                onChange={e => {
+                                    const code = e.target.value.toUpperCase();
+                                    const driverKey = code === 'MELHOR_ENVIO' ? 'shipping.melhorenvio' : code.toLowerCase();
+                                    setNewProvider({ ...newProvider, code, driverKey });
+                                }}
+                            />
+                        </div>
+                        <div className="space-y-1">
+                            <label className="text-sm font-semibold text-gray-600">Driver Key</label>
+                            <input
+                                type="text"
+                                placeholder="Ex: shipping.melhorenvio"
+                                className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-mono"
+                                value={newProvider.driverKey}
+                                onChange={e => setNewProvider({ ...newProvider, driverKey: e.target.value })}
+                            />
                         </div>
                     </div>
+
+                    <div className="pt-4 border-t flex gap-3">
+                        <Button
+                            onClick={() => setIsAddModalOpen(false)}
+                            variant="secondary"
+                            className="flex-1"
+                        >
+                            Cancelar
+                        </Button>
+                        <Button
+                            onClick={handleAddProvider}
+                            disabled={!newProvider.name || !newProvider.code}
+                            variant="primary"
+                            className="flex-1 shadow-lg shadow-indigo-100"
+                        >
+                            Criar Provedor
+                        </Button>
+                    </div>
                 </div>
-            )}
+            </BaseModal>
         </div>
     );
 }

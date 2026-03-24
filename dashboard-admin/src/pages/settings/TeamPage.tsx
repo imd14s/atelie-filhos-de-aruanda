@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { UserService } from '../../services/UserService';
 import type { User } from '../../types/user';
@@ -7,7 +8,16 @@ export function TeamPage() {
     const [users, setUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(true);
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [newUser, setNewUser] = useState({ id: '', name: '', email: '', password: '', role: 'EMPLOYEE' as any });
+    const [newUser, setNewUser] = useState({ 
+        id: '', 
+        name: '', 
+        email: '', 
+        password: '', 
+        role: 'EMPLOYEE' as User['role'],
+        cellphone: '',
+        birthDate: '',
+        gender: ''
+    });
     const [isEditMode, setIsEditMode] = useState(false);
 
     useEffect(() => {
@@ -18,16 +28,24 @@ export function TeamPage() {
         setLoading(true);
         try {
             const data = await UserService.getAll();
-            setUsers(data);
+            // Exibe apenas membros da equipe (ADMIN e EMPLOYEE)
+            const teamOnly = data.filter(u => u.role === 'ADMIN' || u.role === 'EMPLOYEE');
+            setUsers(teamOnly);
         } catch (error) {
-            console.error('Failed to load users', error);
+            console.error('Erro ao carregar usuários', error);
         } finally {
             setLoading(false);
         }
     };
 
     const handleEdit = (user: User) => {
-        setNewUser({ ...user, password: '' } as any);
+        setNewUser({ 
+            ...user, 
+            password: '',
+            cellphone: user.cellphone || '',
+            birthDate: user.birthDate || '',
+            gender: user.gender || ''
+        });
         setIsEditMode(true);
         setIsModalOpen(true);
     };
@@ -38,7 +56,7 @@ export function TeamPage() {
             await UserService.delete(id);
             loadUsers();
         } catch (error) {
-            console.error('Failed to delete user', error);
+            console.error('Erro ao excluir usuário', error);
             alert('Erro ao excluir usuário.');
         }
     };
@@ -52,12 +70,16 @@ export function TeamPage() {
                 await UserService.create(newUser);
             }
             setIsModalOpen(false);
-            setNewUser({ id: '', name: '', email: '', password: '', role: 'EMPLOYEE' });
+            setNewUser({ id: '', name: '', email: '', password: '', role: 'EMPLOYEE', cellphone: '', birthDate: '', gender: '' });
             setIsEditMode(false);
             loadUsers();
-        } catch (error) {
-            console.error('Failed to save user', error);
-            alert(`Erro ao ${isEditMode ? 'atualizar' : 'criar'} usuário.`);
+        } catch (error: unknown) {
+            console.error('Erro ao salvar usuário', error);
+            if (axios.isAxiosError(error) && error.response?.status === 409) {
+                alert('Este e-mail já está em uso por outro membro da equipe.');
+            } else {
+                alert(`Erro ao ${isEditMode ? 'atualizar' : 'criar'} usuário.`);
+            }
         }
     };
 
@@ -69,7 +91,7 @@ export function TeamPage() {
                     <p className="text-gray-500">Gerencie quem tem acesso à loja</p>
                 </div>
                 <button
-                    onClick={() => { setIsEditMode(false); setNewUser({ id: '', name: '', email: '', password: '', role: 'EMPLOYEE' }); setIsModalOpen(true); }}
+                    onClick={() => { setIsEditMode(false); setNewUser({ id: '', name: '', email: '', password: '', role: 'EMPLOYEE', cellphone: '', birthDate: '', gender: '' }); setIsModalOpen(true); }}
                     className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition"
                 >
                     <UserPlus size={20} />
@@ -92,43 +114,51 @@ export function TeamPage() {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                            {users.map((user) => (
-                                <tr key={user.id} className="hover:bg-gray-50 transition">
-                                    <td className="p-4 font-medium text-gray-800 flex items-center gap-3">
-                                        <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold">
-                                            {user.name?.charAt(0) || '?'}
-                                        </div>
-                                        {user.name}
-                                    </td>
-                                    <td className="p-4 text-gray-600">{user.email}</td>
-                                    <td className="p-4">
-                                        <span className={`px-2 py-1 rounded-full text-xs font-bold flex items-center gap-1 w-fit ${user.role === 'ADMIN' ? 'bg-purple-100 text-purple-700' :
-                                            user.role === 'EMPLOYEE' ? 'bg-blue-100 text-blue-700' :
-                                                'bg-gray-100 text-gray-700'
-                                            }`}>
-                                            <Shield size={12} />
-                                            {user.role}
-                                        </span>
-                                    </td>
-                                    <td className="p-4 text-sm text-gray-500">
-                                        {user.active ? <span className="text-green-600">Ativo</span> : <span className="text-red-500">Inativo</span>}
-                                    </td>
-                                    <td className="p-4 text-right">
-                                        <button
-                                            onClick={() => handleEdit(user)}
-                                            className="text-gray-400 hover:text-indigo-600 mx-2 transition"
-                                        >
-                                            <Edit size={18} />
-                                        </button>
-                                        <button
-                                            onClick={() => handleDelete(user.id)}
-                                            className="text-gray-400 hover:text-red-600 transition"
-                                        >
-                                            <Trash2 size={18} />
-                                        </button>
+                            {users.length === 0 ? (
+                                <tr>
+                                    <td colSpan={5} className="p-8 text-center text-gray-500 italic">
+                                        Nenhum membro da equipe encontrado.
                                     </td>
                                 </tr>
-                            ))}
+                            ) : (
+                                users.map((user) => (
+                                    <tr key={user.id} className="hover:bg-gray-50 transition">
+                                        <td className="p-4 font-medium text-gray-800 flex items-center gap-3">
+                                            <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold">
+                                                {user.name?.charAt(0) || '?'}
+                                            </div>
+                                            {user.name}
+                                        </td>
+                                        <td className="p-4 text-gray-600">{user.email}</td>
+                                        <td className="p-4">
+                                            <span className={`px-2 py-1 rounded-full text-xs font-bold flex items-center gap-1 w-fit ${user.role === 'ADMIN' ? 'bg-purple-100 text-purple-700' :
+                                                user.role === 'EMPLOYEE' ? 'bg-blue-100 text-blue-700' :
+                                                    'bg-gray-100 text-gray-700'
+                                                }`}>
+                                                <Shield size={12} />
+                                                {user.role}
+                                            </span>
+                                        </td>
+                                        <td className="p-4 text-sm text-gray-500">
+                                            {user.active ? <span className="text-green-600">Ativo</span> : <span className="text-red-500">Inativo</span>}
+                                        </td>
+                                        <td className="p-4 text-right">
+                                            <button
+                                                onClick={() => handleEdit(user)}
+                                                className="text-gray-400 hover:text-indigo-600 mx-2 transition"
+                                            >
+                                                <Edit size={18} />
+                                            </button>
+                                            <button
+                                                onClick={() => handleDelete(user.id)}
+                                                className="text-gray-400 hover:text-red-600 transition"
+                                            >
+                                                <Trash2 size={18} />
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
                         </tbody>
                     </table>
                 )}
@@ -172,15 +202,50 @@ export function TeamPage() {
                                 </div>
                             )}
                             <div>
+                                <label className="block text-sm font-medium text-gray-700">Celular</label>
+                                <input
+                                    type="text"
+                                    className="w-full border rounded p-2"
+                                    placeholder="(00) 00000-0000"
+                                    value={newUser.cellphone}
+                                    onChange={e => setNewUser({ ...newUser, cellphone: e.target.value })}
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700">Data de Nascimento</label>
+                                <input
+                                    type="date"
+                                    className="w-full border rounded p-2"
+                                    value={newUser.birthDate}
+                                    onChange={e => setNewUser({ ...newUser, birthDate: e.target.value })}
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700">Gênero</label>
+                                <select
+                                    className="w-full border rounded p-2"
+                                    value={newUser.gender}
+                                    onChange={e => setNewUser({ ...newUser, gender: e.target.value })}
+                                >
+                                    <option value="">Selecione...</option>
+                                    <option value="Feminino">Feminino</option>
+                                    <option value="Masculino">Masculino</option>
+                                    <option value="Não-binário">Não-binário</option>
+                                    <option value="Mulher Trans">Mulher Trans</option>
+                                    <option value="Homem Trans">Homem Trans</option>
+                                    <option value="Outro">Outro</option>
+                                    <option value="Prefiro não responder">Prefiro não responder</option>
+                                </select>
+                            </div>
+                            <div>
                                 <label className="block text-sm font-medium text-gray-700">Função</label>
                                 <select
                                     className="w-full border rounded p-2"
                                     value={newUser.role}
-                                    onChange={e => setNewUser({ ...newUser, role: e.target.value as any })}
+                                    onChange={e => setNewUser({ ...newUser, role: e.target.value as User['role'] })}
                                 >
                                     <option value="EMPLOYEE">Funcionário</option>
                                     <option value="ADMIN">Administrador</option>
-                                    <option value="CUSTOMER">Cliente</option>
                                 </select>
                             </div>
                             <div className="flex justify-end gap-2 mt-4">

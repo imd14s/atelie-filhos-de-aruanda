@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /perfil
+Disallow: /auth/reset-password
+Disallow: /newsletter/verify
+Disallow: /newsletter/unsubscribe
+
+Sitemap: https://ateliefilhosdearuanda.com.br/sitemap.xml

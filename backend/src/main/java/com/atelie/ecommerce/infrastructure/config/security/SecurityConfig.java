@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
@@ -24,6 +25,7 @@ import java.util.List;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtFilter;
@@ -77,6 +79,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/verify").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/google").permitAll()
+                        .requestMatchers("/api/auth/password-reset/**").permitAll()
                         .requestMatchers("/api/auth/**").authenticated()
 
                         // Webhooks: já usam segredo próprio (ex: header X-Webhook-Token),
@@ -89,12 +92,32 @@ public class SecurityConfig {
                         // Catálogo público
                         .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/categories/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/questions/product/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/reviews/product/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/favorites/ranking").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/analytics/events").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/config/public/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/subscription-plans/**").permitAll()
 
-                        // Se seu checkout for público:
-                        .requestMatchers("/api/shipping/**").permitAll()
+                        // Carrinho: exige ROLE_CUSTOMER
+                        .requestMatchers("/api/cart/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
+                        
+                        // Checkout: exige ROLE_CUSTOMER
+                        .requestMatchers("/api/checkout/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
+                        .requestMatchers("/api/shipping/quote").permitAll()
+                        .requestMatchers("/api/shipping/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
+                        .requestMatchers("/api/newsletter/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/contact").permitAll()
 
-                        // Admin: exige ADMIN
-                        .requestMatchers("/api/admin/**").hasAuthority("ROLE_ADMIN")
+                        // Recursos do Usuário (exigem ROLE_CUSTOMER)
+                        .requestMatchers("/api/questions/**").authenticated() // Questions can be from anyone potentially, but usually customer
+                        .requestMatchers("/api/reviews/**").authenticated()
+                        .requestMatchers("/api/favorites/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
+                        .requestMatchers("/api/history/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
+                        .requestMatchers("/api/product-subscriptions/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
+
+                        // Admin: exige ADMIN ou EMPLOYEE
+                        .requestMatchers("/api/admin/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_EMPLOYEE")
 
                         // Demais rotas: autenticado
                         .anyRequest().authenticated())
@@ -103,8 +126,15 @@ public class SecurityConfig {
                 .headers(headers -> headers
                         .frameOptions(frame -> frame.deny())
                         .contentTypeOptions(Customizer.withDefaults())
-                        .xssProtection(xss -> xss.disable())) // XSS Protection deprecated in modern browsers,
-                                                              // Content-Security-Policy is preferred
+                        .xssProtection(xss -> xss.disable())
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(
+                            "default-src 'self'; script-src 'self' https://sdk.mercadopago.com; "
+                            + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+                            + "font-src 'self' https://fonts.gstatic.com; "
+                            + "img-src 'self' data: https: blob:; "
+                            + "connect-src 'self' https://api.mercadopago.com https://sdk.mercadopago.com; "
+                            + "frame-src https://www.mercadopago.com.br"
+                        )))
 
                 // JWT filter (antes do filtro padrão de login)
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
@@ -139,8 +169,8 @@ public class SecurityConfig {
         } else if (!allowedOrigins.isEmpty()) {
             config.setAllowedOrigins(allowedOrigins);
         } else {
-            // fallback DEV seguro (se você esquecer de setar ENV em dev)
-            config.setAllowedOrigins(List.of("http://localhost:3000", "http://localhost:5173"));
+            // Sem origem padrão. Em produção oratória via variáveis de ambiente.
+            config.setAllowedOrigins(List.of());
         }
 
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));

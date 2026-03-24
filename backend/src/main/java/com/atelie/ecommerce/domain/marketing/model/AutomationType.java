@@ -1,0 +1,28 @@
+package com.atelie.ecommerce.domain.marketing.model;
+
+import lombok.Getter;
+
+@Getter
+public enum AutomationType {
+    NEWSLETTER_CONFIRM("Confirmação de inscrição na newsletter."),
+    USER_VERIFY("Verificação de conta de novo usuário."),
+    ORDER_CONFIRM("Confirmação de recebimento de novo pedido."),
+    ORDER_PAYMENT_CONFIRMED("Notificação de confirmação de pagamento do pedido."),
+    PASSWORD_RESET("Recuperação de acesso e troca de senha."),
+    PASSWORD_CHANGE("Notificação de alteração de senha da conta."),
+    PRODUCT_PRICE_DROP("Notificação de baixa de preço de produto favoritado."),
+    CAMPAIGN("Disparo de campanhas de marketing manuais."),
+    ORDER_OUT_FOR_DELIVERY("Notificação de que o pedido saiu para entrega."),
+    ORDER_SHIPPED("Notificação de que o pedido foi enviado/postado."),
+    ORDER_DELIVERED("Notificação de que o pedido foi entregue com sucesso."),
+    ORDER_CANCELLED("Notificação de cancelamento do pedido."),
+    CRM_REPLY("Resposta ao contato do cliente."),
+    ADMIN_NEW_CONTACT("Alerta de nova mensagem recebida no formulário de contato."),
+    PAYMENT_REJECTED("Notificação de que o pagamento foi rejeitado.");
+
+    private final String description;
+
+    AutomationType(String description) {
+        this.description = description;
+    }
+}

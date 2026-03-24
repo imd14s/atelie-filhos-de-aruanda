@@ -1,9 +1,10 @@
 package com.atelie.ecommerce.api.catalog.product;
 
+import com.atelie.ecommerce.domain.catalog.model.Product;
+import com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,21 +12,30 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
-import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
 
 import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-import static org.hamcrest.Matchers.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@WithMockUser(roles = "ADMIN")
 public class ProductControllerTest {
 
     @Autowired
@@ -34,84 +44,179 @@ public class ProductControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @Autowired
-    private CategoryRepository categoryRepository;
-
-    @Autowired
-    private ProductRepository productRepository;
-
-    @Autowired
-    private com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantRepository variantRepository;
+    @MockBean
+    private ProductService productService;
 
     private UUID categoryId;
 
     @BeforeEach
-    void setup() {
-        variantRepository.deleteAll();
-        productRepository.deleteAll();
-        categoryRepository.deleteAll();
+    void setUp() {
+        categoryId = UUID.randomUUID();
+    }
 
-        CategoryEntity category = new CategoryEntity();
-        category.setName("Test Category");
-        category.setId(UUID.randomUUID());
-        categoryId = categoryRepository.save(category).getId();
+    private CreateProductRequest createBaseRequest(String title) {
+        return CreateProductRequest.builder()
+                .categoryId(categoryId)
+                .active(true)
+                .variants(List.of(
+                        CreateProductRequest.VariantRequest.builder()
+                                .name(title)
+                                .description(title + " Description")
+                                .sku("SKU-" + title)
+                                .price(BigDecimal.valueOf(100.0))
+                                .stock(10)
+                                .isMain(true)
+                                .build()
+                ))
+                .build();
     }
 
     @Test
-    @WithMockUser(username = "admin", roles = { "ADMIN" })
-    void createProduct_ValidPayload_ShouldReturn200AndCreatedProduct() throws Exception {
-        ProductCreateRequest request = new ProductCreateRequest(
-                "Integration Product",
-                "Desc",
-                BigDecimal.valueOf(100.00),
-                10,
-                categoryId,
-                new java.util.ArrayList<>(), // media
-                new java.util.ArrayList<>(), // variants
-                true // active
+    void createProduct_ValidPayload_ShouldReturn201AndCreatedProduct() throws Exception {
+        CreateProductRequest request = createBaseRequest("New Product");
+        
+        Product savedProduct = Product.builder()
+                .id(UUID.randomUUID())
+                .name("New Product")
+                .price(BigDecimal.valueOf(100.0))
+                .active(true)
+                .build();
+
+        when(productService.saveProduct(any(Product.class), any())).thenReturn(savedProduct);
+
+        MockMultipartFile productPart = new MockMultipartFile(
+                "product",
+                "",
+                MediaType.APPLICATION_JSON_VALUE,
+                objectMapper.writeValueAsBytes(request)
         );
-        mockMvc.perform(post("/api/products")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
+
+        mockMvc.perform(multipart("/api/products")
+                        .file(productPart))
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id", notNullValue()))
-                .andExpect(jsonPath("$.name", is("Integration Product")));
+                .andExpect(jsonPath("$.title", is("New Product")))
+                .andExpect(jsonPath("$.price", is(100.0)));
     }
 
     @Test
-    @WithMockUser(username = "admin", roles = { "ADMIN" })
     void updateProduct_ExistingProduct_ShouldUpdateAndReturn200() throws Exception {
-        // Arrange
-        ProductEntity existing = new ProductEntity();
-        existing.setName("Old Name");
-        existing.setPrice(BigDecimal.TEN);
-        existing.setCategory(categoryRepository.findById(categoryId).get());
-        ProductEntity saved = productRepository.save(existing);
+        UUID productId = UUID.randomUUID();
+        CreateProductRequest request = createBaseRequest("Updated Product");
+        
+        Product updatedProduct = Product.builder()
+                .id(productId)
+                .name("Updated Product")
+                .price(BigDecimal.valueOf(100.0))
+                .active(true)
+                .build();
 
-        ProductEntity updatePayload = new ProductEntity();
-        updatePayload.setName("Updated Name");
-        updatePayload.setDescription("Updated Desc");
-        updatePayload.setPrice(BigDecimal.valueOf(200.00));
-        updatePayload.setStockQuantity(50);
+        when(productService.updateProduct(eq(productId), any(Product.class), any())).thenReturn(updatedProduct);
 
-        // Act & Assert
-        mockMvc.perform(put("/api/products/" + saved.getId())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(updatePayload)))
+        MockMultipartFile productPart = new MockMultipartFile(
+                "product",
+                "",
+                MediaType.APPLICATION_JSON_VALUE,
+                objectMapper.writeValueAsBytes(request)
+        );
+
+        mockMvc.perform(multipart("/api/products/" + productId)
+                        .file(productPart)
+                        .with(builder -> {
+                            builder.setMethod("PUT");
+                            return builder;
+                        }))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name", is("Updated Name")))
-                .andExpect(jsonPath("$.price", is(200.00)));
+                .andExpect(jsonPath("$.title", is("Updated Product")))
+                .andExpect(jsonPath("$.price", is(100.0)));
     }
 
     @Test
-    @WithMockUser(username = "admin", roles = { "ADMIN" })
-    void updateProduct_NonExistent_ShouldReturn404() throws Exception {
-        ProductEntity updatePayload = new ProductEntity();
-        updatePayload.setName("Ghost");
+    void updateProduct_WithVariants_ShouldUpdateVariants() throws Exception {
+        UUID productId = UUID.randomUUID();
+        UUID variantId = UUID.randomUUID();
+        
+        CreateProductRequest request = CreateProductRequest.builder()
+                .categoryId(categoryId)
+                .active(true)
+                .variants(List.of(
+                        CreateProductRequest.VariantRequest.builder()
+                                .id(variantId)
+                                .name("Product with Variants")
+                                .sku("VAR-1")
+                                .price(BigDecimal.valueOf(120.0))
+                                .stock(15)
+                                .isMain(true)
+                                .build()
+                ))
+                .build();
 
-        mockMvc.perform(put("/api/products/" + UUID.randomUUID())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(updatePayload)))
+        Product updatedProduct = Product.builder()
+                .id(productId)
+                .name("Product with Variants")
+                .price(BigDecimal.valueOf(120.0))
+                .variants(List.of(
+                        com.atelie.ecommerce.domain.catalog.model.ProductVariant.builder()
+                                .id(variantId)
+                                .sku("VAR-1")
+                                .price(BigDecimal.valueOf(120.0))
+                                .stockQuantity(15)
+                                .isMain(true)
+                                .build()
+                ))
+                .build();
+
+        when(productService.updateProduct(eq(productId), any(Product.class), any())).thenReturn(updatedProduct);
+
+        MockMultipartFile productPart = new MockMultipartFile(
+                "product",
+                "",
+                MediaType.APPLICATION_JSON_VALUE,
+                objectMapper.writeValueAsBytes(request)
+        );
+
+        mockMvc.perform(multipart("/api/products/" + productId)
+                        .file(productPart)
+                        .with(builder -> {
+                            builder.setMethod("PUT");
+                            return builder;
+                        }))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.variants", hasSize(1)))
+                .andExpect(jsonPath("$.variants[0].sku", is("VAR-1")))
+                .andExpect(jsonPath("$.variants[0].stock", is(15)));
+    }
+
+    @Test
+    void updateProduct_NonExistent_ShouldReturn404() throws Exception {
+        UUID productId = UUID.randomUUID();
+        CreateProductRequest request = createBaseRequest("Non-existent");
+
+        when(productService.updateProduct(eq(productId), any(Product.class), any()))
+                .thenThrow(new com.atelie.ecommerce.api.common.exception.NotFoundException("Produto não encontrado"));
+
+        MockMultipartFile productPart = new MockMultipartFile(
+                "product",
+                "",
+                MediaType.APPLICATION_JSON_VALUE,
+                objectMapper.writeValueAsBytes(request)
+        );
+
+        mockMvc.perform(multipart("/api/products/" + productId)
+                        .file(productPart)
+                        .with(builder -> {
+                            builder.setMethod("PUT");
+                            return builder;
+                        }))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deleteProduct_SoftDelete_ShouldReturn204() throws Exception {
+        UUID productId = UUID.randomUUID();
+        
+        // deleteProduct in controller returns 204 NoContent
+        mockMvc.perform(delete("/api/products/" + productId))
+                .andExpect(status().isNoContent());
     }
 }

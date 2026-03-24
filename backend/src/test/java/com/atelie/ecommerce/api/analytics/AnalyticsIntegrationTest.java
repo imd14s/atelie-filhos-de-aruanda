@@ -1,14 +1,15 @@
 package com.atelie.ecommerce.api.analytics;
 
-import com.atelie.ecommerce.domain.order.OrderStatus;
+import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryRepository;
+import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
 import com.atelie.ecommerce.infrastructure.persistence.order.OrderItemEntity;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderItemRepository;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,7 +22,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.*;
@@ -40,23 +46,31 @@ public class AnalyticsIntegrationTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private ProductRepository productRepository;
+    private JpaProductRepository productRepository;
 
     @Autowired
-    private OrderRepository orderRepository;
+    private JpaOrderRepository orderRepository;
 
     @Autowired
-    private OrderItemRepository orderItemRepository;
+    private JpaCategoryRepository categoryRepository;
 
     @Autowired
-    private CategoryRepository categoryRepository;
+    private JpaUserRepository userRepository;
+
+    private UserEntity testUser;
 
     @BeforeEach
     void setUp() {
-        orderItemRepository.deleteAll();
         orderRepository.deleteAll();
         productRepository.deleteAll();
         categoryRepository.deleteAll();
+        userRepository.deleteAll();
+
+        testUser = new UserEntity();
+        testUser.setEmail("customer@test.com");
+        testUser.setName("Customer");
+        testUser.setPassword("pass");
+        testUser = userRepository.save(testUser);
 
         createTestData();
     }
@@ -74,6 +88,30 @@ public class AnalyticsIntegrationTest {
                 .andExpect(jsonPath("$.topProducts", hasSize(2)))
                 .andExpect(jsonPath("$.topProducts[0].name", oneOf("Product A", "Product B")))
                 .andExpect(jsonPath("$.salesByDate", not(empty())));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void getRetentionMetrics_ShouldReturnCorrectData() throws Exception {
+        mockMvc.perform(get("/api/analytics/retention"))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalRevenue", is(300.0)))
+                .andExpect(jsonPath("$.totalCustomers", is(1)))
+                .andExpect(jsonPath("$.returningCustomers", is(1))) // 1 user with 2+ valid orders
+                .andExpect(jsonPath("$.returningRate", is(100.0)))
+                .andExpect(jsonPath("$.lifetimeValue", is(300.0)));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void getFunnelMetrics_ShouldReturnCorrectData() throws Exception {
+        mockMvc.perform(get("/api/analytics/funnel")
+                .param("period", "30d"))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ordersPaid", is(2))) // PAID and DELIVERED are both counted
+                .andExpect(jsonPath("$.ordersCreated", is(3))); // All orders
     }
 
     private void createTestData() {
@@ -104,27 +142,30 @@ public class AnalyticsIntegrationTest {
         p.setPrice(BigDecimal.TEN);
         p.setCategory(category);
         p.setActive(true);
+        p.ensureMainVariant().setSku("SKU-" + name.replace(" ", "-").toUpperCase() + "-" + UUID.randomUUID().toString().substring(0, 4));
         return productRepository.save(p);
     }
 
     private void createOrder(ProductEntity product, int qty, BigDecimal total, OrderStatus status) {
         OrderEntity order = new OrderEntity();
         order.setId(UUID.randomUUID());
-        order.setStatus(status.name());
+        order.setStatus(status);
         order.setTotalAmount(total);
-        order.setCreatedAt(java.time.Instant.now());
-        order.setCustomerName("Customer");
-        order = orderRepository.save(order);
-
+        order.setCreatedAt(OffsetDateTime.now());
+        order.setUser(testUser);
+        
         OrderItemEntity item = new OrderItemEntity();
+        item.setId(UUID.randomUUID());
         item.setOrder(order);
         item.setProduct(product);
         item.setProductName(product.getName());
         item.setQuantity(qty);
         item.setUnitPrice(total.divide(BigDecimal.valueOf(qty)));
         item.setTotalPrice(total);
-        item.setId(UUID.randomUUID());
-
-        orderItemRepository.save(item);
+        item.setDiscount(BigDecimal.ZERO);
+        
+        order.setItems(java.util.Set.of(item));
+        
+        orderRepository.save(order);
     }
 }

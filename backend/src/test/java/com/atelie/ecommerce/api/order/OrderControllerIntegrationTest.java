@@ -3,14 +3,15 @@ package com.atelie.ecommerce.api.order;
 import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
 import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.domain.inventory.MovementType;
-import com.atelie.ecommerce.domain.order.OrderStatus;
+import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.infrastructure.persistence.inventory.entity.InventoryMovementEntity;
 import com.atelie.ecommerce.domain.inventory.InventoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.order.OrderItemEntity;
+import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,84 +41,143 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class OrderControllerIntegrationTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+        @Autowired
+        private MockMvc mockMvc;
 
-    @Autowired
-    private OrderRepository orderRepository;
+        @Autowired
+        private JpaOrderRepository orderRepository;
 
-    @Autowired
-    private ProductRepository productRepository;
+        @Autowired
+        private JpaProductRepository productRepository;
 
-    @Autowired
-    private ProductVariantRepository variantRepository;
+        @Autowired
+        private JpaProductVariantRepository variantRepository;
 
-    @Autowired
-    private InventoryRepository inventoryRepository;
+        @Autowired
+        private InventoryRepository inventoryRepository;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+        @Autowired
+        private com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository userRepository;
 
-    private ProductEntity product;
-    private ProductVariantEntity variant;
+        @Autowired
+        private ObjectMapper objectMapper;
 
-    @BeforeEach
-    void setUp() {
-        orderRepository.deleteAll();
-        inventoryRepository.deleteAll(); // Assuming specific method or standard JPA
-        variantRepository.deleteAll();
-        productRepository.deleteAll();
+        private ProductEntity product;
+        private ProductVariantEntity variant;
 
-        product = ProductEntity.builder()
-                .name("Test Product")
-                .description("Desc")
-                .price(new BigDecimal("100.00"))
-                .active(true)
-                .build();
-        productRepository.save(product);
+        @BeforeEach
+        void setUp() {
+                orderRepository.deleteAll();
+                inventoryRepository.deleteAll();
+                variantRepository.deleteAll();
+                productRepository.deleteAll();
 
-        variant = ProductVariantEntity.builder()
-                .product(product)
-                .sku("SKU-123")
-                .price(new BigDecimal("100.00"))
-                .active(true)
-                .build();
-        variantRepository.save(variant);
+                product = new ProductEntity();
+                product.setName("Test Product");
+                product.setPrice(new BigDecimal("100.00"));
+                product.setActive(true);
+                productRepository.save(product);
 
-        // Initial stock
-        InventoryMovementEntity initialStock = new InventoryMovementEntity();
-        initialStock.setVariantId(variant.getId());
-        initialStock.setType(MovementType.IN);
-        initialStock.setQuantity(10);
-        initialStock.setProduct(product);
-        initialStock.setReason("Initial");
-        inventoryRepository.save(initialStock);
-    }
+                variant = new ProductVariantEntity();
+                variant.setProduct(product);
+                variant.setSku("SKU-123");
+                variant.setPrice(new BigDecimal("100.00"));
+                variant.setStockQuantity(10);
+                variant.setActive(true);
+                variantRepository.save(variant);
 
-    @Test
-    @WithMockUser
-    void createOrder_ValidRequest_ShouldSucceed() throws Exception {
-        CreateOrderItemRequest itemReq = new CreateOrderItemRequest(product.getId(), variant.getId(), 2);
-        CreateOrderRequest request = new CreateOrderRequest(
-                "SITE",
-                "ORDER-EXT-001",
-                "Customer A",
-                List.of(itemReq));
+                // Initial stock
+                InventoryMovementEntity initialStock = new InventoryMovementEntity();
+                initialStock.setVariantId(variant.getId());
+                initialStock.setType(MovementType.IN);
+                initialStock.setQuantity(10);
+                initialStock.setProduct(product);
+                initialStock.setReason("Initial");
+                inventoryRepository.save(initialStock);
+        }
 
-        mockMvc.perform(post("/api/orders")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.status").value("PENDING"))
-                .andExpect(jsonPath("$.totalAmount").value(200.0));
+        @Test
+        @WithMockUser(authorities = {"ROLE_CUSTOMER"})
+        void createOrder_ValidRequest_ShouldSucceed() throws Exception {
+                CreateOrderItemRequest itemReq = new CreateOrderItemRequest(product.getId(), variant.getId(), 2);
+                CreateOrderRequest request = new CreateOrderRequest(
+                                "SITE",
+                                "ORDER-EXT-001",
+                                "Customer A",
+                                "customer@test.com",
+                                List.of(itemReq),
+                                "Rua A", "123", null, "Centro",
+                                "São Paulo", "SP", "01000-000",
+                                new BigDecimal("15.00"), "correios",
+                                null, "pix", BigDecimal.ZERO, null, null, null, null, null, null, null, 1);
 
-        List<OrderEntity> orders = orderRepository.findAll();
-        assertThat(orders).hasSize(1);
-        OrderEntity order = orders.get(0);
-        assertThat(order.getItems()).hasSize(1);
+                mockMvc.perform(post("/api/orders")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isCreated())
+                                .andExpect(jsonPath("$.status").value("PENDING"))
+                                .andExpect(jsonPath("$.totalAmount").value(200.0));
 
-        // Verify Inventory Deduction
-        int stock = inventoryRepository.auditCalculatedStockByVariant(variant.getId());
-        assertThat(stock).isEqualTo(8); // 10 - 2
-    }
+                List<OrderEntity> orders = orderRepository.findAll();
+                assertThat(orders).hasSize(1);
+                OrderEntity order = orders.get(0);
+                assertThat(order.getItems()).hasSize(1);
+
+                // Verify Inventory Deduction
+                int stock = inventoryRepository.auditCalculatedStockByVariant(variant.getId());
+                assertThat(stock).isEqualTo(8); // 10 - 2
+        }
+
+        @Test
+        @WithMockUser(authorities = {"ROLE_CUSTOMER"})
+        void createOrder_WithUserId_ShouldAssociateUser() throws Exception {
+                // 1. Criar um usuário de teste
+                var user = new com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity(
+                                "Test User", "test@user.com", "pass", "CUSTOMER");
+                user = userRepository.save(user);
+
+                CreateOrderItemRequest itemReq = new CreateOrderItemRequest(product.getId(), variant.getId(), 1);
+                CreateOrderRequest request = new CreateOrderRequest(
+                                "SITE", "EXT-002", "Test User", "test@user.com",
+                                List.of(itemReq), null, null, null, null, null, null, null, BigDecimal.ZERO, null,
+                                null, "pix", BigDecimal.ZERO, null, user.getId(), null, null, null, null, null, 1);
+
+                mockMvc.perform(post("/api/orders")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isCreated());
+
+                List<OrderEntity> orders = orderRepository.findAll();
+                OrderEntity order = orders.stream()
+                                .filter(o -> "EXT-002".equals(o.getExternalId()))
+                                .findFirst().orElseThrow();
+
+                assertThat(order.getUser()).isNotNull();
+                assertThat(order.getUser().getId()).isEqualTo(user.getId());
+        }
+
+        @Test
+        @WithMockUser(roles = "ADMIN")
+        @Transactional
+        void approveOrder_WithMelhorEnvio_ShouldAutomateShipping() throws Exception {
+                // 1. Criar um pedido inicial
+                OrderEntity order = new OrderEntity();
+                order.setId(UUID.randomUUID());
+                order.setCustomerName("Test User");
+                order.setStatus(OrderStatus.PENDING);
+                order.setShippingProvider("Melhor Envio");
+                orderRepository.save(order);
+
+                // 2. Aprovar o pedido (Status -> APPROVED)
+                mockMvc.perform(put("/api/orders/" + order.getId() + "/approve"))
+                                .andExpect(status().isNoContent());
+
+                // 3. Verificar resultados
+                OrderEntity updatedOrder = orderRepository.findById(order.getId()).orElseThrow();
+                assertThat(updatedOrder.getStatus()).isEqualTo(OrderStatus.PAID);
+
+                // Nota: Sem token real, a automação deve apenas logar e NÃO falhar
+                // Se houvesse um token sandbox, labelUrlMe estaria preenchido.
+                // Aqui validamos que o processo não quebrou.
+        }
 }

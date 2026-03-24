@@ -1,0 +1,44 @@
+package com.atelie.ecommerce.infrastructure.persistence.product;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
+import java.util.Optional;
+
+@Repository
+public interface JpaProductVariantRepository extends JpaRepository<ProductVariantEntity, UUID> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT v FROM ProductVariantEntity v WHERE v.id = ?1")
+    Optional<ProductVariantEntity> findByIdWithLock(UUID id);
+
+    List<ProductVariantEntity> findByProductId(UUID productId);
+
+    boolean existsBySku(String sku);
+
+    @Query("SELECT COUNT(v) > 0 FROM ProductVariantEntity v WHERE v.sku = ?1 AND v.id != ?2")
+    boolean existsBySkuAndIdNot(String sku, UUID id);
+
+    Optional<ProductVariantEntity> findBySku(String sku);
+
+    // Decremento Atômico no Nível da VARIANTE
+    @Modifying
+    @Query("UPDATE ProductVariantEntity v SET v.stockQuantity = v.stockQuantity - :quantity WHERE v.id = :id AND v.stockQuantity >= :quantity")
+    int decrementStock(@Param("id") UUID id, @Param("quantity") int quantity);
+
+    // Incremento Atômico
+    @Modifying
+    @Query("UPDATE ProductVariantEntity v SET v.stockQuantity = v.stockQuantity + :quantity WHERE v.id = :id")
+    void incrementStock(@Param("id") UUID id, @Param("quantity") int quantity);
+    @Modifying
+    @Query("UPDATE ProductVariantEntity v SET v.isMain = false WHERE v.product.id = :productId")
+    void resetMainVariant(@Param("productId") UUID productId);
+}

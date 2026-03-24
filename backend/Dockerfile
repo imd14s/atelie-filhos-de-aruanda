@@ -11,6 +11,8 @@ RUN addgroup -S spring && adduser -S spring -G spring
 RUN mkdir -p /app/uploads && chown -R spring:spring /app
 COPY --from=builder /build/target/ecommerce-core-0.0.1-SNAPSHOT.jar app.jar
 USER spring
-VOLUME /app/uploads
-EXPOSE 8080
-ENTRYPOINT ["java", "-Duser.timezone=UTC", "-jar", "app.jar"]
+# Cloud Run / Koyeb standard port (default 8000 as requested)
+EXPOSE 8000
+
+# Shell form specifically to allow dynamic PORT substitution
+ENTRYPOINT java -Duser.timezone=UTC -Dserver.port=${PORT:-8000} -jar app.jar

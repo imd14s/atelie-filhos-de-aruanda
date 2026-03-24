@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.settings;
 
 import com.atelie.ecommerce.domain.payment.model.PaymentProvider;
-import com.atelie.ecommerce.infrastructure.persistence.payment.PaymentProviderRepository;
+import com.atelie.ecommerce.infrastructure.persistence.payment.JpaPaymentProviderRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,7 +37,7 @@ public class PaymentSettingsControllerTest {
     private ObjectMapper objectMapper;
 
     @MockBean
-    private PaymentProviderRepository repository;
+    private JpaPaymentProviderRepository repository;
 
     @Test
     @WithMockUser(username = "admin", roles = { "ADMIN" })
@@ -53,7 +53,7 @@ public class PaymentSettingsControllerTest {
     @WithMockUser(username = "admin", roles = { "ADMIN" })
     void update_ShouldUpdateProvider() throws Exception {
         UUID id = UUID.randomUUID();
-        PaymentProvider initial = new PaymentProvider();
+        com.atelie.ecommerce.infrastructure.persistence.payment.entity.PaymentProviderEntity initial = new com.atelie.ecommerce.infrastructure.persistence.payment.entity.PaymentProviderEntity();
         initial.setId(id);
         initial.setName("Initial Payment");
         initial.setEnabled(false);
@@ -62,7 +62,7 @@ public class PaymentSettingsControllerTest {
         initial.setConfig(Map.of("k", "v"));
 
         when(repository.findById(id)).thenReturn(java.util.Optional.of(initial));
-        when(repository.save(any(PaymentProvider.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(repository.save(any(com.atelie.ecommerce.infrastructure.persistence.payment.entity.PaymentProviderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         PaymentProvider provider = new PaymentProvider();
         provider.setId(id); // ID is ignored in PUT path usually but payload might have it

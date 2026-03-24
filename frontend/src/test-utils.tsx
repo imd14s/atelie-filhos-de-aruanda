@@ -1,16 +1,23 @@
 import React, { ReactElement } from 'react';
 import { render, RenderOptions } from '@testing-library/react';
-import { BrowserRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router-dom';
+import { ToastProvider } from './context/ToastContext';
 import { HelmetProvider } from 'react-helmet-async';
-// Mock AuthContext if needed or import real one if logic is simple
-// For now, we'll wrap with basic providers
+import { FavoritesProvider } from './context/FavoritesContext';
+import { PaymentProvider } from './context/PaymentContext';
 
 const AllTheProviders = ({ children }: { children: React.ReactNode }) => {
     return (
         <HelmetProvider>
-            <BrowserRouter>
-                {children}
-            </BrowserRouter>
+            <MemoryRouter>
+                <PaymentProvider>
+                    <FavoritesProvider>
+                        <ToastProvider>
+                            {children}
+                        </ToastProvider>
+                    </FavoritesProvider>
+                </PaymentProvider>
+            </MemoryRouter>
         </HelmetProvider>
     );
 };

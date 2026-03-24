@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.AbandonedCartConfigRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.AbandonedCartConfigEntity;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaAbandonedCartConfigRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,7 +28,7 @@ public class AbandonedCartIntegrationTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private AbandonedCartConfigRepository repository;
+    private JpaAbandonedCartConfigRepository repository;
 
     @BeforeEach
     void setUp() {
@@ -50,7 +50,7 @@ public class AbandonedCartIntegrationTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void getConfig_ShouldReturnEmptyTriggers_WhenConfigExistsWithNullTriggers() throws Exception {
-        AbandonedCartConfig config = new AbandonedCartConfig();
+        AbandonedCartConfigEntity config = new AbandonedCartConfigEntity();
         config.setEnabled(true);
         config.setTriggers(new java.util.ArrayList<>()); // Use empty list instead of null to avoid serialization issues
 

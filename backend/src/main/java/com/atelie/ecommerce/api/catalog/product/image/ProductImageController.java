@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.catalog.product.image;
 
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -12,10 +12,10 @@ import java.util.UUID;
 @RequestMapping("/api/products/{productId}/image")
 public class ProductImageController {
 
-    private final ProductRepository productRepository;
+    private final JpaProductRepository productRepository;
     private final MediaStorageService mediaStorageService;
 
-    public ProductImageController(ProductRepository productRepository,
+    public ProductImageController(JpaProductRepository productRepository,
                                   MediaStorageService mediaStorageService) {
         this.productRepository = productRepository;
         this.mediaStorageService = mediaStorageService;

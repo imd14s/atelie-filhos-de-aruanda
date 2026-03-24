@@ -20,7 +20,22 @@ public class AdminOrderController {
     @PostMapping("/{id}/cancel")
     public ResponseEntity<Void> cancel(@PathVariable UUID id, @RequestBody(required = false) Map<String, String> body) {
         String reason = (body != null && body.containsKey("reason")) ? body.get("reason") : "Admin request";
-        orderService.cancelOrder(id, reason);
+        orderService.cancelOrder(id, reason, null, true);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/{id}/refund")
+    public ResponseEntity<Map<String, String>> refund(@PathVariable UUID id) {
+        var order = orderService.refundOrder(id);
+        return ResponseEntity.ok(Map.of(
+                "message", "Reembolso efetuado com sucesso",
+                "refundId", order.getRefundId() != null ? order.getRefundId() : ""
+        ));
+    }
+
+    @PostMapping("/{id}/shipping-label")
+    public ResponseEntity<Void> generateLabel(@PathVariable UUID id) {
+        orderService.generateShippingLabel(id);
         return ResponseEntity.ok().build();
     }
 }

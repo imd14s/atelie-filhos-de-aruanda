@@ -1,19 +1,19 @@
 import { render, screen, fireEvent, waitFor } from '../../test-utils';
 import { ShippingPage } from './ShippingPage';
 import { AdminProviderService } from '../../services/AdminProviderService';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-
+import type { AdminServiceProvider, ProviderConfig } from '../../types/store-settings';
 // Mock AdminProviderService
-vi.mock('../../services/AdminProviderService', () => ({
+jest.mock('../../services/AdminProviderService', () => ({
     AdminProviderService: {
-        listProviders: vi.fn(),
-        toggleProvider: vi.fn(),
-        getProviderConfig: vi.fn(),
-        saveProviderConfig: vi.fn(),
-        createProvider: vi.fn(),
-        deleteProvider: vi.fn(),
+        listProviders: jest.fn(),
+        toggleProvider: jest.fn(),
+        getProviderConfig: jest.fn(),
+        saveProviderConfig: jest.fn(),
+        createProvider: jest.fn(),
+        deleteProvider: jest.fn(),
     }
 }));
+
 
 describe('ShippingPage Component', () => {
     const mockProviders = [
@@ -22,21 +22,24 @@ describe('ShippingPage Component', () => {
     ];
 
     beforeEach(() => {
-        vi.clearAllMocks();
-        (AdminProviderService.listProviders as any).mockResolvedValue(mockProviders);
+        jest.clearAllMocks();
+        (AdminProviderService.listProviders as jest.Mock).mockResolvedValue(mockProviders as AdminServiceProvider[]);
     });
 
     it('should render shipping providers correctly', async () => {
         render(<ShippingPage />);
 
         expect(await screen.findByText('Correios')).toBeInTheDocument();
-        expect(screen.getByText('JADLOG')).toBeInTheDocument();
+        expect(screen.getByText('Jadlog')).toBeInTheDocument();
         expect(screen.getByText('Operacional')).toBeInTheDocument();
         expect(screen.getByText('Inativo')).toBeInTheDocument();
     });
 
     it('should toggle provider status', async () => {
-        (AdminProviderService.toggleProvider as any).mockResolvedValue({});
+        (AdminProviderService.toggleProvider as jest.Mock).mockResolvedValue({ 
+            ...mockProviders[0], 
+            enabled: false 
+        } as AdminServiceProvider);
         render(<ShippingPage />);
 
         const toggles = await screen.findAllByRole('checkbox');
@@ -48,8 +51,8 @@ describe('ShippingPage Component', () => {
     });
 
     it('should open config editor and save config', async () => {
-        (AdminProviderService.getProviderConfig as any).mockResolvedValue({ configJson: '{"key": "value"}' });
-        (AdminProviderService.saveProviderConfig as any).mockResolvedValue({});
+        (AdminProviderService.getProviderConfig as jest.Mock).mockResolvedValue({ providerId: '1', configJson: '{"key": "value"}', environment: 'PRODUCTION' } as ProviderConfig);
+        (AdminProviderService.saveProviderConfig as jest.Mock).mockResolvedValue({} as never);
 
         render(<ShippingPage />);
 
@@ -67,7 +70,7 @@ describe('ShippingPage Component', () => {
         await waitFor(() => {
             expect(AdminProviderService.saveProviderConfig).toHaveBeenCalledWith(expect.objectContaining({
                 providerId: '1',
-                configJson: '{"key": "updated"}'
+                configJson: '{"key":"updated"}'
             }));
         });
     });

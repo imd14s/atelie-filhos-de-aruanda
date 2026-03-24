@@ -10,6 +10,9 @@ spring:
     database-platform: org.hibernate.dialect.H2Dialect
     hibernate:
       ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
     show-sql: false
   flyway:
     enabled: false
@@ -26,7 +29,15 @@ ALLOWED_IMAGE_MIME: image/png,image/jpeg
 
 # Integrations Mock
 WEBHOOK_SECRET: "test-webhook-secret-123"
+CLOUDINARY_URL: "cloudinary://000000000000000:fake-secret@fake-cloud"
 
 # Admin Bootstrap Mock
 ADMIN_EMAIL: "admin@test.com"
 ADMIN_PASSWORD: "admin-password-test"
+
+logging:
+  level:
+    org.springframework.web: DEBUG
+    com.atelie.ecommerce: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE

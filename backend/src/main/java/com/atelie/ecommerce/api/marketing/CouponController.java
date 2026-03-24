@@ -1,7 +1,10 @@
 package com.atelie.ecommerce.api.marketing;
 
+import com.atelie.ecommerce.application.service.marketing.CouponService;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.CouponRepository;
+import com.atelie.ecommerce.api.marketing.dto.CouponValidateRequest;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,57 +15,77 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/marketing/coupons")
+@RequiredArgsConstructor
 public class CouponController {
 
-    private final CouponRepository repository;
-
-    public CouponController(CouponRepository repository) {
-        this.repository = repository;
-    }
+    private final CouponService couponService;
 
     @GetMapping
-    public ResponseEntity<List<Coupon>> getAll() {
-        return ResponseEntity.ok(repository.findAll());
+    public List<Coupon> getAll() {
+        return couponService.getAll();
     }
 
     @PostMapping
     public ResponseEntity<Coupon> create(@RequestBody Coupon coupon) {
-        if (repository.findByCode(coupon.getCode()).isPresent()) {
-            return ResponseEntity.badRequest().build(); // Code already exists
+        try {
+            Coupon saved = couponService.create(coupon);
+            return ResponseEntity.created(URI.create("/api/marketing/coupons/" + saved.getId())).body(saved);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
         }
-        Coupon saved = repository.save(coupon);
-        return ResponseEntity.created(URI.create("/api/marketing/coupons/" + saved.getId())).body(saved);
     }
 
     @PatchMapping("/{id}")
     public ResponseEntity<Coupon> updateStatus(@PathVariable UUID id, @RequestBody Map<String, Boolean> payload) {
-        return repository.findById(id).map(coupon -> {
+        return couponService.findById(id).map(coupon -> {
             if (payload.containsKey("active")) {
                 coupon.setActive(payload.get("active"));
             }
-            return ResponseEntity.ok(repository.save(coupon));
+            return ResponseEntity.ok(couponService.update(id, coupon));
         }).orElse(ResponseEntity.notFound().build());
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<Coupon> update(@PathVariable UUID id, @RequestBody Coupon details) {
-        return repository.findById(id).map(existing -> {
-            existing.setCode(details.getCode());
-            existing.setType(details.getType());
-            existing.setValue(details.getValue());
-            existing.setUsageLimit(details.getUsageLimit());
-            existing.setActive(details.getActive());
-            // Se tiver datas de expiração etc. no seu model, adicione aqui.
-            return ResponseEntity.ok(repository.save(existing));
-        }).orElse(ResponseEntity.notFound().build());
+        try {
+            return ResponseEntity.ok(couponService.update(id, details));
+        } catch (java.util.NoSuchElementException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    @GetMapping("/my-coupons")
+    public ResponseEntity<List<Coupon>> getMyCoupons(@RequestParam UUID userId) {
+        return ResponseEntity.ok(couponService.getMyCoupons(userId));
+    }
+
+    @PostMapping("/validate")
+    public ResponseEntity<?> validate(@Valid @RequestBody CouponValidateRequest request) {
+        try {
+            Map<String, Object> result = couponService.validate(
+                    request.code(),
+                    request.userId(),
+                    request.cartTotal(),
+                    request.productIds()
+            );
+
+            if (Boolean.TRUE.equals(result.get("valid"))) {
+                return ResponseEntity.ok(result.get("coupon"));
+            } else {
+                return ResponseEntity.badRequest().body(Map.of("message", result.get("message")));
+            }
+        } catch (java.util.NoSuchElementException e) {
+            return ResponseEntity.notFound().build();
+        }
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        if (repository.existsById(id)) {
-            repository.deleteById(id);
+        try {
+            couponService.delete(id);
             return ResponseEntity.noContent().build();
+        } catch (java.util.NoSuchElementException e) {
+            return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.notFound().build();
     }
 }

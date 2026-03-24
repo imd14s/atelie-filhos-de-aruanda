@@ -2,7 +2,7 @@ package com.atelie.ecommerce.api.dashboard;
 
 import com.atelie.ecommerce.api.catalog.product.dto.ProductResponse;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -13,32 +13,28 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/dashboard/products")
 public class ProductManagementController {
 
-    private final ProductRepository productRepository;
+    private final JpaProductRepository productRepository;
 
-    public ProductManagementController(ProductRepository productRepository) {
+    public ProductManagementController(JpaProductRepository productRepository) {
         this.productRepository = productRepository;
     }
 
     @GetMapping
-    public List<ProductResponse> listAll() {
-        // Converte Entity para DTO antes de retornar
-        return productRepository.findAll().stream()
-                .map(this::toResponse)
-                .collect(Collectors.toList());
+    public org.springframework.data.domain.Page<ProductResponse> listAll(org.springframework.data.domain.Pageable pageable) {
+        return productRepository.findAll(pageable).map(this::toResponse);
     }
 
     // Simplificado para Dashboard (admin vê tudo)
     private ProductResponse toResponse(ProductEntity entity) {
-        var response = new ProductResponse(
-                entity.getId(),
-                entity.getName(),
-                entity.getDescription(),
-                entity.getPrice(),
-                entity.getCategoryId(),
-                entity.getActive()
-        );
-        response.setImageUrl(entity.getImageUrl());
-        return response;
+        return ProductResponse.builder()
+                .id(entity.getId())
+                .name(entity.getName())
+                .description(entity.getDescription())
+                .price(entity.getPrice())
+                .categoryId(entity.getCategoryId())
+                .active(entity.getActive())
+                .imageUrl(entity.getImageUrl())
+                .build();
     }
 
     @PutMapping("/{id}/toggle-alert")

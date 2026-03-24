@@ -4,16 +4,16 @@ import com.atelie.ecommerce.api.config.DynamicConfigService;
 import com.atelie.ecommerce.domain.service.model.ServiceProvider;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
-import com.atelie.ecommerce.infrastructure.persistence.service.jpa.ServiceProviderJpaRepository;
+import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.util.List;
 
 @Component
 public class JpaServiceProviderGateway extends BaseCachingGateway implements ServiceProviderGateway {
-    private final ServiceProviderJpaRepository repository;
+    private final JpaServiceProviderRepository repository;
 
-    public JpaServiceProviderGateway(ServiceProviderJpaRepository repository, DynamicConfigService configService, Clock clock) {
+    public JpaServiceProviderGateway(JpaServiceProviderRepository repository, DynamicConfigService configService, Clock clock) {
         super(configService, clock);
         this.repository = repository;
     }

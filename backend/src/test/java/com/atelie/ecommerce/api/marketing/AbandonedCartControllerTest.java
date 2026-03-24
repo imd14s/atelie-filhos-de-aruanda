@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.AbandonedCartConfigRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaAbandonedCartConfigRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,7 +32,7 @@ public class AbandonedCartControllerTest {
     private ObjectMapper objectMapper;
 
     @Autowired
-    private AbandonedCartConfigRepository repository;
+    private JpaAbandonedCartConfigRepository repository;
 
     @BeforeEach
     void setup() {

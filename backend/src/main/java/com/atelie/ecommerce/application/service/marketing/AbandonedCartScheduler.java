@@ -1,7 +1,6 @@
 package com.atelie.ecommerce.application.service.marketing;
 
 import com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.AbandonedCartConfigRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -13,20 +12,19 @@ import java.util.List;
 public class AbandonedCartScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(AbandonedCartScheduler.class);
-    private final AbandonedCartConfigRepository configRepository;
+    private final AbandonedCartService abandonedCartService;
 
-    public AbandonedCartScheduler(AbandonedCartConfigRepository configRepository) {
-        this.configRepository = configRepository;
+    public AbandonedCartScheduler(AbandonedCartService abandonedCartService) {
+        this.abandonedCartService = abandonedCartService;
     }
 
     @Scheduled(fixedDelay = 300000) // 5 minutes
     public void processAbandonedCarts() {
-        List<AbandonedCartConfig> configs = configRepository.findAll();
-        if (configs.isEmpty() || !Boolean.TRUE.equals(configs.get(0).getEnabled())) {
+        AbandonedCartConfig config = abandonedCartService.getConfig();
+        if (config == null || !Boolean.TRUE.equals(config.getEnabled())) {
             return;
         }
 
-        AbandonedCartConfig config = configs.get(0);
         log.info("Checking for abandoned carts using triggers: {}", config.getTriggers());
 
         // Logic to find carts and send emails would go here.
