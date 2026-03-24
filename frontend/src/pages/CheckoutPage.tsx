@@ -1342,22 +1342,7 @@ const CheckoutPage: React.FC = () => {
                                                                          </div>
                                                                      </div>
 
-                                                                     <div className="flex gap-4 pt-4">
-                                                                         <button
-                                                                             type="button"
-                                                                             onClick={() => setIsAddingNewCard(false)}
-                                                                             className="flex-1 px-6 py-3 border border-gray-300 rounded-md text-xs font-bold uppercase tracking-widest text-gray-500 hover:bg-gray-50 transition-colors"
-                                                                         >
-                                                                             Cancelar
-                                                                         </button>
-                                                                         <button
-                                                                             type="button"
-                                                                             id="form-checkout__submit"
-                                                                             className="flex-1 bg-[var(--azul-profundo)] text-white px-6 py-3 rounded-md text-xs font-bold uppercase tracking-widest hover:bg-[#0a1e33] transition flex items-center justify-center gap-2"
-                                                                         >
-                                                                             Salvar Cartão
-                                                                         </button>
-                                                                     </div>
+
                                                                  </form>
                                                              </div>
                                                         )}
