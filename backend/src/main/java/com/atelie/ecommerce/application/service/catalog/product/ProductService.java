@@ -479,27 +479,67 @@ public class ProductService {
         // Sincronização de mídias delegada exclusivamente às variantes.
         // O produto pai apenas agrega essas mídias dinamicamente no seu getMedia().
 
-        if (variants != null) {
+        if (variants != null && productDTO != null && productDTO.getVariants() != null) {
+            List<com.atelie.ecommerce.domain.catalog.model.ProductVariant> dtoVariants = productDTO.getVariants();
+            
+            // CRITICAL FIX: Matching híbrido para resolver a variante DTO correspondente:
+            //   1. Por ID (UUID) — Cenário de Update onde IDs são estáveis
+            //   2. Por SKU — Fallback para novas variantes com SKU já atribuído
+            //   3. Por índice — Último recurso quando não há cruzamento por ID/SKU
+            // A iteração antiga era puramente por índice, o que cruzava mídias quando
+            // a ordem do Set<Entity> diferia da ordem da List<DTO>.
+            Map<UUID, com.atelie.ecommerce.domain.catalog.model.ProductVariant> dtoById = new HashMap<>();
+            Map<String, com.atelie.ecommerce.domain.catalog.model.ProductVariant> dtoBySku = new HashMap<>();
+            for (com.atelie.ecommerce.domain.catalog.model.ProductVariant vDto : dtoVariants) {
+                if (vDto.getId() != null) {
+                    dtoById.put(vDto.getId(), vDto);
+                }
+                if (vDto.getSku() != null && !vDto.getSku().isBlank()) {
+                    dtoBySku.put(vDto.getSku(), vDto);
+                }
+            }
+
+            // Rastrear DTOs já consumidos para evitar duplicação
+            Set<com.atelie.ecommerce.domain.catalog.model.ProductVariant> usedDtos = new HashSet<>();
             List<ProductVariantEntity> variantList = new ArrayList<>(variants);
+
             for (int i = 0; i < variantList.size(); i++) {
                 ProductVariantEntity v = variantList.get(i);
-                // Buscar mídia correspondente no DTO para preservar o tipo e URLs originais
                 List<com.atelie.ecommerce.domain.catalog.model.ProductMedia> domainMedia = null;
                 Collection<String> domainImages = null;
                 String domainImageUrl = null;
 
-                if (productDTO != null && productDTO.getVariants() != null && i < productDTO.getVariants().size()) {
-                    var vDto = productDTO.getVariants().get(i);
-                    domainMedia = vDto.getMedia();
-                    domainImages = vDto.getImages();
-                    domainImageUrl = vDto.getImageUrl();
+                // Matching nível 1: por ID
+                com.atelie.ecommerce.domain.catalog.model.ProductVariant matchedDto = 
+                    (v.getId() != null) ? dtoById.get(v.getId()) : null;
+
+                // Matching nível 2: por SKU
+                if (matchedDto == null && v.getSku() != null && !v.getSku().isBlank()) {
+                    matchedDto = dtoBySku.get(v.getSku());
+                }
+
+                // Matching nível 3: por índice (fallback para save de novas variantes)
+                if (matchedDto == null && i < dtoVariants.size() && !usedDtos.contains(dtoVariants.get(i))) {
+                    matchedDto = dtoVariants.get(i);
+                }
+
+                if (matchedDto != null) {
+                    usedDtos.add(matchedDto);
+                    domainMedia = matchedDto.getMedia();
+                    domainImages = matchedDto.getImages();
+                    domainImageUrl = matchedDto.getImageUrl();
                 }
                 
-                // Se as listas do DTO forem vultas, tenta usar as da entidade (fallback para casos de edição parcial)
+                // Se as listas do DTO forem nulas, tenta usar as da entidade (fallback para edição parcial)
                 Collection<String> finalImages = (domainImages != null && !domainImages.isEmpty()) ? domainImages : v.getImages();
                 String finalMainUrl = (domainImageUrl != null && !domainImageUrl.isBlank()) ? domainImageUrl : v.getImageUrl();
                 
                 syncMedia(v, finalImages, finalMainUrl, domainMedia, cidMap);
+            }
+        } else if (variants != null) {
+            // Sem DTO, apenas sincronizar com dados existentes na entidade
+            for (ProductVariantEntity v : variants) {
+                syncMedia(v, v.getImages(), v.getImageUrl(), null, cidMap);
             }
         }
     }
@@ -548,9 +588,22 @@ public class ProductService {
 
         mediaSet.removeIf(m -> !processedUrls.contains(m.getUrl()));
 
+        // CRITICAL: Limpar TODOS os covers ANTES de qualquer adição/modificação.
+        // A tabela product_media possui um UNIQUE INDEX parcial:
+        //   idx_product_media_cover ON product_media (variant_id) WHERE (is_cover = true)
+        // Isso significa que no máximo 1 mídia por variante pode ter is_cover = true.
+        // Se marcarmos covers individualmente durante a iteração, um flush intermediário
+        // do Hibernate pode violar essa constraint. Portanto, primeiro removemos todos
+        // os covers, depois iteramos, e finalmente marcamos exatamente um cover.
+        mediaSet.forEach(m -> m.setIsCover(false));
+
         final ProductEntity finalProduct = product;
         final ProductVariantEntity finalVariant = variant;
         final List<com.atelie.ecommerce.domain.catalog.model.ProductMedia> finalDomainMedia = domainMedia;
+
+        // Variável para rastrear o candidato a cover durante a iteração
+        com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity coverCandidate = null;
+        com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity firstImageFallback = null;
 
         int order = 0;
         for (String url : processedUrls) {
@@ -598,27 +651,21 @@ public class ProductService {
             
             mediaEntity.setType(detectedType);
 
+            // Rastrear candidato a cover sem marcar ainda (evita violação de UNIQUE INDEX)
             boolean isMatch = url != null && resolvedMainUrl != null && url.trim().equalsIgnoreCase(resolvedMainUrl.trim());
-            mediaEntity.setIsCover(isMatch && !"VIDEO".equals(detectedType));
+            if (isMatch && !"VIDEO".equals(detectedType)) {
+                coverCandidate = mediaEntity;
+            }
+            if (firstImageFallback == null && "IMAGE".equals(detectedType)) {
+                firstImageFallback = mediaEntity;
+            }
         }
         
-        boolean hasCover = mediaSet.stream().anyMatch(m -> Boolean.TRUE.equals(m.getIsCover()));
-        if (!hasCover && !processedUrls.isEmpty()) {
-            mediaSet.stream()
-                .filter(m -> "IMAGE".equals(m.getType()))
-                .findFirst()
-                .ifPresent(m -> m.setIsCover(true));
-        }
-
-        long coverCount = mediaSet.stream().filter(m -> Boolean.TRUE.equals(m.getIsCover())).count();
-        if (coverCount > 1) {
-            boolean foundFirst = false;
-            for (var m : mediaSet) {
-                if (Boolean.TRUE.equals(m.getIsCover())) {
-                    if (foundFirst) m.setIsCover(false);
-                    else foundFirst = true;
-                }
-            }
+        // Marcar exatamente UM cover no final (após toda a iteração, sem risco de flush intermediário)
+        if (coverCandidate != null) {
+            coverCandidate.setIsCover(true);
+        } else if (firstImageFallback != null) {
+            firstImageFallback.setIsCover(true);
         }
     }
 

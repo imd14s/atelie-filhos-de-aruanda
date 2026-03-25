@@ -48,7 +48,7 @@ public class ProductEntity {
     @Builder.Default
     private Set<ProductVariantEntity> variants = new LinkedHashSet<>();
 
-    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "product", fetch = FetchType.LAZY)
     @Builder.Default
     private Set<ProductMediaEntity> media = new LinkedHashSet<>();
 

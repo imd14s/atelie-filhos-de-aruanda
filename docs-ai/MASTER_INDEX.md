@@ -23,3 +23,10 @@ Identifique a área de atuação e leia o respectivo mapa:
 - [🛡️ Quality Assurance](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs-ai/QUALITY_ASSURANCE.md)
   - Estratégia de testes e catálogo microscópico.
  
+ ## Padrão de Código
+ - Todo codigo devem ser escritos em inglês 
+ - Usando o padrão camelCase para renomear variáveis e funções.
+ - Nunca deve usar apenas uma letra para renomear, sempre um use nomes descritivos.
+ - Sempre comentar cada função explicando o que ela faz oque ela espera e oque ele retorna.
+ - Antes de imprementar uma funcionalidade leia ./agents/skills/data-driven-testing.md/ddt.md crie os tests para cobrir 100% da feature nova e depois impremente a funcionalidade.
+ - Sempre que for criar um novo elemento nos projetos Frontend Loja e Dashboard Admin leia ./agents/skills/ui-ux/ui-ux.md e siga as regras de ui-ux.
