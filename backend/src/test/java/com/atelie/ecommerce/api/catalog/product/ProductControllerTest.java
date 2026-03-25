@@ -212,7 +212,7 @@ public class ProductControllerTest {
     }
 
     @Test
-    void deleteProduct_SoftDelete_ShouldReturn204() throws Exception {
+    void deleteProduct_ShouldReturn204() throws Exception {
         UUID productId = UUID.randomUUID();
         
         // deleteProduct in controller returns 204 NoContent

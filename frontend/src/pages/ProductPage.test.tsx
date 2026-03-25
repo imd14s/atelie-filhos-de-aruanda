@@ -89,13 +89,13 @@ describe('ProductPage', () => {
         
         await waitFor(() => expect(screen.queryByText(/Carregando Axé/i)).not.toBeInTheDocument(), { timeout: 5000 });
         
-        expect(await screen.findByText('Vela de Sete Linhas')).toBeInTheDocument();
+        expect(await screen.findByText(/Vela de Sete Linhas/i)).toBeInTheDocument();
         expect(screen.getByText(/R\$\s*45,90/)).toBeInTheDocument();
     });
 
     it('should handle variant selection', async () => {
         renderWithProviders(<ProductPage />);
-        await screen.findByText('Vela de Sete Linhas');
+        await screen.findByText(/Vela de Sete Linhas/i);
         
         const redOption = await screen.findByTitle(/vermelho/i);
         fireEvent.click(redOption);

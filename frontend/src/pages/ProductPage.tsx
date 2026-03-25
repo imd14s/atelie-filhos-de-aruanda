@@ -600,7 +600,7 @@ const ProductPage: React.FC = () => {
                             <div className="space-y-4">
                                 <div className="flex justify-between items-start gap-4">
                                     <h1 className="font-playfair text-3xl md:text-[40px] text-[var(--azul-profundo)] leading-tight font-medium">
-                                        {currentVariant?.name || product.name}
+                                        {product.name} {currentVariant && currentVariant.name !== product.name && <span className="text-gray-400">({currentVariant.name})</span>}
                                     </h1>
                                     <button
                                         onClick={handleToggleFavorite}
