@@ -8,7 +8,15 @@ const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.avi', '.mov', '.mkv', '.ogg'];
 export function isVideoUrl(url: string | null | undefined): boolean {
     if (!url) return false;
     const lower = url.toLowerCase().split('?')[0]; // ignora query params
-    return VIDEO_EXTENSIONS.some(ext => lower.endsWith(ext));
+    
+    // 1. Checagem por extensão
+    const hasVideoExtension = VIDEO_EXTENSIONS.some(ext => lower.endsWith(ext));
+    if (hasVideoExtension) return true;
+
+    // 2. Checagem por padrão Cloudinary (se contém /video/upload/ é um recurso de vídeo)
+    if (lower.includes('/video/upload/')) return true;
+
+    return false;
 }
 
 /**
@@ -26,31 +34,42 @@ export function getFirstImageFromList(
 }
 
 /**
- * Resolução de Certeza Absoluta para Imagem Principal:
+ * Resolução de Certeza Absoluta para Mídia Principal:
  * Centraliza a lógica de prioridade para exibição de mídias em toda a Storefront.
- * Prioridade:
- * 1. imageUrl da Variante (Capa explícita da variante)
- * 2. imageUrl do Produto (Capa explícita do produto)
- * 3. Primeira imagem da lista da Variante (que não seja vídeo)
- * 4. Primeira imagem da lista do Produto (que não seja vídeo)
+ * 
+ * Nova Regra: Se houver uma mídia explicitamente marcada como 'isMain' no array media, ela tem prioridade total.
  */
+interface Media {
+    url: string;
+    type: 'IMAGE' | 'VIDEO';
+    isMain: boolean;
+}
+
 export function resolveMainMedia(
-    product?: { imageUrl?: string; images?: string[] } | null,
-    variant?: { imageUrl?: string; images?: string[] } | null
+    product?: { imageUrl?: string; images?: string[]; media?: Media[] } | null,
+    variant?: { imageUrl?: string; images?: string[]; media?: Media[] } | null
 ): string {
-    // 1. Prioridade absoluta: Imagem de capa explicitamente definida na variante
+    // 1. Prioridade Extrema: Mídia explicitamente marcada como principal no campo 'media' (suporta vídeo)
+    // Tenta primeiro na variante, depois no produto.
+    const explicitVariantMain = variant?.media?.find(m => m.isMain)?.url;
+    if (explicitVariantMain) return explicitVariantMain;
+
+    const explicitProductMain = product?.media?.find(m => m.isMain)?.url;
+    if (explicitProductMain) return explicitProductMain;
+
+    // 2. Prioridade Legada: Imagem de capa explicitamente definida na variante (imageUrl)
     if (variant?.imageUrl) return variant.imageUrl;
 
-    // 2. Segunda prioridade: Imagem de capa definida no produto pai
+    // 3. Terceira prioridade: Imagem de capa definida no produto pai
     if (product?.imageUrl) return product.imageUrl;
 
-    // 3. Terceira prioridade: Primeira imagem da galeria da variante (não vídeo)
+    // 4. Quarta prioridade: Primeira imagem da galeria da variante (não vídeo)
     if (variant?.images && variant.images.length > 0) {
         const firstVariantImg = getFirstImageFromList(variant.images);
         if (firstVariantImg) return firstVariantImg;
     }
 
-    // 4. Última prioridade: Primeira imagem da galeria do produto (não vídeo)
+    // 5. Última prioridade: Primeira imagem da galeria do produto (não vídeo)
     if (product?.images && product.images.length > 0) {
         const firstProductImg = getFirstImageFromList(product.images);
         if (firstProductImg) return firstProductImg;

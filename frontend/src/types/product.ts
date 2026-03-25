@@ -32,6 +32,11 @@ export interface Variant {
     isMain?: boolean;
     images: string[];
     imageUrl?: string;
+    media?: { 
+        url: string;
+        type: 'IMAGE' | 'VIDEO';
+        isMain: boolean;
+    }[];
 }
 
 export interface Review {
@@ -81,7 +86,7 @@ export interface Product {
     media?: { 
         url: string;
         type: 'IMAGE' | 'VIDEO';
-        isCover: boolean;
+        isMain: boolean;
     }[];
     stockQuantity: number;
     stock?: number;

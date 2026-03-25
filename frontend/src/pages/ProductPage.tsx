@@ -7,7 +7,7 @@ import { orderService, configService } from '../services/orderService';
 import SEO from '../components/SEO';
 import { useFavorites } from '../context/FavoritesContext';
 import { ShoppingBag, ShieldCheck, Truck, RefreshCcw, ChevronLeft, Play, X, Maximize2, Heart, CreditCard } from 'lucide-react';
-import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
+import { getImageUrl, resolveMainMedia, isVideoUrl } from '../utils/imageUtils';
 import { stripHtml } from '../utils/stringUtils';
 import { trackViewItem, trackAddToCart } from '../utils/gtag';
 import { usePayment } from '../context/PaymentContext';
@@ -195,17 +195,31 @@ const ProductPage: React.FC = () => {
         };
 
         if (currentVariant) {
-            // Prioriza a imagem principal da variante (imageUrl vinda do backend)
+            // 1. Prioriza a imagem principal da variante
             addUnique(currentVariant.imageUrl);
-            // Adiciona a galeria específica da variante
+            
+            // 2. Adiciona mídias do campo 'media' (Se o backend enviou, confiamos nelas)
+            (currentVariant.media || []).forEach(m => addUnique(m.url));
+
+            // 3. Adiciona a galeria legada específica da variante
             (currentVariant.images || []).forEach(addUnique);
 
-            // Se a variante não tiver nenhuma mídia, herda a galeria do produto pai
-            if (imgs.length === 0 && product?.images) {
+            // 4. Se a variante não tiver nenhuma mídia, herda mídias do produto pai
+            if (imgs.length === 0) {
+                 if (product?.media) {
+                    product.media.forEach(m => addUnique(m.url));
+                 }
+                 if (product?.images) {
+                    product.images.forEach(addUnique);
+                 }
+            }
+        } else {
+            if (product?.media) {
+                product.media.forEach(m => addUnique(m.url));
+            }
+            if (product?.images) {
                 product.images.forEach(addUnique);
             }
-        } else if (product?.images) {
-            product.images.forEach(addUnique);
         }
 
         return imgs;
@@ -413,14 +427,8 @@ const ProductPage: React.FC = () => {
         setTimeout(() => setAdded(false), 3000);
     };
 
-    const isVideo = (url: string | null) => {
-        if (!url) return false;
-        const lower = String(url).toLowerCase();
-        return lower.endsWith('.mp4') || lower.endsWith('.webm') || lower.endsWith('.mov');
-    };
-
     const handleMouseMove = (e: React.MouseEvent) => {
-        if (!mainImageRef.current || isVideo(mainMedia)) return;
+        if (!mainImageRef.current || isVideoUrl(mainMedia)) return;
         const { left, top, width, height } = mainImageRef.current.getBoundingClientRect();
         const x = ((e.pageX - left - window.scrollX) / width) * 100;
         const y = ((e.pageY - top - window.scrollY) / height) * 100;
@@ -429,7 +437,7 @@ const ProductPage: React.FC = () => {
 
     const renderMedia = (url: string | null, isMain: boolean = false) => {
         if (!url) return null;
-        if (isVideo(url)) {
+        if (isVideoUrl(url)) {
             return (
                 <video
                     src={getImageUrl(url)}
@@ -497,7 +505,7 @@ const ProductPage: React.FC = () => {
                         <X size={32} />
                     </button>
                     <div className="max-w-4xl w-full h-full flex items-center justify-center">
-                        {isVideo(mainMedia) ? (
+                        {isVideoUrl(mainMedia) ? (
                             <video src={getImageUrl(mainMedia)} controls autoPlay className="max-h-full max-w-full" />
                         ) : (
                             <img src={getImageUrl(mainMedia)} alt={product.name} className="max-h-full max-w-full object-contain" />
@@ -529,7 +537,7 @@ const ProductPage: React.FC = () => {
                                             }`}
                                     >
                                         {renderMedia(img, false)}
-                                        {isVideo(img) && (
+                                        {isVideoUrl(img) && (
                                             <div className="absolute inset-0 flex items-center justify-center bg-black/10">
                                                 <Play size={10} className="text-white fill-white" />
                                             </div>
@@ -543,7 +551,7 @@ const ProductPage: React.FC = () => {
                             <div className="aspect-[4/5] bg-white overflow-hidden shadow-sm relative rounded-sm">
                                 {renderMedia(mainMedia, true)}
 
-                                {zoomPos.show && !isVideo(mainMedia) && mainMedia && (
+                                {zoomPos.show && !isVideoUrl(mainMedia) && mainMedia && (
                                     <div
                                         className="absolute inset-0 pointer-events-none overflow-hidden z-10"
                                         style={{
