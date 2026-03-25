@@ -126,6 +126,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             <button
                 onClick={handleToggleFavorite}
                 disabled={favLoading}
+                aria-label={isFavorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}
                 className={`absolute top-3 right-3 z-10 w-9 h-9 rounded-full flex items-center justify-center bg-white/90 backdrop-blur-sm shadow-sm transition-all duration-300 hover:scale-110 active:scale-95 group/fav ${isFavorite ? 'text-red-500' : 'text-[var(--azul-profundo)]/30 hover:text-red-500'}`}
                 title={isFavorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}
             >
@@ -143,7 +144,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                     loading="lazy"
                     width={280}
                     height={280}
-                    onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => { e.currentTarget.src = '/images/default.png'; }}
+                    onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => { e.currentTarget.src = '/images/default.webp'; }}
                     className="h-full w-full object-contain object-center transition-transform duration-700 group-hover:scale-110 px-4"
                 />
                 {isOutOfStock && (
@@ -193,6 +194,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                         disabled={isOutOfStock}
                         variant="primary"
                         className={`w-full py-3 px-4 font-lato text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-300 ${added ? 'bg-[var(--verde-musgo)] border-[var(--verde-musgo)]' : ''}`}
+                        aria-label={isOutOfStock ? "Produto Indisponível" : `Adicionar ${product.name} à sacola`}
                     >
                         {added ? (
                             <div className="flex items-center justify-center gap-2">

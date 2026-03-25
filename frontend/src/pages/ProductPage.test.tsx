@@ -28,7 +28,7 @@ const mockProduct = {
     name: 'Vela de Sete Linhas',
     price: 45.90,
     originalPrice: 55.90,
-    images: ['/images/velas.png'],
+    images: ['/images/velas.webp'],
     description: 'Velas artesanais para rituais',
     categoryId: 'cat1',
     stockQuantity: 10,

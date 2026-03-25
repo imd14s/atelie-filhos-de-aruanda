@@ -1417,7 +1417,7 @@ const CheckoutPage: React.FC = () => {
                                                         src={getImageUrl(resolveMainMedia({ images: item.images || [] }))}
                                                         alt={item.name}
                                                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                                        onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => { e.currentTarget.src = '/images/default.png'; }}
+                                                        onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => { e.currentTarget.src = '/images/default.webp'; }}
                                                     />
                                                 </div>
                                                 <div>

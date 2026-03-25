@@ -104,7 +104,7 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
                                                 src={getImageUrl(item.images?.[0] || '')}
                                                 alt={item.name}
                                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                                onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => { e.currentTarget.src = '/images/default.png'; }}
+                                                onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => { e.currentTarget.src = '/images/default.webp'; }}
                                             />
                                         </div>
                                         <div className="flex-1 flex flex-col">
@@ -223,6 +223,7 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
                                     navigate('/checkout', { state: { shippingSelected, cep } });
                                 }}
                                 className="w-full py-4 group"
+                                aria-label="Ir para o checkout e finalizar compra"
                             >
                                 Finalizar Compra
                                 <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />

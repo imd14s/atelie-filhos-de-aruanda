@@ -80,7 +80,7 @@ export function resolveMainMedia(
 
 export function getImageUrl(url?: string | null): string {
     if (!url || url.startsWith('blob:') || url.startsWith('cid:') || url.startsWith('data:')) {
-        return '/images/default.png';
+        return '/images/default.webp';
     }
 
     // Retirar possíveis múltiplas imagens providas por um parser com erro no backend
@@ -103,7 +103,17 @@ export function getImageUrl(url?: string | null): string {
     
     // Garantir que o parsedUrl comece com / se nâo tiver protocolo
     const normalizedPath = parsedUrl.startsWith('/') ? parsedUrl : `/${parsedUrl}`;
-    return `${hostBase}${normalizedPath}`;
+    const fullUrl = `${hostBase}${normalizedPath}`;
+
+    // Otimização PageSpeed: Se for uma imagem do Cloudinary, aplica f_auto e q_auto
+    if (fullUrl.includes('res.cloudinary.com') && !isVideoUrl(fullUrl)) {
+        // Se já tiver /upload/, insere as transformações logo após
+        if (fullUrl.includes('/upload/')) {
+            return fullUrl.replace('/upload/', '/upload/f_auto,q_auto/');
+        }
+    }
+
+    return fullUrl;
 }
 
 export interface PixelCrop {

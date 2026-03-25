@@ -191,7 +191,7 @@ const OrderDetailPage: React.FC = () => {
                                             alt={item.name}
                                             onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                                 const target = e.target as HTMLImageElement;
-                                                target.src = '/images/default.png';
+                                                target.src = '/images/default.webp';
                                             }}
                                             className="max-w-full max-h-full object-contain"
                                         />
@@ -460,7 +460,7 @@ const OrderDetailPage: React.FC = () => {
                                         alt={reviewItem.productName}
                                         onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
                                             const target = e.target as HTMLImageElement;
-                                            target.src = '/images/default.png';
+                                            target.src = '/images/default.webp';
                                         }}
                                         className="max-w-full max-h-full object-contain mix-blend-multiply"
                                     />

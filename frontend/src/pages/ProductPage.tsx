@@ -179,7 +179,7 @@ const ProductPage: React.FC = () => {
     }, [product]);
 
     const variantMedias = useMemo(() => {
-        const isDefaultImage = (url: string) => !url || url.includes('default.png');
+        const isDefaultImage = (url: string) => !url || url.includes('default.webp');
         const seen = new Set<string>();
         const imgs: string[] = [];
 
@@ -458,7 +458,7 @@ const ProductPage: React.FC = () => {
                 width={800}
                 height={1000}
                 fetchpriority={isMain ? "high" : "low"}
-                onError={(e) => { (e.target as HTMLImageElement).src = '/images/default.png'; }}
+                onError={(e) => { (e.target as HTMLImageElement).src = '/images/default.webp'; }}
                 className={`w-full h-full object-cover ${isMain && isLightboxOpen ? 'cursor-zoom-in' : isMain ? 'cursor-pointer' : ''}`}
                 onMouseMove={isMain ? handleMouseMove : undefined}
                 onMouseLeave={isMain ? () => setZoomPos(prev => ({ ...prev, show: false })) : undefined}
@@ -739,7 +739,7 @@ const ProductPage: React.FC = () => {
                                             {activeVariants.map((variant) => {
                                                 const isSelected = currentVariant?.id === variant.id;
                                                 const variantImg = (variant.images && variant.images.length > 0) ? variant.images[0] : null;
-                                                const thumbSrc = variantImg || (product.images?.[0] || '/images/default.png');
+                                                const thumbSrc = variantImg || (product.images?.[0] || '/images/default.webp');
 
                                                 const tooltipLabel = [variant.color, variant.size].filter(Boolean).join(' | ') || `Variante ${variant.id}`;
 
@@ -769,7 +769,7 @@ const ProductPage: React.FC = () => {
                                                             src={getImageUrl(thumbSrc)}
                                                             alt={tooltipLabel}
                                                             className="w-full h-full object-cover"
-                                                            onError={e => { (e.target as HTMLImageElement).src = '/images/default.png'; }}
+                                                            onError={e => { (e.target as HTMLImageElement).src = '/images/default.webp'; }}
                                                         />
                                                     </button>
                                                 );

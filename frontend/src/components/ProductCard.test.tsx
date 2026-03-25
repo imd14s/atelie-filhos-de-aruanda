@@ -45,7 +45,7 @@ describe('ProductCard Component', () => {
         id: '1',
         name: 'Vela de Sete Linhas',
         price: 45.90,
-        images: ['/images/velas.png'],
+        images: ['/images/velas.webp'],
         stockQuantity: 10,
         description: 'Vela desc',
         categoryId: 'cat1',

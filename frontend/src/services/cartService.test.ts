@@ -17,7 +17,7 @@ describe('cartService', () => {
         id: '1',
         name: 'Vela de Sete Linhas',
         price: 45.90,
-        images: ['/images/velas.png'],
+        images: ['/images/velas.webp'],
         description: 'Vela artesanal',
         categoryId: 'cat1',
         stockQuantity: 10,

@@ -53,7 +53,7 @@ const Hero: React.FC = () => {
                     <div className="absolute inset-0 bg-gradient-to-b from-[var(--branco-off-white)] via-transparent to-transparent md:hidden z-10 h-20"></div>
 
                     <img
-                        src="/images/fe.jpeg"
+                        src="/images/fe.webp"
                         alt="Velas artesanais e ervas"
                         fetchpriority="high"
                         width={1920}
