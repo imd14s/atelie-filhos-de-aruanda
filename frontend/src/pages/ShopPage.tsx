@@ -111,7 +111,7 @@ const ShopPage: React.FC = () => {
                 ) : (
                     <EmptyState
                         icon={<LayoutGrid size={48} />}
-                        title="Nenhum Axé encontrado"
+                        title="Nenhum Produto encontrado"
                         description="Não encontramos itens que correspondam aos seus filtros no momento. Tente buscar por outra categoria ou limpe os filtros."
                         actionLabel="Limpar Todos os Filtros"
                         onAction={() => {
