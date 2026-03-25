@@ -4,11 +4,6 @@ import '@testing-library/jest-dom';
 
 import { TextEncoder, TextDecoder } from 'util';
 
-// TextEncoder/TextDecoder are global in modern environments
-// but need to be explicitly set for JSDom environment
-(globalThis as any).TextEncoder = TextEncoder;
-(globalThis as any).TextDecoder = TextDecoder;
-
 interface GlobalExtensions {
     ResizeObserver: {
         new (): ResizeObserver;
@@ -24,6 +19,11 @@ interface GlobalExtensions {
 }
 
 const g = globalThis as unknown as GlobalExtensions & typeof globalThis;
+
+// TextEncoder/TextDecoder are global in modern environments
+// but need to be explicitly set for JSDom environment
+g.TextEncoder = TextEncoder;
+g.TextDecoder = TextDecoder;
 
 // Mock ResizeObserver
 g.ResizeObserver = class ResizeObserver {
