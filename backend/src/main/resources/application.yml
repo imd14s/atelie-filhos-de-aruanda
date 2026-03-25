@@ -47,7 +47,7 @@ spring:
       spec: maximumSize=500,expireAfterWrite=1800s
   flyway:
     enabled: true
-    repair-on-migrate: false
+    repair-on-migrate: true
     placeholders:
       PGCRYPTO_EXTENSION: ${PGCRYPTO_EXTENSION:CREATE EXTENSION IF NOT EXISTS pgcrypto;}
   mail:
