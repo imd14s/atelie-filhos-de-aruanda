@@ -171,6 +171,8 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
         }
         entity.setOrder(order);
         entity.setProductName(item.getProductName());
+        entity.setSku(item.getSku());
+        entity.setProductImageUrl(item.getProductImage());
         entity.setQuantity(item.getQuantity());
         entity.setUnitPrice(item.getPrice());
         entity.setDiscount(item.getDiscount());
@@ -250,26 +252,32 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
     }
 
     private OrderItem itemToDomain(OrderItemEntity entity) {
-        // Priorizar imagem da variante; fallback para imagem do produto pai
-        String image = null;
-        if (entity.getVariant() != null) {
-            if (entity.getVariant().getImages() != null && !entity.getVariant().getImages().isEmpty()) {
-                image = entity.getVariant().getImages().stream().findFirst().orElse(null);
-            } else if (entity.getVariant().getImageUrl() != null) {
-                image = entity.getVariant().getImageUrl();
+        // Priorizar dados persistidos na própria tabela para garantir auto-suficiência
+        String name = entity.getProductName() != null ? entity.getProductName() : (entity.getProduct() != null ? entity.getProduct().getName() : "Unknown");
+        String sku = entity.getSku() != null ? entity.getSku() : (entity.getVariant() != null ? entity.getVariant().getSku() : null);
+        String image = entity.getProductImageUrl();
+
+        if (image == null) {
+            // Fallback para pedidos legados sem imagem persistida
+            if (entity.getVariant() != null) {
+                if (entity.getVariant().getImages() != null && !entity.getVariant().getImages().isEmpty()) {
+                    image = entity.getVariant().getImages().stream().findFirst().orElse(null);
+                } else if (entity.getVariant().getImageUrl() != null) {
+                    image = entity.getVariant().getImageUrl();
+                }
             }
-        }
-        if (image == null && entity.getProduct() != null) {
-            image = entity.getProduct().getMainImage();
+            if (image == null && entity.getProduct() != null) {
+                image = entity.getProduct().getMainImage();
+            }
         }
 
         return OrderItem.builder()
                 .id(entity.getId().toString())
                 .productId(entity.getProduct() != null ? entity.getProduct().getId().toString() : null)
                 .productVariantId(entity.getVariant() != null ? entity.getVariant().getId().toString() : null)
-                .productName(entity.getProductName() != null ? entity.getProductName() : (entity.getProduct() != null ? entity.getProduct().getName() : "Unknown"))
+                .productName(name)
                 .productImage(image)
-                .sku(entity.getVariant() != null ? entity.getVariant().getSku() : null)
+                .sku(sku)
                 .quantity(entity.getQuantity())
                 .price(entity.getUnitPrice())
                 .discount(entity.getDiscount())

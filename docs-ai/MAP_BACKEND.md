@@ -110,6 +110,12 @@ Quando criar features, siga o isolamento dos diretórios abaixo. Não misture co
 - **Ambientes:** Apenas `Test` e `Prod`.
 - **Credenciais Dinâmicas:** Armazenadas de forma segura no Banco de Dados (Pagamento, Envio, E-mail, Analytics). O `.env` contém apenas variáveis de infraestrutura estática.
 
+### 5. Resiliência do Histórico de Pedidos (Auto-suficiência)
+- **Exclusão de Produtos:** O sistema permite a exclusão física ("Hard Delete") de produtos via Dashboard Admin.
+- **Integridade de Pedidos:** Para que o histórico financeiro não seja quebrado, a tabela `order_items` armazena de forma redundante: `product_name`, `product_sku` e `product_image_url` no momento da criação do pedido.
+- **Constraints:** As chaves estrangeiras `product_id` e `variant_id` em `order_items` são configuradas como `ON DELETE SET NULL`. Isso garante que o pedido sobreviva à exclusão do produto original, mantendo a legibilidade visual e financeira.
+- **Cascades Secundários:** Dependências efêmeras (Avaliações, Favoritos, Perguntas, Histórico de Visualização) são deletadas em cascata (`ON DELETE CASCADE`) junto com o produto.
+
 ## 🔄 Fluxo Obrigatório para Nova Feature (Exemplo: "Banner")
 1. Crie a interface de persistência pura em `domain/banner/BannerRepository.java`.
 2. Escreva testes isolados e falhos em `src/test/java/.../domain/banner/`.

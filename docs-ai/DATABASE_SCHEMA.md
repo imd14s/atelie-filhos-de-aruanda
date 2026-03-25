@@ -121,11 +121,16 @@ Este documento é o dicionário de dados oficial e exaustivo do banco de dados. 
 | Campo | Tipo | Constraints | Uso / Observações |
 | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | **PK** | |
-| `order_id` | `UUID` | **FK** (`orders.id`) | |
-| `variant_id` | `UUID` | **FK** (`product_variants.id`)| Variante vendida. |
+| `order_id` | `UUID` | **FK** (`orders.id`) **CASCADE** | |
+| `product_id` | `UUID` | **FK** (`products.id`) **SET NULL** | Link original (manual). |
+| `variant_id` | `UUID` | **FK** (`product_variants.id`) **SET NULL**| Variante vendida. |
+| `product_name` | `VARCHAR(255)` | **NOT NULL** | Nome gravado no ato da compra. |
+| `product_sku` | `VARCHAR(255)` | | SKU gravado no ato da compra. |
+| `product_image_url`| `VARCHAR(512)` | | Foto gravada no ato da compra. |
 | `quantity` | `INTEGER` | **NOT NULL** | |
 | `unit_price` | `DECIMAL(19,2)` | **NOT NULL** | Preço fixado. |
-| `discount_amount`| `DECIMAL(19,2)` | | Descontos aplicados. |
+| `total_price` | `DECIMAL(19,2)` | **NOT NULL** | `unit_price * quantity`. |
+| `discount` | `DECIMAL(19,2)` | | Descontos aplicados. |
 
 ### Tabela: `carts`
 | Campo | Tipo | Constraints | Uso / Observações |
@@ -253,10 +258,11 @@ Este documento é o dicionário de dados oficial e exaustivo do banco de dados. 
 | Campo | Tipo | Constraints | Uso / Observações |
 | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | **PK** | |
+| `product_id` | `UUID` | **FK** (`products.id`) **CASCADE** | Produto afetado. |
 | `variant_id` | `UUID` | **FK** (`product_variants.id`) | SKU afetado. |
 | `quantity` | `INTEGER` | **NOT NULL** | Quantidade movimentada. |
-| `type` | `VARCHAR(10)` | **NOT NULL** | `IN` (Entrada) ou `OUT` (Saída). |
-| `reason` | `VARCHAR(255)`| | Motivo: Compra, Ajuste, Devolução. |
+| `type` | `VARCHAR(100)` | **NOT NULL** | Tipo: `IN`, `OUT`, `ADJUST`. |
+| `reason` | `TEXT` | | Motivo detalhado. |
 | `reference_id` | `VARCHAR(255)`| | ID do Pedido ou NF. |
 | `created_at` | `TIMESTAMP` | **DEFAULT NOW()** | Data do movimento. |
 
@@ -321,16 +327,17 @@ Este documento é o dicionário de dados oficial e exaustivo do banco de dados. 
 | Campo | Tipo | Constraints | Uso / Observações |
 | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | **PK** | |
-| `product_id` | `UUID` | **FK** | |
+| `product_id` | `UUID` | **FK** (`products.id`) **CASCADE** | |
 | `rating` | `INTEGER` | **NOT NULL** (1-5) | Estrelas enviadas. |
-| `comment` | `VARCHAR(500)` | | Texto da avaliação. |
+| `comment` | `VARCHAR(300)` | | Texto da avaliação. |
 | `status` | `VARCHAR(20)` | **DEFAULT 'PENDING'**| Moderação: PENDING, APPROVED, REJECTED. |
 
 ### Tabela: `product_questions`
 | Campo | Tipo | Constraints | Uso / Observações |
 | :--- | :--- | :--- | :--- |
-| `id`, `user_id` | `UUID` | **PK**, **FK** | |
-| `product_id` | `UUID` | **FK** | |
+| `id` | `UUID` | **PK** | |
+| `user_id` | `UUID` | **FK** (`users.id`) | |
+| `product_id` | `UUID` | **FK** (`products.id`) **CASCADE** | |
 | `question` | `TEXT` | **NOT NULL** | Pergunta do cliente. |
 | `answer` | `TEXT` | | Resposta do administrador. |
 

@@ -30,3 +30,4 @@ Identifique a área de atuação e leia o respectivo mapa:
  - Sempre comentar cada função explicando o que ela faz oque ela espera e oque ele retorna.
  - Antes de imprementar uma funcionalidade leia ./agents/skills/data-driven-testing.md/ddt.md crie os tests para cobrir 100% da feature nova e depois impremente a funcionalidade.
  - Sempre que for criar um novo elemento nos projetos Frontend Loja e Dashboard Admin leia ./agents/skills/ui-ux/ui-ux.md e siga as regras de ui-ux.
+ - Ao final sempre execulte ./pre-push.sh para garantir que tudo esta correto.

@@ -42,6 +42,7 @@
 ### 1. Gestão de Acesso e Segurança
 - **RBAC (Role Based Access Control):** Diferenciação estrita entre `ADMIN` (acesso total) e outras roles futuras.
 - **Auditoria:** Ações críticas (excluir produto, cancelar pedido, trocar chaves de API) devem ser confirmadas via modal e registradas em Auditoria.
+- **Exclusão de Produtos:** A exclusão de produtos é do tipo **Hard Delete**. O sistema garante a integridade dos pedidos vinculados através da auto-suficiência dos itens de pedido (nome, SKU e imagem persistidos).
 
 ### 2. Interface e UX Administrativa
 - **Validação de Formulários:** Validação em tempo real para campos críticos (SKU, Preço, Dimensões).
