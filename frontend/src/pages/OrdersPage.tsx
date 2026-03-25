@@ -318,8 +318,10 @@ const OrdersPage: React.FC = () => {
                                                 </div>
                                                 <div className="w-px h-8 bg-gray-100 hidden sm:block"></div>
                                                 <div className="flex flex-col">
-                                                    <span className="text-[9px] uppercase tracking-widest text-gray-400 font-bold mb-0.5">Nº do Pedido</span>
-                                                    <span className="text-xs font-bold text-[var(--azul-profundo)]">#{order.id.split('-')[0].toUpperCase()}</span>
+                                                    <span className="text-[9px] uppercase tracking-widest text-[#C9A24D] font-bold mb-0.5">Total</span>
+                                                    <span className="text-xs font-bold text-[var(--azul-profundo)]">
+                                                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(order.totalAmount || order.total || 0)}
+                                                    </span>
                                                 </div>
                                             </div>
 
@@ -368,10 +370,14 @@ const OrdersPage: React.FC = () => {
                                                                     {productName}
                                                                 </p>
                                                                 <div className="flex items-center gap-3">
-                                                                    <span className="text-[10px] uppercase tracking-widest text-[#C9A24D] font-bold">Qtd: {item.quantity}</span>
+                                                                    <span className="text-[10px] uppercase tracking-widest text-[#C9A24D] font-bold">{item.quantity}x</span>
                                                                     <span className="w-1 h-1 bg-gray-200 rounded-full"></span>
                                                                     <span className="text-[11px] text-gray-500 font-lato">
                                                                         {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.unitPrice || item.price || 0)}
+                                                                    </span>
+                                                                    <span className="w-1 h-1 bg-gray-200 rounded-full"></span>
+                                                                    <span className="text-[11px] text-[var(--azul-profundo)] font-bold">
+                                                                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.subtotal || ((item.unitPrice || item.price || 0) * item.quantity))}
                                                                     </span>
                                                                 </div>
                                                             </div>
