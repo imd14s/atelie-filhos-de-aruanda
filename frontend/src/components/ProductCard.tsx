@@ -28,7 +28,10 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     const isFavorite = checkFavorite(product.id);
 
     const handleContainerClick = () => {
-        navigate(`/produto/${product.id}`);
+        const url = product.parentVariantId 
+            ? `/produto/${product.id}?variant=${product.parentVariantId}`
+            : `/produto/${product.id}`;
+        navigate(url);
     };
 
     const handleToggleFavorite = async (e: React.MouseEvent) => {

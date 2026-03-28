@@ -159,5 +159,19 @@ describe('Fluxos de Produto e Carrinho - Rigor de Variantes', () => {
                 'v2'
             );
         });
+
+        it('deve pré-selecionar a variante correta quando informada via URL', async () => {
+            // Cenário: Usuário clica no "Produto Azul" (v2) na vitrine
+            renderWithProviders(<ProductPage />, '/produto/p1?variant=v2');
+
+            await waitFor(() => expect(screen.queryByText(/Carregando Axé/i)).not.toBeInTheDocument());
+            
+            // Verificação: O título e o preço devem ser da variante v2 (Azul)
+            expect(await screen.findByText((content, element) => element?.tagName === 'H1' && /Azul/i.test(content))).toBeInTheDocument();
+            expect(screen.getByText(/R\$\s*110,00/i)).toBeInTheDocument();
+            
+            // Verificação: A opção "Azul" deve estar selecionada nas opções
+            expect(screen.getAllByText(/Azul/i)[0]).toBeInTheDocument();
+        });
     });
 });

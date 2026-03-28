@@ -4,6 +4,7 @@ import Hero from '../components/Hero';
 import ProductCard from '../components/ProductCard';
 import SEO from '../components/SEO';
 import { productService } from '../services/productService';
+import { flattenProducts } from '../utils/productUtils';
 import { Product } from '../types';
 
 const Home: React.FC = () => {
@@ -14,7 +15,7 @@ const Home: React.FC = () => {
         const loadProducts = async () => {
             try {
                 const items = await productService.getProducts();
-                setFeaturedProducts(items.slice(0, 4));
+                setFeaturedProducts(flattenProducts(items).slice(0, 4));
             } catch (error) {
                 console.error("Erro ao carregar destaques:", error);
             } finally {
@@ -75,7 +76,7 @@ const Home: React.FC = () => {
                     ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
                             {featuredProducts.map((product) => (
-                                <ProductCard key={product.id} product={product} />
+                                <ProductCard key={`${product.id}-${product.parentVariantId || 'base'}`} product={product} />
                             ))}
                         </div>
                     )}

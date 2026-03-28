@@ -3,6 +3,7 @@ import { useSearchParams, Link } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
 import SEO from "../components/SEO";
 import { productService } from "../services/productService";
+import { flattenProducts } from "../utils/productUtils";
 import { Search, Loader2, Wind } from "lucide-react";
 import { Product } from "../types";
 
@@ -18,7 +19,7 @@ const SearchPage: React.FC = () => {
             try {
                 // Chamada direta à API com parâmetro de busca para ativar Stemming (velas -> vela)
                 const items = await productService.getProducts({ search: query });
-                setResults(items);
+                setResults(flattenProducts(items, query));
             } catch (error) {
                 console.error("Erro na busca:", error);
             } finally {
@@ -82,7 +83,7 @@ const SearchPage: React.FC = () => {
                     /* Grade de Resultados usando o componente oficial ProductCard */
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-16">
                         {results.map((product) => (
-                            <div key={product.id} className="animate-fade-in">
+                            <div key={`${product.id}-${product.parentVariantId || 'base'}`} className="animate-fade-in">
                                 <ProductCard product={product} />
                             </div>
                         ))}

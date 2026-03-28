@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { productService } from '../services/productService';
 import { cartService } from '../services/cartService';
 import { authService } from '../services/authService';
@@ -23,6 +23,8 @@ import { Product, Variant, Review } from '../types';
 const ProductPage: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const variantIdFromUrl = searchParams.get('variant');
     const user = authService.getUser();
     const { isFavorite: checkFavorite, toggleFavorite, loading: favLoading } = useFavorites();
     const [product, setProduct] = useState<Product | null>(null);
@@ -92,12 +94,10 @@ const ProductPage: React.FC = () => {
                 }
 
                 if (data?.variants && data.variants.length > 0) {
-                    const parentVariantId = data.parentVariantId;
-                    const parentVariant = parentVariantId ? data.variants.find(v => v.id === parentVariantId) : null;
-                    
-                    // Zero Fallback: Se tem variantes, o pai deve ser o ponto de partida.
-                    // Se não houver pai definido, o sistema está em estado de inconsistência.
-                    const initialVariant = parentVariant;
+                    // Prioridade 1: ID vindo da URL (clicado na vitrine)
+                    // Prioridade 2: ID fixo do banco (parentVariantId)
+                    const targetVariantId = variantIdFromUrl || data.parentVariantId;
+                    const initialVariant = targetVariantId ? data.variants.find(v => v.id === targetVariantId) : null;
                     
                     if (initialVariant) {
                         const attrs: Record<string, string> = {};
@@ -112,7 +112,7 @@ const ProductPage: React.FC = () => {
                         if (mainImg) {
                             setMainMedia(mainImg);
                         }
-                    } else if (!parentVariant) {
+                    } else if (!initialVariant) {
                         console.warn(`[ProductPage] Produto ${id} possui variantes mas nenhuma variante pai válida foi encontrada.`);
                         // Opcionalmente podemos selecionar a primeira como fallback APENAS se o usuário permitir, 
                         // mas a regra "Zero Fallback" tende a não fazer nada ou mostrar erro.

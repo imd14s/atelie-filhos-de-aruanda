@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { productService } from '../services/productService';
 import ProductCard from '../components/ProductCard';
 import FilterSidebar from '../components/FilterSidebar';
+import { flattenProducts } from '../utils/productUtils';
 import SEO from '../components/SEO';
 import EmptyState from '../components/ui/EmptyState';
 import { Loader2, LayoutGrid } from 'lucide-react';
@@ -36,7 +37,7 @@ const ShopPage: React.FC = () => {
                     productService.getCategories()
                 ]);
 
-                setProducts(prodData);
+                setProducts(flattenProducts(prodData));
                 setCategories(catData);
             } catch (err) {
                 console.error("Fetch error:", err);
@@ -105,7 +106,7 @@ const ShopPage: React.FC = () => {
                 ) : products.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                         {products.map(p => (
-                            <ProductCard key={p.id} product={p} />
+                            <ProductCard key={`${p.id}-${p.parentVariantId || 'base'}`} product={p} />
                         ))}
                     </div>
                 ) : (

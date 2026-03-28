@@ -4,6 +4,7 @@ import ProductCard from "../components/ProductCard";
 import SEO from "../components/SEO";
 import { Loader2, ChevronLeft, Sparkles, Wind } from "lucide-react";
 import { productService } from '../services/productService';
+import { flattenProducts } from '../utils/productUtils';
 import EmptyState from "../components/ui/EmptyState";
 import { Product, Category } from "../types";
 
@@ -27,7 +28,7 @@ const CategoryPage: React.FC = () => {
                 if (currentCollection) {
                     setCollection(currentCollection);
                     const allProducts = await productService.getProducts({ category: currentCollection.id });
-                    setProducts(allProducts);
+                    setProducts(flattenProducts(allProducts));
                 } else {
                     setCollection(null);
                 }
@@ -126,7 +127,7 @@ const CategoryPage: React.FC = () => {
                 {products.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-16">
                         {products.map((product) => (
-                            <div key={product.id} className="animate-fade-in">
+                            <div key={`${product.id}-${product.parentVariantId || 'base'}`} className="animate-fade-in">
                                 <ProductCard product={product} />
                             </div>
                         ))}
