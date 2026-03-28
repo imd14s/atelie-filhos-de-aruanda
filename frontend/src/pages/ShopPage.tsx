@@ -61,10 +61,16 @@ const ShopPage: React.FC = () => {
         });
     }, [products]);
 
+    const activeCategoryName = useMemo(() => {
+        if (!categoryFilter || categories.length === 0) return null;
+        const cat = categories.find(c => c.id === categoryFilter || c.slug === categoryFilter);
+        return cat ? cat.name : null;
+    }, [categoryFilter, categories]);
+
     return (
         <div className="min-h-screen bg-[var(--branco-off-white)] pb-20">
             <SEO
-                title={categoryFilter ? `Coleção | ${categoryFilter}` : "Loja de Artigos Religiosos"}
+                title={activeCategoryName ? `Coleção | ${activeCategoryName}` : (categoryFilter ? "Coleção" : "Loja de Artigos Religiosos")}
                 description="Explore nossa seleção de velas, guias e produtos artesanais para sua espiritualidade."
                 schemaString={shopSchema || undefined}
             />

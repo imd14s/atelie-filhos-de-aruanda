@@ -485,7 +485,7 @@ const ProductPage: React.FC = () => {
         <main className="min-h-screen bg-white">
             {product && (
                 <SEO
-                    title={product.name}
+                    title={currentVariant?.name || product.name || 'Produto'}
                     description={stripHtml(product.description) || `Compre ${product.name} no Ateliê Filhos de Aruanda.`}
                     image={mainMedia ? getImageUrl(mainMedia) : undefined}
                     type="product"

@@ -162,9 +162,9 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                 <div className="mb-1 block">
                     <h3
                         className="font-playfair text-base text-[var(--azul-profundo)] line-clamp-1 h-6 leading-6 text-center group-hover:text-[var(--dourado-suave)] transition-colors duration-300"
-                        title={product.title || product.name || ''}
+                        title={product.name || ''}
                     >
-                        {product.title || product.name || 'Produto'}
+                        {product.name || 'Produto'}
                     </h3>
                 </div>
 
