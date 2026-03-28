@@ -53,11 +53,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
         const mainImage = resolveMainMedia(product, parentVariant);
         
-        let displayName = product.name;
-        if (parentVariant) {
-            const attrValues = [parentVariant.color, parentVariant.size].filter(Boolean).join(', ');
-            if (attrValues) displayName += ` (${attrValues})`;
-        }
+        const displayName = parentVariant?.name || product.name;
 
         const cartProduct = {
             id: product.id,

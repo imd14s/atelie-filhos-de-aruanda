@@ -397,9 +397,7 @@ const ProductPage: React.FC = () => {
 
         const cartProduct = {
             id: product.id,
-            name: currentVariant
-                ? `${product.name} (${Object.values(selectedOptions).join(', ')})`
-                : product.name,
+            name: currentVariant?.name || product.name,
             price: displayPrice,
             images: variantImage ? [variantImage] : [],
         };
@@ -600,7 +598,7 @@ const ProductPage: React.FC = () => {
                             <div className="space-y-4">
                                 <div className="flex justify-between items-start gap-4">
                                     <h1 className="font-playfair text-3xl md:text-[40px] text-[var(--azul-profundo)] leading-tight font-medium">
-                                        {product.name} {currentVariant && currentVariant.name !== product.name && <span className="text-gray-400">({currentVariant.name})</span>}
+                                        {currentVariant?.name || product.name}
                                     </h1>
                                     <button
                                         onClick={handleToggleFavorite}

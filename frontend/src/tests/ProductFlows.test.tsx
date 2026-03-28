@@ -23,6 +23,11 @@ jest.mock('../services/authService', () => ({
         favorites: { get: jest.fn().mockResolvedValue([]), toggle: jest.fn() }
     }
 }));
+jest.mock('../utils/imageUtils', () => ({
+    getImageUrl: jest.fn(url => url),
+    resolveMainMedia: jest.fn(() => 'img.png'),
+    isVideoUrl: jest.fn(() => false)
+}));
 jest.mock('../utils/gtag');
 
 // Removidos mocks locais de framer-motion e lucide-react para usar os globais de setupTests.ts
@@ -92,7 +97,7 @@ describe('Fluxos de Produto e Carrinho - Rigor de Variantes', () => {
                 expect(cartService.add).toHaveBeenCalledWith(
                     expect.objectContaining({
                         id: 'p1',
-                        name: 'Produto Raiz (Vermelho)',
+                        name: 'Vermelho',
                         price: 90
                     }),
                     1,
@@ -108,7 +113,7 @@ describe('Fluxos de Produto e Carrinho - Rigor de Variantes', () => {
 
             await waitFor(() => expect(screen.queryByText(/Carregando Axé/i)).not.toBeInTheDocument(), { timeout: 5000 });
             
-            expect(await screen.findByText(/Produto Raiz/i)).toBeInTheDocument();
+            expect(await screen.findByText((content, element) => element?.tagName === 'H1' && /Vermelho/i.test(content))).toBeInTheDocument();
             expect(screen.getByText(/R\$\s*90,00/i)).toBeInTheDocument();
             expect(await screen.findByText(/cor:/i)).toBeInTheDocument();
             expect(screen.getAllByText(/Vermelho/i)[0]).toBeInTheDocument();
@@ -118,21 +123,21 @@ describe('Fluxos de Produto e Carrinho - Rigor de Variantes', () => {
             renderWithProviders(<ProductPage />, '/produto/p1');
 
             await waitFor(() => expect(screen.queryByText(/Carregando Axé/i)).not.toBeInTheDocument());
-            await screen.findByText('Produto Raiz');
+            await screen.findByText((content, element) => element?.tagName === 'H1' && /Vermelho/i.test(content));
 
             // No ProductPage a variante é um botão com title
             const blueVariantBtn = await screen.findByTitle(/Azul/i);
             fireEvent.click(blueVariantBtn);
 
             expect(await screen.findByText(/R\$\s*110,00/i)).toBeInTheDocument();
-            expect(screen.getByText(/\(Azul\)/i)).toBeInTheDocument();
+            expect(await screen.findByText((content, element) => element?.tagName === 'H1' && /Azul/i.test(content))).toBeInTheDocument();
         });
 
         it('deve adicionar a variante selecionada e quantidade específica ao carrinho', async () => {
             renderWithProviders(<ProductPage />, '/produto/p1');
 
             await waitFor(() => expect(screen.queryByText(/Carregando Axé/i)).not.toBeInTheDocument());
-            await screen.findByText('Produto Raiz');
+            await screen.findByText((content, element) => element?.tagName === 'H1' && /Vermelho/i.test(content));
 
             const blueBtn = await screen.findByTitle(/Azul/i);
             fireEvent.click(blueBtn);
@@ -147,7 +152,7 @@ describe('Fluxos de Produto e Carrinho - Rigor de Variantes', () => {
             expect(cartService.add).toHaveBeenCalledWith(
                 expect.objectContaining({
                     id: 'p1',
-                    name: 'Produto Raiz (Azul)',
+                    name: 'Azul',
                     price: 110
                 }),
                 3,
