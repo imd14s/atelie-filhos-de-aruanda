@@ -23,6 +23,11 @@ export function ProductsPage() {
     loadProducts();
   }, []);
 
+  /**
+   * Fetches all products and stock settings from the backend API.
+   * Expects: void
+   * Returns: Promise<void> - Updates the state with fetched data.
+   */
   const loadProducts = async () => {
     try {
       setLoading(true);
@@ -48,13 +53,18 @@ export function ProductsPage() {
     }
   };
 
+  /**
+   * Toggles the stock alert setting for a specific product.
+   * Expects: string id - The unique identifier of the product.
+   * Returns: Promise<void> - Flashes alert state and updates the UI.
+   */
   const handleToggleAlert = async (id: string) => {
     try {
       // Agora esperamos a API confirmar antes de atualizar o estado local
       await ProductService.toggleAlert(id);
 
-      setProducts(prev => prev.map(p =>
-        p.id === id ? { ...p, alertEnabled: !p.alertEnabled } : p
+      setProducts(prevProducts => prevProducts.map(productItem =>
+        productItem.id === id ? { ...productItem, alertEnabled: !productItem.alertEnabled } : productItem
       ));
     } catch (error: unknown) {
       console.error('Erro ao atualizar alerta', error);
@@ -67,11 +77,16 @@ export function ProductsPage() {
     }
   };
 
+  /**
+   * Toggles the active status of a product (enabled/disabled).
+   * Expects: string id - Product unique identifier, boolean currentStatus - The current active state.
+   * Returns: Promise<void> - Updates the product status in local state.
+   */
   const handleToggleActive = async (id: string, currentStatus: boolean | undefined) => {
     try {
       await ProductService.toggleActive(id);
-      setProducts(prev => prev.map(p =>
-        p.id === id ? { ...p, active: !currentStatus } : p
+      setProducts(prevProducts => prevProducts.map(productItem =>
+        productItem.id === id ? { ...productItem, active: !currentStatus } : productItem
       ));
     } catch (error) {
       console.error('Erro ao alternar status do produto', error);
@@ -79,10 +94,20 @@ export function ProductsPage() {
     }
   };
 
+  /**
+   * Navigates to the product editing page.
+   * Expects: string id - The unique identifier of the product.
+   * Returns: void - Navigates user via React Router.
+   */
   const handleEdit = (id: string) => {
     navigate(`/products/edit/${id}`);
   };
 
+  /**
+   * Deletes a product entirely after user confirmation.
+   * Expects: string id - The unique identifier of the product.
+   * Returns: Promise<void> - Reloads product list on success.
+   */
   const handleDelete = async (id: string) => {
     if (!confirm('Tem certeza que deseja excluir este produto? Esta ação não pode ser desfeita.')) return;
     try {
@@ -100,18 +125,18 @@ export function ProductsPage() {
   const safeProducts = Array.isArray(products) ? products : [];
 
   const filteredProducts = safeProducts
-    .filter(p => {
-      const matchesSearch = p.title ? p.title.toLowerCase().includes(searchTerm.toLowerCase()) : false;
+    .filter(productItem => {
+      const matchesSearch = productItem.title ? productItem.title.toLowerCase().includes(searchTerm.toLowerCase()) : false;
       const matchesStockFilter =
         stockFilter === 'all' ? true :
-          stockFilter === 'out' ? (p.stock <= 0) :
-            stockFilter === 'low' ? (p.stock > 0 && p.stock <= (alertSettings?.threshold || 10)) : true;
+          stockFilter === 'out' ? (productItem.stock <= 0) :
+            stockFilter === 'low' ? (productItem.stock > 0 && productItem.stock <= (alertSettings?.threshold || 10)) : true;
 
       return matchesSearch && matchesStockFilter;
     })
-    .sort((a, b) => {
-      if (stockSort === 'asc') return (a.stock || 0) - (b.stock || 0);
-      if (stockSort === 'desc') return (b.stock || 0) - (a.stock || 0);
+    .sort((productA, productB) => {
+      if (stockSort === 'asc') return (productA.stock || 0) - (productB.stock || 0);
+      if (stockSort === 'desc') return (productB.stock || 0) - (productA.stock || 0);
       return 0;
     });
 
@@ -167,20 +192,21 @@ export function ProductsPage() {
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-        <table className="w-full text-left">
-          <thead className="bg-gray-50 border-b">
-            <tr>
-              <th className="p-4 text-sm font-semibold text-gray-600">Produto</th>
-              <th className="p-4 text-sm font-semibold text-gray-600">Preço</th>
-              <th className="p-4 text-sm font-semibold text-gray-600">Estoque</th>
-              <th className="p-4 text-sm font-semibold text-gray-600">Status</th>
-              <th className="p-4 text-sm font-semibold text-gray-600 text-right">Ações</th>
-            </tr>
-          </thead>
+        <div className="max-h-[calc(100vh-250px)] overflow-y-auto w-full relative">
+          <table className="w-full text-left">
+            <thead className="bg-gray-50 border-b sticky top-0 z-10 shadow-sm">
+              <tr>
+                <th className="p-4 text-sm font-semibold text-gray-600 bg-gray-50">Produto</th>
+                <th className="p-4 text-sm font-semibold text-gray-600 bg-gray-50">Preço</th>
+                <th className="p-4 text-sm font-semibold text-gray-600 bg-gray-50">Estoque</th>
+                <th className="p-4 text-sm font-semibold text-gray-600 bg-gray-50">Status</th>
+                <th className="p-4 text-sm font-semibold text-gray-600 bg-gray-50 text-right">Ações</th>
+              </tr>
+            </thead>
           <tbody className="divide-y divide-gray-100">
             {loading ? (
-              [...Array(5)].map((_, i) => (
-                <tr key={i}>
+              [...Array(5)].map((_, index) => (
+                <tr key={index}>
                   <td className="p-4">
                     <div className="flex items-center gap-3">
                       <Skeleton className="w-10 h-10" />
@@ -212,12 +238,13 @@ export function ProductsPage() {
                   <td className="p-4">
                     <div className="flex items-center gap-3">
                       {(() => {
-                        const hasIntegrityError = product.parentVariantId && !product.variants?.some(v => v.id === product.parentVariantId);
+                        const hasIntegrityError = product.parentVariantId && !product.variants?.some(variant => variant.id === product.parentVariantId);
                         
                         // Agora usamos os campos agregados preenchidos pelo ProductService
-                        const imageUrl = product.variants.find(v => v.id === product.parentVariantId || v.isMain)?.imageUrl;
-                        const title = product.title || "Título Indisponível";
-                        const description = product.description || "Sem descrição";
+                        const mainVariant = product.variants?.find(variant => variant.id === product.parentVariantId || variant.isMain);
+                        const imageUrl = mainVariant?.imageUrl;
+                        const title = mainVariant?.title || product.title || "Título Indisponível";
+                        const description = mainVariant?.description || product.description || "Sem descrição";
 
                         return (
                           <>
@@ -228,16 +255,16 @@ export function ProductsPage() {
                               {hasIntegrityError ? (
                                 <Bell size={20} />
                               ) : imageUrl ? (
-                                <img
-                                  src={getImageUrl(imageUrl)}
-                                  alt={title}
-                                  className="w-full h-full object-cover"
-                                  onError={(e) => {
-                                    (e.target as HTMLImageElement).style.display = 'none';
-                                    (e.target as HTMLImageElement).parentElement!.classList.add('bg-gray-100');
-                                    (e.target as HTMLImageElement).parentElement!.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-package"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22v-10"/></svg>';
-                                  }}
-                                />
+                                  <img
+                                    src={getImageUrl(imageUrl)}
+                                    alt={title}
+                                    className="w-full h-full object-cover"
+                                    onError={(event) => {
+                                      (event.target as HTMLImageElement).style.display = 'none';
+                                      (event.target as HTMLImageElement).parentElement!.classList.add('bg-gray-100');
+                                      (event.target as HTMLImageElement).parentElement!.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-package"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22v-10"/></svg>';
+                                    }}
+                                  />
                               ) : (
                                 <Package size={20} />
                               )}
@@ -321,7 +348,8 @@ export function ProductsPage() {
               )
               ))}
           </tbody>
-        </table>
+          </table>
+        </div>
       </div>
     </div>
   );

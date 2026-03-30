@@ -130,12 +130,12 @@ describe('ProductsPage Component', () => {
         it('should show error state when parentVariantId is not found in variants list', async () => {
             renderWithRouter();
             
-            // Product 4 has an invalid parent ID
-            expect(await screen.findByText(/ERRO: Título Indisponível/i)).toBeInTheDocument();
+            // Product 4 has an invalid parent ID, so it falls back to the product's title
+            expect(await screen.findByText(/ERRO: Produto Erro Integridade/i)).toBeInTheDocument();
             expect(screen.getByText(/Verifique as configurações deste produto/i)).toBeInTheDocument();
             
             // Should show the Bell icon (error) - title of the container
-            expect(screen.getByTitle(/Erro de Integridade/i)).toBeInTheDocument();
+            expect(screen.getByTitle(/Erro: Variante Pai Órfã/i)).toBeInTheDocument();
         });
     });
 
@@ -238,4 +238,33 @@ describe('ProductsPage Component', () => {
         expect(screen.getByTitle('Editar Produto')).toBeInTheDocument();
         expect(screen.getByTitle('Excluir Produto')).toBeInTheDocument();
     });
+    it('should render the table within a scrollable container with a sticky header', async () => {
+        renderWithRouter();
+
+        // Aguarda os produtos carregarem (para termos a tabela renderizada)
+        await screen.findByText('Produto 1');
+
+        const table = screen.getByRole('table');
+        expect(table).toBeInTheDocument();
+
+        // O container da tabela e seu CSS para possibilitar o scroll
+        // (que implementamos com a propriedade max-h-[calc(100vh-250px)] e overflow-y-auto)
+        const tableContainer = table.parentElement;
+        expect(tableContainer).toBeDefined();
+        if (tableContainer) {
+            expect(tableContainer.className).toContain('max-h-[calc(100vh-250px)]');
+            expect(tableContainer.className).toContain('overflow-y-auto');
+        }
+
+        // O cabeçalho deve ser fixo (posição sticky)
+        // Utilizando getByRole no próprio table, filtramos o thead pelas rowgroups se necessário, mas podemos buscar pelas ths
+        const thead = table.querySelector('thead');
+        expect(thead).toBeInTheDocument();
+        if (thead) {
+            expect(thead.className).toContain('sticky');
+            expect(thead.className).toContain('top-0');
+            expect(thead.className).toContain('z-10');
+        }
+    });
+
 });
