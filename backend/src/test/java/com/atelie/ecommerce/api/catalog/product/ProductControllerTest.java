@@ -28,6 +28,7 @@ import java.util.UUID;
 import static org.hamcrest.Matchers.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -218,5 +219,84 @@ public class ProductControllerTest {
         // deleteProduct in controller returns 204 NoContent
         mockMvc.perform(delete("/api/products/" + productId))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void getAllProducts_WithFilters_ShouldReturn200() throws Exception {
+        Product mockProduct = Product.builder()
+                .id(UUID.randomUUID())
+                .name("Mocked Product")
+                .price(BigDecimal.valueOf(100.0))
+                .active(true)
+                .build();
+        
+        org.springframework.data.domain.Page<Product> mockPage = new org.springframework.data.domain.PageImpl<>(
+                List.of(mockProduct),
+                org.springframework.data.domain.PageRequest.of(0, 20),
+                1
+        );
+
+        when(productService.searchAndFilterProducts(eq("vela"), eq(categoryId), eq("LOJA_VIRTUAL"), eq("low"), any()))
+                .thenReturn(mockPage);
+
+        mockMvc.perform(get("/api/products")
+                        .param("q", "vela")
+                        .param("categoryId", categoryId.toString())
+                        .param("marketplace", "LOJA_VIRTUAL")
+                        .param("stockFilter", "low")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].title", is("Mocked Product")));
+    }
+
+    @Test
+    void getAllProducts_WithAccentQuery_ShouldReturn200() throws Exception {
+        Product mockProduct = Product.builder()
+                .id(UUID.randomUUID())
+                .name("Tridente de Exú")
+                .active(true)
+                .build();
+        
+        org.springframework.data.domain.Page<Product> mockPage = new org.springframework.data.domain.PageImpl<>(
+                List.of(mockProduct),
+                org.springframework.data.domain.PageRequest.of(0, 20),
+                1
+        );
+
+        when(productService.searchAndFilterProducts(eq("exu"), isNull(), isNull(), isNull(), any()))
+                .thenReturn(mockPage);
+
+        mockMvc.perform(get("/api/products")
+                        .param("q", "exu")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].title", is("Tridente de Exú")));
+    }
+
+    @Test
+    void getAllProducts_EmptyQuery_ShouldReturn200() throws Exception {
+        Product mockProduct = Product.builder()
+                .id(UUID.randomUUID())
+                .name("Qualquer Produto")
+                .active(true)
+                .build();
+        
+        org.springframework.data.domain.Page<Product> mockPage = new org.springframework.data.domain.PageImpl<>(
+                List.of(mockProduct),
+                org.springframework.data.domain.PageRequest.of(0, 20),
+                1
+        );
+
+        when(productService.searchAndFilterProducts(eq(""), isNull(), isNull(), isNull(), any()))
+                .thenReturn(mockPage);
+
+        mockMvc.perform(get("/api/products")
+                        .param("q", "")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].title", is("Qualquer Produto")));
     }
 }

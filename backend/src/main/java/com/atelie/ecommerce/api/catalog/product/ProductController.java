@@ -1,11 +1,10 @@
 package com.atelie.ecommerce.api.catalog.product;
 
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
 import com.atelie.ecommerce.api.common.exception.BusinessException;
-import com.atelie.ecommerce.api.common.exception.NotFoundException;
+
 import java.math.BigDecimal;
 
 import org.springframework.http.HttpStatus;
@@ -16,19 +15,18 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
-import java.util.Set;
-import java.util.LinkedHashSet;
+
 import java.util.Map;
 import java.util.HashMap;
 import java.util.UUID;
 import java.util.List;
-import java.time.LocalDateTime;
+
 import java.util.stream.Collectors;
-import com.fasterxml.jackson.annotation.JsonProperty;
+
 
 import lombok.extern.slf4j.Slf4j;
 import com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest;
-import com.atelie.ecommerce.api.catalog.product.dto.CreateVariantRequest;
+
 import com.atelie.ecommerce.api.catalog.product.dto.ProductResponse;
 import com.atelie.ecommerce.api.catalog.product.dto.ProductVariantResponse;
 import com.atelie.ecommerce.api.catalog.product.dto.ProductMediaResponse;
@@ -54,17 +52,14 @@ public class ProductController {
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String marketplace,
+            @RequestParam(required = false) String stockFilter,
             org.springframework.data.domain.Pageable pageable) {
 
         if (slug != null) {
             return ResponseEntity.ok(toResponse(productService.findBySlug(slug)));
         }
 
-        if (q != null && !q.isBlank()) {
-            return ResponseEntity.ok(productService.searchProducts(q, pageable).map(this::toResponse));
-        }
-
-        return ResponseEntity.ok(productService.getAllActiveProducts(categoryId, marketplace, pageable).map(this::toResponse));
+        return ResponseEntity.ok(productService.searchAndFilterProducts(q, categoryId, marketplace, stockFilter, pageable).map(this::toResponse));
     }
 
     @GetMapping("/{id}")

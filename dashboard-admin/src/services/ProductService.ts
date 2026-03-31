@@ -38,12 +38,34 @@ interface BackendProduct {
   updatedAt: string;
 }
 
-export const ProductService = {
-  getAll: async (): Promise<Product[]> => {
-    const { data } = await api.get<{ content?: BackendProduct[] } | BackendProduct[]>('/products');
-    const content = Array.isArray(data) ? data : (data.content || []);
+export interface PaginatedProducts {
+  content: Product[];
+  totalPages: number;
+  totalElements: number;
+}
 
-    return content.map((p) => {
+export interface GetAllProductsParams {
+  page?: number;
+  size?: number;
+  q?: string;
+  stockFilter?: string;
+  stockSort?: string;
+}
+
+export const ProductService = {
+  /**
+   * Fetches a paginated list of products from the backend APIs.
+   * @param params - Optional parameters for pagination, searching and filtering (page, size, q, stockFilter).
+   * @returns A promise that resolves to a PaginatedProducts object containing the content array and pagination metadata.
+   */
+  getAll: async (params?: GetAllProductsParams): Promise<PaginatedProducts> => {
+    const { data } = await api.get<{ content?: BackendProduct[], totalPages?: number, totalElements?: number } | BackendProduct[]>('/products', { params });
+    const isArray = Array.isArray(data);
+    const rawContent = isArray ? data : (data.content || []);
+    const totalPages = isArray ? 1 : (data.totalPages || 1);
+    const totalElements = isArray ? rawContent.length : (data.totalElements || rawContent.length);
+
+    const content = rawContent.map((p) => {
       const parentVariantId = p.parentVariantId || p.parent_variant_id;
       const variants = (p.variants || []).map(v => ({
         ...v,
@@ -62,6 +84,12 @@ export const ProductService = {
         variants
       } as unknown as Product;
     });
+
+    return {
+      content,
+      totalPages,
+      totalElements
+    };
   },
 
   getById: async (id: string): Promise<Product> => {

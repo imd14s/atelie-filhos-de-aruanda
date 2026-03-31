@@ -35,12 +35,12 @@ export function useStockAlerts() {
     const loadData = useCallback(async () => {
         setLoading(true);
         try {
-            const [alertSettings, allProducts] = await Promise.all([
+            const [alertSettings, paginatedProducts] = await Promise.all([
                 StockAlertService.getSettings(),
-                ProductService.getAll()
+                ProductService.getAll({ size: 1000 })
             ]);
             setSettings(alertSettings);
-            setProducts(allProducts);
+            setProducts(paginatedProducts.content);
         } catch (error) {
             console.error('Erro ao carregar alertas:', error);
         } finally {

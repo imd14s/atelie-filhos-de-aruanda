@@ -5,6 +5,7 @@ import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEnt
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import java.util.UUID;
@@ -15,7 +16,7 @@ import jakarta.persistence.LockModeType;
 import java.util.Optional;
 
 @Repository
-public interface JpaProductRepository extends JpaRepository<ProductEntity, UUID> {
+public interface JpaProductRepository extends JpaRepository<ProductEntity, UUID>, JpaSpecificationExecutor<ProductEntity> {
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media", "category" })
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -41,7 +42,7 @@ public interface JpaProductRepository extends JpaRepository<ProductEntity, UUID>
 
     Page<ProductEntity> findByCategory_Id(UUID categoryId, Pageable pageable);
 
-    @Query("SELECT p FROM ProductEntity p JOIN p.variants v WHERE v.isMain = true AND LOWER(v.name) LIKE LOWER(CONCAT('%', :name, '%'))")
+    @Query("SELECT p FROM ProductEntity p JOIN p.variants v WHERE LOWER(v.name) LIKE LOWER(CONCAT('%', :name, '%'))")
     Page<ProductEntity> findByNameContainingIgnoreCase(@org.springframework.data.repository.query.Param("name") String name, Pageable pageable);
 
     @Query(value = "SELECT p.* FROM products p " +

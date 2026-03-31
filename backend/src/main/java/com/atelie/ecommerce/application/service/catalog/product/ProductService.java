@@ -946,6 +946,13 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
+    public Page<com.atelie.ecommerce.domain.catalog.model.Product> searchAndFilterProducts(String query, UUID categoryId, String marketplace, String stockFilter, Pageable pageable) {
+        org.springframework.data.jpa.domain.Specification<ProductEntity> spec = com.atelie.ecommerce.infrastructure.persistence.product.ProductSpecification.filterProducts(query, categoryId, marketplace, stockFilter);
+        Page<ProductEntity> results = productRepository.findAll(spec, pageable);
+        return results.map(this::mapToDomain);
+    }
+
+    @Transactional(readOnly = true)
     public Page<com.atelie.ecommerce.domain.catalog.model.Product> searchProducts(String query, Pageable pageable) {
         if (query == null || query.isBlank()) {
             return getAllActiveProducts(null, null, pageable);
@@ -954,12 +961,12 @@ public class ProductService {
         // Full-text search com stemming pt-BR (velas → vela, ervas → erva)
         Page<ProductEntity> results = productRepository.fullTextSearch(query, pageable);
         
-        // Fallback: busca parcial por substring caso o full-text não retorne resultados
+        // Fallback: busca parcial por substring caso o full-text não retorne resultados usando a nova normalização de busca (ProductSpecification)
         if (results == null || results.isEmpty()) {
-            results = productRepository.findByNameContainingIgnoreCase(query, pageable);
+            return searchAndFilterProducts(query, null, null, null, pageable);
         }
         
-        return results != null ? results.map(this::mapToDomain) : Page.empty();
+        return results.map(this::mapToDomain);
     }
 
     @Transactional

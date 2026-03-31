@@ -2,7 +2,6 @@ import { render, screen, fireEvent, waitFor } from '../../test-utils';
 import { ProductsPage } from './ProductsPage';
 import { ProductService } from '../../services/ProductService';
 import { StockAlertService } from '../../services/StockAlertService';
-import type { Product } from '../../types/product';
 import { MemoryRouter } from 'react-router-dom';
 
 describe('ProductsPage Component', () => {
@@ -82,7 +81,7 @@ describe('ProductsPage Component', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
-        (ProductService.getAll as jest.Mock).mockResolvedValue(mockProducts as unknown as Product[]);
+        (ProductService.getAll as jest.Mock).mockResolvedValue({ content: mockProducts, totalPages: 1, totalElements: mockProducts.length });
         (ProductService.toggleActive as jest.Mock).mockResolvedValue(undefined);
         (ProductService.delete as jest.Mock).mockResolvedValue(undefined);
         (StockAlertService.getSettings as jest.Mock).mockResolvedValue({ 
@@ -139,16 +138,19 @@ describe('ProductsPage Component', () => {
         });
     });
 
-    it('should filter products by search term', async () => {
+    it('should trigger backend search when typing in search input', async () => {
         renderWithRouter();
 
-        await screen.findByText('Produto 1');
-        
-        const searchInput = screen.getByPlaceholderText(/Buscar por nome/i);
+        await waitFor(() => {
+            expect(screen.getByText('Produto 1')).toBeInTheDocument();
+        });
+
+        const searchInput = screen.getByPlaceholderText('Buscar por nome...');
         fireEvent.change(searchInput, { target: { value: 'Produto 1' } });
 
-        expect(screen.getByText('Produto 1')).toBeInTheDocument();
-        expect(screen.queryByText('Produto 2')).not.toBeInTheDocument();
+        await waitFor(() => {
+            expect(ProductService.getAll).toHaveBeenCalledWith(expect.objectContaining({ q: 'Produto 1', size: 20 }));
+        });
     });
 
     it('should handle toggle active status', async () => {
@@ -177,6 +179,7 @@ describe('ProductsPage Component', () => {
 
         await waitFor(() => {
             expect(ProductService.delete).toHaveBeenCalledWith('1');
+            (ProductService.getAll as jest.Mock).mockResolvedValue({ content: [], totalPages: 1, totalElements: 0 });
             expect(ProductService.getAll).toHaveBeenCalledTimes(2); // Initial load + after delete
         });
     });
@@ -205,7 +208,7 @@ describe('ProductsPage Component', () => {
             parentVariantId: 'v_single'
         };
 
-        (ProductService.getAll as jest.Mock).mockResolvedValue([singleVariantProduct]);
+        (ProductService.getAll as jest.Mock).mockResolvedValue({ content: [singleVariantProduct], totalPages: 1, totalElements: 1 });
 
         renderWithRouter();
 

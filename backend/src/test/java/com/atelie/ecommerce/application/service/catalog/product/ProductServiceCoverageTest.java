@@ -237,12 +237,12 @@ class ProductServiceCoverageTest {
     @DisplayName("Deve buscar produtos por query")
     void searchProducts_ShouldWork() {
         when(productRepository.fullTextSearch(anyString(), any())).thenReturn(Page.empty());
-        when(productRepository.findByNameContainingIgnoreCase(anyString(), any())).thenReturn(Page.empty());
+        when(productRepository.findAll(any(org.springframework.data.jpa.domain.Specification.class), any(Pageable.class))).thenReturn(Page.empty());
         
         productService.searchProducts("search", PageRequest.of(0, 10));
         
         verify(productRepository).fullTextSearch(eq("search"), any());
-        verify(productRepository).findByNameContainingIgnoreCase(eq("search"), any());
+        verify(productRepository).findAll(any(org.springframework.data.jpa.domain.Specification.class), any(Pageable.class));
     }
 
     @Test

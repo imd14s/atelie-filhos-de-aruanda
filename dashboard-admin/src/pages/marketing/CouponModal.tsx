@@ -31,7 +31,7 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
 
     useEffect(() => {
         if (isOpen) {
-            ProductService.getAll().then(setProducts).catch(console.error);
+            ProductService.getAll({ size: 1000 }).then(res => setProducts(res.content)).catch(console.error);
             if (initialData) {
                 setFormData({
                     ...initialData,

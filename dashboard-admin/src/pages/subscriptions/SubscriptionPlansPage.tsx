@@ -95,8 +95,8 @@ export function SubscriptionPlansPage() {
 
     const fetchProducts = async () => {
         try {
-            const data = await ProductService.getAll();
-            setAvailableProducts(data);
+            const data = await ProductService.getAll({ size: 1000 });
+            setAvailableProducts(data.content);
         } catch (error) {
             console.error('Erro ao buscar produtos:', error);
         }

@@ -10,46 +10,84 @@ import Skeleton from '../../components/ui/Skeleton';
 import { getImageUrl } from '../../utils/imageUtils';
 
 export function ProductsPage() {
-  // Inicializa com array vazio para evitar erro no primeiro render
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  
+  // Pagination State
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const [isFetchingNextPage, setIsFetchingNextPage] = useState(false);
+
+  // Filters State
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [stockSort, setStockSort] = useState<'none' | 'asc' | 'desc'>('none');
   const [stockFilter, setStockFilter] = useState<'all' | 'out' | 'low'>('all');
+  
   const [alertSettings, setAlertSettings] = useState<StockAlertSettings | null>(null);
   const navigate = useNavigate();
 
+  // Debounce effect for search
   useEffect(() => {
-    loadProducts();
+    const handler = setTimeout(() => {
+      setDebouncedSearch(searchTerm);
+    }, 400);
+    return () => clearTimeout(handler);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    StockAlertService.getSettings()
+      .then(setAlertSettings)
+      .catch(console.error);
   }, []);
 
+  // Fetch when filters change
+  useEffect(() => {
+    loadProducts(0, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch, stockFilter]);
+
   /**
-   * Fetches all products and stock settings from the backend API.
-   * Expects: void
-   * Returns: Promise<void> - Updates the state with fetched data.
+   * Fetches paginated products from the backend API.
+   * @param pageNumber - The page to load.
+   * @param reset - If true, replaces previous products, else appends.
    */
-  const loadProducts = async () => {
+  const loadProducts = async (pageNumber: number = 0, reset: boolean = false) => {
     try {
-      setLoading(true);
-      const [data, settings] = await Promise.all([
-        ProductService.getAll(),
-        StockAlertService.getSettings()
-      ]);
-
-      setAlertSettings(settings);
-
-      // BLINDAGEM: Verifica se é realmente um array antes de setar
-      if (Array.isArray(data)) {
-        setProducts(data);
+      if (reset) {
+        setLoading(true);
       } else {
-        console.error('API retornou formato inválido (esperado array):', data);
-        setProducts([]); // Fallback para lista vazia
+        setIsFetchingNextPage(true);
       }
+      
+      const data = await ProductService.getAll({
+        page: pageNumber,
+        size: 20,
+        q: debouncedSearch,
+        stockFilter: stockFilter !== 'all' ? stockFilter : undefined
+      });
+
+      setProducts(prev => reset ? data.content : [...prev, ...data.content]);
+      setHasMore(pageNumber + 1 < data.totalPages);
+      setPage(pageNumber);
     } catch (error) {
       console.error('Erro ao carregar produtos', error);
-      setProducts([]); // Fallback em caso de erro de rede
+      if (reset) setProducts([]);
     } finally {
       setLoading(false);
+      setIsFetchingNextPage(false);
+    }
+  };
+
+  /**
+   * Handler for infinite scroll intersection
+   */
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const { scrollTop, clientHeight, scrollHeight } = e.currentTarget;
+    if (scrollHeight - scrollTop <= clientHeight + 50) {
+      if (!isFetchingNextPage && !loading && hasMore) {
+        loadProducts(page + 1, false);
+      }
     }
   };
 
@@ -124,17 +162,7 @@ export function ProductsPage() {
   // Garante que products é um array antes de filtrar
   const safeProducts = Array.isArray(products) ? products : [];
 
-  const filteredProducts = safeProducts
-    .filter(productItem => {
-      const matchesSearch = productItem.title ? productItem.title.toLowerCase().includes(searchTerm.toLowerCase()) : false;
-      const matchesStockFilter =
-        stockFilter === 'all' ? true :
-          stockFilter === 'out' ? (productItem.stock <= 0) :
-            stockFilter === 'low' ? (productItem.stock > 0 && productItem.stock <= (alertSettings?.threshold || 10)) : true;
-
-      return matchesSearch && matchesStockFilter;
-    })
-    .sort((productA, productB) => {
+  const sortedProducts = [...safeProducts].sort((productA, productB) => {
       if (stockSort === 'asc') return (productA.stock || 0) - (productB.stock || 0);
       if (stockSort === 'desc') return (productB.stock || 0) - (productA.stock || 0);
       return 0;
@@ -192,7 +220,7 @@ export function ProductsPage() {
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="max-h-[calc(100vh-250px)] overflow-y-auto w-full relative">
+        <div className="max-h-[calc(100vh-250px)] overflow-y-auto w-full relative" onScroll={handleScroll}>
           <table className="w-full text-left">
             <thead className="bg-gray-50 border-b sticky top-0 z-10 shadow-sm">
               <tr>
@@ -226,15 +254,16 @@ export function ProductsPage() {
                   </td>
                 </tr>
               ))
-            ) : filteredProducts.length === 0 ? (
+            ) : sortedProducts.length === 0 ? (
               <tr>
                 <td colSpan={5} className="p-8 text-center text-gray-500">
                   Nenhum produto encontrado.
                 </td>
               </tr>
             ) : (
-              filteredProducts.map((product) => (
-                <tr key={product.id} className="hover:bg-gray-50 transition">
+              <>
+                {sortedProducts.map((product) => (
+                  <tr key={product.id} className="hover:bg-gray-50 transition">
                   <td className="p-4">
                     <div className="flex items-center gap-3">
                       {(() => {
@@ -345,8 +374,19 @@ export function ProductsPage() {
                     </button>
                   </td>
                 </tr>
-              )
               ))}
+              {isFetchingNextPage && (
+                <tr>
+                  <td colSpan={5} className="p-4 text-center">
+                    <div className="flex justify-center items-center gap-2">
+                       <span className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></span>
+                       <span className="text-gray-500 text-sm">Carregando mais produtos...</span>
+                    </div>
+                  </td>
+                </tr>
+              )}
+              </>
+            )}
           </tbody>
           </table>
         </div>
