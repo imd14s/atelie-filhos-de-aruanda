@@ -12,8 +12,8 @@ import { CreatableBlogCategorySelect } from '../../components/blog/CreatableBlog
 import { normalizeYoutubeUrl } from '../../utils/videoUtils';
 
 /**
- * Utilitário para converter links do YouTube (tags <a>) em iframes.
- * Essencial para o Preview se o editor não tiver transformado o link no momento da entrada.
+ * Utilitário para converter links do YouTube no conteúdo em iframes para o Preview.
+ * Mantém a ordem exata em que foram inseridos no editor.
  */
 const parseVideoContent = (html: string): string => {
   if (!html) return html;
@@ -60,6 +60,8 @@ export function BlogPostForm() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState<string | null>(null);
   const [categoryError, setCategoryError] = useState('');
+  const [titleError, setTitleError] = useState('');
+  const [coverError, setCoverError] = useState('');
   
   // Product Selector State (Coupon Pattern)
   const [allProducts, setAllProducts] = useState<Product[]>([]);
@@ -70,6 +72,7 @@ export function BlogPostForm() {
   // Delayed Upload State
   const [pendingCoverFile, setPendingCoverFile] = useState<File | null>(null);
   const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null);
+  const [draggedItemIndex, setDraggedItemIndex] = useState<number | null>(null);
 
   useEffect(() => {
     fetchInitialData();
@@ -165,9 +168,31 @@ export function BlogPostForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    let hasError = false;
+
+    if (!formData.title.trim()) {
+      setTitleError('O título do artigo é obrigatório.');
+      hasError = true;
+    } else {
+      setTitleError('');
+    }
+
     if (!formData.categoryId) {
       setCategoryError('Selecione ou crie uma categoria');
-      addToast('Selecione uma categoria', 'info');
+      hasError = true;
+    } else {
+      setCategoryError('');
+    }
+
+    if (!formData.coverImageUrl && !pendingCoverFile) {
+      setCoverError('A imagem de capa é obrigatória.');
+      hasError = true;
+    } else {
+      setCoverError('');
+    }
+
+    if (hasError) {
+      addToast('Preencha todos os campos obrigatórios', 'error');
       return;
     }
 
@@ -217,7 +242,7 @@ export function BlogPostForm() {
       const uniqueProducts = Array.from(new Set(selectedProducts.map(p => p.id)))
         .map(id => selectedProducts.find(p => p.id === id)!);
 
-      // Transformação Final: Garantir que links do YouTube virem iframes antes de salvar
+      // Conteúdo estrito conforme solicitado: Capa, Título, Corpo.
       const finalContent = parseVideoContent(formData.content);
 
       const postPayload: BlogPostRequest = { 
@@ -347,6 +372,7 @@ export function BlogPostForm() {
               </div>
             </div>
           )}
+          {coverError && <p className="mt-1 text-xs text-red-500 font-medium">{coverError}</p>}
         </div>
 
         {/* YouTube Video URL */}
@@ -358,10 +384,10 @@ export function BlogPostForm() {
               type="text"
               value={formData.title}
               onChange={e => setFormData({ ...formData, title: e.target.value })}
-              required
               className="w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700"
               placeholder="Ex: Como usar nossos artesanatos..."
             />
+            {titleError && <p className="mt-1 text-xs text-red-500 font-medium">{titleError}</p>}
           </div>
 
           <div>
@@ -461,11 +487,31 @@ export function BlogPostForm() {
           {selectedProducts.length > 0 && (
             <div className="mt-6">
               <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-3">Ordem de Exibição no Carrossel</label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div 
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+                onDragOver={(e) => e.preventDefault()}
+              >
                 {selectedProducts.map((product, index) => (
                   <div 
                     key={product.id} 
-                    className="flex items-center p-3 bg-white border border-gray-100 rounded-2xl shadow-sm hover:shadow-md transition-all group"
+                    draggable
+                    onDragStart={() => setDraggedItemIndex(index)}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      if (draggedItemIndex === null || draggedItemIndex === index) return;
+                      
+                      const newList = [...selectedProducts];
+                      const draggedItem = newList[draggedItemIndex];
+                      newList.splice(draggedItemIndex, 1);
+                      newList.splice(index, 0, draggedItem);
+                      
+                      setDraggedItemIndex(index);
+                      setSelectedProducts(newList);
+                    }}
+                    onDragEnd={() => setDraggedItemIndex(null)}
+                    className={`flex items-center p-3 bg-white border rounded-2xl shadow-sm transition-all group ${
+                      draggedItemIndex === index ? 'opacity-40 border-indigo-300 scale-95' : 'border-gray-100 hover:shadow-md'
+                    }`}
                   >
                     <div className="cursor-move p-2 text-gray-300 hover:text-gray-500">
                       <GripVertical className="w-4 h-4" />
@@ -585,6 +631,7 @@ export function BlogPostForm() {
                   {formData.title || 'Título do seu artigo aparecerá aqui'}
                 </h1>
 
+                {/* Corpo do Artigo */}
                 <div
                   className="mt-6 text-gray-800 leading-relaxed text-lg break-words [&_iframe]:w-full [&_iframe]:aspect-video [&_iframe]:rounded-xl [&_iframe]:my-6 [&_iframe]:shadow-lg [&_iframe]:border [&_iframe]:border-gray-100"
                   style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}

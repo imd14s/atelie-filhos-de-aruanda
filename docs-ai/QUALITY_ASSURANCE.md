@@ -104,6 +104,8 @@ Orientamos o desenvolvimento pela criação prévia de testes, garantindo que a 
 - `backend/src/test/java/com/atelie/ecommerce/infrastructure/security/EncryptionUtilityTest.java`
 - `backend/src/test/java/com/atelie/ecommerce/infrastructure/security/TokenProviderTest.java`
 - `backend/src/test/java/com/atelie/ecommerce/infrastructure/service/payment/MercadoPagoPaymentDriverTest.java`
+- `backend/src/test/java/com/atelie/ecommerce/application/service/blog/BlogCategoryFlowDDTTest.java` (Fluxo Completo)
+- `backend/src/test/java/com/atelie/ecommerce/application/service/blog/BlogServiceDDTTest.java`
 - `backend/src/test/java/com/atelie/ecommerce/InfrastructureTest.java`
 </details>
 
@@ -210,6 +212,13 @@ Orientamos o desenvolvimento pela criação prévia de testes, garantindo que a 
     - `SubscriptionPlanServiceTest.java` (100% Linhas, 100% Branches)
         - foi testada a manutenção de planos com upload de imagens via MediaStorageService
 
+### Gestão de Conteúdo e Categorias (Blog)
+- **Regra: O sistema deve garantir a integridade da hierarquia de categorias e dos artigos vinculados.**
+    - `BlogCategoryFlowDDTTest.java` - `shouldExecuteProfessionalCategoryFlow`
+        - foi testada a criação, renomeação e vinculação de categorias em 2 níveis
+        - foi testado se a exclusão de uma categoria pai promove automaticamente as subcategorias a raízes (parentId = null)
+        - foi testado se a exclusão de uma categoria com artigos move os artigos para a categoria padrão "Outros"
+
 ---
 
 ## 🖥️ Dashboard Admin (Gerenciamento)
@@ -235,6 +244,7 @@ Orientamos o desenvolvimento pela criação prévia de testes, garantindo que a 
 - `dashboard-admin/src/pages/products/ProductIntegrationDDT.test.tsx`
 - `dashboard-admin/src/pages/products/ProductIntegrationFlow.test.tsx`
 - `dashboard-admin/src/pages/blog/__tests__/BlogPostVideoDDT.test.tsx` (DDT)
+- `dashboard-admin/src/pages/blog/__tests__/BlogCategoryFlow.test.tsx` (DDT)
 - `dashboard-admin/src/pages/settings/PaymentPage.test.tsx`
 - `dashboard-admin/src/pages/settings/ShippingPage.test.tsx`
 - `dashboard-admin/tests-e2e/auth.spec.ts` (Playwright - Fase 1)
@@ -257,6 +267,8 @@ Orientamos o desenvolvimento pela criação prévia de testes, garantindo que a 
         - foi testada a extração de IDs de 11 caracteres para diversos formatos de URL (watch, short, embed, youtu.be)
     - `BlogPostForm.test.tsx` (simulado via DDT)
         - foi validado que a URL do vídeo de destaque é preservada e renderizada no preview
+    - `BlogCategoryFlow.test.tsx` (Dashboard)
+        - foi validado o fluxo de criação e edição de categorias (A, B, C) via interface do administrador
 
 ### Painel de Produtos
 - **Regra: O painel deve permitir gestão complexa de variantes e SEO.**

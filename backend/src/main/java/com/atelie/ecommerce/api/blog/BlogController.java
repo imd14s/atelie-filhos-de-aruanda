@@ -1,9 +1,6 @@
 package com.atelie.ecommerce.api.blog;
 
-import com.atelie.ecommerce.api.blog.dto.BlogCategoryResponse;
-import com.atelie.ecommerce.api.blog.dto.BlogCommentRequest;
-import com.atelie.ecommerce.api.blog.dto.BlogCommentResponse;
-import com.atelie.ecommerce.api.blog.dto.BlogPostResponse;
+import com.atelie.ecommerce.api.blog.dto.*;
 import com.atelie.ecommerce.application.service.blog.BlogService;
 import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;

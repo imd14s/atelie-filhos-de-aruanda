@@ -12,6 +12,7 @@ import com.atelie.ecommerce.domain.blog.model.BlogPost;
 import com.atelie.ecommerce.domain.blog.model.BlogPostProduct;
 import com.atelie.ecommerce.domain.blog.repository.BlogRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
+import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,7 @@ public class BlogService {
     private final BlogRepository blogRepository;
     private final ProductRepository productRepository; // Para obter detalhes do produto
     private final UserRepository userRepository; // Para obter o nome do autor do comentário
+    private final MediaStorageService mediaStorageService;
 
     // --- Categorias ---
     @Transactional
@@ -239,8 +241,14 @@ public class BlogService {
 
     @Transactional
     public void deletePost(UUID id) {
-        blogRepository.findPostById(id)
+        BlogPost post = blogRepository.findPostById(id)
                 .orElseThrow(() -> new NotFoundException("Artigo não encontrado."));
+        
+        // Remove physical media (Cover Image)
+        if (post.getCoverImageUrl() != null && !post.getCoverImageUrl().isEmpty()) {
+            mediaStorageService.delete(post.getCoverImageUrl());
+        }
+
         blogRepository.deletePost(id);
     }
 

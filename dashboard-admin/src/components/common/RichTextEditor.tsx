@@ -64,7 +64,7 @@ const modules = {
     clipboard: {
         matchVisual: false,
         matchers: [
-            ['a', (node: HTMLElement, delta: any) => {
+            ['a', (node: HTMLElement, delta: unknown) => {
                 const url = node.getAttribute('href');
                 if (url && (url.includes('youtube.com') || url.includes('youtu.be'))) {
                     const Delta = Quill.import('delta');
