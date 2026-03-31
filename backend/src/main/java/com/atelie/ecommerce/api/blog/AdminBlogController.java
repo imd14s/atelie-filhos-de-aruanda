@@ -1,0 +1,102 @@
+package com.atelie.ecommerce.api.blog;
+
+import com.atelie.ecommerce.api.blog.dto.*;
+import com.atelie.ecommerce.application.service.blog.BlogService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/admin/blog")
+@Tag(name = "Blog (Admin)", description = "Gerenciamento de posts, categorias e moderação")
+@RequiredArgsConstructor
+@PreAuthorize("hasRole('ADMIN')")
+public class AdminBlogController {
+
+    private final BlogService blogService;
+
+    // --- Categorias ---
+    @GetMapping("/categories")
+    @Operation(summary = "Listar todas as categorias (incluindo inativas)")
+    public ResponseEntity<List<BlogCategoryResponse>> listCategories() {
+        return ResponseEntity.ok(blogService.listCategories(false));
+    }
+
+    @PostMapping("/categories")
+    @Operation(summary = "Criar nova categoria")
+    public ResponseEntity<BlogCategoryResponse> createCategory(@jakarta.validation.Valid @RequestBody BlogCategoryRequest request) {
+        return ResponseEntity.status(201).body(blogService.createCategory(request));
+    }
+
+    @PutMapping("/categories/{id}")
+    @Operation(summary = "Atualizar categoria")
+    public ResponseEntity<BlogCategoryResponse> updateCategory(
+            @PathVariable UUID id, 
+            @jakarta.validation.Valid @RequestBody BlogCategoryRequest request) {
+        return ResponseEntity.ok(blogService.updateCategory(id, request));
+    }
+
+    @DeleteMapping("/categories/{id}")
+    @Operation(summary = "Apagar categoria")
+    public ResponseEntity<Void> deleteCategory(@PathVariable UUID id) {
+        blogService.deleteCategory(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    // --- Artigos (Posts) ---
+    @GetMapping("/posts")
+    @Operation(summary = "Listar todos os artigos (incluindo rascunhos/inativos)")
+    public ResponseEntity<List<BlogPostResponse>> listPosts() {
+        return ResponseEntity.ok(blogService.listPosts(false));
+    }
+
+    @PostMapping("/posts")
+    @Operation(summary = "Criar novo artigo")
+    public ResponseEntity<BlogPostResponse> createPost(@jakarta.validation.Valid @RequestBody BlogPostRequest request) {
+        return ResponseEntity.status(201).body(blogService.createPost(request));
+    }
+
+    @PutMapping("/posts/{id}")
+    @Operation(summary = "Atualizar artigo")
+    public ResponseEntity<BlogPostResponse> updatePost(
+            @PathVariable UUID id, 
+            @jakarta.validation.Valid @RequestBody BlogPostRequest request) {
+        return ResponseEntity.ok(blogService.updatePost(id, request));
+    }
+
+    @DeleteMapping("/posts/{id}")
+    @Operation(summary = "Apagar artigo")
+    public ResponseEntity<Void> deletePost(@PathVariable UUID id) {
+        blogService.deletePost(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    // --- Comentários (Moderação) ---
+    @GetMapping("/comments")
+    @Operation(summary = "Listar todos os comentários (com filtro opcional de status)")
+    public ResponseEntity<List<BlogCommentResponse>> listComments(
+            @RequestParam(required = false) String status) {
+        return ResponseEntity.ok(blogService.listAllComments(status));
+    }
+
+    @PatchMapping("/comments/{id}/status")
+    @Operation(summary = "Aprovar, rejeitar ou marcar comentário como pendente")
+    public ResponseEntity<BlogCommentResponse> updateCommentStatus(
+            @PathVariable UUID id, 
+            @RequestBody BlogCommentStatusUpdateRequest request) {
+        return ResponseEntity.ok(blogService.updateCommentStatus(id, request.getStatus()));
+    }
+
+    @DeleteMapping("/comments/{id}")
+    @Operation(summary = "Apagar comentário")
+    public ResponseEntity<Void> deleteComment(@PathVariable UUID id) {
+        blogService.deleteComment(id);
+        return ResponseEntity.noContent().build();
+    }
+}

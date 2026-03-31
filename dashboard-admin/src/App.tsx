@@ -31,6 +31,10 @@ import { ClientsPage } from './pages/settings/ClientsPage';
 import { FiscalSettings } from './pages/settings/FiscalSettings';
 import { AnalyticsSettingsPage } from './pages/settings/AnalyticsSettingsPage';
 import { DashboardLayout } from './components/layout/DashboardLayout';
+import { BlogCategoriesPage } from './pages/blog/BlogCategoriesPage';
+import { BlogPostsPage } from './pages/blog/BlogPostsPage';
+import { BlogPostForm } from './pages/blog/BlogPostForm';
+import { BlogCommentsPage } from './pages/blog/BlogCommentsPage';
 
 const PrivateRoute = () => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -63,6 +67,13 @@ function AppRoutes() {
         <Route path="/marketing/email" element={<EmailMarketingHub />} />
         <Route path="/marketing/favorites" element={<ProductFavoritesRanking />} />
         <Route path="/marketing/subscribers" element={<SubscribersPage />} />
+
+        {/* Blog */}
+        <Route path="/blog/categories" element={<BlogCategoriesPage />} />
+        <Route path="/blog/posts" element={<BlogPostsPage />} />
+        <Route path="/blog/posts/new" element={<BlogPostForm />} />
+        <Route path="/blog/posts/edit/:id" element={<BlogPostForm />} />
+        <Route path="/blog/comments" element={<BlogCommentsPage />} />
 
         {/* Automações e Assinaturas */}
         <Route path="/automations" element={<AutomationsPage />} />

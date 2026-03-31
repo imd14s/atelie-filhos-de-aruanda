@@ -1,5 +1,6 @@
 import { api } from '../api/axios';
 import type { Product, CreateProductDTO } from '../types/product';
+export type { Product, CreateProductDTO };
 
 interface BackendMedia {
   id?: string;

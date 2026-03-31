@@ -65,38 +65,36 @@ public class SecurityConfig {
 
                 // Regras de autorização (Least Privilege)
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/blog/**").permitAll()
 
                         // Documentação (Swagger/OpenAPI)
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
 
+                        // Links públicos e Blog (devem vir SEMPRE antes de regras que exigem autenticação)
+                        .requestMatchers(HttpMethod.GET, "/api/blog/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/categories/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/config/public/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/media/public/**").permitAll()
+
                         // Saúde/infra
                         .requestMatchers("/api/health").permitAll()
 
-                        // Auth: apenas login é público; registro de novos usuários só por admin (exige
-                        // JWT)
+                        // Auth: o login e retorno do google devem ser públicos
                         .requestMatchers("/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/verify").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/google").permitAll()
                         .requestMatchers("/api/auth/password-reset/**").permitAll()
-                        .requestMatchers("/api/auth/**").authenticated()
-
-                        // Webhooks: já usam segredo próprio (ex: header X-Webhook-Token),
-                        // então não devem exigir JWT
+                        
+                        // Webhooks (devem ser públicos para receber notificações de provedores)
                         .requestMatchers("/api/webhooks/**").permitAll()
-
-                        // Mídia pública
-                        .requestMatchers(HttpMethod.GET, "/api/media/public/**").permitAll()
-
-                        // Catálogo público
-                        .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/categories/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/questions/product/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/reviews/product/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/favorites/ranking").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/analytics/events").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/config/public/**").permitAll()
+                        
+                        // Proteções específicas
+                        .requestMatchers("/api/auth/**").authenticated()
+                        .requestMatchers("/api/reviews/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/subscription-plans/**").permitAll()
 
                         // Carrinho: exige ROLE_CUSTOMER

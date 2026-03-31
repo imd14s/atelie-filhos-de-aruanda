@@ -1,0 +1,31 @@
+package com.atelie.ecommerce.api.blog.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class BlogPostResponse {
+    private UUID id;
+    private String title;
+    private String slug;
+    private String content; // Rich Text
+    private String coverImageUrl; // Cover image URL
+    private String videoUrl; // YouTube
+    private UUID categoryId;
+    private UUID productId; // Main Product (Optional)
+    private Boolean active;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    
+    // Lista de produtos vinculados (será preenchida pelo controller/mapper)
+    private List<BlogPostProductDto> products;
+}

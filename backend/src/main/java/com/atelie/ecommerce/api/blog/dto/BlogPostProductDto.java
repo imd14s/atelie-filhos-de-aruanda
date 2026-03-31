@@ -1,0 +1,27 @@
+package com.atelie.ecommerce.api.blog.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
+import java.util.UUID;
+
+/**
+ * DTO para vinculação entre Posts do Blog e Produtos da Loja.
+ * Contém informações básicas do produto para exibição em carrossel no frontend.
+ */
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class BlogPostProductDto {
+    private UUID productId;
+    private Integer position;
+    
+    // Enriched fields for the storefront (carousel)
+    private String name;
+    private BigDecimal price;
+    private String imageUrl;
+}

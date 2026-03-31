@@ -234,7 +234,7 @@ Orientamos o desenvolvimento pela criação prévia de testes, garantindo que a 
 - `dashboard-admin/src/pages/products/ProductForm.test.tsx`
 - `dashboard-admin/src/pages/products/ProductIntegrationDDT.test.tsx`
 - `dashboard-admin/src/pages/products/ProductIntegrationFlow.test.tsx`
-- `dashboard-admin/src/pages/products/ProductsPage.test.tsx`
+- `dashboard-admin/src/pages/blog/__tests__/BlogPostVideoDDT.test.tsx` (DDT)
 - `dashboard-admin/src/pages/settings/PaymentPage.test.tsx`
 - `dashboard-admin/src/pages/settings/ShippingPage.test.tsx`
 - `dashboard-admin/tests-e2e/auth.spec.ts` (Playwright - Fase 1)
@@ -248,8 +248,15 @@ Orientamos o desenvolvimento pela criação prévia de testes, garantindo que a 
 - **auth.spec.ts:** Login Administrativo e visibilidade de métricas na Home.
 - **catalog.spec.ts:** CRUD de Produtos (Variantes/Mídias) e Categorias.
 - **orders.spec.ts:** Listagem de pedidos e alteração operacional de status.
-- **marketing-content.spec.ts:** Gestão de Cupons e edição de Conteúdo (FAQ/Políticas).
+- **marketing-content.spec.ts:** Gestão de Cupons e edição de Conteúdo (FAQ/Políticas/Blog).
 - **configs.spec.ts:** Configuração de Integrações (Mercado Pago, Frete) e IA.
+
+### Marketing e Conteúdo (Blog)
+- **Regra: Artigos do blog devem suportar vídeos do YouTube com extração automática de ID e persistência de iframes.**
+    - `BlogPostVideoDDT.test.tsx` - `DDT: YouTube ID Extraction`
+        - foi testada a extração de IDs de 11 caracteres para diversos formatos de URL (watch, short, embed, youtu.be)
+    - `BlogPostForm.test.tsx` (simulado via DDT)
+        - foi validado que a URL do vídeo de destaque é preservada e renderizada no preview
 
 ### Painel de Produtos
 - **Regra: O painel deve permitir gestão complexa de variantes e SEO.**

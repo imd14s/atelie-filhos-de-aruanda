@@ -36,6 +36,7 @@ const NavMenu: React.FC<NavMenuProps> = ({ isMobile, closeMenu }) => {
         { name: 'Home', path: '/' },
         { name: 'Assinaturas', path: '/assinaturas' },
         { name: 'Nossa História', path: '/about' },
+        { name: 'Blog', path: '/blog' },
         { name: 'Axé & Ética', path: '/ethics' },
         { name: 'Contato', path: '/contato' }
     ];

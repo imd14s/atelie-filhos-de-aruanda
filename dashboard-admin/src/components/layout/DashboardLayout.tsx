@@ -8,7 +8,7 @@ const {
   LayoutDashboard, ShoppingBag, Settings, LogOut, Package,
   Zap, Users, Shield, Truck, CreditCard, Ticket, Mail, FileText,
   ChevronDown, ChevronRight, Plus, Tag, Plug, Repeat, Menu, X, Bell,
-  TrendingUp
+  TrendingUp, BookOpen, MessageSquare
 } = Icons;
 
 console.log('Icons loaded:', { Bell: !!Bell });
@@ -59,6 +59,15 @@ export function DashboardLayout() {
         { icon: Icons.Heart, label: 'Ranking de Favoritos', path: '/marketing/favorites' },
         { icon: Ticket, label: 'Cupons', path: '/marketing/coupons' },
         { icon: Mail, label: 'Recuperação', path: '/marketing/abandoned-cart' },
+      ]
+    },
+    {
+      icon: BookOpen,
+      label: 'Blog',
+      children: [
+        { icon: FileText, label: 'Artigos', path: '/blog/posts' },
+        { icon: Tag, label: 'Categorias', path: '/blog/categories' },
+        { icon: MessageSquare, label: 'Moderação de Comentários', path: '/blog/comments' },
       ]
     },
     {

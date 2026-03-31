@@ -47,6 +47,7 @@ const BaseModal: React.FC<BaseModalProps> = ({
                     <h2 className="text-xl font-bold text-gray-800">{title}</h2>
                     <button
                         onClick={onClose}
+                        data-testid="close-modal"
                         className="p-1 hover:bg-gray-200 rounded-full text-gray-400 hover:text-gray-600 transition-colors"
                     >
                         <X size={24} />

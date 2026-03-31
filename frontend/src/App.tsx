@@ -42,6 +42,8 @@ const PasswordResetPage = lazy(() => import("./pages/PasswordResetPage"));
 const UserLayout = lazy(() => import("./pages/UserLayout"));
 const SubscriptionCheckoutPage = lazy(() => import("./pages/SubscriptionCheckoutPage"));
 const SubscriptionDetailPage = lazy(() => import("./pages/SubscriptionDetailPage"));
+const BlogListPage = lazy(() => import("./pages/blog/BlogListPage").then(module => ({ default: module.BlogListPage })));
+const BlogPostPage = lazy(() => import("./pages/blog/BlogPostPage").then(module => ({ default: module.BlogPostPage })));
 
 // Componente de Fallback Premium
 const PageLoader = () => (
@@ -82,6 +84,10 @@ const AppContent: React.FC = () => {
             <Route path="/unsubscribe" element={<UnsubscribeNewsletter />} />
             <Route path="/assinar/:id" element={<SubscriptionCheckoutPage />} />
             <Route path="/redefinir-senha" element={<PasswordResetPage />} />
+
+            {/* Blog */}
+            <Route path="/blog" element={<BlogListPage />} />
+            <Route path="/blog/:slug" element={<BlogPostPage />} />
 
             <Route path="/categoria/:slug" element={<CategoryPage />} />
             <Route path="/produto/:id" element={<ProductPage />} />
