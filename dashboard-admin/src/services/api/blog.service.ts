@@ -60,6 +60,8 @@ export interface BlogComment {
     content: string;
     status: 'PENDING' | 'APPROVED' | 'REJECTED';
     createdAt: string;
+    reply?: string;
+    repliedAt?: string;
 }
 
 // --- Service ---
@@ -118,5 +120,10 @@ export const BlogService = {
 
     deleteComment: async (id: string): Promise<void> => {
         await api.delete(`/admin/blog/comments/${id}`);
+    },
+
+    replyComment: async (id: string, reply: string): Promise<BlogComment> => {
+        const response = await api.put(`/admin/blog/comments/${id}/reply`, { reply });
+        return response.data;
     }
 };

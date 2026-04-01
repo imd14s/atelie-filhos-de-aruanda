@@ -186,6 +186,10 @@ public class CommunicationService {
                 "Problema com o Pagamento: Pedido #{{{order_id}}}",
                 "Olá {{{customer_name}}},<br><br>Gostaríamos de informar que houve um problema com o processamento do pagamento do seu pedido <b>#{{{order_id}}}</b>.<br><br><b>Status:</b> {{{status_message}}}<br><br>Não se preocupe! Seu pedido ainda está reservado, mas você precisará tentar realizar o pagamento novamente ou utilizar outro método.<br><br><a href=\"{{{checkout_link}}}\" style=\"display: inline-block; padding: 10px 20px; background-color: #C9A24D; color: white; text-decoration: none; border-radius: 5px;\">Tentar Novamente</a><br><br>Se precisar de ajuda, entre em contato com nosso suporte.<br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda"
             );
+            case BLOG_COMMENT_REPLY -> new DefaultTemplate(
+                "Ateliê Filhos de Aruanda: Resposta ao seu comentário!",
+                "Olá {{{user_name}}},<br><br>Recebemos uma resposta ao seu comentário no post <b>{{{article_title}}}</b>!<br><br><b>Seu Comentário:</b><br>\"{{{comment_content}}}\"<br><br><b>Nossa Resposta:</b><br>{{{reply_content}}}<br><br>Ficamos felizes com sua interação! Confira o post completo aqui: <a href=\"{{{article_link}}}\">{{{article_title}}}</a><br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda"
+            );
             default -> null;
         };
     }

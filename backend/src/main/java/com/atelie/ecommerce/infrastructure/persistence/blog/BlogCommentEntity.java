@@ -31,6 +31,12 @@ public class BlogCommentEntity {
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
+    @Column(columnDefinition = "TEXT")
+    private String reply;
+
+    @Column(name = "replied_at")
+    private LocalDateTime repliedAt;
+
     @PrePersist
     protected void onCreate() {
         if (id == null) id = UUID.randomUUID();

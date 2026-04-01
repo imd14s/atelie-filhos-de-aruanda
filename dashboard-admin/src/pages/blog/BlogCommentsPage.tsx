@@ -1,148 +1,316 @@
-import { useState, useEffect } from 'react';
-import { CheckCircle, XCircle, Trash2, Clock } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { 
+  CheckCircle, 
+  XCircle, 
+  Trash2, 
+  Clock, 
+  MessageCircle, 
+  User, 
+  Send, 
+  Search
+} from 'lucide-react';
 import type { BlogComment } from '../../services/api/blog.service';
 import { BlogService } from '../../services/api/blog.service';
 import { useToast } from '../../context/ToastContext';
+import Button from '../../components/ui/Button';
+import Spinner from '../../components/ui/Spinner';
 
 export function BlogCommentsPage() {
   const [comments, setComments] = useState<BlogComment[]>([]);
+  const [selectedComment, setSelectedComment] = useState<BlogComment | null>(null);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('PENDING');
+  const [sending, setSending] = useState(false);
+  const [filter, setFilter] = useState<'PENDING' | 'APPROVED' | 'REJECTED' | 'ALL'>('PENDING');
+  const [reply, setReply] = useState('');
   const { addToast } = useToast();
+
+  const fetchComments = useCallback(async () => {
+    try {
+      setLoading(true);
+      const data = await BlogService.getComments(filter === 'ALL' ? undefined : filter);
+      setComments(data);
+      
+      // Manter o comentário selecionado atualizado se ele ainda estiver na lista filtrada
+      if (selectedComment) {
+        const updated = data.find(c => c.id === selectedComment.id);
+        if (updated) setSelectedComment(updated);
+        else setSelectedComment(null);
+      }
+    } catch {
+      addToast('Erro ao carregar comentários', 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [filter, selectedComment, addToast]);
 
   useEffect(() => {
     fetchComments();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filter]);
 
-  const fetchComments = async () => {
-    try {
-      setLoading(true);
-      const data = await BlogService.getComments(filter === 'ALL' ? undefined : filter);
-      setComments(data);
-    } catch {
-      addToast('Erro ao carregar comentários', 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleUpdateStatus = async (id: string, status: 'APPROVED' | 'REJECTED') => {
     try {
+      setSending(true);
       await BlogService.updateCommentStatus(id, status);
       addToast(`Comentário ${status === 'APPROVED' ? 'aprovado' : 'rejeitado'}.`, 'success');
-      fetchComments();
+      
+      // Se estiver visualizando o que mudou, removemos da lista se não for mais do filtro
+      if (filter !== 'ALL' && filter !== status) {
+        setComments(prev => prev.filter(c => c.id !== id));
+        setSelectedComment(null);
+      } else {
+        await fetchComments();
+      }
     } catch {
       addToast('Erro ao atualizar status do comentário', 'error');
+    } finally {
+      setSending(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Tem certeza que deseja excluir o comentário?')) return;
+    if (!window.confirm('Tem certeza que deseja excluir permanentemente este comentário?')) return;
     try {
+      setSending(true);
       await BlogService.deleteComment(id);
-      addToast('Comentário excluído', 'success');
-      fetchComments();
+      addToast('Comentário excluído definitivamente', 'success');
+      setComments(prev => prev.filter(c => c.id !== id));
+      if (selectedComment?.id === id) setSelectedComment(null);
     } catch {
       addToast('Erro ao excluir comentário', 'error');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleReply = async () => {
+    if (!selectedComment || !reply.trim()) return;
+
+    try {
+      setSending(true);
+      const updated = await BlogService.replyComment(selectedComment.id, reply);
+      addToast('Resposta enviada e comentário aprovado!', 'success');
+      setReply('');
+      
+      // Atualiza na lista local
+      setComments(prev => prev.map(c => c.id === updated.id ? updated : c));
+      setSelectedComment(updated);
+
+      // Se o filtro for PENDING, removemos da lista pois agora é APPROVED
+      if (filter === 'PENDING') {
+        setComments(prev => prev.filter(c => c.id !== updated.id));
+        setSelectedComment(null);
+      }
+    } catch {
+      addToast('Erro ao enviar resposta', 'error');
+    } finally {
+      setSending(false);
     }
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Moderação de Comentários</h1>
-          <p className="text-muted-foreground">Aprove ou rejeite os comentários feitos nos artigos.</p>
+    <div className="flex flex-col h-[calc(100vh-80px)] bg-gray-50 -m-6">
+      {/* Header com Tabs */}
+      <div className="bg-white border-b border-gray-200 px-6 py-4">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <h1 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+              <MessageCircle className="text-indigo-500" /> Moderação de Blog
+            </h1>
+            <p className="text-sm text-gray-500">Gerencie e responda aos comentários dos leitores.</p>
+          </div>
+
+          <div className="flex bg-gray-100 p-1 rounded-lg self-stretch md:self-auto overflow-x-auto">
+            {(['PENDING', 'APPROVED', 'REJECTED', 'ALL'] as const).map((s) => (
+              <button
+                key={s}
+                onClick={() => setFilter(s)}
+                className={`px-4 py-2 text-xs font-bold rounded-md transition-all whitespace-nowrap ${
+                  filter === s 
+                    ? 'bg-white text-indigo-600 shadow-sm' 
+                    : 'text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                {s === 'PENDING' ? 'Pendentes' : s === 'APPROVED' ? 'Aprovados' : s === 'REJECTED' ? 'Rejeitados' : 'Todos'}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      <div className="flex gap-2">
-        {['PENDING', 'APPROVED', 'REJECTED', 'ALL'].map((status) => (
-          <button
-            key={status}
-            onClick={() => setFilter(status as 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED')}
-            className={`px-4 py-2 text-sm font-medium rounded-md ${
-              filter === status
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-white text-gray-700 border hover:bg-gray-50'
-            }`}
-          >
-            {status === 'ALL' ? 'Todos' : status === 'PENDING' ? 'Pendentes' : status === 'APPROVED' ? 'Aprovados' : 'Rejeitados'}
-          </button>
-        ))}
-      </div>
+      <div className="flex flex-1 overflow-hidden">
+        {/* Lado Esquerdo: Lista */}
+        <div className="w-full md:w-1/3 lg:w-1/4 border-r border-gray-200 bg-white flex flex-col h-full overflow-hidden">
+          <div className="p-4 border-b border-gray-100 bg-gray-50/50">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+              <input 
+                type="text" 
+                placeholder="Buscar por autor..." 
+                className="w-full pl-10 pr-4 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+              />
+            </div>
+          </div>
 
-      <div className="border rounded-lg shadow-sm bg-white overflow-x-auto">
-        <table className="w-full text-sm text-left">
-          <thead className="text-xs text-gray-700 uppercase bg-gray-50 border-b">
-            <tr>
-              <th className="px-6 py-3">Data</th>
-              <th className="px-6 py-3">Autor</th>
-              <th className="px-6 py-3 w-1/2">Comentário</th>
-              <th className="px-6 py-3 text-center">Status</th>
-              <th className="px-6 py-3 text-right">Ações</th>
-            </tr>
-          </thead>
-          <tbody>
+          <div className="flex-1 overflow-y-auto">
             {loading ? (
-              <tr>
-                <td colSpan={5} className="px-6 py-8 text-center text-gray-500">
-                  <div className="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
-                </td>
-              </tr>
-            ) : comments.map((comment) => (
-              <tr key={comment.id} className="bg-white border-b hover:bg-gray-50">
-                <td className="px-6 py-4 text-gray-500">
-                  {new Date(comment.createdAt).toLocaleDateString('pt-BR')}
-                </td>
-                <td className="px-6 py-4 font-medium text-gray-900">
-                  {comment.userName}
-                </td>
-                <td className="px-6 py-4 text-gray-700 italic">
-                  "{comment.content}"
-                </td>
-                <td className="px-6 py-4 text-center">
-                  {comment.status === 'PENDING' ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                      <Clock className="w-3 h-3" /> Pendente
-                    </span>
-                  ) : comment.status === 'APPROVED' ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                      <CheckCircle className="w-3 h-3" /> Aprovado
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                      <XCircle className="w-3 h-3" /> Rejeitado
-                    </span>
-                  )}
-                </td>
-                <td className="px-6 py-4 flex gap-2 justify-end">
-                  {comment.status !== 'APPROVED' && (
-                    <button onClick={() => handleUpdateStatus(comment.id, 'APPROVED')} className="text-green-600 hover:text-green-900" title="Aprovar">
-                      <CheckCircle className="w-5 h-5" />
-                    </button>
-                  )}
-                  {comment.status !== 'REJECTED' && (
-                    <button onClick={() => handleUpdateStatus(comment.id, 'REJECTED')} className="text-orange-600 hover:text-orange-900" title="Rejeitar">
-                      <XCircle className="w-5 h-5" />
-                    </button>
-                  )}
-                  <button onClick={() => handleDelete(comment.id)} className="text-red-600 hover:text-red-900" title="Excluir Definitivamente">
-                    <Trash2 className="w-5 h-5" />
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {!loading && comments.length === 0 && (
-              <tr>
-                <td colSpan={5} className="px-6 py-8 text-center text-gray-500">
-                  Nenhum comentário encontrado.
-                </td>
-              </tr>
+              <div className="flex justify-center p-10"><Spinner size={32} /></div>
+            ) : comments.length === 0 ? (
+              <div className="p-10 text-center text-gray-400">
+                <MessageCircle className="mx-auto mb-2 opacity-20" size={48} />
+                <p className="text-sm">Nenhum comentário encontrado.</p>
+              </div>
+            ) : (
+              <div className="divide-y divide-gray-100">
+                {comments.map((comment) => (
+                  <div
+                    key={comment.id}
+                    onClick={() => setSelectedComment(comment)}
+                    className={`p-4 cursor-pointer hover:bg-indigo-50 transition-colors border-l-4 ${
+                      selectedComment?.id === comment.id 
+                        ? 'bg-indigo-50 border-indigo-500' 
+                        : 'border-transparent'
+                    }`}
+                  >
+                    <div className="flex justify-between items-start mb-1">
+                      <span className="font-bold text-gray-800 text-sm truncate">{comment.userName}</span>
+                      <span className="text-[10px] text-gray-400 whitespace-nowrap">
+                        {new Date(comment.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-600 line-clamp-2 italic mb-2">
+                      "{comment.content}"
+                    </p>
+                    <div className="flex items-center gap-2">
+                       {comment.status === 'PENDING' && (
+                         <span className="text-[9px] bg-amber-50 text-amber-600 px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider">Pendente</span>
+                       )}
+                       {comment.status === 'APPROVED' && (
+                         <span className="text-[9px] bg-emerald-50 text-emerald-600 px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider">Aprovado</span>
+                       )}
+                       {comment.status === 'REJECTED' && (
+                         <span className="text-[9px] bg-red-50 text-red-600 px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider">Rejeitado</span>
+                       )}
+                       {comment.reply && (
+                         <span className="text-[9px] bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider">Respondido</span>
+                       )}
+                    </div>
+                  </div>
+                ))}
+              </div>
             )}
-          </tbody>
-        </table>
+          </div>
+        </div>
+
+        {/* Lado Direito: Detalhes */}
+        <div className="hidden md:flex flex-1 bg-gray-50 flex-col overflow-hidden h-full">
+          {selectedComment ? (
+            <>
+              <div className="flex-1 overflow-y-auto p-8">
+                {/* Cabeçalho do Comentário */}
+                <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-6">
+                  <div className="flex flex-wrap justify-between items-start gap-4 mb-6">
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-600">
+                        <User size={24} />
+                      </div>
+                      <div>
+                        <h2 className="text-lg font-bold text-gray-800">{selectedComment.userName}</h2>
+                        <div className="flex items-center gap-2 text-xs text-gray-500">
+                          <Clock size={12} /> {new Date(selectedComment.createdAt).toLocaleString()}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2">
+                      {selectedComment.status !== 'APPROVED' && (
+                        <Button 
+                          onClick={() => handleUpdateStatus(selectedComment.id, 'APPROVED')}
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-2 shadow-lg shadow-emerald-100"
+                          disabled={sending}
+                        >
+                          <CheckCircle size={16} /> Aprovar
+                        </Button>
+                      )}
+                      {selectedComment.status !== 'REJECTED' && (
+                        <Button 
+                          onClick={() => handleUpdateStatus(selectedComment.id, 'REJECTED')}
+                          className="bg-amber-50 text-amber-600 hover:bg-amber-100 border-amber-200 flex items-center gap-2"
+                          disabled={sending}
+                        >
+                          <XCircle size={16} /> Rejeitar
+                        </Button>
+                      )}
+                      <Button 
+                        onClick={() => handleDelete(selectedComment.id)}
+                        className="bg-red-50 text-red-600 hover:bg-red-100 border-red-200 p-2"
+                        disabled={sending}
+                        title="Excluir Permanentemente"
+                      >
+                        <Trash2 size={16} />
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="bg-gray-50 p-6 rounded-xl border border-gray-200 relative mb-4">
+                    <div className="absolute -top-3 left-6 px-2 bg-gray-50 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Conteúdo do Comentário</div>
+                    <p className="text-gray-700 italic leading-relaxed">
+                      "{selectedComment.content}"
+                    </p>
+                  </div>
+                </div>
+
+                {/* Histórico de Resposta */}
+                {selectedComment.reply && (
+                  <div className="bg-indigo-50 p-6 rounded-2xl border border-indigo-100 animate-in fade-in slide-in-from-bottom-4 duration-500 shadow-sm">
+                    <div className="flex items-center gap-2 text-indigo-700 font-black text-[10px] uppercase tracking-widest mb-4">
+                      <CheckCircle size={14} /> Resposta enviada em {selectedComment.repliedAt ? new Date(selectedComment.repliedAt).toLocaleString() : 'Data não registrada'}
+                    </div>
+                    <p className="text-gray-700 text-sm leading-relaxed whitespace-pre-wrap">
+                      {selectedComment.reply}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Área de Resposta (Se ainda não respondido) */}
+              {!selectedComment.reply && (
+                <div className="p-6 bg-white border-t border-gray-200 shadow-[0_-4px_20px_rgba(0,0,0,0.03)] z-10">
+                  <div className="max-w-4xl mx-auto">
+                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 px-1">Sua Resposta Oficial</label>
+                    <textarea
+                      value={reply}
+                      onChange={(e) => setReply(e.target.value)}
+                      className="w-full h-32 p-4 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all resize-none text-sm placeholder:text-gray-400"
+                      placeholder="Escreva sua resposta aqui... O autor receberá um e-mail automático com este texto e o comentário será aprovado."
+                    />
+                    <div className="flex justify-between items-center mt-4">
+                      <p className="text-[10px] text-gray-400 italic">
+                        * Ao responder, o comentário será marcado como aprovado automaticamente.
+                      </p>
+                      <Button
+                        onClick={handleReply}
+                        disabled={!reply.trim() || sending}
+                        className="px-8 bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-2 shadow-lg shadow-indigo-100 h-11"
+                      >
+                        {sending ? <Spinner size={16} /> : <Send size={16} />} 
+                        Enviar e Aprovar
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center text-gray-300">
+              <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                <MessageCircle size={48} strokeWidth={1} className="opacity-20" />
+              </div>
+              <p className="text-lg font-medium opacity-40">Selecione um comentário para moderar</p>
+              <p className="text-sm opacity-30">Escolha um item na lista ao lado.</p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

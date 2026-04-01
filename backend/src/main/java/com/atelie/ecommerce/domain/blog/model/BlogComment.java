@@ -22,4 +22,6 @@ public class BlogComment {
     private String content;
     private String status; // PENDING, APPROVED, REJECTED
     private LocalDateTime createdAt;
+    private String reply;
+    private LocalDateTime repliedAt;
 }

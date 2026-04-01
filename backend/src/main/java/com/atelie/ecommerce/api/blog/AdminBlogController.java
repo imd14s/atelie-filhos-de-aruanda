@@ -99,4 +99,12 @@ public class AdminBlogController {
         blogService.deleteComment(id);
         return ResponseEntity.noContent().build();
     }
+
+    @PutMapping("/comments/{id}/reply")
+    @Operation(summary = "Responder a um comentário")
+    public ResponseEntity<BlogCommentResponse> replyComment(
+            @PathVariable UUID id,
+            @jakarta.validation.Valid @RequestBody BlogCommentReplyRequest request) {
+        return ResponseEntity.ok(blogService.replyComment(id, request.getReply()));
+    }
 }

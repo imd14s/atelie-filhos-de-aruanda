@@ -1,6 +1,8 @@
 package com.atelie.ecommerce.application.service.blog;
 
 import com.atelie.ecommerce.api.blog.dto.*;
+import com.atelie.ecommerce.api.config.DynamicConfigService;
+import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.api.common.exception.BusinessException;
 import com.atelie.ecommerce.api.common.exception.DuplicateResourceException;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
@@ -33,6 +35,8 @@ public class BlogService {
     private final ProductVariantRepository variantRepository;
     private final UserRepository userRepository; // Para obter o nome do autor do comentário
     private final MediaStorageService mediaStorageService;
+    private final CommunicationService communicationService;
+    private final DynamicConfigService configService;
 
     // --- Categorias ---
     @Transactional
@@ -322,6 +326,47 @@ public class BlogService {
         blogRepository.deleteComment(id);
     }
 
+    @Transactional
+    public BlogCommentResponse replyComment(UUID id, String reply) {
+        BlogComment comment = blogRepository.findCommentById(id)
+                .orElseThrow(() -> new NotFoundException("Comentário não encontrado."));
+
+        BlogPost post = blogRepository.findPostById(comment.getPostId())
+                .orElseThrow(() -> new NotFoundException("Artigo relacionado não encontrado."));
+
+        comment.setReply(reply);
+        comment.setRepliedAt(java.time.LocalDateTime.now());
+        comment.setStatus("APPROVED"); // Automático ao responder
+
+        BlogComment savedComment = blogRepository.saveComment(comment);
+
+        // Envio de E-mail
+        try {
+            User user = userRepository.findById(comment.getUserId()).orElse(null);
+            if (user != null && user.getEmail() != null) {
+                String frontendUrl = configService.requireString("app.frontend-url");
+                String articleLink = frontendUrl + "/blog/" + post.getSlug();
+                
+                java.util.Map<String, Object> context = new java.util.HashMap<>();
+                context.put("user_name", user.getName());
+                context.put("article_title", post.getTitle());
+                context.put("article_link", articleLink);
+                context.put("comment_content", comment.getContent());
+                context.put("reply_content", reply);
+
+                communicationService.sendAutomation(
+                    com.atelie.ecommerce.domain.marketing.model.AutomationType.BLOG_COMMENT_REPLY,
+                    user.getEmail(),
+                    context
+                );
+            }
+        } catch (Exception e) {
+            log.error("Erro ao enviar e-mail de resposta de comentário: {}", e.getMessage());
+        }
+
+        return mapToCommentResponse(savedComment);
+    }
+
     // --- Mappers Locais ---
     private BlogPostResponse getPostResponse(BlogPost post) {
         List<BlogPostProduct> dbProducts = blogRepository.findProductsByPost(post.getId());
@@ -393,6 +438,8 @@ public class BlogService {
                 .content(comment.getContent())
                 .status(comment.getStatus())
                 .createdAt(comment.getCreatedAt())
+                .reply(comment.getReply())
+                .repliedAt(comment.getRepliedAt())
                 .build();
     }
 }

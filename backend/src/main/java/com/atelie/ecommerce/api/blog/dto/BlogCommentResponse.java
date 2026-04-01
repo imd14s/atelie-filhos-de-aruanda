@@ -20,4 +20,6 @@ public class BlogCommentResponse {
     private String content;
     private String status;
     private LocalDateTime createdAt;
+    private String reply;
+    private LocalDateTime repliedAt;
 }
