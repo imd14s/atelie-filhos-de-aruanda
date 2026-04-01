@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BlogService, BlogPost, BlogCategory } from '../../services/blog.service';
-import { Search, ChevronRight } from 'lucide-react';
-import { getImageUrl } from '../../utils/imageUtils';
+import { Search } from 'lucide-react';
+import { BlogCard } from '../../components/blog/BlogCard';
 
 export function BlogListPage() {
   const [posts, setPosts] = useState<BlogPost[]>([]);
@@ -33,7 +33,7 @@ export function BlogListPage() {
   };
 
   // [NEW] Filtro de categorias baseado na busca
-  const filteredCategories = categories.filter(cat => 
+  const filteredCategories = categories.filter((cat: BlogCategory) => 
     cat.name.toLowerCase().includes(categorySearch.toLowerCase())
   );
 
@@ -67,54 +67,14 @@ export function BlogListPage() {
               </div>
             ) : posts.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                {posts.map(post => {
-                  const category = categories.find(c => c.id === post.categoryId);
-                  return (
-                    <article key={post.id} className="bg-white rounded-sm border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 group flex flex-col">
-                      <Link to={`/blog/${post.slug}`} className="h-48 bg-gray-100 relative overflow-hidden">
-                        {/* Feature image or fallback placeholder */}
-                        {post.coverImageUrl ? (
-                          <img 
-                            src={getImageUrl(post.coverImageUrl)} 
-                            alt={post.title} 
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                          />
-                        ) : post.videoUrl ? (
-                          <div className="absolute inset-0 bg-[var(--azul-profundo)]/90 flex items-center justify-center text-white">
-                            <span className="text-[10px] font-bold uppercase tracking-[0.2em]">Contém Vídeo</span>
-                          </div>
-                        ) : (
-                          <div className="absolute inset-0 bg-gradient-to-tr from-[var(--branco-off-white)] to-gray-100 flex items-center justify-center font-playfair italic">
-                            <span className="text-gray-400 text-xl opacity-50 px-4 text-center line-clamp-2">{post.title}</span>
-                          </div>
-                        )}
-                      </Link>
-                      <div className="p-6 flex flex-col flex-1">
-                        <div className="flex items-center text-[10px] font-bold tracking-widest uppercase text-gray-400 mb-3 gap-3">
-                          <button 
-                            onClick={() => category && handleCategoryFilter(category.slug)}
-                            className="text-[var(--dourado-suave)] hover:text-[var(--azul-profundo)] transition-colors border-r pr-3 border-gray-100"
-                            data-testid={`category-badge-${post.id}`}
-                          >
-                            {category?.name || post.categoryName || 'Geral'}
-                          </button>
-                          <time dateTime={post.createdAt} className="font-lato">
-                            {new Date(post.createdAt).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}
-                          </time>
-                        </div>
-                        <Link to={`/blog/${post.slug}`} className="group-hover:text-[var(--dourado-suave)] transition-colors">
-                          <h3 className="text-xl font-playfair font-bold text-[var(--azul-profundo)] mb-3 line-clamp-2 leading-tight">
-                            {post.title}
-                          </h3>
-                        </Link>
-                        <div className="text-gray-600 line-clamp-3 text-sm flex-1 font-lato leading-relaxed" dangerouslySetInnerHTML={{ __html: post.content.replace(/<[^>]+>/g, '').substring(0, 150) + '...' }} />
-                        <Link to={`/blog/${post.slug}`} className="mt-5 flex items-center text-[var(--dourado-suave)] font-bold text-[10px] uppercase tracking-[0.2em] hover:text-[var(--azul-profundo)] transition-colors group/link">
-                          Ler artigo completo <ChevronRight className="w-3 h-3 ml-1 group-hover/link:translate-x-1 transition-transform" />
-                        </Link>
-                      </div>
-                    </article>
-                  );
-                })}
+                {posts.map((post: BlogPost) => (
+                  <BlogCard 
+                    key={post.id} 
+                    post={post} 
+                    category={categories.find((c: BlogCategory) => c.id === post.categoryId)} 
+                    onCategoryClick={handleCategoryFilter}
+                  />
+                ))}
               </div>
             ) : (
               <div className="bg-white rounded-sm p-12 text-center shadow-sm border border-gray-100">
@@ -156,7 +116,7 @@ export function BlogListPage() {
                     Todos os Artigos
                   </Link>
                 </li>
-                {filteredCategories.map(cat => (
+                {filteredCategories.map((cat: BlogCategory) => (
                   <li key={cat.id}>
                     <Link 
                       to={`/blog?category=${cat.slug}`} 

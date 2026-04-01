@@ -43,10 +43,10 @@ interface RawVariant {
 /**
  * Normaliza o objeto de produto da API para campos usados pelo frontend.
  */
-export const normalizeProduct = (p: RawProduct | null | undefined): Product => {
+export const normalizeProduct = (p: RawProduct | null | undefined, requestedId?: string): Product => {
     if (!p) return {} as Product;
     
-    return {
+    const baseProduct = {
         ...p,
         id: String(p.id || ''),
         name: String(p.title || p.name || ''),
@@ -74,6 +74,25 @@ export const normalizeProduct = (p: RawProduct | null | undefined): Product => {
             } as Variant;
         })
     } as unknown as Product;
+
+    // Se um ID específico foi solicitado e ele corresponde a uma variante, fazemos o "override"
+    if (requestedId && baseProduct.variants) {
+        const selectedVariant = baseProduct.variants.find(v => v.id === requestedId);
+        if (selectedVariant) {
+            return {
+                ...baseProduct,
+                id: selectedVariant.id, // Mantém o ID da variante como ID principal do objeto pra o Card saber quem é
+                name: selectedVariant.name,
+                price: selectedVariant.price,
+                imageUrl: selectedVariant.imageUrl || baseProduct.imageUrl,
+                images: selectedVariant.images.length > 0 ? selectedVariant.images : baseProduct.images,
+                stockQuantity: selectedVariant.stockQuantity,
+                parentVariantId: baseProduct.id // Referência ao pai
+            };
+        }
+    }
+
+    return baseProduct;
 };
 
 export interface ProductFilters {
@@ -107,7 +126,7 @@ export const productService = {
             });
 
             const raw = response.data?.content || (Array.isArray(response.data) ? response.data : []);
-            return raw.map(normalizeProduct);
+            return raw.map((p: RawProduct) => normalizeProduct(p));
         } catch (error) {
             console.error("[productService] Erro ao buscar produtos:", error);
             throw error;
@@ -122,7 +141,7 @@ export const productService = {
             const response = await api.get(`/products/${id}`, {
                 headers: TENANT_HEADER
             });
-            return normalizeProduct(response.data);
+            return normalizeProduct(response.data, id);
         } catch (error) {
             console.error(`[productService] Erro ao buscar produto ${id}:`, error);
             throw error;

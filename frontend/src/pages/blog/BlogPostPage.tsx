@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { 
   ChevronLeft, 
+  ChevronRight,
   Calendar, 
   User, 
   Tag as TagIcon, 
@@ -38,16 +39,27 @@ export function BlogPostPage() {
   const [commentSuccess, setCommentSuccess] = useState(false);
   const [comments, setComments] = useState<BlogComment[]>([]);
   const [citedProducts, setCitedProducts] = useState<Product[]>([]); // [NEW] Estado para produtos completos
+  const [scrollPosition, setScrollPosition] = useState(0);
 
-  // Refs e estados para o carrossel de arraste (Drag-to-Scroll)
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [isDragging, setIsDragging] = useState(false);
-  const [startX, setStartX] = useState(0);
-  const [scrollLeft, setScrollLeft] = useState(0);
 
   useEffect(() => {
     fetchPostData();
   }, [slug]);
+
+  // Sincronizar dots com o scroll
+  useEffect(() => {
+    const handleScroll = () => {
+      if (scrollRef.current) {
+        setScrollPosition(scrollRef.current.scrollLeft);
+      }
+    };
+    const el = scrollRef.current;
+    if (el) {
+      el.addEventListener('scroll', handleScroll);
+    }
+    return () => el?.removeEventListener('scroll', handleScroll);
+  }, [citedProducts]);
 
   const fetchPostData = async () => {
     try {
@@ -63,6 +75,7 @@ export function BlogPostPage() {
         const fullProducts = await Promise.all(
           data.products.map(async (p) => {
             try {
+              // Agora o productService.getProductById(p.productId) retorna a variante correta se o ID for de variante
               return await productService.getProductById(p.productId);
             } catch (err) {
               console.error(`Erro ao buscar produto ${p.productId}`, err);
@@ -116,41 +129,24 @@ export function BlogPostPage() {
     return (match && match[2].length === 11) ? match[2] : null;
   };
 
-  /**
-   * Inicia o arraste do carrossel
-   * @param e Evento de mouse
-   */
-  const handleMouseDown = (e: React.MouseEvent) => {
+  const scrollCarousel = (direction: 'left' | 'right') => {
     if (!scrollRef.current) return;
-    setIsDragging(true);
-    setStartX(e.pageX - scrollRef.current.offsetLeft);
-    setScrollLeft(scrollRef.current.scrollLeft);
+    const container = scrollRef.current;
+    const itemWidth = 280 + 24; // width + gap (304px)
+    container.scrollBy({
+      left: direction === 'left' ? -itemWidth : itemWidth,
+      behavior: 'smooth'
+    });
   };
 
-  /**
-   * Finaliza o arraste do carrossel
-   */
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
-
-  /**
-   * Finaliza o arraste se o mouse sair da área do carrossel
-   */
-  const handleMouseLeave = () => {
-    setIsDragging(false);
-  };
-
-  /**
-   * Processa o movimento de arraste
-   * @param e Evento de mouse
-   */
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isDragging || !scrollRef.current) return;
-    e.preventDefault();
-    const x = e.pageX - scrollRef.current.offsetLeft;
-    const walk = (x - startX) * 2; // Multiplicador de velocidade
-    scrollRef.current.scrollLeft = scrollLeft - walk;
+  const scrollToItem = (index: number) => {
+    if (!scrollRef.current) return;
+    const container = scrollRef.current;
+    const itemWidth = container.querySelector('div')?.offsetWidth || 300;
+    container.scrollTo({
+      left: index * (itemWidth + 24), // width + gap
+      behavior: 'smooth'
+    });
   };
 
   if (loading) {
@@ -183,7 +179,7 @@ export function BlogPostPage() {
         </Link>
         
         {/* Container centralizado para o conteúdo do post e comentários (Largura aumentada em ~14%) */}
-        <div className="max-w-5xl mx-auto space-y-12">
+        <div className="max-w-6xl mx-auto space-y-12 transition-all duration-500">
           <article className="bg-white rounded-sm shadow-sm overflow-hidden border border-gray-100 text-center">
               {post.coverImageUrl && (
                 <div className="aspect-[21/9] w-full overflow-hidden relative">
@@ -210,13 +206,13 @@ export function BlogPostPage() {
                   )}
                 </div>
 
-                <h1 className="text-4xl md:text-6xl font-playfair font-black text-[var(--azul-profundo)] mb-10 leading-tight tracking-tight mx-auto max-w-3xl italic">
+                <h1 className="text-4xl md:text-6xl font-playfair font-black text-[var(--azul-profundo)] mb-10 leading-tight tracking-tight mx-auto italic">
                   {post.title}
                 </h1>
 
                 {/* Youtube Video Section */}
                 {videoId && (
-                  <div className="my-12 aspect-video rounded-sm overflow-hidden shadow-2xl border-[12px] border-[var(--branco-off-white)] relative mx-auto max-w-3xl transition-transform hover:scale-[1.02] duration-500">
+                  <div className="my-12 aspect-video rounded-sm overflow-hidden shadow-2xl border-[12px] border-[var(--branco-off-white)] relative mx-auto max-w-4xl transition-transform hover:scale-[1.01] duration-500">
                     <iframe
                       src={`https://www.youtube.com/embed/${videoId}`}
                       className="w-full h-full"
@@ -234,22 +230,71 @@ export function BlogPostPage() {
 
                 {/* Post Products Carousel */}
                 {citedProducts.length > 0 && (
-                  <div className="mt-16 pt-12 border-t border-gray-100">
-                    <h3 className="text-lg font-playfair font-bold text-[var(--azul-profundo)] mb-8 uppercase tracking-[0.2em]">Produtos Recomendados</h3>
-                    <div className="relative">
+                  <div className="mt-16 pt-12 border-t border-gray-100 text-left">
+                    <h3 className="text-lg font-playfair font-bold text-[var(--azul-profundo)] mb-8 uppercase tracking-[0.2em] text-center">Produtos Recomendados</h3>
+                    
+                    <div className="relative px-12">
+                      {/* Navigation Arrows */}
+                      <button 
+                        onClick={() => scrollCarousel('left')}
+                        className="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-10 h-20 flex items-center justify-center text-[var(--azul-profundo)] hover:scale-110 active:scale-95 transition-all"
+                        aria-label="Anterior"
+                      >
+                        <ChevronLeft className="w-8 h-8 stroke-[3px]" />
+                      </button>
+                      
+                      <button 
+                        onClick={() => scrollCarousel('right')}
+                        className="absolute right-0 top-1/2 -translate-y-1/2 z-10 w-10 h-20 flex items-center justify-center text-[var(--azul-profundo)] hover:scale-110 active:scale-95 transition-all"
+                        aria-label="Próximo"
+                      >
+                        <ChevronRight className="w-8 h-8 stroke-[3px]" />
+                      </button>
+
+                      {/* Carousel Body */}
                       <div 
                         ref={scrollRef}
-                        onMouseDown={handleMouseDown}
-                        onMouseUp={handleMouseUp}
-                        onMouseLeave={handleMouseLeave}
-                        onMouseMove={handleMouseMove}
-                        className={`flex overflow-x-auto pb-8 gap-6 no-scrollbar ${isDragging ? 'cursor-grabbing select-none' : 'cursor-grab'}`}
+                        className="flex overflow-x-auto pb-6 gap-6 no-scrollbar snap-x snap-mandatory"
                       >
                         {citedProducts.map((productData) => (
-                          <div key={productData.id} className="flex-shrink-0 w-[280px]">
+                          <div 
+                            key={productData.id} 
+                            className="flex-shrink-0 w-[240px] md:w-[280px] snap-start transition-transform duration-300 hover:scale-[1.02]"
+                          >
                             <ProductCard product={productData} />
                           </div>
                         ))}
+                      </div>
+
+                      {/* Pagination Dots */}
+                      <div className="flex justify-center gap-2 mt-4">
+                        {(() => {
+                          const container = scrollRef.current;
+                          if (!container) return null;
+
+                          const itemWidth = 280 + 24; // width + gap
+                          const itemsVisible = Math.floor(container.offsetWidth / itemWidth) || 1;
+                          const totalPages = Math.max(1, citedProducts.length - itemsVisible + 1);
+                          
+                          if (totalPages <= 1) return null;
+
+                          return Array.from({ length: totalPages }).map((_, idx) => {
+                            const isActive = Math.round(scrollPosition / itemWidth) === idx;
+                            
+                            return (
+                              <button
+                                key={idx}
+                                onClick={() => scrollToItem(idx)}
+                                className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${
+                                  isActive 
+                                    ? 'bg-[var(--azul-profundo)] w-6 shadow-sm' 
+                                    : 'bg-gray-300 hover:bg-gray-400'
+                                }`}
+                                aria-label={`Ir para posição ${idx + 1}`}
+                              />
+                            );
+                          });
+                        })()}
                       </div>
                     </div>
                   </div>

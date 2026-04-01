@@ -12,6 +12,7 @@ import com.atelie.ecommerce.domain.blog.model.BlogPost;
 import com.atelie.ecommerce.domain.blog.model.BlogPostProduct;
 import com.atelie.ecommerce.domain.blog.repository.BlogRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
+import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
 import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +30,7 @@ public class BlogService {
 
     private final BlogRepository blogRepository;
     private final ProductRepository productRepository; // Para obter detalhes do produto
+    private final ProductVariantRepository variantRepository;
     private final UserRepository userRepository; // Para obter o nome do autor do comentário
     private final MediaStorageService mediaStorageService;
 
@@ -140,6 +142,14 @@ public class BlogService {
     // --- Posts ---
     @Transactional
     public BlogPostResponse createPost(BlogPostRequest request) {
+        log.info("DEBUG: Iniciando criação de post. Título: {}. Produtos recebidos: {}", 
+                request.getTitle(), 
+                request.getProducts() != null ? request.getProducts().size() : 0);
+        
+        if (request.getProducts() != null) {
+            request.getProducts().forEach(p -> log.debug("  - Produto/Variante ID: {}", p.getProductId()));
+        }
+
         blogRepository.findCategoryById(request.getCategoryId())
                 .orElseThrow(() -> new NotFoundException("Categoria não encontrada."));
 
@@ -178,6 +188,14 @@ public class BlogService {
 
     @Transactional
     public BlogPostResponse updatePost(UUID id, BlogPostRequest request) {
+        log.info("DEBUG: Iniciando atualização de post ID: {}. Produtos recebidos: {}", 
+                id, 
+                request.getProducts() != null ? request.getProducts().size() : 0);
+        
+        if (request.getProducts() != null) {
+            request.getProducts().forEach(p -> log.debug("  - Produto/Variante ID: {}", p.getProductId()));
+        }
+
         BlogPost post = blogRepository.findPostById(id)
                 .orElseThrow(() -> new NotFoundException("Artigo não encontrado."));
 
@@ -314,12 +332,21 @@ public class BlogService {
                             .position(p.getPosition())
                             .build();
                     
-                    // Enrich with product details for the carousel
-                    productRepository.findById(p.getProductId()).ifPresent(product -> {
+                    // Tenta buscar como Produto Pai primeiro
+                    var productOpt = productRepository.findById(p.getProductId());
+                    if (productOpt.isPresent()) {
+                        var product = productOpt.get();
                         dto.setName(product.getName());
                         dto.setPrice(product.getPrice());
                         dto.setImageUrl(product.getImageUrl());
-                    });
+                    } else {
+                        // Se não encontrou, busca como Variante
+                        variantRepository.findById(p.getProductId()).ifPresent(variant -> {
+                            dto.setName(variant.getName());
+                            dto.setPrice(variant.getPrice());
+                            dto.setImageUrl(variant.getImageUrl());
+                        });
+                    }
                     
                     return dto;
                 })

@@ -81,13 +81,35 @@ export function BlogPostForm() {
   }, [id]);
 
   /**
-   * Fetches all store products for the inline selector.
+   * Fetches all store products and flattens them into a list of selectable variants/products.
    */
   const fetchStoreProducts = async () => {
     try {
       setLoadingProducts(true);
       const res = await ProductService.getAll({ size: 1000 });
-      setAllProducts(res.content);
+      
+      // Flatten products and their variants into a single list
+      const flattenedProducts: Product[] = [];
+      
+      res.content.forEach(product => {
+        if (product.variants && product.variants.length > 0) {
+          product.variants.forEach(variant => {
+            // Create a pseudo-product for each variant to maintain compatibility with the form
+            flattenedProducts.push({
+              ...product,
+              id: variant.id || product.id, // Use variant ID if available
+              title: `${product.title} - ${variant.title || [variant.color, variant.size].filter(Boolean).join(' / ') || variant.sku}`,
+              price: variant.price,
+              stock: variant.stock,
+              variants: [variant] // Keep only the specific variant
+            } as Product);
+          });
+        } else {
+          flattenedProducts.push(product);
+        }
+      });
+
+      setAllProducts(flattenedProducts);
     } catch (err) {
       console.error('Error fetching products:', err);
     } finally {
@@ -117,12 +139,30 @@ export function BlogPostForm() {
             active: current.active,
           });
 
-          // Fetch details for selected products
+          // Fetch details for selected products (can be parent product or variant)
           if (current.products && current.products.length > 0) {
             const productDetails = await Promise.all(
               [...current.products].sort((a, b) => a.position - b.position).map(async (p) => {
                 try {
-                  return await ProductService.getById(p.productId);
+                  // The service handles variant IDs naturally now that the backend is updated
+                  const res = await ProductService.getById(p.productId);
+                  
+                  // If we fetched a parent product but the requested ID was a variant,
+                  // we might want to adjust the title/price for the UI
+                  if (res.id !== p.productId && res.variants) {
+                    const variant = res.variants.find(v => v.id === p.productId);
+                    if (variant) {
+                      return {
+                        ...res,
+                        id: variant.id!,
+                        title: `${res.title} - ${variant.title || [variant.color, variant.size].filter(Boolean).join(' / ') || variant.sku}`,
+                        price: variant.price,
+                        stock: variant.stock,
+                        variants: [variant]
+                      } as Product;
+                    }
+                  }
+                  return res;
                 } catch (err) {
                   console.error(`Error fetching product ${p.productId}:`, err);
                   return null;

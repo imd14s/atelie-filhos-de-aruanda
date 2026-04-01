@@ -1,6 +1,6 @@
 import { api } from '../api/axios';
-import type { Product, CreateProductDTO } from '../types/product';
-export type { Product, CreateProductDTO };
+import type { Product, CreateProductDTO, ProductVariant } from '../types/product';
+export type { Product, CreateProductDTO, ProductVariant };
 
 interface BackendMedia {
   id?: string;
@@ -126,16 +126,19 @@ export const ProductService = {
       } as Product['variants'][0];
     });
 
-    const parentVariant = variants.find(v => v.id === parentVariantId) || variants[0];
+    // Se o ID pedido for de uma variante que não seja a principal, priorize os dados dela
+    const currentVariant = variants.find(v => v.id === id) || 
+                          variants.find(v => v.id === parentVariantId) || 
+                          variants[0];
 
     // Adapter: Transform Backend Entity to Frontend Interface
     const product: Product = {
       ...data,
       id,
-      title: parentVariant?.title,
-      price: parentVariant?.price,
-      stock: parentVariant?.stock ?? 0,
-      description: parentVariant?.description,
+      title: currentVariant?.title,
+      price: currentVariant?.price,
+      stock: currentVariant?.stock ?? 0,
+      description: currentVariant?.description,
       category: (typeof data.category === 'string' ? data.category : data.category?.id || '') as string,
       tenantId: (data.tenantId ?? '1') as string,
       active: (data.active !== false),

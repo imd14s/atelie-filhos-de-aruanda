@@ -12,7 +12,7 @@ import java.util.UUID;
 public interface SpringBlogPostProductRepository extends JpaRepository<BlogPostProductEntity, UUID> {
     List<BlogPostProductEntity> findByPostIdOrderByPositionAsc(UUID postId);
 
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Transactional
     void deleteByPostId(UUID postId);
 }
