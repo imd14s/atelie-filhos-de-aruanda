@@ -9,7 +9,8 @@ import {
   Share2, 
   ShoppingBag,
   ArrowRight,
-  Play
+  Play,
+  Check
 } from 'lucide-react';
 import { BlogService } from '../../services/blog.service';
 import { BlogPost, BlogComment } from '../../services/blog.service';
@@ -111,8 +112,8 @@ export function BlogPostPage() {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-screen bg-gray-50" role="status">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+      <div className="flex justify-center items-center h-screen bg-[var(--branco-off-white)]" role="status">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--dourado-suave)]"></div>
         <span className="sr-only">Carregando...</span>
       </div>
     );
@@ -120,9 +121,9 @@ export function BlogPostPage() {
 
   if (!post) {
     return (
-      <div className="min-h-screen pt-24 flex flex-col items-center justify-center bg-gray-50">
-        <h1 className="text-2xl font-bold text-gray-900 mb-4">Artigo não encontrado</h1>
-        <Link to="/blog" className="text-indigo-600 hover:text-indigo-500 font-medium">
+      <div className="min-h-screen pt-24 flex flex-col items-center justify-center bg-[var(--branco-off-white)]">
+        <h1 className="text-2xl font-playfair font-bold text-[var(--azul-profundo)] mb-4">Artigo não encontrado</h1>
+        <Link to="/blog" className="text-[var(--dourado-suave)] hover:text-[var(--azul-profundo)] font-bold uppercase tracking-widest text-xs transition-colors">
           Voltar para o blog
         </Link>
       </div>
@@ -132,15 +133,15 @@ export function BlogPostPage() {
   const videoId = post.videoUrl ? getYoutubeVideoId(post.videoUrl) : null;
 
   return (
-    <div className="bg-gray-50 min-h-screen pt-24 pb-12">
+    <div className="bg-[var(--branco-off-white)] min-h-screen pt-24 pb-12 font-lato">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Link to="/blog" className="inline-flex items-center text-sm text-gray-500 hover:text-indigo-600 mb-8 transition-colors">
+        <Link to="/blog" className="inline-flex items-center text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 hover:text-[var(--dourado-suave)] mb-8 transition-colors">
           <ChevronLeft className="w-4 h-4 mr-1" /> Voltar para o blog
         </Link>
         
         {/* Container centralizado para o conteúdo do post e comentários */}
         <div className="max-w-4xl mx-auto space-y-12">
-          <article className="bg-white rounded-[3rem] shadow-sm overflow-hidden border border-gray-100 text-center">
+          <article className="bg-white rounded-sm shadow-sm overflow-hidden border border-gray-100 text-center">
               {post.coverImageUrl && (
                 <div className="aspect-[21/9] w-full overflow-hidden relative">
                   <img 
@@ -148,31 +149,31 @@ export function BlogPostPage() {
                     alt={post.title} 
                     className="w-full h-full object-cover" 
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[var(--azul-profundo)]/20 to-transparent" />
                 </div>
               )}
 
               <div className="p-8 md:p-14">
-                <div className="flex flex-wrap justify-center items-center gap-6 text-sm text-gray-400 mb-8 font-medium uppercase tracking-widest">
-                  <span className="flex items-center bg-gray-50 px-3 py-1 rounded-full text-indigo-600">
-                    <Calendar className="w-4 h-4 mr-2" />
+                <div className="flex flex-wrap justify-center items-center gap-6 text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 mb-8">
+                  <span className="flex items-center">
+                    <Calendar className="w-3 h-3 mr-2 text-[var(--dourado-suave)]" />
                     {new Date(post.createdAt).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}
                   </span>
                   {post.categoryName && (
-                    <span className="flex items-center bg-indigo-50 px-3 py-1 rounded-full text-indigo-600">
-                      <TagIcon className="w-4 h-4 mr-2" />
+                    <span className="flex items-center px-3 py-1 border border-[var(--dourado-suave)]/20 rounded-full text-[var(--dourado-suave)]">
+                      <TagIcon className="w-3 h-3 mr-2" />
                       {post.categoryName}
                     </span>
                   )}
                 </div>
 
-                <h1 className="text-4xl md:text-6xl font-black text-gray-900 mb-8 font-serif leading-tight tracking-tighter mx-auto max-w-3xl">
+                <h1 className="text-4xl md:text-6xl font-playfair font-black text-[var(--azul-profundo)] mb-10 leading-tight tracking-tight mx-auto max-w-3xl italic">
                   {post.title}
                 </h1>
 
                 {/* Youtube Video Section */}
                 {videoId && (
-                  <div className="my-12 aspect-video rounded-3xl overflow-hidden shadow-2xl border-8 border-white relative mx-auto max-w-3xl">
+                  <div className="my-12 aspect-video rounded-sm overflow-hidden shadow-2xl border-[12px] border-[var(--branco-off-white)] relative mx-auto max-w-3xl transition-transform hover:scale-[1.02] duration-500">
                     <iframe
                       src={`https://www.youtube.com/embed/${videoId}`}
                       className="w-full h-full"
@@ -184,14 +185,14 @@ export function BlogPostPage() {
                 )}
 
                 <div 
-                  className="prose prose-indigo prose-lg max-w-none text-gray-700 leading-relaxed break-words text-left"
+                  className="prose prose-lg max-w-none text-gray-700 leading-relaxed font-lato text-left"
                   dangerouslySetInnerHTML={{ __html: post.content }}
                 />
 
                 {/* Post Products Carousel */}
                 {citedProducts.length > 0 && (
                   <div className="mt-16 pt-12 border-t border-gray-100">
-                    <h3 className="text-2xl font-black text-gray-900 mb-8 uppercase tracking-tighter">Produtos Citados</h3>
+                    <h3 className="text-lg font-playfair font-bold text-[var(--azul-profundo)] mb-8 uppercase tracking-[0.2em]">Produtos Recomendados</h3>
                     <div className="relative">
                       <div className="flex overflow-x-auto pb-8 gap-6 no-scrollbar snap-x snap-mandatory">
                         {citedProducts.map((productData) => (
@@ -207,44 +208,44 @@ export function BlogPostPage() {
           </article>
 
           {/* Comments Section */}
-          <section className="bg-white rounded-[3rem] shadow-sm p-8 md:p-14 border border-gray-100">
-            <h2 className="text-3xl font-black text-gray-900 mb-10 uppercase tracking-tighter flex items-center justify-center">
-              <MessageSquare className="w-8 h-8 mr-4 text-indigo-500" />
+          <section className="bg-white rounded-sm shadow-sm p-8 md:p-14 border border-gray-100">
+            <h2 className="text-2xl font-playfair font-black text-[var(--azul-profundo)] mb-12 uppercase tracking-widest flex items-center justify-center">
+              <MessageSquare className="w-6 h-6 mr-4 text-[var(--dourado-suave)]" />
               Comentários ({comments?.length || 0})
             </h2>
 
             <div className="space-y-10 mb-12">
               {comments?.map((comment) => (
                 <div key={comment.id} className="flex gap-6 border-b border-gray-50 pb-8 last:border-0 text-left">
-                  <div className="w-12 h-12 rounded-full bg-indigo-600 flex items-center justify-center text-white font-black text-xl flex-shrink-0 shadow-lg">
+                  <div className="w-12 h-12 rounded-full bg-[var(--azul-profundo)] flex items-center justify-center text-white font-playfair font-black text-xl flex-shrink-0 shadow-md">
                     {comment.userName.charAt(0)}
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
-                      <span className="font-extrabold text-gray-900">{comment.userName}</span>
-                      <span className="text-xs text-gray-400 font-bold uppercase tracking-widest bg-gray-50 px-2 py-1 rounded">
+                      <span className="font-bold text-[var(--azul-profundo)] font-lato">{comment.userName}</span>
+                      <span className="text-[9px] text-gray-400 font-bold uppercase tracking-[0.2em] bg-[var(--branco-off-white)] px-2 py-1 rounded">
                         {new Date(comment.createdAt).toLocaleDateString('pt-BR')}
                       </span>
                     </div>
-                    <p className="text-gray-600 leading-relaxed">{comment.content}</p>
+                    <p className="text-gray-600 leading-relaxed font-lato text-sm">{comment.content}</p>
                   </div>
                 </div>
               ))}
               {(!comments || comments.length === 0) && (
-                <div className="text-center py-12 bg-gray-50 rounded-[2rem] border-2 border-dashed border-gray-200">
-                  <p className="text-gray-400 font-bold uppercase tracking-widest text-sm">Seja o primeiro a comentar!</p>
+                <div className="text-center py-12 bg-[var(--branco-off-white)] rounded-sm border border-dashed border-gray-200">
+                  <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px]">Seja o primeiro a comentar!</p>
                 </div>
               )}
             </div>
 
-            <div className="bg-gray-50 rounded-[2.5rem] p-8 md:p-10">
-              <h3 className="text-xl font-black text-gray-900 mb-6 uppercase tracking-tighter text-center">Deixe sua opinião</h3>
+            <div className="bg-[var(--branco-off-white)] rounded-sm border border-gray-100 p-8 md:p-10">
+              <h3 className="text-sm font-bold text-[var(--azul-profundo)] mb-8 uppercase tracking-[0.3em] text-center">Participe da conversa</h3>
               
               {isAuthenticated ? (
                 commentSuccess ? (
-                  <div className="bg-green-500 text-white p-6 rounded-2xl flex items-center justify-center gap-4 animate-in fade-in slide-in-from-bottom-4">
-                     <MessageSquare className="w-8 h-8" />
-                     <p className="font-bold">Comentário enviado! Aguarde a aprovação da moderação.</p>
+                  <div className="bg-[var(--verde-musgo)] text-white p-6 rounded-sm flex items-center justify-center gap-4 animate-in fade-in slide-in-from-bottom-4 shadow-lg">
+                     <Check className="w-6 h-6" />
+                     <p className="font-bold uppercase tracking-widest text-[10px]">Comentário enviado para aprovação!</p>
                   </div>
                 ) : (
                   <form onSubmit={submitComment}>
@@ -253,26 +254,26 @@ export function BlogPostPage() {
                       required
                       value={commentText}
                       onChange={(e) => setCommentText(e.target.value)}
-                      placeholder="Escreva aqui seu comentário..."
-                      className="w-full rounded-2xl border-gray-200 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-6 mb-6 text-gray-700 font-medium"
+                      placeholder="Compartilhe seu axé aqui..."
+                      className="w-full rounded-sm border-gray-100 shadow-sm focus:ring-1 focus:ring-[var(--dourado-suave)] focus:border-[var(--dourado-suave)] p-6 mb-8 text-gray-700 font-lato text-sm outline-none transition-all"
                     ></textarea>
                     <div className="text-center">
                       <button
                         type="submit"
                         disabled={submittingComment || !commentText.trim()}
-                        className="bg-indigo-600 text-white px-10 py-4 rounded-2xl font-black uppercase tracking-widest hover:bg-indigo-700 transition-all shadow-lg hover:shadow-indigo-200 disabled:opacity-50"
+                        className="bg-[var(--azul-profundo)] text-white px-12 py-4 rounded-sm font-bold uppercase tracking-[0.2em] text-[10px] hover:bg-[var(--dourado-suave)] transition-all shadow-md disabled:opacity-50"
                       >
-                        {submittingComment ? 'Enviando...' : 'Publicar agora'}
+                        {submittingComment ? 'Enviando...' : 'Publicar Comentário'}
                       </button>
                     </div>
                   </form>
                 )
               ) : (
                 <div className="text-center py-6">
-                  <p className="text-gray-500 font-bold mb-6">Você precisa estar logado para comentar.</p>
+                  <p className="text-gray-500 font-bold uppercase tracking-widest text-[10px] mb-8">Faça login para deixar um comentário</p>
                   <button 
                     onClick={() => setIsAuthOpen(true)}
-                    className="bg-white border-2 border-[var(--dourado-suave)] text-[var(--azul-profundo)] px-10 py-3 rounded-full font-black uppercase tracking-widest hover:bg-[var(--dourado-suave)] hover:text-white transition-all shadow-sm"
+                    className="bg-white border border-[var(--dourado-suave)] text-[var(--azul-profundo)] px-12 py-3 rounded-full font-bold uppercase tracking-[0.2em] text-[10px] hover:bg-[var(--dourado-suave)] hover:text-white transition-all shadow-sm"
                   >
                     Fazer Login
                   </button>
