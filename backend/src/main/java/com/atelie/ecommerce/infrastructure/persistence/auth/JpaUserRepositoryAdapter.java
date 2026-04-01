@@ -60,6 +60,13 @@ public class JpaUserRepositoryAdapter implements UserRepository {
         jpaUserRepository.deleteById(id);
     }
 
+    @Override
+    public java.util.List<User> findAll() {
+        return jpaUserRepository.findAll().stream()
+                .map(this::toDomain)
+                .collect(java.util.stream.Collectors.toList());
+    }
+
     private User toDomain(UserEntity entity) {
         if (entity == null) return null;
         return User.builder()

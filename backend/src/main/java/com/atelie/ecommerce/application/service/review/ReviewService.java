@@ -10,6 +10,8 @@ import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
 import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderRepository;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
+import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
+import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.review.ReviewMediaEntity;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,7 @@ public class ReviewService {
     private final JpaReviewRepository reviewRepository;
     private final JpaOrderRepository orderRepository;
     private final ProductService productService;
+    private final StaffNotificationService staffNotificationService;
     private final com.atelie.ecommerce.infrastructure.service.media.MediaStorageService mediaStorageService;
 
     @Transactional
@@ -80,7 +83,28 @@ public class ReviewService {
             }
         }
 
-        return toDomain(reviewRepository.save(entity));
+        Review savedReview = toDomain(reviewRepository.save(entity));
+
+        // Notificação Staff
+        try {
+            // Carregar dados reais para a notificação (evitar proxies vazios)
+            var userEntity = entity.getUser();
+            var productEntity = entity.getProduct();
+            
+            staffNotificationService.notifyStaff(
+                StaffNotificationType.NEW_PRODUCT_REVIEW,
+                java.util.Map.of(
+                    "product_name", productEntity.getName() != null ? productEntity.getName() : "Produto #" + productId,
+                    "customer_name", userEntity.getName() != null ? userEntity.getName() : "Cliente #" + userId,
+                    "rating", entity.getRating().toString(),
+                    "comment_content", entity.getComment() != null ? entity.getComment() : ""
+                )
+            );
+        } catch (Exception e) {
+            // Erro silencioso nas notificações para não quebrar o fluxo principal
+        }
+
+        return savedReview;
     }
 
     private void validateEligibility(String userId, String productId, String orderId) {

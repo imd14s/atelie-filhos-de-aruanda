@@ -80,6 +80,7 @@ Quando criar features, siga o isolamento dos diretórios abaixo. Não misture co
 - `checkout` & `cart` (Carrinho e finalização)
 - `fiscal` (Integração de Notas Fiscais, Bling, Tiny)
 - `marketing` (Cupons, Campanhas, Carrinho Abandonado)
+- `notification` (Notificações de Staff e Alertas internos)
 - `order` (Pedidos)
 - `payment` (Mercado Pago, Cartões, Pix)
 - `serviceengine` (Motor de regras dinâmicas e roteamento de serviços)

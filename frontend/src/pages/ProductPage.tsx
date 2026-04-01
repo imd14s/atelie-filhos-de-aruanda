@@ -46,14 +46,14 @@ const ProductPage: React.FC = () => {
     // Cálculos dinâmicos de parcelamento
     const bestInstallment = useMemo(() => {
         if (!installments || installments.length === 0) return null;
-        
+
         // O estado installments já contém a lista de PayerCosts
         const payerCosts = installments;
-        
+
         // Tenta encontrar 12x (padrão do Ateliê) ou o maior número de parcelas disponível
         const target = payerCosts.find((p: any) => p.installments === 12);
         if (target) return target;
-        
+
         return payerCosts[payerCosts.length - 1];
     }, [installments]);
 
@@ -98,12 +98,12 @@ const ProductPage: React.FC = () => {
                     // Prioridade 2: ID fixo do banco (parentVariantId)
                     const targetVariantId = variantIdFromUrl || data.parentVariantId;
                     const initialVariant = targetVariantId ? data.variants.find(v => v.id === targetVariantId) : null;
-                    
+
                     if (initialVariant) {
                         const attrs: Record<string, string> = {};
                         if (initialVariant.color) attrs.cor = initialVariant.color;
                         if (initialVariant.size) attrs.tamanho = initialVariant.size;
-                        
+
                         setSelectedOptions(attrs);
                         setCurrentVariant(initialVariant);
 
@@ -144,7 +144,7 @@ const ProductPage: React.FC = () => {
         };
         fetchProduct();
     }, [id]);
-    
+
     // Rastreamento Analítico de Visualização (Produto + Variante)
     useEffect(() => {
         if (!product || !id) return;
@@ -197,7 +197,7 @@ const ProductPage: React.FC = () => {
         if (currentVariant) {
             // 1. Prioriza a imagem principal da variante
             addUnique(currentVariant.imageUrl);
-            
+
             // 2. Adiciona mídias do campo 'media' (Se o backend enviou, confiamos nelas)
             (currentVariant.media || []).forEach(m => addUnique(m.url));
 
@@ -206,12 +206,12 @@ const ProductPage: React.FC = () => {
 
             // 4. Se a variante não tiver nenhuma mídia, herda mídias do produto pai
             if (imgs.length === 0) {
-                 if (product?.media) {
+                if (product?.media) {
                     product.media.forEach(m => addUnique(m.url));
-                 }
-                 if (product?.images) {
+                }
+                if (product?.images) {
                     product.images.forEach(addUnique);
-                 }
+                }
             }
         } else {
             if (product?.media) {
@@ -295,8 +295,8 @@ const ProductPage: React.FC = () => {
             setLoadingInstallments(true);
             try {
                 // Fallback Strategy: Mastercard (um dos mais populares no Brasil)
-                let bin = '516292'; 
-                
+                let bin = '516292';
+
                 // Tenta buscar o BIN do primeiro cartão salvo do usuário se estiver logado
                 if (user?.id) {
                     try {
@@ -336,7 +336,7 @@ const ProductPage: React.FC = () => {
     // Construção do Schema.org para o SEO do Produto
     const productSchema = useMemo(() => {
         if (!product) return null;
-        
+
         const schema: Record<string, unknown> = {
             "@context": "https://schema.org",
             "@type": "Product",
@@ -876,46 +876,46 @@ const ProductPage: React.FC = () => {
                 </article>
             </div>
 
-                <div className="mt-24 space-y-24">
-                    <section className="max-w-4xl mx-auto px-4 w-full">
-                        <h2 className="font-playfair text-2xl text-[var(--azul-profundo)] mb-8 pb-4 border-b border-[var(--azul-profundo)]/10 text-center uppercase tracking-widest">Sobre este Axé</h2>
-                        <div 
-                            className="prose max-w-full w-full font-lato text-[var(--azul-profundo)]/80 text-base md:text-lg leading-relaxed text-left break-words [word-break:break-word] overflow-hidden"
-                            dangerouslySetInnerHTML={{ __html: currentVariant?.description || product.description || '' }}
-                        />
-                    </section>
+            <div className="mt-24 space-y-24">
+                <section className="max-w-4xl mx-auto px-4 w-full">
+                    <h2 className="font-playfair text-2xl text-[var(--azul-profundo)] mb-8 pb-4 border-b border-[var(--azul-profundo)]/10 text-center uppercase tracking-widest">Sobre este Axé</h2>
+                    <div
+                        className="prose max-w-full w-full font-lato text-[var(--azul-profundo)]/80 text-base md:text-lg leading-relaxed text-left rich-text-content overflow-hidden"
+                        dangerouslySetInnerHTML={{ __html: currentVariant?.description || product.description || '' }}
+                    />
+                </section>
 
-                    <section className="space-y-12">
-                        <div className="text-center">
-                            <h2 className="font-playfair text-[32px] text-[var(--azul-profundo)] mb-2 uppercase tracking-[0.2em] font-medium">Você também vai amar</h2>
-                            <div className="h-[2px] w-24 bg-[#3483fa] mx-auto" />
+                <section className="space-y-12">
+                    <div className="text-center">
+                        <h2 className="font-playfair text-[32px] text-[var(--azul-profundo)] mb-2 uppercase tracking-[0.2em] font-medium">Você também vai amar</h2>
+                        <div className="h-[2px] w-24 bg-[#3483fa] mx-auto" />
+                    </div>
+
+                    {loadingRecs ? (
+                        <div className="flex justify-center py-12">
+                            <Spinner className="text-[#3483fa]" />
                         </div>
+                    ) : recommendations.length > 0 ? (
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                            {recommendations.map(req => (
+                                <ProductCard key={req.id} product={req} />
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="text-center text-gray-400 font-lato text-xs uppercase tracking-widest">Sem recomendações para este item no momento.</p>
+                    )}
+                </section>
 
-                        {loadingRecs ? (
-                            <div className="flex justify-center py-12">
-                                <Spinner className="text-[#3483fa]" />
-                            </div>
-                        ) : recommendations.length > 0 ? (
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                                {recommendations.map(req => (
-                                    <ProductCard key={req.id} product={req} />
-                                ))}
-                            </div>
-                        ) : (
-                            <p className="text-center text-gray-400 font-lato text-xs uppercase tracking-widest">Sem recomendações para este item no momento.</p>
-                        )}
-                    </section>
-
-                    <section id="reviews" className="space-y-12 bg-white p-8 md:p-12 shadow-sm border border-gray-100 rounded-sm">
-                        {id && (
-                            <ReviewSection
-                                productId={id}
-                                onReviewAdded={handleReviewAdded}
-                                onReviewsLoaded={handleReviewsLoaded}
-                            />
-                        )}
-                    </section>
-                </div>
+                <section id="reviews" className="space-y-12 bg-white p-8 md:p-12 shadow-sm border border-gray-100 rounded-sm">
+                    {id && (
+                        <ReviewSection
+                            productId={id}
+                            onReviewAdded={handleReviewAdded}
+                            onReviewsLoaded={handleReviewsLoaded}
+                        />
+                    )}
+                </section>
+            </div>
             {/* Modal de Meios de Pagamento Premium */}
             <PaymentMethodsModal
                 isOpen={isPaymentModalOpen}

@@ -530,6 +530,7 @@ export function ProductForm() {
           const isMain = v.id === rawParentId;
           return {
             ...v,
+            description: v.description?.replace(/&nbsp;/g, ' '), // Limpeza final contra espaços não-quebráveis
             id: isTemp ? undefined : v.id,
             isMain: isMain
           };

@@ -12,6 +12,7 @@ public interface UserRepository {
     long countByRole(String role);
     long countByRoleAndEmailVerifiedTrue(String role);
     User save(User user);
+    java.util.List<User> findAll();
     Optional<User> findById(UUID id);
     void deleteById(UUID id);
 }

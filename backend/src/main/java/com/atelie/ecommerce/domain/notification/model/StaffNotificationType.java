@@ -1,0 +1,17 @@
+package com.atelie.ecommerce.domain.notification.model;
+
+import lombok.Getter;
+
+@Getter
+public enum StaffNotificationType {
+    ORDER_PLACED("Novo Pedido Realizado"),
+    ORDER_CANCELLED("Pedido Cancelado"),
+    NEW_BLOG_COMMENT("Novo Comentário no Blog"),
+    NEW_PRODUCT_REVIEW("Nova Avaliação de Produto");
+
+    private final String description;
+
+    StaffNotificationType(String description) {
+        this.description = description;
+    }
+}

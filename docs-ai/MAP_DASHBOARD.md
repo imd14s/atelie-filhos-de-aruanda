@@ -29,7 +29,8 @@
   - Componentes em `ui/` não podem ter dependência de domínio (não podem importar serviços ou tipos específicos de negócio).
 
 ### 4. `src/pages/` (Módulos de Gestão)
-- **O que faz:** As telas do painel administrativo agrupadas por domínio (`marketing/`, `orders/`, `products/`, `settings/`).
+- **Módulos de Gestão:** agrupados por domínio (`marketing/`, `orders/`, `products/`, `blog/`, `settings/`).
+- **Configurações:** IA, Equipe, Notificações (Staff), Frete, Pagamentos, Integrações.
 - **Regras Estritas:**
   - Lógica complexa de formulários ou validações deve ser mantida aqui ou em hooks específicos, consumindo os serviços tipados.
 

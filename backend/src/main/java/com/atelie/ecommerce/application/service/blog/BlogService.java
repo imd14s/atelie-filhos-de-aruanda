@@ -8,6 +8,8 @@ import com.atelie.ecommerce.api.common.exception.DuplicateResourceException;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
+import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
 import com.atelie.ecommerce.domain.blog.model.BlogCategory;
 import com.atelie.ecommerce.domain.blog.model.BlogComment;
 import com.atelie.ecommerce.domain.blog.model.BlogPost;
@@ -37,6 +39,7 @@ public class BlogService {
     private final MediaStorageService mediaStorageService;
     private final CommunicationService communicationService;
     private final DynamicConfigService configService;
+    private final StaffNotificationService staffNotificationService;
 
     // --- Categorias ---
     @Transactional
@@ -284,7 +287,7 @@ public class BlogService {
     // --- Comentários ---
     @Transactional
     public BlogCommentResponse addComment(UUID userId, BlogCommentRequest request) {
-        blogRepository.findPostById(request.getPostId())
+        BlogPost post = blogRepository.findPostById(request.getPostId())
                 .orElseThrow(() -> new NotFoundException("Artigo não encontrado."));
 
         BlogComment comment = BlogComment.builder()
@@ -294,7 +297,24 @@ public class BlogService {
                 .status("PENDING")
                 .build();
 
-        return mapToCommentResponse(blogRepository.saveComment(comment));
+        BlogComment savedComment = blogRepository.saveComment(comment);
+
+        // Notificação Staff
+        try {
+            User author = userRepository.findById(userId).orElse(null);
+            staffNotificationService.notifyStaff(
+                StaffNotificationType.NEW_BLOG_COMMENT,
+                java.util.Map.of(
+                    "article_title", post.getTitle(),
+                    "author_name", author != null ? author.getName() : "Anônimo",
+                    "comment_content", comment.getContent()
+                )
+            );
+        } catch (Exception e) {
+            log.error("Erro ao notificar staff sobre novo comentário: {}", e.getMessage());
+        }
+
+        return mapToCommentResponse(savedComment);
     }
 
     @Transactional

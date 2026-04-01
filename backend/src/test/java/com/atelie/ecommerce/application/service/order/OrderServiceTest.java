@@ -10,6 +10,7 @@ import com.atelie.ecommerce.application.service.marketing.CouponService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.application.service.order.ShippingAutomationService;
 import com.atelie.ecommerce.api.shipping.service.ShippingService;
+import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
@@ -50,6 +51,7 @@ class OrderServiceTest {
     @Mock private PaymentService paymentService;
     @Mock private CouponService couponService;
     @Mock private ShippingService shippingService;
+    @Mock private StaffNotificationService staffNotificationService;
  
     @InjectMocks
     private OrderService orderService;

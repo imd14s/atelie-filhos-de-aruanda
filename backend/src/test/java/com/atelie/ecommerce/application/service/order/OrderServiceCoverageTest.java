@@ -11,6 +11,7 @@ import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.application.service.fiscal.InvoiceService;
 import com.atelie.ecommerce.application.service.marketing.CouponService;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
+import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
@@ -50,6 +51,7 @@ class OrderServiceCoverageTest {
     @Mock private CouponService couponService;
     @Mock private ShippingAutomationService shippingAutomationService;
     @Mock private com.atelie.ecommerce.application.service.audit.AuditService auditService;
+    @Mock private StaffNotificationService staffNotificationService;
 
     @InjectMocks
     private OrderService orderService;

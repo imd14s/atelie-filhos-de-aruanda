@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     LayoutDashboard, Mail, PenTool, Settings,
     RefreshCcw, AlertCircle, CheckCircle, Clock,
@@ -93,7 +94,11 @@ const AUTOMATION_TYPES = [
     { id: 'ORDER_CANCELLED', label: 'Pedido Cancelado', icon: '❌' },
     { id: 'PAYMENT_REJECTED', label: 'Pagamento Rejeitado', icon: '💳' },
     { id: 'CRM_REPLY', label: 'Resposta de Suporte', icon: '💬' },
-    { id: 'CAMPAIGN', label: 'Campanha Manual', icon: '🚀' }
+    { id: 'CAMPAIGN', label: 'Campanha Manual', icon: '🚀' },
+    { id: 'STAFF_ORDER_PLACED', label: 'Equipe: Novo Pedido', icon: '👥', isStaff: true },
+    { id: 'STAFF_ORDER_CANCELLED', label: 'Equipe: Pedido Cancelado', icon: '🚫', isStaff: true },
+    { id: 'STAFF_NEW_BLOG_COMMENT', label: 'Equipe: Novo Comentário', icon: '💬', isStaff: true },
+    { id: 'STAFF_NEW_PRODUCT_REVIEW', label: 'Equipe: Nova Avaliação', icon: '⭐', isStaff: true }
 ];
 
 const DEFAULT_TEMPLATES: Record<string, { subject: string, content: string }> = {
@@ -296,6 +301,7 @@ const SMTP_PROVIDERS = [
 import { getImageUrl } from '../../utils/imageUtils';
 
 export default function EmailMarketingHub() {
+    const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState<'analytics' | 'design' | 'config'>('analytics');
     const [activeDesignSubTab, setActiveDesignSubTab] = useState<'templates' | 'signatures' | 'campaigns' | 'automations'>('templates');
 
@@ -1397,21 +1403,28 @@ export default function EmailMarketingHub() {
                                 <tbody className="divide-y">
                                     {AUTOMATION_TYPES.map(type => {
                                         const currentTpl = templates.find(t => t.slug === type.id);
+                                        const isStaffType = type.isStaff;
+
                                         return (
                                             <tr key={type.id} className="hover:bg-gray-50/50 transition-colors">
                                                 <td className="px-6 py-4">
                                                     <div className="flex items-center gap-3">
-                                                        <div className="p-2 bg-gray-100 rounded-lg text-gray-600">
+                                                        <div className={clsx("p-2 rounded-lg", isStaffType ? "bg-amber-100 text-amber-600" : "bg-gray-100 text-gray-600")}>
                                                             <Zap size={14} />
                                                         </div>
                                                         <div>
-                                                            <p className="font-bold text-sm text-gray-800">{type.label}</p>
+                                                            <div className="flex items-center gap-2">
+                                                                <p className="font-bold text-sm text-gray-800">{type.label}</p>
+                                                                {isStaffType && <span className="text-[9px] bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded border border-amber-100 font-black uppercase">Equipe</span>}
+                                                            </div>
                                                             <p className="text-[10px] text-gray-400 font-medium">{type.id}</p>
                                                         </div>
                                                     </div>
                                                 </td>
                                                 <td className="px-6 py-4">
-                                                    {currentTpl ? (
+                                                    {isStaffType ? (
+                                                        <span className="text-xs text-gray-400 italic">Template de Segurança Fixo</span>
+                                                    ) : currentTpl ? (
                                                         <div className="flex items-center gap-2 text-indigo-600 font-bold text-xs ring-1 ring-indigo-100 bg-indigo-50 w-fit px-2 py-1 rounded-lg">
                                                             <CheckCircle size={12} /> {currentTpl.name}
                                                         </div>
@@ -1420,7 +1433,9 @@ export default function EmailMarketingHub() {
                                                     )}
                                                 </td>
                                                 <td className="px-6 py-4">
-                                                    {currentTpl?.signatureId ? (
+                                                    {isStaffType ? (
+                                                        <span className="text-xs text-gray-300">-</span>
+                                                    ) : currentTpl?.signatureId ? (
                                                         <span className="text-xs font-bold text-gray-700">
                                                             {signatures.find(s => s.id === currentTpl.signatureId)?.name || 'Carregando...'}
                                                         </span>
@@ -1431,12 +1446,16 @@ export default function EmailMarketingHub() {
                                                 <td className="px-6 py-4 text-center">
                                                     <div className={clsx(
                                                         "w-2 h-2 rounded-full mx-auto",
-                                                        currentTpl ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]" : "bg-gray-300"
+                                                        isStaffType ? "bg-amber-400" : (currentTpl ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]" : "bg-gray-300")
                                                     )} />
                                                 </td>
                                                 <td className="px-6 py-4 text-right">
                                                     <button 
                                                         onClick={() => {
+                                                            if (isStaffType) {
+                                                                navigate('/marketing/staff-notifications');
+                                                                return;
+                                                            }
                                                             if (currentTpl) {
                                                                 setEditingTemplate(currentTpl);
                                                                 setActiveDesignSubTab('templates');
@@ -1452,9 +1471,12 @@ export default function EmailMarketingHub() {
                                                                 setActiveDesignSubTab('templates');
                                                             }
                                                         }}
-                                                        className="px-4 py-2 bg-gray-100 text-indigo-600 text-xs font-black rounded-lg hover:bg-indigo-600 hover:text-white transition shadow-sm"
+                                                        className={clsx(
+                                                            "px-4 py-2 text-xs font-black rounded-lg transition shadow-sm",
+                                                            isStaffType ? "bg-amber-500 text-white hover:bg-amber-600" : "bg-gray-100 text-indigo-600 hover:bg-indigo-600 hover:text-white"
+                                                        )}
                                                     >
-                                                        {currentTpl ? 'PERSONALIZAR' : 'CONFIGURAR'}
+                                                        {isStaffType ? 'GERENCIAR EQUIPE' : (currentTpl ? 'PERSONALIZAR' : 'CONFIGURAR')}
                                                     </button>
                                                 </td>
                                             </tr>

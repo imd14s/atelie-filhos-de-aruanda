@@ -35,6 +35,7 @@ import { BlogCategoriesPage } from './pages/blog/BlogCategoriesPage';
 import { BlogPostsPage } from './pages/blog/BlogPostsPage';
 import { BlogPostForm } from './pages/blog/BlogPostForm';
 import { BlogCommentsPage } from './pages/blog/BlogCommentsPage';
+import { StaffNotificationsPage } from './pages/settings/StaffNotificationsPage';
 
 const PrivateRoute = () => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -90,6 +91,7 @@ function AppRoutes() {
         <Route path="/settings/analytics" element={<AnalyticsSettingsPage />} />
         <Route path="/settings/fiscal" element={<FiscalSettings />} />
         <Route path="/settings/users" element={<ClientsPage />} />
+        <Route path="/marketing/staff-notifications" element={<StaffNotificationsPage />} />
 
         {/* CRM */}
         <Route path="/messages" element={<MessagesPage />} />

@@ -442,6 +442,21 @@ Este documento é o dicionário de dados oficial e exaustivo do banco de dados. 
 | `reply` | `TEXT` | | **Resposta oficial do Ateliê** (V40). |
 | `replied_at`| `TIMESTAMP` | | Data da resposta oficial (V40). |
 
+
+---
+
+## 🛡️ 15. GESTÃO DE EQUIPE E NOTIFICAÇÕES (V43)
+
+### Tabela: `staff_notification_configs`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | |
+| `user_id` | `UUID` | **FK** (`users.id`) **CASCADE** | Usuário da equipe. |
+| `notification_type`| `VARCHAR(50)` | **NOT NULL** | `ORDER_PLACED`, `ORDER_CANCELLED`, etc. |
+| `enabled` | `BOOLEAN` | **DEFAULT FALSE** | Status do alerta. |
+| `created_at` | `TIMESTAMP` | **DEFAULT NOW()** | |
+| `updated_at` | `TIMESTAMP` | **DEFAULT NOW()** | |
+
 ---
 > [!IMPORTANT]
-> Este documento reflete 100% das **52 tabelas** mapeadas no sistema até a migração V41. Todas as chaves estrangeiras (FKs) possuem índices para garantia de integridade e performance.
+> Este documento reflete 100% das **53 tabelas** mapeadas no sistema até a migração V43. Todas as chaves estrangeiras (FKs) possuem índices para garantia de integridade e performance.

@@ -190,6 +190,22 @@ public class CommunicationService {
                 "Ateliê Filhos de Aruanda: Resposta ao seu comentário!",
                 "Olá {{{user_name}}},<br><br>Recebemos uma resposta ao seu comentário no post <b>{{{article_title}}}</b>!<br><br><b>Seu Comentário:</b><br>\"{{{comment_content}}}\"<br><br><b>Nossa Resposta:</b><br>{{{reply_content}}}<br><br>Ficamos felizes com sua interação! Confira o post completo aqui: <a href=\"{{{article_link}}}\">{{{article_title}}}</a><br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda"
             );
+            case STAFF_ORDER_PLACED -> new DefaultTemplate(
+                "Alerta de Equipe: Novo Pedido Realizado",
+                "Olá,<br><br>Um novo pedido foi realizado no Ateliê Filhos de Aruanda.<br><br><b>ID do Pedido:</b> #{{{order_id}}}<br><b>Cliente:</b> {{{customer_name}}}<br><b>Total:</b> {{{total_amount}}}<br><br>Este é um e-mail informativo automático."
+            );
+            case STAFF_ORDER_CANCELLED -> new DefaultTemplate(
+                "Alerta de Equipe: Pedido Cancelado",
+                "Olá,<br><br>O pedido <b>#{{{order_id}}}</b> foi cancelado no sistema.<br><br><b>Cliente:</b> {{{customer_name}}}<br><b>Motivo do Cancelamento:</b> {{{reason}}}<br><br>Este é um e-mail informativo automático."
+            );
+            case STAFF_BLOG_COMMENT -> new DefaultTemplate(
+                "Alerta de Equipe: Novo Comentário no Blog",
+                "Olá,<br><br>Um novo comentário foi recebido no blog.<br><br><b>Artigo:</b> {{{article_title}}}<br><b>Autor:</b> {{{author_name}}}<br><b>Comentário:</b><br>\"{{{comment_content}}}\"<br><br>Este comentário está pendente de moderação no dashboard.<br><br>Este é um e-mail informativo automático."
+            );
+            case STAFF_PRODUCT_REVIEW -> new DefaultTemplate(
+                "Alerta de Equipe: Nova Avaliação de Produto",
+                "Olá,<br><br>Uma nova avaliação de produto foi recebida.<br><br><b>Produto:</b> {{{product_name}}}<br><b>Cliente:</b> {{{customer_name}}}<br><b>Nota:</b> {{{rating}}} estrelas<br><b>Comentário:</b><br>\"{{{comment_content}}}\"<br><br>Este é um e-mail informativo automático."
+            );
             default -> null;
         };
     }

@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { 
-  ChevronLeft, 
+import {
+  ChevronLeft,
   ChevronRight,
-  Calendar, 
-  User, 
-  Tag as TagIcon, 
-  MessageSquare, 
-  Share2, 
+  Calendar,
+  User,
+  Tag as TagIcon,
+  MessageSquare,
+  Share2,
   ShoppingBag,
   ArrowRight,
   Play,
@@ -27,12 +27,12 @@ import { useUI } from '../../context/UIContext'; // [NEW] Adicionado contexto de
 export function BlogPostPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  
+
   const user = authService.getUser();
   const isAuthenticated = !!user;
-  
+
   const { setIsAuthOpen } = useUI(); // [NEW] Hook de UI para abrir o login
-  
+
   const [post, setPost] = useState<BlogPost | null>(null);
   const [loading, setLoading] = useState(true);
   const [commentText, setCommentText] = useState('');
@@ -67,7 +67,7 @@ export function BlogPostPage() {
       setLoading(true);
       const data = await BlogService.getPostBySlug(slug!);
       setPost(data);
-      
+
       const commentsData = await BlogService.getPostComments(data.id);
       setComments(commentsData || []);
 
@@ -111,7 +111,7 @@ export function BlogPostPage() {
   const submitComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!commentText.trim() || !post) return;
-    
+
     try {
       setSubmittingComment(true);
       await BlogService.addComment(post.id, commentText);
@@ -178,129 +178,128 @@ export function BlogPostPage() {
         <Link to="/blog" className="inline-flex items-center text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 hover:text-[var(--dourado-suave)] mb-8 transition-colors">
           <ChevronLeft className="w-4 h-4 mr-1" /> Voltar para o blog
         </Link>
-        
+
         {/* Container centralizado para o conteúdo do post e comentários (Largura aumentada em ~14%) */}
         <div className="max-w-6xl mx-auto space-y-12 transition-all duration-500">
           <article className="bg-white rounded-sm shadow-sm overflow-hidden border border-gray-100 text-center">
-              {post.coverImageUrl && (
-                <div className="aspect-[21/9] w-full overflow-hidden relative">
-                  <img 
-                    src={getImageUrl(post.coverImageUrl)} 
-                    alt={post.title} 
-                    className="w-full h-full object-cover" 
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[var(--azul-profundo)]/20 to-transparent" />
+            {post.coverImageUrl && (
+              <div className="aspect-[21/9] w-full overflow-hidden relative">
+                <img
+                  src={getImageUrl(post.coverImageUrl)}
+                  alt={post.title}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[var(--azul-profundo)]/20 to-transparent" />
+              </div>
+            )}
+
+            <div className="p-8 md:p-14">
+              <div className="flex flex-wrap justify-center items-center gap-6 text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 mb-8">
+                <span className="flex items-center break-normal">
+                  <Calendar className="w-3 h-3 mr-2 text-[var(--dourado-suave)]" />
+                  {new Date(post.createdAt).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}
+                </span>
+                {post.categoryName && (
+                  <span className="flex items-center px-3 py-1 border border-[var(--dourado-suave)]/20 rounded-full text-[var(--dourado-suave)]">
+                    <TagIcon className="w-3 h-3 mr-2" />
+                    {post.categoryName}
+                  </span>
+                )}
+              </div>
+
+              <h1 className="text-4xl md:text-6xl font-playfair font-black text-[var(--azul-profundo)] mb-10 leading-tight tracking-tight mx-auto italic">
+                {post.title}
+              </h1>
+
+              {/* Youtube Video Section */}
+              {videoId && (
+                <div className="my-12 aspect-video rounded-sm overflow-hidden shadow-2xl border-[12px] border-[var(--branco-off-white)] relative mx-auto max-w-4xl transition-transform hover:scale-[1.01] duration-500">
+                  <iframe
+                    src={`https://www.youtube.com/embed/${videoId}`}
+                    className="w-full h-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    title="YouTube video player"
+                  ></iframe>
                 </div>
               )}
 
-              <div className="p-8 md:p-14">
-                <div className="flex flex-wrap justify-center items-center gap-6 text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 mb-8">
-                  <span className="flex items-center">
-                    <Calendar className="w-3 h-3 mr-2 text-[var(--dourado-suave)]" />
-                    {new Date(post.createdAt).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}
-                  </span>
-                  {post.categoryName && (
-                    <span className="flex items-center px-3 py-1 border border-[var(--dourado-suave)]/20 rounded-full text-[var(--dourado-suave)]">
-                      <TagIcon className="w-3 h-3 mr-2" />
-                      {post.categoryName}
-                    </span>
-                  )}
-                </div>
+              <div
+                className="prose prose-lg max-w-none text-gray-700 leading-relaxed font-lato text-left rich-text-content"
+                dangerouslySetInnerHTML={{ __html: post.content }}
+              />
 
-                <h1 className="text-4xl md:text-6xl font-playfair font-black text-[var(--azul-profundo)] mb-10 leading-tight tracking-tight mx-auto italic">
-                  {post.title}
-                </h1>
+              {/* Post Products Carousel */}
+              {citedProducts.length > 0 && (
+                <div className="mt-16 pt-12 border-t border-gray-100 text-left">
+                  <h3 className="text-lg font-playfair font-bold text-[var(--azul-profundo)] mb-8 uppercase tracking-[0.2em] text-center">Produtos Recomendados</h3>
 
-                {/* Youtube Video Section */}
-                {videoId && (
-                  <div className="my-12 aspect-video rounded-sm overflow-hidden shadow-2xl border-[12px] border-[var(--branco-off-white)] relative mx-auto max-w-4xl transition-transform hover:scale-[1.01] duration-500">
-                    <iframe
-                      src={`https://www.youtube.com/embed/${videoId}`}
-                      className="w-full h-full"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                      title="YouTube video player"
-                    ></iframe>
-                  </div>
-                )}
+                  <div className="relative px-12">
+                    {/* Navigation Arrows */}
+                    <button
+                      onClick={() => scrollCarousel('left')}
+                      className="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-10 h-20 flex items-center justify-center text-[var(--azul-profundo)] hover:scale-110 active:scale-95 transition-all"
+                      aria-label="Anterior"
+                    >
+                      <ChevronLeft className="w-8 h-8 stroke-[3px]" />
+                    </button>
 
-                <div 
-                  className="prose prose-lg max-w-none text-gray-700 leading-relaxed font-lato text-left"
-                  dangerouslySetInnerHTML={{ __html: post.content }}
-                />
+                    <button
+                      onClick={() => scrollCarousel('right')}
+                      className="absolute right-0 top-1/2 -translate-y-1/2 z-10 w-10 h-20 flex items-center justify-center text-[var(--azul-profundo)] hover:scale-110 active:scale-95 transition-all"
+                      aria-label="Próximo"
+                    >
+                      <ChevronRight className="w-8 h-8 stroke-[3px]" />
+                    </button>
 
-                {/* Post Products Carousel */}
-                {citedProducts.length > 0 && (
-                  <div className="mt-16 pt-12 border-t border-gray-100 text-left">
-                    <h3 className="text-lg font-playfair font-bold text-[var(--azul-profundo)] mb-8 uppercase tracking-[0.2em] text-center">Produtos Recomendados</h3>
-                    
-                    <div className="relative px-12">
-                      {/* Navigation Arrows */}
-                      <button 
-                        onClick={() => scrollCarousel('left')}
-                        className="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-10 h-20 flex items-center justify-center text-[var(--azul-profundo)] hover:scale-110 active:scale-95 transition-all"
-                        aria-label="Anterior"
-                      >
-                        <ChevronLeft className="w-8 h-8 stroke-[3px]" />
-                      </button>
-                      
-                      <button 
-                        onClick={() => scrollCarousel('right')}
-                        className="absolute right-0 top-1/2 -translate-y-1/2 z-10 w-10 h-20 flex items-center justify-center text-[var(--azul-profundo)] hover:scale-110 active:scale-95 transition-all"
-                        aria-label="Próximo"
-                      >
-                        <ChevronRight className="w-8 h-8 stroke-[3px]" />
-                      </button>
+                    {/* Carousel Body */}
+                    <div
+                      ref={scrollRef}
+                      className="flex overflow-x-auto pb-6 gap-6 no-scrollbar snap-x snap-mandatory"
+                    >
+                      {citedProducts.map((productData) => (
+                        <div
+                          key={productData.id}
+                          className="flex-shrink-0 w-[240px] md:w-[280px] snap-start transition-transform duration-300 hover:scale-[1.02]"
+                        >
+                          <ProductCard product={productData} />
+                        </div>
+                      ))}
+                    </div>
 
-                      {/* Carousel Body */}
-                      <div 
-                        ref={scrollRef}
-                        className="flex overflow-x-auto pb-6 gap-6 no-scrollbar snap-x snap-mandatory"
-                      >
-                        {citedProducts.map((productData) => (
-                          <div 
-                            key={productData.id} 
-                            className="flex-shrink-0 w-[240px] md:w-[280px] snap-start transition-transform duration-300 hover:scale-[1.02]"
-                          >
-                            <ProductCard product={productData} />
-                          </div>
-                        ))}
-                      </div>
+                    {/* Pagination Dots */}
+                    <div className="flex justify-center gap-2 mt-4">
+                      {(() => {
+                        const container = scrollRef.current;
+                        if (!container) return null;
 
-                      {/* Pagination Dots */}
-                      <div className="flex justify-center gap-2 mt-4">
-                        {(() => {
-                          const container = scrollRef.current;
-                          if (!container) return null;
+                        const itemWidth = 280 + 24; // width + gap
+                        const itemsVisible = Math.floor(container.offsetWidth / itemWidth) || 1;
+                        const totalPages = Math.max(1, citedProducts.length - itemsVisible + 1);
 
-                          const itemWidth = 280 + 24; // width + gap
-                          const itemsVisible = Math.floor(container.offsetWidth / itemWidth) || 1;
-                          const totalPages = Math.max(1, citedProducts.length - itemsVisible + 1);
-                          
-                          if (totalPages <= 1) return null;
+                        if (totalPages <= 1) return null;
 
-                          return Array.from({ length: totalPages }).map((_, idx) => {
-                            const isActive = Math.round(scrollPosition / itemWidth) === idx;
-                            
-                            return (
-                              <button
-                                key={idx}
-                                onClick={() => scrollToItem(idx)}
-                                className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${
-                                  isActive 
-                                    ? 'bg-[var(--azul-profundo)] w-6 shadow-sm' 
-                                    : 'bg-gray-300 hover:bg-gray-400'
+                        return Array.from({ length: totalPages }).map((_, idx) => {
+                          const isActive = Math.round(scrollPosition / itemWidth) === idx;
+
+                          return (
+                            <button
+                              key={idx}
+                              onClick={() => scrollToItem(idx)}
+                              className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${isActive
+                                ? 'bg-[var(--azul-profundo)] w-6 shadow-sm'
+                                : 'bg-gray-300 hover:bg-gray-400'
                                 }`}
-                                aria-label={`Ir para posição ${idx + 1}`}
-                              />
-                            );
-                          });
-                        })()}
-                      </div>
+                              aria-label={`Ir para posição ${idx + 1}`}
+                            />
+                          );
+                        });
+                      })()}
                     </div>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
+            </div>
           </article>
 
           {/* Comments Section */}
@@ -316,16 +315,16 @@ export function BlogPostPage() {
                   {/* Autor e Foto (Esquerda) */}
                   <div className="w-full md:w-56 shrink-0 flex flex-row md:flex-col gap-5 md:gap-3 items-center md:items-start bg-gray-50/30 p-4 md:p-0 rounded-sm">
                     {comment.userPhotoUrl ? (
-                        <img 
-                            src={getImageUrl(comment.userPhotoUrl)} 
-                            alt={comment.userName} 
-                            loading="lazy"
-                            className="w-14 h-14 md:w-16 md:h-16 rounded-full object-cover border-4 border-white shadow-sm"
-                        />
+                      <img
+                        src={getImageUrl(comment.userPhotoUrl)}
+                        alt={comment.userName}
+                        loading="lazy"
+                        className="w-14 h-14 md:w-16 md:h-16 rounded-full object-cover border-4 border-white shadow-sm"
+                      />
                     ) : (
-                        <div className="w-14 h-14 md:w-16 md:h-16 bg-[var(--azul-profundo)] rounded-full flex items-center justify-center text-white font-playfair font-black text-2xl shadow-sm border-4 border-white">
-                            {comment.userName.charAt(0)}
-                        </div>
+                      <div className="w-14 h-14 md:w-16 md:h-16 bg-[var(--azul-profundo)] rounded-full flex items-center justify-center text-white font-playfair font-black text-2xl shadow-sm border-4 border-white">
+                        {comment.userName.charAt(0)}
+                      </div>
                     )}
                     <div>
                       <span className="font-playfair text-base font-black text-[var(--azul-profundo)] block">{comment.userName}</span>
@@ -343,26 +342,26 @@ export function BlogPostPage() {
 
                     {/* Resposta da Administração (Opcional) */}
                     {comment.reply && (
-                        <div className="mt-6 p-6 bg-gray-50/80 rounded-sm border-l-4 border-[var(--dourado-suave)] relative overflow-hidden animate-in fade-in slide-in-from-left-2 duration-500">
-                             <div className="flex items-center gap-3 mb-3">
-                                 <div className="w-6 h-6 bg-[var(--dourado-suave)] rounded-full flex items-center justify-center text-white shadow-sm">
-                                     <Star size={12} fill="currentColor" />
-                                 </div>
-                                 <span className="font-playfair text-[11px] font-black text-[var(--azul-profundo)] uppercase tracking-widest">Palavra do Ateliê</span>
-                             </div>
-                             <p className="font-lato text-sm text-gray-600 leading-relaxed italic">{comment.reply}</p>
-                             {comment.repliedAt && (
-                                <span className="text-[9px] font-lato text-gray-400 block mt-3 uppercase tracking-widest">
-                                    Respondido em {new Date(comment.repliedAt).toLocaleDateString('pt-BR')}
-                                </span>
-                             )}
+                      <div className="mt-6 p-6 bg-gray-50/80 rounded-sm border-l-4 border-[var(--dourado-suave)] relative overflow-hidden animate-in fade-in slide-in-from-left-2 duration-500">
+                        <div className="flex items-center gap-3 mb-3">
+                          <div className="w-6 h-6 bg-[var(--dourado-suave)] rounded-full flex items-center justify-center text-white shadow-sm">
+                            <Star size={12} fill="currentColor" />
+                          </div>
+                          <span className="font-playfair text-[11px] font-black text-[var(--azul-profundo)] uppercase tracking-widest">Palavra do Ateliê</span>
                         </div>
+                        <p className="font-lato text-sm text-gray-600 leading-relaxed italic">{comment.reply}</p>
+                        {comment.repliedAt && (
+                          <span className="text-[9px] font-lato text-gray-400 block mt-3 uppercase tracking-widest">
+                            Respondido em {new Date(comment.repliedAt).toLocaleDateString('pt-BR')}
+                          </span>
+                        )}
+                      </div>
                     )}
 
                     <div className="flex items-center gap-4 pt-2">
-                        <span className="text-[10px] font-lato text-gray-300 uppercase tracking-widest font-bold">
-                            Postado em {new Date(comment.createdAt).toLocaleDateString('pt-BR')}
-                        </span>
+                      <span className="text-[10px] font-lato text-gray-300 uppercase tracking-widest font-bold">
+                        Postado em {new Date(comment.createdAt).toLocaleDateString('pt-BR')}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -377,12 +376,12 @@ export function BlogPostPage() {
 
             <div className="bg-[var(--branco-off-white)] rounded-sm border border-gray-100 p-8 md:p-10">
               <h3 className="text-sm font-bold text-[var(--azul-profundo)] mb-8 uppercase tracking-[0.3em] text-center">Participe da conversa</h3>
-              
+
               {isAuthenticated ? (
                 commentSuccess ? (
                   <div className="bg-[var(--verde-musgo)] text-white p-6 rounded-sm flex items-center justify-center gap-4 animate-in fade-in slide-in-from-bottom-4 shadow-lg">
-                     <Check className="w-6 h-6" />
-                     <p className="font-bold uppercase tracking-widest text-[10px]">Comentário enviado para aprovação!</p>
+                    <Check className="w-6 h-6" />
+                    <p className="font-bold uppercase tracking-widest text-[10px]">Comentário enviado para aprovação!</p>
                   </div>
                 ) : (
                   <form onSubmit={submitComment}>
@@ -408,14 +407,14 @@ export function BlogPostPage() {
               ) : (
                 <div className="text-center py-6">
                   <p className="text-gray-500 font-bold uppercase tracking-widest text-[10px] mb-8">Faça login para deixar um comentário</p>
-                  <button 
+                  <button
                     onClick={() => setIsAuthOpen(true)}
                     className="bg-white border border-[var(--dourado-suave)] text-[var(--azul-profundo)] px-12 py-3 rounded-full font-bold uppercase tracking-[0.2em] text-[10px] hover:bg-[var(--dourado-suave)] hover:text-white transition-all shadow-sm"
                   >
                     Fazer Login
                   </button>
                 </div>
-              ) }
+              )}
             </div>
           </section>
         </div>

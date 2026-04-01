@@ -255,7 +255,8 @@ export function BlogPostForm() {
         .map(id => selectedProducts.find(p => p.id === id)!);
 
       // Conteúdo estrito conforme solicitado: Capa, Título, Corpo.
-      const finalContent = parseVideoContent(formData.content);
+      // Higienização: Substitui &nbsp; por espaços normais para permitir quebras de linha naturais
+      const finalContent = parseVideoContent(formData.content).replace(/&nbsp;/g, ' ');
 
       const postPayload: BlogPostRequest = { 
         ...formData, 

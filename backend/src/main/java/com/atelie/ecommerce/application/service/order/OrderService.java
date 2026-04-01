@@ -22,6 +22,8 @@ import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderItem;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
+import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
+import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -57,6 +59,7 @@ public class OrderService {
     private final PaymentService paymentService;
     private final CouponService couponService;
     private final ShippingService shippingService;
+    private final StaffNotificationService staffNotificationService;
  
     @Transactional
     public Order processMarketplaceOrder(String source, String externalId, String customerName, String customerEmail, String customerPhone, List<CreateOrderItemRequest> items) {
@@ -316,7 +319,17 @@ public class OrderService {
         order.setCouponCode(request.couponCode());
  
         Order saved = orderRepository.save(order);
- 
+
+        // Notificação Staff
+        staffNotificationService.notifyStaff(
+            StaffNotificationType.ORDER_PLACED,
+            Map.of(
+                "order_id", saved.getExternalId() != null ? saved.getExternalId() : saved.getId(),
+                "customer_name", saved.getCustomerName(),
+                "total_amount", String.format("R$ %.2f", saved.getTotalAmount().add(saved.getShippingCost()).subtract(saved.getDiscount()))
+            )
+        );
+
         auditService.log(
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.CREATE,
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
@@ -467,6 +480,16 @@ public class OrderService {
         order.setStatus(OrderStatus.CANCELED);
         order.setCancelReason(reason);
         orderRepository.save(order);
+
+        // Notificação Staff
+        staffNotificationService.notifyStaff(
+            StaffNotificationType.ORDER_CANCELLED,
+            Map.of(
+                "order_id", order.getExternalId() != null ? order.getExternalId() : order.getId(),
+                "customer_name", order.getCustomerName(),
+                "reason", reason != null ? reason : "Não especificado"
+            )
+        );
     }
  
     @Transactional(readOnly = true)
