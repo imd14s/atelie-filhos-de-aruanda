@@ -130,4 +130,28 @@ describe('BlogPostPage (DDT)', () => {
       expect(screen.getByText(/Artigo não encontrado/i)).toBeInTheDocument();
     });
   });
+
+  it('deve usar o container com a largura correta (max-w-5xl)', async () => {
+    (BlogService.getPostBySlug as jest.Mock).mockResolvedValue(mockPost);
+    (BlogService.getPostComments as jest.Mock).mockResolvedValue({ content: [], totalElements: 0 });
+
+    renderPage();
+
+    await waitFor(() => {
+      const articleContainer = screen.getByRole('article').parentElement;
+      expect(articleContainer).toHaveClass('max-w-5xl');
+    });
+  });
+
+  it('deve ocultar a barra de rolagem no container do carrossel', async () => {
+    (BlogService.getPostBySlug as jest.Mock).mockResolvedValue(mockPost);
+    (BlogService.getPostComments as jest.Mock).mockResolvedValue({ content: [], totalElements: 0 });
+
+    renderPage();
+
+    await waitFor(() => {
+      const carouselContainer = screen.getByText('Produtos Recomendados').nextElementSibling?.querySelector('.flex');
+      expect(carouselContainer).toHaveClass('no-scrollbar');
+    });
+  });
 });

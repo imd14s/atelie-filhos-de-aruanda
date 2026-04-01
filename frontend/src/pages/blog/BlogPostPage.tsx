@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { 
   ChevronLeft, 
@@ -38,6 +38,12 @@ export function BlogPostPage() {
   const [commentSuccess, setCommentSuccess] = useState(false);
   const [comments, setComments] = useState<BlogComment[]>([]);
   const [citedProducts, setCitedProducts] = useState<Product[]>([]); // [NEW] Estado para produtos completos
+
+  // Refs e estados para o carrossel de arraste (Drag-to-Scroll)
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [startX, setStartX] = useState(0);
+  const [scrollLeft, setScrollLeft] = useState(0);
 
   useEffect(() => {
     fetchPostData();
@@ -110,6 +116,43 @@ export function BlogPostPage() {
     return (match && match[2].length === 11) ? match[2] : null;
   };
 
+  /**
+   * Inicia o arraste do carrossel
+   * @param e Evento de mouse
+   */
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (!scrollRef.current) return;
+    setIsDragging(true);
+    setStartX(e.pageX - scrollRef.current.offsetLeft);
+    setScrollLeft(scrollRef.current.scrollLeft);
+  };
+
+  /**
+   * Finaliza o arraste do carrossel
+   */
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
+  /**
+   * Finaliza o arraste se o mouse sair da área do carrossel
+   */
+  const handleMouseLeave = () => {
+    setIsDragging(false);
+  };
+
+  /**
+   * Processa o movimento de arraste
+   * @param e Evento de mouse
+   */
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging || !scrollRef.current) return;
+    e.preventDefault();
+    const x = e.pageX - scrollRef.current.offsetLeft;
+    const walk = (x - startX) * 2; // Multiplicador de velocidade
+    scrollRef.current.scrollLeft = scrollLeft - walk;
+  };
+
   if (loading) {
     return (
       <div className="flex justify-center items-center h-screen bg-[var(--branco-off-white)]" role="status">
@@ -139,8 +182,8 @@ export function BlogPostPage() {
           <ChevronLeft className="w-4 h-4 mr-1" /> Voltar para o blog
         </Link>
         
-        {/* Container centralizado para o conteúdo do post e comentários */}
-        <div className="max-w-4xl mx-auto space-y-12">
+        {/* Container centralizado para o conteúdo do post e comentários (Largura aumentada em ~14%) */}
+        <div className="max-w-5xl mx-auto space-y-12">
           <article className="bg-white rounded-sm shadow-sm overflow-hidden border border-gray-100 text-center">
               {post.coverImageUrl && (
                 <div className="aspect-[21/9] w-full overflow-hidden relative">
@@ -194,9 +237,16 @@ export function BlogPostPage() {
                   <div className="mt-16 pt-12 border-t border-gray-100">
                     <h3 className="text-lg font-playfair font-bold text-[var(--azul-profundo)] mb-8 uppercase tracking-[0.2em]">Produtos Recomendados</h3>
                     <div className="relative">
-                      <div className="flex overflow-x-auto pb-8 gap-6 no-scrollbar snap-x snap-mandatory">
+                      <div 
+                        ref={scrollRef}
+                        onMouseDown={handleMouseDown}
+                        onMouseUp={handleMouseUp}
+                        onMouseLeave={handleMouseLeave}
+                        onMouseMove={handleMouseMove}
+                        className={`flex overflow-x-auto pb-8 gap-6 no-scrollbar ${isDragging ? 'cursor-grabbing select-none' : 'cursor-grab'}`}
+                      >
                         {citedProducts.map((productData) => (
-                          <div key={productData.id} className="flex-shrink-0 w-[280px] snap-start">
+                          <div key={productData.id} className="flex-shrink-0 w-[280px]">
                             <ProductCard product={productData} />
                           </div>
                         ))}

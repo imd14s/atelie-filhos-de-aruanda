@@ -45,22 +45,6 @@ public class JpaBlogRepository implements BlogRepository {
                 .build();
     }
 
-    private BlogPostEntity mapToEntity(BlogPost domain) {
-        BlogPostEntity entity = new BlogPostEntity();
-        if (domain.getId() != null) entity.setId(domain.getId());
-        entity.setTitle(domain.getTitle());
-        entity.setSlug(domain.getSlug());
-        entity.setContent(domain.getContent());
-        entity.setCoverImageUrl(domain.getCoverImageUrl());
-        entity.setVideoUrl(domain.getVideoUrl());
-        entity.setCategoryId(domain.getCategoryId());
-        entity.setProductId(domain.getProductId());
-        entity.setActive(domain.getActive());
-        entity.setCreatedAt(domain.getCreatedAt());
-        entity.setUpdatedAt(domain.getUpdatedAt());
-        return entity;
-    }
-
     // --- BlogCategory Mappers ---
     private BlogCategory mapToDomain(BlogCategoryEntity entity) {
         return BlogCategory.builder()
@@ -74,17 +58,6 @@ public class JpaBlogRepository implements BlogRepository {
                 .build();
     }
 
-    private BlogCategoryEntity mapToEntity(BlogCategory domain) {
-        BlogCategoryEntity entity = new BlogCategoryEntity();
-        entity.setId(domain.getId());
-        entity.setName(domain.getName());
-        entity.setSlug(domain.getSlug());
-        entity.setParentId(domain.getParentId());
-        entity.setActive(domain.getActive());
-        entity.setCreatedAt(domain.getCreatedAt());
-        entity.setUpdatedAt(domain.getUpdatedAt());
-        return entity;
-    }
 
     // --- BlogPostProduct Mappers ---
     private BlogPostProduct mapToDomain(BlogPostProductEntity entity) {
