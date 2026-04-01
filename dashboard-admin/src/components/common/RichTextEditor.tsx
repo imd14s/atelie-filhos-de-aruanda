@@ -89,18 +89,12 @@ const formats = [
  * Suporta cabeçalhos, formatação básica, listas, links, imagens e vídeos incorporados.
  */
 export function RichTextEditor({ value, onChange, placeholder, testId }: RichTextEditorProps) {
-    const handleChange = (content: string) => {
-        // Converte &nbsp; em espaços normais para permitir quebras de linha naturais
-        const sanitized = content.replace(/&nbsp;/g, ' ');
-        onChange(sanitized);
-    };
-
     return (
         <div className="gmail-editor-container" data-testid={testId}>
             <ReactQuill
                 theme="snow"
                 value={value}
-                onChange={handleChange}
+                onChange={onChange}
                 modules={modules}
                 formats={formats}
                 placeholder={placeholder || 'Escreva seu conteúdo aqui...'}
