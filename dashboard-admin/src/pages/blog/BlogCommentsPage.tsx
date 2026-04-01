@@ -14,6 +14,7 @@ import { BlogService } from '../../services/api/blog.service';
 import { useToast } from '../../context/ToastContext';
 import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
+import { getImageUrl } from '../../utils/imageUtils';
 
 export function BlogCommentsPage() {
   const [comments, setComments] = useState<BlogComment[]>([]);
@@ -172,9 +173,22 @@ export function BlogCommentsPage() {
                         : 'border-transparent'
                     }`}
                   >
-                    <div className="flex justify-between items-start mb-1">
-                      <span className="font-bold text-gray-800 text-sm truncate">{comment.userName}</span>
-                      <span className="text-[10px] text-gray-400 whitespace-nowrap">
+                    <div className="flex justify-between items-start mb-2">
+                      <div className="flex items-center gap-2 truncate">
+                        {comment.userPhotoUrl ? (
+                          <img 
+                            src={getImageUrl(comment.userPhotoUrl)} 
+                            alt={comment.userName} 
+                            className="w-5 h-5 rounded-full object-cover border border-gray-200"
+                          />
+                        ) : (
+                          <div className="w-5 h-5 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-600">
+                            <User size={12} />
+                          </div>
+                        )}
+                        <span className="font-bold text-gray-800 text-sm truncate">{comment.userName}</span>
+                      </div>
+                      <span className="text-[10px] text-gray-400 whitespace-nowrap mt-1">
                         {new Date(comment.createdAt).toLocaleDateString()}
                       </span>
                     </div>
@@ -211,9 +225,17 @@ export function BlogCommentsPage() {
                 <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-6">
                   <div className="flex flex-wrap justify-between items-start gap-4 mb-6">
                     <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-600">
-                        <User size={24} />
-                      </div>
+                      {selectedComment.userPhotoUrl ? (
+                        <img 
+                          src={getImageUrl(selectedComment.userPhotoUrl)} 
+                          alt={selectedComment.userName} 
+                          className="w-12 h-12 rounded-full object-cover border-2 border-indigo-100"
+                        />
+                      ) : (
+                        <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-600">
+                          <User size={24} />
+                        </div>
+                      )}
                       <div>
                         <h2 className="text-lg font-bold text-gray-800">{selectedComment.userName}</h2>
                         <div className="flex items-center gap-2 text-xs text-gray-500">

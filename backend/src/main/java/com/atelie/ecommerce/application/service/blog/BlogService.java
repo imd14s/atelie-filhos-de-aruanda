@@ -426,15 +426,16 @@ public class BlogService {
     }
 
     private BlogCommentResponse mapToCommentResponse(BlogComment comment) {
-        String userName = userRepository.findById(comment.getUserId())
-                .map(User::getName)
-                .orElse("Usuário Anonimo");
+        var userOpt = userRepository.findById(comment.getUserId());
+        String userName = userOpt.map(User::getName).orElse("Usuário Anonimo");
+        String userPhotoUrl = userOpt.map(User::getPhotoUrl).orElse(null);
                 
         return BlogCommentResponse.builder()
                 .id(comment.getId())
                 .postId(comment.getPostId())
                 .userId(comment.getUserId())
                 .userName(userName)
+                .userPhotoUrl(userPhotoUrl)
                 .content(comment.getContent())
                 .status(comment.getStatus())
                 .createdAt(comment.getCreatedAt())

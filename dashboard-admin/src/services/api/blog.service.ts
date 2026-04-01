@@ -57,6 +57,7 @@ export interface BlogComment {
     postId: string;
     userId: string;
     userName: string;
+    userPhotoUrl?: string;
     content: string;
     status: 'PENDING' | 'APPROVED' | 'REJECTED';
     createdAt: string;

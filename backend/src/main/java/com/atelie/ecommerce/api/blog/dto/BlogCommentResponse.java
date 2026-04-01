@@ -17,6 +17,7 @@ public class BlogCommentResponse {
     private UUID postId;
     private UUID userId;
     private String userName; // To display who made the comment
+    private String userPhotoUrl;
     private String content;
     private String status;
     private LocalDateTime createdAt;
