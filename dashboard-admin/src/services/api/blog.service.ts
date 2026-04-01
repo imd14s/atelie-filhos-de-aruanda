@@ -55,6 +55,8 @@ export interface BlogPostRequest {
 export interface BlogComment {
     id: string;
     postId: string;
+    postTitle: string;
+    postSlug: string;
     userId: string;
     userName: string;
     userPhotoUrl?: string;

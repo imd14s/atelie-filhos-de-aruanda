@@ -10,7 +10,7 @@
 O backend está no pacote `com.atelie.ecommerce`. A violação destas regras causará falha na revisão.
 
 ### 1. `api/` (Interface Adapters / Controllers)
-- **O que faz:** Recebe requisições HTTP e retorna respostas (DTOs).
+- **O que faz:** Recebe requisições HTTP seguindo as normas REST e retorna respostas (DTOs).
 - **Regras:** - SÓ pode injetar classes de `application/service/`.
   - NUNCA injetar Repositories ou acessar `infrastructure/` diretamente.
   - Usar sempre os DTOs de `api/[dominio]/dto/`.
@@ -75,6 +75,7 @@ O backend está no pacote `com.atelie.ecommerce`. A violação destas regras cau
 Quando criar features, siga o isolamento dos diretórios abaixo. Não misture contextos.
 - `admin` (Gestão e regras de tenant)
 - `auth` (Autenticação, JWT)
+- `blog` (Artigos, Categorias, Comentários e Respostas)
 - `catalog` (Produtos, Categorias, Variantes)
 - `checkout` & `cart` (Carrinho e finalização)
 - `fiscal` (Integração de Notas Fiscais, Bling, Tiny)

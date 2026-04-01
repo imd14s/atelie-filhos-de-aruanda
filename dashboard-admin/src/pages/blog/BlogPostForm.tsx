@@ -9,36 +9,8 @@ import { getImageUrl } from '../../utils/imageUtils';
 import { useToast } from '../../context/ToastContext';
 import { RichTextEditor } from '../../components/common/RichTextEditor';
 import { CreatableBlogCategorySelect } from '../../components/blog/CreatableBlogCategorySelect';
-import { normalizeYoutubeUrl } from '../../utils/videoUtils';
+import { parseVideoContent } from '../../utils/videoUtils';
 
-/**
- * Utilitário para converter links do YouTube no conteúdo em iframes para o Preview.
- * Mantém a ordem exata em que foram inseridos no editor.
- */
-const parseVideoContent = (html: string): string => {
-  if (!html) return html;
-  const tempDiv = document.createElement('div');
-  tempDiv.innerHTML = html;
-  
-  const links = tempDiv.querySelectorAll('a');
-  links.forEach(link => {
-    const href = link.getAttribute('href') || '';
-    if (href.includes('youtube.com') || href.includes('youtu.be')) {
-      const embedUrl = normalizeYoutubeUrl(href);
-      const iframe = document.createElement('iframe');
-      iframe.setAttribute('src', embedUrl);
-      iframe.setAttribute('frameborder', '0');
-      iframe.setAttribute('allowfullscreen', 'true');
-      iframe.setAttribute('class', 'ql-video');
-      iframe.setAttribute('style', 'aspect-ratio: 16/9; width: 100%; border-radius: 12px; margin: 1.5rem 0; box-shadow: 0 4px 12px rgba(0,0,0,0.05);');
-      iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
-      
-      link.parentNode?.replaceChild(iframe, link);
-    }
-  });
-
-  return tempDiv.innerHTML;
-};
 
 export function BlogPostForm() {
   const { id } = useParams<{ id: string }>();

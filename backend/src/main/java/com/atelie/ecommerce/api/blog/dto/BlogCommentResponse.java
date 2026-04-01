@@ -15,6 +15,8 @@ import java.util.UUID;
 public class BlogCommentResponse {
     private UUID id;
     private UUID postId;
+    private String postTitle;
+    private String postSlug;
     private UUID userId;
     private String userName; // To display who made the comment
     private String userPhotoUrl;

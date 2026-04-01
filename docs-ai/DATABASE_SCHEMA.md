@@ -399,6 +399,49 @@ Este documento é o dicionário de dados oficial e exaustivo do banco de dados. 
 | `id`, `url` | `UUID`, `VARCHAR`| **PK** | Armazenamento central de mídias.|
 | `folder` | `VARCHAR(100)` | | Ex: `banners`, `profiles`. |
 
+## 📝 14. BLOG E CONTEÚDO (V37-V41)
+
+### Tabela: `blog_categories`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | |
+| `name` | `VARCHAR(100)` | **NOT NULL** | Nome da categoria de blog. |
+| `slug` | `VARCHAR(100)` | **UNIQUE**, **NOT NULL** | URL Amigável. |
+| `parent_id`| `UUID` | **FK** (`blog_categories.id`) | Hierarquia de categorias. |
+| `active` | `BOOLEAN` | **DEFAULT TRUE** | Status da categoria. |
+
+### Tabela: `blog_posts`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | |
+| `title` | `VARCHAR(255)` | **NOT NULL** | Título do artigo. |
+| `slug` | `VARCHAR(255)` | **UNIQUE**, **NOT NULL** | URL Amigável. |
+| `content` | `TEXT` | **NOT NULL** | Corpo do artigo (HTML/RichText). |
+| `cover_image_url`| `VARCHAR(512)` | | Imagem de capa (V38). |
+| `video_url`| `VARCHAR(255)` | | Vídeo em destaque (YouTube). |
+| `category_id`| `UUID` | **FK** (`blog_categories.id`) | Categoria vinculada. |
+| `product_id`| `UUID` | **FK** (`products.id`) | Produto fixo relacionado. |
+| `active` | `BOOLEAN` | **DEFAULT TRUE** | Status do post. |
+
+### Tabela: `blog_post_products`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | |
+| `post_id` | `UUID` | **FK** (`blog_posts.id`) **CASCADE** | Artigo relacionado. |
+| `product_id`| `UUID` | **FK** (`products.id`) **CASCADE** | Produto citado no texto. |
+| `position` | `INTEGER` | **DEFAULT 0** | Ordem no carrossel de citados. |
+
+### Tabela: `blog_comments`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | |
+| `post_id` | `UUID` | **FK** (`blog_posts.id`) **CASCADE** | Artigo comentado. |
+| `user_id` | `UUID` | **FK** (`users.id`) **CASCADE** | Autor do comentário. |
+| `content` | `TEXT` | **NOT NULL** | Texto do comentário. |
+| `status` | `VARCHAR(20)` | **DEFAULT 'PENDING'**| Moderação: PENDING, APPROVED, REJECTED. |
+| `reply` | `TEXT` | | **Resposta oficial do Ateliê** (V40). |
+| `replied_at`| `TIMESTAMP` | | Data da resposta oficial (V40). |
+
 ---
 > [!IMPORTANT]
-> Este documento reflete 100% das **48 tabelas** mapeadas no sistema até a migração V32. Todas as chaves estrangeiras (FKs) possuem índices para garantia de integridade e performance.
+> Este documento reflete 100% das **52 tabelas** mapeadas no sistema até a migração V41. Todas as chaves estrangeiras (FKs) possuem índices para garantia de integridade e performance.

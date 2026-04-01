@@ -429,10 +429,16 @@ public class BlogService {
         var userOpt = userRepository.findById(comment.getUserId());
         String userName = userOpt.map(User::getName).orElse("Usuário Anonimo");
         String userPhotoUrl = userOpt.map(User::getPhotoUrl).orElse(null);
+        
+        var postOpt = blogRepository.findPostById(comment.getPostId());
+        String postTitle = postOpt.map(BlogPost::getTitle).orElse("Artigo não encontrado");
+        String postSlug = postOpt.map(BlogPost::getSlug).orElse("#");
                 
         return BlogCommentResponse.builder()
                 .id(comment.getId())
                 .postId(comment.getPostId())
+                .postTitle(postTitle)
+                .postSlug(postSlug)
                 .userId(comment.getUserId())
                 .userName(userName)
                 .userPhotoUrl(userPhotoUrl)

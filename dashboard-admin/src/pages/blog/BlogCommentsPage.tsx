@@ -7,7 +7,10 @@ import {
   MessageCircle, 
   User, 
   Send, 
-  Search
+  Search,
+  Tag as TagIcon,
+  Eye,
+  X
 } from 'lucide-react';
 import type { BlogComment } from '../../services/api/blog.service';
 import { BlogService } from '../../services/api/blog.service';
@@ -15,6 +18,8 @@ import { useToast } from '../../context/ToastContext';
 import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
 import { getImageUrl } from '../../utils/imageUtils';
+import { parseVideoContent } from '../../utils/videoUtils';
+import type { BlogPost } from '../../services/api/blog.service';
 
 export function BlogCommentsPage() {
   const [comments, setComments] = useState<BlogComment[]>([]);
@@ -23,6 +28,8 @@ export function BlogCommentsPage() {
   const [sending, setSending] = useState(false);
   const [filter, setFilter] = useState<'PENDING' | 'APPROVED' | 'REJECTED' | 'ALL'>('PENDING');
   const [reply, setReply] = useState('');
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewPost, setPreviewPost] = useState<BlogPost | null>(null);
   const { addToast } = useToast();
 
   const fetchComments = useCallback(async () => {
@@ -106,6 +113,28 @@ export function BlogCommentsPage() {
       addToast('Erro ao enviar resposta', 'error');
     } finally {
       setSending(false);
+    }
+  };
+  
+  /**
+   * Busca os detalhes do artigo e abre o modal de pré-visualização.
+   * @param postId ID do artigo a ser visualizado.
+   */
+  const handlePreviewArticle = async (postId: string) => {
+    try {
+      setLoading(true);
+      const posts = await BlogService.getPosts();
+      const post = posts.find(p => p.id === postId);
+      if (post) {
+        setPreviewPost(post);
+        setPreviewOpen(true);
+      } else {
+        addToast('Artigo não encontrado.', 'error');
+      }
+    } catch {
+      addToast('Erro ao buscar detalhes do artigo.', 'error');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -238,8 +267,16 @@ export function BlogCommentsPage() {
                       )}
                       <div>
                         <h2 className="text-lg font-bold text-gray-800">{selectedComment.userName}</h2>
-                        <div className="flex items-center gap-2 text-xs text-gray-500">
-                          <Clock size={12} /> {new Date(selectedComment.createdAt).toLocaleString()}
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
+                          <div className="flex items-center gap-1.5 text-xs text-gray-500">
+                            <Clock size={12} /> {new Date(selectedComment.createdAt).toLocaleString()}
+                          </div>
+                          <div className="flex items-center gap-1.5 text-xs text-indigo-600 font-semibold cursor-pointer hover:text-indigo-800 transition-colors" onClick={() => handlePreviewArticle(selectedComment.postId)}>
+                            <TagIcon size={12} /> {selectedComment.postTitle}
+                            <div className="flex items-center gap-1 ml-2 px-1.5 py-0.5 bg-indigo-100 rounded-md text-[10px] text-indigo-700 shadow-sm">
+                              <Eye size={10} /> Visualizar Artigo
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -265,7 +302,7 @@ export function BlogCommentsPage() {
                       )}
                       <Button 
                         onClick={() => handleDelete(selectedComment.id)}
-                        className="bg-red-50 text-red-600 hover:bg-red-100 border-red-200 p-2"
+                        className="bg-red-500 hover:bg-red-600 text-white p-2 shadow-md shadow-red-100"
                         disabled={sending}
                         title="Excluir Permanentemente"
                       >
@@ -334,6 +371,71 @@ export function BlogCommentsPage() {
           )}
         </div>
       </div>
+
+      {/* Preview Modal (Idêntico ao do BlogPostForm) */}
+      {previewOpen && previewPost && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-300">
+            <div className="px-6 py-4 border-b flex justify-between items-center bg-gray-50">
+              <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+                <Eye className="text-indigo-600" />
+                Dando uma olhada no Artigo
+              </h2>
+              <button 
+                onClick={() => {
+                  setPreviewOpen(false);
+                  setPreviewPost(null);
+                }} 
+                className="text-gray-500 hover:text-gray-900 p-2 rounded-full hover:bg-gray-200 transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="overflow-y-auto w-full">
+              {/* Cover Image Preview */}
+              {previewPost.coverImageUrl && (
+                <div className="w-full h-64 overflow-hidden">
+                  <img 
+                    src={getImageUrl(previewPost.coverImageUrl)} 
+                    alt="Capa" 
+                    className="w-full h-full object-cover" 
+                    onError={(e) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=800&auto=format&fit=crop&q=60'; }}
+                  />
+                </div>
+              )}
+
+              <div className="p-8 prose prose-indigo max-w-none break-words" style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}>
+                <h1 className="text-4xl font-extrabold text-gray-900 mb-6 font-serif">
+                  {previewPost.title}
+                </h1>
+
+                {/* Corpo do Artigo */}
+                <div
+                  className="mt-6 text-gray-800 leading-relaxed text-lg break-words [&_iframe]:w-full [&_iframe]:aspect-video [&_iframe]:rounded-xl [&_iframe]:my-6 [&_iframe]:shadow-lg [&_iframe]:border [&_iframe]:border-gray-100"
+                  style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}
+                >
+                  <div 
+                    className="ql-editor prose prose-indigo max-w-none break-words" 
+                    dangerouslySetInnerHTML={{ __html: parseVideoContent(previewPost.content) }} 
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="p-4 border-t bg-gray-50 flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  setPreviewOpen(false);
+                  setPreviewPost(null);
+                }}
+                className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition shadow-sm font-medium"
+              >
+                Fechar Visualização
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

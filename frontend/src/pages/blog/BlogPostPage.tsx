@@ -11,7 +11,8 @@ import {
   ShoppingBag,
   ArrowRight,
   Play,
-  Check
+  Check,
+  Star
 } from 'lucide-react';
 import { BlogService } from '../../services/blog.service';
 import { BlogPost, BlogComment } from '../../services/blog.service';
@@ -68,7 +69,7 @@ export function BlogPostPage() {
       setPost(data);
       
       const commentsData = await BlogService.getPostComments(data.id);
-      setComments(commentsData.content || []);
+      setComments(commentsData || []);
 
       // [NEW] Buscar detalhes completos dos produtos citados
       if (data.products && data.products.length > 0) {
@@ -309,26 +310,67 @@ export function BlogPostPage() {
               Comentários ({comments?.length || 0})
             </h2>
 
-            <div className="space-y-10 mb-12">
+            <div className="space-y-12 mb-12">
               {comments?.map((comment) => (
-                <div key={comment.id} className="flex gap-6 border-b border-gray-50 pb-8 last:border-0 text-left">
-                  <div className="w-12 h-12 rounded-full bg-[var(--azul-profundo)] flex items-center justify-center text-white font-playfair font-black text-xl flex-shrink-0 shadow-md">
-                    {comment.userName.charAt(0)}
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
-                      <span className="font-bold text-[var(--azul-profundo)] font-lato">{comment.userName}</span>
-                      <span className="text-[9px] text-gray-400 font-bold uppercase tracking-[0.2em] bg-[var(--branco-off-white)] px-2 py-1 rounded">
-                        {new Date(comment.createdAt).toLocaleDateString('pt-BR')}
-                      </span>
+                <div key={comment.id} className="flex flex-col md:flex-row gap-8 pb-10 border-b border-gray-50 last:border-0 items-start text-left">
+                  {/* Autor e Foto (Esquerda) */}
+                  <div className="w-full md:w-56 shrink-0 flex flex-row md:flex-col gap-5 md:gap-3 items-center md:items-start bg-gray-50/30 p-4 md:p-0 rounded-sm">
+                    {comment.userPhotoUrl ? (
+                        <img 
+                            src={getImageUrl(comment.userPhotoUrl)} 
+                            alt={comment.userName} 
+                            loading="lazy"
+                            className="w-14 h-14 md:w-16 md:h-16 rounded-full object-cover border-4 border-white shadow-sm"
+                        />
+                    ) : (
+                        <div className="w-14 h-14 md:w-16 md:h-16 bg-[var(--azul-profundo)] rounded-full flex items-center justify-center text-white font-playfair font-black text-2xl shadow-sm border-4 border-white">
+                            {comment.userName.charAt(0)}
+                        </div>
+                    )}
+                    <div>
+                      <span className="font-playfair text-base font-black text-[var(--azul-profundo)] block">{comment.userName}</span>
+                      <span className="font-lato text-[9px] text-[var(--dourado-suave)] uppercase tracking-[0.2em] font-bold">Leitor Ativo</span>
                     </div>
-                    <p className="text-gray-600 leading-relaxed font-lato text-sm">{comment.content}</p>
+                  </div>
+
+                  {/* Conteúdo e Resposta (Direita) */}
+                  <div className="flex-1 space-y-6 pt-2">
+                    <div className="relative">
+                      <p className="text-gray-600 leading-relaxed font-lato text-base italic">
+                        "{comment.content}"
+                      </p>
+                    </div>
+
+                    {/* Resposta da Administração (Opcional) */}
+                    {comment.reply && (
+                        <div className="mt-6 p-6 bg-gray-50/80 rounded-sm border-l-4 border-[var(--dourado-suave)] relative overflow-hidden animate-in fade-in slide-in-from-left-2 duration-500">
+                             <div className="flex items-center gap-3 mb-3">
+                                 <div className="w-6 h-6 bg-[var(--dourado-suave)] rounded-full flex items-center justify-center text-white shadow-sm">
+                                     <Star size={12} fill="currentColor" />
+                                 </div>
+                                 <span className="font-playfair text-[11px] font-black text-[var(--azul-profundo)] uppercase tracking-widest">Palavra do Ateliê</span>
+                             </div>
+                             <p className="font-lato text-sm text-gray-600 leading-relaxed italic">{comment.reply}</p>
+                             {comment.repliedAt && (
+                                <span className="text-[9px] font-lato text-gray-400 block mt-3 uppercase tracking-widest">
+                                    Respondido em {new Date(comment.repliedAt).toLocaleDateString('pt-BR')}
+                                </span>
+                             )}
+                        </div>
+                    )}
+
+                    <div className="flex items-center gap-4 pt-2">
+                        <span className="text-[10px] font-lato text-gray-300 uppercase tracking-widest font-bold">
+                            Postado em {new Date(comment.createdAt).toLocaleDateString('pt-BR')}
+                        </span>
+                    </div>
                   </div>
                 </div>
               ))}
               {(!comments || comments.length === 0) && (
-                <div className="text-center py-12 bg-[var(--branco-off-white)] rounded-sm border border-dashed border-gray-200">
-                  <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px]">Seja o primeiro a comentar!</p>
+                <div className="text-center py-20 bg-[var(--branco-off-white)] rounded-sm border border-dashed border-gray-200">
+                  <MessageSquare className="w-10 h-10 mx-auto text-gray-200 mb-4" />
+                  <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px]">Ainda não há comentários. Compartilhe seu axé!</p>
                 </div>
               )}
             </div>

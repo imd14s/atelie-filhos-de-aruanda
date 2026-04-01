@@ -41,9 +41,12 @@ export interface BlogCategory {
     postId: string;
     userId: string;
     userName: string;
+    userPhotoUrl?: string; // [NEW] Adicionado foto do usuário
     content: string;
     status: 'PENDING' | 'APPROVED' | 'REJECTED';
     createdAt: string;
+    reply?: string; // [NEW] Adicionado resposta da loja
+    repliedAt?: string; // [NEW] Adicionado data da resposta
   }
   
   export interface BlogCommentRequest {
@@ -87,10 +90,8 @@ export interface BlogCategory {
     },
   
     // Comments
-    getPostComments: async (postId: string, page = 0, size = 10): Promise<PaginatedResponse<BlogComment>> => {
-      const response = await api.get(`/blog/posts/${postId}/comments`, {
-        params: { page, size }
-      });
+    getPostComments: async (postId: string): Promise<BlogComment[]> => {
+      const response = await api.get(`/blog/posts/${postId}/comments`);
       return response.data;
     },
   

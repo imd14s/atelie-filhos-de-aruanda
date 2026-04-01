@@ -87,6 +87,8 @@ public class JpaBlogRepository implements BlogRepository {
                 .content(entity.getContent())
                 .status(entity.getStatus())
                 .createdAt(entity.getCreatedAt())
+                .reply(entity.getReply())
+                .repliedAt(entity.getRepliedAt())
                 .build();
     }
 
@@ -98,6 +100,8 @@ public class JpaBlogRepository implements BlogRepository {
         entity.setContent(domain.getContent());
         entity.setStatus(domain.getStatus());
         entity.setCreatedAt(domain.getCreatedAt());
+        entity.setReply(domain.getReply());
+        entity.setRepliedAt(domain.getRepliedAt());
         return entity;
     }
 
