@@ -45,11 +45,14 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         e.stopPropagation();
         setLoading(true);
 
-        const parentVariant = product.variants?.find(v => v.id === product.parentVariantId);
+        // Estratégia de Resolução Robusta (Suporte a Blog/Variantes Diretas)
+        const parentVariant = product.variants?.find(v => v.id === product.parentVariantId)
+            || product.variants?.find(v => v.id === product.id)
+            || (product.variants && product.variants.length > 0 ? product.variants[0] : null);
         
-        // Regra de Ouro: Se tem variantes, DEVE ter um pai válido.
+        // Regra de Ouro: Se tem variantes, DEVE ter um alvo válido para o carrinho.
         if (product.variants && product.variants.length > 0 && !parentVariant) {
-            addToast("Erro de integridade: Variante pai não encontrada.", "error");
+            addToast("Erro ao identificar variante do produto.", "error");
             setLoading(false);
             return;
         }
@@ -82,8 +85,10 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         }, 300);
     };
 
-    // Resolução de Certeza Absoluta: Variante Pai ou primeira se for produto simples (sem variantes)
-    const parentVariantForDisplay = product.variants?.find(v => v.id === product.parentVariantId);
+    // Resolução de Certeza Absoluta: Variante Pai, ID direto ou primeira da lista
+    const parentVariantForDisplay = product.variants?.find(v => v.id === product.parentVariantId)
+        || product.variants?.find(v => v.id === product.id)
+        || (product.variants && product.variants.length > 0 ? product.variants[0] : null);
     
     const stockToConsider = parentVariantForDisplay 
         ? parentVariantForDisplay.stockQuantity 

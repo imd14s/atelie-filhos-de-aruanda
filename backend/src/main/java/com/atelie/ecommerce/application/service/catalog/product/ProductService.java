@@ -80,8 +80,12 @@ public class ProductService {
         return productRepository.findById(id)
                 .map(this::mapToDomain)
                 .or(() -> variantRepository.findById(id).map(v -> {
-                    log.debug("ID {} não encontrado em produtos, mas encontrado em variantes. Retornando produto pai.", id);
-                    return mapToDomain(v.getProduct());
+                    log.debug("ID {} não encontrado em produtos, mas encontrado em variantes. Retornando produto pai com variante ativa.", id);
+                    var product = mapToDomain(v.getProduct());
+                    if (product != null) {
+                        product.setParentVariantId(v.getId());
+                    }
+                    return product;
                 }))
                 .orElseThrow(() -> new NotFoundException("Product not found with ID: " + id));
     }
