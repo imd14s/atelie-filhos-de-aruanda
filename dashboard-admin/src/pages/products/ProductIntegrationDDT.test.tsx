@@ -95,7 +95,13 @@ describe('Product Integration DDT [SHIELDED]', () => {
         });
         
         (ProductService.getAll as jest.Mock).mockImplementation(() => {
-            return Promise.resolve([...productStore]);
+            return Promise.resolve({
+                content: [...productStore],
+                totalPages: 1,
+                totalElements: productStore.length,
+                size: 20,
+                number: 0
+            });
         });
 
         (ProductService.getById as jest.Mock).mockImplementation((id) => {

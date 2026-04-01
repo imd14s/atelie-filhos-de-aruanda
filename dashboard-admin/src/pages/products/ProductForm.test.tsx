@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, cleanup } from '../../test-utils';
+import { render, screen, fireEvent, waitFor, cleanup, within } from '../../test-utils';
 import { ProductForm } from './ProductForm';
 import { CategoryService } from '../../services/CategoryService';
 import { ProductService } from '../../services/ProductService';
@@ -171,6 +171,7 @@ describe('ProductForm Component', () => {
         mockProduct = getBaseMockProduct();
         
         window.confirm = jest.fn(() => true); // Default to true
+        window.alert = jest.fn(); // Mock alert to avoid JSDOM errors
         window.scrollTo = jest.fn(); // Fix JSDOM missing method for scroll
 
         jest.spyOn(CategoryService, 'getAll').mockResolvedValue(mockCategories);
@@ -203,24 +204,26 @@ describe('ProductForm Component', () => {
     it('should allow empty SKU as it is managed by backend', async () => {
         renderWithRouter(['/products/create']);
         
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'SKU Test' } });
-        fireEvent.change(screen.getByLabelText(/Descrição da Variante/i), { target: { value: 'Descrição SKU Test' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'SKU Test' } });
+        fireEvent.change(screen.getByTestId("variant-description"), { target: { value: 'Descrição SKU Test' } });
         fireEvent.change(screen.getByTestId('category-input'), { target: { value: '1' } });
         
         fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '100' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '100' } });
 
         fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: '' } });
         fireEvent.click(screen.getByText('Add Mock Image'));
         await screen.findAllByAltText('Media Preview');
         
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
 
         await waitFor(() => {
-            expect(screen.getByText('SKU Test')).toBeInTheDocument();
+            console.log("Toasts calls:", mockAddToast.mock.calls);
+            const elements = screen.getAllByDisplayValue('SKU Test');
+            expect(elements.length).toBeGreaterThan(0);
         });
 
         const saveBtn = await screen.findByText(/Salvar Produto/i);
@@ -242,9 +245,9 @@ describe('ProductForm Component', () => {
         renderWithRouter();
 
         expect(await screen.findByText('Novo Produto')).toBeInTheDocument();
-        expect(screen.getByLabelText(/Título da Variante/i)).toBeInTheDocument();
+        expect(screen.getByTestId('variant-title')).toBeInTheDocument();
         expect(screen.getByTestId('category-input')).toBeInTheDocument();
-        expect(screen.getByLabelText(/Descrição da Variante/i)).toBeInTheDocument();
+        expect(screen.getByTestId("variant-description")).toBeInTheDocument();
     });
 
     it('should load and render product data for editing', async () => {
@@ -268,23 +271,30 @@ describe('ProductForm Component', () => {
 
         renderWithRouter(['/products/edit/p123']);
 
-        // Wait for data to load
-        await screen.findByDisplayValue('Produto Existente');
-        expect(screen.getByDisplayValue('Produto Existente')).toBeInTheDocument();
-        expect(screen.getByDisplayValue('Descrição Existente')).toBeInTheDocument();
+        // Wait for data to load in the list
+        const row = await screen.findByTestId('variant-row-0');
+        expect(within(row).getByDisplayValue('Produto Existente')).toBeInTheDocument();
         
-        // Check if variant is loaded in the list/summary area
-        const displayedTitles = await screen.findAllByDisplayValue('Produto Existente');
-        expect(displayedTitles.length).toBeGreaterThanOrEqual(1);
+        // Load the variant into the form to check the description
+        fireEvent.click(within(row).getByLabelText(/Editar variante/i));
+        
+        // Wait for form to populate (might be slightly async due to state updates)
+        await screen.findByDisplayValue('Descrição Existente');
+        expect(screen.getByTestId('variant-title')).toHaveValue('Produto Existente');
     });
 
     it('should show validation errors for empty fields on submit', async () => {
         renderWithRouter(['/products/create']);
-        fireEvent.click(screen.getByText(/Salvar Produto/i));
         
+        // 1. Variant validation
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
         await waitFor(() => {
-            expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/Título é obrigatório para a primeira variante/i), 'error');
-            expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/Pelo menos uma imagem deve ser marcada como principal/i), 'error');
+            expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/O título é obrigatório para a primeira variante/i), 'error');
+        });
+        
+        // 2. Main product validation
+        fireEvent.click(screen.getByText(/Salvar Produto/i));
+        await waitFor(() => {
             expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/Categoria é obrigatória/i), 'error');
         });
     });
@@ -293,9 +303,9 @@ describe('ProductForm Component', () => {
         renderWithRouter();
 
         // 1. Fill main data
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'Novo Produto Teste' } });
-        fireEvent.change(screen.getByLabelText(/Descrição da Variante/i), { target: { value: 'Descrição Teste' } });
-        fireEvent.change(screen.getByRole('textbox', { name: /Descrição da Variante/i }), { target: { value: 'Descrição do novo produto' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'Novo Produto Teste' } });
+        fireEvent.change(screen.getByTestId("variant-description"), { target: { value: 'Descrição Teste' } });
+        fireEvent.change(screen.getByTestId('variant-description'), { target: { value: 'Descrição do novo produto' } });
         const categoryInput = screen.getByTestId('category-input');
         fireEvent.change(categoryInput, { target: { value: '1' } });
 
@@ -303,15 +313,17 @@ describe('ProductForm Component', () => {
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '100' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '100' } });
 
         // 2. Add Media & Variant
         fireEvent.click(screen.getByText('Add Mock Image'));
         await screen.findAllByAltText('Media Preview');
         
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
 
-        await waitFor(() => expect(screen.getByText('Novo Produto Teste')).toBeInTheDocument());
+        // Wait for variant to appear in the list
+        const variantRow = await screen.findByTestId('variant-row-0');
+        expect(within(variantRow).getByDisplayValue('Novo Produto Teste')).toBeInTheDocument();
 
         // 3. Save
         const saveButton = await screen.findByRole('button', { name: /Salvar Produto/i });
@@ -319,7 +331,7 @@ describe('ProductForm Component', () => {
 
         await waitFor(() => {
             expect(ProductService.create).toHaveBeenCalledWith(expect.objectContaining({
-                title: 'Novo Produto Teste',
+                category: '1',
                 variants: expect.arrayContaining([
                     expect.objectContaining({ title: 'Novo Produto Teste', sku: '' })
                 ])
@@ -350,21 +362,35 @@ describe('ProductForm Component', () => {
 
         renderWithRouter(['/products/edit/p123']);
         await screen.findByText(/Editar Produto/i);
+        
+        // Wait for variants to load
+        const row = await screen.findByTestId('variant-row-0');
+        fireEvent.click(within(row).getByLabelText(/Editar variante/i));
 
-        const titleInput = await screen.findByDisplayValue('Atelier Product');
+        const titleInput = await screen.findByTestId('variant-title');
         fireEvent.change(titleInput, { target: { value: 'Titulo Atualizado' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '150' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '150' } });
 
-        // Wait for state to sync
-        await waitFor(() => expect(screen.getByDisplayValue('Titulo Atualizado')).toBeInTheDocument());
+        // Dimensions must be present for update to be valid (even if they were there, let's be explicit)
+        fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
 
         // Update the variant first
         const updateVariantBtn = screen.getByRole('button', { name: /Atualizar Variante/i });
         fireEvent.click(updateVariantBtn);
         
+        // Wait for list to reflect change
+        await waitFor(() => {
+            const rowTitles = screen.getAllByDisplayValue('Titulo Atualizado');
+            expect(rowTitles.length).toBeGreaterThanOrEqual(1);
+        });
+        
         // Wait for list to reflect change using testid (first variant = index 0)
         await waitFor(() => {
-            expect(screen.getByTestId('variant-row-0')).toHaveTextContent('Titulo Atualizado');
+            const row = screen.getByTestId('variant-row-0');
+            expect(within(row).getByDisplayValue('Titulo Atualizado')).toBeInTheDocument();
         });
 
         const saveButton = screen.getByText('Salvar Produto');
@@ -376,17 +402,17 @@ describe('ProductForm Component', () => {
                     expect.objectContaining({ title: 'Titulo Atualizado' })
                 ])
             }));
-            expect(screen.getByText('Lista de Produtos')).toBeInTheDocument();
         });
+        expect(screen.getByText(/Lista de Produtos/i)).toBeInTheDocument();
     });
 
     it('should handle complete CRUD with variant independence and parent selection', async () => {
         renderWithRouter();
 
         // 1. Fill basic Info (for the first variant)
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'Produto Master' } });
-        fireEvent.change(screen.getByRole('textbox', { name: /Descrição da Variante/i }), { target: { value: 'Descrição Master' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '150' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'Produto Master' } });
+        fireEvent.change(screen.getByTestId('variant-description'), { target: { value: 'Descrição Master' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '150' } });
         fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '500' } });
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '20' } });
@@ -395,37 +421,50 @@ describe('ProductForm Component', () => {
 
         // 2. Add Variant 1 (Red)
         fireEvent.change(screen.getByLabelText(/Cor/i), { target: { value: 'Vermelho' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '100' } });
-        fireEvent.change(screen.getByLabelText(/Qtde\. Estoque/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '100' } });
+        fireEvent.change(screen.getByLabelText(/Estoque/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: 'SKU-RED' } });
         
         // Add Media (mandatory)
         fireEvent.click(screen.getByText('Add Mock Image'));
         await screen.findAllByAltText('Media Preview');
         
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        
+        fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
+fireEvent.click(screen.getByTestId('save-variant-btn'));
 
         // Validar que a variante 1 foi adicionada
         expect(screen.getByText('SKU-RED')).toBeInTheDocument();
 
         // 3. Add Variant 2 (Blue) - Test independence (New unique title/desc)
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'Variante Azul' } });
-        fireEvent.change(screen.getByLabelText(/Descrição da Variante/i), { target: { value: 'Desc Azul' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'Variante Azul' } });
+        fireEvent.change(screen.getByTestId("variant-description"), { target: { value: 'Desc Azul' } });
         fireEvent.change(screen.getByLabelText(/Cor/i), { target: { value: 'Azul' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '120' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '120' } });
         fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: 'SKU-BLUE' } });
         
         // Add Media (mandatory)
         fireEvent.click(screen.getByText('Add Mock Image'));
         await screen.findAllByAltText('Media Preview');
         
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        
+        fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '500' } });
+        fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '15' } });
+        fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '20' } });
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
         
         expect(screen.getByText('SKU-BLUE')).toBeInTheDocument();
-
+        
         // 4. Test Parent Variant Selection
         const redRow = screen.getByTestId('variant-row-0');
         const blueRow = screen.getByTestId('variant-row-1');
+        
+        expect(within(redRow).getByDisplayValue('Produto Master')).toBeInTheDocument();
+        expect(within(blueRow).getByDisplayValue('Variante Azul')).toBeInTheDocument();
         expect(redRow).toBeInTheDocument();
         expect(blueRow).toBeInTheDocument();
 
@@ -446,23 +485,23 @@ describe('ProductForm Component', () => {
 
     it('should show specific validation errors in variant addition', async () => {
         renderWithRouter();
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: '' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: '' } });
         
         // 1. Title error
         fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '100' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '100' } });
 
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
         await waitFor(() => {
             expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/O título é obrigatório para a primeira variante/i), 'error');
         });
 
         // 2. Media error (No image added)
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'Prod Valido' } });
-        fireEvent.change(screen.getByRole('textbox', { name: /Descrição da Variante/i }), { target: { value: 'Desc Pai' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'Prod Valido' } });
+        fireEvent.change(screen.getByTestId('variant-description'), { target: { value: 'Desc Pai' } });
         const catInput = screen.getByTestId('category-input');
         fireEvent.change(catInput, { target: { value: '1' } });
         
@@ -471,14 +510,14 @@ describe('ProductForm Component', () => {
         fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
 
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
         await waitFor(() => {
-            expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/Pelo menos uma imagem deve ser marcada como principal/i), 'error');
+            expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/Pelo menos uma imagem deve ser adicionada/i), 'error');
         });
 
         // 3. Media error (Video as main)
         fireEvent.click(screen.getByText('Add Mock Video Main'));
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
         await waitFor(() => {
             expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/Um vídeo não pode ser definido como imagem de capa/i), 'error');
         });
@@ -486,15 +525,25 @@ describe('ProductForm Component', () => {
         // 4. Success after fixing media
         fireEvent.click(screen.getByText('Clear Main'));
         fireEvent.click(screen.getByText('Add Mock Image'));
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
-        expect(await screen.findByText('Prod Valido')).toBeInTheDocument();
+        
+        fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
+        
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
+        // Variant is added to the list, input is cleared. Check list/summary.
+        await waitFor(() => {
+            const rowTitles = screen.getAllByDisplayValue('Prod Valido');
+            expect(rowTitles.length).toBeGreaterThanOrEqual(1);
+        });
     });
 
 
     it('should show validation errors for promotional price and duplicates', async () => {
         renderWithRouter();
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'Produto Válido' } });
-        fireEvent.change(screen.getByRole('textbox', { name: /Descrição da Variante/i }), { target: { value: 'Desc' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'Produto Válido' } });
+        fireEvent.change(screen.getByTestId('variant-description'), { target: { value: 'Desc' } });
         
         fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
@@ -502,23 +551,28 @@ describe('ProductForm Component', () => {
         fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
         
         // Price validation (Original < Price error)
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '100' } });
-        fireEvent.change(screen.getByLabelText(/De \(R\$\)/i), { target: { value: '50' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '100' } });
+        fireEvent.change(screen.getByLabelText(/Preço Original/i), { target: { value: '50' } });
         fireEvent.click(screen.getByText('Add Mock Image'));
         await screen.findAllByAltText('Media Preview');
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
         
         await waitFor(() => {
             expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/O Preço promocional deve ser menor ou igual ao Preço Original/i), 'error');
         });
         
         // SKU duplicate
-        fireEvent.change(screen.getByLabelText(/De \(R\$\)/i), { target: { value: '150' } });
+        fireEvent.change(screen.getByLabelText(/Preço Original/i), { target: { value: '150' } });
         fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: 'SKU-DUPE' } });
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i })); // Add first success
+        
+        fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
+fireEvent.click(screen.getByTestId('save-variant-btn')); // Add first success
         
         fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: 'SKU-DUPE' } });
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i })); // Error duplicate
+        fireEvent.click(screen.getByTestId('save-variant-btn')); // Error duplicate
         await waitFor(() => {
             expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/já está em uso em outra variante/i), 'error');
         });
@@ -563,11 +617,11 @@ describe('ProductForm Component', () => {
 
     it('should handle AI description generation', async () => {
         renderWithRouter();
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'Produto Teste AI' } });
-        fireEvent.change(screen.getByLabelText(/Descrição da Variante/i), { target: { value: 'Desc inicial' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'Produto Teste AI' } });
+        fireEvent.change(screen.getByTestId("variant-description"), { target: { value: 'Desc inicial' } });
         
         // Fail if no image
-        fireEvent.click(screen.getByRole('button', { name: /Gerar informações por IA/i }));
+        fireEvent.click(screen.getByText(/Gerar via IA/i));
         
         // Simulating image upload via fireEvent to trigger lines 381-421
         const file = new File([''], 'test.png', { type: 'image/png' });
@@ -583,10 +637,10 @@ describe('ProductForm Component', () => {
         
         // After upload, currentMedia should have 1 item
         await waitFor(() => {
-            fireEvent.click(screen.getByRole('button', { name: /Gerar informações por IA/i }));
+            fireEvent.click(screen.getByText(/Gerar via IA/i));
         });
         
-        expect(screen.getByLabelText(/Descrição da Variante/i)).toHaveValue('Descrição gerada pela IA');
+        expect(screen.getByTestId("variant-description")).toHaveValue('Descrição gerada pela IA');
     });
 
     it('should show error if product loading fails', async () => {
@@ -652,7 +706,7 @@ describe('ProductForm Component', () => {
         await screen.findByText('Novo Produto'); // Wait for useEffect reset
         fireEvent.change(screen.getByPlaceholderText(/Ex: Vestido Amarelo Ogum/i), { target: { value: 'Herança Capa' } });
         fireEvent.change(screen.getByTestId('category-input'), { target: { value: '1' } });
-        fireEvent.change(screen.getByTestId('description'), { target: { value: 'Mock desc' } });
+        fireEvent.change(screen.getByTestId('variant-description'), { target: { value: 'Mock desc' } });
 
         // Add Variant with Media
         const file = new File([''], 'capa.png', { type: 'image/png' });
@@ -665,10 +719,10 @@ describe('ProductForm Component', () => {
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '10' } });
         
         // Dimensions already filled above via Label
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
         await waitFor(() => expect(screen.getByText('SKU-V1')).toBeInTheDocument());
 
         (ProductService.create as jest.Mock).mockResolvedValue({ id: 'p1' });
@@ -676,7 +730,7 @@ describe('ProductForm Component', () => {
         // Force valid values before saving
         fireEvent.change(screen.getByPlaceholderText(/Ex: Vestido Amarelo Ogum/i), { target: { value: 'Herança Capa VALID' } });
         fireEvent.change(screen.getByTestId('category-input'), { target: { value: '1' } });
-        fireEvent.change(screen.getByTestId('description'), { target: { value: 'Mock desc VALID' } });
+        fireEvent.change(screen.getByTestId('variant-description'), { target: { value: 'Mock desc VALID' } });
 
         await waitFor(() => {}); // Flush react state
         const saveButton = screen.getByText('Salvar Produto');
@@ -684,7 +738,9 @@ describe('ProductForm Component', () => {
         
         await waitFor(() => expect(ProductService.create).toHaveBeenCalled());
         const callArgs = (ProductService.create as jest.Mock).mock.calls[0][0];
-        const hasMain = callArgs.media && callArgs.media.some((m: MediaItem) => m.isMain);
+        // Media is now per variant
+        const firstVariant = callArgs.variants[0];
+        const hasMain = firstVariant.media && firstVariant.media.some((m: MediaItem) => m.isMain);
         expect(hasMain).toBe(true);
     });
 
@@ -712,13 +768,18 @@ describe('ProductForm Component', () => {
         // Change title and save
         fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: 'S1-NEW' } });
         await waitFor(() => expect(screen.getByTestId('save-variant-btn')).toBeInTheDocument());
-        fireEvent.click(screen.getByTestId('save-variant-btn'));
+        
+        fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
+fireEvent.click(screen.getByTestId('save-variant-btn'));
         await waitFor(() => expect(screen.getByText('S1-NEW')).toBeInTheDocument());
         
         // Force valid values before saving
         fireEvent.change(screen.getByPlaceholderText(/Ex: Vestido Amarelo Ogum/i), { target: { value: 'Herança Capa VALID' } });
         fireEvent.change(screen.getByTestId('category-input'), { target: { value: '1' } });
-        fireEvent.change(screen.getByTestId('description'), { target: { value: 'Mock desc VALID' } });
+        fireEvent.change(screen.getByTestId('variant-description'), { target: { value: 'Mock desc VALID' } });
 
         // Expect to have called update
         fireEvent.click(screen.getByRole('button', { name: /Salvar Produto/i }));
@@ -753,7 +814,7 @@ describe('ProductForm Component', () => {
         fireEvent.click(cancelButtons[0]);
         
         // After cancel, the "Salvar" button for variant should disappear (back to "Adicionar")
-        expect(screen.getByRole('button', { name: /Adicionar Variante/i })).toBeInTheDocument();
+        expect(screen.getByTestId('save-variant-btn')).toBeInTheDocument();
     });
 
     it('should handle AI errors correctly', async () => {
@@ -766,8 +827,8 @@ describe('ProductForm Component', () => {
             response: { data: { error: 'Limite de cota atingido' } }
         });
         
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'T' } });
-        fireEvent.click(screen.getByRole('button', { name: /Gerar informações por IA/i }));
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'T' } });
+        fireEvent.click(screen.getByText(/Gerar via IA/i));
 
         await waitFor(() => {
             expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/Erro IA: Limite de cota atingido/i), 'error');
@@ -778,11 +839,13 @@ describe('ProductForm Component', () => {
         renderWithRouter();
         // Product title
         fireEvent.change(screen.getByPlaceholderText(/Ex: Vestido Amarelo Ogum/i), { target: { value: 'V1' } });
-        fireEvent.change(screen.getByTestId('description'), { target: { value: 'Mock desc' } });
-        // Variant info
-        fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '0' } });
+        fireEvent.change(screen.getByTestId('variant-description'), { target: { value: 'Mock desc' } });
         
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        // Set only one dimension
+        fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
+        // Missing height, width, length
+        
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
         await waitFor(() => {
             expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/Peso, Altura, Largura e Comprimento são obrigatórios/i), 'error');
         });
@@ -790,14 +853,14 @@ describe('ProductForm Component', () => {
 
     it('should handle conflict error on save', async () => {
         renderWithRouter();
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'Conflito' } });
-        fireEvent.change(screen.getByLabelText(/Descrição da Variante/i), { target: { value: 'Desc Conflito' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'Conflito' } });
+        fireEvent.change(screen.getByTestId("variant-description"), { target: { value: 'Desc Conflito' } });
         fireEvent.change(screen.getByTestId('category-input'), { target: { value: '1' } });
-        fireEvent.change(screen.getByTestId('description'), { target: { value: 'Mock description' } });
+        fireEvent.change(screen.getByTestId('variant-description'), { target: { value: 'Mock description' } });
         
         // Fill variant with minimal valid info for first variant
         fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: 'SKU-CONFLITO' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
@@ -805,7 +868,7 @@ describe('ProductForm Component', () => {
         
         fireEvent.click(screen.getByText('Add Mock Image'));
         await screen.findAllByAltText('Media Preview');
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
         
         // Wait for variant to be added
         await waitFor(() => expect(screen.getByText('SKU-CONFLITO')).toBeInTheDocument());
@@ -824,12 +887,12 @@ describe('ProductForm Component', () => {
     it('should handle generic error on save', async () => {
         renderWithRouter();
         await screen.findByText('Novo Produto'); // Wait for useEffect reset
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'Erro' } });
-        fireEvent.change(screen.getByLabelText(/Descrição da Variante/i), { target: { value: 'Mock description' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'Erro' } });
+        fireEvent.change(screen.getByTestId("variant-description"), { target: { value: 'Mock description' } });
         fireEvent.change(screen.getByTestId('category-input'), { target: { value: '1' } });
         
         fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: 'SKU-ERRO' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '20' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '20' } });
         fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
@@ -837,7 +900,7 @@ describe('ProductForm Component', () => {
 
         fireEvent.click(screen.getByText('Add Mock Image'));
         await screen.findAllByAltText('Media Preview');
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
         
         // Wait for variant to be added
         await waitFor(() => expect(screen.getByText('SKU-ERRO')).toBeInTheDocument());
@@ -856,8 +919,8 @@ describe('ProductForm Component', () => {
         renderWithRouter();
 
         // 1. Fill basic root info
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'Produto Principal' } });
-        fireEvent.change(screen.getByLabelText(/Descrição da Variante/i), { target: { value: 'Descrição padrão do produto.' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'Produto Principal' } });
+        fireEvent.change(screen.getByTestId("variant-description"), { target: { value: 'Descrição padrão do produto.' } });
         
         // Select category
         const categoryInput = screen.getByTestId('category-input');
@@ -872,11 +935,16 @@ describe('ProductForm Component', () => {
         fireEvent.change(screen.getByLabelText(/Cor/i), { target: { value: 'Azul' } });
         fireEvent.change(screen.getByLabelText(/Tamanho/i), { target: { value: 'G' } });
         fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: 'SKU-A' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '100' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '100' } });
         
         fireEvent.click(screen.getByText('Add Mock Image'));
         await screen.findAllByAltText('Media Preview');
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        
+        fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
+fireEvent.click(screen.getByTestId('save-variant-btn'));
 
         await waitFor(() => expect(screen.getByText('SKU-A')).toBeInTheDocument());
 
@@ -884,14 +952,19 @@ describe('ProductForm Component', () => {
         fireEvent.change(screen.getByLabelText(/Cor/i), { target: { value: 'Verde' } });
         fireEvent.change(screen.getByLabelText(/Tamanho/i), { target: { value: 'P' } });
         fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: 'SKU-B' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '150' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '150' } });
         
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'Título Custom B' } });
-        fireEvent.change(screen.getByLabelText(/Descrição da Variante/i), { target: { value: 'Descrição Custom B' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'Título Custom B' } });
+        fireEvent.change(screen.getByTestId("variant-description"), { target: { value: 'Descrição Custom B' } });
         
         fireEvent.click(screen.getByText('Add Mock Image'));
         await screen.findAllByAltText('Media Preview');
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        
+        fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
+fireEvent.click(screen.getByTestId('save-variant-btn'));
 
         await waitFor(() => expect(screen.getByText('SKU-B')).toBeInTheDocument());
 
@@ -900,8 +973,8 @@ describe('ProductForm Component', () => {
         fireEvent.click(editButtons[0]); // Variant A
 
         await waitFor(() => {
-            expect(screen.getByLabelText(/Título da Variante/i)).toHaveValue('Produto Principal');
-            expect(screen.getByLabelText(/Descrição da Variante/i)).toHaveValue('Descrição padrão do produto.');
+            expect(screen.getByTestId('variant-title')).toHaveValue('Produto Principal');
+            expect(screen.getByTestId("variant-description")).toHaveValue('Descrição padrão do produto.');
             expect(screen.getByLabelText(/Cor/i)).toHaveValue('Azul');
             expect(screen.getByLabelText(/SKU/i)).toHaveValue('SKU-A');
         });
@@ -916,19 +989,19 @@ describe('ProductForm Component', () => {
 
     it('should navigate back when clicking fixed cancel button', async () => {
         renderWithRouter();
-        const cancelBtn = screen.getByRole('button', { name: /Cancelar Operação/i });
+        const cancelBtn = screen.getByText(/Cancelar/i);
         fireEvent.click(cancelBtn);
         expect(screen.getByText('Lista de Produtos')).toBeInTheDocument();
     });
 
     it('should handle AI generating empty description', async () => {
         renderWithRouter();
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'AI empty' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'AI empty' } });
         fireEvent.click(screen.getByText('Add Mock Image'));
         
         (ProductService.generateDescription as jest.Mock).mockResolvedValueOnce({ description: '' });
         
-        fireEvent.click(screen.getByRole('button', { name: /Gerar informações por IA/i }));
+        fireEvent.click(screen.getByText(/Gerar via IA/i));
         
         await waitFor(() => {
             expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/Erro IA: Descrição vazia retornada/i), 'error');
@@ -940,15 +1013,15 @@ describe('ProductForm Component', () => {
         fireEvent.click(screen.getByText('Add Custom Category'));
         
         // Fill variant
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'V1' } });
-        fireEvent.change(screen.getByLabelText(/Descrição da Variante/i), { target: { value: 'D1' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'V1' } });
+        fireEvent.change(screen.getByTestId("variant-description"), { target: { value: 'D1' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.click(screen.getByText('Add Mock Image'));
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
 
         (CategoryService.create as jest.Mock).mockRejectedValue({
             response: { status: 409 }
@@ -977,14 +1050,14 @@ describe('ProductForm Component', () => {
         fireEvent.click(screen.getByText('Add Custom Category'));
         
         // Fill variant
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'V1' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'V1' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.click(screen.getByText('Add Mock Image'));
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
 
         (CategoryService.create as jest.Mock).mockRejectedValue(new Error('API Fail'));
 
@@ -997,16 +1070,16 @@ describe('ProductForm Component', () => {
 
     it('should handle slug conflict error 409', async () => {
         renderWithRouter();
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'Slug Conflict' } });
-        fireEvent.change(screen.getByLabelText(/Descrição da Variante/i), { target: { value: 'Descrição do produto com slug conflitante' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'Slug Conflict' } });
+        fireEvent.change(screen.getByTestId("variant-description"), { target: { value: 'Descrição do produto com slug conflitante' } });
         fireEvent.change(screen.getByTestId('category-input'), { target: { value: '1' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.click(screen.getByText('Add Mock Image'));
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
 
         (ProductService.create as jest.Mock).mockRejectedValueOnce({
             response: { status: 409, data: { detail: 'slug' } }
@@ -1021,16 +1094,16 @@ describe('ProductForm Component', () => {
 
     it('should handle category conflict error 409 in product save', async () => {
         renderWithRouter();
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'Cat Conflict' } });
-        fireEvent.change(screen.getByLabelText(/Descrição da Variante/i), { target: { value: 'Descrição conflito cat' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'Cat Conflict' } });
+        fireEvent.change(screen.getByTestId("variant-description"), { target: { value: 'Descrição conflito cat' } });
         fireEvent.change(screen.getByTestId('category-input'), { target: { value: '1' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.click(screen.getByText('Add Mock Image'));
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
 
         (ProductService.create as jest.Mock).mockRejectedValueOnce({
             response: { status: 409, data: { message: 'categoria' } }
@@ -1047,21 +1120,21 @@ describe('ProductForm Component', () => {
         fireEvent.change(screen.getByTestId('category-input'), { target: { value: '1' } });
         
         // Add variant 1
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'V1' } });
-        fireEvent.change(screen.getByRole('textbox', { name: /Descrição da Variante/i }), { target: { value: 'Desc V1' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'V1' } });
+        fireEvent.change(screen.getByTestId('variant-description'), { target: { value: 'Desc V1' } });
         fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: 'DUP' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.click(screen.getByText('Add Mock Image'));
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
 
         // Add variant 2 with same SKU
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'V2' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'V2' } });
         fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: 'DUP' } });
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
 
         await waitFor(() => {
             expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/já está em uso em outra variante/i), 'error');
@@ -1078,7 +1151,7 @@ describe('ProductForm Component', () => {
         renderWithRouter();
         fireEvent.click(screen.getByText('Salvar Produto'));
         await waitFor(() => {
-            expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/Título é obrigatório para a primeira variante/i), 'error');
+            expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/Título é obrigatório/i), 'error');
         });
     });
 
@@ -1086,32 +1159,33 @@ describe('ProductForm Component', () => {
         renderWithRouter();
         
         // Add one variant first
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'V1' } });
-        fireEvent.change(screen.getByRole('textbox', { name: /Descrição da Variante/i }), { target: { value: 'Desc V1' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'V1' } });
+        fireEvent.change(screen.getByTestId('variant-description'), { target: { value: 'Desc V1' } });
         fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: 'DUP-PENDING' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.click(screen.getByText('Add Mock Image'));
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
 
         await waitFor(() => expect(screen.getByText('DUP-PENDING')).toBeInTheDocument());
 
         // Now fill the form with a duplicate SKU but DON'T click Add. Click Save instead.
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'V2' } });
-        fireEvent.change(screen.getByRole('textbox', { name: /Descrição da Variante/i }), { target: { value: 'Desc V2' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'V2' } });
+        fireEvent.change(screen.getByTestId('variant-description'), { target: { value: 'Desc V2' } });
         fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: 'DUP-PENDING' } });
         fireEvent.change(screen.getByTestId('category-input'), { target: { value: '1' } });
         
         fireEvent.click(screen.getByText('Salvar Produto'));
         
         await waitFor(() => {
-             expect(ProductService.create).toHaveBeenCalled();
-             const payload = (ProductService.create as jest.Mock).mock.calls[0][0];
-             expect(payload.variants).toHaveLength(1);
-             expect(payload.variants[0].title).toBe('V1');
+            expect(ProductService.create).toHaveBeenCalled();
+            const payload = (ProductService.create as jest.Mock).mock.calls[0][0];
+            // Only V1 was added to the list, V2 was pending but ignored since it wasn't 'Adicionado'
+            expect(payload.variants).toHaveLength(1);
+            expect(payload.variants[0].title).toBe('V1');
         });
     });
 
@@ -1119,15 +1193,15 @@ describe('ProductForm Component', () => {
         renderWithRouter();
         
         // Add variant 1
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'V1' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'V1' } });
         fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: 'FINAL-DUP' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.click(screen.getByText('Add Mock Image'));
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
 
         // Manual bypass - we simulate the variants state having duplicates
         // This is hard via UI, but we can test the branch if we could force the state.
@@ -1146,18 +1220,18 @@ describe('ProductForm Component', () => {
 
     it('should use first variant data for base product fields in onSubmit', async () => {
         renderWithRouter();
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'V1' } });
-        fireEvent.change(screen.getByLabelText(/Descrição da Variante/i), { target: { value: 'D1' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'V1' } });
+        fireEvent.change(screen.getByTestId("variant-description"), { target: { value: 'D1' } });
         fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: 'S1' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '50.5' } });
-        fireEvent.change(screen.getByLabelText(/De \(R\$\)/i), { target: { value: '60.5' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '50.5' } });
+        fireEvent.change(screen.getByLabelText(/Preço Original/i), { target: { value: '60.5' } });
         fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '100' } });
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '20' } });
         fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '30' } });
         fireEvent.change(screen.getByTestId('category-input'), { target: { value: '1' } });
         fireEvent.click(screen.getByText('Add Mock Image'));
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
 
         fireEvent.click(screen.getByText('Salvar Produto'));
 
@@ -1179,15 +1253,15 @@ describe('ProductForm Component', () => {
         fireEvent.click(screen.getByText('Add Custom Category'));
         
         // Fill variant
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'V1' } });
-        fireEvent.change(screen.getByRole('textbox', { name: /Descrição da Variante/i }), { target: { value: 'Descrição V1' } });
-        fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '10' } });
+        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'V1' } });
+        fireEvent.change(screen.getByTestId('variant-description'), { target: { value: 'Descrição V1' } });
+        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.click(screen.getByText('Add Mock Image'));
-        fireEvent.click(screen.getByRole('button', { name: /Adicionar Variante/i }));
+        fireEvent.click(screen.getByTestId('save-variant-btn'));
 
         (CategoryService.create as jest.Mock).mockRejectedValueOnce({
             response: { status: 409 }

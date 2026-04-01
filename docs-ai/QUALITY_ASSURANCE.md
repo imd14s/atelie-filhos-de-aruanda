@@ -281,6 +281,9 @@ Orientamos o desenvolvimento pela criação prévia de testes, garantindo que a 
     - `ProductsPage.test.tsx` - `shouldRenderDataSpecificallyFromSelectedParentVariant`
         - foi testado se a listagem mostra a variante marcada como 'principal'
 
+> [!NOTE]
+> Para uma análise exaustiva dos testes de criação e edição, consulte o [Relatório de Testes de Produtos](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs-ai/REPORTE_TESTES_PRODUTOS.md).
+
 ### Acesso e Segurança
 - **Regra: O acesso ao painel é restrito a operadores autenticados.**
     - `LoginPage.test.tsx` - `shouldShowErrorMessageOnInvalidCredentials`

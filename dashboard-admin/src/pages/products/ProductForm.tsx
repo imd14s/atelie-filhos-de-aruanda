@@ -268,16 +268,16 @@ export function ProductForm() {
         addToast("A descrição é obrigatória para a primeira variante.", "error");
         return;
       }
+    }
 
-      const vW = variantInput.weight;
-      const vH = variantInput.height;
-      const vWi = variantInput.width;
-      const vL = variantInput.length;
+    const vW = variantInput.weight;
+    const vH = variantInput.height;
+    const vWi = variantInput.width;
+    const vL = variantInput.length;
 
-      if (!vW || Number(vW) <= 0 || !vH || Number(vH) <= 0 || !vWi || Number(vWi) <= 0 || !vL || Number(vL) <= 0) {
-        addToast("Peso, Altura, Largura e Comprimento são obrigatórios para a primeira variante.", "error");
-        return;
-      }
+    if (!vW || Number(vW) <= 0 || !vH || Number(vH) <= 0 || !vWi || Number(vWi) <= 0 || !vL || Number(vL) <= 0) {
+      addToast("Peso, Altura, Largura e Comprimento são obrigatórios para todas as variantes.", "error");
+      return;
     }
 
     const finalPrice = Number(variantInput.price) || 0;
@@ -396,12 +396,11 @@ export function ProductForm() {
 
     // Clear only fields that MUST be cleared (sku) to allow consecutive adds of similar variants
     // All other fields like title, price, stock, and dimensions REMAIN as per user request
-    setVariantInput({
-      ...variantInput,
+    setVariantInput(prev => ({
+      ...prev,
       sku: '',
-    });
+    }));
     // Media is cleared to ensure each variant has its own selection
-    setCurrentMedia([]);
     setCurrentMedia([]);
     setEditingVariantId(null);
   };
@@ -665,8 +664,12 @@ export function ProductForm() {
                 <label htmlFor="title" className="text-xs font-black uppercase tracking-wider text-gray-500">Título</label>
                 <input
                   id="title"
+                  data-testid="variant-title"
                   value={variantInput.title}
-                  onChange={e => setVariantInput({ ...variantInput, title: e.target.value })}
+                  onChange={e => {
+                    const val = e.target.value;
+                    setVariantInput(prev => ({ ...prev, title: val }));
+                  }}
                   className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 bg-gray-50/30 text-sm"
                   placeholder="Ex: Vestido Amarelo Ogum P"
                 />
@@ -715,7 +718,7 @@ export function ProductForm() {
                   step="0.01"
                   className="w-full p-2.5 text-sm border rounded-xl bg-white focus:ring-2 focus:ring-indigo-500"
                   value={variantInput.originalPrice}
-                  onChange={e => setVariantInput({ ...variantInput, originalPrice: e.target.value })}
+                  onChange={e => setVariantInput(prev => ({ ...prev, originalPrice: e.target.value }))}
                   placeholder="R$ 0,00"
                 />
               </div>
@@ -727,7 +730,7 @@ export function ProductForm() {
                   step="0.01"
                   className="w-full p-2.5 text-sm border-2 border-indigo-100 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 font-bold"
                   value={variantInput.price}
-                  onChange={e => setVariantInput({ ...variantInput, price: e.target.value })}
+                  onChange={e => setVariantInput(prev => ({ ...prev, price: e.target.value }))}
                   placeholder="R$ 0,00"
                 />
               </div>
@@ -738,7 +741,7 @@ export function ProductForm() {
                   type="number"
                   className="w-full p-2.5 text-sm border rounded-xl bg-white focus:ring-2 focus:ring-indigo-500"
                   value={variantInput.stock}
-                  onChange={e => setVariantInput({ ...variantInput, stock: e.target.value })}
+                  onChange={e => setVariantInput(prev => ({ ...prev, stock: e.target.value }))}
                   placeholder="0"
                 />
               </div>
@@ -748,8 +751,12 @@ export function ProductForm() {
                   id="sku"
                   className="w-full p-2.5 text-sm border rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 font-mono"
                   value={variantInput.sku}
-                  onChange={e => setVariantInput({ ...variantInput, sku: e.target.value })}
+                  onChange={e => {
+                    const val = e.target.value;
+                    setVariantInput(prev => ({ ...prev, sku: val }));
+                  }}
                   placeholder="Auto"
+                  data-testid="sku-input"
                 />
               </div>
             </div>
@@ -762,7 +769,7 @@ export function ProductForm() {
                   id="color"
                   className="w-full p-2.5 text-sm border rounded-xl bg-white"
                   value={variantInput.color}
-                  onChange={e => setVariantInput({ ...variantInput, color: e.target.value })}
+                  onChange={e => setVariantInput(prev => ({ ...prev, color: e.target.value }))}
                   placeholder="Ex: Ouro"
                 />
               </div>
@@ -772,7 +779,7 @@ export function ProductForm() {
                   id="size"
                   className="w-full p-2.5 text-sm border rounded-xl bg-white"
                   value={variantInput.size}
-                  onChange={e => setVariantInput({ ...variantInput, size: e.target.value })}
+                  onChange={e => setVariantInput(prev => ({ ...prev, size: e.target.value }))}
                   placeholder="Ex: P"
                 />
               </div>
@@ -783,7 +790,7 @@ export function ProductForm() {
                   type="number"
                   className="w-full p-2.5 text-sm border rounded-xl bg-white"
                   value={variantInput.weight}
-                  onChange={e => setVariantInput({ ...variantInput, weight: e.target.value })}
+                  onChange={e => setVariantInput(prev => ({ ...prev, weight: e.target.value }))}
                 />
               </div>
               <div className="col-span-1 space-y-1 text-blue-600">
@@ -793,7 +800,7 @@ export function ProductForm() {
                   type="number"
                   className="w-full p-2.5 text-sm border border-blue-100 rounded-xl bg-white"
                   value={variantInput.height}
-                  onChange={e => setVariantInput({ ...variantInput, height: e.target.value })}
+                  onChange={e => setVariantInput(prev => ({ ...prev, height: e.target.value }))}
                 />
               </div>
               <div className="col-span-1 space-y-1 text-blue-600">
@@ -803,7 +810,7 @@ export function ProductForm() {
                   type="number"
                   className="w-full p-2.5 text-sm border border-blue-100 rounded-xl bg-white"
                   value={variantInput.width}
-                  onChange={e => setVariantInput({ ...variantInput, width: e.target.value })}
+                  onChange={e => setVariantInput(prev => ({ ...prev, width: e.target.value }))}
                 />
               </div>
               <div className="col-span-1 space-y-1 text-blue-600">
@@ -813,7 +820,7 @@ export function ProductForm() {
                   type="number"
                   className="w-full p-2.5 text-sm border border-blue-100 rounded-xl bg-white"
                   value={variantInput.length}
-                  onChange={e => setVariantInput({ ...variantInput, length: e.target.value })}
+                  onChange={e => setVariantInput(prev => ({ ...prev, length: e.target.value }))}
                 />
               </div>
             </div>
