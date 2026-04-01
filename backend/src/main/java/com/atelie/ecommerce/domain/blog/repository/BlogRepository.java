@@ -22,6 +22,7 @@ public interface BlogRepository {
     boolean existsPostBySlugAndIdNot(String slug, UUID id);
     List<BlogPost> findAllPosts(boolean activeOnly);
     List<BlogPost> findPostsByCategory(UUID categoryId, boolean activeOnly);
+    List<BlogPost> findPostsByCategorySlug(String slug, boolean activeOnly);
     void deletePost(UUID id);
 
     // Categorias (Categories)

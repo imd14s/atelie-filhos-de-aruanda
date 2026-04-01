@@ -35,10 +35,11 @@ public class BlogController {
     @GetMapping("/posts")
     @Operation(summary = "Listar artigos ativos do blog")
     public ResponseEntity<Page<BlogPostResponse>> listPosts(
+            @RequestParam(required = false) String category,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         
-        List<BlogPostResponse> posts = blogService.listPosts(true);
+        List<BlogPostResponse> posts = blogService.listPosts(category, true);
         int start = Math.min((int) PageRequest.of(page, size).getOffset(), posts.size());
         int end = Math.min((start + size), posts.size());
         

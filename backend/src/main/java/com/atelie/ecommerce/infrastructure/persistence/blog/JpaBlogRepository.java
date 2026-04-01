@@ -189,6 +189,13 @@ public class JpaBlogRepository implements BlogRepository {
     }
 
     @Override
+    public List<BlogPost> findPostsByCategorySlug(String slug, boolean activeOnly) {
+        return postRepository.findByCategorySlug(slug, activeOnly).stream()
+                .map(this::mapToDomain)
+                .collect(Collectors.toList());
+    }
+
+    @Override
     public void deletePost(UUID id) {
         postRepository.deleteById(id);
     }

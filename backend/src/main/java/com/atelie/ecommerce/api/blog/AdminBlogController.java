@@ -51,9 +51,9 @@ public class AdminBlogController {
 
     // --- Artigos (Posts) ---
     @GetMapping("/posts")
-    @Operation(summary = "Listar todos os artigos (incluindo rascunhos/inativos)")
+    @Operation(summary = "Listar todos os artigos do blog (incluindo inativos)")
     public ResponseEntity<List<BlogPostResponse>> listPosts() {
-        return ResponseEntity.ok(blogService.listPosts(false));
+        return ResponseEntity.ok(blogService.listPosts(null, false));
     }
 
     @PostMapping("/posts")

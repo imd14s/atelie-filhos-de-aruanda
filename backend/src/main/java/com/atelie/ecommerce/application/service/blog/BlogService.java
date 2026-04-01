@@ -219,8 +219,15 @@ public class BlogService {
     }
 
     @Transactional(readOnly = true)
-    public List<BlogPostResponse> listPosts(boolean activeOnly) {
-        return blogRepository.findAllPosts(activeOnly).stream()
+    public List<BlogPostResponse> listPosts(String categorySlug, boolean activeOnly) {
+        List<BlogPost> posts;
+        if (categorySlug != null && !categorySlug.isEmpty()) {
+            posts = blogRepository.findPostsByCategorySlug(categorySlug, activeOnly);
+        } else {
+            posts = blogRepository.findAllPosts(activeOnly);
+        }
+        
+        return posts.stream()
                 .map(this::getPostResponse)
                 .collect(Collectors.toList());
     }
