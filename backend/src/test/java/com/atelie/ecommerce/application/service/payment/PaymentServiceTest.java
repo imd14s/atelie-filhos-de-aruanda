@@ -13,12 +13,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.env.Environment;
-
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -31,10 +31,7 @@ class PaymentServiceTest {
     private ServiceOrchestrator orchestrator;
 
     @Mock
-    private Environment env;
-
-    @Mock
-    private MercadoPagoCustomerClient customerClient;
+    private com.atelie.ecommerce.domain.payment.port.PaymentGatewayPort gatewayPort;
 
     @Mock
     private OrderRepository orderRepository;
@@ -169,7 +166,7 @@ class PaymentServiceTest {
         payload.put("mp_public_key_used", "APP_USR-123");
         ServiceResult result = new ServiceResult(true, "MERCADOPAGO", payload, null);
 
-        when(customerClient.createCardToken(eq(customerId), eq(cardId), any())).thenReturn(generatedToken);
+        when(gatewayPort.createCardToken(eq(customerId), eq(cardId), any())).thenReturn(generatedToken);
         when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), eq("PRODUCTION"))).thenReturn(result);
 
         Order order = Order.builder()
@@ -186,8 +183,9 @@ class PaymentServiceTest {
         paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "visa", null, cardId, 1, null, null, null, null, null, null, customerId, null);
 
         // Verifica se o orquestrador recebeu o token gerado e não o cardId original
-        org.mockito.ArgumentCaptor<Map<String, Object>> captor = org.mockito.ArgumentCaptor.forClass(Map.class);
-        org.mockito.Mockito.verify(orchestrator).execute(any(), captor.capture(), anyString());
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
+        Mockito.verify(orchestrator).execute(any(), captor.capture(), anyString());
         
         Map<String, Object> capturedRequest = captor.getValue();
         assertEquals(generatedToken, capturedRequest.get("token"));

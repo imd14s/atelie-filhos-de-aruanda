@@ -8,7 +8,6 @@ import com.atelie.ecommerce.domain.service.model.ServiceType;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
-import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -16,18 +15,27 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Serviço de fachada para gestão de pagamentos e comunicação com gateways.
+ * Centraliza a lógica de processamento de cobranças, criação de clientes e segurança "Zero Trust".
+ */
 @Service
 public class PaymentService {
 
     private final ServiceOrchestrator orchestrator;
-    private final Environment env;
     private final com.atelie.ecommerce.domain.payment.port.PaymentGatewayPort gatewayPort;
     private final OrderRepository orderRepository;
 
-    public PaymentService(ServiceOrchestrator orchestrator, Environment env, 
+    /**
+     * Construtor para injeção de dependências do serviço de pagamento.
+     *
+     * @param orchestrator Orquestrador de microserviços/motores
+     * @param gatewayPort Porta de domínio para o gateway de pagamento (Mercado Pago, etc)
+     * @param orderRepository Repositório de pedidos para validação Zero Trust
+     */
+    public PaymentService(ServiceOrchestrator orchestrator, 
                           com.atelie.ecommerce.domain.payment.port.PaymentGatewayPort gatewayPort, OrderRepository orderRepository) {
         this.orchestrator = orchestrator;
-        this.env = env;
         this.gatewayPort = gatewayPort;
         this.orderRepository = orderRepository;
     }
@@ -37,6 +45,30 @@ public class PaymentService {
         return processPayment(orderId, customerName, customerEmail, amount, "pix", null, null, null, null, null, customerDocument, null, null, null, null, null, null);
     }
 
+    /**
+     * Processa um pagamento para um pedido específico.
+     * Implementa segurança "Zero Trust" validando o montante do pedido no banco de dados
+     * e verificando a propriedade do pedido em relação ao usuário autenticado.
+     *
+     * @param orderId ID do pedido
+     * @param customerName Nome do cliente
+     * @param customerEmail E-mail do cliente
+     * @param amountFromRequest Valor enviado pelo cliente (será validado contra o banco)
+     * @param paymentMethod Método de pagamento (pix, card, etc)
+     * @param paymentMethodId ID do método específico (brl, card_visa, etc)
+     * @param paymentToken Token de pagamento (para cartões)
+     * @param cardId ID do cartão salvo (para one-click buy)
+     * @param installments Número de parcelas
+     * @param issuerId ID do emissor do cartão
+     * @param customerDocument Documento do cliente (CPF/CNPJ)
+     * @param orderItems Itens do pedido para detalhamento no gateway
+     * @param deviceId ID do dispositivo (anti-fraude)
+     * @param customerPhone Telefone do cliente
+     * @param shipping Dados de frete
+     * @param customerId ID do cliente no gateway
+     * @param securityCode Código de segurança (CVC)
+     * @return PaymentResponse contendo o status e detalhes da transação
+     */
     public PaymentResponse processPayment(UUID orderId, String customerName, String customerEmail,
             BigDecimal amountFromRequest, String paymentMethod, String paymentMethodId, String paymentToken, String cardId,
             Integer installments, String issuerId, String customerDocument, 

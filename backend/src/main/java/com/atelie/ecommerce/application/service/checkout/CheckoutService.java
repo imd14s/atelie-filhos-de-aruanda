@@ -20,6 +20,11 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+/**
+ * Serviço de orquestração de checkout unificado.
+ * Responsável por garantir a atomicidade do processo de compra, desde a criação do pedido
+ * até o processamento efetivo do pagamento e atualização do perfil do usuário.
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -29,6 +34,14 @@ public class CheckoutService {
     private final PaymentService paymentService;
     private final UserProfileService userProfileService;
 
+    /**
+     * Processa um checkout completo para um usuário autenticado.
+     * Realiza a criação do pedido, processa o pagamento via gateway e registra movimentações.
+     *
+     * @param request Dados do checkout (itens, endereço, método de pagamento)
+     * @param authenticatedUserId ID do usuário autenticado no sistema
+     * @return CheckoutResponse contendo o ID do pedido e o status do pagamento
+     */
     @Transactional
     public CheckoutResponse processCheckout(CheckoutProcessRequest request, UUID authenticatedUserId) {
         // 1. Preparar itens do pedido
@@ -122,6 +135,7 @@ public class CheckoutService {
         return new CheckoutResponse(orderId, order.getStatus().name(), payment);
     }
 
+    @SuppressWarnings("unchecked")
     private void handleCardSaving(CheckoutProcessRequest request, PaymentResponse payment, String mpCustomerId) {
         if (Boolean.TRUE.equals(request.saveCard()) && "card".equals(request.paymentMethod())) {
             try {
