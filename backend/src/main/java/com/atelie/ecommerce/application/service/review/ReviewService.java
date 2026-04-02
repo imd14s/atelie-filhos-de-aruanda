@@ -1,28 +1,24 @@
 package com.atelie.ecommerce.application.service.review;
 
 import com.atelie.ecommerce.api.common.exception.BusinessException;
-
 import com.atelie.ecommerce.domain.catalog.model.Review;
 import com.atelie.ecommerce.infrastructure.persistence.review.ReviewEntity;
+import com.atelie.ecommerce.infrastructure.persistence.review.ReviewMediaEntity;
 import com.atelie.ecommerce.infrastructure.persistence.review.JpaReviewRepository;
-import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
 import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderRepository;
-import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
 import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.review.ReviewMediaEntity;
+import com.atelie.ecommerce.infrastructure.persistence.review.mapper.ReviewPersistenceMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -33,9 +29,9 @@ public class ReviewService {
 
     private final JpaReviewRepository reviewRepository;
     private final JpaOrderRepository orderRepository;
-    private final ProductService productService;
     private final StaffNotificationService staffNotificationService;
     private final com.atelie.ecommerce.infrastructure.service.media.MediaStorageService mediaStorageService;
+    private final ReviewPersistenceMapper reviewMapper;
 
     @Transactional
     public Review createReview(String userId, String productId, String orderId, Integer rating, String comment,
@@ -46,8 +42,7 @@ public class ReviewService {
         // 2. Check if user already reviewed this product for THIS order
         if (orderId != null && reviewRepository.existsByUserIdAndOrderIdAndProductId(UUID.fromString(userId), UUID.fromString(orderId), UUID.fromString(productId))) {
             throw new BusinessException("Você já avaliou este produto para este pedido.");
-        } else if (orderId == null && reviewRepository.findByUserIdAndProductId(UUID.fromString(userId), UUID.fromString(productId)).size() > 0) {
-            // Se findByUserIdAndProductId retornar algo, já existe
+        } else if (orderId == null && !reviewRepository.findByUserIdAndProductId(UUID.fromString(userId), UUID.fromString(productId)).isEmpty()) {
             throw new BusinessException("Você já avaliou este produto.");
         }
 
@@ -55,7 +50,6 @@ public class ReviewService {
         ReviewEntity entity = new ReviewEntity();
         entity.setId(UUID.randomUUID());
         
-        // Configura relações básicas (proxy/lazy)
         com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity user = new com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity();
         user.setId(UUID.fromString(userId));
         entity.setUser(user);
@@ -83,25 +77,21 @@ public class ReviewService {
             }
         }
 
-        Review savedReview = toDomain(reviewRepository.save(entity));
+        Review savedReview = reviewMapper.toDomain(reviewRepository.save(entity));
 
         // Notificação Staff
         try {
-            // Carregar dados reais para a notificação (evitar proxies vazios)
-            var userEntity = entity.getUser();
-            var productEntity = entity.getProduct();
-            
             staffNotificationService.notifyStaff(
                 StaffNotificationType.NEW_PRODUCT_REVIEW,
                 java.util.Map.of(
-                    "product_name", productEntity.getName() != null ? productEntity.getName() : "Produto #" + productId,
-                    "customer_name", userEntity.getName() != null ? userEntity.getName() : "Cliente #" + userId,
+                    "product_name", entity.getProduct().getName() != null ? entity.getProduct().getName() : "Produto #" + productId,
+                    "customer_name", entity.getUser().getName() != null ? entity.getUser().getName() : "Cliente #" + userId,
                     "rating", entity.getRating().toString(),
                     "comment_content", entity.getComment() != null ? entity.getComment() : ""
                 )
             );
         } catch (Exception e) {
-            // Erro silencioso nas notificações para não quebrar o fluxo principal
+            // Erro silencioso
         }
 
         return savedReview;
@@ -112,7 +102,6 @@ public class ReviewService {
             throw new BusinessException("O ID do pedido é obrigatório para realizar uma avaliação.");
         }
 
-        // Validação estrita por pedido
         OrderEntity order = orderRepository.findById(UUID.fromString(orderId))
                 .orElseThrow(() -> new BusinessException("Pedido não encontrado."));
 
@@ -139,22 +128,24 @@ public class ReviewService {
     }
 
     public List<Review> getProductReviews(String productId) {
-        return reviewRepository.findByProductIdAndStatus(UUID.fromString(productId), "APPROVED").stream().map(this::toDomain).toList();
+        return reviewRepository.findByProductIdAndStatus(UUID.fromString(productId), "APPROVED").stream()
+                .map(reviewMapper::toDomain)
+                .toList();
     }
 
     public List<Review> getUserReviews(String userId) {
-        return reviewRepository.findByUserId(UUID.fromString(userId)).stream().map(this::toDomain).toList();
+        return reviewRepository.findByUserId(UUID.fromString(userId)).stream()
+                .map(reviewMapper::toDomain)
+                .toList();
     }
 
     public List<PendingReviewProduct> getPendingReviews(String userId) {
         List<OrderEntity> orders = orderRepository.findByUserId(UUID.fromString(userId)).stream()
-                .filter(o -> com.atelie.ecommerce.domain.order.model.OrderStatus.DELIVERED.equals(o.getStatus()))
+                .filter(o -> OrderStatus.DELIVERED.equals(o.getStatus()))
                 .toList();
 
-        record OrderItemPair(String orderId, com.atelie.ecommerce.infrastructure.persistence.order.OrderItemEntity item) {}
-
         List<PendingReviewProduct> purchasedProducts = orders.stream()
-                .flatMap(o -> o.getItems().stream().map(i -> new OrderItemPair(o.getId().toString(), i)))
+                .flatMap(o -> o.getItems().stream().map(i -> new OrderItemPairRecord(o.getId().toString(), i)))
                 .filter(pair -> pair.item().getProduct() != null || (pair.item().getVariant() != null && pair.item().getVariant().getProduct() != null))
                 .map(pair -> {
                     ProductEntity p = pair.item().getProduct() != null ? pair.item().getProduct() : pair.item().getVariant().getProduct();
@@ -163,7 +154,7 @@ public class ReviewService {
                         pair.orderId(),
                         pair.item().getProductName(), 
                         (p.getImages() != null && !p.getImages().isEmpty()) 
-                            ? List.of(p.getImages().stream().findFirst().orElse("")) : List.of());
+                            ? List.of(p.getImages().iterator().next()) : List.of());
                 })
                 .collect(Collectors.toList());
 
@@ -174,13 +165,11 @@ public class ReviewService {
 
     public record PendingReviewProduct(String id, String orderId, String name, List<String> images) {}
 
-    private record OrderItemPair(String orderId, com.atelie.ecommerce.infrastructure.persistence.order.OrderItemEntity item) {}
-
-    // --- Admin Methods ---
+    private record OrderItemPairRecord(String orderId, com.atelie.ecommerce.infrastructure.persistence.order.OrderItemEntity item) {}
 
     public List<Review> getAllReviews(String status) {
         return reviewRepository.findAll().stream()
-                .map(this::toDomain)
+                .map(reviewMapper::toDomain)
                 .filter(r -> {
                     if ("pending".equalsIgnoreCase(status)) {
                         return !r.isApproved();
@@ -207,7 +196,7 @@ public class ReviewService {
                 .orElseThrow(() -> new BusinessException("Avaliação não encontrada."));
         
         entity.setReply(reply);
-        entity.setStatus("APPROVED"); // Sempre aprova ao responder
+        entity.setStatus("APPROVED");
         
         reviewRepository.save(entity);
     }
@@ -217,7 +206,6 @@ public class ReviewService {
         ReviewEntity entity = reviewRepository.findById(UUID.fromString(reviewId))
                 .orElseThrow(() -> new BusinessException("Avaliação não encontrada."));
         
-        // Deletar mídias físicas no Cloudinary
         if (entity.getMedia() != null) {
             for (ReviewMediaEntity m : entity.getMedia()) {
                 mediaStorageService.delete(m.getUrl());
@@ -225,20 +213,5 @@ public class ReviewService {
         }
 
         reviewRepository.delete(entity);
-    }
-
-    private Review toDomain(ReviewEntity entity) {
-        return Review.builder()
-                .id(entity.getId().toString())
-                .userId(entity.getUser().getId().toString())
-                .productId(entity.getProduct().getId().toString())
-                .orderId(entity.getOrderId() != null ? entity.getOrderId().toString() : null)
-                .rating(entity.getRating())
-                .comment(entity.getComment())
-                .mediaUrls(entity.getMedia() != null ? entity.getMedia().stream().map(ReviewMediaEntity::getUrl).collect(Collectors.toList()) : List.of())
-                .createdAt(entity.getCreatedAt())
-                .approved("APPROVED".equals(entity.getStatus()))
-                .reply(entity.getReply())
-                .build();
     }
 }

@@ -1,10 +1,12 @@
 package com.atelie.ecommerce.infrastructure.persistence.product.entity;
 
+import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonProperty;
+import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.BatchSize;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -17,113 +19,73 @@ import java.util.stream.Collectors;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@EqualsAndHashCode(onlyExplicitlyIncluded = true)
-@ToString(onlyExplicitlyIncluded = true)
 public class ProductEntity {
 
     @Id
-    @EqualsAndHashCode.Include
-    @ToString.Include
     private UUID id;
 
+    @Column(unique = true)
+    private String slug;
+
+    private boolean active;
+
+    @Column(name = "alert_enabled")
+    private boolean alertEnabled;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id")
-    private com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity category;
-
-    @Column(nullable = false)
-    private Boolean active;
-
-    @Column(name = "alert_enabled")
-    @Builder.Default
-    private Boolean alertEnabled = false;
+    private CategoryEntity category;
 
     @Column(name = "parent_variant_id")
     private UUID parentVariantId;
 
-    @Column(name = "last_notified_price")
-    private BigDecimal lastNotifiedPrice;
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @Builder.Default
+    @BatchSize(size = 20)
+    private List<ProductVariantEntity> variants = new ArrayList<>();
 
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @Builder.Default
-    private Set<ProductVariantEntity> variants = new LinkedHashSet<>();
-
-    @OneToMany(mappedBy = "product", fetch = FetchType.LAZY)
-    @Builder.Default
-    private Set<ProductMediaEntity> media = new LinkedHashSet<>();
-
-    // Construtores de compatibilidade para testes
-    public ProductEntity(UUID id, com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity category, Boolean active) {
-        this.id = id;
-        this.category = category;
-        this.active = active;
-        this.alertEnabled = false;
-        this.variants = new LinkedHashSet<>();
-        this.media = new LinkedHashSet<>();
-    }
+    @BatchSize(size = 20)
+    private Set<ProductMediaEntity> media = new HashSet<>();
 
     @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(name = "product_marketplaces", joinColumns = @JoinColumn(name = "product_id"), inverseJoinColumns = @JoinColumn(name = "provider_id"))
+    @JoinTable(
+        name = "product_marketplaces",
+        joinColumns = @JoinColumn(name = "product_id"),
+        inverseJoinColumns = @JoinColumn(name = "marketplace_id")
+    )
     @Builder.Default
-    private Set<com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity> marketplaces = new HashSet<>();
+    private Set<ServiceProviderEntity> marketplaces = new HashSet<>();
 
-    @Column(name = "created_at", updatable = false)
+    @Column(name = "created_at")
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    // Métodos dinâmicos para prover vista unificada do produto (Proxy para variantes)
-    public com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity getMainVariant() {
-        if (variants == null || variants.isEmpty()) return null;
-        
-        // 1. Tenta pelo parentVariantId se existir
-        if (parentVariantId != null) {
-            var found = variants.stream()
-                    .filter(java.util.Objects::nonNull)
-                    .filter(v -> v.getId() != null && v.getId().equals(parentVariantId))
-                    .findFirst()
-                    .orElse(null);
-            if (found != null) return found;
+    @Column(name = "last_notified_price")
+    private BigDecimal lastNotifiedPrice;
+
+    public void generateSlug() {
+        if (this.slug == null || this.slug.isEmpty()) {
+            this.slug = getName().toLowerCase()
+                    .replaceAll("[^a-z0-9\\s]", "")
+                    .replaceAll("\\s+", "-") + "-" + UUID.randomUUID().toString().substring(0, 8);
         }
-        
-        // 2. Tenta por isMain
-        var main = variants.stream()
-                .filter(java.util.Objects::nonNull)
-                .filter(v -> Boolean.TRUE.equals(v.getIsMain()))
-                .findFirst()
-                .orElse(null);
-        if (main != null) return main;
+    }
 
-        // 3. Fallback final: Primeira ativa ou simplesmente a primeira
+    public ProductVariantEntity getMainVariant() {
+        if (parentVariantId != null) {
+            return variants.stream()
+                    .filter(v -> v.getId().equals(parentVariantId))
+                    .findFirst()
+                    .orElse(variants.isEmpty() ? null : variants.get(0));
+        }
         return variants.stream()
-                .filter(java.util.Objects::nonNull)
-                .filter(v -> v.getActive() == null || v.getActive())
+                .filter(ProductVariantEntity::getIsMain)
                 .findFirst()
-                .orElse(variants.iterator().next());
-    }
-
-    @JsonProperty("title")
-    @Transient
-    public String getName() {
-        ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getName() : null;
-    }
-
-    @Transient
-    public void setName(String name) {
-        ensureMainVariant().setName(name);
-    }
-
-
-    @JsonProperty("description")
-    public String getDescription() {
-        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getDescription() : null;
-    }
-
-    public void setDescription(String description) {
-        ensureMainVariant().setDescription(description);
+                .orElse(variants.isEmpty() ? null : variants.get(0));
     }
 
     public ProductVariantEntity ensureMainVariant() {
@@ -133,63 +95,83 @@ public class ProductEntity {
             main.setProduct(this);
             main.setIsMain(true);
             main.setActive(true);
-            if (this.variants == null) this.variants = new LinkedHashSet<>();
-            this.variants.add(main);
+            variants.add(main);
         }
         return main;
     }
 
-    @JsonProperty("price")
     @Transient
-    public BigDecimal getPrice() {
+    public String getName() {
         ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getPrice() : null;
+        return main != null ? main.getName() : null;
+    }
+
+    public void setName(String name) {
+        ensureMainVariant().setName(name);
     }
 
     @Transient
+    public String getDescription() {
+        ProductVariantEntity main = getMainVariant();
+        return main != null ? main.getDescription() : null;
+    }
+
+    public void setDescription(String description) {
+        ensureMainVariant().setDescription(description);
+    }
+
+    @Transient
+    public BigDecimal getPrice() {
+        ProductVariantEntity main = getMainVariant();
+        return main != null ? main.getPrice() : BigDecimal.ZERO;
+    }
+
     public void setPrice(BigDecimal price) {
         ensureMainVariant().setPrice(price);
     }
 
-    @JsonProperty("originalPrice")
     @Transient
     public BigDecimal getOriginalPrice() {
         ProductVariantEntity main = getMainVariant();
         return main != null ? main.getOriginalPrice() : null;
     }
 
-    @Transient
-    public void setOriginalPrice(BigDecimal originalPrice) {
-        ensureMainVariant().setOriginalPrice(originalPrice);
+    public void setOriginalPrice(BigDecimal price) {
+        ensureMainVariant().setOriginalPrice(price);
     }
 
-    @JsonProperty("stock")
-    public Integer calculateTotalStockQuantity() {
-        try {
-            if (variants == null || variants.isEmpty()) {
-                return 0;
-            }
-            return variants.stream()
-                    .filter(v -> v.getActive() != null && v.getActive())
-                    .mapToInt(v -> {
-                        if (v == null) return 0;
-                        Integer s = v.getStockQuantity();
-                        return s != null ? s : 0;
-                    })
-                    .sum();
-        } catch (Exception e) {
-            // Log de erro estático ou via SLF4J se disponível na classe
-            return 0;
-        }
+    @Transient
+    public String getImageUrl() {
+        return getMainImage();
+    }
+
+    @Transient
+    public String getMainImage() {
+        ProductVariantEntity main = getMainVariant();
+        if (main != null && main.getImageUrl() != null) return main.getImageUrl();
+        
+        Optional<ProductMediaEntity> cover = media.stream()
+                .filter(ProductMediaEntity::isCover)
+                .findFirst();
+        if (cover.isPresent()) return cover.get().getUrl();
+        
+        return media.stream()
+                .filter(m -> "IMAGE".equals(m.getType()))
+                .sorted(Comparator.comparingInt(ProductMediaEntity::getSortOrder))
+                .map(ProductMediaEntity::getUrl)
+                .findFirst()
+                .orElse(null);
+    }
+
+    public void setImageUrl(String imageUrl) {
+        ensureMainVariant().setImageUrl(imageUrl);
     }
 
     @Transient
     public Integer getStockQuantity() {
-        ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getStockQuantity() : 0;
+        return calculateTotalStockQuantity();
     }
 
-    @Transient
     public void setStockQuantity(Integer quantity) {
         ensureMainVariant().setStockQuantity(quantity);
     }
@@ -197,185 +179,56 @@ public class ProductEntity {
     @Transient
     public BigDecimal getWeight() { 
         ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getWeight() : null; 
+        return main != null ? main.getWeight() : null;
     }
+
+    public void setWeight(BigDecimal weight) {
+        ensureMainVariant().setWeight(weight);
+    }
+
     @Transient
-    public BigDecimal getHeight() { 
+    public BigDecimal getHeight() {
         ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getHeight() : null; 
+        return main != null ? main.getHeight() : null;
     }
+
+    public void setHeight(BigDecimal height) {
+        ensureMainVariant().setHeight(height);
+    }
+
     @Transient
-    public BigDecimal getWidth() { 
+    public BigDecimal getWidth() {
         ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getWidth() : null; 
+        return main != null ? main.getWidth() : null;
     }
+
+    public void setWidth(BigDecimal width) {
+        ensureMainVariant().setWidth(width);
+    }
+
     @Transient
-    public BigDecimal getLength() { 
+    public BigDecimal getLength() {
         ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getLength() : null; 
+        return main != null ? main.getLength() : null;
     }
 
-    @Transient
-    public void setWeight(BigDecimal weight) { ensureMainVariant().setWeight(weight); }
-    @Transient
-    public void setHeight(BigDecimal height) { ensureMainVariant().setHeight(height); }
-    @Transient
-    public void setWidth(BigDecimal width) { ensureMainVariant().setWidth(width); }
-    @Transient
-    public void setLength(BigDecimal length) { ensureMainVariant().setLength(length); }
-
-    @JsonProperty("discountPercentage")
-    public Integer getDiscountPercentage() {
-        BigDecimal p = getPrice();
-        BigDecimal op = getOriginalPrice();
-        if (p != null && op != null && op.compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal discount = op.subtract(p);
-            return discount.multiply(new BigDecimal("100"))
-                    .divide(op, 0, java.math.RoundingMode.HALF_UP)
-                    .intValue();
-        }
-        return null;
+    public void setLength(BigDecimal length) {
+        ensureMainVariant().setLength(length);
     }
 
-    @JsonIgnore
-    public Set<ProductMediaEntity> getAllMedia() {
-        Set<ProductMediaEntity> allMedia = new LinkedHashSet<>();
-        // Inclui mídia direta do produto (caso exista)
-        if (this.media != null) {
-            allMedia.addAll(this.media);
-        }
-        // Inclui mídia das variantes
-        if (this.variants != null && !this.variants.isEmpty()) {
-            this.variants.stream()
-                    .filter(java.util.Objects::nonNull)
-                    .filter(v -> v.getMedia() != null)
-                    .flatMap(v -> v.getMedia().stream())
-                    .forEach(allMedia::add);
-        }
-        return allMedia;
-    }
-
-    public String getImageUrl() {
-        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        if (main != null) {
-            String url = main.getImageUrl();
-            if (url != null) return url;
-        }
-
-        // Tries product-level imageUrl field (deprecated but used in tests)
-        // If not present, tries from media
-        Set<ProductMediaEntity> currentMedia = getAllMedia();
-        if (currentMedia.isEmpty()) return null;
-        
-        return currentMedia.stream()
-                .filter(m -> Boolean.TRUE.equals(m.getIsCover()))
-                .map(ProductMediaEntity::getUrl)
-                .findFirst()
-                .orElse(currentMedia.stream()
-                        .filter(m -> m.getType() == null || "IMAGE".equals(m.getType()))
-                        .map(ProductMediaEntity::getUrl)
-                        .findFirst()
-                        .orElse(null));
-    }
-
-    public void setImageUrl(String url) {
-        if (url == null) return;
-        ProductVariantEntity main = ensureMainVariant();
-        if (main.getMedia() == null) main.setMedia(new LinkedHashSet<>());
-        
-        boolean exists = main.getMedia().stream().anyMatch(m -> url.equals(m.getUrl()));
-        if (!exists) {
-            ProductMediaEntity media = ProductMediaEntity.builder()
-                    .product(this)
-                    .variant(main)
-                    .url(url)
-                    .type("IMAGE")
-                    .isCover(true)
-                    .sortOrder(0)
-                    .build();
-            main.getMedia().add(media);
-        }
-    }
-
-    public String getMainImage() {
-        return getImageUrl();
-    }
-
-    public String getFirstImageUrl() {
-        return getImageUrl();
-    }
-
-    public boolean isVideoUrl(String url) {
-        if (url == null) return false;
-        return getMedia().stream()
-                .filter(m -> url.equals(m.getUrl()))
-                .anyMatch(m -> "VIDEO".equals(m.getType()));
-    }
-
-    public void setCategoryId(UUID categoryId) {
-        // Compatibilidade JSON
-    }
-
-    public void setMarketplaceIds(List<UUID> ids) {
-        // Compatibilidade
-    }
-
-    public List<UUID> getMarketplaceIds() {
-        if (marketplaces == null) return Collections.emptyList();
-        return marketplaces.stream()
-                .map(com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity::getId)
-                .collect(Collectors.toList());
-    }
-
-    @JsonProperty("images")
-    public List<String> getImagesList() {
-        return getAllMedia().stream()
-                .filter(m -> m.getType() == null || "IMAGE".equals(m.getType()))
-                .map(ProductMediaEntity::getUrl)
-                .collect(Collectors.toList());
+    public Integer calculateTotalStockQuantity() {
+        if (variants == null || variants.isEmpty()) return 0;
+        return variants.stream()
+                .filter(ProductVariantEntity::getActive)
+                .map(v -> v.getStockQuantity() != null ? v.getStockQuantity() : 0)
+                .reduce(0, Integer::sum);
     }
 
     public Set<String> getImages() {
-        return new LinkedHashSet<>(getImagesList());
-    }
-
-    @JsonProperty("category")
-    public UUID getCategoryId() {
-        return category != null ? category.getId() : null;
-    }
-
-    @Column(unique = true)
-    private String slug;
-
-    @PrePersist
-    protected void onCreate() {
-        if (id == null) id = UUID.randomUUID();
-        if (createdAt == null) createdAt = LocalDateTime.now();
-        if (updatedAt == null) updatedAt = LocalDateTime.now();
-        if (active == null) active = true;
-        if (alertEnabled == null) alertEnabled = false;
-        generateSlug();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-        generateSlug();
-    }
-
-    public void generateSlug() {
-        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        String baseName = (main != null && main.getName() != null) ? main.getName() : (getName() != null ? getName() : "produto");
-        
-        if ((this.slug == null || this.slug.isEmpty())) {
-            String normalized = java.text.Normalizer.normalize(baseName, java.text.Normalizer.Form.NFD)
-                    .replaceAll("\\p{M}", "")
-                    .toLowerCase();
-            String safeName = normalized.replaceAll("[^a-z0-9]", "-").replaceAll("-+", "-").replaceAll("^-|-$", "");
-            if (safeName.isEmpty()) safeName = "produto";
-            
-            String suffix = (this.id != null) ? this.id.toString().substring(0, 6) : UUID.randomUUID().toString().substring(0, 6);
-            this.slug = safeName + "-" + suffix.toLowerCase();
-        }
+        return media.stream()
+                .filter(m -> "IMAGE".equals(m.getType()))
+                .sorted(Comparator.comparingInt(ProductMediaEntity::getSortOrder))
+                .map(ProductMediaEntity::getUrl)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 }

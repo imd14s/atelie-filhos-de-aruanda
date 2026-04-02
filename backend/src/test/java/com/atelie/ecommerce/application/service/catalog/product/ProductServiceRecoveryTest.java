@@ -18,6 +18,8 @@ import com.atelie.ecommerce.application.service.ai.GeminiIntegrationService;
 import com.atelie.ecommerce.infrastructure.persistence.integration.repository.JpaMarketplaceIntegrationRepository;
 import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderItemRepository;
 import com.atelie.ecommerce.infrastructure.persistence.cart.JpaCartItemRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
+import com.atelie.ecommerce.application.service.analytics.AnalyticsService;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -65,9 +67,11 @@ class ProductServiceRecoveryTest {
     @Mock
     private JpaOrderItemRepository orderItemRepository;
     @Mock
-    private JpaCartItemRepository cartItemRepository;
-    @Mock
     private jakarta.persistence.EntityManager entityManager;
+    @Mock
+    private ProductPersistenceMapper persistenceMapper;
+    @Mock
+    private AnalyticsService analyticsService;
 
     @InjectMocks
     private ProductService productService;
@@ -77,6 +81,29 @@ class ProductServiceRecoveryTest {
     @BeforeEach
     void setUp() {
         categoryId = UUID.randomUUID();
+        mockPersistenceMapper();
+    }
+
+    private void mockPersistenceMapper() {
+        lenient().when(persistenceMapper.toDomain(any())).thenAnswer(inv -> {
+            ProductEntity entity = inv.getArgument(0);
+            if (entity == null) return null;
+            return Product.builder()
+                .id(entity.getId())
+                .name(entity.getName())
+                .weight(entity.getWeight())
+                .height(entity.getHeight())
+                .variants(entity.getVariants() != null ? entity.getVariants().stream()
+                    .map(v -> ProductVariant.builder()
+                        .id(v.getId())
+                        .sku(v.getSku())
+                        .name(v.getName())
+                        .weight(v.getWeight())
+                        .height(v.getHeight())
+                        .build())
+                    .toList() : List.of())
+                .build();
+        });
     }
 
     @Test

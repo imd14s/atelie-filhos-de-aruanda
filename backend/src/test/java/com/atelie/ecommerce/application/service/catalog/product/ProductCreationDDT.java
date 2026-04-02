@@ -19,6 +19,8 @@ import com.atelie.ecommerce.application.service.ai.GeminiIntegrationService;
 import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
 import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderItemRepository;
 import com.atelie.ecommerce.infrastructure.persistence.cart.JpaCartItemRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
+import com.atelie.ecommerce.application.service.analytics.AnalyticsService;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -56,6 +58,9 @@ class ProductCreationDDT {
     @Mock private JpaOrderItemRepository orderItemRepository;
     @Mock private JpaCartItemRepository cartItemRepository;
     @Mock private GtinGeneratorService gtinGenerator;
+    @Mock private jakarta.persistence.EntityManager entityManager;
+    @Mock private ProductPersistenceMapper persistenceMapper;
+    @Mock private AnalyticsService analyticsService;
 
     @InjectMocks
     private ProductService productService;
@@ -75,9 +80,10 @@ class ProductCreationDDT {
     @DisplayName("DDT: Validação de Fluxos de Criação de Produto")
     void testProductCreation(ProductTestScenario scenario) {
         // Arrange
+        mockPersistenceMapper();
         if (scenario.categoryExists) {
             when(categoryRepository.findById(any())).thenReturn(Optional.of(new CategoryEntity()));
-        } else if (scenario.inputDto.getCategoryId() != null) {
+        } else if (scenario.inputDto != null && scenario.inputDto.getCategoryId() != null) {
             when(categoryRepository.findById(any())).thenReturn(Optional.empty());
         }
 
@@ -87,7 +93,6 @@ class ProductCreationDDT {
                 if (p.getId() == null) p.setId(UUID.randomUUID());
                 return p;
             });
-            lenient().when(gtinGenerator.generateInternalEan13()).thenReturn("1234567890123");
         }
 
         // Act & Assert
@@ -105,6 +110,44 @@ class ProductCreationDDT {
                 scenario.extraAssertions.accept(result);
             }
         }
+    }
+
+    private void mockPersistenceMapper() {
+        lenient().when(gtinGenerator.generateInternalEan13()).thenReturn("1234567890123");
+        lenient().when(persistenceMapper.toDomain(any())).thenAnswer(inv -> {
+            ProductEntity entity = inv.getArgument(0);
+            if (entity == null) return null;
+            
+            List<ProductVariant> variants = entity.getVariants() != null ? entity.getVariants().stream()
+                .map(v -> ProductVariant.builder()
+                    .id(v.getId())
+                    .sku(v.getSku())
+                    .name(v.getName())
+                    .price(v.getPrice())
+                    .stockQuantity(v.getStockQuantity())
+                    .isMain(v.getIsMain())
+                    .imageUrl(v.getImageUrl())
+                    .build())
+                .toList() : List.of();
+
+            BigDecimal price = entity.getPrice();
+            if (price == null && !variants.isEmpty()) {
+                price = variants.stream()
+                    .filter(v -> Boolean.TRUE.equals(v.getIsMain()))
+                    .map(ProductVariant::getPrice)
+                    .findFirst()
+                    .orElse(variants.get(0).getPrice());
+            }
+
+            return Product.builder()
+                .id(entity.getId())
+                .name(entity.getName())
+                .price(price)
+                .slug(entity.getSlug())
+                .stockQuantity(variants.stream().mapToInt(v -> v.getStockQuantity() != null ? v.getStockQuantity() : 0).sum())
+                .variants(variants)
+                .build();
+        });
     }
 
     static Stream<Arguments> provideScenarios() {
@@ -156,8 +199,6 @@ class ProductCreationDDT {
                 )).build(),
                 false, null, 1,
                 p -> {
-                    // Aqui não conseguimos validar facilmente se o ID mudou sem capturar o save(), 
-                    // mas o fato de NÃO dar erro de persistência (simulado pelo mock) já é o teste.
                 }
             )),
 

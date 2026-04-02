@@ -55,6 +55,10 @@ class ProductInventoryDDTTest {
     private com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderItemRepository orderItemRepository;
     @Mock
     private com.atelie.ecommerce.infrastructure.persistence.cart.JpaCartItemRepository cartItemRepository;
+    @Mock
+    private jakarta.persistence.EntityManager entityManager;
+    @Mock
+    private com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper persistenceMapper;
 
     @InjectMocks
     private ProductService productService;

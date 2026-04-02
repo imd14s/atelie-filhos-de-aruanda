@@ -33,6 +33,7 @@ public class ProductVariantResponse {
     private BigDecimal width;
     private BigDecimal length;
     private Boolean active;
+    private Boolean isMain;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

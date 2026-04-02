@@ -32,4 +32,14 @@ public class AiContentService {
         }
         return imageUrlOrPath.trim();
     }
+
+    /**
+     * Gera informações de produto (descrição e tags) baseadas no nome e imagem.
+     */
+    public java.util.Map<String, String> generateProductInfo(String name, String imageUrl) {
+        java.util.Map<String, String> result = new java.util.HashMap<>();
+        result.put("description", generateDescription(name, "Inspirado por " + name));
+        result.put("tags", "artesanato, espiritualidade, axé");
+        return result;
+    }
 }

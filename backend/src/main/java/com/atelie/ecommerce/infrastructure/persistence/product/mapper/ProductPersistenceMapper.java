@@ -21,11 +21,10 @@ import java.util.stream.Collectors;
 @Mapper(componentModel = "spring")
 public interface ProductPersistenceMapper {
 
-    @Mapping(target = "categoryId", source = "categoryId")
+    @Mapping(target = "categoryId", source = "category.id")
     @Mapping(target = "stockQuantity", expression = "java(entity.calculateTotalStockQuantity())")
-    @Mapping(target = "discountPercentage", expression = "java(entity.getDiscountPercentage())")
     @Mapping(target = "media", source = "media", qualifiedByName = "mapMediaToDomain")
-    Product toDomain(ProductEntity entity);
+    com.atelie.ecommerce.domain.catalog.model.Product toDomain(ProductEntity entity);
 
     @Mapping(target = "productId", source = "product.id")
     @Mapping(target = "media", source = "media", qualifiedByName = "mapMediaToDomain")

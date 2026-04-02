@@ -64,6 +64,7 @@ class ProductServiceCoverageTest {
     @Mock private JpaOrderItemRepository orderItemRepository;
     @Mock private JpaCartItemRepository cartItemRepository;
     @Mock private ProductPersistenceMapper persistenceMapper;
+    @Mock private jakarta.persistence.EntityManager entityManager;
 
     @InjectMocks
     private ProductService productService;
@@ -80,6 +81,9 @@ class ProductServiceCoverageTest {
         productEntity.setSlug("test-product");
         productEntity.setMarketplaces(new HashSet<>());
         productEntity.setVariants(new LinkedHashSet<>());
+        lenient().when(persistenceMapper.toDomain(any())).thenReturn(Product.builder().id(productId).name("Mocked Product").variants(new ArrayList<>()).build());
+        lenient().when(persistenceMapper.toDomainVariant(any())).thenReturn(ProductVariant.builder().build());
+        lenient().when(persistenceMapper.toDomainVariants(any())).thenReturn(new ArrayList<>());
     }
 
     @Test
@@ -106,6 +110,7 @@ class ProductServiceCoverageTest {
         ProductVariant v1 = ProductVariant.builder().name("V1").sku("").build();
         Product domain = Product.builder().name("P").categoryId(productId).variants(Collections.singletonList(v1)).build();
 
+        when(persistenceMapper.toDomain(any())).thenReturn(Product.builder().build());
         Product result = productService.saveProduct(domain);
         assertNotNull(result);
         verify(productRepository).save(any());
@@ -281,7 +286,21 @@ class ProductServiceCoverageTest {
         productEntity.getVariants().add(v);
 
         when(productRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        Product domain = Product.builder().name("Test Product").variants(new ArrayList<>()).build();
+
+        ProductVariant dv = ProductVariant.builder()
+            .name("V1")
+            .sku("V1-SKU")
+            .media(Arrays.asList(
+                com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder().url("v.mp4").type("VIDEO").build(),
+                com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder().url("i1.jpg").type("IMAGE").build(),
+                com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder().url("i2.jpg").type("IMAGE").isMain(true).build()
+            ))
+            .build();
+
+        Product domain = Product.builder()
+            .name("Test Product")
+            .variants(Collections.singletonList(dv))
+            .build();
         productService.saveProduct(domain);
         
         ArgumentCaptor<ProductEntity> captor = ArgumentCaptor.forClass(ProductEntity.class);
@@ -300,22 +319,28 @@ class ProductServiceCoverageTest {
     @DisplayName("Deve testar fallbacks de syncImagesFromVariants")
     void syncImagesFromVariants_Fallbacks() {
         productEntity.getVariants().clear();
-        
         UUID v1Id = UUID.randomUUID();
         UUID v2Id = UUID.randomUUID();
         
-        ProductVariantEntity v1 = new ProductVariantEntity(); 
-        v1.setId(v1Id); v1.setActive(false); v1.setName("v1_inative"); v1.setIsMain(false);
-        ProductVariantEntity v2 = new ProductVariantEntity(); 
-        v2.setId(v2Id); v2.setActive(true); v2.setName("v2"); v2.setIsMain(false);
-        
-        productEntity.getVariants().add(v1);
-        productEntity.getVariants().add(v2);
-        
-        when(productRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        
-        Product domain = Product.builder().name("Test Product").variants(new ArrayList<>()).build();
+        ProductVariant dv1 = ProductVariant.builder().id(v1Id).name("v1_inative").active(false).isMain(false).build();
+        ProductVariant dv2 = ProductVariant.builder().id(v2Id).name("v2").active(true).isMain(false).build();
+
+        Product domain = Product.builder()
+            .name("Test Product")
+            .variants(Arrays.asList(dv1, dv2))
+            .build();
         domain.setParentVariantId(null); // Force service to re-calculate fallback
+        when(persistenceMapper.toDomain(any())).thenAnswer(inv -> {
+            ProductEntity entity = inv.getArgument(0);
+            return Product.builder()
+                .id(entity.getId())
+                .parentVariantId(entity.getParentVariantId())
+                .variants(entity.getVariants().stream()
+                    .map(ve -> ProductVariant.builder().id(ve.getId()).name(ve.getName()).build())
+                    .collect(java.util.stream.Collectors.toList()))
+                .build();
+        });
+
         Product saved = productService.saveProduct(domain);
         
         ProductVariant mainVariant = saved.getVariants().stream()
