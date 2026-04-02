@@ -19,9 +19,6 @@ public class BlogCategoryEntity {
     @Column(nullable = false)
     private String name;
 
-    @Column(unique = true, nullable = false)
-    private String slug;
-
     @Column(name = "parent_id")
     private UUID parentId;
 
@@ -39,25 +36,10 @@ public class BlogCategoryEntity {
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
         if (active == null) active = true;
-        if (slug == null || slug.isBlank()) {
-            this.slug = generateSlug(this.name);
-        }
     }
 
     @PreUpdate
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
-        if (slug == null || slug.isBlank()) {
-            this.slug = generateSlug(this.name);
-        }
-    }
-
-    private String generateSlug(String name) {
-        if (name == null) return null;
-        return name.toLowerCase()
-                .replaceAll("[^a-z0-9\\s]", "")
-                .replaceAll("\\s+", "-")
-                .replaceAll("-+", "-")
-                .trim();
     }
 }

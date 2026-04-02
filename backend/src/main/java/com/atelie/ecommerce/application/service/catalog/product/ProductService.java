@@ -58,11 +58,7 @@ public class ProductService {
                 .orElseThrow(() -> new NotFoundException("Product not found with id: " + id));
     }
 
-    public com.atelie.ecommerce.domain.catalog.model.Product findBySlug(String slug) {
-        return productRepository.findBySlug(slug)
-                .map(persistenceMapper::toDomain)
-                .orElseThrow(() -> new NotFoundException("Product not found with slug: " + slug));
-    }
+
 
     @CacheEvict(value = "products", allEntries = true)
     @Transactional
@@ -127,17 +123,11 @@ public class ProductService {
         validateVariantsSkuAgainstDatabase(finalVariants, null);
 
         sanitizeAndMapEntityImages(entity, finalVariants, product, cidMap);
-        handleMarketplaces(entity);
-
-        if (entity.getSlug() == null || entity.getSlug().isEmpty()) {
-            entity.generateSlug();
-        }
 
         syncImagesFromVariants(entity);
 
         ProductEntity saved = productRepository.save(entity);
         eventPublisher.publishEvent(new ProductSavedEvent(saved.getId(), true));
-        syncMarketplaces(saved);
 
         return persistenceMapper.toDomain(saved);
     }
@@ -150,7 +140,6 @@ public class ProductService {
                 .orElseThrow(() -> new NotFoundException("Produto não encontrado: " + id));
 
         Set<String> oldUrls = collectAllImageUrls(existing);
-        Set<ServiceProviderEntity> oldMarketplaces = new HashSet<>(existing.getMarketplaces());
 
         Map<String, String> cidMap = uploadAndMapImages(images);
         
@@ -172,10 +161,10 @@ public class ProductService {
             existing.setCategory(category);
         }
 
-        if (product.getMarketplaceIds() != null) {
-            Set<ServiceProviderEntity> providers = new HashSet<>(
-                    providerRepository.findAllById(product.getMarketplaceIds()));
-            existing.setMarketplaces(providers);
+        if (product.getCategoryId() != null) {
+            CategoryEntity category = categoryRepository.findById(product.getCategoryId())
+                    .orElseThrow(() -> new NotFoundException("Categoria não encontrada: " + product.getCategoryId()));
+            existing.setCategory(category);
         }
 
         List<InventoryMovementRequest> movements = new ArrayList<>();
@@ -203,8 +192,6 @@ public class ProductService {
         }
 
         eventPublisher.publishEvent(new ProductSavedEvent(saved.getId(), false));
-        handleRemovedMarketplaces(oldMarketplaces, saved);
-        syncMarketplaces(saved);
 
         return persistenceMapper.toDomain(saved);
     }
@@ -225,8 +212,8 @@ public class ProductService {
             main.setStockQuantity(domain.getStockQuantity());
         }
 
-        if (domain.getSlug() != null && !domain.getSlug().isBlank()) {
-            entity.setSlug(domain.getSlug());
+        if (domain.getStockQuantity() != null && (domain.getVariants() == null || domain.getVariants().isEmpty())) {
+            main.setStockQuantity(domain.getStockQuantity());
         }
         entity.setActive(domain.getActive() != null ? domain.getActive() : entity.isActive());
         entity.setAlertEnabled(domain.getAlertEnabled() != null ? domain.getAlertEnabled() : entity.isAlertEnabled());
@@ -410,11 +397,6 @@ public class ProductService {
         return urls;
     }
 
-    private void handleMarketplaces(ProductEntity product) {
-        if (product.getMarketplaces() == null || product.getMarketplaces().isEmpty()) {
-            providerRepository.findByCode("LOJA_VIRTUAL").ifPresent(p -> product.setMarketplaces(Collections.singleton(p)));
-        }
-    }
 
     private void prepareVariants(ProductEntity product, List<ProductVariantEntity> variants, boolean isNew, com.atelie.ecommerce.domain.catalog.model.Product productDto) {
         if (variants == null || variants.isEmpty()) {
@@ -589,13 +571,6 @@ public class ProductService {
         if (publicId != null) cloudinaryService.delete(publicId, "image");
     }
 
-    private void handleRemovedMarketplaces(Set<ServiceProviderEntity> oldOnes, ProductEntity p) {
-        // Implementation omitted for brevity
-    }
-
-    private void syncMarketplaces(ProductEntity p) {
-        // Implementation omitted for brevity
-    }
 
     @Transactional(readOnly = true)
     public Page<com.atelie.ecommerce.domain.catalog.model.Product> searchProducts(String query, Pageable pageable) {

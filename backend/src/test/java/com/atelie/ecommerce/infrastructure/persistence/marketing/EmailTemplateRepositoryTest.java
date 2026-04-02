@@ -30,7 +30,6 @@ class EmailTemplateRepositoryTest {
 
     record ConstraintTestCase(
             String description,
-            String slug,
             String name,
             String subject,
             String content,
@@ -41,7 +40,6 @@ class EmailTemplateRepositoryTest {
     @MethodSource("constraintScenarios")
     void constraints_Ddt(ConstraintTestCase testCase) {
         EmailTemplateEntity entity = EmailTemplateEntity.builder()
-                .slug(testCase.slug)
                 .name(testCase.name)
                 .subject(testCase.subject)
                 .content(testCase.content)
@@ -54,49 +52,24 @@ class EmailTemplateRepositoryTest {
         } else {
             assertDoesNotThrow(() -> {
                 entityManager.persistAndFlush(entity);
-                assertEquals(testCase.slug.toUpperCase(), entity.getSlug());
+                assertNotNull(entity.getId());
             });
         }
     }
 
     static Stream<Arguments> constraintScenarios() {
         return Stream.of(
-                Arguments.of(new ConstraintTestCase("Sucesso", "welcome", "Welcome", "Hello", "Welcome content", null)),
-                Arguments.of(new ConstraintTestCase("Erro: Slug Nulo", null, "Name", "Sub", "Cont", Exception.class)),
-                Arguments.of(new ConstraintTestCase("Erro: Nome Nulo", "S1", null, "Sub", "Cont", Exception.class)),
-                Arguments.of(new ConstraintTestCase("Erro: Assunto Nulo", "S2", "Name", null, "Cont", Exception.class)),
-                Arguments.of(new ConstraintTestCase("Erro: Conteudo Nulo", "S3", "Name", "Sub", null, Exception.class))
+                Arguments.of(new ConstraintTestCase("Sucesso", "Welcome", "Hello", "Welcome content", null)),
+                Arguments.of(new ConstraintTestCase("Erro: Nome Nulo", null, "Sub", "Cont", Exception.class)),
+                Arguments.of(new ConstraintTestCase("Erro: Assunto Nulo", "Name", null, "Cont", Exception.class)),
+                Arguments.of(new ConstraintTestCase("Erro: Conteudo Nulo", "Name", "Sub", null, Exception.class))
         );
-    }
-
-    @Test
-    @DisplayName("Erro: Slug Duplicado")
-    void duplicateSlug_ThrowsException() {
-        EmailTemplateEntity t1 = EmailTemplateEntity.builder()
-                .slug("TEMPLATE1")
-                .name("Name 1")
-                .subject("Sub 1")
-                .content("Content 1")
-                .build();
-        entityManager.persistAndFlush(t1);
-
-        EmailTemplateEntity t2 = EmailTemplateEntity.builder()
-                .slug("template1") 
-                .name("Name 2")
-                .subject("Sub 2")
-                .content("Content 2")
-                .build();
-
-        assertThrows(Exception.class, () -> {
-            entityManager.persistAndFlush(t2);
-        });
     }
 
     @Test
     @DisplayName("Busca por AutomationType e Ativo")
     void findByAutomationTypeAndIsActiveTrue_Works() {
         EmailTemplateEntity t1 = EmailTemplateEntity.builder()
-                .slug("ORDER_CONF")
                 .name("Order Confirmation")
                 .subject("Confirmed")
                 .content("Content")
@@ -107,6 +80,6 @@ class EmailTemplateRepositoryTest {
 
         var found = repository.findByAutomationTypeAndIsActiveTrue(AutomationType.ORDER_CONFIRM);
         assertTrue(found.isPresent());
-        assertEquals("ORDER_CONF", found.get().getSlug());
+        assertEquals("Order Confirmation", found.get().getName());
     }
 }

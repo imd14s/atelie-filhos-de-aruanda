@@ -62,10 +62,7 @@ public class BlogService {
                 .active(request.getActive() != null ? request.getActive() : true)
                 .build();
 
-        // Validação de Unicidade
-        if (blogRepository.existsCategoryBySlug(category.getSlug())) {
-            throw new DuplicateResourceException("Já existe uma categoria com este nome/slug.");
-        }
+
 
         return mapToCategoryResponse(blogRepository.saveCategory(category));
     }
@@ -97,10 +94,7 @@ public class BlogService {
             category.setActive(request.getActive());
         }
 
-        // Validação de Unicidade de Slug na atualização
-        if (blogRepository.existsCategoryBySlugAndIdNot(category.getSlug(), id)) {
-            throw new DuplicateResourceException("O nome informado gera um slug que já está em uso por outra categoria.");
-        }
+
 
         return mapToCategoryResponse(blogRepository.saveCategory(category));
     }
@@ -138,7 +132,9 @@ public class BlogService {
     }
 
     private BlogCategory getOrCreateOthersCategory() {
-        return blogRepository.findCategoryBySlug("outros")
+        return blogRepository.findAllCategories(true).stream()
+                .filter(c -> "Outros".equalsIgnoreCase(c.getName()))
+                .findFirst()
                 .orElseGet(() -> {
                     BlogCategory others = BlogCategory.builder()
                             .name("Outros")
@@ -162,10 +158,7 @@ public class BlogService {
         blogRepository.findCategoryById(request.getCategoryId())
                 .orElseThrow(() -> new NotFoundException("Categoria não encontrada."));
 
-        String slug = BlogPost.generateSlug(request.getTitle());
-        if (blogRepository.existsPostBySlug(slug)) {
-            throw new DuplicateResourceException("Já existe um artigo com este título ou link (slug).");
-        }
+
 
         BlogPost post = BlogPost.builder()
                 .content(request.getContent())
@@ -176,7 +169,6 @@ public class BlogService {
                 .active(request.getActive() != null ? request.getActive() : true)
                 .build();
         
-        // setTitle também gera o slug interno
         post.setTitle(request.getTitle());
 
         BlogPost savedPost = blogRepository.savePost(post);
@@ -213,11 +205,7 @@ public class BlogService {
                     .orElseThrow(() -> new NotFoundException("Categoria não encontrada."));
         }
 
-        // Validação de Unicidade
-        String newSlug = BlogPost.generateSlug(request.getTitle());
-        if (blogRepository.existsPostBySlugAndIdNot(newSlug, id)) {
-            throw new DuplicateResourceException("Já existe outro artigo com este título ou link (slug).");
-        }
+
 
         post.setTitle(request.getTitle());
         post.setContent(request.getContent());
@@ -246,26 +234,21 @@ public class BlogService {
     }
 
     @Transactional(readOnly = true)
-    public Page<BlogPostResponse> listPosts(String categorySlug, boolean activeOnly, Pageable pageable) {
-        Page<BlogPost> posts;
-        if (categorySlug != null && !categorySlug.isEmpty()) {
-            posts = blogRepository.findPostsByCategorySlug(categorySlug, activeOnly, pageable);
-        } else {
-            posts = blogRepository.findAllPosts(activeOnly, pageable);
+    public Page<BlogPostResponse> listPosts(String categoryIdStr, boolean activeOnly, Pageable pageable) {
+        if (categoryIdStr != null && !categoryIdStr.trim().isEmpty()) {
+            UUID categoryId = UUID.fromString(categoryIdStr);
+            return blogRepository.findPostsByCategory(categoryId, activeOnly, pageable)
+                    .map(this::getPostResponse);
         }
-        
-        return posts.map(this::getPostResponse);
-    }
-
-    @Transactional(readOnly = true)
-    public Page<BlogPostResponse> listPostsByCategory(UUID categoryId, Pageable pageable) {
-        return blogRepository.findPostsByCategory(categoryId, true, pageable)
+        return blogRepository.findAllPosts(activeOnly, pageable)
                 .map(this::getPostResponse);
     }
 
+
+
     @Transactional(readOnly = true)
-    public BlogPostResponse getPostBySlug(String slug) {
-        BlogPost post = blogRepository.findPostBySlug(slug)
+    public BlogPostResponse getPostById(UUID id) {
+        BlogPost post = blogRepository.findPostById(id)
                 .orElseThrow(() -> new NotFoundException("Artigo não encontrado."));
         return getPostResponse(post);
     }
@@ -364,7 +347,7 @@ public class BlogService {
             User user = userRepository.findById(comment.getUserId()).orElse(null);
             if (user != null && user.getEmail() != null) {
                 String frontendUrl = configService.requireString("app.frontend-url");
-                String articleLink = frontendUrl + "/blog/" + post.getSlug();
+                String articleLink = frontendUrl + "/blog/" + post.getId();
                 
                 java.util.Map<String, Object> context = new java.util.HashMap<>();
                 context.put("user_name", user.getName());
@@ -419,7 +402,6 @@ public class BlogService {
         return BlogPostResponse.builder()
                 .id(post.getId())
                 .title(post.getTitle())
-                .slug(post.getSlug())
                 .content(post.getContent())
                 .coverImageUrl(post.getCoverImageUrl())
                 .videoUrl(post.getVideoUrl())
@@ -431,12 +413,10 @@ public class BlogService {
                 .products(products)
                 .build();
     }
-
     private BlogCategoryResponse mapToCategoryResponse(BlogCategory category) {
         return BlogCategoryResponse.builder()
                 .id(category.getId())
                 .name(category.getName())
-                .slug(category.getSlug())
                 .parentId(category.getParentId())
                 .active(category.getActive())
                 .createdAt(category.getCreatedAt())
@@ -451,13 +431,11 @@ public class BlogService {
         
         var postOpt = blogRepository.findPostById(comment.getPostId());
         String postTitle = postOpt.map(BlogPost::getTitle).orElse("Artigo não encontrado");
-        String postSlug = postOpt.map(BlogPost::getSlug).orElse("#");
                 
         return BlogCommentResponse.builder()
                 .id(comment.getId())
                 .postId(comment.getPostId())
                 .postTitle(postTitle)
-                .postSlug(postSlug)
                 .userId(comment.getUserId())
                 .userName(userName)
                 .userPhotoUrl(userPhotoUrl)

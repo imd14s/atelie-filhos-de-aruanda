@@ -11,10 +11,6 @@ import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariant
 import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
-import com.atelie.ecommerce.application.integration.MarketplaceIntegrationFactory;
-import com.atelie.ecommerce.application.integration.IMarketplaceAdapter;
-import com.atelie.ecommerce.infrastructure.persistence.integration.repository.JpaMarketplaceIntegrationRepository;
-import com.atelie.ecommerce.infrastructure.persistence.integration.entity.MarketplaceIntegrationEntity;
 import com.atelie.ecommerce.api.config.DynamicConfigService;
 import com.atelie.ecommerce.application.service.ai.GeminiIntegrationService;
 import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderItemRepository;
@@ -58,8 +54,6 @@ class ProductServiceCoverageTest {
     @Mock private JpaServiceProviderRepository providerRepository;
     @Mock private DynamicConfigService configService;
     @Mock private ApplicationEventPublisher eventPublisher;
-    @Mock private MarketplaceIntegrationFactory marketplaceFactory;
-    @Mock private JpaMarketplaceIntegrationRepository marketplaceRepository;
     @Mock private GeminiIntegrationService geminiIntegrationService;
     @Mock private CloudinaryService cloudinaryService;
     @Mock private InventoryService inventoryService;
@@ -67,6 +61,8 @@ class ProductServiceCoverageTest {
     @Mock private JpaCartItemRepository cartItemRepository;
     @Mock private ProductPersistenceMapper persistenceMapper;
     @Mock private jakarta.persistence.EntityManager entityManager;
+    @Mock private GtinGeneratorService gtinGenerator;
+    @Mock private com.atelie.ecommerce.application.service.analytics.AnalyticsService analyticsService;
 
     @InjectMocks
     private ProductService productService;
@@ -80,7 +76,7 @@ class ProductServiceCoverageTest {
         productEntity = new ProductEntity();
         productEntity.setId(productId);
         productEntity.setName("Test Product");
-        productEntity.setSlug("test-product");
+
         productEntity.setMarketplaces(new HashSet<>());
         productEntity.setVariants(new ArrayList<>());
         
@@ -103,13 +99,6 @@ class ProductServiceCoverageTest {
     void findById_NotFound_ShouldThrowException() {
         when(productRepository.findById(productId)).thenReturn(Optional.empty());
         assertThrows(com.atelie.ecommerce.api.common.exception.NotFoundException.class, () -> productService.findById(productId));
-    }
-
-    @Test
-    @DisplayName("Deve buscar produto por Slug e disparar 404")
-    void findBySlug_NotFound_ShouldThrowException() {
-        when(productRepository.findBySlug(any())).thenReturn(Optional.empty());
-        assertThrows(com.atelie.ecommerce.api.common.exception.NotFoundException.class, () -> productService.findBySlug("any"));
     }
 
     @Test
@@ -166,7 +155,7 @@ class ProductServiceCoverageTest {
         when(productRepository.findByIdWithLock(productId)).thenReturn(Optional.of(productEntity));
         when(productRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         
-        Product update = Product.builder().id(productId).marketplaceIds(Collections.emptyList()).build();
+        Product update = Product.builder().id(productId).build();
         productService.updateProduct(productId, update, null);
         
         verify(productRepository).save(any());
@@ -224,27 +213,7 @@ class ProductServiceCoverageTest {
         verify(inventoryService, times(2)).addMovement(any(), any(), anyInt(), anyString(), anyString());
     }
 
-    @Test
-    @DisplayName("Deve sincronizar com marketplace se houver adaptação ativa")
-    void syncMarketplaces_FullFlow() {
-        ServiceProviderEntity provider = new ServiceProviderEntity();
-        provider.setCode("SHOPEE");
-        productEntity.getMarketplaces().add(provider);
-        
-        MarketplaceIntegrationEntity integration = new MarketplaceIntegrationEntity();
-        integration.setActive(true);
-        integration.setProvider("shopee");
-        
-        when(marketplaceRepository.findAllByProvider("shopee")).thenReturn(Collections.singletonList(integration));
-        IMarketplaceAdapter adapter = mock(IMarketplaceAdapter.class);
-        when(marketplaceFactory.getAdapter("shopee")).thenReturn(Optional.of(adapter));
-        
-        when(productRepository.save(any())).thenReturn(productEntity);
-        Product domain = Product.builder().name("Test Product").marketplaceIds(Collections.singletonList(UUID.randomUUID())).build();
-        productService.saveProduct(domain, null);
-        
-        verify(adapter).exportProduct(any(), eq(integration));
-    }
+
 
     @Test
     @DisplayName("Deve buscar produtos por query")
@@ -263,18 +232,6 @@ class ProductServiceCoverageTest {
         productService.updateImageUrl(productId, "http://new-url.com");
         assertEquals("http://new-url.com", productEntity.getImageUrl());
         verify(productRepository).save(productEntity);
-    }
-
-    @Test
-    @DisplayName("Deve adicionar sufixo em slug duplicado")
-    void saveProduct_DuplicateSlugSuffix() {
-        when(productRepository.existsBySlug(anyString())).thenReturn(true);
-        when(productRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        
-        Product domain = Product.builder().name("D").slug("dupe").build();
-        productService.saveProduct(domain, null);
-        
-        verify(productRepository).save(argThat(p -> p.getSlug().startsWith("dupe-")));
     }
 
     @Test

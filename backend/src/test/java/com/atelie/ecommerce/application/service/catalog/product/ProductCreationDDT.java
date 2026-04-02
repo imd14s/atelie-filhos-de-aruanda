@@ -11,9 +11,7 @@ import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariant
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
-import com.atelie.ecommerce.infrastructure.persistence.integration.repository.JpaMarketplaceIntegrationRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
-import com.atelie.ecommerce.application.integration.MarketplaceIntegrationFactory;
 import com.atelie.ecommerce.api.config.DynamicConfigService;
 import com.atelie.ecommerce.application.service.ai.GeminiIntegrationService;
 import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
@@ -51,8 +49,6 @@ class ProductCreationDDT {
     @Mock private InventoryService inventoryService;
     @Mock private JpaServiceProviderRepository providerRepository;
     @Mock private DynamicConfigService configService;
-    @Mock private MarketplaceIntegrationFactory marketplaceFactory;
-    @Mock private JpaMarketplaceIntegrationRepository marketplaceRepository;
     @Mock private GeminiIntegrationService geminiIntegrationService;
     @Mock private CloudinaryService cloudinaryService;
     @Mock private JpaOrderItemRepository orderItemRepository;
@@ -143,7 +139,6 @@ class ProductCreationDDT {
                 .id(entity.getId())
                 .name(entity.getName())
                 .price(price)
-                .slug(entity.getSlug())
                 .stockQuantity(variants.stream().mapToInt(v -> v.getStockQuantity() != null ? v.getStockQuantity() : 0).sum())
                 .variants(variants)
                 .build();
@@ -159,7 +154,6 @@ class ProductCreationDDT {
                 false, null, 1, 
                 p -> {
                     assertTrue(p.getVariants().get(0).getIsMain());
-                    assertNotNull(p.getSlug());
                 }
             )),
 

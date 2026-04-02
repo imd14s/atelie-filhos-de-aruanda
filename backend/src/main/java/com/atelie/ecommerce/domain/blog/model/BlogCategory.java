@@ -19,7 +19,7 @@ import java.util.UUID;
 public class BlogCategory {
     private UUID id;
     private String name;
-    private String slug;
+
     private UUID parentId;
     private Boolean active;
     private LocalDateTime createdAt;

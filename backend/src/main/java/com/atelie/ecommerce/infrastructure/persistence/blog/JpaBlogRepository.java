@@ -35,7 +35,6 @@ public class JpaBlogRepository implements BlogRepository {
         return BlogPost.builder()
                 .id(entity.getId())
                 .title(entity.getTitle())
-                .slug(entity.getSlug())
                 .content(entity.getContent())
                 .coverImageUrl(entity.getCoverImageUrl())
                 .videoUrl(entity.getVideoUrl())
@@ -52,7 +51,6 @@ public class JpaBlogRepository implements BlogRepository {
         return BlogCategory.builder()
                 .id(entity.getId())
                 .name(entity.getName())
-                .slug(entity.getSlug())
                 .parentId(entity.getParentId())
                 .active(entity.getActive())
                 .createdAt(entity.getCreatedAt())
@@ -124,7 +122,6 @@ public class JpaBlogRepository implements BlogRepository {
         }
 
         entity.setTitle(post.getTitle());
-        entity.setSlug(post.getSlug());
         entity.setContent(post.getContent());
         entity.setCoverImageUrl(post.getCoverImageUrl());
         entity.setVideoUrl(post.getVideoUrl());
@@ -144,11 +141,6 @@ public class JpaBlogRepository implements BlogRepository {
     @Override
     public Optional<BlogPost> findPostById(UUID id) {
         return postRepository.findById(id).map(this::mapToDomain);
-    }
-
-    @Override
-    public Optional<BlogPost> findPostBySlug(String slug) {
-        return postRepository.findBySlug(slug).map(this::mapToDomain);
     }
 
     @Override
@@ -176,12 +168,6 @@ public class JpaBlogRepository implements BlogRepository {
     }
 
     @Override
-    public Page<BlogPost> findPostsByCategorySlug(String slug, boolean activeOnly, Pageable pageable) {
-        return postRepository.findByCategorySlug(slug, activeOnly, pageable)
-                .map(this::mapToDomain);
-    }
-
-    @Override
     public void deletePost(UUID id) {
         postRepository.deleteById(id);
     }
@@ -201,7 +187,6 @@ public class JpaBlogRepository implements BlogRepository {
         }
 
         entity.setName(category.getName());
-        entity.setSlug(category.getSlug());
         entity.setParentId(category.getParentId());
         entity.setActive(category.getActive());
 
@@ -215,33 +200,8 @@ public class JpaBlogRepository implements BlogRepository {
     }
 
     @Override
-    public boolean existsPostBySlug(String slug) {
-        return postRepository.existsBySlug(slug);
-    }
-
-    @Override
-    public boolean existsPostBySlugAndIdNot(String slug, UUID id) {
-        return postRepository.existsBySlugAndIdNot(slug, id);
-    }
-
-    @Override
-    public boolean existsCategoryBySlug(String slug) {
-        return categoryRepository.existsBySlug(slug);
-    }
-
-    @Override
-    public boolean existsCategoryBySlugAndIdNot(String slug, UUID id) {
-        return categoryRepository.existsBySlugAndIdNot(slug, id);
-    }
-
-    @Override
     public Optional<BlogCategory> findCategoryById(UUID id) {
         return categoryRepository.findById(id).map(this::mapToDomain);
-    }
-
-    @Override
-    public Optional<BlogCategory> findCategoryBySlug(String slug) {
-        return categoryRepository.findBySlug(slug).map(this::mapToDomain);
     }
 
     @Override

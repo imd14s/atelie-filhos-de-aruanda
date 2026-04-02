@@ -10,7 +10,6 @@ import java.util.UUID;
 @AllArgsConstructor
 public class EmailTemplate {
     private UUID id;
-    private String slug;
     private String name;
     private String subject;
     private String content;

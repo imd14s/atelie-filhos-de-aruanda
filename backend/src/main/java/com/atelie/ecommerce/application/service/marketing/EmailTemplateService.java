@@ -31,12 +31,6 @@ public class EmailTemplateService {
                 .orElseThrow(() -> new NoSuchElementException("Template não encontrado."));
     }
 
-    public EmailTemplate getBySlug(String slug) {
-        return templateRepository.findBySlug(slug)
-                .map(this::toDomain)
-                .orElseThrow(() -> new NoSuchElementException("Template não encontrado."));
-    }
-
     public EmailTemplate getByAutomationType(AutomationType type) {
         return templateRepository.findByAutomationTypeAndIsActiveTrue(type)
                 .map(this::toDomain)
@@ -58,7 +52,6 @@ public class EmailTemplateService {
         if (entity == null) return null;
         return EmailTemplate.builder()
                 .id(entity.getId())
-                .slug(entity.getSlug())
                 .name(entity.getName())
                 .subject(entity.getSubject())
                 .content(entity.getContent())
@@ -75,7 +68,6 @@ public class EmailTemplateService {
         if (domain == null) return null;
         return EmailTemplateEntity.builder()
                 .id(domain.getId())
-                .slug(domain.getSlug())
                 .name(domain.getName())
                 .subject(domain.getSubject())
                 .content(domain.getContent())

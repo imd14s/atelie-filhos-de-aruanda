@@ -65,7 +65,7 @@ public class BlogCategoryFlowDDTTest {
         BlogCategory subA = BlogCategory.builder().id(idSubA).name("Sub-categoria A").parentId(idA).build();
         BlogCategory catB = BlogCategory.builder().id(idB).name("Categoria B").build();
         BlogCategory catC = BlogCategory.builder().id(idC).name("Categoria C").build();
-        BlogCategory others = BlogCategory.builder().id(idOthers).name("Outros").slug("outros").build();
+        BlogCategory others = BlogCategory.builder().id(idOthers).name("Outros").build();
 
         // Mocking repo behavior
         when(blogRepository.findCategoryById(idA)).thenReturn(Optional.of(catA));
@@ -90,7 +90,7 @@ public class BlogCategoryFlowDDTTest {
         // 6 & 7. Delete C with linked article
         BlogPost post = BlogPost.builder().id(UUID.randomUUID()).title("Artigo C").categoryId(idC).build();
         when(blogRepository.findPostsByCategoryList(idC, false)).thenReturn(List.of(post));
-        when(blogRepository.findCategoryBySlug("outros")).thenReturn(Optional.of(others));
+        when(blogRepository.findAllCategories(true)).thenReturn(List.of(others));
         
         blogService.deleteCategory(idC);
         

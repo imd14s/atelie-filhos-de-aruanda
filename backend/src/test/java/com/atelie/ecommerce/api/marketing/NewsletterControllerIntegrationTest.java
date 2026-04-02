@@ -61,7 +61,6 @@ public class NewsletterControllerIntegrationTest {
         // Seed a template
         EmailTemplateEntity template = new EmailTemplateEntity();
         template.setId(java.util.UUID.randomUUID());
-        template.setSlug("NEWSLETTER_CONFIRM");
         template.setName("Newsletter Confirmation");
         template.setSubject("Bem-vindo!");
         template.setContent("Obrigado por se inscrever, {{name}}!");

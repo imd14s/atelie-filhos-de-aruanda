@@ -98,7 +98,6 @@ public class ProductFavoriteIntegrationTest {
         ProductEntity product = new ProductEntity();
         product.setId(UUID.randomUUID());
         product.setName("Product 1");
-        product.setSlug("product-1");
         product.setPrice(BigDecimal.TEN);
         product.setStockQuantity(100);
         product.setActive(true);

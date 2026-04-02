@@ -18,7 +18,6 @@ public class Product {
     private UUID id;
     private String name;
     private String description;
-    private String slug;
     private BigDecimal price;
     private BigDecimal originalPrice;
     private UUID categoryId;

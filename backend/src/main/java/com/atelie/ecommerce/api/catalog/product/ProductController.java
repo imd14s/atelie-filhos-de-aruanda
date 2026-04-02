@@ -35,16 +35,11 @@ public class ProductController {
     @GetMapping
     @Transactional(readOnly = true)
     public ResponseEntity<?> getAll(
-            @RequestParam(required = false) String slug,
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String marketplace,
             @RequestParam(required = false) String stockFilter,
             org.springframework.data.domain.Pageable pageable) {
-
-        if (slug != null) {
-            return ResponseEntity.ok(responseMapper.toResponse(productService.findBySlug(slug)));
-        }
 
         return ResponseEntity.ok(productService.searchAndFilterProducts(q, categoryId, marketplace, stockFilter, pageable)
                 .map(responseMapper::toResponse));

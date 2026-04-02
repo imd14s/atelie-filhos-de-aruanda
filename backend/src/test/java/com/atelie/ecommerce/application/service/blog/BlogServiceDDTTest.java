@@ -134,9 +134,9 @@ class BlogServiceDDTTest {
         UUID othersId = UUID.randomUUID();
         if (!scenario.linkedPosts.isEmpty()) {
             if (scenario.othersCategoryExists) {
-                when(blogRepository.findCategoryBySlug("outros")).thenReturn(Optional.of(BlogCategory.builder().id(othersId).slug("outros").build()));
+                when(blogRepository.findAllCategories(true)).thenReturn(List.of(BlogCategory.builder().id(othersId).name("Outros").build()));
             } else {
-                when(blogRepository.findCategoryBySlug("outros")).thenReturn(Optional.empty());
+                when(blogRepository.findAllCategories(true)).thenReturn(Collections.emptyList());
                 when(blogRepository.saveCategory(any())).thenAnswer(i -> {
                     BlogCategory c = i.getArgument(0);
                     c.setId(othersId);

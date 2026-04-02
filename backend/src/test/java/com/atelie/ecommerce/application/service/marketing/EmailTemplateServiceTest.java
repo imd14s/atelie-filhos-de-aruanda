@@ -29,7 +29,6 @@ class EmailTemplateServiceTest {
     private EmailTemplateService templateService;
 
     private static final UUID TEMPLATE_ID = UUID.randomUUID();
-    private static final String SLUG = "test-slug";
 
     @Test
     @DisplayName("listAll - Sucesso")
@@ -54,24 +53,9 @@ class EmailTemplateServiceTest {
     }
 
     @Test
-    @DisplayName("getBySlug - Sucesso e Erro")
-    void getBySlug_Ddt() {
-        // Found
-        EmailTemplateEntity entity = new EmailTemplateEntity();
-        when(templateRepository.findBySlug(SLUG)).thenReturn(Optional.of(entity));
-        EmailTemplate result = templateService.getBySlug(SLUG);
-        assertNotNull(result);
-
-        // Not Found
-        when(templateRepository.findBySlug(SLUG)).thenReturn(Optional.empty());
-        assertThrows(NoSuchElementException.class, () -> templateService.getBySlug(SLUG));
-    }
-
-    @Test
     @DisplayName("save - Sucesso")
     void save_Success() {
         EmailTemplate domain = new EmailTemplate();
-        domain.setSlug(SLUG);
         
         when(templateRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         EmailTemplate result = templateService.saveTemplate(domain);
@@ -81,9 +65,8 @@ class EmailTemplateServiceTest {
     }
 
     @Test
-    @DisplayName("delete - Sucesso e Erro")
+    @DisplayName("delete - Sucesso")
     void delete_Ddt() {
-        // Found
         templateService.deleteTemplate(TEMPLATE_ID);
         verify(templateRepository).deleteById(TEMPLATE_ID);
     }
@@ -95,11 +78,9 @@ class EmailTemplateServiceTest {
 
         EmailTemplate domain = new EmailTemplate();
         domain.setId(TEMPLATE_ID);
-        domain.setSlug(SLUG);
         
         EmailTemplateEntity entity = templateService.toEntity(domain);
         assertNotNull(entity);
         assertEquals(TEMPLATE_ID, entity.getId());
-        assertEquals(SLUG, entity.getSlug());
     }
 }

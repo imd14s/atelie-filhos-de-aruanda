@@ -285,8 +285,6 @@ public class GlobalExceptionHandler {
 
                 if (lowerMsg.contains("sku") || lowerMsg.contains("product_variants_sku") || lowerMsg.contains("ux_product_variants_sku")) {
                     message = isDuplicate ? "Já existe um produto ou variante com este SKU." : "O SKU é obrigatório e não pôde ser gerado automaticamente.";
-                } else if (lowerMsg.contains("slug") || lowerMsg.contains("products_slug") || lowerMsg.contains("ux_products_slug")) {
-                    message = isDuplicate ? "O link (slug) sugerido já existe. Tente alterar o título." : "O link (slug) é obrigatório e falhou ao ser gerado.";
                 } else if (lowerMsg.contains("idx_product_media_cover") || lowerMsg.contains("idx_product_global_media_cover")) {
                     message = "Cada variante do produto deve ter exatamente uma imagem de capa.";
                 } else if (lowerMsg.contains("idx_product_variant_main")) {

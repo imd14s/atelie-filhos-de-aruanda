@@ -42,10 +42,6 @@ class ProductInventoryDDTTest {
     @Mock
     private org.springframework.context.ApplicationEventPublisher eventPublisher;
     @Mock
-    private com.atelie.ecommerce.application.integration.MarketplaceIntegrationFactory marketplaceFactory;
-    @Mock
-    private com.atelie.ecommerce.infrastructure.persistence.integration.repository.JpaMarketplaceIntegrationRepository marketplaceRepository;
-    @Mock
     private com.atelie.ecommerce.application.service.ai.GeminiIntegrationService geminiIntegrationService;
     @Mock
     private com.atelie.ecommerce.infrastructure.service.media.CloudinaryService cloudinaryService;

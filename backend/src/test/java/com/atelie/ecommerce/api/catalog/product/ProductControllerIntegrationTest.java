@@ -121,25 +121,7 @@ public class ProductControllerIntegrationTest {
                 .andExpect(jsonPath("$.url").value("http://res.cloudinary.com/test.jpg"));
     }
 
-    @Test
-    void searchProducts_BySlug_ShouldReturnOne() throws Exception {
-        ProductEntity product = new ProductEntity();
-        product.setId(UUID.randomUUID());
-        product.setCategory(category);
-        product.setActive(true);
-        product.setName("Slug Product");
-        product.setDescription("Desc");
-        product.setPrice(BigDecimal.TEN);
-        product.getMainVariant().setSku("SLUG-" + UUID.randomUUID().toString().substring(0, 8));
-        product.setStockQuantity(10); // Ensure valid state
-        product.setSlug("slug-product");
-        productRepository.save(product);
 
-        mockMvc.perform(get("/api/products")
-                .param("slug", "slug-product"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.title").value("Slug Product"));
-    }
 
     @Test
     void searchProducts_ByCategory_ShouldReturnList() throws Exception {

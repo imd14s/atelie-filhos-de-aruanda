@@ -64,7 +64,7 @@ public class PriceDropNotificationService {
         context.put("discount_percentage", discountPercentage);
         context.put("product_image", getImageUrl(product.getMainImage()));
         context.put("product_link",
-                frontendUrl + "/produto/" + (product.getSlug() != null ? product.getSlug() : product.getId()));
+                frontendUrl + "/produto/" + product.getId());
         context.put("customer_name", "Cliente"); // Placeholder genérico para campanhas em massa
         context.put("name", "Cliente");
 

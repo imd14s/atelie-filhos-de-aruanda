@@ -24,8 +24,7 @@ public class ProductEntity {
     @Id
     private UUID id;
 
-    @Column(unique = true)
-    private String slug;
+
 
     private boolean active;
 
@@ -66,14 +65,6 @@ public class ProductEntity {
 
     @Column(name = "last_notified_price")
     private BigDecimal lastNotifiedPrice;
-
-    public void generateSlug() {
-        if (this.slug == null || this.slug.isEmpty()) {
-            this.slug = getName().toLowerCase()
-                    .replaceAll("[^a-z0-9\\s]", "")
-                    .replaceAll("\\s+", "-") + "-" + UUID.randomUUID().toString().substring(0, 8);
-        }
-    }
 
     public ProductVariantEntity getMainVariant() {
         if (parentVariantId != null) {

@@ -39,7 +39,7 @@ class ProductSpecificationTest {
         ProductEntity p1 = new ProductEntity();
         p1.setId(UUID.randomUUID());
         p1.setActive(true);
-        p1.setSlug("vela-de-7-dias");
+        p1.setName("Anel Búzios Ouro");
         p1.setCategory(category);
         
         ProductVariantEntity v1 = new ProductVariantEntity();
@@ -56,7 +56,7 @@ class ProductSpecificationTest {
         ProductEntity p2 = new ProductEntity();
         p2.setId(UUID.randomUUID());
         p2.setActive(true);
-        p2.setSlug("tridente-exu");
+        p2.setName("Pulseira de Prata Aruanda");
         p2.setCategory(category);
 
         ProductVariantEntity v2 = new ProductVariantEntity();
@@ -73,7 +73,7 @@ class ProductSpecificationTest {
         ProductEntity p3 = new ProductEntity();
         p3.setId(UUID.randomUUID());
         p3.setActive(false);
-        p3.setSlug("incenso-inativo");
+        p3.setName("Anel Prata Simples");
         p3.setCategory(category);
 
         ProductVariantEntity v3 = new ProductVariantEntity();
@@ -88,29 +88,29 @@ class ProductSpecificationTest {
         entityManager.persistAndFlush(p3);
     }
 
-    record SearchCase(String description, String query, String stockFilter, List<String> expectedSlugs) {}
+    record SearchCase(String description, String query, String stockFilter, List<String> expectedNames) {}
 
     static Stream<SearchCase> searchMatrix() {
         return Stream.of(
             // --- Caminhos Felizes ---
-            new SearchCase("Busca simples minúscula", "vela", null, List.of("vela-de-7-dias")),
-            new SearchCase("Busca palavra inteira com acento (no DB tem acento)", "exú", null, List.of("tridente-exu")),
-            new SearchCase("Busca palavra base sem acento (no DB tem acento)", "exu", null, List.of("tridente-exu")),
-            new SearchCase("Busca com múltiplos tokens (AND)", "vela 7", null, List.of("vela-de-7-dias")),
-            new SearchCase("Busca por SKU parcial ou exato", "TRIDENTE-01", null, List.of("tridente-exu")),
+            new SearchCase("Busca simples minúscula", "vela", null, List.of("Anel Búzios Ouro")),
+            new SearchCase("Busca palavra inteira com acento (no DB tem acento)", "exú", null, List.of("Pulseira de Prata Aruanda")),
+            new SearchCase("Busca palavra base sem acento (no DB tem acento)", "exu", null, List.of("Pulseira de Prata Aruanda")),
+            new SearchCase("Busca com múltiplos tokens (AND)", "vela 7", null, List.of("Anel Búzios Ouro")),
+            new SearchCase("Busca por SKU parcial ou exato", "TRIDENTE-01", null, List.of("Pulseira de Prata Aruanda")),
             
             // --- Edge Cases / Borders ---
-            new SearchCase("Query null retorna todos (ativos)", null, null, List.of("vela-de-7-dias", "tridente-exu")),
-            new SearchCase("Query vazia retorna todos (ativos)", "", null, List.of("vela-de-7-dias", "tridente-exu")),
-            new SearchCase("Query apenas espaços retorna todos (ativos)", "   ", null, List.of("vela-de-7-dias", "tridente-exu")),
+            new SearchCase("Query null retorna todos (ativos)", null, null, List.of("Anel Búzios Ouro", "Pulseira de Prata Aruanda")),
+            new SearchCase("Query vazia retorna todos (ativos)", "", null, List.of("Anel Búzios Ouro", "Pulseira de Prata Aruanda")),
+            new SearchCase("Query apenas espaços retorna todos (ativos)", "   ", null, List.of("Anel Búzios Ouro", "Pulseira de Prata Aruanda")),
             
             // --- Injeções / Curingas SQL ---
             new SearchCase("Proteção contra LIKE wildcard %", "%", null, List.of()),
             new SearchCase("Proteção contra LIKE wildcard _", "_", null, List.of()),
             
             // --- Filtros de Estoque ---
-            new SearchCase("StockFilter = out", null, "out", List.of("tridente-exu")),
-            new SearchCase("StockFilter = low", null, "low", List.of("vela-de-7-dias"))
+            new SearchCase("StockFilter = out", null, "out", List.of("Pulseira de Prata Aruanda")),
+            new SearchCase("StockFilter = low", null, "low", List.of("Anel Búzios Ouro"))
         );
     }
 
@@ -126,9 +126,9 @@ class ProductSpecificationTest {
 
         List<ProductEntity> results = repository.findAll(spec);
         
-        List<String> resultSlugs = results.stream().map(ProductEntity::getSlug).toList();
+        List<String> resultNames = results.stream().map(ProductEntity::getName).toList();
         
-        assertThat(resultSlugs)
-                .containsExactlyInAnyOrderElementsOf(testCase.expectedSlugs());
+        assertThat(resultNames)
+                .containsExactlyInAnyOrderElementsOf(testCase.expectedNames());
     }
 }

@@ -18,8 +18,6 @@ public class EmailTemplateEntity {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(nullable = false, unique = true)
-    private String slug;
 
     @Column(nullable = false)
     private String name;
@@ -53,14 +51,10 @@ public class EmailTemplateEntity {
     protected void onCreate() {
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
-        if (slug != null)
-            slug = slug.toUpperCase();
     }
 
     @PreUpdate
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
-        if (slug != null)
-            slug = slug.toUpperCase();
     }
 }

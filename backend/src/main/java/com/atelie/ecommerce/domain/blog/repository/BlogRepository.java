@@ -19,21 +19,14 @@ public interface BlogRepository {
     // Artigos (Posts)
     BlogPost savePost(BlogPost post);
     Optional<BlogPost> findPostById(UUID id);
-    Optional<BlogPost> findPostBySlug(String slug);
-    boolean existsPostBySlug(String slug);
-    boolean existsPostBySlugAndIdNot(String slug, UUID id);
     Page<BlogPost> findAllPosts(boolean activeOnly, Pageable pageable);
     Page<BlogPost> findPostsByCategory(UUID categoryId, boolean activeOnly, Pageable pageable);
     List<BlogPost> findPostsByCategoryList(UUID categoryId, boolean activeOnly);
-    Page<BlogPost> findPostsByCategorySlug(String slug, boolean activeOnly, Pageable pageable);
     void deletePost(UUID id);
 
     // Categorias (Categories)
     BlogCategory saveCategory(BlogCategory category);
     Optional<BlogCategory> findCategoryById(UUID id);
-    Optional<BlogCategory> findCategoryBySlug(String slug);
-    boolean existsCategoryBySlug(String slug);
-    boolean existsCategoryBySlugAndIdNot(String slug, UUID id);
     List<BlogCategory> findAllCategories(boolean activeOnly);
     List<BlogCategory> findCategoriesByParent(UUID parentId, boolean activeOnly);
     void deleteCategory(UUID id);

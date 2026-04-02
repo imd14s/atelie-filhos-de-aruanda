@@ -47,6 +47,5 @@ public class ProductResponse {
     private Boolean alertEnabled;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-    private String slug;
     private UUID parentVariantId;
 }

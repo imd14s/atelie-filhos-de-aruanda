@@ -34,8 +34,7 @@ public interface JpaProductRepository extends JpaRepository<ProductEntity, UUID>
     @Query("SELECT p FROM ProductEntity p WHERE p.active = true AND EXISTS (SELECT 1 FROM ProductVariantEntity v WHERE v.product = p AND v.stockQuantity <= 5 AND v.active = true)")
     List<ProductEntity> findCriticalStock();
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media", "category" })
-    java.util.Optional<ProductEntity> findBySlug(String slug);
+
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "marketplaces", "variants", "variants.media", "category" })
     List<ProductEntity> findByCategory_Id(UUID categoryId);
@@ -67,5 +66,4 @@ public interface JpaProductRepository extends JpaRepository<ProductEntity, UUID>
 
     long countByActiveTrue();
 
-        boolean existsBySlug(String slug);
 }

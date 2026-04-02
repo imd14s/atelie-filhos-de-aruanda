@@ -38,10 +38,10 @@ public class BlogController {
         return ResponseEntity.ok(blogService.listPosts(category, true, pageable));
     }
 
-    @GetMapping("/posts/{slug}")
-    @Operation(summary = "Buscar artigo por slug")
-    public ResponseEntity<BlogPostResponse> getPostBySlug(@PathVariable String slug) {
-        return ResponseEntity.ok(blogService.getPostBySlug(slug));
+    @GetMapping("/posts/{id}")
+    @Operation(summary = "Buscar artigo por ID")
+    public ResponseEntity<BlogPostResponse> getPostById(@PathVariable UUID id) {
+        return ResponseEntity.ok(blogService.getPostById(id));
     }
 
     @GetMapping("/posts/{postId}/comments")

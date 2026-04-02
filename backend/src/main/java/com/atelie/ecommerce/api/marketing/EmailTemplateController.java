@@ -33,20 +33,8 @@ public class EmailTemplateController {
 
     @PostMapping
     public ResponseEntity<EmailTemplate> create(@RequestBody EmailTemplate template) {
-        if (template.getSlug() == null || template.getSlug().trim().isEmpty()) {
-            if (template.getAutomationType() != null) {
-                template.setSlug(template.getAutomationType().name());
-            } else {
-                return ResponseEntity.badRequest().build();
-            }
-        }
-
         if (template.getAutomationType() == null) {
-            try {
-                template.setAutomationType(AutomationType.valueOf(template.getSlug().toUpperCase()));
-            } catch (Exception e) {
-                // Slug manual
-            }
+            return ResponseEntity.badRequest().build();
         }
 
         template.setId(null);
@@ -64,16 +52,7 @@ public class EmailTemplateController {
             existing.setAutomationType(template.getAutomationType());
             existing.setActive(template.isActive());
 
-            if (template.getAutomationType() != null) {
-                existing.setSlug(template.getAutomationType().name());
-            } else if (template.getSlug() != null) {
-                existing.setSlug(template.getSlug().toUpperCase());
-                try {
-                    existing.setAutomationType(AutomationType.valueOf(template.getSlug().toUpperCase()));
-                } catch (Exception e) {
-                    // Slug manual
-                }
-            }
+
             return ResponseEntity.ok(templateService.saveTemplate(existing));
         } catch (Exception e) {
             return ResponseEntity.notFound().build();

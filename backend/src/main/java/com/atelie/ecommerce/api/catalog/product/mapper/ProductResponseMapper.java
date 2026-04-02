@@ -42,7 +42,6 @@ public class ProductResponseMapper {
                 .alertEnabled(product.getAlertEnabled())
                 .createdAt(product.getCreatedAt())
                 .updatedAt(product.getUpdatedAt())
-                .slug(product.getSlug())
                 .parentVariantId(product.getParentVariantId())
                 .build();
     }
