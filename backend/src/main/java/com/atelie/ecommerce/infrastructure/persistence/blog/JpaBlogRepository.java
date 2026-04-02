@@ -8,6 +8,8 @@ import com.atelie.ecommerce.domain.blog.repository.BlogRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -150,15 +152,23 @@ public class JpaBlogRepository implements BlogRepository {
     }
 
     @Override
-    public List<BlogPost> findAllPosts(boolean activeOnly) {
-        List<BlogPostEntity> entities = activeOnly ? 
-            postRepository.findByActive(true) : 
-            postRepository.findAll();
-        return entities.stream().map(this::mapToDomain).collect(Collectors.toList());
+    public Page<BlogPost> findAllPosts(boolean activeOnly, Pageable pageable) {
+        Page<BlogPostEntity> entities = activeOnly ? 
+            postRepository.findByActive(true, pageable) : 
+            postRepository.findAll(pageable);
+        return entities.map(this::mapToDomain);
     }
 
     @Override
-    public List<BlogPost> findPostsByCategory(UUID categoryId, boolean activeOnly) {
+    public Page<BlogPost> findPostsByCategory(UUID categoryId, boolean activeOnly, Pageable pageable) {
+        Page<BlogPostEntity> entities = activeOnly ? 
+            postRepository.findByCategoryIdAndActive(categoryId, true, pageable) : 
+            postRepository.findByCategoryId(categoryId, pageable);
+        return entities.map(this::mapToDomain);
+    }
+
+    @Override
+    public List<BlogPost> findPostsByCategoryList(UUID categoryId, boolean activeOnly) {
         List<BlogPostEntity> entities = activeOnly ? 
             postRepository.findByCategoryIdAndActive(categoryId, true) : 
             postRepository.findByCategoryId(categoryId);
@@ -166,10 +176,9 @@ public class JpaBlogRepository implements BlogRepository {
     }
 
     @Override
-    public List<BlogPost> findPostsByCategorySlug(String slug, boolean activeOnly) {
-        return postRepository.findByCategorySlug(slug, activeOnly).stream()
-                .map(this::mapToDomain)
-                .collect(Collectors.toList());
+    public Page<BlogPost> findPostsByCategorySlug(String slug, boolean activeOnly, Pageable pageable) {
+        return postRepository.findByCategorySlug(slug, activeOnly, pageable)
+                .map(this::mapToDomain);
     }
 
     @Override

@@ -17,7 +17,7 @@ public class CouponMapper {
             coupon.getId(),
             coupon.getCode(),
             "", // Descrição se houver campo correspondente no futuro
-            coupon.getType(),
+            coupon.getType() != null ? coupon.getType().name() : "FIXED",
             coupon.getValue(),
             coupon.getMinPurchaseValue(),
             coupon.getEndDate(),

@@ -9,6 +9,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.util.List;
 import java.util.UUID;
 
@@ -52,8 +54,11 @@ public class AdminBlogController {
     // --- Artigos (Posts) ---
     @GetMapping("/posts")
     @Operation(summary = "Listar todos os artigos do blog (incluindo inativos)")
-    public ResponseEntity<List<BlogPostResponse>> listPosts() {
-        return ResponseEntity.ok(blogService.listPosts(null, false));
+    public ResponseEntity<Page<BlogPostResponse>> listPosts(
+            @RequestParam(required = false) String category,
+            @RequestParam(defaultValue = "false") boolean activeOnly,
+            Pageable pageable) {
+        return ResponseEntity.ok(blogService.listPosts(category, activeOnly, pageable));
     }
 
     @PostMapping("/posts")

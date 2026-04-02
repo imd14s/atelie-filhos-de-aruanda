@@ -23,6 +23,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -116,7 +118,7 @@ public class BlogService {
                 .orElseThrow(() -> new NotFoundException("Categoria não encontrada."));
         
         // 1. Move articles directly linked to this category to "Outros"
-        List<BlogPost> posts = blogRepository.findPostsByCategory(id, false);
+        List<BlogPost> posts = blogRepository.findPostsByCategoryList(id, false);
         if (!posts.isEmpty()) {
             BlogCategory others = getOrCreateOthersCategory();
             for (BlogPost post : posts) {
@@ -244,24 +246,21 @@ public class BlogService {
     }
 
     @Transactional(readOnly = true)
-    public List<BlogPostResponse> listPosts(String categorySlug, boolean activeOnly) {
-        List<BlogPost> posts;
+    public Page<BlogPostResponse> listPosts(String categorySlug, boolean activeOnly, Pageable pageable) {
+        Page<BlogPost> posts;
         if (categorySlug != null && !categorySlug.isEmpty()) {
-            posts = blogRepository.findPostsByCategorySlug(categorySlug, activeOnly);
+            posts = blogRepository.findPostsByCategorySlug(categorySlug, activeOnly, pageable);
         } else {
-            posts = blogRepository.findAllPosts(activeOnly);
+            posts = blogRepository.findAllPosts(activeOnly, pageable);
         }
         
-        return posts.stream()
-                .map(this::getPostResponse)
-                .collect(Collectors.toList());
+        return posts.map(this::getPostResponse);
     }
 
     @Transactional(readOnly = true)
-    public List<BlogPostResponse> listPostsByCategory(UUID categoryId) {
-        return blogRepository.findPostsByCategory(categoryId, true).stream()
-                .map(this::getPostResponse)
-                .collect(Collectors.toList());
+    public Page<BlogPostResponse> listPostsByCategory(UUID categoryId, Pageable pageable) {
+        return blogRepository.findPostsByCategory(categoryId, true, pageable)
+                .map(this::getPostResponse);
     }
 
     @Transactional(readOnly = true)

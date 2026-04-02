@@ -7,8 +7,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -36,36 +35,16 @@ public class BlogController {
     @Operation(summary = "Listar artigos ativos do blog")
     public ResponseEntity<Page<BlogPostResponse>> listPosts(
             @RequestParam(required = false) String category,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        
-        List<BlogPostResponse> posts = blogService.listPosts(category, true);
-        int start = Math.min((int) PageRequest.of(page, size).getOffset(), posts.size());
-        int end = Math.min((start + size), posts.size());
-        
-        return ResponseEntity.ok(new PageImpl<>(
-                posts.subList(start, end),
-                PageRequest.of(page, size),
-                posts.size()
-        ));
+            Pageable pageable) {
+        return ResponseEntity.ok(blogService.listPosts(category, true, pageable));
     }
 
     @GetMapping("/posts/category/{categoryId}")
     @Operation(summary = "Listar artigos ativos por categoria")
     public ResponseEntity<Page<BlogPostResponse>> listPostsByCategory(
             @PathVariable UUID categoryId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        
-        List<BlogPostResponse> posts = blogService.listPostsByCategory(categoryId);
-        int start = Math.min((int) PageRequest.of(page, size).getOffset(), posts.size());
-        int end = Math.min((start + size), posts.size());
-        
-        return ResponseEntity.ok(new PageImpl<>(
-                posts.subList(start, end),
-                PageRequest.of(page, size),
-                posts.size()
-        ));
+            Pageable pageable) {
+        return ResponseEntity.ok(blogService.listPostsByCategory(categoryId, pageable));
     }
 
     @GetMapping("/posts/{slug}")

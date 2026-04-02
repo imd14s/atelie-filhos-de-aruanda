@@ -56,6 +56,11 @@ public class JpaUserRepositoryAdapter implements UserRepository {
     }
 
     @Override
+    public boolean existsById(UUID id) {
+        return jpaUserRepository.existsById(id);
+    }
+
+    @Override
     public void deleteById(UUID id) {
         jpaUserRepository.deleteById(id);
     }

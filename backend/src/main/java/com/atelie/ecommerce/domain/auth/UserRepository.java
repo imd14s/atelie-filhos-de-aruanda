@@ -14,5 +14,6 @@ public interface UserRepository {
     User save(User user);
     java.util.List<User> findAll();
     Optional<User> findById(UUID id);
+    boolean existsById(UUID id);
     void deleteById(UUID id);
 }

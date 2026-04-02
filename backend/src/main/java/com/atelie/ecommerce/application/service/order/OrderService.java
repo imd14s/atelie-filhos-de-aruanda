@@ -4,6 +4,7 @@ import com.atelie.ecommerce.api.common.exception.ForbiddenException;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
 import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
+import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 import com.atelie.ecommerce.application.service.audit.AuditService;
 import com.atelie.ecommerce.application.service.fiscal.InvoiceService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
@@ -286,20 +287,18 @@ public class OrderService {
         
         // Desconto por Cupom
         if (request.couponCode() != null && !request.couponCode().isBlank()) {
-            Map<String, Object> validation = couponService.validate(
+            CouponValidationResult validation = couponService.validate(
                     request.couponCode(),
                     request.userId(),
                     totalOrder,
                     order.getItems().stream().map(OrderItem::getProductId).collect(Collectors.toList())
             );
 
-            if (Boolean.TRUE.equals(validation.get("valid"))) {
-                Coupon coupon = (Coupon) validation.get("coupon");
-                if (coupon.getType() == Coupon.CouponType.PERCENTAGE) {
-                    finalDiscount = totalOrder.multiply(coupon.getValue().divide(new BigDecimal("100"), 2, java.math.RoundingMode.HALF_UP));
-                } else {
-                    finalDiscount = coupon.getValue();
-                }
+            if (validation.valid()) {
+                finalDiscount = validation.discountAmount();
+                log.info("Cupom {} aplicado com sucesso. Desconto: {}", request.couponCode(), finalDiscount);
+            } else {
+                log.warn("Tentativa de uso de cupom inválido: {}. Motivo: {}", request.couponCode(), validation.message());
             }
         }
 
