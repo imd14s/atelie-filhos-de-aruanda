@@ -641,9 +641,10 @@ export function ProductForm() {
         setIsSaving(false);
         setUploadStatus(null);
       }
-    } catch (error: any) {
-      console.error('Erro na preparação do formulário', error);
-      addToast(error.message || 'Ocorreu um erro ao preparar os dados do produto.', 'error');
+    } catch (error: unknown) {
+      const err = error as Error;
+      console.error('Erro na preparação do formulário', err);
+      addToast(err.message || 'Ocorreu um erro ao preparar os dados do produto.', 'error');
       setIsSaving(false);
       setUploadStatus(null);
     }

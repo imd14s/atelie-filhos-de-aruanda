@@ -60,6 +60,18 @@ public class OrderService {
     private final CouponService couponService;
     private final ShippingService shippingService;
     private final StaffNotificationService staffNotificationService;
+
+    public BigDecimal sumTotalSales() {
+        return orderRepository.sumTotalSales();
+    }
+
+    public long countPendingOrders() {
+        return orderRepository.countPendingOrders();
+    }
+
+    public List<Order> findAll() {
+        return orderRepository.findAll();
+    }
  
     @Transactional
     public Order createOrder(CreateOrderRequest request) {
@@ -178,7 +190,7 @@ public class OrderService {
                             item.setQuantity(i.quantity());
                             return item;
                         }).collect(Collectors.toList());
-
+ 
                 var quoteResponse = shippingService.quote(request.shippingZipCode(), totalOrder, request.shippingProvider(), shippingItems);
                 
                 if (quoteResponse != null && quoteResponse.getOptions() != null) {
@@ -198,7 +210,7 @@ public class OrderService {
             }
         }
         order.setShippingCost(recalculatedShippingCost);
-
+ 
         // 2. RE-CÁLCULO DE DESCONTO (Zero Trust)
         BigDecimal finalDiscount = BigDecimal.ZERO;
         
@@ -210,7 +222,7 @@ public class OrderService {
                     totalOrder,
                     order.getItems().stream().map(OrderItem::getProductId).collect(Collectors.toList())
             );
-
+ 
             if (validation.valid()) {
                 finalDiscount = validation.discountAmount();
                 log.info("Cupom {} aplicado com sucesso. Desconto: {}", request.couponCode(), finalDiscount);
@@ -218,24 +230,24 @@ public class OrderService {
                 log.warn("Tentativa de uso de cupom inválido: {}. Motivo: {}", request.couponCode(), validation.message());
             }
         }
-
+ 
         // Desconto de PIX (5% fixo se não houver cupom)
         if (finalDiscount.compareTo(BigDecimal.ZERO) == 0 && "pix".equalsIgnoreCase(request.paymentMethod())) {
             finalDiscount = totalOrder.multiply(new BigDecimal("0.05")).setScale(2, java.math.RoundingMode.HALF_UP);
             log.info("Aplicando desconto automático de 5% para pagamento PIX.");
         }
-
+ 
         BigDecimal maxDiscount = totalOrder.multiply(new BigDecimal("0.50")).setScale(2, java.math.RoundingMode.HALF_UP);
         if (finalDiscount.compareTo(maxDiscount) > 0) {
             log.warn("Desconto de R$ {} excede o limite de 50% do pedido. Limitando a R$ {}", finalDiscount, maxDiscount);
             finalDiscount = maxDiscount;
         }
-
+ 
         order.setDiscount(finalDiscount);
         order.setCouponCode(request.couponCode());
- 
+  
         Order saved = orderRepository.save(order);
-
+ 
         // Notificação Staff
         staffNotificationService.notifyStaff(
             StaffNotificationType.ORDER_PLACED,
@@ -245,13 +257,13 @@ public class OrderService {
                 "total_amount", String.format("R$ %.2f", saved.getTotalAmount().add(saved.getShippingCost()).subtract(saved.getDiscount()))
             )
         );
-
+ 
         auditService.log(
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.CREATE,
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
                 saved.getId(),
                 "Order created for customer " + order.getCustomerName());
- 
+  
         return saved;
     }
  
@@ -259,27 +271,27 @@ public class OrderService {
     public void approveOrder(UUID orderId) {
         Order order = orderRepository.findById(orderId.toString())
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
- 
+  
         if (order.getStatus() == OrderStatus.PAID) return;
- 
+  
         order.setStatus(OrderStatus.PAID);
         orderRepository.save(order);
- 
+  
         if (order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
             couponService.incrementUsage(order.getCouponCode());
         }
- 
+  
         auditService.log(
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.UPDATE,
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
                 order.getId(),
                 "Order marked as PAID (Approved)");
- 
+  
         if (order.getCustomerEmail() != null) {
             String productNames = order.getItems().stream()
                     .map(item -> item.getProductName() != null ? item.getProductName() : "Produto")
                     .collect(Collectors.joining(", "));
- 
+  
             communicationService.sendAutomation(
                     AutomationType.ORDER_PAYMENT_CONFIRMED,
                     order.getCustomerEmail(),
@@ -289,7 +301,7 @@ public class OrderService {
                             "product_name", productNames,
                             "total_amount", order.getTotalAmount() != null ? String.format("R$ %.2f", order.getTotalAmount()) : "R$ 0,00"));
         }
- 
+  
         invoiceService.emitInvoiceForOrder(UUID.fromString(order.getId()));
         shippingAutomationService.automateShipping(order);
     }
@@ -298,19 +310,19 @@ public class OrderService {
     public void markAsShipped(UUID orderId) {
         Order order = orderRepository.findById(orderId.toString())
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
- 
+  
         if (!OrderStatus.PAID.equals(order.getStatus())) {
             throw new IllegalStateException("Pedido precisa estar PAGO para ser enviado");
         }
         order.setStatus(OrderStatus.SHIPPED);
         orderRepository.save(order);
- 
+  
         auditService.log(
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.UPDATE,
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
                 order.getId(),
                 "Order marked as SHIPPED");
- 
+  
         if (order.getCustomerEmail() != null) {
             communicationService.sendAutomation(
                     AutomationType.ORDER_SHIPPED,
@@ -328,19 +340,19 @@ public class OrderService {
     public void markAsOutForDelivery(UUID orderId) {
         Order order = orderRepository.findById(orderId.toString())
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
- 
+  
         if (!OrderStatus.SHIPPED.equals(order.getStatus())) {
             throw new IllegalStateException("Pedido precisa estar ENVIADO para sair para entrega");
         }
         order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
         orderRepository.save(order);
- 
+  
         auditService.log(
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.UPDATE,
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
                 order.getId(),
                 "Order marked as OUT_FOR_DELIVERY");
- 
+  
         if (order.getCustomerEmail() != null) {
             communicationService.sendAutomation(
                     AutomationType.ORDER_OUT_FOR_DELIVERY,
@@ -357,14 +369,14 @@ public class OrderService {
     public void markAsDelivered(UUID orderId, String requesterId, boolean isAdmin) {
         Order order = orderRepository.findById(orderId.toString())
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
- 
+  
         if (!isAdmin && (requesterId == null || !requesterId.equals(order.getUserId()))) {
             throw new ForbiddenException("Você não tem permissão.");
         }
- 
+  
         order.setStatus(OrderStatus.DELIVERED);
         orderRepository.save(order);
- 
+  
         auditService.log(
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.UPDATE,
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
@@ -376,14 +388,14 @@ public class OrderService {
     public void cancelOrder(UUID orderId, String reason, String requesterId, boolean isAdmin) {
         Order order = orderRepository.findById(orderId.toString())
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
- 
+  
         if (!isAdmin && (requesterId == null || !requesterId.equals(order.getUserId()))) {
             throw new ForbiddenException("Você não tem permissão.");
         }
         if (order.getStatus() == OrderStatus.PAID) {
             this.refundOrder(orderId);
         }
- 
+  
         for (OrderItem item : order.getItems()) {
             if (item.getProductVariantId() != null) {
                 variantRepository.findById(UUID.fromString(item.getProductVariantId())).ifPresent(v -> {
@@ -392,11 +404,11 @@ public class OrderService {
                 });
             }
         }
- 
+  
         order.setStatus(OrderStatus.CANCELED);
         order.setCancelReason(reason);
         orderRepository.save(order);
-
+ 
         // Notificação Staff
         staffNotificationService.notifyStaff(
             StaffNotificationType.ORDER_CANCELLED,
@@ -443,9 +455,9 @@ public class OrderService {
     public Order refundOrder(UUID orderId) {
         Order order = orderRepository.findById(orderId.toString())
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
- 
+  
         String paymentIdExternal = order.getPaymentIdExternal();
- 
+  
         if (paymentIdExternal == null || paymentIdExternal.isBlank()) {
             log.info("Tentando recuperar paymentIdExternal para o pedido {}...", orderId);
             ServiceResult searchResult = paymentService.searchPaymentByReference(orderId.toString());
@@ -459,7 +471,7 @@ public class OrderService {
                 throw new RuntimeException("Não foi possível localizar o pagamento no Mercado Pago. O estorno automático requer o ID do pagamento.");
             }
         }
- 
+  
         ServiceResult result = paymentService.refundPayment(paymentIdExternal, order.getTotalAmount());
         if (!result.success()) {
             String errorMessage = result.payload() != null ? String.valueOf(result.payload().getOrDefault("message", "Erro desconhecido")) : "Erro desconhecido";
@@ -473,7 +485,7 @@ public class OrderService {
             
             throw new RuntimeException("Falha no estorno: " + errorMessage);
         }
- 
+  
         String refundId = String.valueOf(result.payload().getOrDefault("refund_id", UUID.randomUUID().toString()));
         order.setRefundId(refundId);
         order.setStatus(OrderStatus.CANCELED);

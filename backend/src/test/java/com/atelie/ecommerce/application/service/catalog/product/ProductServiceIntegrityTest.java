@@ -35,6 +35,7 @@ class ProductServiceIntegrityTest {
 
     @Mock private com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository productRepository;
     @Mock private JpaCategoryRepository categoryRepository;
+    @Mock private com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository variantRepository;
     @Mock private JpaServiceProviderRepository providerRepository;
     @Mock private CloudinaryService cloudinaryService;
     @Mock private ApplicationEventPublisher eventPublisher;

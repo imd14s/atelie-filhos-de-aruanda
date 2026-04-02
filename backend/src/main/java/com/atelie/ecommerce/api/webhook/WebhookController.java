@@ -30,19 +30,16 @@ public class WebhookController {
     private final RestClient restClient;
     private final Environment env;
     private final ServiceProviderConfigGateway configGateway;
-    private final com.atelie.ecommerce.application.service.marketing.CommunicationService communicationService;
 
     public WebhookController(OrderService orderService, OrderRepository orderRepository,
             com.fasterxml.jackson.databind.ObjectMapper objectMapper,
             Environment env,
-            ServiceProviderConfigGateway configGateway,
-            com.atelie.ecommerce.application.service.marketing.CommunicationService communicationService) {
+            ServiceProviderConfigGateway configGateway) {
         this.orderService = orderService;
         this.orderRepository = orderRepository;
         this.objectMapper = objectMapper;
         this.env = env;
         this.configGateway = configGateway;
-        this.communicationService = communicationService;
 
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(5000);
@@ -186,5 +183,4 @@ public class WebhookController {
                     } catch (Exception e) { return null; }
                 }).orElse(null);
     }
-
 }

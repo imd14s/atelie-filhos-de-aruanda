@@ -291,7 +291,7 @@ export const ProductService = {
   },
 
   toggleActive: async (id: string) => {
-    return api.patch(`/products/${id}/toggle`);
+    return api.patch(`/products/${id}/active`);
   },
 
   delete: async (id: string) => {
@@ -299,7 +299,7 @@ export const ProductService = {
   },
 
   toggleAlert: async (id: string): Promise<void> => {
-    await api.put(`/products/${id}/toggle-alert`);
+    await api.patch(`/products/${id}/alert`);
   },
 
   generateDescription: async (title: string, imageUrl?: string): Promise<{ title: string, description: string }> => {

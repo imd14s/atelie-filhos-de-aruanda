@@ -8,7 +8,7 @@ export const AdminProviderService = {
     },
 
     toggleProvider: async (id: string, enabled: boolean) => {
-        return api.patch(`/admin/providers/${id}/toggle`, enabled, {
+        return api.patch(`/admin/providers/${id}`, enabled, {
             headers: { 'Content-Type': 'application/json' }
         });
     },

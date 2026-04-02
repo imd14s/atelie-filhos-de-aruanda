@@ -1,59 +1,57 @@
 package com.atelie.ecommerce.api.catalog.product;
 
 import com.atelie.ecommerce.api.catalog.product.dto.CreateVariantRequest;
+import com.atelie.ecommerce.api.catalog.product.dto.ProductVariantResponse;
+import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
 import com.atelie.ecommerce.application.service.catalog.product.ProductVariantService;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
+import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import com.atelie.ecommerce.api.catalog.product.dto.ProductVariantResponse;
-import java.util.ArrayList;
-import java.util.stream.Collectors;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
+/**
+ * Controller para gestão de variantes de produtos.
+ * Segue o padrão RESTful e separa as preocupações de domínio e representação (API).
+ */
 @RestController
 @RequestMapping("/api/products")
+@RequiredArgsConstructor
 public class ProductVariantController {
 
     private final ProductVariantService service;
+    private final ProductResponseMapper responseMapper;
 
-    public ProductVariantController(ProductVariantService service) {
-        this.service = service;
-    }
-
+    /**
+     * Adiciona uma nova variante a um produto existente.
+     * 
+     * @param productId ID do produto pai.
+     * @param request Dados da nova variante.
+     * @return DTO de resposta da variante criada.
+     */
     @PostMapping("/{productId}/variants")
     public ResponseEntity<ProductVariantResponse> create(
             @PathVariable UUID productId,
             @RequestBody @Valid CreateVariantRequest request) {
-        return ResponseEntity.ok(toResponse(service.create(productId, request)));
+        ProductVariant variant = service.create(productId, request);
+        return ResponseEntity.ok(responseMapper.toVariantResponse(variant));
     }
 
+    /**
+     * Lista todas as variantes de um produto específico.
+     * 
+     * @param productId ID do produto pai.
+     * @return Lista de DTOs de resposta das variantes.
+     */
     @GetMapping("/{productId}/variants")
     public ResponseEntity<List<ProductVariantResponse>> list(@PathVariable UUID productId) {
         return ResponseEntity.ok(service.listByProduct(productId)
                 .stream()
-                .map(this::toResponse)
+                .map(responseMapper::toVariantResponse)
                 .collect(Collectors.toList()));
-    }
-
-    private ProductVariantResponse toResponse(ProductVariantEntity variant) {
-        if (variant == null) return null;
-        return ProductVariantResponse.builder()
-                .id(variant.getId())
-                .sku(variant.getSku())
-                .gtin(variant.getGtin())
-                .price(variant.getPrice())
-                .originalPrice(variant.getOriginalPrice())
-                .stockQuantity(variant.getStockQuantity())
-                .color(variant.getColor())
-                .size(variant.getSize())
-                .imageUrl(variant.getImageUrl())
-                .images(variant.getImages() != null ? new ArrayList<>(variant.getImages()) : new ArrayList<>())
-                .active(variant.getActive())
-                .createdAt(variant.getCreatedAt())
-                .updatedAt(variant.getUpdatedAt())
-                .build();
     }
 }

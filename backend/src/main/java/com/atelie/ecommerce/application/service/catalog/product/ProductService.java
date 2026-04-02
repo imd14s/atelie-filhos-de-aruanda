@@ -40,8 +40,8 @@ import java.util.stream.Collectors;
 public class ProductService {
 
     private final JpaProductRepository productRepository;
-    private final JpaProductVariantRepository variantRepository;
     private final JpaCategoryRepository categoryRepository;
+    private final JpaProductVariantRepository variantRepository;
     private final JpaServiceProviderRepository providerRepository;
     private final CloudinaryService cloudinaryService;
     private final ApplicationEventPublisher eventPublisher;
@@ -490,7 +490,7 @@ public class ProductService {
             if (sku == null || sku.isBlank()) continue;
 
             boolean exists;
-            if (v.getId() != null) {
+            if (productId != null && v.getId() != null) {
                 exists = variantRepository.existsBySkuAndIdNot(sku, v.getId());
             } else {
                 exists = variantRepository.existsBySku(sku);

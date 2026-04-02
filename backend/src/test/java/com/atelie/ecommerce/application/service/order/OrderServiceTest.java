@@ -8,7 +8,6 @@ import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.application.service.marketing.CouponService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
-import com.atelie.ecommerce.application.service.order.ShippingAutomationService;
 import com.atelie.ecommerce.api.shipping.service.ShippingService;
 import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
 import com.atelie.ecommerce.domain.auth.UserRepository;
@@ -47,7 +46,7 @@ class OrderServiceTest {
     @Mock private AuditService auditService;
     @Mock private CommunicationService communicationService;
     @Mock private InvoiceService invoiceService;
-    @Mock private ShippingAutomationService shippingAutomationService;
+    @Mock private com.atelie.ecommerce.application.service.order.ShippingAutomationService shippingAutomationService;
     @Mock private PaymentService paymentService;
     @Mock private CouponService couponService;
     @Mock private ShippingService shippingService;
@@ -101,7 +100,7 @@ class OrderServiceTest {
         com.atelie.ecommerce.api.shipping.dto.ShippingQuoteResponse quoteResponse = 
                 new com.atelie.ecommerce.api.shipping.dto.ShippingQuoteResponse("Correios", true, false, new BigDecimal("15.00"), null);
         when(shippingService.quote(anyString(), any(BigDecimal.class), anyString(), anyList())).thenReturn(quoteResponse);
-
+ 
         Order result = orderService.createOrder(request);
  
         assertNotNull(result);
