@@ -10,7 +10,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -25,21 +24,19 @@ public class CheckoutController {
 
     @PostMapping("/process")
     @Operation(summary = "Processar checkout unificado (Pedido + Pagamento)")
-    public ResponseEntity<CheckoutResponse> processOrder(@Valid @RequestBody CheckoutProcessRequest request) {
-        UUID authenticatedUserId = extractAuthenticatedUserId();
+    public ResponseEntity<CheckoutResponse> processOrder(
+            @Valid @RequestBody CheckoutProcessRequest request,
+            Authentication authentication) {
+        
+        UUID authenticatedUserId = extractAuthenticatedUserId(authentication);
         return ResponseEntity.ok(checkoutService.processCheckout(request, authenticatedUserId));
     }
 
-    private UUID extractAuthenticatedUserId() {
-        try {
-            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-            if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal())) {
-                if (auth.getPrincipal() instanceof UserPrincipal principal) {
-                    return UUID.fromString(principal.getId());
-                }
+    private UUID extractAuthenticatedUserId(Authentication auth) {
+        if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal())) {
+            if (auth.getPrincipal() instanceof UserPrincipal principal) {
+                return UUID.fromString(principal.getId());
             }
-        } catch (Exception e) {
-            // Guest checkout
         }
         return null;
     }

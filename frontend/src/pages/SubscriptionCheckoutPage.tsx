@@ -76,7 +76,7 @@ const SubscriptionCheckoutPage: React.FC = () => {
                 }
 
                 // Load addresses
-                const addresses = await addressService.list(user.id);
+                const addresses = await addressService.list();
                 setUserAddresses(addresses);
                 const def = addresses.find(a => a.isDefault) || addresses[0];
                 if (def) setSelectedAddress(def);
@@ -146,7 +146,7 @@ const SubscriptionCheckoutPage: React.FC = () => {
 
         setSubmitting(true);
         try {
-            await subscriptionService.subscribe(user.id, {
+            await subscriptionService.subscribe({
                 planId: plan.id,
                 frequency: selectedFrequency,
                 shippingAddressId: selectedAddress.id,

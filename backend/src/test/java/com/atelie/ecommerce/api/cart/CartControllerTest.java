@@ -53,9 +53,8 @@ class CartControllerTest {
     }
 
     @Test
-    void getCart_ShouldReturnCart_WhenUserOwnsCart() throws Exception {
+    void getCart_ShouldReturnCart() throws Exception {
         mockAuthentication(userPrincipal);
-        
         Cart domainCart = Cart.builder()
                 .userId(userId)
                 .items(List.of(
@@ -70,43 +69,32 @@ class CartControllerTest {
                 .build();
         
         when(cartService.getCartByUserId(userId)).thenReturn(domainCart);
-
-        mockMvc.perform(get("/api/cart/" + userId))
+ 
+        mockMvc.perform(get("/api/cart"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].name").value("Prod 1"))
                 .andExpect(jsonPath("$.items[0].quantity").value(2))
                 .andExpect(jsonPath("$.items[0].images[0]").value("img.png"));
     }
-
+ 
     @Test
     void syncCart_ShouldSyncSuccessfully() throws Exception {
         mockAuthentication(userPrincipal);
-        
         Cart domainCart = Cart.builder().userId(userId).items(new ArrayList<>()).build();
         when(cartService.syncCart(eq(userId), any())).thenReturn(domainCart);
-
-        mockMvc.perform(post("/api/cart/" + userId + "/sync")
+ 
+        mockMvc.perform(put("/api/cart")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("[{\"id\":\"" + UUID.randomUUID() + "\", \"quantity\":1}]"))
                 .andExpect(status().isOk());
     }
-
+ 
     @Test
     void clearCart_ShouldClearSuccessfully() throws Exception {
         mockAuthentication(userPrincipal);
-
-        mockMvc.perform(delete("/api/cart/" + userId))
+        mockMvc.perform(delete("/api/cart"))
                 .andExpect(status().isNoContent());
-
+ 
         verify(cartService).clearCart(userId);
-    }
-
-    @Test
-    void getCart_ShouldReturnForbidden_WhenUserDoesNotOwnCart() throws Exception {
-        UserPrincipal otherPrincipal = UserPrincipal.create(UUID.randomUUID().toString(), "Other", "other@test.com", "other.png", Collections.emptyList(), false);
-        mockAuthentication(otherPrincipal);
-
-        mockMvc.perform(get("/api/cart/" + userId))
-                .andExpect(status().isForbidden());
     }
 }

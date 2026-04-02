@@ -222,7 +222,7 @@ const CheckoutPage: React.FC = () => {
                 }));
 
                 try {
-                    const addresses = await authService.address.get(user.id);
+                    const addresses = await authService.address.get();
                     setSavedAddresses(addresses);
                     if (addresses.length > 0) {
                         setIsAddingNewAddress(false);
@@ -714,15 +714,15 @@ const CheckoutPage: React.FC = () => {
 
                 try {
                     if (isEditingAddress && selectedAddressId) {
-                        await authService.address.update(userId, selectedAddressId, addrData);
+                        await authService.address.update(selectedAddressId, addrData);
                         addToast("Endereço atualizado com sucesso!", 'success');
                     } else {
-                        await authService.address.create(userId, addrData);
+                        await authService.address.create(addrData);
                         addToast("Endereço salvo com sucesso!", 'success');
                     }
                     
                     // Recarregar endereços e sair do modo de adição/edição
-                    const updatedAddresses = await authService.address.get(userId);
+                    const updatedAddresses = await authService.address.get();
                     setSavedAddresses(updatedAddresses);
                     setIsAddingNewAddress(false);
                     setIsEditingAddress(false);
@@ -756,7 +756,6 @@ const CheckoutPage: React.FC = () => {
                 saveCard: formData.saveCard,
                 couponCode: appliedCoupon?.code,
                 discount: discount + pixDiscount,
-                userId: userId || undefined,
                 saveAddress: formData.saveAddress,
                 documentType: formData.tipoDocumento,
                 documentNumber: formData.documento,

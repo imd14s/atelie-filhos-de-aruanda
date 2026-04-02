@@ -33,17 +33,16 @@ const AddressesPage: React.FC = () => {
     const [saving, setSaving] = useState<boolean>(false);
 
     useEffect(() => {
-        const userId = user?.id || user?.googleId;
-        if (userId) {
-            fetchAddresses(userId);
+        if (user) {
+            fetchAddresses();
         } else {
             setLoading(false);
         }
     }, [user]);
 
-    const fetchAddresses = (userId: string) => {
+    const fetchAddresses = () => {
         setLoading(true);
-        addressService.list(userId)
+        addressService.list()
             .then(data => setAddresses(data))
             .catch(() => setAddresses([]))
             .finally(() => setLoading(false));
@@ -72,10 +71,9 @@ const AddressesPage: React.FC = () => {
     };
 
     const handleDelete = async (id: string) => {
-        const userId = user?.id || user?.googleId;
-        if (!userId || !confirm('Tem certeza que deseja remover este endereço?')) return;
+        if (!confirm('Tem certeza que deseja remover este endereço?')) return;
         try {
-            await addressService.delete(userId, id);
+            await addressService.delete(id);
             setAddresses(prev => prev.filter(a => a.id !== id));
             addToast("Endereço removido com sucesso!", "success");
         } catch {
@@ -118,14 +116,14 @@ const AddressesPage: React.FC = () => {
 
         try {
             if (editingId) {
-                await addressService.update(userId, editingId, normalizedData);
+                await addressService.update(editingId, normalizedData);
                 addToast("Endereço atualizado com sucesso!", "success");
             } else {
-                await addressService.create(userId, normalizedData);
+                await addressService.create(normalizedData);
                 addToast("Endereço cadastrado com sucesso!", "success");
             }
             setShowForm(false);
-            fetchAddresses(userId);
+            fetchAddresses();
         } catch (err: unknown) {
             console.error("Erro ao salvar endereço:", err);
             addToast("Erro ao salvar endereço. Verifique os dados e tente novamente.", "error");

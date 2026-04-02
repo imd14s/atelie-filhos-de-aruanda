@@ -157,13 +157,12 @@ export const authService = {
     },
 
     isAuthenticated: (): boolean => !!currentUser,
-
+ 
     // --- ENDEREÇOS ---
     address: {
-        get: async (userId: string): Promise<Address[]> => {
-            if (!userId) return [];
+        get: async (): Promise<Address[]> => {
             try {
-                const response = await api.get(`/addresses/user/${userId}`, {
+                const response = await api.get('/addresses', {
                     headers: TENANT_HEADER
                 });
                 return response.data || [];
@@ -172,9 +171,9 @@ export const authService = {
                 return [];
             }
         },
-        create: async (userId: string, addressData: Address): Promise<Address> => {
+        create: async (addressData: Address): Promise<Address> => {
             try {
-                const response = await api.post(`/addresses/user/${userId}`, addressData, {
+                const response = await api.post('/addresses', addressData, {
                     headers: TENANT_HEADER
                 });
                 return response.data;
@@ -183,9 +182,9 @@ export const authService = {
                 throw e;
             }
         },
-        update: async (userId: string, addressId: string, addressData: Address): Promise<Address> => {
+        update: async (addressId: string, addressData: Address): Promise<Address> => {
             try {
-                const response = await api.put(`/addresses/${addressId}/user/${userId}`, addressData, {
+                const response = await api.put(`/addresses/${addressId}`, addressData, {
                     headers: TENANT_HEADER
                 });
                 return response.data;
@@ -194,9 +193,9 @@ export const authService = {
                 throw e;
             }
         },
-        delete: async (userId: string, addressId: string): Promise<void> => {
+        delete: async (addressId: string): Promise<void> => {
             try {
-                await api.delete(`/addresses/${addressId}/user/${userId}`, {
+                await api.delete(`/addresses/${addressId}`, {
                     headers: TENANT_HEADER
                 });
             } catch (e) {
@@ -205,7 +204,7 @@ export const authService = {
             }
         }
     },
-
+ 
     // --- CARTÕES ---
     cards: {
         get: async (): Promise<unknown[]> => {
@@ -230,13 +229,12 @@ export const authService = {
             }
         }
     },
-
+ 
     // --- FAVORITOS ---
     favorites: {
-        get: async (userId: string): Promise<Product[]> => {
-            if (!userId) return [];
+        get: async (): Promise<Product[]> => {
             try {
-                const response = await api.get(`/favorites/user/${userId}`, {
+                const response = await api.get('/favorites', {
                     headers: TENANT_HEADER
                 });
                 // O backend retorna FavoriteResponseDTO (achatado)
@@ -276,11 +274,11 @@ export const authService = {
                 return [];
             }
         },
-        toggle: async (userId: string, productId: string): Promise<boolean> => {
-            if (!userId || !productId) return false;
+        toggle: async (productId: string): Promise<boolean> => {
+            if (!productId) return false;
             try {
-                // O backend já possui lógica de toggle no POST
-                await api.post(`/favorites/user/${userId}/product/${productId}`, null, {
+                // O backend já possui lógica de toggle no POST /api/favorites/{productId}
+                await api.post(`/favorites/${productId}`, null, {
                     headers: TENANT_HEADER
                 });
                 return true;

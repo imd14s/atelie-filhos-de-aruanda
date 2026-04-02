@@ -1,0 +1,17 @@
+package com.atelie.ecommerce.api.customer.mapper;
+
+import com.atelie.ecommerce.api.customer.dto.UserAddressRequest;
+import com.atelie.ecommerce.api.customer.dto.UserAddressResponse;
+import com.atelie.ecommerce.domain.customer.model.UserAddress;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.ReportingPolicy;
+
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
+public interface UserAddressMapper {
+
+    @Mapping(target = "id", ignore = true)
+    UserAddress toDomain(UserAddressRequest request);
+
+    UserAddressResponse toResponse(UserAddress domain);
+}

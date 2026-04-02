@@ -25,16 +25,14 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children }
     // Busca favoritos do backend
     const refreshFavorites = useCallback(async () => {
         const user = await authService.fetchMe();
-        const userId = user?.id;
-
-        if (!userId) {
+        if (!user) {
             setFavorites([]);
             setInitialized(true);
             return;
         }
 
         try {
-            const data = await authService.favorites.get(userId);
+            const data = await authService.favorites.get();
             // Armazenamos apenas os IDs para checagem rápida nos cards
             setFavorites(data.map((p: Product) => p.id));
         } catch (error) {
@@ -69,12 +67,10 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children }
             return false;
         }
 
-        const userId = user.id;
-
         setLoading(true);
         try {
             const isAdding = !isFavorite(product.id);
-            await authService.favorites.toggle(userId, product.id);
+            await authService.favorites.toggle(product.id);
 
             // Atualização otimista do estado local
             if (isAdding) {

@@ -20,12 +20,11 @@ const FavoritesPage: React.FC = () => {
     const [loading, setLoading] = useState<boolean>(true);
 
     const fetchFavorites = useCallback(async () => {
-        const userId = user?.id || user?.googleId;
-        if (!userId) return;
+        if (!user) return;
 
         setLoading(true);
         try {
-            const data = await authService.favorites.get(userId);
+            const data = await authService.favorites.get();
             setFavorites(data);
         } catch (err) {
             console.error("Error fetching favorites:", err);

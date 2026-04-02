@@ -24,17 +24,20 @@ public class ProductViewHistoryController {
     private final JpaUserRepository userRepository;
     private final com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper productMapper;
     private final com.atelie.ecommerce.application.service.catalog.product.ProductService productService;
+    private final com.atelie.ecommerce.api.marketing.mapper.ProductViewHistoryMapper historyMapper;
 
     public ProductViewHistoryController(JpaProductViewHistoryRepository historyRepository,
             JpaProductRepository productRepository,
             JpaUserRepository userRepository,
             com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper productMapper,
-            com.atelie.ecommerce.application.service.catalog.product.ProductService productService) {
+            com.atelie.ecommerce.application.service.catalog.product.ProductService productService,
+            com.atelie.ecommerce.api.marketing.mapper.ProductViewHistoryMapper historyMapper) {
         this.historyRepository = historyRepository;
         this.productRepository = productRepository;
         this.userRepository = userRepository;
         this.productMapper = productMapper;
         this.productService = productService;
+        this.historyMapper = historyMapper;
     }
 
     private UUID getUserId(Authentication authentication) {
@@ -55,7 +58,16 @@ public class ProductViewHistoryController {
     public List<ProductViewHistoryResponse> getMyHistory(Authentication authentication) {
         UUID userId = getUserId(authentication);
         return historyRepository.findByUserIdOrderByViewedAtDesc(userId).stream()
-                .map(this::toResponse)
+                .map(entity -> {
+                    var dto = historyMapper.toResponse(entity);
+                    var productDomain = productService.findById(entity.getProduct().getId());
+                    return new ProductViewHistoryResponse(
+                        dto.userId(),
+                        dto.productId(),
+                        productMapper.toResponse(productDomain),
+                        dto.viewedAt()
+                    );
+                })
                 .collect(Collectors.toList());
     }
 
@@ -76,7 +88,15 @@ public class ProductViewHistoryController {
                 .viewedAt(LocalDateTime.now())
                 .build();
 
-        return ResponseEntity.ok(toResponse(historyRepository.save(history)));
+        var saved = historyRepository.save(history);
+        var dto = historyMapper.toResponse(saved);
+        var productDomain = productService.findById(saved.getProduct().getId());
+        return ResponseEntity.ok(new ProductViewHistoryResponse(
+            dto.userId(),
+            dto.productId(),
+            productMapper.toResponse(productDomain),
+            dto.viewedAt()
+        ));
     }
 
     @DeleteMapping("/my")
@@ -89,20 +109,6 @@ public class ProductViewHistoryController {
         return ResponseEntity.noContent().build();
     }
 
-    private ProductViewHistoryResponse toResponse(ProductViewHistoryEntity entity) {
-        if (entity == null) return null;
-        
-        var productDomain = (entity.getProduct() != null) 
-            ? productService.findById(entity.getProduct().getId()) 
-            : null;
-
-        return new ProductViewHistoryResponse(
-            entity.getUser() != null ? entity.getUser().getId() : null,
-            entity.getProduct() != null ? entity.getProduct().getId() : null,
-            productMapper.toResponse(productDomain),
-            entity.getViewedAt()
-        );
-    }
 
     public record HistoryRequest(UUID productId) {
     }

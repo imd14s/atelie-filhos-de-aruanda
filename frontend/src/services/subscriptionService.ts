@@ -9,11 +9,11 @@ const subscriptionService = {
     getPlan: (id: string): Promise<SubscriptionPlan> =>
         api.get(`/subscription-plans/${id}`, { headers: TENANT_HEADER }).then(r => r.data),
 
-    getUserSubscriptions: (userId: string): Promise<UserSubscription[]> =>
-        api.get(`/subscriptions/my?userId=${userId}`, { headers: TENANT_HEADER }).then(r => r.data),
+    getUserSubscriptions: (): Promise<UserSubscription[]> =>
+        api.get('/subscriptions/my', { headers: TENANT_HEADER }).then(r => r.data),
 
-    subscribe: (userId: string, data: Record<string, unknown>): Promise<UserSubscription> =>
-        api.post(`/subscriptions?userId=${userId}`, data, { headers: TENANT_HEADER }).then(r => r.data),
+    subscribe: (data: Record<string, unknown>): Promise<UserSubscription> =>
+        api.post('/subscriptions', data, { headers: TENANT_HEADER }).then(r => r.data),
 
     pauseSubscription: (id: string): Promise<UserSubscription> =>
         api.patch(`/subscriptions/${id}/status?status=PAUSED`, {}, { headers: TENANT_HEADER }).then(r => r.data),

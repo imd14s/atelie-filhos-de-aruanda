@@ -28,7 +28,6 @@ export const orderService = {
                 saveCard: orderData.saveCard || false,
                 saveAddress: orderData.saveAddress || false,
                 couponCode: orderData.couponCode || null,
-                userId: orderData.userId || null,
                 discount: orderData.discount || 0,
                 customerDocument: orderData.documentNumber || null,
                 customerDocumentType: orderData.documentType || null,

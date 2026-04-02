@@ -16,17 +16,16 @@ const SubscriptionsPage: React.FC = () => {
     const [searchTerm, setSearchTerm] = useState<string>('');
 
     useEffect(() => {
-        const userId = user?.id || user?.googleId;
-        if (userId) {
-            fetchSubscriptions(userId);
+        if (user) {
+            fetchSubscriptions();
         } else {
             setLoading(false);
         }
     }, [user]);
 
-    const fetchSubscriptions = (userId: string) => {
+    const fetchSubscriptions = () => {
         setLoading(true);
-        subscriptionService.getUserSubscriptions(userId)
+        subscriptionService.getUserSubscriptions()
             .then(data => {
                 setSubscriptions(data);
                 setLoading(false);
@@ -38,15 +37,12 @@ const SubscriptionsPage: React.FC = () => {
     };
 
     const handleToggleStatus = (sub: UserSubscription) => {
-        const userId = user?.id || user?.googleId;
-        if (!userId) return;
-
         const action = sub.status === 'ACTIVE'
             ? subscriptionService.pauseSubscription(sub.id)
             : subscriptionService.resumeSubscription(sub.id);
 
         action
-            .then(() => fetchSubscriptions(userId))
+            .then(() => fetchSubscriptions())
             .catch(err => console.error("Error updating status:", err));
     };
 

@@ -2,11 +2,9 @@ package com.atelie.ecommerce.api.order;
 
 import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.api.order.dto.OrderResponse;
-import com.atelie.ecommerce.api.order.dto.OrderItemResponse;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.order.ReverseLogisticsService;
 import com.atelie.ecommerce.domain.order.model.Order;
-import com.atelie.ecommerce.domain.order.model.OrderItem;
 
 import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
 import jakarta.validation.Valid;
@@ -21,7 +19,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.math.BigDecimal;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -32,23 +29,27 @@ public class OrderController {
 
     private final OrderService orderService;
     private final ReverseLogisticsService reverseLogisticsService;
+    private final com.atelie.ecommerce.api.order.mapper.OrderMapper orderMapper;
 
-    public OrderController(OrderService orderService, ReverseLogisticsService reverseLogisticsService) {
+    public OrderController(OrderService orderService, 
+                           ReverseLogisticsService reverseLogisticsService,
+                           com.atelie.ecommerce.api.order.mapper.OrderMapper orderMapper) {
         this.orderService = orderService;
         this.reverseLogisticsService = reverseLogisticsService;
+        this.orderMapper = orderMapper;
     }
 
     @PostMapping
     public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody CreateOrderRequest request) {
         Order created = orderService.createOrder(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
+        return ResponseEntity.status(HttpStatus.CREATED).body(orderMapper.toResponse(created));
     }
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     public Page<OrderResponse> getAllOrders(
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return orderService.getAllOrders(pageable).map(this::toResponse);
+        return orderService.getAllOrders(pageable).map(orderMapper::toResponse);
     }
 
     @GetMapping("/me")
@@ -61,7 +62,7 @@ public class OrderController {
         UUID userId = UUID.fromString(principal.getId());
 
         return ResponseEntity.ok(orderService.getUserOrders(userId, principal.getId(), false).stream()
-                .map(this::toResponse)
+                .map(orderMapper::toResponse)
                 .collect(Collectors.toList()));
     }
 
@@ -71,7 +72,7 @@ public class OrderController {
         // O OrderAuthorizer já validou o acesso. 
         // Passamos 'true' para isAdmin pois a permissão já foi checada e o Service só precisa carregar o dado.
         Order order = orderService.getOrderById(id, null, true);
-        return ResponseEntity.ok(toResponse(order));
+        return ResponseEntity.ok(orderMapper.toResponse(order));
     }
 
     @PutMapping("/{id}/approve")
@@ -113,100 +114,5 @@ public class OrderController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, Object>> createReverseLabel(@PathVariable UUID id, @RequestParam Integer serviceId) {
         return ResponseEntity.ok(reverseLogisticsService.createReverseLabel(id, serviceId));
-    }
-
-    private UUID safeUuid(String value) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-        try {
-            return UUID.fromString(value);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-    }
-
-    // Mapper Simples
-    private OrderResponse toResponse(Order order) {
-        var items = order.getItems().stream()
-                .map(i -> {
-                    String productName = i.getProductName();
-                    UUID productId = safeUuid(i.getProductId());
-                    String imageUrl = i.getProductImage();
-                    
-                    if (imageUrl == null || imageUrl.isEmpty()) {
-                        imageUrl = "/images/default.png";
-                    }
- 
-                    if (imageUrl != null && !imageUrl.startsWith("http") && !imageUrl.startsWith("/") && !imageUrl.equals("/images/default.png")) {
-                        imageUrl = "/uploads/" + imageUrl;
-                    }
- 
-                    BigDecimal unitPrice = i.getPrice();
-                    BigDecimal totalPrice = (unitPrice != null && i.getQuantity() != null) 
-                            ? unitPrice.multiply(BigDecimal.valueOf(i.getQuantity())) 
-                            : BigDecimal.ZERO;
- 
-                    return new OrderItemResponse(
-                            productId,
-                            productName,
-                            i.getQuantity(),
-                            unitPrice,
-                            totalPrice,
-                            imageUrl,
-                            safeUuid(i.getProductVariantId()),
-                            i.getSku());
-                })
-                .collect(Collectors.toList());
-
-        String address = order.getShippingStreet() != null
-                ? String.format("%s, %s%s - %s, %s - %s, %s",
-                        order.getShippingStreet(),
-                        order.getShippingNumber(),
-                        order.getShippingComplement() != null && !order.getShippingComplement().isEmpty()
-                                ? " (" + order.getShippingComplement() + ")"
-                                : "",
-                        order.getShippingNeighborhood(),
-                        order.getShippingCity(),
-                        order.getShippingState(),
-                        order.getShippingZipCode())
-                : null;
-
-        UUID orderId;
-        try {
-            orderId = order.getId() != null ? UUID.fromString(order.getId().toString()) : UUID.randomUUID();
-        } catch (Exception e) {
-            orderId = UUID.randomUUID();
-        }
-
-        return new OrderResponse(
-                orderId,
-                order.getStatus(),
-                order.getSource(),
-                order.getExternalId(),
-                order.getCustomerName(),
-                order.getTotalAmount(),
-                order.getShippingCost(),
-                address,
-                order.getShippingProvider(),
-                order.getShippingServiceId(), // shippingServiceId
-                order.getPaymentMethod(),
-                null, // paymentStatus
-                order.getDiscount() != null ? order.getDiscount() : BigDecimal.ZERO,
-                order.getCreatedAt() != null
-                        ? order.getCreatedAt()
-                        : java.time.OffsetDateTime.now(),
-                items,
-                order.getInvoiceUrl(),
-                order.getLabelUrlMe(),
-                order.getLabelUrlCustom(),
-                order.getTrackingCode(),
-                order.getShippingIdExternal(),
-                order.getCancelReason(),
-                order.getReverseTrackingCode(),
-                order.getCustomerEmail(),
-                order.getCustomerDocument(),
-                order.getCustomerPhone(),
-                order.getInstallments());
     }
 }

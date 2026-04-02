@@ -5,8 +5,7 @@ import com.atelie.ecommerce.application.service.subscription.UserSubscriptionSer
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionEntity;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.Authentication;
 
 import java.util.List;
 import java.util.UUID;
@@ -19,54 +18,41 @@ import com.atelie.ecommerce.api.subscription.dto.UserSubscriptionResponse;
 public class UserSubscriptionController {
 
     private final UserSubscriptionService subscriptionService;
+    private final com.atelie.ecommerce.api.subscription.mapper.UserSubscriptionMapper subscriptionMapper;
 
-    public UserSubscriptionController(UserSubscriptionService subscriptionService) {
+    public UserSubscriptionController(UserSubscriptionService subscriptionService, com.atelie.ecommerce.api.subscription.mapper.UserSubscriptionMapper subscriptionMapper) {
         this.subscriptionService = subscriptionService;
+        this.subscriptionMapper = subscriptionMapper;
     }
 
     @GetMapping("/my")
-    public ResponseEntity<List<UserSubscriptionResponse>> getMySubscriptions(@AuthenticationPrincipal UserDetails userDetails) {
-        UUID userId = subscriptionService.findUserIdByEmail(userDetails.getUsername());
+    public ResponseEntity<List<UserSubscriptionResponse>> getMySubscriptions(Authentication authentication) {
+        UUID userId = getAuthenticatedUserId(authentication);
         return ResponseEntity.ok(subscriptionService.getUserSubscriptions(userId).stream()
-                .map(this::toResponse)
+                .map(subscriptionMapper::toResponse)
                 .collect(Collectors.toList()));
     }
 
     @PostMapping
-    public ResponseEntity<UserSubscriptionResponse> create(@AuthenticationPrincipal UserDetails userDetails,
+    public ResponseEntity<UserSubscriptionResponse> create(Authentication authentication,
             @RequestBody SubscriptionRequestDTO request) {
-        UUID userId = subscriptionService.findUserIdByEmail(userDetails.getUsername());
-        return ResponseEntity.ok(toResponse(subscriptionService.createSubscription(userId, request)));
+        UUID userId = getAuthenticatedUserId(authentication);
+        return ResponseEntity.ok(subscriptionMapper.toResponse(subscriptionService.createSubscription(userId, request)));
     }
 
     @PatchMapping("/{id}/status")
-    public ResponseEntity<UserSubscriptionResponse> updateStatus(@AuthenticationPrincipal UserDetails userDetails, @PathVariable UUID id, @RequestParam String status) {
-        UUID userId = subscriptionService.findUserIdByEmail(userDetails.getUsername());
-        return ResponseEntity.ok(toResponse(subscriptionService.updateStatus(userId, id, status, userDetails.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")))));
+    public ResponseEntity<UserSubscriptionResponse> updateStatus(Authentication authentication, @PathVariable UUID id, @RequestParam String status) {
+        UUID userId = getAuthenticatedUserId(authentication);
+        boolean isAdmin = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        return ResponseEntity.ok(subscriptionMapper.toResponse(subscriptionService.updateStatus(userId, id, status, isAdmin)));
     }
 
-    private UserSubscriptionResponse toResponse(SubscriptionEntity entity) {
-        return UserSubscriptionResponse.builder()
-                .id(entity.getId())
-                .planId(entity.getPlan() != null ? entity.getPlan().getId() : null)
-                .planName(entity.getPlanName())
-                .frequency(entity.getFrequency())
-                .status(entity.getStatus())
-                .totalPrice(entity.getTotalPrice())
-                .nextBillingAt(entity.getNextBillingAt())
-                .lastBillingAt(entity.getLastBillingAt())
-                .createdAt(entity.getCreatedAt())
-                .updatedAt(entity.getUpdatedAt())
-                .items(entity.getItems() != null ? entity.getItems().stream().map(item -> 
-                    com.atelie.ecommerce.api.subscription.dto.UserSubscriptionItemResponse.builder()
-                        .id(item.getId())
-                        .productId(item.getProduct() != null ? item.getProduct().getId() : null)
-                        .productVariantId(item.getVariant() != null ? item.getVariant().getId() : null)
-                        .productName(item.getProduct() != null ? item.getProduct().getName() : null)
-                        .quantity(item.getQuantity())
-                        .unitPrice(item.getUnitPrice())
-                        .build()
-                ).collect(Collectors.toList()) : java.util.Collections.emptyList())
-                .build();
+    private UUID getAuthenticatedUserId(Authentication authentication) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof com.atelie.ecommerce.infrastructure.security.UserPrincipal)) {
+            throw new org.springframework.security.access.AccessDeniedException("Autenticação necessária.");
+        }
+        com.atelie.ecommerce.infrastructure.security.UserPrincipal principal = (com.atelie.ecommerce.infrastructure.security.UserPrincipal) authentication.getPrincipal();
+        return UUID.fromString(principal.getId());
     }
+
 }
