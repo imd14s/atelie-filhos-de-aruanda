@@ -57,7 +57,7 @@ public class IntegrationsController {
             @RequestParam String redirectUri,
             @RequestParam(required = false) String state) {
         coreService.handleCallback(provider, code, redirectUri, state);
-        return ResponseEntity.ok("Autenticação finalizada com sucesso! Você pode fechar esta janela.");
+        return ResponseEntity.ok("Autenticação finalizada com sucesso!");
     }
 
     @GetMapping("/{provider}/status")

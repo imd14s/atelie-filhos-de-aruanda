@@ -7,12 +7,9 @@ import com.atelie.ecommerce.infrastructure.persistence.customer.repository.JpaUs
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionItemEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionPlanRepository;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionRepository;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,8 +20,6 @@ import java.util.stream.Collectors;
 
 @Service
 public class UserSubscriptionService {
-
-        private static final Logger log = LoggerFactory.getLogger(UserSubscriptionService.class);
 
         private final JpaSubscriptionRepository subscriptionRepository;
         private final JpaSubscriptionPlanRepository planRepository;
@@ -56,7 +51,8 @@ public class UserSubscriptionService {
                 var plan = planRepository.findById(request.planId())
                                 .orElseThrow(() -> new NotFoundException("Plano não encontrado"));
 
-                var frequencyRule = plan.getFrequencyRules().stream()
+                // Frequência validada via stream
+                plan.getFrequencyRules().stream()
                                 .filter(r -> r.getFrequency().equals(request.frequency()))
                                 .findFirst()
                                 .orElseThrow(() -> new IllegalArgumentException("Freqüência inválida para este plano"));
@@ -70,12 +66,11 @@ public class UserSubscriptionService {
                                 .plan(plan)
                                 .frequency(request.frequency())
                                 .status("ACTIVE")
-                                .totalPrice(plan.getBasePrice()) // Simplificado: usa o preço base do plano
+                                .totalPrice(plan.getBasePrice())
                                 .cardToken(request.cardToken())
                                 .shippingAddress(address)
                                 .nextBillingAt(LocalDateTime.now()
-                                                .plusWeeks(request.frequency().equals("WEEKLY") ? 1 : 4)) // Mock
-                                                                                                          // logic
+                                                .plusWeeks(request.frequency().equals("WEEKLY") ? 1 : 4))
                                 .build();
 
                 if (request.items() != null && !request.items().isEmpty()) {
@@ -106,7 +101,7 @@ public class UserSubscriptionService {
                                 .orElseThrow(() -> new NotFoundException("Assinatura não encontrada"));
                 
                 if (!isAdmin && !subscription.getUser().getId().equals(requesterId)) {
-                        throw new org.springframework.security.access.AccessDeniedException("Você não tem permissão para alterar o status desta assinatura");
+                        throw new org.springframework.security.access.AccessDeniedException("Permissão negada");
                 }
                 
                 subscription.setStatus(status);
