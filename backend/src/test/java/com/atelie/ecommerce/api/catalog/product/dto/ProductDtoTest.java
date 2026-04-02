@@ -1,6 +1,5 @@
 package com.atelie.ecommerce.api.catalog.product.dto;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,7 +7,6 @@ import org.springframework.boot.test.autoconfigure.json.JsonTest;
 import org.springframework.boot.test.json.JacksonTester;
 
 import java.util.UUID;
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -19,7 +17,7 @@ class ProductDtoTest {
     private JacksonTester<ProductResponse> responseTester;
 
     @Autowired
-    private JacksonTester<CreateProductRequest> requestTester;
+    private JacksonTester<ProductCreateRequest> requestTester;
 
     @Test
     @DisplayName("ProductResponse: Mapping JsonProperty correctly")
@@ -42,29 +40,25 @@ class ProductDtoTest {
     }
 
     @Test
-    @DisplayName("CreateProductRequest: Deserialization works with JsonProperty")
-    void createProductRequest_Deserialization() throws Exception {
-        UUID categoryId = UUID.randomUUID();
+    @DisplayName("ProductCreateRequest: Deserialization works with JsonProperty")
+    void deserializeCreateRequest() throws Exception {
+        UUID categoryId = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
         String json = """
                 {
-                    "category": "%s",
-                    "active": true,
-                    "variants": [
-                        {
-                            "title": "Variant 1",
-                            "sku": "SKU-DTO-1",
-                            "price": 100.0,
-                            "stock": 10
-                        }
-                    ]
+                  "category": "550e8400-e29b-41d4-a716-446655440000",
+                  "active": true,
+                  "variants": [
+                    {
+                      "title": "Produto Teste",
+                      "sku": "SKU123"
+                    }
+                  ]
                 }
-                """.formatted(categoryId);
-
-        var request = requestTester.parse(json).getObject();
-
+                """;
+        ProductCreateRequest request = requestTester.parse(json).getObject();
         assertThat(request.getCategoryId()).isEqualTo(categoryId);
         assertThat(request.getActive()).isTrue();
-        assertThat(request.getVariants().get(0).getName()).isEqualTo("Variant 1");
-        assertThat(request.getVariants().get(0).getStock()).isEqualTo(10);
+        assertThat(request.getVariants().get(0).getName()).isEqualTo("Produto Teste");
+        assertThat(request.getVariants().get(0).getSku()).isEqualTo("SKU123");
     }
 }

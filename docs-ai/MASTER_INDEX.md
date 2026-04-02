@@ -8,6 +8,10 @@ Este é o ponto de entrada único e a bússola para o desenvolvimento deste soft
 2. **Modularidade:** Cada área (Frontend, Dashboard, Backend) é autossuficiente em sua documentação.
 3. **Padrão PT-BR:** Toda comunicação e documentação deve ser em Português do Brasil.
 4. **Build Guard:** Respeite rigorosamente o script `pre-push.sh` e as validações de arquitetura.
+11. **Padrão RESTful:** Toda API deve seguir as normas RESTful (POST para criação, PUT para atualização total, PATCH para parcial).
+12. **DTOs Obrigatórios:** Toda entrada e saída da camada `api` deve usar DTOs específicos. O **MapStruct** é a ferramenta padrão para conversão.
+13. **Integridade de Mídia:** O sistema garante atomicidade e unicidade de capa (isCover) por variante via flush manual no ProductService.
+14. **Arquitetura Protegida:** O **ArchUnit** valida as camadas e impede o vazamento de classes de infraestrutura na API.
 
 ## 🗺️ Mapas de Contexto
 Identifique a área de atuação e leia o respectivo mapa:

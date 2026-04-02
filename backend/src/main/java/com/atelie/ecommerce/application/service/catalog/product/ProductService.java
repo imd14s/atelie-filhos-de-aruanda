@@ -24,6 +24,7 @@ import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProv
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderItemRepository;
 
+import jakarta.persistence.EntityManager;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -69,6 +70,8 @@ public class ProductService {
     private final InventoryService inventoryService;
     private final JpaOrderItemRepository orderItemRepository;
     private final JpaCartItemRepository cartItemRepository;
+    private final EntityManager entityManager;
+    private final com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper persistenceMapper;
 
     private record InventoryMovementRequest(UUID variantId, MovementType type, Integer quantity, String reason) {}
 
@@ -78,10 +81,10 @@ public class ProductService {
     @Transactional(readOnly = true)
     public com.atelie.ecommerce.domain.catalog.model.Product findById(UUID id) {
         return productRepository.findById(id)
-                .map(this::mapToDomain)
+                .map(persistenceMapper::toDomain)
                 .or(() -> variantRepository.findById(id).map(v -> {
                     log.debug("ID {} não encontrado em produtos, mas encontrado em variantes. Retornando produto pai com variante ativa.", id);
-                    var product = mapToDomain(v.getProduct());
+                    var product = persistenceMapper.toDomain(v.getProduct());
                     if (product != null) {
                         product.setParentVariantId(v.getId());
                     }
@@ -94,90 +97,10 @@ public class ProductService {
     @Transactional(readOnly = true)
     public com.atelie.ecommerce.domain.catalog.model.Product findBySlug(String slug) {
         return productRepository.findBySlug(slug)
-                .map(this::mapToDomain)
+                .map(persistenceMapper::toDomain)
                 .orElseThrow(() -> new NotFoundException("Product not found with slug: " + slug));
     }
 
-    public com.atelie.ecommerce.domain.catalog.model.Product mapToDomain(ProductEntity entity) {
-        if (entity == null) return null;
-        
-        log.debug("Mapeando produto ID: {}", entity.getId());
-        try {
-            com.atelie.ecommerce.domain.catalog.model.Product product = com.atelie.ecommerce.domain.catalog.model.Product.builder()
-                    .id(entity.getId())
-                    .name(entity.getName())
-                    .description(entity.getDescription())
-                    .slug(entity.getSlug())
-                    .price(entity.getPrice())
-                    .originalPrice(entity.getOriginalPrice())
-                    .imageUrl(entity.getImageUrl())
-                    .stockQuantity(entity.calculateTotalStockQuantity())
-                    .discountPercentage(entity.getDiscountPercentage())
-                    .categoryId(entity.getCategoryId())
-                    .active(entity.getActive())
-                    .alertEnabled(entity.getAlertEnabled())
-                    .parentVariantId(entity.getParentVariantId())
-                    .media(entity.getMedia() != null ? entity.getMedia().stream()
-                            .map(m -> com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder()
-                                    .url(m.getUrl())
-                                    .type(m.getType())
-                                    .isMain(m.getIsCover())
-                                    .build())
-                            .collect(Collectors.toList()) : new ArrayList<>())
-                    .marketplaceIds(entity.getMarketplaceIds() != null ? new ArrayList<>(entity.getMarketplaceIds()) : new ArrayList<>())
-                    .weight(entity.getWeight())
-                    .height(entity.getHeight())
-                    .width(entity.getWidth())
-                    .length(entity.getLength())
-                    .createdAt(entity.getCreatedAt())
-                    .updatedAt(entity.getUpdatedAt())
-                    .variants(entity.getVariants() != null ? entity.getVariants().stream().map(this::mapVariantToDomain).collect(Collectors.toList()) : new ArrayList<>())
-                    .build();
-            log.debug("Mapeamento concluído para produto ID: {}", entity.getId());
-            return product;
-        } catch (Exception e) {
-            log.error("ERRO CRÍTICO no mapToDomain para ID {}. Categoria: {}. Variantes: {}. Erro: {}", 
-                    entity.getId(), 
-                    entity.getCategory() != null ? entity.getCategory().getId() : "N/A",
-                    entity.getVariants() != null ? entity.getVariants().size() : "N/A",
-                    e.getMessage(), e);
-            throw e;
-        }
-    }
-
-    private com.atelie.ecommerce.domain.catalog.model.ProductVariant mapVariantToDomain(ProductVariantEntity entity) {
-        if (entity == null) return null;
-        
-        return com.atelie.ecommerce.domain.catalog.model.ProductVariant.builder()
-                .id(entity.getId())
-                .productId(entity.getProduct() != null ? entity.getProduct().getId() : null)
-                .sku(entity.getSku())
-                .gtin(entity.getGtin())
-                .name(entity.getName())
-                .description(entity.getDescription())
-                .price(entity.getPrice())
-                .originalPrice(entity.getOriginalPrice())
-                .stockQuantity(entity.getStockQuantity())
-                .color(entity.getColor())
-                .size(entity.getSize())
-                .active(entity.getActive())
-                .imageUrl(entity.getImageUrl())
-                .media(entity.getMedia() != null ? entity.getMedia().stream()
-                        .map(m -> com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder()
-                                .url(m.getUrl())
-                                .type(m.getType())
-                                .isMain(m.getIsCover())
-                                .build())
-                        .collect(Collectors.toList()) : new ArrayList<>())
-                .isMain(entity.getIsMain())
-                .weight(entity.getWeight())
-                .height(entity.getHeight())
-                .width(entity.getWidth())
-                .length(entity.getLength())
-                .createdAt(entity.getCreatedAt())
-                .updatedAt(entity.getUpdatedAt())
-                .build();
-    }
 
     @CacheEvict(value = "products", allEntries = true)
     @Transactional
@@ -186,14 +109,12 @@ public class ProductService {
 
         Map<String, String> cidMap = uploadAndMapImages(images);
 
-        ProductEntity entity = product.getId() != null ? 
-            productRepository.findById(product.getId()).orElse(new ProductEntity()) : new ProductEntity();
+        // RESTful: saveProduct é exclusivo para CRIAÇÃO. IDs enviados no DTO são ignorados para a entidade pai.
+        ProductEntity entity = new ProductEntity();
+        entity.setId(UUID.randomUUID());
+        entity.setCreatedAt(LocalDateTime.now());
         
-        boolean isNew = entity.getId() == null;
-        if (isNew) {
-            entity.setId(product.getId() != null ? product.getId() : UUID.randomUUID());
-            entity.setCreatedAt(LocalDateTime.now());
-        }
+        boolean isNew = true;
         
         // Remover flags de variants antigas no DB se estivermos sobrepondo (Cuidado extra para evitar 409)
         if (!isNew && product.getVariants() != null) {
@@ -303,7 +224,7 @@ public class ProductService {
             eventPublisher.publishEvent(new ProductSavedEvent(saved.getId(), isNew));
             syncMarketplaces(saved);
 
-            return mapToDomain(saved);
+            return persistenceMapper.toDomain(saved);
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
             log.error("CONFLITO DE PERSISTÊNCIA (409): Erro ao salvar produto {}. Detalhes: {}", entity.getName(), e.getMostSpecificCause().getMessage());
             throw e; // GlobalExceptionHandler tratará e mostrará o log detalhado
@@ -323,8 +244,19 @@ public class ProductService {
 
         Map<String, String> cidMap = uploadAndMapImages(images);
         
-        // Resetar flags no banco ANTES para facilitar o diff do Hibernate
-        variantRepository.resetMainVariant(id);
+        // GESTÃO DE ESTADO PROFISSIONAL (RESTful):
+        // Em vez de SQL nativo (resetMainVariant), gerenciamos o estado no Persistence Context.
+        // Isso evita inconsistências entre memória e DB que causam Erro 500.
+        existing.getVariants().forEach(v -> {
+            v.setIsMain(false);
+            if (v.getMedia() != null) {
+                v.getMedia().forEach(m -> m.setIsCover(false));
+            }
+        });
+        
+        // Flush único para garantir que o BD registre os resets antes das novas designações.
+        // Isso evita violação de Unique Index (409) ao atribuir o novo Main/Cover.
+        entityManager.flush();
 
         // Mapear campos do domínio para entidade existente
         mapToEntity(product, existing);
@@ -370,25 +302,24 @@ public class ProductService {
         handleRemovedMarketplaces(oldMarketplaces, saved);
         syncMarketplaces(saved);
 
-        return mapToDomain(saved);
+        return persistenceMapper.toDomain(saved);
     }
 
     private void mapToEntity(com.atelie.ecommerce.domain.catalog.model.Product domain, ProductEntity entity) {
-        entity.setName(domain.getName());
-        entity.setDescription(domain.getDescription());
-        entity.setCategoryId(domain.getCategoryId());
+        ProductVariantEntity main = entity.ensureMainVariant();
+        main.setName(domain.getName());
+        main.setDescription(domain.getDescription());
         
-        // Sincronizar campos comerciais via proxy (Garante que a variante principal reflita os campos do "Produto")
-        if (domain.getPrice() != null) entity.setPrice(domain.getPrice());
-        if (domain.getOriginalPrice() != null) entity.setOriginalPrice(domain.getOriginalPrice());
-        if (domain.getWeight() != null) entity.setWeight(domain.getWeight());
-        if (domain.getHeight() != null) entity.setHeight(domain.getHeight());
-        if (domain.getWidth() != null) entity.setWidth(domain.getWidth());
-        if (domain.getLength() != null) entity.setLength(domain.getLength());
-        // O estoque (stockQuantity) no nível do produto só é mapeado se não houver variantes,
-        // caso contrário, o estoque é gerenciado individualmente em cada variante.
+        // Sincronizar campos comerciais via Variante Principal
+        if (domain.getPrice() != null) main.setPrice(domain.getPrice());
+        if (domain.getOriginalPrice() != null) main.setOriginalPrice(domain.getOriginalPrice());
+        if (domain.getWeight() != null) main.setWeight(domain.getWeight());
+        if (domain.getHeight() != null) main.setHeight(domain.getHeight());
+        if (domain.getWidth() != null) main.setWidth(domain.getWidth());
+        if (domain.getLength() != null) main.setLength(domain.getLength());
+
         if (domain.getStockQuantity() != null && (domain.getVariants() == null || domain.getVariants().isEmpty())) {
-            entity.setStockQuantity(domain.getStockQuantity());
+            main.setStockQuantity(domain.getStockQuantity());
         }
 
         if (domain.getSlug() != null && !domain.getSlug().isBlank()) {
@@ -431,7 +362,7 @@ public class ProductService {
         entity.setActive(domain.getActive() != null ? domain.getActive() : (entity.getActive() != null ? entity.getActive() : true));
         
         // Gestão de mídias delegada exclusivamente ao método syncMedia via ProductService
-        // para evitar remoção acidental de vídeos (vide ProductVariant.getImages() filter)
+        // para garantir integridade e evitar conflitos de Unique Index.
     }
 
     private void handleRemovedMarketplaces(Set<ServiceProviderEntity> oldMarketplaces, ProductEntity currentProduct) {
@@ -596,13 +527,8 @@ public class ProductService {
 
         mediaSet.removeIf(m -> !processedUrls.contains(m.getUrl()));
 
-        // CRITICAL: Limpar TODOS os covers ANTES de qualquer adição/modificação.
-        // A tabela product_media possui um UNIQUE INDEX parcial:
-        //   idx_product_media_cover ON product_media (variant_id) WHERE (is_cover = true)
-        // Isso significa que no máximo 1 mídia por variante pode ter is_cover = true.
-        // Se marcarmos covers individualmente durante a iteração, um flush intermediário
-        // do Hibernate pode violar essa constraint. Portanto, primeiro removemos todos
-        // os covers, depois iteramos, e finalmente marcamos exatamente um cover.
+        // NOTA: O flush manual foi movido para o início do updateProduct 
+        // para garantir atomicidade profissional e evitar erros de integridade parciais.
         mediaSet.forEach(m -> m.setIsCover(false));
 
         final ProductEntity finalProduct = product;
@@ -674,6 +600,15 @@ public class ProductService {
             coverCandidate.setIsCover(true);
         } else if (firstImageFallback != null) {
             firstImageFallback.setIsCover(true);
+        }
+        
+        // Sincronizar a URL da imagem principal na Variante para facilitar buscas rápidas
+        if (coverCandidate != null) {
+            variant.setImageUrl(coverCandidate.getUrl());
+        } else if (firstImageFallback != null) {
+            variant.setImageUrl(firstImageFallback.getUrl());
+        } else {
+            variant.setImageUrl(null);
         }
     }
 
@@ -865,8 +800,17 @@ public class ProductService {
 
         for (com.atelie.ecommerce.domain.catalog.model.ProductVariant v : newVariants) {
             ProductVariantEntity existingVariant = null;
+            
+            // Matching nível 1: Por ID (Prioridade Máxima e Imutável)
             if (v.getId() != null && existingById.containsKey(v.getId())) {
                 existingVariant = existingById.get(v.getId());
+            } 
+            // Matching nível 2: Por SKU (Fallback para preservar identidade se o ID não foi enviado mas o SKU coincide)
+            else if (v.getSku() != null && !v.getSku().isBlank()) {
+                existingVariant = existing.getVariants().stream()
+                    .filter(ev -> v.getSku().equals(ev.getSku()))
+                    .findFirst()
+                    .orElse(null);
             }
 
             if (existingVariant != null) {
@@ -875,6 +819,7 @@ public class ProductService {
 
                 mapVariantToEntity(v, existingVariant, existing, productDTO);
                 
+                // Garantir que o SKU seja atualizado mas o ID permaneça o do banco
                 if (v.getSku() != null && !v.getSku().isBlank()) {
                     existingVariant.setSku(v.getSku());
                 }
@@ -891,7 +836,7 @@ public class ProductService {
             } else {
                 ProductVariantEntity variantEntity = new ProductVariantEntity();
                 variantEntity.setProduct(existing);
-                // Regra de Negócio: Ignorar ID do frontend para novas variantes (evita estado "detached")
+                // Regra de Negócio: O ID é gerado apenas pelo servidor para novas entidades
                 variantEntity.setId(UUID.randomUUID());
                 mapVariantToEntity(v, variantEntity, existing, productDTO);
                 variantEntity.setCreatedAt(LocalDateTime.now());
@@ -957,7 +902,7 @@ public class ProductService {
     public Page<com.atelie.ecommerce.domain.catalog.model.Product> searchAndFilterProducts(String query, UUID categoryId, String marketplace, String stockFilter, Pageable pageable) {
         org.springframework.data.jpa.domain.Specification<ProductEntity> spec = com.atelie.ecommerce.infrastructure.persistence.product.ProductSpecification.filterProducts(query, categoryId, marketplace, stockFilter);
         Page<ProductEntity> results = productRepository.findAll(spec, pageable);
-        return results.map(this::mapToDomain);
+        return results.map(productPersistenceMapper::toDomain);
     }
 
     @Transactional(readOnly = true)

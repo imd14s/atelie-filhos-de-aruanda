@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.catalog.product;
 
-import com.atelie.ecommerce.application.service.catalog.product.ProductService;
+import com.atelie.ecommerce.api.catalog.product.dto.ProductCreateRequest;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
 import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
@@ -65,12 +65,12 @@ public class ProductControllerIntegrationTest {
         categoryRepository.save(category);
     }
 
-    private com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest createBaseRequest(String name) {
-        com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest request = new com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest();
+    private ProductCreateRequest createBaseRequest(String name) {
+        ProductCreateRequest request = new ProductCreateRequest();
         request.setCategoryId(category.getId());
         request.setActive(true);
 
-        com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest.VariantRequest variant = new com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest.VariantRequest();
+        ProductCreateRequest.VariantRequest variant = new ProductCreateRequest.VariantRequest();
         variant.setName(name);
         variant.setDescription("Description");
         variant.setPrice(new BigDecimal("99.90"));
@@ -135,10 +135,6 @@ public class ProductControllerIntegrationTest {
         mockMvc.perform(get("/api/products")
                 .param("slug", "slug-product"))
                 .andExpect(status().isOk())
-                // Adjust depending on whether it returns list or single object. Controller
-                // returns Optional<Product> for slug search?
-                // Checking controller: findBySlug returns Optional, map to ok/notFound. So it
-                // returns single object.
                 .andExpect(jsonPath("$.title").value("Slug Product"));
     }
 

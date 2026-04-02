@@ -102,12 +102,15 @@ public class ProductEntity {
                 .findFirst()
                 .orElse(variants.iterator().next());
     }
+
     @JsonProperty("title")
+    @Transient
     public String getName() {
-        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
+        ProductVariantEntity main = getMainVariant();
         return main != null ? main.getName() : null;
     }
 
+    @Transient
     public void setName(String name) {
         ensureMainVariant().setName(name);
     }
@@ -137,20 +140,25 @@ public class ProductEntity {
     }
 
     @JsonProperty("price")
+    @Transient
     public BigDecimal getPrice() {
-        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
+        ProductVariantEntity main = getMainVariant();
         return main != null ? main.getPrice() : null;
     }
 
+    @Transient
     public void setPrice(BigDecimal price) {
         ensureMainVariant().setPrice(price);
     }
 
+    @JsonProperty("originalPrice")
+    @Transient
     public BigDecimal getOriginalPrice() {
-        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
+        ProductVariantEntity main = getMainVariant();
         return main != null ? main.getOriginalPrice() : null;
     }
 
+    @Transient
     public void setOriginalPrice(BigDecimal originalPrice) {
         ensureMainVariant().setOriginalPrice(originalPrice);
     }
@@ -175,45 +183,46 @@ public class ProductEntity {
         }
     }
 
-    public BigDecimal getWeight() {
-        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getWeight() : null;
+    @Transient
+    public Integer getStockQuantity() {
+        ProductVariantEntity main = getMainVariant();
+        return main != null ? main.getStockQuantity() : 0;
     }
 
-    public BigDecimal getHeight() {
-        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getHeight() : null;
-    }
-
-    public BigDecimal getWidth() {
-        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getWidth() : null;
-    }
-
-    public BigDecimal getLength() {
-        com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getLength() : null;
-    }
-
+    @Transient
     public void setStockQuantity(Integer quantity) {
         ensureMainVariant().setStockQuantity(quantity);
     }
 
-    public void setWeight(BigDecimal weight) {
-        ensureMainVariant().setWeight(weight);
+    @Transient
+    public BigDecimal getWeight() { 
+        ProductVariantEntity main = getMainVariant();
+        return main != null ? main.getWeight() : null; 
+    }
+    @Transient
+    public BigDecimal getHeight() { 
+        ProductVariantEntity main = getMainVariant();
+        return main != null ? main.getHeight() : null; 
+    }
+    @Transient
+    public BigDecimal getWidth() { 
+        ProductVariantEntity main = getMainVariant();
+        return main != null ? main.getWidth() : null; 
+    }
+    @Transient
+    public BigDecimal getLength() { 
+        ProductVariantEntity main = getMainVariant();
+        return main != null ? main.getLength() : null; 
     }
 
-    public void setHeight(BigDecimal height) {
-        ensureMainVariant().setHeight(height);
-    }
-
-    public void setWidth(BigDecimal width) {
-        ensureMainVariant().setWidth(width);
-    }
-
-    public void setLength(BigDecimal length) {
-        ensureMainVariant().setLength(length);
-    }
+    @Transient
+    public void setWeight(BigDecimal weight) { ensureMainVariant().setWeight(weight); }
+    @Transient
+    public void setHeight(BigDecimal height) { ensureMainVariant().setHeight(height); }
+    @Transient
+    public void setWidth(BigDecimal width) { ensureMainVariant().setWidth(width); }
+    @Transient
+    public void setLength(BigDecimal length) { ensureMainVariant().setLength(length); }
 
     @JsonProperty("discountPercentage")
     public Integer getDiscountPercentage() {

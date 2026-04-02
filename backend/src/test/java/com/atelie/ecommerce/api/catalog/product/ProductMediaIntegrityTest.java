@@ -1,0 +1,261 @@
+package com.atelie.ecommerce.api.catalog.product;
+
+import com.atelie.ecommerce.api.catalog.product.dto.ProductCreateRequest;
+import com.atelie.ecommerce.api.catalog.product.dto.ProductUpdateRequest;
+import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
+import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Transactional
+public class ProductMediaIntegrityTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private JpaProductRepository productRepository;
+
+    @Autowired
+    private JpaCategoryRepository categoryRepository;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    private CategoryEntity category;
+
+    @BeforeEach
+    void setUp() {
+        productRepository.deleteAll();
+        categoryRepository.deleteAll();
+
+        category = new CategoryEntity();
+        category.setId(UUID.randomUUID());
+        category.setName("Media Test Category");
+        category.setActive(true);
+        categoryRepository.save(category);
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void updateProduct_ChangeCover_ShouldSucceedWithoutConflict() throws Exception {
+        // 1. Criar produto com imagem A como capa
+        var createReq = new ProductCreateRequest();
+        createReq.setCategoryId(category.getId());
+        createReq.setActive(true);
+
+        var variant = new ProductCreateRequest.VariantRequest();
+        variant.setName("Test Product");
+        variant.setSku("SKU-123");
+        variant.setPrice(BigDecimal.TEN);
+        variant.setStock(10);
+        variant.setIsMain(true);
+        variant.setWeight(BigDecimal.ONE);
+        variant.setHeight(BigDecimal.ONE);
+        variant.setWidth(BigDecimal.ONE);
+        variant.setLength(BigDecimal.ONE);
+        
+        var media1 = new ProductCreateRequest.MediaItem();
+        media1.setUrl("http://imageA.jpg");
+        media1.setType("IMAGE");
+        media1.setIsMain(true);
+        
+        variant.setMedia(List.of(media1));
+        variant.setImageUrl("http://imageA.jpg");
+        createReq.setVariants(List.of(variant));
+
+        String response = mockMvc.perform(multipart("/api/products")
+                .file(new org.springframework.mock.web.MockMultipartFile("product", "", "application/json", objectMapper.writeValueAsString(createReq).getBytes()))
+                .contentType(MediaType.MULTIPART_FORM_DATA))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        UUID productId = UUID.fromString(objectMapper.readTree(response).get("id").asText());
+        UUID variantId = UUID.fromString(objectMapper.readTree(response).get("variants").get(0).get("id").asText());
+
+        // 2. Atualizar produto trocando capa para imagem B
+        var updateReq = new ProductUpdateRequest();
+        updateReq.setCategoryId(category.getId());
+        updateReq.setActive(true);
+
+        var vUpdate = new ProductUpdateRequest.VariantRequest();
+        vUpdate.setId(variantId);
+        vUpdate.setSku("SKU-123");
+        vUpdate.setName("Test Product Updated");
+        vUpdate.setPrice(BigDecimal.TEN);
+        vUpdate.setStock(10);
+        vUpdate.setIsMain(true);
+        vUpdate.setWeight(BigDecimal.ONE);
+        vUpdate.setHeight(BigDecimal.ONE);
+        vUpdate.setWidth(BigDecimal.ONE);
+        vUpdate.setLength(BigDecimal.ONE);
+
+        var mediaA = new ProductUpdateRequest.MediaItem();
+        mediaA.setUrl("http://imageA.jpg");
+        mediaA.setType("IMAGE");
+        mediaA.setIsMain(false); // Não é mais capa
+
+        var mediaB = new ProductUpdateRequest.MediaItem();
+        mediaB.setUrl("http://imageB.jpg");
+        mediaB.setType("IMAGE");
+        mediaB.setIsMain(true); // Nova capa
+
+        vUpdate.setMedia(List.of(mediaA, mediaB));
+        vUpdate.setImageUrl("http://imageB.jpg");
+        updateReq.setVariants(List.of(vUpdate));
+
+        mockMvc.perform(multipart("/api/products/" + productId)
+                .file(new org.springframework.mock.web.MockMultipartFile("product", "", "application/json", objectMapper.writeValueAsString(updateReq).getBytes()))
+                .with(req -> { req.setMethod("PUT"); return req; })
+                .contentType(MediaType.MULTIPART_FORM_DATA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imageUrl").value("http://imageB.jpg"));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void updateProduct_WithMultipleImagesAndNoCover_ShouldAutoAssignFirstImageAsCover() throws Exception {
+        // Setup initial product
+        var createReq = new ProductCreateRequest();
+        createReq.setCategoryId(category.getId());
+        createReq.setActive(true);
+        var v = new ProductCreateRequest.VariantRequest();
+        v.setName("Auto Cover Test");
+        v.setSku("SKU-AUTO");
+        v.setPrice(BigDecimal.TEN);
+        v.setStock(10);
+        v.setWeight(BigDecimal.ONE);
+        v.setHeight(BigDecimal.ONE);
+        v.setWidth(BigDecimal.ONE);
+        v.setLength(BigDecimal.ONE);
+        createReq.setVariants(List.of(v));
+
+        String resp = mockMvc.perform(multipart("/api/products")
+                .file(new org.springframework.mock.web.MockMultipartFile("product", "", "application/json", objectMapper.writeValueAsString(createReq).getBytes()))
+                .contentType(MediaType.MULTIPART_FORM_DATA))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        
+        UUID productId = UUID.fromString(objectMapper.readTree(resp).get("id").asText());
+
+        // Update with 2 images, none marked as cover
+        var updateReq = new ProductUpdateRequest();
+        updateReq.setCategoryId(category.getId());
+        updateReq.setActive(true);
+        var vUpdate = new ProductUpdateRequest.VariantRequest();
+        vUpdate.setId(UUID.fromString(objectMapper.readTree(resp).get("variants").get(0).get("id").asText()));
+        vUpdate.setSku("SKU-AUTO");
+        vUpdate.setName("Auto Cover Test");
+        vUpdate.setPrice(BigDecimal.TEN);
+        vUpdate.setStock(10);
+        vUpdate.setWeight(BigDecimal.ONE);
+        vUpdate.setHeight(BigDecimal.ONE);
+        vUpdate.setWidth(BigDecimal.ONE);
+        vUpdate.setLength(BigDecimal.ONE);
+
+        var img1 = new ProductUpdateRequest.MediaItem();
+        img1.setUrl("http://img1.jpg");
+        img1.setType("IMAGE");
+        img1.setIsMain(false);
+
+        var img2 = new ProductUpdateRequest.MediaItem();
+        img2.setUrl("http://img2.jpg");
+        img2.setType("IMAGE");
+        img2.setIsMain(false);
+
+        vUpdate.setMedia(List.of(img1, img2));
+        updateReq.setVariants(List.of(vUpdate));
+
+        mockMvc.perform(multipart("/api/products/" + productId)
+                .file(new org.springframework.mock.web.MockMultipartFile("product", "", "application/json", objectMapper.writeValueAsString(updateReq).getBytes()))
+                .with(req -> { req.setMethod("PUT"); return req; })
+                .contentType(MediaType.MULTIPART_FORM_DATA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imageUrl").value("http://img1.jpg"))
+                .andExpect(jsonPath("$.variants[0].media[?(@.main==true)].url").value("http://img1.jpg")); 
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void updateProduct_WithVideoAsFirstMedia_ShouldAssignFirstIMAGEAsCover() throws Exception {
+        // Setup initial product
+        var createReq = new ProductCreateRequest();
+        createReq.setCategoryId(category.getId());
+        createReq.setActive(true);
+        var v = new ProductCreateRequest.VariantRequest();
+        v.setName("Video Cover Test");
+        v.setSku("SKU-VIDEO");
+        v.setPrice(BigDecimal.TEN);
+        v.setStock(10);
+        v.setWeight(BigDecimal.ONE);
+        v.setHeight(BigDecimal.ONE);
+        v.setWidth(BigDecimal.ONE);
+        v.setLength(BigDecimal.ONE);
+        createReq.setVariants(List.of(v));
+
+        String resp = mockMvc.perform(multipart("/api/products")
+                .file(new org.springframework.mock.web.MockMultipartFile("product", "", "application/json", objectMapper.writeValueAsString(createReq).getBytes()))
+                .contentType(MediaType.MULTIPART_FORM_DATA))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        
+        UUID productId = UUID.fromString(objectMapper.readTree(resp).get("id").asText());
+
+        // Update with Video first, then Image
+        var updateReq = new ProductUpdateRequest();
+        updateReq.setCategoryId(category.getId());
+        updateReq.setActive(true);
+        var vUpdate = new ProductUpdateRequest.VariantRequest();
+        vUpdate.setId(UUID.fromString(objectMapper.readTree(resp).get("variants").get(0).get("id").asText()));
+        vUpdate.setSku("SKU-VIDEO");
+        vUpdate.setName("Video Cover Test");
+        vUpdate.setPrice(BigDecimal.TEN);
+        vUpdate.setStock(10);
+        vUpdate.setWeight(BigDecimal.ONE);
+        vUpdate.setHeight(BigDecimal.ONE);
+        vUpdate.setWidth(BigDecimal.ONE);
+        vUpdate.setLength(BigDecimal.ONE);
+
+        var video = new ProductUpdateRequest.MediaItem();
+        video.setUrl("http://video.mp4");
+        video.setType("VIDEO");
+        video.setIsMain(true); // Tentando colocar vídeo como capa (não deve permitir)
+
+        var image = new ProductUpdateRequest.MediaItem();
+        image.setUrl("http://real-image.jpg");
+        image.setType("IMAGE");
+        image.setIsMain(false);
+
+        vUpdate.setMedia(List.of(video, image));
+        updateReq.setVariants(List.of(vUpdate));
+
+        mockMvc.perform(multipart("/api/products/" + productId)
+                .file(new org.springframework.mock.web.MockMultipartFile("product", "", "application/json", objectMapper.writeValueAsString(updateReq).getBytes()))
+                .with(req -> { req.setMethod("PUT"); return req; })
+                .contentType(MediaType.MULTIPART_FORM_DATA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imageUrl").value("http://real-image.jpg"))
+                .andExpect(jsonPath("$.variants[0].media[?(@.url=='http://real-image.jpg')].main").value(true))
+                .andExpect(jsonPath("$.variants[0].media[?(@.url=='http://video.mp4')].main").value(false));
+    }
+}

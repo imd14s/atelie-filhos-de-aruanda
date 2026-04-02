@@ -66,9 +66,9 @@ class ProductServiceIntegrityTest {
     @Mock
     private GeminiIntegrationService geminiIntegrationService;
     @Mock
-    private JpaOrderItemRepository orderItemRepository;
-    @Mock
     private JpaCartItemRepository cartItemRepository;
+    @Mock
+    private jakarta.persistence.EntityManager entityManager;
 
     @InjectMocks
     private ProductService productService;

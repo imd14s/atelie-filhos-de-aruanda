@@ -25,7 +25,8 @@ import java.util.stream.Collectors;
 
 
 import lombok.extern.slf4j.Slf4j;
-import com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest;
+import com.atelie.ecommerce.api.catalog.product.dto.ProductCreateRequest;
+import com.atelie.ecommerce.api.catalog.product.dto.ProductUpdateRequest;
 
 import com.atelie.ecommerce.api.catalog.product.dto.ProductResponse;
 import com.atelie.ecommerce.api.catalog.product.dto.ProductVariantResponse;
@@ -70,13 +71,13 @@ public class ProductController {
 
     @PostMapping(consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
     @Transactional
-    public ResponseEntity<?> create(
-            @RequestPart("product") CreateProductRequest request,
+    public ResponseEntity<ProductResponse> create(
+            @RequestPart("product") ProductCreateRequest request,
             @RequestPart(value = "images", required = false) MultipartFile[] images) {
 
         validateRequest(request);
 
-        com.atelie.ecommerce.domain.catalog.model.Product product = mapRequestToDomain(request);
+        com.atelie.ecommerce.domain.catalog.model.Product product = mapCreateRequestToDomain(request);
         com.atelie.ecommerce.domain.catalog.model.Product savedProduct = productService.saveProduct(product, images);
         
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(savedProduct));
@@ -84,15 +85,15 @@ public class ProductController {
 
     @PutMapping(value = "/{id}", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
     @Transactional
-    public ResponseEntity<?> update(
+    public ResponseEntity<ProductResponse> update(
             @PathVariable UUID id,
-            @RequestPart("product") CreateProductRequest request,
+            @RequestPart("product") ProductUpdateRequest request,
             @RequestPart(value = "images", required = false) MultipartFile[] images) {
         log.info("DEBUG: Controller recebeu update para ID: {}", id);
 
         validateRequest(request);
 
-        com.atelie.ecommerce.domain.catalog.model.Product product = mapRequestToDomain(request);
+        com.atelie.ecommerce.domain.catalog.model.Product product = mapUpdateRequestToDomain(request);
         product.setId(id); // Garantir que o ID da URL seja usado
 
         com.atelie.ecommerce.domain.catalog.model.Product updatedProduct = productService.updateProduct(id, product, images);
@@ -100,13 +101,19 @@ public class ProductController {
         return ResponseEntity.ok(toResponse(updatedProduct));
     }
 
-    private void validateRequest(CreateProductRequest request) {
+    private void validateRequest(ProductCreateRequest request) {
         if (request.getCategoryId() == null) {
             throw new BusinessException("A categoria é obrigatória.");
         }
     }
 
-    private List<com.atelie.ecommerce.domain.catalog.model.ProductVariant> mapRequestVariantsToDomain(List<CreateProductRequest.VariantRequest> variantRequests) {
+    private void validateRequest(ProductUpdateRequest request) {
+        if (request.getCategoryId() == null) {
+            throw new BusinessException("A categoria é obrigatória.");
+        }
+    }
+
+    private List<com.atelie.ecommerce.domain.catalog.model.ProductVariant> mapCreateVariantsToDomain(List<ProductCreateRequest.VariantRequest> variantRequests) {
         if (variantRequests == null) return new ArrayList<>();
         
         return variantRequests.stream().map(v -> {
@@ -138,7 +145,6 @@ public class ProductController {
                                 .build())
                         .collect(Collectors.toList()));
                 
-                // Definir imageUrl se houver uma mídia marcada como isMain E for imagem
                 v.media().stream()
                         .filter(m -> m.isMain() && !"VIDEO".equals(m.type()))
                         .findFirst()
@@ -149,10 +155,51 @@ public class ProductController {
         }).collect(Collectors.toList());
     }
 
-    private com.atelie.ecommerce.domain.catalog.model.Product mapRequestToDomain(CreateProductRequest request) {
-        // Obter dados comerciais da primeira variante, já que o produto grupo não os possui mais
-        com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest.VariantRequest firstVariant = 
-            (request.getVariants() != null && !request.getVariants().isEmpty()) ? request.getVariants().get(0) : null;
+    private List<com.atelie.ecommerce.domain.catalog.model.ProductVariant> mapUpdateVariantsToDomain(List<ProductUpdateRequest.VariantRequest> variantRequests) {
+        if (variantRequests == null) return new ArrayList<>();
+        
+        return variantRequests.stream().map(v -> {
+            com.atelie.ecommerce.domain.catalog.model.ProductVariant variant = com.atelie.ecommerce.domain.catalog.model.ProductVariant.builder()
+                .id(v.id())
+                .sku(v.sku())
+                .price(v.price())
+                .originalPrice(v.originalPrice())
+                .stockQuantity(v.stock() != null ? v.stock() : 0)
+                .name(v.name())
+                .description(v.description())
+                .active(true)
+                .color(v.color())
+                .size(v.size())
+                .imageUrl(v.imageUrl())
+                .isMain(v.isMain())
+                .weight(v.weight())
+                .height(v.height())
+                .width(v.width())
+                .length(v.length())
+                .build();
+            
+            if (v.media() != null) {
+                variant.setMedia(v.media().stream()
+                        .map(m -> com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder()
+                                .url(m.url())
+                                .type(m.type())
+                                .isMain(m.isMain())
+                                .build())
+                        .collect(Collectors.toList()));
+                
+                v.media().stream()
+                        .filter(m -> m.isMain() && !"VIDEO".equals(m.type()))
+                        .findFirst()
+                        .ifPresent(m -> variant.setImageUrl(m.url()));
+            }
+            
+            return variant;
+        }).collect(Collectors.toList());
+    }
+
+    private com.atelie.ecommerce.domain.catalog.model.Product mapCreateRequestToDomain(ProductCreateRequest request) {
+        var firstVariant = (request.getVariants() != null && !request.getVariants().isEmpty()) 
+            ? request.getVariants().get(0) : null;
 
         com.atelie.ecommerce.domain.catalog.model.Product product = com.atelie.ecommerce.domain.catalog.model.Product.builder()
             .name(firstVariant != null ? firstVariant.name() : "Produto sem título")
@@ -168,7 +215,35 @@ public class ProductController {
             .marketplaceIds(request.getMarketplaceIds() != null ? request.getMarketplaceIds() : new ArrayList<>())
             .parentVariantId(request.getParentVariantId())
             .alertEnabled(request.getAlertEnabled() != null ? request.getAlertEnabled() : false)
-            .variants(mapRequestVariantsToDomain(request.getVariants()))
+            .variants(mapCreateVariantsToDomain(request.getVariants()))
+            .build();
+        
+        if (firstVariant != null && firstVariant.imageUrl() != null) {
+            product.setImageUrl(firstVariant.imageUrl());
+        }
+        
+        return product;
+    }
+
+    private com.atelie.ecommerce.domain.catalog.model.Product mapUpdateRequestToDomain(ProductUpdateRequest request) {
+        var firstVariant = (request.getVariants() != null && !request.getVariants().isEmpty()) 
+            ? request.getVariants().get(0) : null;
+
+        com.atelie.ecommerce.domain.catalog.model.Product product = com.atelie.ecommerce.domain.catalog.model.Product.builder()
+            .name(firstVariant != null ? firstVariant.name() : "Produto sem título")
+            .description(firstVariant != null ? firstVariant.description() : "")
+            .price(firstVariant != null ? firstVariant.price() : BigDecimal.ZERO)
+            .originalPrice(firstVariant != null ? firstVariant.originalPrice() : BigDecimal.ZERO)
+            .categoryId(request.getCategoryId())
+            .active(request.getActive() != null ? request.getActive() : true)
+            .weight(firstVariant != null && firstVariant.weight() != null ? firstVariant.weight() : BigDecimal.ZERO)
+            .height(firstVariant != null && firstVariant.height() != null ? firstVariant.height() : BigDecimal.ZERO)
+            .width(firstVariant != null && firstVariant.width() != null ? firstVariant.width() : BigDecimal.ZERO)
+            .length(firstVariant != null && firstVariant.length() != null ? firstVariant.length() : BigDecimal.ZERO)
+            .marketplaceIds(request.getMarketplaceIds() != null ? request.getMarketplaceIds() : new ArrayList<>())
+            .parentVariantId(request.getParentVariantId())
+            .alertEnabled(request.getAlertEnabled() != null ? request.getAlertEnabled() : false)
+            .variants(mapUpdateVariantsToDomain(request.getVariants()))
             .build();
         
         if (firstVariant != null && firstVariant.imageUrl() != null) {

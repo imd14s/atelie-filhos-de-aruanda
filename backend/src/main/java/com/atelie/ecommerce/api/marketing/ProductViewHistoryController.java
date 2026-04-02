@@ -93,7 +93,7 @@ public class ProductViewHistoryController {
         if (entity == null) return null;
         
         var productDomain = (entity.getProduct() != null) 
-            ? productService.mapToDomain(entity.getProduct()) 
+            ? productService.findById(entity.getProduct().getId()) 
             : null;
 
         return new ProductViewHistoryResponse(

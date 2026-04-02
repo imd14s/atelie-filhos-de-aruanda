@@ -287,7 +287,7 @@ public class GlobalExceptionHandler {
                     message = isDuplicate ? "Já existe um produto ou variante com este SKU." : "O SKU é obrigatório e não pôde ser gerado automaticamente.";
                 } else if (lowerMsg.contains("slug") || lowerMsg.contains("products_slug") || lowerMsg.contains("ux_products_slug")) {
                     message = isDuplicate ? "O link (slug) sugerido já existe. Tente alterar o título." : "O link (slug) é obrigatório e falhou ao ser gerado.";
-                } else if (lowerMsg.contains("idx_variant_media_cover") || lowerMsg.contains("idx_product_global_media_cover")) {
+                } else if (lowerMsg.contains("idx_product_media_cover") || lowerMsg.contains("idx_product_global_media_cover")) {
                     message = "Cada variante do produto deve ter exatamente uma imagem de capa.";
                 } else if (lowerMsg.contains("idx_product_variant_main")) {
                     message = "O produto deve ter exatamente uma variante marcada como principal.";
@@ -325,6 +325,32 @@ public class GlobalExceptionHandler {
                                 request.getRequestURI());
 
                 error4xxCounter.increment();
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+        }
+
+        /**
+         * Trata exceções de persistência do JPA (ex: problemas no flush, entidades detached).
+         */
+        @ExceptionHandler(jakarta.persistence.PersistenceException.class)
+        public ResponseEntity<ErrorResponse> handleJpaPersistence(
+                        jakarta.persistence.PersistenceException ex,
+                        HttpServletRequest request) {
+                
+                log.error("Erro JPA (PersistenceException): {}", ex.getMessage());
+                
+                String message = "Erro ao sincronizar dados com o banco. Pressione F5 e tente novamente.";
+                if (ex.getMessage() != null && ex.getMessage().contains("detached entity")) {
+                    message = "Conflito de estado: A imagem ou variante já existe e não pôde ser atualizada de forma atômica.";
+                }
+
+                ErrorResponse response = new ErrorResponse(
+                                "about:blank",
+                                "Erro de Sincronização JPA",
+                                HttpStatus.CONFLICT.value(),
+                                message,
+                                request.getRequestURI());
+
+                error5xxCounter.increment();
                 return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
         }
 

@@ -207,6 +207,19 @@ export const ProductService = {
     });
   },
 
+  /**
+   * Realiza o upload individual de uma imagem para o servidor.
+   * Usado para uploads sequenciais resilientes.
+   */
+  uploadImage: async (file: File): Promise<{ url: string, id: string }> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const { data } = await api.post<{ url: string, id: string }>('/products/upload-image', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+    return data;
+  },
+
   update: async (id: string, product: Partial<CreateProductDTO>) => {
     const formData = new FormData();
     const filesMapping = new Map<string, File>();
@@ -263,6 +276,18 @@ export const ProductService = {
     return api.put(`/products/${id}`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
+  },
+
+  /**
+   * Versão otimizada que envia apenas o JSON do produto.
+   * Deve ser usada quando todas as imagens já possuem URLs reais (pre-upload).
+   */
+  updateJson: async (id: string, product: Partial<CreateProductDTO>) => {
+    return api.put(`/products/${id}`, product);
+  },
+
+  createJson: async (product: CreateProductDTO) => {
+    return api.post('/products', product);
   },
 
   toggleActive: async (id: string) => {

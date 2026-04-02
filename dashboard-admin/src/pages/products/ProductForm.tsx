@@ -89,6 +89,7 @@ export function ProductForm() {
 
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
 
   const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema) as unknown as Resolver<FormData>,
@@ -499,8 +500,43 @@ export function ProductForm() {
         }
       }
 
+      setIsSaving(true);
+      setUploadStatus('Preparando arquivos...');
+
+      // --- UPLOAD SEQUENCIAL RESILIENTE (Anti-Timeout) ---
+      // Identifica todas as mídias que precisam de upload (possuem arquivo local)
+      const allVariantMedia = finalVariants.flatMap(v => v.media || []);
+      const mediaWithFiles = allVariantMedia.filter(m => !!m.file && m.url.startsWith('blob:'));
+      
+      const urlMapping = new Map<string, string>();
+      
+      if (mediaWithFiles.length > 0) {
+        console.log(`DEBUG: Iniciando upload sequencial de ${mediaWithFiles.length} imagens.`);
+        let count = 1;
+        for (const media of mediaWithFiles) {
+          if (!media.file) continue;
+          
+          setUploadStatus(`Enviando foto ${count} de ${mediaWithFiles.length}...`);
+          try {
+            const result = await ProductService.uploadImage(media.file);
+            urlMapping.set(media.url, result.url);
+            console.log(`DEBUG: Upload concluído para ${media.url} -> ${result.url}`);
+          } catch (uploadError) {
+            console.error('Erro no upload sequencial:', uploadError);
+            throw new Error(`Falha ao enviar a imagem ${count}. Verifique sua internet e tente novamente.`);
+          }
+          count++;
+        }
+      }
+      setUploadStatus('Finalizando salvamento...');
+
+      // Função auxiliar para resolver a URL final (prefere a mapeada pelo upload)
+      const resolveUrl = (url: string) => urlMapping.get(url) || url;
+
+      // --- FIM DO UPLOAD SEQUENCIAL ---
+
       // Preparar mídias para envio
-      let sortedMedia = [...allMedia];
+      let sortedMedia = [...allMedia].map(m => ({ ...m, url: resolveUrl(m.url) }));
 
       // Se não houver capa definida explicitamente no produto pai,
       // tenta pegar da primeira variante que tenha imagem
@@ -527,11 +563,23 @@ export function ProductForm() {
         variants: finalVariants.map(v => {
           const isTemp = v.id?.startsWith('temp-');
           const isMain = v.id === rawParentId;
+          
+          const variantMedia = (v.media || []).map(m => ({
+            ...m,
+            url: resolveUrl(m.url),
+            file: undefined // Nunca enviar o File no JSON final
+          }));
+
+          // Resolver a imageUrl da variante caso fosse um blob
+          const resolvedImageUrl = v.imageUrl ? resolveUrl(v.imageUrl) : undefined;
+
           return {
             ...v,
             description: v.description?.replace(/&nbsp;/g, ' '), // Limpeza final contra espaços não-quebráveis
             id: isTemp ? undefined : v.id,
-            isMain: isMain
+            isMain: isMain,
+            media: variantMedia,
+            imageUrl: resolvedImageUrl
           };
         }),
         marketplaceIds: selectedMarketplaces,
@@ -547,10 +595,10 @@ export function ProductForm() {
       
       try {
         if (id) {
-          await ProductService.update(id, payload);
+          await ProductService.updateJson(id, payload);
           addToast('Produto atualizado com sucesso!', 'success');
         } else {
-          await ProductService.create(payload);
+          await ProductService.createJson(payload);
           addToast('Produto criado com sucesso!', 'success');
         }
         navigate('/products');
@@ -591,11 +639,13 @@ export function ProductForm() {
         }
       } finally {
         setIsSaving(false);
+        setUploadStatus(null);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Erro na preparação do formulário', error);
-      addToast('Ocorreu um erro ao preparar os dados do produto.', 'error');
+      addToast(error.message || 'Ocorreu um erro ao preparar os dados do produto.', 'error');
       setIsSaving(false);
+      setUploadStatus(null);
     }
   };
 
@@ -943,7 +993,7 @@ export function ProductForm() {
           >
             {isSaving ? (
               <span className="flex items-center gap-2">
-                <Spinner size={16} className="text-white" /> Salvando...
+                <Spinner size={16} className="text-white" /> {uploadStatus || 'Salvando...'}
               </span>
             ) : (
               <>

@@ -1,10 +1,9 @@
 package com.atelie.ecommerce.api.catalog.product;
 
 import com.atelie.ecommerce.domain.catalog.model.Product;
-import com.atelie.ecommerce.api.catalog.product.dto.CreateProductRequest;
+import com.atelie.ecommerce.api.catalog.product.dto.ProductCreateRequest;
+import com.atelie.ecommerce.api.catalog.product.dto.ProductUpdateRequest;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,9 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.security.test.context.support.WithMockUser;
 
 import java.math.BigDecimal;
-import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.*;
@@ -55,12 +52,29 @@ public class ProductControllerTest {
         categoryId = UUID.randomUUID();
     }
 
-    private CreateProductRequest createBaseRequest(String title) {
-        return CreateProductRequest.builder()
+    private ProductCreateRequest createBaseCreateRequest(String title) {
+        return ProductCreateRequest.builder()
                 .categoryId(categoryId)
                 .active(true)
                 .variants(List.of(
-                        CreateProductRequest.VariantRequest.builder()
+                        ProductCreateRequest.VariantRequest.builder()
+                                .name(title)
+                                .description(title + " Description")
+                                .sku("SKU-" + title)
+                                .price(BigDecimal.valueOf(100.0))
+                                .stock(10)
+                                .isMain(true)
+                                .build()
+                ))
+                .build();
+    }
+
+    private ProductUpdateRequest createBaseUpdateRequest(String title) {
+        return ProductUpdateRequest.builder()
+                .categoryId(categoryId)
+                .active(true)
+                .variants(List.of(
+                        ProductUpdateRequest.VariantRequest.builder()
                                 .name(title)
                                 .description(title + " Description")
                                 .sku("SKU-" + title)
@@ -74,7 +88,7 @@ public class ProductControllerTest {
 
     @Test
     void createProduct_ValidPayload_ShouldReturn201AndCreatedProduct() throws Exception {
-        CreateProductRequest request = createBaseRequest("New Product");
+        ProductCreateRequest request = createBaseCreateRequest("New Product");
         
         Product savedProduct = Product.builder()
                 .id(UUID.randomUUID())
@@ -103,7 +117,7 @@ public class ProductControllerTest {
     @Test
     void updateProduct_ExistingProduct_ShouldUpdateAndReturn200() throws Exception {
         UUID productId = UUID.randomUUID();
-        CreateProductRequest request = createBaseRequest("Updated Product");
+        ProductUpdateRequest request = createBaseUpdateRequest("Updated Product");
         
         Product updatedProduct = Product.builder()
                 .id(productId)
@@ -137,11 +151,11 @@ public class ProductControllerTest {
         UUID productId = UUID.randomUUID();
         UUID variantId = UUID.randomUUID();
         
-        CreateProductRequest request = CreateProductRequest.builder()
+        ProductUpdateRequest request = ProductUpdateRequest.builder()
                 .categoryId(categoryId)
                 .active(true)
                 .variants(List.of(
-                        CreateProductRequest.VariantRequest.builder()
+                        ProductUpdateRequest.VariantRequest.builder()
                                 .id(variantId)
                                 .name("Product with Variants")
                                 .sku("VAR-1")
@@ -191,7 +205,7 @@ public class ProductControllerTest {
     @Test
     void updateProduct_NonExistent_ShouldReturn404() throws Exception {
         UUID productId = UUID.randomUUID();
-        CreateProductRequest request = createBaseRequest("Non-existent");
+        ProductUpdateRequest request = createBaseUpdateRequest("Non-existent");
 
         when(productService.updateProduct(eq(productId), any(Product.class), any()))
                 .thenThrow(new com.atelie.ecommerce.api.common.exception.NotFoundException("Produto não encontrado"));
@@ -216,7 +230,6 @@ public class ProductControllerTest {
     void deleteProduct_ShouldReturn204() throws Exception {
         UUID productId = UUID.randomUUID();
         
-        // deleteProduct in controller returns 204 NoContent
         mockMvc.perform(delete("/api/products/" + productId))
                 .andExpect(status().isNoContent());
     }

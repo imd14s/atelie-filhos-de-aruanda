@@ -84,6 +84,9 @@ class ProductServiceTest {
     @Mock
     private JpaCartItemRepository cartItemRepository;
 
+    @Mock
+    private jakarta.persistence.EntityManager entityManager;
+
     @InjectMocks
     private ProductService productService;
 

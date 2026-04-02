@@ -1,9 +1,10 @@
-import { render, screen, fireEvent, waitFor, cleanup, within } from '../../test-utils';
+import { render, screen, fireEvent, waitFor, cleanup } from '../../test-utils';
 import { ProductForm } from './ProductForm';
 import { CategoryService } from '../../services/CategoryService';
 import { ProductService } from '../../services/ProductService';
 import { AdminProviderService } from '../../services/AdminProviderService';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import type { ProductMedia } from '../../types/product';
 
 const mockAddToast = jest.fn();
 jest.mock('../../context/ToastContext', () => ({
@@ -46,7 +47,7 @@ jest.mock('../../components/common/RichTextEditor', () => ({
 }));
 
 jest.mock('../../components/products/MediaGallery', () => ({
-    MediaGallery: ({ media, onChange }: { media: any[], onChange: (m: any[]) => void }) => (
+    MediaGallery: ({ media, onChange }: { media: ProductMedia[], onChange: (m: ProductMedia[]) => void }) => (
         <div data-testid="media-gallery">
             <button type="button" onClick={() => onChange([...media, { id: 'img1', url: 'img1.jpg', type: 'IMAGE', isMain: true }])}>
                 Add Mock Image
@@ -131,7 +132,7 @@ describe('ProductForm Gaps Coverage', () => {
 
         // Manually trigger a "double SKU" state (which could happen if editing variants in the list directly or bypass checks)
         // Here we simulate the onSubmit logic catching it.
-        const saveProductBtn = screen.getByText(/Salvar Produto/i);
+        screen.getByText(/Salvar Produto/i);
         
         // Mocking the check by manipulating variants state isn't easy, but we can test the logic in ProductForm.tsx:484
         // To trigger it, we edit the 2nd variant and change its SKU to SKU1

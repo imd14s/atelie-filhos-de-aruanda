@@ -110,7 +110,7 @@ public class ProductFavoriteController {
                 entity.getProduct().getName(),
                 entity.getProduct().getFirstImageUrl(),
                 entity.getProduct().getPrice(),
-                productMapper.toResponse(productService.mapToDomain(entity.getProduct())),
+                productMapper.toResponse(productService.findById(entity.getProduct().getId())),
                 entity.getCreatedAt()
         );
     }

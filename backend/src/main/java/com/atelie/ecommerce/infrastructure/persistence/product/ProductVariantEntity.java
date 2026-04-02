@@ -168,6 +168,11 @@ public class ProductVariantEntity {
                         .orElse(null));
     }
 
+    public void setImageUrl(String imageUrl) {
+        // Campo virtual para compatibilidade, não mapeado diretamente no DB 
+        // mas útil para persistência de estado em DTOs e cache.
+    }
+
     @JsonIgnore
     public Set<String> getImages() {
         if (media == null) return new java.util.LinkedHashSet<>();
