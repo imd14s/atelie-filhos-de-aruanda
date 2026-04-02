@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RestController;
  * Endpoint de healthcheck da API.
  * Padrão produção:
  * - Endpoint oficial: /api/health
- * - Endpoint legado (compat): /health (mantido, mas deprecated)
  */
 @RestController
 public class HealthController {

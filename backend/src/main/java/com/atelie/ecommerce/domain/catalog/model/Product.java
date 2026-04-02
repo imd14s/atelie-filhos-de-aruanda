@@ -34,7 +34,6 @@ public class Product {
                 .toList();
     }
     private List<ProductVariant> variants;
-    private List<UUID> marketplaceIds;
     
     // Dimensões e peso (baseados na variante principal ou valores padrão)
     private BigDecimal weight;

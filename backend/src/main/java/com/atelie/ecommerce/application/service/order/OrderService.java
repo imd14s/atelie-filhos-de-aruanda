@@ -18,7 +18,6 @@ import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
 import com.atelie.ecommerce.api.serviceengine.ServiceResult;
 import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
-import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderItem;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
@@ -48,7 +47,6 @@ import java.util.stream.Collectors;
 @org.springframework.transaction.annotation.Transactional(readOnly = true)
 public class OrderService {
  
-    private final OrderService orderService;
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
@@ -62,46 +60,6 @@ public class OrderService {
     private final CouponService couponService;
     private final ShippingService shippingService;
     private final StaffNotificationService staffNotificationService;
- 
-    @Transactional
-                variantRepository.findById(finalVariantId).ifPresent(v -> {
-                    v.setStockQuantity(v.getStockQuantity() - itemReq.quantity());
-                    variantRepository.save(v);
-                });
-                
-                inventoryService.addMovement(
-                        finalVariantId,
-                        MovementType.OUT,
-                        itemReq.quantity(),
-                        "Order Created: " + order.getId(),
-                        order.getId());
-            }
- 
-            BigDecimal itemPrice = (variant != null && variant.getPrice() != null) ? variant.getPrice() : product.getPrice();
- 
-            order.getItems().add(OrderItem.builder()
-                    .id(UUID.randomUUID().toString())
-                    .productId(product.getId().toString())
-                    .productVariantId(finalVariantId != null ? finalVariantId.toString() : null)
-                    .productName(product.getName())
-                    .sku(variant != null ? variant.getSku() : null)
-                    .productImage(variant != null ? variant.getImageUrl() : product.getImageUrl())
-                    .quantity(itemReq.quantity())
-                    .price(itemPrice)
-                    .discount(BigDecimal.ZERO)
-                    .build());
-        }
- 
-        Order saved = orderRepository.save(order);
- 
-        auditService.log(
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.CREATE,
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
-                saved.getId(),
-                "Marketplace Order imported from " + source + " for " + customerName);
- 
-        return saved;
-    }
  
     @Transactional
     public Order createOrder(CreateOrderRequest request) {

@@ -38,7 +38,6 @@ public class ProductResponseMapper {
                 .images(images)
                 .media(buildMediaResponse(product.getImageUrl(), images))
                 .variants(product.getVariants() != null ? product.getVariants().stream().map(this::toVariantResponse).collect(Collectors.toList()) : null)
-                .marketplaceIds(product.getMarketplaceIds())
                 .active(product.getActive())
                 .alertEnabled(product.getAlertEnabled())
                 .createdAt(product.getCreatedAt())

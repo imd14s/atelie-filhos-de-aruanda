@@ -30,7 +30,6 @@ public class ProductCreateRequest {
     private Boolean active;
 
     private List<VariantRequest> variants;
-    private List<UUID> marketplaceIds;
     private UUID parentVariantId;
     private Boolean alertEnabled;
 

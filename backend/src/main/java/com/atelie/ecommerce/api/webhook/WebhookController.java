@@ -24,6 +24,7 @@ public class WebhookController {
 
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(WebhookController.class);
 
+    private final OrderService orderService;
     private final OrderRepository orderRepository;
     private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
     private final RestClient restClient;

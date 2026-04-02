@@ -43,7 +43,6 @@ public class ProductResponse {
     private List<String> images;
     private List<ProductMediaResponse> media;
     private List<ProductVariantResponse> variants;
-    private List<UUID> marketplaceIds;
     private Boolean active;
     private Boolean alertEnabled;
     private LocalDateTime createdAt;
