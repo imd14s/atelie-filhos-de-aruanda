@@ -1,5 +1,7 @@
 package com.atelie.ecommerce.application.integration;
 
+import com.atelie.ecommerce.domain.integration.model.MarketplaceIntegration;
+import com.atelie.ecommerce.application.mapper.MarketplaceIntegrationMapper;
 import com.atelie.ecommerce.infrastructure.persistence.integration.entity.MarketplaceIntegrationEntity;
 import com.atelie.ecommerce.infrastructure.persistence.integration.repository.JpaMarketplaceIntegrationRepository;
 import com.atelie.ecommerce.infrastructure.security.EncryptionUtility;
@@ -51,22 +53,24 @@ public class MarketplaceCoreService {
     }
 
     @Transactional
-    public MarketplaceIntegrationEntity createIntegration(String provider, String accountName) {
+    public MarketplaceIntegration createIntegration(String provider, String accountName) {
         MarketplaceIntegrationEntity integration = new MarketplaceIntegrationEntity(provider, false);
         integration.setAccountName(accountName);
-        return repository.save(integration);
+        return MarketplaceIntegrationMapper.toDomain(repository.save(integration));
     }
 
-    public List<MarketplaceIntegrationEntity> getAllIntegrations() {
-        return repository.findAll();
+    public List<MarketplaceIntegration> getAllIntegrations() {
+        return repository.findAll().stream()
+                .map(MarketplaceIntegrationMapper::toDomain)
+                .collect(java.util.stream.Collectors.toList());
     }
 
-    public Optional<MarketplaceIntegrationEntity> getIntegrationById(UUID id) {
-        return repository.findById(id);
+    public Optional<MarketplaceIntegration> getIntegrationById(UUID id) {
+        return repository.findById(id).map(MarketplaceIntegrationMapper::toDomain);
     }
 
-    public Optional<MarketplaceIntegrationEntity> getIntegrationByProvider(String provider) {
-        return repository.findAllByProvider(provider).stream().findFirst();
+    public Optional<MarketplaceIntegration> getIntegrationByProvider(String provider) {
+        return repository.findAllByProvider(provider).stream().findFirst().map(MarketplaceIntegrationMapper::toDomain);
     }
 
     @Transactional
@@ -86,15 +90,20 @@ public class MarketplaceCoreService {
     }
 
     @Transactional
-    public MarketplaceIntegrationEntity saveCredentialsByProvider(String provider, Map<String, String> credentials) {
+    public MarketplaceIntegration saveCredentialsByProvider(String provider, Map<String, String> credentials) {
         try {
-            MarketplaceIntegrationEntity integration = getIntegrationByProvider(provider)
-                    .orElseGet(() -> createIntegration(provider, provider));
+            MarketplaceIntegrationEntity integration = repository.findAllByProvider(provider).stream()
+                    .findFirst()
+                    .orElseGet(() -> {
+                        MarketplaceIntegrationEntity ni = new MarketplaceIntegrationEntity(provider, false);
+                        ni.setAccountName(provider);
+                        return ni;
+                    });
 
             String jsonCredentials = objectMapper.writeValueAsString(credentials);
             integration.setEncryptedCredentials(encryptionUtility.encrypt(jsonCredentials));
 
-            return repository.save(integration);
+            return MarketplaceIntegrationMapper.toDomain(repository.save(integration));
         } catch (Exception e) {
             log.error("Error saving credentials for provider {}", provider, e);
             throw new RuntimeException("Failed to save credentials", e);
@@ -291,7 +300,8 @@ public class MarketplaceCoreService {
 
     @Transactional
     public int syncProductsByProvider(String provider) {
-        MarketplaceIntegrationEntity integration = getIntegrationByProvider(provider)
+        MarketplaceIntegrationEntity integration = repository.findAllByProvider(provider).stream()
+                .findFirst()
                 .orElseThrow(() -> new RuntimeException("Integration not configured for " + provider));
         return syncProducts(integration.getId());
     }
@@ -311,5 +321,11 @@ public class MarketplaceCoreService {
                 .orElseThrow(() -> new RuntimeException("Adapter not found for " + integration.getProvider()));
 
         adapter.exportProduct(product, integration);
+    }
+
+    public void exportProductById(UUID integrationId, UUID productId) {
+        ProductEntity product = productRepository.findById(productId)
+                .orElseThrow(() -> new NotFoundException("Product not found: " + productId));
+        exportProduct(integrationId, product);
     }
 }

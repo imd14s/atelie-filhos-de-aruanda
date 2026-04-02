@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.infra;
+package com.atelie.ecommerce.infrastructure;
 
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;

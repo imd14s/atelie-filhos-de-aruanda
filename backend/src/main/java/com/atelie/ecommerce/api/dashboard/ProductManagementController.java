@@ -32,7 +32,7 @@ public class ProductManagementController {
                 .description(entity.getDescription())
                 .price(entity.getPrice())
                 .categoryId(entity.getCategoryId())
-                .active(entity.getActive())
+                .active(entity.isActive())
                 .imageUrl(entity.getImageUrl())
                 .build();
     }
@@ -41,7 +41,7 @@ public class ProductManagementController {
     public ResponseEntity<ProductResponse> toggleAlert(@PathVariable UUID id) {
         ProductEntity product = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Produto não encontrado"));
-        product.setAlertEnabled(!Boolean.TRUE.equals(product.getAlertEnabled()));
+        product.setAlertEnabled(!product.isAlertEnabled());
         ProductEntity saved = productRepository.save(product);
         return ResponseEntity.ok(toResponse(saved));
     }

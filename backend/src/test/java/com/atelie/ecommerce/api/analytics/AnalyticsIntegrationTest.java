@@ -137,12 +137,15 @@ public class AnalyticsIntegrationTest {
 
     private ProductEntity createProduct(String name, CategoryEntity category) {
         ProductEntity p = new ProductEntity();
+        p.setId(UUID.randomUUID());
         p.setName(name);
         p.setStockQuantity(100);
         p.setPrice(BigDecimal.TEN);
         p.setCategory(category);
         p.setActive(true);
-        p.ensureMainVariant().setSku("SKU-" + name.replace(" ", "-").toUpperCase() + "-" + UUID.randomUUID().toString().substring(0, 4));
+        var mainVariant = p.ensureMainVariant();
+        mainVariant.setId(UUID.randomUUID());
+        mainVariant.setSku("SKU-" + name.replace(" ", "-").toUpperCase() + "-" + UUID.randomUUID().toString().substring(0, 4));
         return productRepository.save(p);
     }
 

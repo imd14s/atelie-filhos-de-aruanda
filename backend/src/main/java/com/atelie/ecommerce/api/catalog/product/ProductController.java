@@ -5,11 +5,16 @@ import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.catalog.model.ProductMedia;
 import com.atelie.ecommerce.api.common.exception.BusinessException;
-import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
+import com.atelie.ecommerce.api.catalog.product.dto.ProductCreateRequest;
+import com.atelie.ecommerce.api.catalog.product.dto.ProductUpdateRequest;
+import com.atelie.ecommerce.api.catalog.product.dto.ProductResponse;
+import com.atelie.ecommerce.api.catalog.product.dto.ProductVariantResponse;
+import com.atelie.ecommerce.api.catalog.product.dto.ProductMediaResponse;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -22,11 +27,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
-import com.atelie.ecommerce.api.catalog.product.dto.ProductCreateRequest;
-import com.atelie.ecommerce.api.catalog.product.dto.ProductUpdateRequest;
-import com.atelie.ecommerce.api.catalog.product.dto.ProductResponse;
-import com.atelie.ecommerce.api.catalog.product.dto.ProductVariantResponse;
-import com.atelie.ecommerce.api.catalog.product.dto.ProductMediaResponse;
 
 @Slf4j
 @RestController
@@ -35,7 +35,6 @@ import com.atelie.ecommerce.api.catalog.product.dto.ProductMediaResponse;
 public class ProductController {
 
     private final ProductService productService;
-    private final MediaStorageService mediaStorageService;
 
     @GetMapping
     @Transactional(readOnly = true)
@@ -110,6 +109,12 @@ public class ProductController {
     public ResponseEntity<Void> toggleAlert(@PathVariable UUID id) {
         productService.toggleAlert(id);
         return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/upload-image")
+    public ResponseEntity<?> uploadImage(@RequestParam("file") MultipartFile file) {
+        Map<String, Object> result = productService.uploadImage(file);
+        return ResponseEntity.ok(result);
     }
 
     private void validateRequest(ProductCreateRequest request) {

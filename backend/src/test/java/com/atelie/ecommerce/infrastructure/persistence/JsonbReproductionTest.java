@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.infra.persistence;
+package com.atelie.ecommerce.infrastructure.persistence;
 
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
@@ -36,8 +36,10 @@ public class JsonbReproductionTest {
 
         // Create dependency: Product
         ProductEntity product = new ProductEntity();
+        product.setId(UUID.randomUUID());
         product.setName("Prod");
         product.setCategory(category);
+        product.ensureMainVariant().setId(UUID.randomUUID());
         productRepository.save(product);
 
         // Save Variant with JSONB

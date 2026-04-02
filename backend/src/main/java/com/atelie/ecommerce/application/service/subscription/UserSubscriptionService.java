@@ -112,4 +112,10 @@ public class UserSubscriptionService {
                 subscription.setStatus(status);
                 return subscriptionRepository.save(subscription);
         }
+
+        public UUID findUserIdByEmail(String email) {
+                return userRepository.findByEmail(email)
+                                .map(u -> u.getId())
+                                .orElseThrow(() -> new NotFoundException("Usuário não encontrado"));
+        }
 }

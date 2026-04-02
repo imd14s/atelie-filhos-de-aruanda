@@ -3,7 +3,6 @@ package com.atelie.ecommerce.api.admin;
 import com.atelie.ecommerce.application.service.config.SystemConfigService;
 import com.atelie.ecommerce.domain.common.event.EntityChangedEvent;
 import com.atelie.ecommerce.domain.config.SystemConfig;
-import com.atelie.ecommerce.infrastructure.persistence.config.SystemConfigEntity;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

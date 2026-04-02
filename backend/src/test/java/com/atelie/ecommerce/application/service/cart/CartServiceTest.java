@@ -97,7 +97,9 @@ class CartServiceTest {
         when(cartRepository.findByUserId(userId)).thenReturn(Optional.of(cartEntity));
         
         UUID productId = UUID.randomUUID();
-        ProductEntity product = new ProductEntity(productId, null, true);
+        ProductEntity product = new ProductEntity();
+        product.setId(productId);
+        product.setActive(true);
         product.setName("Prod");
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         

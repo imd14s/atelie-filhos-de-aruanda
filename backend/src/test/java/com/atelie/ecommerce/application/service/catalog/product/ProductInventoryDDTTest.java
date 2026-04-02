@@ -118,7 +118,7 @@ class ProductInventoryDDTTest {
         // Arrange
         ProductEntity existingProduct = new ProductEntity();
         existingProduct.setId(scenario.productId());
-        existingProduct.setVariants(new LinkedHashSet<>(scenario.existingVariantsInDb()));
+        existingProduct.setVariants(new ArrayList<>(scenario.existingVariantsInDb()));
         existingProduct.getVariants().forEach(v -> v.setProduct(existingProduct));
 
         Product updatePayload = Product.builder()
@@ -130,7 +130,7 @@ class ProductInventoryDDTTest {
         when(productRepository.save(any(ProductEntity.class))).thenAnswer(i -> i.getArgument(0));
 
         // Act
-        productService.updateProduct(scenario.productId(), updatePayload);
+        productService.updateProduct(scenario.productId(), updatePayload, null);
 
         // Assert
         verify(inventoryService, times(scenario.expectedInventoryCalls())).addMovement(

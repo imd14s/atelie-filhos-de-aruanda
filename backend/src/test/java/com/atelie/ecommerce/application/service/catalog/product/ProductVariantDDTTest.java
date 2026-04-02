@@ -125,7 +125,7 @@ public class ProductVariantDDTTest {
                 .active(true)
                 .build();
         
-        Product saved = productService.saveProduct(productRequest);
+        Product saved = productService.saveProduct(productRequest, null);
         UUID productId = saved.getId();
         
         // 2. Preparar Payload do Update baseado no cenário
@@ -152,9 +152,9 @@ public class ProductVariantDDTTest {
 
         // 3. Executar e Validar
         if (scenario.shouldFail()) {
-            assertThrows(Exception.class, () -> productService.updateProduct(productId, updateRequest));
+            assertThrows(Exception.class, () -> productService.updateProduct(productId, updateRequest, null));
         } else {
-            Product updated = productService.updateProduct(productId, updateRequest);
+            Product updated = productService.updateProduct(productId, updateRequest, null);
             
             // Verificar no Banco se temos EXATAMENTE 1 main
             long mainCount = variantRepository.findByProductId(productId).stream()

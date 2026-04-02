@@ -151,7 +151,7 @@ public class ProductEntity {
         if (main != null && main.getImageUrl() != null) return main.getImageUrl();
         
         Optional<ProductMediaEntity> cover = media.stream()
-                .filter(ProductMediaEntity::isCover)
+                .filter(m -> Boolean.TRUE.equals(m.getIsCover()))
                 .findFirst();
         if (cover.isPresent()) return cover.get().getUrl();
         
@@ -230,5 +230,16 @@ public class ProductEntity {
                 .sorted(Comparator.comparingInt(ProductMediaEntity::getSortOrder))
                 .map(ProductMediaEntity::getUrl)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    @Transient
+    public String getFirstImageUrl() {
+        return getMainImage();
+    }
+
+
+    @Transient
+    public UUID getCategoryId() {
+        return this.category != null ? this.category.getId() : null;
     }
 }

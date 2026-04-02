@@ -5,7 +5,7 @@ import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
 import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
-import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
+import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,7 +49,7 @@ public class ProductControllerIntegrationTest {
     private ObjectMapper objectMapper;
 
     @MockBean
-    private MediaStorageService mediaStorageService;
+    private ProductService productService;
 
     private CategoryEntity category;
 
@@ -108,22 +108,25 @@ public class ProductControllerIntegrationTest {
                 MediaType.IMAGE_JPEG_VALUE,
                 "fake image content".getBytes());
 
-        com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetEntity mockAsset = new com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetEntity();
-        mockAsset.setId(1L);
-        mockAsset.setStorageKey("stored-image.jpg");
+        java.util.Map<String, Object> mockResult = new java.util.HashMap<>();
+        mockResult.put("id", "123");
+        mockResult.put("url", "http://res.cloudinary.com/test.jpg");
 
-        given(mediaStorageService.upload(any(), any(), any(Boolean.class))).willReturn(mockAsset);
+        given(productService.uploadImage(any())).willReturn(mockResult);
 
         mockMvc.perform(multipart("/api/products/upload-image")
                 .file(file))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(mockAsset.getId().toString()))
-                .andExpect(jsonPath("$.url").value("/api/media/public/" + mockAsset.getId()));
+                .andExpect(jsonPath("$.id").value("123"))
+                .andExpect(jsonPath("$.url").value("http://res.cloudinary.com/test.jpg"));
     }
 
     @Test
     void searchProducts_BySlug_ShouldReturnOne() throws Exception {
-        ProductEntity product = new ProductEntity(UUID.randomUUID(), category, true);
+        ProductEntity product = new ProductEntity();
+        product.setId(UUID.randomUUID());
+        product.setCategory(category);
+        product.setActive(true);
         product.setName("Slug Product");
         product.setDescription("Desc");
         product.setPrice(BigDecimal.TEN);
@@ -140,7 +143,10 @@ public class ProductControllerIntegrationTest {
 
     @Test
     void searchProducts_ByCategory_ShouldReturnList() throws Exception {
-        ProductEntity product = new ProductEntity(UUID.randomUUID(), category, true);
+        ProductEntity product = new ProductEntity();
+        product.setId(UUID.randomUUID());
+        product.setCategory(category);
+        product.setActive(true);
         product.setName("Category Product");
         product.setDescription("Desc");
         product.setPrice(BigDecimal.TEN);

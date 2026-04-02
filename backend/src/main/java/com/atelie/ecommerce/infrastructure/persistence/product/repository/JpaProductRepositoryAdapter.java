@@ -48,7 +48,7 @@ public class JpaProductRepositoryAdapter implements ProductRepository {
                 .name(entity.getName())
                 .description(entity.getDescription())
                 .price(entity.getPrice())
-                .active(entity.getActive())
+                .active(entity.isActive())
                 .media(entity.getMedia() != null ? entity.getMedia().stream()
                         .map(m -> com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder()
                                 .url(m.getUrl())

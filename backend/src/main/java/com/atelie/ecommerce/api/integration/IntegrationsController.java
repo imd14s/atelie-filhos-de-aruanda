@@ -1,60 +1,45 @@
 package com.atelie.ecommerce.api.integration;
 
 import com.atelie.ecommerce.application.integration.MarketplaceCoreService;
-import com.atelie.ecommerce.infrastructure.persistence.integration.entity.MarketplaceIntegrationEntity;
+import com.atelie.ecommerce.domain.integration.model.MarketplaceIntegration;
+import com.atelie.ecommerce.api.integration.dto.MarketplaceIntegrationResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/integrations")
 public class IntegrationsController {
 
     private final MarketplaceCoreService coreService;
-    private final com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository productRepository;
 
-    public IntegrationsController(MarketplaceCoreService coreService,
-            com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository productRepository) {
+    public IntegrationsController(MarketplaceCoreService coreService) {
         this.coreService = coreService;
-        this.productRepository = productRepository;
     }
 
     @PostMapping("/accounts")
-    public ResponseEntity<com.atelie.ecommerce.api.integration.dto.MarketplaceIntegrationResponse> createAccount(@RequestBody Map<String, String> body) {
+    public ResponseEntity<MarketplaceIntegrationResponse> createAccount(@RequestBody Map<String, String> body) {
         String provider = body.get("provider");
         String accountName = body.get("accountName");
         return ResponseEntity.ok(toResponse(coreService.createIntegration(provider, accountName)));
     }
 
     @GetMapping("/accounts")
-    public ResponseEntity<List<com.atelie.ecommerce.api.integration.dto.MarketplaceIntegrationResponse>> getAccounts() {
+    public ResponseEntity<List<MarketplaceIntegrationResponse>> getAccounts() {
         return ResponseEntity.ok(coreService.getAllIntegrations().stream()
                 .map(this::toResponse)
-                .collect(java.util.stream.Collectors.toList()));
+                .collect(Collectors.toList()));
     }
 
     @PostMapping("/{provider}/credentials")
-    public ResponseEntity<com.atelie.ecommerce.api.integration.dto.MarketplaceIntegrationResponse> saveCredentials(
+    public ResponseEntity<MarketplaceIntegrationResponse> saveCredentials(
             @PathVariable String provider,
             @RequestBody Map<String, String> credentials) {
         return ResponseEntity.ok(toResponse(coreService.saveCredentialsByProvider(provider, credentials)));
-    }
-
-    private com.atelie.ecommerce.api.integration.dto.MarketplaceIntegrationResponse toResponse(MarketplaceIntegrationEntity entity) {
-        if (entity == null) return null;
-        return com.atelie.ecommerce.api.integration.dto.MarketplaceIntegrationResponse.builder()
-                .id(entity.getId())
-                .provider(entity.getProvider())
-                .accountName(entity.getAccountName())
-                .externalSellerId(entity.getExternalSellerId())
-                .active(entity.isActive())
-                .configured(entity.getEncryptedCredentials() != null && !entity.getEncryptedCredentials().isBlank())
-                .createdAt(entity.getCreatedAt())
-                .updatedAt(entity.getUpdatedAt())
-                .build();
     }
 
     @GetMapping("/{provider}/auth-url")
@@ -79,12 +64,12 @@ public class IntegrationsController {
     public ResponseEntity<Map<String, Object>> getStatus(@PathVariable String provider) {
         return coreService.getIntegrationByProvider(provider)
                 .map(i -> {
-                    java.util.Map<String, Object> response = new java.util.HashMap<>();
+                    Map<String, Object> response = new java.util.HashMap<>();
                     response.put("id", i.getId());
                     response.put("provider", i.getProvider());
                     response.put("accountName", i.getAccountName());
                     response.put("active", i.isActive());
-                    response.put("configured", i.getEncryptedCredentials() != null);
+                    response.put("configured", i.isConfigured());
                     response.put("updatedAt", i.getUpdatedAt());
                     return ResponseEntity.ok(response);
                 })
@@ -94,13 +79,8 @@ public class IntegrationsController {
     @PostMapping("/accounts/{integrationId}/export-product/{productId}")
     public ResponseEntity<Map<String, String>> exportProduct(
             @PathVariable UUID integrationId,
-            @PathVariable java.util.UUID productId) {
-
-        com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity product = productRepository
-                .findById(productId)
-                .orElseThrow(() -> new RuntimeException("Product not found: " + productId));
-
-        coreService.exportProduct(integrationId, product);
+            @PathVariable UUID productId) {
+        coreService.exportProductById(integrationId, productId);
         return ResponseEntity.ok(Map.of("message", "Product exported successfully"));
     }
 
@@ -117,5 +97,19 @@ public class IntegrationsController {
         return ResponseEntity.ok(Map.of(
                 "message", "Sincronização concluída com sucesso",
                 "count", count));
+    }
+
+    private MarketplaceIntegrationResponse toResponse(MarketplaceIntegration domain) {
+        if (domain == null) return null;
+        return MarketplaceIntegrationResponse.builder()
+                .id(domain.getId())
+                .provider(domain.getProvider())
+                .accountName(domain.getAccountName())
+                .externalSellerId(domain.getExternalSellerId())
+                .active(domain.isActive())
+                .configured(domain.isConfigured())
+                .createdAt(domain.getCreatedAt())
+                .updatedAt(domain.getUpdatedAt())
+                .build();
     }
 }

@@ -1,0 +1,47 @@
+package com.atelie.ecommerce.domain.subscription.model;
+
+import lombok.Builder;
+import lombok.Data;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
+@Data
+@Builder
+public class SubscriptionPlan {
+    private UUID id;
+    private String name;
+    private String type;
+    private String description;
+    private String detailedDescription;
+    private String imageUrl;
+    private BigDecimal basePrice;
+    private Integer minProducts;
+    private Integer maxProducts;
+    private Boolean isCouponPack;
+    private Integer couponBundleCount;
+    private BigDecimal couponDiscountPercentage;
+    private Integer couponValidityDays;
+    private Boolean active;
+    private List<SubscriptionFrequencyRule> frequencyRules;
+    private List<SubscriptionPlanProduct> products;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+
+    @Data
+    @Builder
+    public static class SubscriptionFrequencyRule {
+        private UUID id;
+        private String frequency;
+        private BigDecimal discountPercentage;
+    }
+
+    @Data
+    @Builder
+    public static class SubscriptionPlanProduct {
+        private String productId;
+        private String productName;
+        private Integer quantity;
+    }
+}

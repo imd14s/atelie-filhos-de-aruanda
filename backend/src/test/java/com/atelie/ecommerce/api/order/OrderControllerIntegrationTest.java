@@ -73,18 +73,21 @@ class OrderControllerIntegrationTest {
                 productRepository.deleteAll();
 
                 product = new ProductEntity();
+                product.setId(UUID.randomUUID());
                 product.setName("Test Product");
                 product.setPrice(new BigDecimal("100.00"));
                 product.setActive(true);
-                productRepository.save(product);
+                product.ensureMainVariant().setId(UUID.randomUUID());
+                product = productRepository.save(product);
 
                 variant = new ProductVariantEntity();
+                variant.setId(UUID.randomUUID());
                 variant.setProduct(product);
                 variant.setSku("SKU-123");
                 variant.setPrice(new BigDecimal("100.00"));
                 variant.setStockQuantity(10);
                 variant.setActive(true);
-                variantRepository.save(variant);
+                variant = variantRepository.save(variant);
 
                 // Initial stock
                 InventoryMovementEntity initialStock = new InventoryMovementEntity();

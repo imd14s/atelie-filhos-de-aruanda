@@ -8,13 +8,9 @@ import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepos
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
-import com.atelie.ecommerce.infrastructure.persistence.product.repository.JpaProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.repository.JpaProductVariantRepository;
-import com.atelie.ecommerce.infrastructure.persistence.service.repository.JpaServiceProviderRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketplace.JpaMarketplaceIntegrationRepository;
-import com.atelie.ecommerce.infrastructure.service.marketplace.MarketplaceAdapterFactory;
+import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
-import com.atelie.ecommerce.application.service.ai.GeminiIntegrationService;
+import com.atelie.ecommerce.application.service.ai.AiContentService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -35,18 +31,15 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class ProductServiceTest {
 
-    @Mock private JpaProductRepository productRepository;
-    @Mock private JpaProductVariantRepository variantRepository;
+    @Mock private com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository productRepository;
     @Mock private JpaCategoryRepository categoryRepository;
     @Mock private JpaServiceProviderRepository providerRepository;
-    @Mock private JpaMarketplaceIntegrationRepository marketplaceRepository;
-    @Mock private MarketplaceAdapterFactory marketplaceFactory;
     @Mock private CloudinaryService cloudinaryService;
     @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private InventoryService inventoryService;
     @Mock private ProductPersistenceMapper persistenceMapper;
-    @Mock private GeminiIntegrationService geminiIntegrationService;
     @Mock private EntityManager entityManager;
+    @Mock private AiContentService aiService;
 
     @InjectMocks
     private ProductService productService;
@@ -87,7 +80,6 @@ class ProductServiceTest {
         ProductEntity entity = new ProductEntity();
         entity.setId(productId);
         entity.setName("Test Product");
-        entity.setVariants(new LinkedHashSet<>());
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(entity));
 
@@ -114,7 +106,6 @@ class ProductServiceTest {
         ProductEntity entity = new ProductEntity();
         entity.setId(productId);
         entity.setName("No Variant Product");
-        entity.setVariants(new LinkedHashSet<>());
 
         when(productRepository.findById(productId)).thenReturn(Optional.of(entity));
 
@@ -127,6 +118,8 @@ class ProductServiceTest {
     @Test
     @DisplayName("should save product with variants and inherit name if blank")
     void saveProduct_WithVariants_ShouldInheritNameIfBlank() {
+        when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(new com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity()));
+
         Product productRequest = Product.builder()
                 .name("New Product")
                 .categoryId(categoryId)
@@ -166,7 +159,7 @@ class ProductServiceTest {
         v2.setProduct(existingEntity);
         v2.setIsMain(false);
         
-        existingEntity.setVariants(new LinkedHashSet<>(Arrays.asList(v1, v2)));
+        existingEntity.setVariants(new ArrayList<>(Arrays.asList(v1, v2)));
 
         Product details = Product.builder()
                 .id(productId)

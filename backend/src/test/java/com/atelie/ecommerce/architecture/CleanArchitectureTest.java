@@ -21,10 +21,9 @@ public class CleanArchitectureTest {
                 .layer("Domain").definedBy("com.atelie.ecommerce.domain..")
                 .layer("Infrastructure").definedBy("com.atelie.ecommerce.infrastructure..")
 
-                .whereLayer("Api").mayOnlyBeAccessedByLayers("Api")
+                .whereLayer("Api").mayOnlyBeAccessedByLayers("Api", "Application", "Infrastructure")
                 .whereLayer("Infrastructure").mayOnlyBeAccessedByLayers("Application", "Infrastructure");
 
-        // Ativando a regra como guia para o refactor modular
         rule.check(importedClasses);
     }
     

@@ -59,11 +59,14 @@ class InventoryControllerIntegrationTest {
                 // Create a dummy product for FK constraints if necessary, depending on entity
                 // definition
                 // InventoryMovementEntity has ManyToOne to ProductEntity
-                product = new ProductEntity(null, null, true);
+                product = new ProductEntity();
+                product.setId(UUID.randomUUID());
+                product.setActive(true);
                 product.setName("Inventory Test Product");
                 product.setDescription("Desc");
                 product.setPrice(BigDecimal.TEN);
                 String dynamicSku = "INV-" + UUID.randomUUID().toString().substring(0, 8);
+                product.ensureMainVariant().setId(UUID.randomUUID());
                 product.getMainVariant().setSku(dynamicSku);
                 product.setActive(true);
                 product = productRepository.save(product);
