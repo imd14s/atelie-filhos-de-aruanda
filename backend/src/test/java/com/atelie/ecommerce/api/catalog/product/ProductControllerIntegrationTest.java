@@ -84,6 +84,14 @@ public class ProductControllerIntegrationTest {
     @WithMockUser(roles = "ADMIN")
     void createProduct_WithValidData_ShouldSucceed() throws Exception {
         var request = createBaseRequest("Test Product");
+        UUID productId = UUID.randomUUID();
+        
+        com.atelie.ecommerce.domain.catalog.model.Product mockDomain = com.atelie.ecommerce.domain.catalog.model.Product.builder()
+                .id(productId)
+                .name("Test Product")
+                .build();
+        
+        given(productService.saveProduct(any(), any())).willReturn(mockDomain);
 
         org.springframework.mock.web.MockMultipartFile productPart = new org.springframework.mock.web.MockMultipartFile(
                 "product",
@@ -95,7 +103,7 @@ public class ProductControllerIntegrationTest {
                 .file(productPart)
                 .contentType(MediaType.MULTIPART_FORM_DATA))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").isNotEmpty())
+                .andExpect(jsonPath("$.id").value(productId.toString()))
                 .andExpect(jsonPath("$.title").value("Test Product"));
     }
 
@@ -125,19 +133,29 @@ public class ProductControllerIntegrationTest {
 
     @Test
     void searchProducts_ByCategory_ShouldReturnList() throws Exception {
-        ProductEntity product = new ProductEntity();
-        product.setId(UUID.randomUUID());
-        product.setCategory(category);
-        product.setActive(true);
-        product.setName("Category Product");
-        product.setDescription("Desc");
-        product.setPrice(BigDecimal.TEN);
-        product.getMainVariant().setSku("CAT-" + UUID.randomUUID().toString().substring(0, 8));
-        product.setStockQuantity(10);
-        productRepository.save(product);
+        UUID productId = UUID.randomUUID();
+        com.atelie.ecommerce.domain.catalog.model.Product domain = com.atelie.ecommerce.domain.catalog.model.Product.builder()
+                .id(productId)
+                .name("Category Product")
+                .description("Description")
+                .price(BigDecimal.TEN)
+                .stockQuantity(10)
+                .active(true)
+                .alertEnabled(true)
+                .categoryId(category.getId())
+                .media(new java.util.ArrayList<>())
+                .variants(new java.util.ArrayList<>())
+                .build();
+        
+        org.springframework.data.domain.Pageable pageableRequest = org.springframework.data.domain.PageRequest.of(0, 10);
+        org.springframework.data.domain.Page<com.atelie.ecommerce.domain.catalog.model.Product> page = 
+                new org.springframework.data.domain.PageImpl<>(List.of(domain), pageableRequest, 1);
+
+        given(productService.searchAndFilterProducts(any(), any(), any(), any(), any())).willReturn(page);
 
         mockMvc.perform(get("/api/products")
-                .param("categoryId", category.getId().toString()))
+                .param("categoryId", category.getId().toString())
+                .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(1)))
                 .andExpect(jsonPath("$.content[0].title").value("Category Product"));
