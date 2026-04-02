@@ -21,14 +21,14 @@ public class PaymentService {
 
     private final ServiceOrchestrator orchestrator;
     private final Environment env;
-    private final MercadoPagoCustomerClient customerClient;
+    private final com.atelie.ecommerce.domain.payment.port.PaymentGatewayPort gatewayPort;
     private final OrderRepository orderRepository;
 
     public PaymentService(ServiceOrchestrator orchestrator, Environment env, 
-                          MercadoPagoCustomerClient customerClient, OrderRepository orderRepository) {
+                          com.atelie.ecommerce.domain.payment.port.PaymentGatewayPort gatewayPort, OrderRepository orderRepository) {
         this.orchestrator = orchestrator;
         this.env = env;
-        this.customerClient = customerClient;
+        this.gatewayPort = gatewayPort;
         this.orderRepository = orderRepository;
     }
 
@@ -115,7 +115,7 @@ public class PaymentService {
         } else if (cardId != null && customerId != null) {
             // Tokenização automática no backend para canais que não tokenizaram no frontend (ex: One-Click)
             org.slf4j.LoggerFactory.getLogger(PaymentService.class).info(">>>> [PAYMENT-DEBUG] Tokenizing cardId {} for customerId {}", cardId, customerId);
-            String generatedToken = customerClient.createCardToken(customerId, cardId, securityCode);
+            String generatedToken = gatewayPort.createCardToken(customerId, cardId, securityCode);
             if (generatedToken != null) {
                 request.put("token", generatedToken);
                 org.slf4j.LoggerFactory.getLogger(PaymentService.class).info(">>>> [PAYMENT-DEBUG] Token generated successfully: {}", generatedToken);
@@ -157,6 +157,14 @@ public class PaymentService {
 
     public PaymentResponse createPixPayment(CreatePixPaymentRequest req) {
         return createPixPayment(req.orderId(), "Cliente", req.email(), req.amount(), null);
+    }
+
+    public String getOrCreateCustomerId(UUID userId) {
+        return gatewayPort.getOrCreateCustomerId(userId);
+    }
+
+    public void saveCard(String customerId, String cardToken) {
+        gatewayPort.saveCard(customerId, cardToken);
     }
 
     public ServiceResult refundPayment(String paymentExternalId, BigDecimal amount) {

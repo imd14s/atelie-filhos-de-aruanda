@@ -6,7 +6,6 @@ import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
 import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
 import com.atelie.ecommerce.application.service.order.OrderService;
-import com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.application.service.user.UserProfileService;
 import com.atelie.ecommerce.domain.order.model.Order;
@@ -28,7 +27,6 @@ public class CheckoutService {
 
     private final OrderService orderService;
     private final PaymentService paymentService;
-    private final MercadoPagoCustomerClient mpCustomerClient;
     private final UserProfileService userProfileService;
 
     @Transactional
@@ -91,7 +89,7 @@ public class CheckoutService {
                 .add(order.getShippingCost() != null ? order.getShippingCost() : BigDecimal.ZERO)
                 .subtract(order.getDiscount() != null ? order.getDiscount() : BigDecimal.ZERO);
 
-        String mpCustomerId = mpCustomerClient.getOrCreateCustomerId(authenticatedUserId);
+        String mpCustomerId = paymentService.getOrCreateCustomerId(authenticatedUserId);
 
         PaymentResponse payment = paymentService.processPayment(
                 orderId,
@@ -119,12 +117,12 @@ public class CheckoutService {
         }
 
         // 7. Salvar Cartão (Background — não deve falhar o checkout)
-        handleCardSaving(request, payment);
+        handleCardSaving(request, payment, mpCustomerId);
 
         return new CheckoutResponse(orderId, order.getStatus().name(), payment);
     }
 
-    private void handleCardSaving(CheckoutProcessRequest request, PaymentResponse payment) {
+    private void handleCardSaving(CheckoutProcessRequest request, PaymentResponse payment, String mpCustomerId) {
         if (Boolean.TRUE.equals(request.saveCard()) && "card".equals(request.paymentMethod())) {
             try {
                 Map<String, Object> cardData = payment.metadata() != null
@@ -133,8 +131,8 @@ public class CheckoutService {
 
                 if (savedCardId != null && !savedCardId.equals("null")) {
                     log.info("Cartão {} vinculado ao pagamento com sucesso.", savedCardId);
-                } else if (request.paymentToken() != null) {
-                    mpCustomerClient.saveCardByEmail(request.customerEmail(), request.paymentToken());
+                } else if (request.paymentToken() != null && mpCustomerId != null) {
+                    paymentService.saveCard(mpCustomerId, request.paymentToken());
                     log.info("Solicitação de salvamento de cartão enviada.");
                 }
             } catch (Exception e) {
