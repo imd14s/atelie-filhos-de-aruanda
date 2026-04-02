@@ -6,7 +6,7 @@ import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.order.ReverseLogisticsService;
 import com.atelie.ecommerce.domain.order.model.Order;
 
-import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -75,12 +75,6 @@ public class OrderController {
         return ResponseEntity.ok(orderMapper.toResponse(order));
     }
 
-    @PutMapping("/{id}/approve")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> approveOrder(@PathVariable UUID id) {
-        orderService.approveOrder(id);
-        return ResponseEntity.noContent().build();
-    }
 
     @PutMapping("/{id}/cancel")
     @PreAuthorize("@orderAuthorizer.canAccess(#id, authentication)")

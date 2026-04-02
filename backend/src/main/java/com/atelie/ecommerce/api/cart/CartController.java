@@ -5,7 +5,7 @@ import com.atelie.ecommerce.api.cart.dto.CartResponseDTO;
 import com.atelie.ecommerce.api.cart.mapper.CartMapper;
 import com.atelie.ecommerce.application.service.cart.CartService;
 import com.atelie.ecommerce.domain.cart.model.Cart;
-import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;

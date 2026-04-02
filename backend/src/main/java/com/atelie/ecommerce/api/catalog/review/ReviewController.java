@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
-import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 
 import java.util.List;
 import java.util.Map;

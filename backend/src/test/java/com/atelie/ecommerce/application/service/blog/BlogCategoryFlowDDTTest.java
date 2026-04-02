@@ -89,7 +89,7 @@ public class BlogCategoryFlowDDTTest {
 
         // 6 & 7. Delete C with linked article
         BlogPost post = BlogPost.builder().id(UUID.randomUUID()).title("Artigo C").categoryId(idC).build();
-        when(blogRepository.findPostsByCategory(idC, false)).thenReturn(List.of(post));
+        when(blogRepository.findPostsByCategoryList(idC, false)).thenReturn(List.of(post));
         when(blogRepository.findCategoryBySlug("outros")).thenReturn(Optional.of(others));
         
         blogService.deleteCategory(idC);

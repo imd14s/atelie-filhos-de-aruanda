@@ -48,6 +48,7 @@ import java.util.stream.Collectors;
 @org.springframework.transaction.annotation.Transactional(readOnly = true)
 public class OrderService {
  
+    private final OrderService orderService;
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
@@ -63,48 +64,6 @@ public class OrderService {
     private final StaffNotificationService staffNotificationService;
  
     @Transactional
-    public Order processMarketplaceOrder(String source, String externalId, String customerName, String customerEmail, String customerPhone, List<CreateOrderItemRequest> items) {
-        Optional<Order> existing = orderRepository.findByExternalIdAndSource(externalId, source);
-        if (existing.isPresent()) {
-            return existing.get();
-        }
- 
-        Order order = Order.builder()
-                .id(UUID.randomUUID().toString())
-                .source(source)
-                .externalId(externalId)
-                .customerName(customerName)
-                .customerEmail(customerEmail)
-                .customerPhone(customerPhone)
-                .status(OrderStatus.PENDING)
-                .createdAt(OffsetDateTime.now())
-                .updatedAt(OffsetDateTime.now())
-                .items(new ArrayList<>())
-                .build();
- 
-        for (CreateOrderItemRequest itemReq : items) {
-            com.atelie.ecommerce.domain.catalog.model.Product product = productRepository.findById(itemReq.productId())
-                    .orElseThrow(() -> new NotFoundException("Product not found: " + itemReq.productId()));
- 
-            final UUID finalVariantId;
-            com.atelie.ecommerce.domain.catalog.model.ProductVariant variant;
- 
-            if (itemReq.variantId() != null) {
-                finalVariantId = itemReq.variantId();
-                variant = variantRepository.findById(finalVariantId)
-                        .orElseThrow(() -> new NotFoundException("Variant not found: " + finalVariantId));
-            } else {
-                var variants = variantRepository.findByProductId(product.getId());
-                if (!variants.isEmpty()) {
-                    variant = variants.get(0);
-                    finalVariantId = variant.getId();
-                } else {
-                    variant = null;
-                    finalVariantId = null;
-                }
-            }
- 
-            if (variant != null) {
                 variantRepository.findById(finalVariantId).ifPresent(v -> {
                     v.setStockQuantity(v.getStockQuantity() - itemReq.quantity());
                     variantRepository.save(v);

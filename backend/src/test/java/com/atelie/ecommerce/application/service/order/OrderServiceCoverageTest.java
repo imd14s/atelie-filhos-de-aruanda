@@ -2,6 +2,7 @@ package com.atelie.ecommerce.application.service.order;
 
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.api.common.exception.ForbiddenException;
+import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
 import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.api.serviceengine.ServiceResult;
@@ -170,7 +171,7 @@ class OrderServiceCoverageTest {
         when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
         Coupon coupon = Coupon.builder().code("DESC10").type(Coupon.CouponType.FIXED).value(new BigDecimal("10.00")).build();
-        when(couponService.validate(any(), any(), any(), any())).thenReturn(Map.of("valid", true, "coupon", coupon));
+        when(couponService.validate(any(), any(), any(), any())).thenReturn(CouponValidationResult.valid(coupon, new BigDecimal("10.00")));
 
         Order result = orderService.createOrder(request);
         

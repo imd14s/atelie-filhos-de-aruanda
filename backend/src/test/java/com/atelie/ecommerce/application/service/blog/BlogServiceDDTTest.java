@@ -128,7 +128,7 @@ class BlogServiceDDTTest {
         BlogCategory category = BlogCategory.builder().id(scenario.categoryId).name("To Delete").build();
         when(blogRepository.findCategoryById(scenario.categoryId)).thenReturn(Optional.of(category));
         
-        when(blogRepository.findPostsByCategory(scenario.categoryId, false)).thenReturn(scenario.linkedPosts);
+        when(blogRepository.findPostsByCategoryList(scenario.categoryId, false)).thenReturn(scenario.linkedPosts);
         when(blogRepository.findCategoriesByParent(scenario.categoryId, false)).thenReturn(scenario.childCategories);
 
         UUID othersId = UUID.randomUUID();

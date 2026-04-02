@@ -10,7 +10,7 @@ import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.auth.model.Role;
 import com.atelie.ecommerce.infrastructure.security.TokenProvider;
-import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.api.common.exception.BusinessException;

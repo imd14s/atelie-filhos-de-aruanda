@@ -4,7 +4,7 @@ import com.atelie.ecommerce.infrastructure.persistence.audit.JpaAuditLogReposito
 import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction;
 import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditLogEntity;
 import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource;
-import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.infrastructure.tenant.TenantContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;

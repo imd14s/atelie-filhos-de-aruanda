@@ -3,7 +3,7 @@ package com.atelie.ecommerce.api.cart;
 import com.atelie.ecommerce.application.service.cart.CartService;
 import com.atelie.ecommerce.domain.cart.model.Cart;
 import com.atelie.ecommerce.domain.cart.model.CartItem;
-import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

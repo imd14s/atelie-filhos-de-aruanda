@@ -2,7 +2,6 @@ package com.atelie.ecommerce.api.subscription;
 
 import com.atelie.ecommerce.api.subscription.dto.SubscriptionRequestDTO;
 import com.atelie.ecommerce.application.service.subscription.UserSubscriptionService;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionEntity;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.Authentication;
@@ -48,10 +47,10 @@ public class UserSubscriptionController {
     }
 
     private UUID getAuthenticatedUserId(Authentication authentication) {
-        if (authentication == null || !(authentication.getPrincipal() instanceof com.atelie.ecommerce.infrastructure.security.UserPrincipal)) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof com.atelie.ecommerce.application.security.UserPrincipal)) {
             throw new org.springframework.security.access.AccessDeniedException("Autenticação necessária.");
         }
-        com.atelie.ecommerce.infrastructure.security.UserPrincipal principal = (com.atelie.ecommerce.infrastructure.security.UserPrincipal) authentication.getPrincipal();
+        com.atelie.ecommerce.application.security.UserPrincipal principal = (com.atelie.ecommerce.application.security.UserPrincipal) authentication.getPrincipal();
         return UUID.fromString(principal.getId());
     }
 

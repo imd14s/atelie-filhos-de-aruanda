@@ -5,7 +5,7 @@ import com.atelie.ecommerce.api.customer.dto.UserAddressResponse;
 import com.atelie.ecommerce.application.service.customer.UserAddressService;
 import com.atelie.ecommerce.domain.customer.model.UserAddress;
 import com.atelie.ecommerce.api.customer.mapper.UserAddressMapper;
-import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;

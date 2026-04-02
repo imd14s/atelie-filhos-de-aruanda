@@ -19,6 +19,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Stream;
+import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -106,11 +107,11 @@ class CouponServiceTest {
             }
         }
 
-        Map<String, Object> result = couponService.validate(CODE, testCase.currentUserId, testCase.cartTotal, testCase.cartProductIds);
-
-        assertEquals(testCase.expectedValid, result.get("valid"), testCase.description);
+        CouponValidationResult result = couponService.validate(CODE, testCase.currentUserId, testCase.cartTotal, testCase.cartProductIds);
+ 
+        assertEquals(testCase.expectedValid, result.valid(), testCase.description);
         if (!testCase.expectedValid) {
-            assertEquals(testCase.expectedMessage, result.get("message"));
+            assertEquals(testCase.expectedMessage, result.message());
         }
     }
 
@@ -185,8 +186,8 @@ class CouponServiceTest {
         when(variant.getProduct()).thenReturn(product);
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
 
-        Map<String, Object> result = couponService.validate(CODE, USER_ID, BigDecimal.valueOf(100), List.of(variantId.toString()));
-        assertTrue((Boolean) result.get("valid"));
+        CouponValidationResult result = couponService.validate(CODE, USER_ID, BigDecimal.valueOf(100), List.of(variantId.toString()));
+        assertTrue(result.valid());
     }
 
     @Test
@@ -201,8 +202,8 @@ class CouponServiceTest {
         when(variant.getProduct()).thenReturn(null);
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
 
-        Map<String, Object> result = couponService.validate(CODE, USER_ID, BigDecimal.valueOf(100), List.of(variantId.toString()));
-        assertFalse((Boolean) result.get("valid"));
+        CouponValidationResult result = couponService.validate(CODE, USER_ID, BigDecimal.valueOf(100), List.of(variantId.toString()));
+        assertFalse(result.valid());
     }
 
     @Test

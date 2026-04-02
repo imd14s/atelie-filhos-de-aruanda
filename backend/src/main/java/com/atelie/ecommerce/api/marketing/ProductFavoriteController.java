@@ -4,7 +4,7 @@ import com.atelie.ecommerce.api.marketing.dto.FavoriteRankingDTO;
 import com.atelie.ecommerce.api.marketing.dto.FavoriteResponseDTO;
 import com.atelie.ecommerce.application.service.marketing.ProductFavoriteService;
 import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
-import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;

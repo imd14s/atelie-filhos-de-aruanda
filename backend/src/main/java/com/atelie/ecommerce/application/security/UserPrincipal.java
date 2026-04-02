@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.infrastructure.security;
+package com.atelie.ecommerce.application.security;
 
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.atelie.ecommerce.domain.auth.model.User;

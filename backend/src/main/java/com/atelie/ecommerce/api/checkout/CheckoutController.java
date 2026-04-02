@@ -3,7 +3,7 @@ package com.atelie.ecommerce.api.checkout;
 import com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest;
 import com.atelie.ecommerce.api.checkout.dto.CheckoutResponse;
 import com.atelie.ecommerce.application.service.checkout.CheckoutService;
-import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

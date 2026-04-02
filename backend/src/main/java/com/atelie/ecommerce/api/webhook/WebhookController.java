@@ -24,9 +24,7 @@ public class WebhookController {
 
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(WebhookController.class);
 
-    private final OrderService orderService;
     private final OrderRepository orderRepository;
-    private final com.atelie.ecommerce.application.integration.MarketplaceCoreService marketplaceCoreService;
     private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
     private final RestClient restClient;
     private final Environment env;
@@ -34,14 +32,12 @@ public class WebhookController {
     private final com.atelie.ecommerce.application.service.marketing.CommunicationService communicationService;
 
     public WebhookController(OrderService orderService, OrderRepository orderRepository,
-            com.atelie.ecommerce.application.integration.MarketplaceCoreService marketplaceCoreService,
             com.fasterxml.jackson.databind.ObjectMapper objectMapper,
             Environment env,
             ServiceProviderConfigGateway configGateway,
             com.atelie.ecommerce.application.service.marketing.CommunicationService communicationService) {
         this.orderService = orderService;
         this.orderRepository = orderRepository;
-        this.marketplaceCoreService = marketplaceCoreService;
         this.objectMapper = objectMapper;
         this.env = env;
         this.configGateway = configGateway;
@@ -190,23 +186,4 @@ public class WebhookController {
                 }).orElse(null);
     }
 
-    @PostMapping("/marketplace/{provider}")
-    public ResponseEntity<?> handleMarketplaceWebhook(
-            @PathVariable String provider,
-            @RequestBody Map<String, Object> payload,
-            @RequestHeader(value = "X-Webhook-Token", required = false) String webhookToken) {
-
-        String expectedToken = env.getProperty("WEBHOOK_SECRET");
-        if (expectedToken == null || expectedToken.isBlank() || !expectedToken.equals(webhookToken)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Invalid Webhook Token");
-        }
-
-        try {
-            marketplaceCoreService.handleWebhook(provider, payload);
-            return ResponseEntity.ok().build();
-        } catch (Exception e) {
-            log.error("Erro processando webhook do marketplace {}", provider, e);
-            return ResponseEntity.ok().build();
-        }
-    }
 }

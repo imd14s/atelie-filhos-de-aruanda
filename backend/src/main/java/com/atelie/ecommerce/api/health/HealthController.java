@@ -38,17 +38,4 @@ public class HealthController {
                 .body(healthService.getStatus());
     }
 
-    /**
-     * Endpoint legado (compatibilidade).
-     *
-     * @deprecated manter até clientes migrarem para /api/health
-     * @return status textual (ex.: "OK")
-     */
-    @Deprecated
-    @GetMapping(value = "/health", produces = "text/plain;charset=UTF-8")
-    public ResponseEntity<String> legacyHealth() {
-        return ResponseEntity.ok()
-                .contentType(TEXT_PLAIN_UTF8)
-                .body(healthService.getStatus());
-    }
 }

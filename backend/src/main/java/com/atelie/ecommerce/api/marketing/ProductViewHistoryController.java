@@ -46,7 +46,7 @@ public class ProductViewHistoryController {
         }
         
         Object principal = authentication.getPrincipal();
-        if (principal instanceof com.atelie.ecommerce.infrastructure.security.UserPrincipal userPrincipal) {
+        if (principal instanceof com.atelie.ecommerce.application.security.UserPrincipal userPrincipal) {
             return UUID.fromString(userPrincipal.getId());
         }
         

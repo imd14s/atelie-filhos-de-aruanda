@@ -2,7 +2,7 @@ package com.atelie.ecommerce.api.blog;
 
 import com.atelie.ecommerce.api.blog.dto.*;
 import com.atelie.ecommerce.application.service.blog.BlogService;
-import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
