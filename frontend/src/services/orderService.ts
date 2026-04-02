@@ -53,6 +53,19 @@ export const orderService = {
         }
     },
 
+    getMyOrders: async (): Promise<Order[]> => {
+        try {
+            const response = await api.get('/orders/me', {
+                headers: TENANT_HEADER
+            });
+            // O backend retorna Page<OrderResponse>, então extraímos content
+            return response.data.content || [];
+        } catch (error) {
+            console.error("[orderService] Erro ao buscar meus pedidos:", error);
+            throw error;
+        }
+    },
+
     getOrderById: async (orderId: string): Promise<Order> => {
         try {
             const response = await api.get(`/orders/${orderId}`, {

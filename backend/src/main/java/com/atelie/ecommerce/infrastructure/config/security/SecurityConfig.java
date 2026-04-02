@@ -167,8 +167,13 @@ public class SecurityConfig {
         } else if (!allowedOrigins.isEmpty()) {
             config.setAllowedOrigins(allowedOrigins);
         } else {
-            // Sem origem padrão. Em produção oratória via variáveis de ambiente.
-            config.setAllowedOrigins(List.of());
+            // Fallback seguro para desenvolvimento local se ENV não estiver definida
+            config.setAllowedOrigins(List.of(
+                "http://localhost:3000", 
+                "http://localhost:5173",
+                "http://127.0.0.1:3000",
+                "http://127.0.0.1:5173"
+            ));
         }
 
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));

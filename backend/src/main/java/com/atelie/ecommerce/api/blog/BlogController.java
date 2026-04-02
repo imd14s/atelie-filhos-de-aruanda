@@ -18,7 +18,6 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/blog")
-@CrossOrigin("*")
 @Tag(name = "Blog (Public)", description = "Endpoints públicos do Blog")
 @RequiredArgsConstructor
 public class BlogController {
@@ -37,14 +36,6 @@ public class BlogController {
             @RequestParam(required = false) String category,
             Pageable pageable) {
         return ResponseEntity.ok(blogService.listPosts(category, true, pageable));
-    }
-
-    @GetMapping("/posts/category/{categoryId}")
-    @Operation(summary = "Listar artigos ativos por categoria")
-    public ResponseEntity<Page<BlogPostResponse>> listPostsByCategory(
-            @PathVariable UUID categoryId,
-            Pageable pageable) {
-        return ResponseEntity.ok(blogService.listPostsByCategory(categoryId, pageable));
     }
 
     @GetMapping("/posts/{slug}")

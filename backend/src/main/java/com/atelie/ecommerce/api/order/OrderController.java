@@ -51,33 +51,26 @@ public class OrderController {
         return orderService.getAllOrders(pageable).map(this::toResponse);
     }
 
-    @GetMapping("/user/{userId}")
-    public ResponseEntity<java.util.List<OrderResponse>> getByUser(@PathVariable UUID userId, Authentication authentication) {
-        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        
-        String requesterId = null;
-        if (authentication != null && authentication.getPrincipal() instanceof UserPrincipal) {
-            requesterId = ((UserPrincipal) authentication.getPrincipal()).getId();
+    @GetMapping("/me")
+    public ResponseEntity<java.util.List<OrderResponse>> getMyOrders(Authentication authentication) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal)) {
+            throw new AccessDeniedException("Usuário não autenticado.");
         }
+        
+        UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
+        UUID userId = UUID.fromString(principal.getId());
 
-        return ResponseEntity.ok(orderService.getUserOrders(userId, requesterId, isAdmin).stream()
+        return ResponseEntity.ok(orderService.getUserOrders(userId, principal.getId(), false).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList()));
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("@orderAuthorizer.canAccess(#id, authentication)")
     public ResponseEntity<OrderResponse> getById(@PathVariable UUID id, Authentication authentication) {
-        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        
-        String requesterId = null;
-        if (authentication != null && authentication.getPrincipal() instanceof UserPrincipal) {
-            requesterId = ((UserPrincipal) authentication.getPrincipal()).getId();
-        }
-
-        Order order = orderService.getOrderById(id, requesterId, isAdmin);
-        
+        // O OrderAuthorizer já validou o acesso. 
+        // Passamos 'true' para isAdmin pois a permissão já foi checada e o Service só precisa carregar o dado.
+        Order order = orderService.getOrderById(id, null, true);
         return ResponseEntity.ok(toResponse(order));
     }
 
@@ -89,16 +82,9 @@ public class OrderController {
     }
 
     @PutMapping("/{id}/cancel")
+    @PreAuthorize("@orderAuthorizer.canAccess(#id, authentication)")
     public ResponseEntity<Void> cancelOrder(@PathVariable UUID id, @RequestBody(required = false) String reason, Authentication authentication) {
-        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        
-        String requesterId = null;
-        if (authentication != null && authentication.getPrincipal() instanceof UserPrincipal) {
-            requesterId = ((UserPrincipal) authentication.getPrincipal()).getId();
-        }
-
-        orderService.cancelOrder(id, reason != null ? reason : "Cancelado pelo usuário", requesterId, isAdmin);
+        orderService.cancelOrder(id, reason != null ? reason : "Cancelado pelo usuário", null, true);
         return ResponseEntity.noContent().build();
     }
 
@@ -110,16 +96,9 @@ public class OrderController {
     }
 
     @PutMapping("/{id}/delivered")
+    @PreAuthorize("@orderAuthorizer.canAccess(#id, authentication)")
     public ResponseEntity<Void> markAsDelivered(@PathVariable UUID id, Authentication authentication) {
-        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        
-        String requesterId = null;
-        if (authentication != null && authentication.getPrincipal() instanceof UserPrincipal) {
-            requesterId = ((UserPrincipal) authentication.getPrincipal()).getId();
-        }
-
-        orderService.markAsDelivered(id, requesterId, isAdmin);
+        orderService.markAsDelivered(id, null, true);
         return ResponseEntity.ok().build();
     }
 

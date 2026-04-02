@@ -26,7 +26,7 @@ export const cartService = {
 
         if (user) {
             try {
-                const response = await api.get(`/cart/${user.id}`, {
+                const response = await api.get('/cart', {
                     headers: TENANT_HEADER
                 });
                 const remoteCart = response.data;
@@ -67,7 +67,7 @@ export const cartService = {
 
         if (user) {
             try {
-                await api.post(`/cart/${user.id}/sync`, cart, {
+                await api.put('/cart', cart, {
                     headers: TENANT_HEADER
                 });
             } catch (error) {
@@ -138,7 +138,7 @@ export const cartService = {
 
         if (user) {
             try {
-                await api.delete(`/cart/${user.id}`, {
+                await api.delete('/cart', {
                     headers: TENANT_HEADER
                 });
             } catch (error) {

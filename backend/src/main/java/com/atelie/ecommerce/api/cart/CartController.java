@@ -5,7 +5,6 @@ import com.atelie.ecommerce.api.cart.dto.CartResponseDTO;
 import com.atelie.ecommerce.api.cart.mapper.CartMapper;
 import com.atelie.ecommerce.application.service.cart.CartService;
 import com.atelie.ecommerce.domain.cart.model.Cart;
-import com.atelie.ecommerce.api.common.exception.ForbiddenException;
 import com.atelie.ecommerce.infrastructure.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,40 +24,32 @@ public class CartController {
     private final CartService cartService;
     private final CartMapper cartMapper;
 
-    private void validateOwnership(UUID userId, Authentication authentication) {
-        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        
-        if (!isAdmin) {
-            if (authentication == null) {
-                throw new ForbiddenException("Autenticação necessária.");
-            }
-            UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
-            if (!userId.toString().equals(principal.getId())) {
-                throw new ForbiddenException("Você não tem permissão para esta ação.");
-            }
+    private UUID getAuthenticatedUserId(Authentication authentication) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal)) {
+            throw new com.atelie.ecommerce.api.common.exception.UnauthorizedException("Usuário não autenticado.");
         }
+        return UUID.fromString(((UserPrincipal) authentication.getPrincipal()).getId());
     }
 
-    @GetMapping("/{userId}")
-    public ResponseEntity<CartResponseDTO> getCart(@PathVariable UUID userId, Authentication authentication) {
-        validateOwnership(userId, authentication);
+    @GetMapping
+    public ResponseEntity<CartResponseDTO> getCart(Authentication authentication) {
+        UUID userId = getAuthenticatedUserId(authentication);
         Cart cart = cartService.getCartByUserId(userId);
         return ResponseEntity.ok(cartMapper.toResponse(cart));
     }
 
-    @PostMapping("/{userId}/sync")
+    @PutMapping
     public ResponseEntity<CartResponseDTO> syncCart(
-            @PathVariable UUID userId,
-            @RequestBody List<CartItemSyncRequestDTO> items, Authentication authentication) {
-        validateOwnership(userId, authentication);
+            @RequestBody List<CartItemSyncRequestDTO> items, 
+            Authentication authentication) {
+        UUID userId = getAuthenticatedUserId(authentication);
         Cart cart = cartService.syncCart(userId, items);
         return ResponseEntity.ok(cartMapper.toResponse(cart));
     }
 
-    @DeleteMapping("/{userId}")
-    public ResponseEntity<Void> clearCart(@PathVariable UUID userId, Authentication authentication) {
-        validateOwnership(userId, authentication);
+    @DeleteMapping
+    public ResponseEntity<Void> clearCart(Authentication authentication) {
+        UUID userId = getAuthenticatedUserId(authentication);
         cartService.clearCart(userId);
         return ResponseEntity.noContent().build();
     }
