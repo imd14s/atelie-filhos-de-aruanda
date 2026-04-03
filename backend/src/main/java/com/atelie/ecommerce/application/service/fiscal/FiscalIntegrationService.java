@@ -9,6 +9,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.audit.AuditService;
+import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction;
+import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource;
 
 /**
  * Serviço de aplicação para gestão de integrações fiscais.
@@ -19,6 +23,7 @@ import java.util.UUID;
 public class FiscalIntegrationService {
 
     private final FiscalIntegrationGateway fiscalGateway;
+    private final AuditService auditService;
 
     /**
      * Lista todas as integrações com paginação.
@@ -32,8 +37,18 @@ public class FiscalIntegrationService {
      * Salva ou atualiza uma integração.
      */
     @Transactional
-    public FiscalIntegration save(FiscalIntegration integration) {
-        return fiscalGateway.save(integration);
+    public FiscalIntegration save(FiscalIntegration integration, UserPrincipal principal) {
+        FiscalIntegration saved = fiscalGateway.save(integration);
+        
+        auditService.log(
+            AuditAction.UPDATE,
+            AuditResource.CONFIG,
+            saved.id().toString(),
+            "Integração fiscal salva/atualizada: " + saved.providerName(),
+            principal
+        );
+        
+        return saved;
     }
 
     /**
@@ -48,7 +63,15 @@ public class FiscalIntegrationService {
      * Deleta uma integração por ID.
      */
     @Transactional
-    public void deleteById(UUID id) {
+    public void deleteById(UUID id, UserPrincipal principal) {
         fiscalGateway.deleteById(id);
+        
+        auditService.log(
+            AuditAction.DELETE,
+            AuditResource.CONFIG,
+            id.toString(),
+            "Integração fiscal removida.",
+            principal
+        );
     }
 }

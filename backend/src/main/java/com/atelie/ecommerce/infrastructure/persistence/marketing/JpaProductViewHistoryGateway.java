@@ -6,6 +6,8 @@ import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductV
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,11 +31,14 @@ public class JpaProductViewHistoryGateway implements ProductViewHistoryGateway {
     @Override
     public List<ProductViewHistory> findByUserIdOrderByViewedAtDesc(UUID userId) {
         return historyRepository.findByUserIdOrderByViewedAtDesc(userId).stream()
-                .map(entity -> new ProductViewHistory(
-                        entity.getId().getUserId(),
-                        entity.getId().getProductId(),
-                        entity.getViewedAt()))
+                .map(this::toDomain)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public Page<ProductViewHistory> findByUserIdOrderByViewedAtDesc(UUID userId, Pageable pageable) {
+        return historyRepository.findByUserIdOrderByViewedAtDesc(userId, pageable)
+                .map(this::toDomain);
     }
 
     @Override
@@ -61,7 +66,14 @@ public class JpaProductViewHistoryGateway implements ProductViewHistoryGateway {
     @Override
     @Transactional
     public void deleteAllByUserId(UUID userId) {
-        var userHistory = historyRepository.findByUserIdOrderByViewedAtDesc(userId);
-        historyRepository.deleteAll(userHistory);
+        historyRepository.deleteByUserId(userId);
+    }
+  
+    private ProductViewHistory toDomain(ProductViewHistoryEntity entity) {
+        return new ProductViewHistory(
+                entity.getId().getUserId(),
+                entity.getId().getProductId(),
+                entity.getViewedAt()
+        );
     }
 }

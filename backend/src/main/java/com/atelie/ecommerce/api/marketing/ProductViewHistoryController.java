@@ -9,7 +9,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.util.UUID;
 
 /**
@@ -36,16 +37,17 @@ public class ProductViewHistoryController {
      * @return Lista de registros de visualização com os dados do produto.
      */
     @GetMapping("/my")
-    public List<ProductViewHistoryResponse> getMyHistory(@AuthenticationPrincipal UserPrincipal principal) {
+    public Page<ProductViewHistoryResponse> getMyHistory(
+            @AuthenticationPrincipal UserPrincipal principal,
+            Pageable pageable) {
         UUID userId = UUID.fromString(principal.getId());
-        return historyService.getFullHistoryByUserId(userId).stream()
+        return historyService.getFullHistoryByUserId(userId, pageable)
                 .map(record -> new ProductViewHistoryResponse(
                         record.userId(),
                         record.productId(),
                         productMapper.toResponse(record.product()),
                         record.viewedAt()
-                ))
-                .toList();
+                ));
     }
 
     /**

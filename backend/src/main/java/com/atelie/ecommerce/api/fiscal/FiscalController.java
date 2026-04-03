@@ -3,6 +3,7 @@ package com.atelie.ecommerce.api.fiscal;
 import com.atelie.ecommerce.api.fiscal.dto.FiscalIntegrationRequest;
 import com.atelie.ecommerce.api.fiscal.dto.FiscalIntegrationResponse;
 import com.atelie.ecommerce.api.fiscal.mapper.FiscalMapper;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.fiscal.FiscalIntegrationService;
 import com.atelie.ecommerce.domain.fiscal.FiscalIntegration;
 import jakarta.validation.Valid;
@@ -12,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -45,10 +47,10 @@ public class FiscalController {
      * @return Integração fiscal criada.
      */
     @PostMapping
-    public ResponseEntity<FiscalIntegrationResponse> create(@Valid @RequestBody FiscalIntegrationRequest request) {
+    public ResponseEntity<FiscalIntegrationResponse> create(@Valid @RequestBody FiscalIntegrationRequest request, @AuthenticationPrincipal UserPrincipal principal) {
         FiscalIntegration domain = fiscalMapper.toDomain(request);
-        FiscalIntegration saved = fiscalService.save(domain);
-        return ResponseEntity.status(HttpStatus.CREATED).body(fiscalMapper.toResponse(saved));
+        FiscalIntegration saved = fiscalService.save(domain, principal);
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED).body(fiscalMapper.toResponse(saved));
     }
  
     /**
@@ -60,7 +62,8 @@ public class FiscalController {
     @PutMapping("/{id}")
     public ResponseEntity<FiscalIntegrationResponse> update(
             @PathVariable UUID id, 
-            @Valid @RequestBody FiscalIntegrationRequest request) {
+            @Valid @RequestBody FiscalIntegrationRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
         
         FiscalIntegration domain = fiscalMapper.toDomain(request);
         // Garantir que o ID da URL prevaleça
@@ -72,7 +75,7 @@ public class FiscalController {
             null, null
         );
         
-        FiscalIntegration saved = fiscalService.save(toUpdate);
+        FiscalIntegration saved = fiscalService.save(toUpdate, principal);
         return ResponseEntity.ok(fiscalMapper.toResponse(saved));
     }
 
@@ -82,11 +85,11 @@ public class FiscalController {
      * @return 204 No Content se a remoção foi bem sucedida, ou 404 se não encontrada.
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+    public ResponseEntity<Void> delete(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
         if (!fiscalService.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
-        fiscalService.deleteById(id);
+        fiscalService.deleteById(id, principal);
         return ResponseEntity.noContent().build();
     }
 }

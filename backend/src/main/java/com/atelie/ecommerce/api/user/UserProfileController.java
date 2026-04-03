@@ -5,8 +5,6 @@ import com.atelie.ecommerce.api.user.dto.UpdateProfileRequest;
 import com.atelie.ecommerce.api.user.dto.UserProfileResponse;
 import com.atelie.ecommerce.application.service.user.UserDeletionService;
 import com.atelie.ecommerce.application.service.user.UserProfileService;
-import com.atelie.ecommerce.domain.auth.UserRepository;
-import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +28,6 @@ import java.util.UUID;
 @PreAuthorize("isAuthenticated()")
 public class UserProfileController {
 
-    private final UserRepository userRepository;
     private final UserProfileService userProfileService;
     private final UserDeletionService userDeletionService;
 
@@ -41,21 +38,8 @@ public class UserProfileController {
      */
     @GetMapping
     public ResponseEntity<UserProfileResponse> getProfile(@AuthenticationPrincipal UserPrincipal principal) {
-        User user = userRepository.findById(UUID.fromString(principal.getId()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado"));
-
-        return ResponseEntity.ok(UserProfileResponse.builder()
-                .id(user.getId())
-                .name(user.getName())
-                .email(user.getEmail())
-                .role(user.getRole() != null ? user.getRole().name() : null)
-                .photoUrl(user.getPhotoUrl())
-                .googleId(user.getGoogleId())
-                .emailVerified(user.getEmailVerified())
-                .cellphone(user.getCellphone())
-                .birthDate(user.getBirthDate())
-                .gender(user.getGender())
-                .build());
+        UserProfileResponse response = userProfileService.getProfile(UUID.fromString(principal.getId()));
+        return ResponseEntity.ok(response);
     }
 
     /**

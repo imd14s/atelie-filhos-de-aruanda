@@ -3,6 +3,8 @@ package com.atelie.ecommerce.application.service.marketing;
 import com.atelie.ecommerce.domain.marketing.ProductViewHistory;
 import com.atelie.ecommerce.domain.marketing.ProductViewHistoryGateway;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,9 +30,11 @@ public class ProductViewHistoryService {
      * @return Lista de registros enriquecidos com dados do produto.
      */
     @Transactional(readOnly = true)
-    public List<com.atelie.ecommerce.domain.marketing.ProductViewHistoryRecord> getFullHistoryByUserId(UUID userId) {
-        var records = historyGateway.findByUserIdOrderByViewedAtDesc(userId);
-        if (records.isEmpty()) return List.of();
+    public Page<com.atelie.ecommerce.domain.marketing.ProductViewHistoryRecord> getFullHistoryByUserId(UUID userId, Pageable pageable) {
+        var recordsPage = historyGateway.findByUserIdOrderByViewedAtDesc(userId, pageable);
+        if (recordsPage.isEmpty()) return Page.empty();
+  
+        var records = recordsPage.getContent();
  
         var productIds = records.stream()
                 .map(com.atelie.ecommerce.domain.marketing.ProductViewHistory::productId)
@@ -41,15 +45,12 @@ public class ProductViewHistoryService {
         var productMap = products.stream()
                 .collect(java.util.stream.Collectors.toMap(com.atelie.ecommerce.domain.catalog.model.Product::getId, p -> p));
  
-        return records.stream()
-                .map(history -> new com.atelie.ecommerce.domain.marketing.ProductViewHistoryRecord(
+        return recordsPage.map(history -> new com.atelie.ecommerce.domain.marketing.ProductViewHistoryRecord(
                         history.userId(),
                         history.productId(),
                         productMap.get(history.productId()),
                         history.viewedAt()
-                ))
-                .filter(record -> record.product() != null) // Filtra produtos deletados
-                .toList();
+                ));
     }
  
     /**

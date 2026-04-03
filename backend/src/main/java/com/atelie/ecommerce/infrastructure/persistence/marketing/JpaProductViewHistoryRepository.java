@@ -8,6 +8,8 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @Repository
 public interface JpaProductViewHistoryRepository
@@ -19,6 +21,8 @@ public interface JpaProductViewHistoryRepository
     void deleteByUserId(UUID userId);
 
     List<ProductViewHistoryEntity> findByUserIdOrderByViewedAtDesc(UUID userId);
+  
+    Page<ProductViewHistoryEntity> findByUserIdOrderByViewedAtDesc(UUID userId, Pageable pageable);
 
     @Query("SELECT COUNT(h) FROM ProductViewHistoryEntity h WHERE h.viewedAt >= :since")
     long countByViewedAtAfter(java.time.LocalDateTime since);

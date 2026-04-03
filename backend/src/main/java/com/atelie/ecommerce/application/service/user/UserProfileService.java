@@ -3,6 +3,7 @@ package com.atelie.ecommerce.application.service.user;
 import com.atelie.ecommerce.api.common.exception.BusinessException;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.api.user.dto.ChangePasswordRequest;
+import com.atelie.ecommerce.api.user.dto.UserProfileResponse;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.auth.UserRepository;
@@ -26,6 +27,25 @@ public class UserProfileService {
     private final PasswordEncoder passwordEncoder;
     private final CommunicationService communicationService;
     private final MediaGateway mediaGateway;
+
+    @Transactional(readOnly = true)
+    public UserProfileResponse getProfile(UUID userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
+
+        return UserProfileResponse.builder()
+                .id(user.getId())
+                .name(user.getName())
+                .email(user.getEmail())
+                .role(user.getRole() != null ? user.getRole().name() : null)
+                .photoUrl(user.getPhotoUrl())
+                .googleId(user.getGoogleId())
+                .emailVerified(user.getEmailVerified())
+                .cellphone(user.getCellphone())
+                .birthDate(user.getBirthDate())
+                .gender(user.getGender())
+                .build();
+    }
 
     @Transactional
     public void changePassword(UUID userId, ChangePasswordRequest request) {
