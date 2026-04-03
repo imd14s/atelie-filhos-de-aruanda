@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.api.admin;
 
+import com.atelie.ecommerce.api.admin.dto.StaffUserResponse;
 import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
 import com.atelie.ecommerce.domain.notification.model.StaffNotificationConfig;
 import com.atelie.ecommerce.domain.auth.model.User;
@@ -10,7 +11,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
@@ -22,20 +22,23 @@ public class AdminStaffNotificationController {
     private final StaffNotificationService staffNotificationService;
     private final UserRepository userRepository;
 
+    /**
+     * Lista usuários com permissões administrativas (ADMIN ou EMPLOYEE).
+     * 
+     * @return Lista de DTOs tipados.
+     */
     @GetMapping("/users")
-    public ResponseEntity<List<Map<String, Object>>> listStaffUsers() {
+    public ResponseEntity<List<StaffUserResponse>> listStaffUsers() {
         List<User> users = userRepository.findAll();
         
-        List<Map<String, Object>> response = users.stream()
+        List<StaffUserResponse> response = users.stream()
                 .filter(u -> u.getRole() != null && ("ADMIN".equals(u.getRole().name()) || "EMPLOYEE".equals(u.getRole().name())))
-                .map(u -> {
-                    Map<String, Object> map = new java.util.HashMap<>();
-                    map.put("id", u.getId().toString());
-                    map.put("name", u.getName());
-                    map.put("email", u.getEmail());
-                    map.put("role", u.getRole().name());
-                    return map;
-                })
+                .map(u -> StaffUserResponse.builder()
+                        .id(u.getId().toString())
+                        .name(u.getName())
+                        .email(u.getEmail())
+                        .role(u.getRole().name())
+                        .build())
                 .collect(Collectors.toList());
         
         return ResponseEntity.ok(response);

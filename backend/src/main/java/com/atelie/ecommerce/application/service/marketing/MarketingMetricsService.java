@@ -1,13 +1,12 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import com.atelie.ecommerce.api.marketing.dto.MarketingMetricsResponse;
 import com.atelie.ecommerce.domain.auth.gateway.UserGateway;
 import com.atelie.ecommerce.domain.marketing.gateway.NewsletterGateway;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import java.util.Map;
 
 /**
  * Service to aggregate marketing metrics from various domains.
@@ -22,10 +21,10 @@ public class MarketingMetricsService {
     private final JpaEmailQueueRepository emailQueueRepository; // TODO: Refactor once EmailQueue gateway is ready
 
     /**
-     * Retrieves a map of marketing metrics.
-     * @return Map containing metric names and values.
+     * Retrieves marketing metrics.
+     * @return DTO containing metric names and values.
      */
-    public Map<String, Long> getMetrics() {
+    public MarketingMetricsResponse getMetrics() {
         long totalCustomers = userGateway.countByRole("CUSTOMER");
         long totalNewsletter = newsletterGateway.count();
         long totalRegistrations = totalCustomers + totalNewsletter;
@@ -36,10 +35,11 @@ public class MarketingMetricsService {
 
         long totalSent = emailQueueRepository.countByStatus(EmailQueue.EmailStatus.SENT);
 
-        return Map.of(
-                "totalRegistrations", totalRegistrations,
-                "verifiedUsers", totalVerified,
-                "emailsSent", totalSent,
-                "totalNewsletter", totalNewsletter);
+        return MarketingMetricsResponse.builder()
+                .totalRegistrations(totalRegistrations)
+                .verifiedUsers(totalVerified)
+                .emailsSent(totalSent)
+                .totalNewsletterSubscribers(totalNewsletter)
+                .build();
     }
 }

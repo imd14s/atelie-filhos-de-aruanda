@@ -2,6 +2,7 @@ package com.atelie.ecommerce.application.service.order;
  
 import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
 import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
+import com.atelie.ecommerce.api.shipping.dto.ShippingQuoteResponse;
 import com.atelie.ecommerce.application.service.audit.AuditService;
 import com.atelie.ecommerce.application.service.fiscal.InvoiceService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
@@ -97,9 +98,13 @@ class OrderServiceTest {
         when(variantRepository.save(any(ProductVariant.class))).thenAnswer(i -> i.getArguments()[0]);
         
         // Mock ShippingService.quote
-        com.atelie.ecommerce.api.shipping.dto.ShippingQuoteResponse quoteResponse = 
-                new com.atelie.ecommerce.api.shipping.dto.ShippingQuoteResponse("Correios", true, false, new BigDecimal("15.00"), null);
-        when(shippingService.quote(anyString(), any(BigDecimal.class), anyString(), anyList())).thenReturn(quoteResponse);
+        when(shippingService.quote(anyString(), any(BigDecimal.class), anyString(), anyList()))
+                .thenReturn(ShippingQuoteResponse.builder()
+                        .provider("Loggi")
+                        .eligible(true)
+                        .freeShippingApplied(false)
+                        .shippingCost(BigDecimal.TEN)
+                        .build());
  
         Order result = orderService.createOrder(request, null);
  

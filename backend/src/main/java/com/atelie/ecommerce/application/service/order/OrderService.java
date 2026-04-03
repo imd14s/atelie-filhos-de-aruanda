@@ -4,6 +4,7 @@ import com.atelie.ecommerce.api.common.exception.ForbiddenException;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
 import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
+import com.atelie.ecommerce.api.shipping.dto.ShippingOptionResponse;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 import com.atelie.ecommerce.application.service.audit.AuditService;
 import com.atelie.ecommerce.application.service.fiscal.InvoiceService;
@@ -177,10 +178,10 @@ public class OrderService {
                     // Tenta encontrar o serviço exato pelo ID ou Provider
                     recalculatedShippingCost = quoteResponse.getOptions().stream()
                             .filter(opt -> {
-                                String optId = (String) opt.get("id");
+                                String optId = opt.getId();
                                 return optId != null && optId.equals(request.shippingServiceId());
                             })
-                            .map(opt -> new BigDecimal(opt.get("price").toString()))
+                            .map(ShippingOptionResponse::getPrice)
                             .findFirst()
                             .orElse(quoteResponse.getShippingCost() != null ? quoteResponse.getShippingCost() : BigDecimal.ZERO);
                 }

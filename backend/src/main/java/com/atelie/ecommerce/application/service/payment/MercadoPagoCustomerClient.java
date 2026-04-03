@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.application.service.payment;
 
+import com.atelie.ecommerce.api.payment.dto.CardResponse;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.User;
@@ -120,11 +121,11 @@ public class MercadoPagoCustomerClient {
         return null;
     }
 
-    public List<Map<String, Object>> listCards(String customerId) {
+    public List<CardResponse> listCards(String customerId) {
         if (customerId == null || customerId.isBlank()) return Collections.emptyList();
         String accessToken = getAccessToken();
         if (accessToken == null) return Collections.emptyList();
-
+ 
         try {
             JsonNode response = getRestClient().get()
                     .uri(getBaseUrl() + "/v1/customers/" + customerId + "/cards")
@@ -132,19 +133,23 @@ public class MercadoPagoCustomerClient {
                     .retrieve()
                     .body(JsonNode.class);
             
-            if (response != null) {
-                return objectMapper.convertValue(response, new TypeReference<List<Map<String, Object>>>() {});
+            if (response != null && response.isArray()) {
+                List<CardResponse> cards = new ArrayList<>();
+                for (JsonNode node : response) {
+                    cards.add(mapToCardResponse(node));
+                }
+                return cards;
             }
         } catch (Exception e) {
             log.error("[MpCustomer] Erro ao listar cartoes: {}", e.getMessage());
         }
         return Collections.emptyList();
     }
-
-    public Map<String, Object> saveCard(String customerId, String cardToken) {
+ 
+    public CardResponse saveCard(String customerId, String cardToken) {
         String accessToken = getAccessToken();
-        if (accessToken == null) return Map.of("error", "CONFIG_MISSING");
-
+        if (accessToken == null) return CardResponse.builder().error(true).message("CONFIG_MISSING").build();
+ 
         try {
             JsonNode response = getRestClient().post()
                     .uri(getBaseUrl() + "/v1/customers/" + customerId + "/cards")
@@ -152,37 +157,43 @@ public class MercadoPagoCustomerClient {
                     .body(Map.of("token", cardToken))
                     .retrieve()
                     .body(JsonNode.class);
-            return objectMapper.convertValue(response, new TypeReference<Map<String, Object>>() {});
+            
+            return mapToCardResponse(response);
         } catch (RestClientResponseException e) {
             String responseBody = e.getResponseBodyAsString();
             log.error("[MpCustomer] Erro Mercado Pago (SaveCard): {} - {}", e.getStatusCode(), responseBody);
             try {
-                Map<String, Object> errorBody = objectMapper.readValue(responseBody, new TypeReference<Map<String, Object>>() {});
-                errorBody.put("error", true);
+                JsonNode errorNode = objectMapper.readTree(responseBody);
+                String message = "O Mercado Pago não pôde validar este cartão. Verifique os dados.";
                 
-                // Captura a mensagem amigável se disponível nas 'cause' do MP
-                if (errorBody.containsKey("cause") && errorBody.get("cause") instanceof List) {
-                    List<?> causes = (List<?>) errorBody.get("cause");
-                    if (!causes.isEmpty() && causes.get(0) instanceof Map) {
-                        Map<?, ?> firstCause = (Map<?, ?>) causes.get(0);
-                        if (firstCause.containsKey("description")) {
-                            errorBody.put("message", firstCause.get("description"));
-                        }
-                    }
+                if (errorNode.has("cause") && errorNode.get("cause").isArray() && errorNode.get("cause").size() > 0) {
+                    message = errorNode.get("cause").get(0).path("description").asText(message);
                 }
                 
-                if (!errorBody.containsKey("message")) {
-                    errorBody.put("message", "O Mercado Pago não pôde validar este cartão. Verifique os dados.");
-                }
-                
-                return errorBody;
+                return CardResponse.builder()
+                        .error(true)
+                        .message(message)
+                        .build();
             } catch (Exception ex) {
-                return Map.of("error", true, "message", "Erro na comunicação com o provedor de pagamento.");
+                return CardResponse.builder().error(true).message("Erro na comunicação com o provedor de pagamento.").build();
             }
         } catch (Exception e) {
             log.error("[MpCustomer] Erro ao salvar cartao: {}", e.getMessage());
-            return Map.of("error", true, "message", e.getMessage());
+            return CardResponse.builder().error(true).message(e.getMessage()).build();
         }
+    }
+
+    private CardResponse mapToCardResponse(JsonNode node) {
+        if (node == null || node.isMissingNode()) return null;
+        return CardResponse.builder()
+                .id(node.path("id").asText())
+                .lastFourDigits(node.path("last_four_digits").asText())
+                .issuerName(node.path("issuer").path("name").asText())
+                .paymentMethodId(node.path("payment_method").path("id").asText())
+                .thumbnail(node.path("payment_method").path("thumbnail").asText())
+                .expirationMonth(node.path("expiration_month").asInt())
+                .expirationYear(node.path("expiration_year").asInt())
+                .build();
     }
 
     public String createCardToken(String customerId, String cardId, String securityCode) {

@@ -1,5 +1,7 @@
 package com.atelie.ecommerce.api.dashboard;
 
+import com.atelie.ecommerce.api.dashboard.dto.AutomationStatusResponse;
+import com.atelie.ecommerce.api.dashboard.dto.DashboardSummaryResponse;
 import com.atelie.ecommerce.application.service.dashboard.DashboardService;
 import com.atelie.ecommerce.application.service.integration.N8nService;
 import lombok.RequiredArgsConstructor;
@@ -7,8 +9,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Map;
 
 /**
  * Controller para fornecer dados ao dashboard administrativo.
@@ -25,10 +25,10 @@ public class DashboardController {
     /**
      * Retorna o resumo consolidado do dashboard (Vendas, Produtos, Estoque).
      * 
-     * @return Mapa com métricas principais.
+     * @return DTO com métricas principais.
      */
     @GetMapping("/summary")
-    public ResponseEntity<Map<String, Object>> getSummary() {
+    public ResponseEntity<DashboardSummaryResponse> getSummary() {
         return ResponseEntity.ok(dashboardService.getSummary());
     }
 
@@ -38,7 +38,7 @@ public class DashboardController {
      * @return Status de ativação da automação.
      */
     @GetMapping("/automation/status")
-    public ResponseEntity<Map<String, Boolean>> getAutomationStatus() {
-        return ResponseEntity.ok(Map.of("enabled", n8nService.isAutomationEnabled()));
+    public ResponseEntity<AutomationStatusResponse> getAutomationStatus() {
+        return ResponseEntity.ok(new AutomationStatusResponse(n8nService.isAutomationEnabled()));
     }
 }

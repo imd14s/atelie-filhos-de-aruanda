@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.application.service.dashboard;
 
+import com.atelie.ecommerce.api.dashboard.dto.DashboardSummaryResponse;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import lombok.RequiredArgsConstructor;
@@ -7,8 +8,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Service para orquestração de dados do dashboard administrativo.
@@ -25,21 +24,20 @@ public class DashboardService {
     /**
      * Calcula o resumo estatístico para a home do dashboard.
      * 
-     * @return Mapa contendo total de produtos, vendas, pedidos pendentes e alertas de estoque.
+     * @return DTO com métricas principais.
      */
-    public Map<String, Object> getSummary() {
+    public DashboardSummaryResponse getSummary() {
         long totalProducts = productRepository.count();
         BigDecimal totalSales = orderRepository.sumTotalSales();
         if (totalSales == null) totalSales = BigDecimal.ZERO;
         long pendingOrders = orderRepository.countPendingOrders();
         int lowStockAlerts = productRepository.findCriticalStock().size();
 
-        Map<String, Object> summary = new HashMap<>();
-        summary.put("totalProducts", totalProducts);
-        summary.put("totalSales", totalSales);
-        summary.put("pendingOrders", pendingOrders);
-        summary.put("lowStockAlerts", lowStockAlerts);
-
-        return summary;
+        return DashboardSummaryResponse.builder()
+                .totalProducts(totalProducts)
+                .totalSales(totalSales)
+                .pendingOrders(pendingOrders)
+                .lowStockAlerts(lowStockAlerts)
+                .build();
     }
 }
