@@ -5,11 +5,13 @@ import com.atelie.ecommerce.api.admin.dto.AdminUserUpdateRequest;
 import com.atelie.ecommerce.api.admin.dto.CreateUserDTO;
 import com.atelie.ecommerce.api.admin.mapper.AdminUserResponseMapper;
 import com.atelie.ecommerce.application.service.admin.AdminUserService;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -30,9 +32,9 @@ public class AdminUserController {
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<AdminUserResponse> createEmployee(@Valid @RequestBody CreateUserDTO request) {
+    public ResponseEntity<AdminUserResponse> createEmployee(@Valid @RequestBody CreateUserDTO request, @AuthenticationPrincipal UserPrincipal principal) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(userMapper.toResponse(adminUserService.createEmployee(request)));
+                .body(userMapper.toResponse(adminUserService.createEmployee(request, principal)));
     }
 
     @GetMapping
@@ -47,14 +49,15 @@ public class AdminUserController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<AdminUserResponse> updateEmployee(
             @PathVariable UUID id, 
-            @Valid @RequestBody AdminUserUpdateRequest details) {
-        return ResponseEntity.ok(userMapper.toResponse(adminUserService.update(id, details)));
+            @Valid @RequestBody AdminUserUpdateRequest details,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(userMapper.toResponse(adminUserService.update(id, details, principal)));
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> deleteUser(@PathVariable UUID id) {
-        adminUserService.delete(id);
+    public ResponseEntity<Void> deleteUser(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
+        adminUserService.delete(id, principal);
         return ResponseEntity.noContent().build();
     }
 }

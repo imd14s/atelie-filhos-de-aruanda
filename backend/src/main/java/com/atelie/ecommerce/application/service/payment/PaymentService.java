@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.application.service.payment;
 
 import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.api.serviceengine.ServiceOrchestrator;
 import com.atelie.ecommerce.api.serviceengine.ServiceResult;
 import com.atelie.ecommerce.application.service.payment.dto.CreatePixPaymentRequest;
@@ -41,8 +42,8 @@ public class PaymentService {
     }
 
     public PaymentResponse createPixPayment(UUID orderId, String customerName, String customerEmail,
-            BigDecimal amount, String customerDocument) {
-        return processPayment(orderId, customerName, customerEmail, amount, "pix", null, null, null, null, null, customerDocument, null, null, null, null, null, null);
+            BigDecimal amount, String customerDocument, UserPrincipal principal) {
+        return processPayment(orderId, customerName, customerEmail, amount, "pix", null, null, null, null, null, customerDocument, null, null, null, null, null, null, principal);
     }
 
     /**
@@ -74,7 +75,7 @@ public class PaymentService {
             Integer installments, String issuerId, String customerDocument, 
             java.util.List<com.atelie.ecommerce.domain.order.model.OrderItem> orderItems, String deviceId,
             String customerPhone, com.atelie.ecommerce.api.checkout.dto.CheckoutShippingRequest shipping,
-            String customerId, String securityCode) {
+            String customerId, String securityCode, UserPrincipal principal) {
 
         // ZERO TRUST: Buscar o pedido no banco para garantir o valor real
         Order order = orderRepository.findById(orderId.toString())
@@ -83,13 +84,9 @@ public class PaymentService {
         BigDecimal actualAmount = order.getFinalTotal();
         
         // ZERO TRUST: Garantir que o pedido pertence ao usuário autenticado
-        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.isAuthenticated() && !auth.getPrincipal().equals("anonymousUser")) {
-            String authenticatedEmail = auth.getName();
-            // Note: Order.userId is String, auth.getName() is email. 
-            // We should check if order.customerEmail matches or fetch the userId.
+        if (principal != null) {
+            String authenticatedEmail = principal.getEmail();
             if (order.getCustomerEmail() != null && !order.getCustomerEmail().equals(authenticatedEmail)) {
-                // Se o email do pedido não coincide com o do token, bloquear.
                 org.slf4j.LoggerFactory.getLogger(PaymentService.class).warn(
                     "[SECURITY-ALERT] Tentativa de pagamento de pedido de outro usuário! Autenticado: {}, Dono do Pedido: {}",
                     authenticatedEmail, order.getCustomerEmail()
@@ -187,8 +184,8 @@ public class PaymentService {
                 result.payload());
     }
 
-    public PaymentResponse createPixPayment(CreatePixPaymentRequest req) {
-        return createPixPayment(req.orderId(), "Cliente", req.email(), req.amount(), null);
+    public PaymentResponse createPixPayment(CreatePixPaymentRequest req, UserPrincipal principal) {
+        return createPixPayment(req.orderId(), "Cliente", req.email(), req.amount(), null, principal);
     }
 
     public String getOrCreateCustomerId(UUID userId) {

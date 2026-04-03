@@ -9,6 +9,7 @@ import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.application.service.user.UserProfileService;
 import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -39,11 +40,15 @@ public class CheckoutService {
      * Realiza a criação do pedido, processa o pagamento via gateway e registra movimentações.
      *
      * @param request Dados do checkout (itens, endereço, método de pagamento)
-     * @param authenticatedUserId ID do usuário autenticado no sistema
+     * @param principal Dados do usuário autenticado no sistema
      * @return CheckoutResponse contendo o ID do pedido e o status do pagamento
      */
     @Transactional
-    public CheckoutResponse processCheckout(CheckoutProcessRequest request, UUID authenticatedUserId) {
+    public CheckoutResponse processCheckout(CheckoutProcessRequest request, UserPrincipal principal) {
+        log.info("Iniciando checkout para usuário: {}", (principal != null ? principal.getEmail() : "Anônimo"));
+        
+        UUID authenticatedUserId = principal != null ? UUID.fromString(principal.getId()) : null;
+
         // 1. Preparar itens do pedido
         List<CreateOrderItemRequest> items = request.items().stream()
                 .map(item -> new CreateOrderItemRequest(
@@ -85,7 +90,7 @@ public class CheckoutService {
                 request.installments()
         );
 
-        Order order = orderService.createOrder(orderRequest);
+        Order order = orderService.createOrder(orderRequest, principal);
         UUID orderId = UUID.fromString(order.getId().toString());
 
         // 4. Atualizar perfil se necessário
@@ -121,7 +126,8 @@ public class CheckoutService {
                 request.customerPhone(),
                 request.shipping(),
                 mpCustomerId,
-                request.securityCode()
+                request.securityCode(),
+                principal
         );
 
         // 6. Vincular ID externo (Mercado Pago) ao Pedido

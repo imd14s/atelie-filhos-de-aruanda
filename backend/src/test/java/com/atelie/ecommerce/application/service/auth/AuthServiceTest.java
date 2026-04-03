@@ -14,6 +14,7 @@ import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
 import com.atelie.ecommerce.infrastructure.security.TokenProvider;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,6 +23,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import java.util.Map;
 import java.util.Optional;
@@ -65,7 +67,6 @@ class AuthServiceTest {
 
     @org.junit.jupiter.api.AfterEach
     void tearDown() {
-        org.springframework.security.core.context.SecurityContextHolder.clearContext();
     }
 
     @Test
@@ -188,39 +189,43 @@ class AuthServiceTest {
         employeeRequest.setPassword("pass");
         employeeRequest.setRole("EMPLOYEE");
         employeeRequest.setCellphone("11888888888");
-
-        org.springframework.security.core.Authentication adminAuth = mock(org.springframework.security.core.Authentication.class);
-        org.springframework.security.core.GrantedAuthority adminAuthority = () -> "ROLE_ADMIN";
-        lenient().doReturn(java.util.Collections.singletonList(adminAuthority)).when(adminAuth).getAuthorities();
-        
-        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(adminAuth);
-        
+ 
+        UserPrincipal adminPrincipal = UserPrincipal.create(
+                UUID.randomUUID().toString(),
+                "Admin",
+                "admin@test.com",
+                null,
+                java.util.Collections.singletonList(new SimpleGrantedAuthority("ROLE_ADMIN")),
+                false
+        );
+ 
         when(userRepository.findByEmail(anyString())).thenReturn(java.util.Optional.empty());
         when(passwordEncoder.encode(anyString())).thenReturn("encoded");
-
+ 
         // Act
-        authService.createEmployee(employeeRequest);
-
+        authService.createEmployee(employeeRequest, adminPrincipal);
+ 
         // Assert
         verify(userRepository, times(1)).save(argThat(user -> 
             user.getCellphone().equals("11888888888")
         ));
-        
-        org.springframework.security.core.context.SecurityContextHolder.clearContext();
     }
 
     @Test
     void createEmployee_NotAdmin_ThrowsAccessDeniedException() {
         // Arrange
         com.atelie.ecommerce.api.admin.dto.CreateUserDTO employeeRequest = new com.atelie.ecommerce.api.admin.dto.CreateUserDTO();
-        org.springframework.security.core.Authentication userAuth = mock(org.springframework.security.core.Authentication.class);
-        lenient().doReturn(java.util.Collections.emptyList()).when(userAuth).getAuthorities();
-        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(userAuth);
-
+        UserPrincipal customerPrincipal = UserPrincipal.create(
+                UUID.randomUUID().toString(),
+                "User",
+                "user@test.com",
+                null,
+                java.util.Collections.singletonList(new SimpleGrantedAuthority("ROLE_CUSTOMER")),
+                false
+        );
+ 
         // Act & Assert
-        assertThrows(org.springframework.security.access.AccessDeniedException.class, () -> authService.createEmployee(employeeRequest));
-        
-        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        assertThrows(org.springframework.security.access.AccessDeniedException.class, () -> authService.createEmployee(employeeRequest, customerPrincipal));
     }
 
     @Test

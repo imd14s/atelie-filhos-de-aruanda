@@ -77,8 +77,8 @@ class CheckoutControllerIntegrationTest {
         );
 
         when(mpCustomerClient.getOrCreateCustomerId(any(UUID.class))).thenReturn("cust_123");
-        when(orderService.createOrder(any())).thenReturn(mockOrder);
-        when(paymentService.processPayment(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
+        when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
+        when(paymentService.processPayment(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(mockPayment);
 
         mockMvc.perform(post("/api/checkout/process")
@@ -113,8 +113,8 @@ class CheckoutControllerIntegrationTest {
         );
 
         when(mpCustomerClient.getOrCreateCustomerId(any(UUID.class))).thenReturn("cust_123");
-        when(orderService.createOrder(any())).thenReturn(mockOrder);
-        when(paymentService.processPayment(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
+        when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
+        when(paymentService.processPayment(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(mockPayment);
 
         mockMvc.perform(post("/api/checkout/process")

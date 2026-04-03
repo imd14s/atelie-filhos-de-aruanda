@@ -30,9 +30,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.Authentication;
- 
 import java.util.UUID;
 import java.util.Map;
 import java.util.List;
@@ -40,6 +37,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+import com.atelie.ecommerce.application.security.UserPrincipal;
  
 @Service
 @RequiredArgsConstructor
@@ -74,26 +72,8 @@ public class OrderService {
     }
  
     @Transactional
-    public Order createOrder(CreateOrderRequest request) {
-        String userId = null;
-        if (request.userId() != null) {
-            final String requestUserId = request.userId().toString();
-            userId = requestUserId;
-            
-            // ZERO TRUST: Validar se o userId do request pertence ao usuário autenticado
-            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-            if (auth != null && auth.isAuthenticated() && !auth.getPrincipal().equals("anonymousUser")) {
-                final String authenticatedEmail = auth.getName();
-                
-                // Buscar o usuário autênticado para conferir o ID
-                userRepository.findByEmail(authenticatedEmail).ifPresent(authUser -> {
-                    if (!authUser.getId().toString().equals(requestUserId)) {
-                        log.warn("[SECURITY-ALERT] Usuário {} tentou criar pedido para outro userId: {}", authenticatedEmail, requestUserId);
-                        throw new ForbiddenException("Você não tem permissão para criar pedidos para outro usuário.");
-                    }
-                });
-            }
-        }
+    public Order createOrder(CreateOrderRequest request, UserPrincipal principal) {
+        String userId = (principal != null) ? principal.getId() : (request.userId() != null ? request.userId().toString() : null);
         
         Order order = Order.builder()
                 .id(UUID.randomUUID().toString())
@@ -262,13 +242,14 @@ public class OrderService {
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.CREATE,
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
                 saved.getId(),
-                "Order created for customer " + order.getCustomerName());
+                "Order created for customer " + order.getCustomerName(),
+                principal);
   
         return saved;
     }
  
     @Transactional
-    public void approveOrder(UUID orderId) {
+    public void approveOrder(UUID orderId, UserPrincipal principal) {
         Order order = orderRepository.findById(orderId.toString())
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
   
@@ -285,7 +266,8 @@ public class OrderService {
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.UPDATE,
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
                 order.getId(),
-                "Order marked as PAID (Approved)");
+                "Order marked as PAID (Approved)",
+                principal);
   
         if (order.getCustomerEmail() != null) {
             String productNames = order.getItems().stream()
@@ -307,7 +289,7 @@ public class OrderService {
     }
  
     @Transactional
-    public void markAsShipped(UUID orderId) {
+    public void markAsShipped(UUID orderId, UserPrincipal principal) {
         Order order = orderRepository.findById(orderId.toString())
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
   
@@ -321,7 +303,8 @@ public class OrderService {
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.UPDATE,
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
                 order.getId(),
-                "Order marked as SHIPPED");
+                "Order marked as SHIPPED",
+                principal);
   
         if (order.getCustomerEmail() != null) {
             communicationService.sendAutomation(
@@ -337,7 +320,7 @@ public class OrderService {
     }
  
     @Transactional
-    public void markAsOutForDelivery(UUID orderId) {
+    public void markAsOutForDelivery(UUID orderId, UserPrincipal principal) {
         Order order = orderRepository.findById(orderId.toString())
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
   
@@ -351,7 +334,8 @@ public class OrderService {
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.UPDATE,
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
                 order.getId(),
-                "Order marked as OUT_FOR_DELIVERY");
+                "Order marked as OUT_FOR_DELIVERY",
+                principal);
   
         if (order.getCustomerEmail() != null) {
             communicationService.sendAutomation(
@@ -366,11 +350,12 @@ public class OrderService {
     }
  
     @Transactional
-    public void markAsDelivered(UUID orderId, String requesterId, boolean isAdmin) {
+    public void markAsDelivered(UUID orderId, UserPrincipal principal) {
         Order order = orderRepository.findById(orderId.toString())
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
   
-        if (!isAdmin && (requesterId == null || !requesterId.equals(order.getUserId()))) {
+        if (principal == null || (!principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")) 
+                && !principal.getId().equals(order.getUserId()))) {
             throw new ForbiddenException("Você não tem permissão.");
         }
   
@@ -381,19 +366,21 @@ public class OrderService {
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.UPDATE,
                 com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
                 order.getId(),
-                "Order marked as DELIVERED");
+                "Order marked as DELIVERED",
+                principal);
     }
  
     @Transactional
-    public void cancelOrder(UUID orderId, String reason, String requesterId, boolean isAdmin) {
+    public void cancelOrder(UUID orderId, String reason, UserPrincipal principal) {
         Order order = orderRepository.findById(orderId.toString())
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
   
-        if (!isAdmin && (requesterId == null || !requesterId.equals(order.getUserId()))) {
+        if (principal == null || (!principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")) 
+                && !principal.getId().equals(order.getUserId()))) {
             throw new ForbiddenException("Você não tem permissão.");
         }
         if (order.getStatus() == OrderStatus.PAID) {
-            this.refundOrder(orderId);
+            this.refundOrder(orderId, principal);
         }
   
         for (OrderItem item : order.getItems()) {
@@ -452,7 +439,7 @@ public class OrderService {
     }
  
     @Transactional
-    public Order refundOrder(UUID orderId) {
+    public Order refundOrder(UUID orderId, UserPrincipal principal) {
         Order order = orderRepository.findById(orderId.toString())
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
   

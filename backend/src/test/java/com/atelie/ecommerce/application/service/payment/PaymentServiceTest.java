@@ -76,7 +76,7 @@ class PaymentServiceTest {
                 .build();
         when(orderRepository.findById(orderId.toString())).thenReturn(java.util.Optional.of(order));
 
-        PaymentResponse response = paymentService.createPixPayment(orderId, customerName, customerEmail, amount, null);
+        PaymentResponse response = paymentService.createPixPayment(orderId, customerName, customerEmail, amount, null, null);
 
         assertNotNull(response);
         assertEquals("pending", response.status());
@@ -107,7 +107,7 @@ class PaymentServiceTest {
                 .build();
         when(orderRepository.findById(orderId.toString())).thenReturn(java.util.Optional.of(order));
 
-        PaymentResponse response = paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "visa", "token_123", null, 1, null, null, null, null, null, null, null, null);
+        PaymentResponse response = paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "visa", "token_123", null, 1, null, null, null, null, null, null, null, null, null);
 
         assertTrue(response.sandbox());
     }
@@ -133,7 +133,7 @@ class PaymentServiceTest {
         when(orderRepository.findById(orderId.toString())).thenReturn(java.util.Optional.of(order));
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> 
-            paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "master", "invalid", null, 1, null, null, null, null, null, null, null, null)
+            paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "master", "invalid", null, 1, null, null, null, null, null, null, null, null, null)
         );
 
         assertTrue(exception.getMessage().contains("Cartão recusado"));
@@ -180,7 +180,7 @@ class PaymentServiceTest {
                 .build();
         when(orderRepository.findById(orderId.toString())).thenReturn(java.util.Optional.of(order));
 
-        paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "visa", null, cardId, 1, null, null, null, null, null, null, customerId, null);
+        paymentService.processPayment(orderId, customerName, customerEmail, amount, "card", "visa", null, cardId, 1, null, null, null, null, null, null, customerId, null, null);
 
         // Verifica se o orquestrador recebeu o token gerado e não o cardId original
         @SuppressWarnings("unchecked")

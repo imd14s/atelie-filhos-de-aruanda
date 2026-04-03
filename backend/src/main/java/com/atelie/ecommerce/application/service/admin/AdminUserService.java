@@ -7,6 +7,7 @@ import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.Role;
 import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -28,7 +29,7 @@ public class AdminUserService {
     }
 
     @Transactional
-    public User createEmployee(CreateUserDTO request) {
+    public User createEmployee(CreateUserDTO request, UserPrincipal principal) {
         userRepository.findByEmail(request.getEmail()).ifPresent(user -> {
             throw new ConflictException("E-mail já cadastrado.");
         });
@@ -52,13 +53,14 @@ public class AdminUserService {
             com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.CREATE,
             com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.USER,
             saved.getEmail(),
-            "Membro da equipe criado pelo administrador."
+            "Membro da equipe criado pelo administrador.",
+            principal
         );
         return saved;
     }
 
     @Transactional
-    public User update(UUID id, AdminUserUpdateRequest details) {
+    public User update(UUID id, AdminUserUpdateRequest details, UserPrincipal principal) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
@@ -82,13 +84,14 @@ public class AdminUserService {
             com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.UPDATE,
             com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.USER,
             updated.getEmail(),
-            "Usuário atualizado pelo administrador."
+            "Usuário atualizado pelo administrador.",
+            principal
         );
         return updated;
     }
 
     @Transactional
-    public void delete(UUID id) {
+    public void delete(UUID id, UserPrincipal principal) {
         if (!userRepository.existsById(id)) {
             throw new NotFoundException("Usuário não encontrado.");
         }
@@ -97,7 +100,8 @@ public class AdminUserService {
             com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.DELETE,
             com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.USER,
             id.toString(),
-            "Usuário excluído pelo administrador."
+            "Usuário excluído pelo administrador.",
+            principal
         );
     }
 }

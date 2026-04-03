@@ -122,7 +122,7 @@ class AuthServiceCoverageTest {
 
         assertNotNull(response);
         assertEquals("jwt-token", response.getToken());
-        verify(auditService).log(any(), any(), eq("customer@test.com"), anyString());
+        verify(auditService).log(any(), any(), eq("customer@test.com"), anyString(), any());
     }
 
     @Test
@@ -135,7 +135,7 @@ class AuthServiceCoverageTest {
         when(auth.getPrincipal()).thenReturn(UserPrincipal.create(customer));
         when(tokenProvider.generateToken(auth)).thenReturn("jwt-token");
         
-        doThrow(new RuntimeException("Audit Error")).when(auditService).log(any(), any(), anyString(), anyString());
+        doThrow(new RuntimeException("Audit Error")).when(auditService).log(any(), any(), anyString(), anyString(), any());
 
         LoginResponse response = authService.login(request, "store");
         assertNotNull(response);
@@ -349,71 +349,67 @@ class AuthServiceCoverageTest {
     @Test
     @DisplayName("createEmployee: Sucesso por Administrador")
     void createEmployee_Success() {
-        setupSecurityContext("ROLE_ADMIN");
+        UserPrincipal adminPrincipal = UserPrincipal.create(admin);
         CreateUserDTO request = new CreateUserDTO("Emp", "emp2@t.com", "ps", "EMPLOYEE", null, null, null);
         when(userRepository.findByEmail("emp2@t.com")).thenReturn(Optional.empty());
 
-        authService.createEmployee(request);
+        authService.createEmployee(request, adminPrincipal);
         verify(userRepository).save(argThat(u -> u.getRole() == Role.EMPLOYEE));
     }
 
     @Test
     @DisplayName("createEmployee: Admin criando outro Admin")
     void createEmployee_AnotherAdmin_Success() {
-        setupSecurityContext("ROLE_ADMIN");
+        UserPrincipal adminPrincipal = UserPrincipal.create(admin);
         CreateUserDTO request = new CreateUserDTO("Adm2", "adm2@t.com", "ps", "ADMIN", null, null, null);
         when(userRepository.findByEmail("adm2@t.com")).thenReturn(Optional.empty());
 
-        authService.createEmployee(request);
+        authService.createEmployee(request, adminPrincipal);
         verify(userRepository).save(argThat(u -> u.getRole() == Role.ADMIN));
     }
 
     @Test
     @DisplayName("createEmployee: Role Null (Default para Employee)")
     void createEmployee_NullRole_Success() {
-        setupSecurityContext("ROLE_ADMIN");
+        UserPrincipal adminPrincipal = UserPrincipal.create(admin);
         CreateUserDTO request = new CreateUserDTO("Emp", "emp3@t.com", "ps", null, null, null, null);
         when(userRepository.findByEmail("emp3@t.com")).thenReturn(Optional.empty());
 
-        authService.createEmployee(request);
+        authService.createEmployee(request, adminPrincipal);
         verify(userRepository).save(argThat(u -> u.getRole() == Role.EMPLOYEE));
     }
 
     @Test
     @DisplayName("createEmployee: Sem Autenticação")
     void createEmployee_NullAuth() {
-        SecurityContextHolder.clearContext();
         CreateUserDTO request = new CreateUserDTO("Emp", "e@t.com", "p", "EMPLOYEE", null, null, null);
-        assertThrows(AccessDeniedException.class, () -> authService.createEmployee(request));
+        assertThrows(AccessDeniedException.class, () -> authService.createEmployee(request, null));
     }
 
     @Test
     @DisplayName("createEmployee: Autenticado sem Autoridades")
     void createEmployee_NoAuthorities() {
-        SecurityContextHolder.setContext(securityContext);
-        Authentication auth = mock(Authentication.class);
-        when(securityContext.getAuthentication()).thenReturn(auth);
-        when(auth.getAuthorities()).thenReturn(Collections.emptyList());
-
+        UserPrincipal noAuthPrincipal = UserPrincipal.create(customer); // Authorities standard
+        // Forçar vazio se necessário, mas noPrincipal já resolve pela role CUSTOMER
         CreateUserDTO request = new CreateUserDTO("Emp", "e@t.com", "p", "EMPLOYEE", null, null, null);
-        assertThrows(AccessDeniedException.class, () -> authService.createEmployee(request));
+        assertThrows(AccessDeniedException.class, () -> authService.createEmployee(request, noAuthPrincipal));
     }
 
     @Test
     @DisplayName("createEmployee: Sem Permissão de Admin")
     void createEmployee_NoPermission() {
-        setupSecurityContext("ROLE_CUSTOMER");
+        UserPrincipal customerPrincipal = UserPrincipal.create(customer);
         CreateUserDTO request = new CreateUserDTO("Emp", "e@t.com", "p", "EMPLOYEE", null, null, null);
-        assertThrows(AccessDeniedException.class, () -> authService.createEmployee(request));
+        assertThrows(AccessDeniedException.class, () -> authService.createEmployee(request, customerPrincipal));
     }
 
     @Test
     @DisplayName("createEmployee: Conflito de Email")
     void createEmployee_Conflict() {
-        setupSecurityContext("ROLE_ADMIN");
+        UserPrincipal adminPrincipal = UserPrincipal.create(admin);
         CreateUserDTO request = new CreateUserDTO("Emp", "emp@test.com", "p", "EMPLOYEE", null, null, null);
         when(userRepository.findByEmail("emp@test.com")).thenReturn(Optional.of(employee));
-        assertThrows(ConflictException.class, () -> authService.createEmployee(request));
+        assertThrows(ConflictException.class, () -> authService.createEmployee(request, adminPrincipal));
     }
 
     // --- REGISTRATION TESTS ---
@@ -421,40 +417,40 @@ class AuthServiceCoverageTest {
     @Test
     @DisplayName("register: Delega para createEmployee como Admin")
     void register_AsAdmin_Delegates() {
-        setupSecurityContext("ROLE_ADMIN");
+        UserPrincipal adminPrincipal = UserPrincipal.create(admin);
         RegisterRequest request = new RegisterRequest();
         request.setEmail("new@t.com");
         request.setName("Admin Name");
         request.setRole("EMPLOYEE");
 
         when(userRepository.findByEmail("new@t.com")).thenReturn(Optional.empty());
-        authService.register(request);
+        authService.register(request, adminPrincipal);
         verify(userRepository).save(argThat(u -> u.getRole() == Role.EMPLOYEE));
     }
 
     @Test
     @DisplayName("register: Delega para registerCustomer como Cliente com nome específico")
     void register_AsCustomer_WithName_Success() {
-        setupSecurityContext("ROLE_CUSTOMER");
+        UserPrincipal customerPrincipal = UserPrincipal.create(customer);
         RegisterRequest request = new RegisterRequest();
         request.setEmail("new@t.com");
         request.setName("Real Name");
 
         when(userRepository.existsByEmail("new@t.com")).thenReturn(false);
-        authService.register(request);
+        authService.register(request, customerPrincipal);
         verify(communicationService).sendAutomation(eq(AutomationType.USER_VERIFY), eq("new@t.com"), argThat(map -> map.get("name").equals("Real Name")));
     }
 
     @Test
     @DisplayName("register: Delega para registerCustomer como Cliente sem nome")
     void register_AsCustomer_NoName_Success() {
-        setupSecurityContext("ROLE_CUSTOMER");
+        UserPrincipal customerPrincipal = UserPrincipal.create(customer);
         RegisterRequest request = new RegisterRequest();
         request.setEmail("new@t.com");
         request.setName(null);
 
         when(userRepository.existsByEmail("new@t.com")).thenReturn(false);
-        authService.register(request);
+        authService.register(request, customerPrincipal);
         verify(communicationService).sendAutomation(eq(AutomationType.USER_VERIFY), eq("new@t.com"), argThat(map -> map.get("name").equals("Usuário")));
     }
 
@@ -466,7 +462,7 @@ class AuthServiceCoverageTest {
         customer.setEmailVerified(true);
         when(userRepository.findByEmail("customer@test.com")).thenReturn(Optional.of(customer));
         
-        assertThrows(ConflictException.class, () -> authService.register(request));
+        assertThrows(ConflictException.class, () -> authService.register(request, null));
     }
 
     @Test
@@ -480,7 +476,7 @@ class AuthServiceCoverageTest {
         when(userRepository.findByEmail("customer@test.com")).thenReturn(Optional.of(customer));
         when(userRepository.existsByEmail("customer@test.com")).thenReturn(true);
         
-        authService.register(request);
+        authService.register(request, null);
         
         verify(userRepository).save(customer);
         verify(communicationService).sendAutomation(eq(AutomationType.USER_VERIFY), eq("customer@test.com"), anyMap());

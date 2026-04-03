@@ -8,8 +8,6 @@ import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.infrastructure.tenant.TenantContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,16 +37,15 @@ public class AuditService {
         log.info(">>> AUDIT CLEANUP: Deletados {} logs mais antigos que 90 dias.", deletedCount);
     }
 
-    public void log(AuditAction action, AuditResource resource, String resourceId, String details) {
+    public void log(AuditAction action, AuditResource resource, String resourceId, String details, UserPrincipal principal) {
         String userId = "system";
         String userName = "System";
         String userEmail = "system@atelie.com";
 
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof UserPrincipal user) {
-            userId = user.getId();
-            userName = user.getName();
-            userEmail = user.getEmail();
+        if (principal != null) {
+            userId = principal.getId();
+            userName = principal.getName();
+            userEmail = principal.getEmail();
         }
 
         AuditLogEntity log = AuditLogEntity.builder()

@@ -109,9 +109,9 @@ public class WebhookController {
             if ("approved".equalsIgnoreCase(statusStr)) {
                 validatePaymentAmount(orderId, realPayment);
                 orderService.updatePaymentInfo(orderId, extractDataId(rawPayload));
-                orderService.approveOrder(orderId);
+                orderService.approveOrder(orderId, null);
             } else if ("rejected".equalsIgnoreCase(statusStr) || "cancelled".equalsIgnoreCase(statusStr)) {
-                orderService.cancelOrder(orderId, "Pagamento " + statusStr, null, true);
+                orderService.cancelOrder(orderId, "Pagamento " + statusStr, null);
             }
         } catch (Exception e) {
             log.error("Erro processando webhook ref {}", orderIdStr, e);

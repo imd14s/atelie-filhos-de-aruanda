@@ -84,7 +84,7 @@ class OrderServiceCoverageTest {
         when(paymentService.refundPayment(any(), any())).thenReturn(result);
         when(orderRepository.save(any())).thenReturn(order);
         
-        Order saved = orderService.refundOrder(UUID.fromString(order.getId()));
+        Order saved = orderService.refundOrder(UUID.fromString(order.getId()), null);
         assertEquals("REF-123", saved.getRefundId());
         assertEquals(OrderStatus.CANCELED, saved.getStatus());
     }
@@ -98,7 +98,7 @@ class OrderServiceCoverageTest {
         ServiceResult result = new ServiceResult(false, "Error", null, null);
         when(paymentService.refundPayment(any(), any())).thenReturn(result);
         
-        assertThrows(RuntimeException.class, () -> orderService.refundOrder(UUID.fromString(order.getId())));
+        assertThrows(RuntimeException.class, () -> orderService.refundOrder(UUID.fromString(order.getId()), null));
     }
 
     @Test
@@ -173,7 +173,7 @@ class OrderServiceCoverageTest {
         Coupon coupon = Coupon.builder().code("DESC10").type(Coupon.CouponType.FIXED).value(new BigDecimal("10.00")).build();
         when(couponService.validate(any(), any(), any(), any())).thenReturn(CouponValidationResult.valid(coupon, new BigDecimal("10.00")));
 
-        Order result = orderService.createOrder(request);
+        Order result = orderService.createOrder(request, null);
         
         assertNotNull(result);
         assertEquals(new BigDecimal("10.00"), result.getDiscount());
@@ -193,7 +193,7 @@ class OrderServiceCoverageTest {
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
 
-        assertThrows(IllegalStateException.class, () -> orderService.createOrder(request));
+        assertThrows(IllegalStateException.class, () -> orderService.createOrder(request, null));
     }
 
     @Test
@@ -202,7 +202,7 @@ class OrderServiceCoverageTest {
         Order order = createMockOrder(OrderStatus.PENDING, "C", "E");
         when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
         
-        orderService.approveOrder(UUID.fromString(order.getId()));
+        orderService.approveOrder(UUID.fromString(order.getId()), null);
         
         assertEquals(OrderStatus.PAID, order.getStatus());
         verify(invoiceService).emitInvoiceForOrder(any(UUID.class));
@@ -215,7 +215,7 @@ class OrderServiceCoverageTest {
         Order order = createMockOrder(OrderStatus.PAID, "C", "E");
         when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
 
-        orderService.markAsShipped(UUID.fromString(order.getId()));
+        orderService.markAsShipped(UUID.fromString(order.getId()), null);
 
         assertEquals(OrderStatus.SHIPPED, order.getStatus());
         verify(communicationService).sendAutomation(eq(AutomationType.ORDER_SHIPPED), anyString(), any());
@@ -227,7 +227,7 @@ class OrderServiceCoverageTest {
         Order order = createMockOrder(OrderStatus.PENDING, "C", "E");
         when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
 
-        assertThrows(IllegalStateException.class, () -> orderService.markAsShipped(UUID.fromString(order.getId())));
+        assertThrows(IllegalStateException.class, () -> orderService.markAsShipped(UUID.fromString(order.getId()), null));
     }
 
     @Test
@@ -236,7 +236,7 @@ class OrderServiceCoverageTest {
         Order order = createMockOrder(OrderStatus.OUT_FOR_DELIVERY, "C", "E");
         when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
 
-        orderService.markAsDelivered(UUID.fromString(order.getId()), order.getUserId(), false);
+        orderService.markAsDelivered(UUID.fromString(order.getId()), null);
 
         assertEquals(OrderStatus.DELIVERED, order.getStatus());
     }

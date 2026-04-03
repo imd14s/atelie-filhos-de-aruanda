@@ -9,7 +9,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -26,18 +26,8 @@ public class CheckoutController {
     @Operation(summary = "Processar checkout unificado (Pedido + Pagamento)")
     public ResponseEntity<CheckoutResponse> processOrder(
             @Valid @RequestBody CheckoutProcessRequest request,
-            Authentication authentication) {
+            @AuthenticationPrincipal UserPrincipal principal) {
         
-        UUID authenticatedUserId = extractAuthenticatedUserId(authentication);
-        return ResponseEntity.ok(checkoutService.processCheckout(request, authenticatedUserId));
-    }
-
-    private UUID extractAuthenticatedUserId(Authentication auth) {
-        if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal())) {
-            if (auth.getPrincipal() instanceof UserPrincipal principal) {
-                return UUID.fromString(principal.getId());
-            }
-        }
-        return null;
+        return ResponseEntity.ok(checkoutService.processCheckout(request, principal));
     }
 }

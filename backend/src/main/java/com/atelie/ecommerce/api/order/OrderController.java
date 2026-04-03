@@ -39,8 +39,8 @@ public class OrderController {
     }
 
     @PostMapping
-    public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody CreateOrderRequest request) {
-        Order created = orderService.createOrder(request);
+    public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody CreateOrderRequest request, @AuthenticationPrincipal UserPrincipal principal) {
+        Order created = orderService.createOrder(request, principal);
         return ResponseEntity.status(HttpStatus.CREATED).body(orderMapper.toResponse(created));
     }
 
@@ -54,55 +54,55 @@ public class OrderController {
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<java.util.List<OrderResponse>> getMyOrders(@AuthenticationPrincipal UserPrincipal principal) {
-        UUID userId = UUID.fromString(principal.getId());
+        UUID authenticatedUserId = (principal != null) ? UUID.fromString(principal.getId()) : null;
 
-        return ResponseEntity.ok(orderService.getUserOrders(userId, principal.getId(), false).stream()
+        return ResponseEntity.ok(orderService.getUserOrders(authenticatedUserId, principal.getId(), false).stream()
                 .map(orderMapper::toResponse)
                 .collect(Collectors.toList()));
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("@orderAuthorizer.canAccess(#id, authentication)")
-    public ResponseEntity<OrderResponse> getById(@PathVariable UUID id) {
-        // O OrderAuthorizer já validou o acesso. 
-        // Passamos 'true' para isAdmin pois a permissão já foi checada e o Service só precisa carregar o dado.
-        Order order = orderService.getOrderById(id, null, true);
-        return ResponseEntity.ok(orderMapper.toResponse(order));
+    public ResponseEntity<Order> getOrder(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
+        if (principal == null) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED).build();
+        }
+        Order order = orderService.getOrderById(id, principal.getId(), false);
+        return ResponseEntity.ok(order);
     }
 
 
     @PatchMapping("/{id}/cancel")
     @PreAuthorize("@orderAuthorizer.canAccess(#id, authentication)")
-    public ResponseEntity<Void> cancelOrder(@PathVariable UUID id, @RequestBody(required = false) String reason) {
-        orderService.cancelOrder(id, reason != null ? reason : "Cancelado pelo usuário", null, true);
+    public ResponseEntity<Void> cancelOrder(@PathVariable UUID id, @RequestBody(required = false) String reason, @AuthenticationPrincipal UserPrincipal principal) {
+        orderService.cancelOrder(id, reason != null ? reason : "Cancelado pelo usuário", principal);
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/approve")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> approveOrder(@PathVariable UUID id) {
-        orderService.approveOrder(id);
+    public ResponseEntity<Void> approveOrder(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
+        orderService.approveOrder(id, principal);
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/ship")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> markAsShipped(@PathVariable UUID id) {
-        orderService.markAsShipped(id);
+    public ResponseEntity<Void> markAsShipped(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
+        orderService.markAsShipped(id, principal);
         return ResponseEntity.ok().build();
     }
 
     @PatchMapping("/{id}/delivered")
     @PreAuthorize("@orderAuthorizer.canAccess(#id, authentication)")
-    public ResponseEntity<Void> markAsDelivered(@PathVariable UUID id) {
-        orderService.markAsDelivered(id, null, true);
+    public ResponseEntity<Void> markAsDelivered(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
+        orderService.markAsDelivered(id, principal);
         return ResponseEntity.ok().build();
     }
 
     @PatchMapping("/{id}/out-for-delivery")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> markAsOutForDelivery(@PathVariable UUID id) {
-        orderService.markAsOutForDelivery(id);
+    public ResponseEntity<Void> markAsOutForDelivery(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
+        orderService.markAsOutForDelivery(id, principal);
         return ResponseEntity.ok().build();
     }
 

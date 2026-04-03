@@ -19,7 +19,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -93,12 +92,13 @@ public class AuthService {
         String token = tokenProvider.generateToken(auth);
 
         try {
-            SecurityContextHolder.getContext().setAuthentication(auth);
+            UserPrincipal principal = (auth.getPrincipal() instanceof UserPrincipal) ? (UserPrincipal) auth.getPrincipal() : null;
             auditService.log(
                     com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.LOGIN,
                     com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.USER,
                     request.getEmail(),
-                    "Login realizado com sucesso no app: " + appId);
+                    "Login realizado com sucesso no app: " + appId,
+                    principal);
         } catch (Exception e) {
             log.error("Failed to audit login: {}", e.getMessage());
         }
@@ -296,10 +296,9 @@ public class AuthService {
     }
 
     @Transactional
-    public void createEmployee(com.atelie.ecommerce.api.admin.dto.CreateUserDTO request) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean isAdmin = auth != null
-                && auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+    public void createEmployee(com.atelie.ecommerce.api.admin.dto.CreateUserDTO request, UserPrincipal principal) {
+        boolean isAdmin = principal != null
+                && principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
         
         if (!isAdmin) {
              throw new AccessDeniedException("Acesso negado: Apenas administradores podem gerenciar a equipe.");
@@ -330,15 +329,14 @@ public class AuthService {
     }
 
     @Transactional
-    public void register(RegisterRequest request) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean isAdmin = auth != null
-                && auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-
+    public void register(RegisterRequest request, UserPrincipal principal) {
+        boolean isAdmin = principal != null
+                && principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+ 
         if (isAdmin) {
             CreateUserDTO dto = new CreateUserDTO(request.getName(), request.getEmail(), request.getPassword(),
                     request.getRole(), request.getCellphone(), request.getBirthDate(), request.getGender());
-            createEmployee(dto);
+            createEmployee(dto, principal);
         } else {
             registerCustomer(request);
         }

@@ -101,7 +101,7 @@ class OrderServiceTest {
                 new com.atelie.ecommerce.api.shipping.dto.ShippingQuoteResponse("Correios", true, false, new BigDecimal("15.00"), null);
         when(shippingService.quote(anyString(), any(BigDecimal.class), anyString(), anyList())).thenReturn(quoteResponse);
  
-        Order result = orderService.createOrder(request);
+        Order result = orderService.createOrder(request, null);
  
         assertNotNull(result);
         assertEquals("João", result.getCustomerName());
@@ -124,7 +124,7 @@ class OrderServiceTest {
         when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
         when(orderRepository.save(any(Order.class))).thenAnswer(i -> i.getArguments()[0]);
  
-        orderService.approveOrder(UUID.fromString(order.getId()));
+        orderService.approveOrder(UUID.fromString(order.getId()), null);
  
         assertEquals(OrderStatus.PAID, order.getStatus());
         verify(communicationService).sendAutomation(any(), anyString(), anyMap());
