@@ -1,80 +1,37 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import com.atelie.ecommerce.domain.marketing.gateway.EmailSignatureGateway;
 import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailSignatureRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailSignatureEntity;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class EmailSignatureService {
 
-    private final JpaEmailSignatureRepository repository;
-
-    public EmailSignatureService(JpaEmailSignatureRepository repository) {
-        this.repository = repository;
-    }
+    private final EmailSignatureGateway signatureGateway;
 
     @Transactional
     public EmailSignature save(EmailSignature signature) {
-        EmailSignatureEntity entity = toEntity(signature);
-        return toDomain(repository.save(entity));
+        return signatureGateway.save(signature);
     }
 
     public List<EmailSignature> findAll() {
-        return repository.findAll().stream()
-                .map(this::toDomain)
-                .collect(Collectors.toList());
+        return signatureGateway.findAll();
     }
 
     public EmailSignature findById(UUID id) {
-        return repository.findById(id)
-                .map(this::toDomain)
+        return signatureGateway.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Assinatura não encontrada"));
-    }
-
-    private EmailSignatureEntity toEntity(EmailSignature domain) {
-        if (domain == null) return null;
-        return EmailSignatureEntity.builder()
-                .id(domain.getId())
-                .name(domain.getName())
-                .ownerName(domain.getOwnerName())
-                .role(domain.getRole())
-                .email(domain.getEmail())
-                .whatsapp(domain.getWhatsapp())
-                .logoUrl(domain.getLogoUrl())
-                .storeName(domain.getStoreName())
-                .storeUrl(domain.getStoreUrl())
-                .motto(domain.getMotto())
-                .createdAt(domain.getCreatedAt())
-                .build();
-    }
-
-    private EmailSignature toDomain(EmailSignatureEntity entity) {
-        if (entity == null) return null;
-        return EmailSignature.builder()
-                .id(entity.getId())
-                .name(entity.getName())
-                .ownerName(entity.getOwnerName())
-                .role(entity.getRole())
-                .email(entity.getEmail())
-                .whatsapp(entity.getWhatsapp())
-                .logoUrl(entity.getLogoUrl())
-                .storeName(entity.getStoreName())
-                .storeUrl(entity.getStoreUrl())
-                .motto(entity.getMotto())
-                .createdAt(entity.getCreatedAt())
-                .build();
     }
 
     @Transactional
     public void delete(UUID id) {
-        repository.deleteById(id);
+        signatureGateway.deleteById(id);
     }
 
     public String generateHtml(EmailSignature sig) {

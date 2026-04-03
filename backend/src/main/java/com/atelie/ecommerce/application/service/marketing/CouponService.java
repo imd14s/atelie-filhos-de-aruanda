@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import com.atelie.ecommerce.domain.marketing.gateway.CouponGateway;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
-import com.atelie.ecommerce.domain.marketing.repository.CouponRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,35 +16,35 @@ import java.util.*;
 @RequiredArgsConstructor
 public class CouponService {
 
-    private final CouponRepository couponRepository;
+    private final CouponGateway couponGateway;
     private final JpaProductVariantRepository variantRepository;
 
     @Transactional(readOnly = true)
     public List<Coupon> getAll() {
-        return couponRepository.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt"));
+        return couponGateway.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt"));
     }
 
     @Transactional
     public Coupon create(Coupon coupon) {
-        if (couponRepository.findByCode(coupon.getCode()).isPresent()) {
+        if (couponGateway.findByCode(coupon.getCode()).isPresent()) {
             throw new IllegalArgumentException("Código de cupom já existe.");
         }
-        return couponRepository.save(coupon);
+        return couponGateway.save(coupon);
     }
 
     @Transactional(readOnly = true)
     public Optional<Coupon> findById(UUID id) {
-        return couponRepository.findById(id);
+        return couponGateway.findById(id);
     }
 
     @Transactional(readOnly = true)
     public Optional<Coupon> findByCode(String code) {
-        return couponRepository.findByCode(code);
+        return couponGateway.findByCode(code);
     }
 
     @Transactional
     public Coupon update(UUID id, Coupon details) {
-        return couponRepository.findById(id).map(existing -> {
+        return couponGateway.findById(id).map(existing -> {
             existing.setCode(details.getCode());
             existing.setType(details.getType());
             existing.setValue(details.getValue());
@@ -56,14 +56,14 @@ public class CouponService {
             existing.setOwnerId(details.getOwnerId());
             existing.setActive(details.getActive());
             existing.setValidProductIds(details.getValidProductIds());
-            return couponRepository.save(existing);
+            return couponGateway.save(existing);
         }).orElseThrow(() -> new NoSuchElementException("Cupom não encontrado."));
     }
 
     @Transactional
     public void delete(UUID id) {
-        if (couponRepository.existsById(id)) {
-            couponRepository.deleteById(id);
+        if (couponGateway.existsById(id)) {
+            couponGateway.deleteById(id);
         } else {
             throw new NoSuchElementException("Cupom não encontrado.");
         }
@@ -71,11 +71,11 @@ public class CouponService {
 
     @Transactional(readOnly = true)
     public List<Coupon> getMyCoupons(UUID userId) {
-        return couponRepository.findMyCoupons(userId);
+        return couponGateway.findMyCoupons(userId);
     }
 
     public CouponValidationResult validate(String code, UUID userId, BigDecimal cartTotal, List<String> cartProductIds) {
-        Coupon coupon = couponRepository.findByCode(code)
+        Coupon coupon = couponGateway.findByCode(code)
                 .orElseThrow(() -> new NoSuchElementException("Cupom não encontrado."));
 
         // 1. Expiry
@@ -139,18 +139,18 @@ public class CouponService {
 
     @Transactional
     public void incrementUsage(String code) {
-        couponRepository.findByCode(code).ifPresent(coupon -> {
+        couponGateway.findByCode(code).ifPresent(coupon -> {
             coupon.setUsedCount((coupon.getUsedCount() != null ? coupon.getUsedCount() : 0) + 1);
-            couponRepository.save(coupon);
+            couponGateway.save(coupon);
         });
     }
 
     @Transactional
     public void decrementUsage(String code) {
-        couponRepository.findByCode(code).ifPresent(coupon -> {
+        couponGateway.findByCode(code).ifPresent(coupon -> {
             if (coupon.getUsedCount() != null && coupon.getUsedCount() > 0) {
                 coupon.setUsedCount(coupon.getUsedCount() - 1);
-                couponRepository.save(coupon);
+                couponGateway.save(coupon);
             }
         });
     }
@@ -163,6 +163,6 @@ public class CouponService {
         if (coupon.getActive() == null) {
             coupon.setActive(true);
         }
-        return couponRepository.save(coupon);
+        return couponGateway.save(coupon);
     }
 }

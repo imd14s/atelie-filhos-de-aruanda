@@ -1,24 +1,18 @@
 package com.atelie.ecommerce.application.service.catalog.product;
 
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
+import com.atelie.ecommerce.domain.catalog.gateway.CategoryGateway;
+import com.atelie.ecommerce.domain.catalog.gateway.ProductGateway;
+import com.atelie.ecommerce.domain.catalog.model.Category;
 import com.atelie.ecommerce.domain.catalog.model.Product;
-import com.atelie.ecommerce.domain.catalog.model.ProductMedia;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
-import com.atelie.ecommerce.api.config.DynamicConfigService;
-import com.atelie.ecommerce.application.service.ai.GeminiIntegrationService;
+import com.atelie.ecommerce.application.service.ai.AiContentService;
 import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
-import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderItemRepository;
-import com.atelie.ecommerce.infrastructure.persistence.cart.JpaCartItemRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
-import com.atelie.ecommerce.application.service.analytics.AnalyticsService;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,21 +36,15 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class ProductCreationDDT {
 
-    @Mock private JpaProductRepository productRepository;
-    @Mock private JpaCategoryRepository categoryRepository;
-    @Mock private JpaProductVariantRepository variantRepository;
+    @Mock private ProductGateway productGateway;
+    @Mock private CategoryGateway categoryGateway;
+    @Mock private JpaServiceProviderRepository providerRepository;
+    @Mock private CloudinaryService cloudinaryService;
     @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private InventoryService inventoryService;
-    @Mock private JpaServiceProviderRepository providerRepository;
-    @Mock private DynamicConfigService configService;
-    @Mock private GeminiIntegrationService geminiIntegrationService;
-    @Mock private CloudinaryService cloudinaryService;
-    @Mock private JpaOrderItemRepository orderItemRepository;
-    @Mock private JpaCartItemRepository cartItemRepository;
-    @Mock private GtinGeneratorService gtinGenerator;
-    @Mock private jakarta.persistence.EntityManager entityManager;
     @Mock private ProductPersistenceMapper persistenceMapper;
-    @Mock private AnalyticsService analyticsService;
+    @Mock private jakarta.persistence.EntityManager entityManager;
+    @Mock private AiContentService aiService;
 
     @InjectMocks
     private ProductService productService;
@@ -78,13 +66,13 @@ class ProductCreationDDT {
         // Arrange
         mockPersistenceMapper();
         if (scenario.categoryExists) {
-            when(categoryRepository.findById(any())).thenReturn(Optional.of(new CategoryEntity()));
+            when(categoryGateway.findById(any())).thenReturn(Optional.of(Category.builder().id(UUID.randomUUID()).active(true).build()));
         } else if (scenario.inputDto != null && scenario.inputDto.getCategoryId() != null) {
-            when(categoryRepository.findById(any())).thenReturn(Optional.empty());
+            when(categoryGateway.findById(any())).thenReturn(Optional.empty());
         }
 
         if (scenario.expectedException == null) {
-            when(productRepository.save(any(ProductEntity.class))).thenAnswer(i -> {
+            when(productGateway.save(any(ProductEntity.class))).thenAnswer(i -> {
                 ProductEntity p = i.getArgument(0);
                 if (p.getId() == null) p.setId(UUID.randomUUID());
                 return p;
@@ -109,7 +97,6 @@ class ProductCreationDDT {
     }
 
     private void mockPersistenceMapper() {
-        lenient().when(gtinGenerator.generateInternalEan13()).thenReturn("1234567890123");
         lenient().when(persistenceMapper.toDomain(any())).thenAnswer(inv -> {
             ProductEntity entity = inv.getArgument(0);
             if (entity == null) return null;

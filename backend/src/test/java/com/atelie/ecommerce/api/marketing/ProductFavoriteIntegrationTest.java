@@ -77,20 +77,11 @@ public class ProductFavoriteIntegrationTest {
     }
 
     @Test
-    void getMyFavorites_ShouldWorkWithCorrectOwnership() throws Exception {
-        mockMvc.perform(get("/api/favorites/user/" + customer.getId())
+    void getMyFavorites_ShouldWork() throws Exception {
+        mockMvc.perform(get("/api/favorites")
                 .header("Authorization", "Bearer " + token)
                 .header("X-App-ID", "store"))
                 .andExpect(status().isOk());
-    }
-
-    @Test
-    void getOtherUserFavorites_ShouldReturn403() throws Exception {
-        UUID otherUserId = UUID.randomUUID();
-        mockMvc.perform(get("/api/favorites/user/" + otherUserId)
-                .header("Authorization", "Bearer " + token)
-                .header("X-App-ID", "store"))
-                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -114,9 +105,11 @@ public class ProductFavoriteIntegrationTest {
         variant.setActive(true);
         variantRepository.save(variant);
 
-        mockMvc.perform(post("/api/favorites/user/" + customer.getId() + "/product/" + product.getId())
+        mockMvc.perform(post("/api/favorites")
                 .header("Authorization", "Bearer " + token)
-                .header("X-App-ID", "store"))
+                .header("X-App-ID", "store")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"productId\":\"" + product.getId() + "\"}"))
                 .andExpect(status().isOk());
     }
 }

@@ -4,9 +4,12 @@ import com.atelie.ecommerce.api.marketing.dto.ProductQuestionResponse;
 import com.atelie.ecommerce.application.service.marketing.ProductQuestionService;
 import com.atelie.ecommerce.domain.marketing.model.ProductQuestion;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.UUID;
@@ -20,11 +23,9 @@ public class ProductQuestionController {
     private final ProductQuestionService questionService;
 
     @GetMapping
+    @PreAuthorize("isAuthenticated()")
     public List<ProductQuestionResponse> getMyQuestions(Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
-            throw new RuntimeException("User not authenticated");
-        }
-        UUID userId = UUID.fromString(authentication.getName());
+        UUID userId = getAuthenticatedUserId(authentication);
         return questionService.findByUserId(userId).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());
@@ -38,14 +39,11 @@ public class ProductQuestionController {
     }
 
     @PostMapping
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ProductQuestionResponse> askQuestion(@RequestBody QuestionRequest request, Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
-            return ResponseEntity.status(401).build();
-        }
-        UUID authUserId = UUID.fromString(authentication.getName());
+        UUID authUserId = getAuthenticatedUserId(authentication);
         
         ProductQuestion question = questionService.askQuestion(request.productId(), authUserId, request.question());
-
         return ResponseEntity.ok(toResponse(question));
     }
 
@@ -62,6 +60,13 @@ public class ProductQuestionController {
                 domain.getCreatedAt(),
                 domain.getUpdatedAt()
         );
+    }
+    
+    private UUID getAuthenticatedUserId(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated() || authentication.getName() == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuário não autenticado.");
+        }
+        return UUID.fromString(authentication.getName());
     }
 
     public record QuestionRequest(UUID productId, String question) {

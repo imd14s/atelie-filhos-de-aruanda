@@ -141,7 +141,7 @@ public class ProductMediaIntegrityTest {
         createReq.setActive(true);
         var v = new ProductCreateRequest.VariantRequest();
         v.setName("Auto Cover Test");
-        v.setSku("SKU-AUTO");
+        v.setSku("SKU-AUTO-" + UUID.randomUUID().toString().substring(0, 8));
         v.setPrice(BigDecimal.TEN);
         v.setStock(10);
         v.setWeight(BigDecimal.ONE);
@@ -202,9 +202,10 @@ public class ProductMediaIntegrityTest {
         var createReq = new ProductCreateRequest();
         createReq.setCategoryId(category.getId());
         createReq.setActive(true);
+        String dynamicSku = "SKU-VIDEO-" + UUID.randomUUID().toString().substring(0, 8);
         var v = new ProductCreateRequest.VariantRequest();
         v.setName("Video Cover Test");
-        v.setSku("SKU-VIDEO");
+        v.setSku(dynamicSku);
         v.setPrice(BigDecimal.TEN);
         v.setStock(10);
         v.setWeight(BigDecimal.ONE);
@@ -227,7 +228,7 @@ public class ProductMediaIntegrityTest {
         updateReq.setActive(true);
         var vUpdate = new ProductUpdateRequest.VariantRequest();
         vUpdate.setId(UUID.fromString(objectMapper.readTree(resp).get("variants").get(0).get("id").asText()));
-        vUpdate.setSku("SKU-VIDEO");
+        vUpdate.setSku(dynamicSku);
         vUpdate.setName("Video Cover Test");
         vUpdate.setPrice(BigDecimal.TEN);
         vUpdate.setStock(10);

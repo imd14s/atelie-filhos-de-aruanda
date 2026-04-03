@@ -1,11 +1,11 @@
 package com.atelie.ecommerce.application.service.catalog.product;
 
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
+import com.atelie.ecommerce.domain.catalog.gateway.CategoryGateway;
+import com.atelie.ecommerce.domain.catalog.gateway.ProductGateway;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.catalog.model.ProductMedia;
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
@@ -33,9 +33,8 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class ProductServiceIntegrityTest {
 
-    @Mock private com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository productRepository;
-    @Mock private JpaCategoryRepository categoryRepository;
-    @Mock private com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository variantRepository;
+    @Mock private ProductGateway productGateway;
+    @Mock private CategoryGateway categoryGateway;
     @Mock private JpaServiceProviderRepository providerRepository;
     @Mock private CloudinaryService cloudinaryService;
     @Mock private ApplicationEventPublisher eventPublisher;
@@ -102,7 +101,7 @@ class ProductServiceIntegrityTest {
                 .build();
 
         ArgumentCaptor<ProductEntity> saveCaptor = ArgumentCaptor.forClass(ProductEntity.class);
-        when(productRepository.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Product created = productService.saveProduct(productRequest, null);
 
@@ -110,17 +109,17 @@ class ProductServiceIntegrityTest {
         assertEquals(4, created.getVariants().size());
 
         // 2. EDIÇÃO: Capturar entidade salva e preparar para update
-        verify(productRepository).save(saveCaptor.capture());
+        verify(productGateway).save(saveCaptor.capture());
         ProductEntity existingEntity = saveCaptor.getValue();
         UUID productId = existingEntity.getId();
         
         // Usar os IDs REAIS gerados pelo service (não os do domain)
         UUID thirdVariantEntityId = existingEntity.getVariants().get(2).getId();
         
-        reset(productRepository);
+        reset(productGateway);
         
-        when(productRepository.findByIdWithLock(productId)).thenReturn(Optional.of(existingEntity));
-        when(productRepository.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(productGateway.findByIdWithLock(productId)).thenReturn(Optional.of(existingEntity));
+        when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
         // Construir variantes atualizadas usando IDs da entidade
         List<ProductVariant> updatedVariants = new ArrayList<>();

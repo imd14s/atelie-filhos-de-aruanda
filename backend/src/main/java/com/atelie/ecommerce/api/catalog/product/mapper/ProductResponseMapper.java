@@ -21,6 +21,10 @@ public class ProductResponseMapper {
         if (product == null) return null;
         List<String> images = product.getImages() != null ? new ArrayList<>(product.getImages()) : new ArrayList<>();
         
+        List<ProductMediaResponse> mediaResponses = product.getMedia() != null && !product.getMedia().isEmpty()
+                ? mapDomainMediaToResponse(product.getMedia())
+                : buildMediaResponse(product.getImageUrl(), images);
+
         return ProductResponse.builder()
                 .id(product.getId())
                 .name(product.getName())
@@ -36,7 +40,7 @@ public class ProductResponseMapper {
                 .discountPercentage(product.getDiscountPercentage())
                 .categoryId(product.getCategoryId())
                 .images(images)
-                .media(buildMediaResponse(product.getImageUrl(), images))
+                .media(mediaResponses)
                 .variants(product.getVariants() != null ? product.getVariants().stream().map(this::toVariantResponse).collect(Collectors.toList()) : null)
                 .active(product.getActive())
                 .alertEnabled(product.getAlertEnabled())
@@ -50,6 +54,10 @@ public class ProductResponseMapper {
         if (variant == null) return null;
         List<String> images = variant.getImages() != null ? new ArrayList<>(variant.getImages()) : new ArrayList<>();
         
+        List<ProductMediaResponse> mediaResponses = variant.getMedia() != null && !variant.getMedia().isEmpty()
+                ? mapDomainMediaToResponse(variant.getMedia())
+                : buildMediaResponse(variant.getImageUrl(), images);
+
         return ProductVariantResponse.builder()
                 .id(variant.getId())
                 .sku(variant.getSku())
@@ -63,11 +71,20 @@ public class ProductResponseMapper {
                 .size(variant.getSize())
                 .imageUrl(variant.getImageUrl())
                 .images(images)
-                .media(buildMediaResponse(variant.getImageUrl(), images))
+                .media(mediaResponses)
                 .active(variant.getActive())
                 .createdAt(variant.getCreatedAt())
                 .updatedAt(variant.getUpdatedAt())
                 .build();
+    }
+
+    private List<ProductMediaResponse> mapDomainMediaToResponse(List<com.atelie.ecommerce.domain.catalog.model.ProductMedia> mediaList) {
+        if (mediaList == null) return new ArrayList<>();
+        return mediaList.stream().map(m -> ProductMediaResponse.builder()
+                .url(m.getUrl())
+                .type(m.getType())
+                .isMain(m.isMain())
+                .build()).collect(Collectors.toList());
     }
 
     private List<ProductMediaResponse> buildMediaResponse(String mainImageUrl, List<String> images) {

@@ -1,5 +1,7 @@
 package com.atelie.ecommerce.api.media;
 
+import com.atelie.ecommerce.api.media.dto.MediaResponse;
+import com.atelie.ecommerce.domain.media.model.MediaAsset;
 import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,17 +25,15 @@ public class MediaController {
             @RequestParam(value = "category", required = false) String category,
             @RequestParam(value = "public", defaultValue = "false") boolean isPublic) {
         try {
-            var saved = media.upload(file, category, isPublic);
+            MediaAsset saved = media.upload(file, category, isPublic);
             return ResponseEntity
-                    .ok(new MediaResponse(String.valueOf(saved.getId()), saved.getStorageKey(), saved.getType().name(),
+                    .ok(new MediaResponse(String.valueOf(saved.getId()), saved.getStorageKey(), saved.getType(),
                             saved.getOriginalFilename()));
         } catch (Exception e) {
             return ResponseEntity.status(500).body(Map.of("error", e.getMessage()));
         }
     }
 
-    public record MediaResponse(String id, String url, String type, String filename) {
-    }
 
     @GetMapping("/public/{filename:.+}")
     public ResponseEntity<Void> downloadPublic(@PathVariable("filename") String filename) {

@@ -1,23 +1,24 @@
 package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
-import com.atelie.ecommerce.domain.marketing.repository.NewsletterSubscriberRepository;
+import com.atelie.ecommerce.domain.marketing.gateway.NewsletterGateway;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailTemplateEntity;
-import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.domain.auth.gateway.UserGateway;
+import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.domain.auth.model.Role;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailTemplateRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -33,7 +34,7 @@ public class NewsletterControllerIntegrationTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private NewsletterSubscriberRepository repository;
+    private NewsletterGateway newsletterGateway;
 
     @Autowired
     private JpaEmailQueueRepository emailQueueRepository;
@@ -42,25 +43,31 @@ public class NewsletterControllerIntegrationTest {
     private JpaEmailTemplateRepository emailTemplateRepository;
 
     @Autowired
-    private JpaUserRepository userRepository;
+    private UserGateway userGateway;
 
     @BeforeEach
     void setUp() {
         emailQueueRepository.deleteAll();
-        repository.deleteAll();
+        newsletterGateway.deleteAll();
         emailTemplateRepository.deleteAll();
-        userRepository.deleteAll();
+        
+        // Use userGateway to cleanup or seed
+        userGateway.findAll().forEach(userGateway::delete);
 
         // Seed a user
-        UserEntity user = new UserEntity();
-        user.setEmail("test@example.com");
-        user.setName("Test User");
-        user.setPassword("password");
-        userRepository.save(user);
+        User user = User.builder()
+                .email("test@example.com")
+                .name("Test User")
+                .password("password")
+                .role(Role.CUSTOMER)
+                .emailVerified(true)
+                .active(true)
+                .build();
+        userGateway.save(user);
 
         // Seed a template
         EmailTemplateEntity template = new EmailTemplateEntity();
-        template.setId(java.util.UUID.randomUUID());
+        template.setId(UUID.randomUUID());
         template.setName("Newsletter Confirmation");
         template.setSubject("Bem-vindo!");
         template.setContent("Obrigado por se inscrever, {{name}}!");
@@ -77,7 +84,7 @@ public class NewsletterControllerIntegrationTest {
                 .andExpect(jsonPath("$.message")
                         .value("Assinatura realizada com sucesso! Você receberá nossas novidades por e-mail."));
 
-        Optional<NewsletterSubscriber> subscriber = repository.findByEmail("test@example.com");
+        Optional<NewsletterSubscriber> subscriber = newsletterGateway.findByEmail("test@example.com");
         assertThat(subscriber).isPresent();
         assertThat(subscriber.get().getActive()).isTrue();
 

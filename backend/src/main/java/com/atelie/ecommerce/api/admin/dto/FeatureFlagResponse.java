@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.admin.dto;
 
-import com.atelie.ecommerce.infrastructure.persistence.feature.FeatureFlagEntity;
+import com.atelie.ecommerce.domain.feature.model.FeatureFlag;
 import lombok.Builder;
 import lombok.Data;
 
@@ -16,14 +16,14 @@ public class FeatureFlagResponse {
     private String valueJson;
     private LocalDateTime updatedAt;
 
-    public static FeatureFlagResponse fromEntity(FeatureFlagEntity entity) {
-        if (entity == null) return null;
+    public static FeatureFlagResponse fromModel(FeatureFlag flag) {
+        if (flag == null) return null;
         return FeatureFlagResponse.builder()
-                .id(entity.getId())
-                .flagKey(entity.getFlagKey())
-                .enabled(entity.isEnabled())
-                .valueJson(entity.getValueJson())
-                .updatedAt(entity.getUpdatedAt())
+                .id(flag.getId())
+                .flagKey(flag.getFlagKey())
+                .enabled(flag.isEnabled())
+                .valueJson(flag.getValueJson())
+                .updatedAt(flag.getUpdatedAt())
                 .build();
     }
 }

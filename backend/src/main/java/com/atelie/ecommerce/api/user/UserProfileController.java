@@ -11,30 +11,38 @@ import com.atelie.ecommerce.application.security.UserPrincipal;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Controller para gestão do perfil do usuário autenticado.
+ * Todos os endpoints requerem autenticação via @PreAuthorize.
+ */
 @RestController
 @RequestMapping("/api/users/profile")
 @RequiredArgsConstructor
+@PreAuthorize("isAuthenticated()")
 public class UserProfileController {
 
     private final UserRepository userRepository;
     private final UserProfileService userProfileService;
     private final UserDeletionService userDeletionService;
-    private final com.atelie.ecommerce.infrastructure.service.media.MediaStorageService mediaStorageService;
 
+    /**
+     * Retorna o perfil completo do usuário autenticado.
+     * @param principal O principal do usuário autenticado (injetado pelo Spring Security).
+     * @return DTO com os dados do perfil do usuário.
+     */
     @GetMapping
     public ResponseEntity<UserProfileResponse> getProfile(@AuthenticationPrincipal UserPrincipal principal) {
-        if (principal == null) {
-            return ResponseEntity.status(401).build();
-        }
-
         User user = userRepository.findById(UUID.fromString(principal.getId()))
-                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado"));
 
         return ResponseEntity.ok(UserProfileResponse.builder()
                 .id(user.getId())
@@ -50,56 +58,54 @@ public class UserProfileController {
                 .build());
     }
 
+    /**
+     * Atualiza parcialmente o perfil do usuário autenticado.
+     * @param principal O principal do usuário autenticado.
+     * @param request Dados parciais para atualização do perfil.
+     * @return 200 OK se a atualização foi bem sucedida.
+     */
     @PatchMapping
     public ResponseEntity<Void> updateProfile(@AuthenticationPrincipal UserPrincipal principal,
             @Valid @RequestBody UpdateProfileRequest request) {
-        if (principal == null) {
-            return ResponseEntity.status(401).build();
-        }
-
         userProfileService.updateProfile(UUID.fromString(principal.getId()), request);
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * Atualiza a foto de perfil do usuário autenticado.
+     * Deleta a foto anterior do storage se houver troca.
+     * @param principal O principal do usuário autenticado.
+     * @param payload Map contendo a chave 'photoUrl' com a nova URL da foto.
+     * @return 200 OK se a atualização foi bem sucedida.
+     */
     @PatchMapping("/photo")
     public ResponseEntity<Void> updatePhoto(@AuthenticationPrincipal UserPrincipal principal,
             @RequestBody Map<String, String> payload) {
-        if (principal == null) {
-            return ResponseEntity.status(401).build();
-        }
-
         String photoUrl = payload.get("photoUrl");
-        User user = userRepository.findById(UUID.fromString(principal.getId()))
-                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
-
-        // Delete old photo from Cloudinary
-        if (user.getPhotoUrl() != null && !user.getPhotoUrl().equals(photoUrl)) {
-            mediaStorageService.delete(user.getPhotoUrl());
-        }
-
-        user.setPhotoUrl(photoUrl);
-        userRepository.save(user);
-
+        userProfileService.updatePhoto(UUID.fromString(principal.getId()), photoUrl);
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * Altera a senha do usuário autenticado.
+     * @param principal O principal do usuário autenticado.
+     * @param request DTO com senha atual e nova senha.
+     * @return 200 OK se a senha foi alterada com sucesso.
+     */
     @PostMapping("/password")
     public ResponseEntity<Void> changePassword(@AuthenticationPrincipal UserPrincipal principal,
             @Valid @RequestBody ChangePasswordRequest request) {
-        if (principal == null) {
-            return ResponseEntity.status(401).build();
-        }
-
         userProfileService.changePassword(UUID.fromString(principal.getId()), request);
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * Exclui permanentemente a conta do usuário autenticado.
+     * @param principal O principal do usuário autenticado.
+     * @return 204 No Content se a exclusão foi bem sucedida.
+     */
     @DeleteMapping
     public ResponseEntity<Void> deleteProfile(@AuthenticationPrincipal UserPrincipal principal) {
-        if (principal == null) {
-            return ResponseEntity.status(401).build();
-        }
-
         userDeletionService.deleteUser(UUID.fromString(principal.getId()));
         return ResponseEntity.noContent().build();
     }

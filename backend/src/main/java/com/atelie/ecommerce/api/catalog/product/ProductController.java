@@ -102,21 +102,14 @@ public class ProductController {
      * @param images Novos arquivos de imagem (opcional).
      * @return Produto atualizado.
      */
-    @PutMapping(value = "/{id}", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE, MediaType.APPLICATION_JSON_VALUE })
+    @PutMapping(value = "/{id}", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
     @Transactional
     public ResponseEntity<ProductResponse> update(
             @PathVariable UUID id,
-            @RequestPart(value = "product", required = false) @Valid ProductUpdateRequest request,
-            @RequestPart(value = "images", required = false) MultipartFile[] images,
-            @RequestBody(required = false) ProductUpdateRequest jsonRequest) {
+            @RequestPart(value = "product") @Valid ProductUpdateRequest request,
+            @RequestPart(value = "images", required = false) MultipartFile[] images) {
         
-        ProductUpdateRequest finalRequest = (request != null) ? request : jsonRequest;
-        
-        if (finalRequest == null) {
-            return ResponseEntity.badRequest().build();
-        }
-
-        Product product = requestMapper.toDomain(finalRequest);
+        Product product = requestMapper.toDomain(request);
         product.setId(id);
 
         Product updatedProduct = productService.updateProduct(id, product, images);

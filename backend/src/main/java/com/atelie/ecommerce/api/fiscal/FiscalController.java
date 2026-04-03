@@ -2,73 +2,91 @@ package com.atelie.ecommerce.api.fiscal;
 
 import com.atelie.ecommerce.api.fiscal.dto.FiscalIntegrationRequest;
 import com.atelie.ecommerce.api.fiscal.dto.FiscalIntegrationResponse;
-import com.atelie.ecommerce.infrastructure.persistence.fiscal.entity.FiscalIntegrationEntity;
-import com.atelie.ecommerce.infrastructure.persistence.fiscal.JpaFiscalIntegrationRepository;
+import com.atelie.ecommerce.api.fiscal.mapper.FiscalMapper;
+import com.atelie.ecommerce.application.service.fiscal.FiscalIntegrationService;
+import com.atelie.ecommerce.domain.fiscal.FiscalIntegration;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.Instant;
-import java.math.BigDecimal;
-import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
+/**
+ * Controller para gestão de integrações fiscais.
+ * Todos os endpoints requerem permissão de ADMIN.
+ */
 @RestController
 @RequestMapping("/api/fiscal-integrations")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('ADMIN')")
 public class FiscalController {
 
-    private final JpaFiscalIntegrationRepository repository;
+    private final FiscalIntegrationService fiscalService;
+    private final FiscalMapper fiscalMapper;
 
+    /**
+     * Lista todas as integrações fiscais com paginação.
+     * @param pageable Parâmetros de paginação.
+     * @return Página de integrações fiscais.
+     */
     @GetMapping
-    public org.springframework.data.domain.Page<FiscalIntegrationResponse> getAll(org.springframework.data.domain.Pageable pageable) {
-        return repository.findAll(pageable).map(this::toResponse);
+    public Page<FiscalIntegrationResponse> getAll(Pageable pageable) {
+        return fiscalService.findAll(pageable).map(fiscalMapper::toResponse);
     }
 
+    /**
+     * Cria uma nova integração fiscal.
+     * @param request Dados da nova integração fiscal.
+     * @return Integração fiscal criada.
+     */
     @PostMapping
-    public ResponseEntity<FiscalIntegrationResponse> save(@Valid @RequestBody FiscalIntegrationRequest request) {
-        FiscalIntegrationEntity saved = repository.findByProviderName(request.providerName())
-                .map(existing -> {
-                    existing.setApiKey(request.apiKey());
-                    existing.setActive(request.active());
-                    existing.setApiUrl(request.apiUrl());
-                    return repository.save(existing);
-                })
-                .orElseGet(() -> {
-                    FiscalIntegrationEntity newEntity = new FiscalIntegrationEntity();
-                    newEntity.setId(request.id() != null ? request.id() : UUID.randomUUID());
-                    newEntity.setProviderName(request.providerName());
-                    newEntity.setApiKey(request.apiKey());
-                    newEntity.setApiUrl(request.apiUrl());
-                    newEntity.setActive(request.active());
-                    return repository.save(newEntity);
-                });
+    public ResponseEntity<FiscalIntegrationResponse> create(@Valid @RequestBody FiscalIntegrationRequest request) {
+        FiscalIntegration domain = fiscalMapper.toDomain(request);
+        FiscalIntegration saved = fiscalService.save(domain);
+        return ResponseEntity.status(HttpStatus.CREATED).body(fiscalMapper.toResponse(saved));
+    }
+ 
+    /**
+     * Atualiza uma integração fiscal existente (Idempotente).
+     * @param id ID da integração a ser atualizada.
+     * @param request Novos dados da integração.
+     * @return Integração fiscal atualizada.
+     */
+    @PutMapping("/{id}")
+    public ResponseEntity<FiscalIntegrationResponse> update(
+            @PathVariable UUID id, 
+            @Valid @RequestBody FiscalIntegrationRequest request) {
         
-        return ResponseEntity.ok(toResponse(saved));
+        FiscalIntegration domain = fiscalMapper.toDomain(request);
+        // Garantir que o ID da URL prevaleça
+        FiscalIntegration toUpdate = new FiscalIntegration(
+            id, 
+            domain.providerName(), 
+            domain.apiUrl(), 
+            domain.active(), 
+            null, null
+        );
+        
+        FiscalIntegration saved = fiscalService.save(toUpdate);
+        return ResponseEntity.ok(fiscalMapper.toResponse(saved));
     }
 
+    /**
+     * Remove uma integração fiscal pelo ID.
+     * @param id ID da integração fiscal.
+     * @return 204 No Content se a remoção foi bem sucedida, ou 404 se não encontrada.
+     */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        if (!repository.existsById(id)) {
+        if (!fiscalService.existsById(id)) {
             return ResponseEntity.notFound().build();
         }
-        repository.deleteById(id);
+        fiscalService.deleteById(id);
         return ResponseEntity.noContent().build();
-    }
-
-    private FiscalIntegrationResponse toResponse(FiscalIntegrationEntity entity) {
-        if (entity == null) return null;
-        return new FiscalIntegrationResponse(
-            entity.getId(),
-            entity.getProviderName(),
-            entity.getApiUrl(),
-            entity.isActive(),
-            entity.getCreatedAt() != null ? LocalDateTime.ofInstant(entity.getCreatedAt(), ZoneId.systemDefault()) : null,
-            entity.getUpdatedAt() != null ? LocalDateTime.ofInstant(entity.getUpdatedAt(), ZoneId.systemDefault()) : null
-        );
     }
 }

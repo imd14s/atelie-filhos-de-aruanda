@@ -1,11 +1,12 @@
-package com.atelie.ecommerce.domain.marketing.repository;
+package com.atelie.ecommerce.domain.marketing.gateway;
 
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface CouponRepository {
+public interface CouponGateway {
     List<Coupon> findAll();
     List<Coupon> findAll(org.springframework.data.domain.Sort sort);
     Optional<Coupon> findById(UUID id);

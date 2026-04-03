@@ -7,11 +7,12 @@ import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.Review;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 
 import java.util.List;
@@ -28,15 +29,9 @@ public class ReviewController {
     private final ProductService productService;
 
     @PostMapping
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ReviewResponse> create(@RequestBody ReviewCreateRequest request, Authentication authentication) {
-        String userId = null;
-        if (authentication != null && authentication.getPrincipal() instanceof UserPrincipal principal) {
-            userId = principal.getId();
-        } else if (request.userId() != null) {
-            userId = request.userId().toString();
-        } else {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
+        String userId = getAuthenticatedUserId(authentication);
 
         Review review = reviewService.createReview(
                 userId,
@@ -54,14 +49,18 @@ public class ReviewController {
                 .map(this::toResponse).collect(Collectors.toList()));
     }
 
-    @GetMapping("/user/{userId}")
-    public ResponseEntity<List<ReviewResponse>> getByUser(@PathVariable String userId) {
+    @GetMapping("/my")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<List<ReviewResponse>> getMyReviews(Authentication authentication) {
+        String userId = getAuthenticatedUserId(authentication);
         return ResponseEntity.ok(reviewService.getUserReviews(userId).stream()
                 .map(this::toResponse).collect(Collectors.toList()));
     }
 
-    @GetMapping("/user/{userId}/pending")
-    public ResponseEntity<List<PendingReviewProduct>> getPending(@PathVariable String userId) {
+    @GetMapping("/my/pending")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<List<PendingReviewProduct>> getMyPending(Authentication authentication) {
+        String userId = getAuthenticatedUserId(authentication);
         return ResponseEntity.ok(reviewService.getPendingReviews(userId));
     }
 
@@ -102,9 +101,15 @@ public class ReviewController {
                 .userPhotoUrl(review.getUserPhotoUrl())
                 .build();
     }
+    
+    private String getAuthenticatedUserId(Authentication authentication) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal principal)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not authenticated");
+        }
+        return principal.getId();
+    }
 
     public record ReviewCreateRequest(
-            UUID userId,
             UUID productId,
             UUID orderId,
             Integer rating,

@@ -44,7 +44,7 @@ public class AnalyticsSettingsController {
         return ResponseEntity.ok(settings);
     }
 
-    @PostMapping
+    @PutMapping
     public ResponseEntity<Void> updateSettings(@RequestBody AnalyticsSettings request) {
         configService.upsert("ANALYTICS_GA4_ENABLED", String.valueOf(request.isGa4Enabled()));
         configService.upsert("ANALYTICS_GA4_MEASUREMENT_ID", request.getGa4MeasurementId() != null ? request.getGa4MeasurementId() : "");

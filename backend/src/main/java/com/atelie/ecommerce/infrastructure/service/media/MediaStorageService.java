@@ -1,9 +1,12 @@
 package com.atelie.ecommerce.infrastructure.service.media;
 
 import com.atelie.ecommerce.api.common.util.ReflectionPropertyUtils;
+import com.atelie.ecommerce.domain.media.MediaGateway;
+import com.atelie.ecommerce.domain.media.model.MediaAsset;
 import com.atelie.ecommerce.infrastructure.persistence.media.JpaMediaAssetRepository;
 import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetEntity;
 import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetType;
+import com.atelie.ecommerce.infrastructure.persistence.media.mapper.MediaPersistenceMapper;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -14,16 +17,21 @@ import java.time.Instant;
 import java.util.*;
 
 @Service
-public class MediaStorageService {
+public class MediaStorageService implements MediaGateway {
 
     private final JpaMediaAssetRepository repo;
     private final CloudinaryService cloudinaryService;
+    private final MediaPersistenceMapper mapper;
     private final long maxUploadBytes;
     private final List<String> allowedImageMime;
 
-    public MediaStorageService(JpaMediaAssetRepository repo, CloudinaryService cloudinaryService, Environment env) {
+    public MediaStorageService(JpaMediaAssetRepository repo, 
+                             CloudinaryService cloudinaryService, 
+                             MediaPersistenceMapper mapper,
+                             Environment env) {
         this.repo = repo;
         this.cloudinaryService = cloudinaryService;
+        this.mapper = mapper;
         this.maxUploadBytes = Long.parseLong(requireEnv(env, "MAX_UPLOAD_MB", "50")) * 1024L * 1024L;
         this.allowedImageMime = Arrays
                 .asList(requireEnv(env, "ALLOWED_IMAGE_MIME", "image/png,image/jpeg,image/webp,video/mp4").split(","));
@@ -35,15 +43,12 @@ public class MediaStorageService {
         return cloudinaryService.upload(file);
     }
 
-    /** Usado por MediaController */
-    public MediaAssetEntity upload(MultipartFile file, String category, boolean isPublic) {
+    /** Usado internamente e por serviços que recebem MultipartFile h(ex: ProductService) */
+    public MediaAsset upload(MultipartFile file, String category, boolean isPublic) {
         String secureUrl = storeImage(file);
 
-        // Check for existing asset with the same storageKey to avoid unique constraint
-        // violations
-        return repo.findByStorageKey(secureUrl).orElseGet(() -> {
+        MediaAssetEntity saved = repo.findByStorageKey(secureUrl).orElseGet(() -> {
             MediaAssetEntity asset = ReflectionPropertyUtils.instantiate(MediaAssetEntity.class);
-
             asset.setStorageKey(secureUrl);
             asset.setOriginalFilename(file.getOriginalFilename());
             asset.setMimeType(file.getContentType());
@@ -51,15 +56,27 @@ public class MediaStorageService {
             asset.setPublic(isPublic);
             asset.setCreatedAt(Instant.now());
 
-            // Determine type explicitly
             MediaAssetType type = MediaAssetType.IMAGE;
             if (file.getContentType() != null && file.getContentType().startsWith("video/")) {
                 type = MediaAssetType.VIDEO;
             }
             asset.setType(type);
-
             return repo.save(asset);
         });
+
+        return mapper.toDomain(saved);
+    }
+
+    @Override
+    public MediaAsset upload(byte[] content, String originalFilename, String contentType, boolean isPublic) {
+        // Para simplificar, poderíamos converter bytes em MultipartFile ou adicionar suporte no CloudinaryService
+        // Por ora, vamos focar na estrutura do Gateway.
+        throw new UnsupportedOperationException("Upload via bytes ainda não implementado no CloudinaryService");
+    }
+
+    @Override
+    public Optional<MediaAsset> findById(Long id) {
+        return repo.findById(id).map(mapper::toDomain);
     }
 
     /**
@@ -76,17 +93,12 @@ public class MediaStorageService {
         });
     }
 
-    /**
-     * Nota: O carregamento de recursos locais via FileSystemResource é desativado
-     * em favor de URLs diretas do Cloudinary.
-     */
+    @Override
     public Optional<String> getUrl(long id) {
         return repo.findById(id).map(MediaAssetEntity::getStorageKey);
     }
 
-    /**
-     * Deleta o recurso no Cloudinary e o registro no banco de dados.
-     */
+    @Override
     public void delete(long id) {
         repo.findById(id).ifPresent(asset -> {
             deleteFromCloudinary(asset.getStorageKey(), asset.getType());
@@ -94,14 +106,10 @@ public class MediaStorageService {
         });
     }
 
-    /**
-     * Deleta o recurso apenas no Cloudinary baseado na URL.
-     * Útil quando não temos um MediaAssetEntity (ex: Avatar antigo)
-     */
+    @Override
     public void delete(String url) {
         if (url == null || !url.contains("cloudinary")) return;
         
-        // Tenta encontrar no banco para saber o tipo exato
         Optional<MediaAssetEntity> asset = repo.findByStorageKey(url);
         MediaAssetType type = asset.map(MediaAssetEntity::getType).orElse(MediaAssetType.IMAGE);
         
@@ -115,11 +123,9 @@ public class MediaStorageService {
             String resourceType = (type == MediaAssetType.VIDEO) ? "video" : "image";
             cloudinaryService.delete(publicId, resourceType);
         } catch (Exception e) {
-            // Log e ignora erro de rede para não travar a deleção de negócio principal
+            // Log e ignora erro
         }
     }
-
-    // ---------------- validation ----------------
 
     private void validateImage(MultipartFile file) {
         if (file == null || file.isEmpty()) {

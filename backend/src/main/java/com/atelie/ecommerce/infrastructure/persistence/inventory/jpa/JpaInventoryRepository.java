@@ -1,13 +1,15 @@
-package com.atelie.ecommerce.domain.inventory;
+package com.atelie.ecommerce.infrastructure.persistence.inventory.jpa;
 
 import com.atelie.ecommerce.infrastructure.persistence.inventory.entity.InventoryMovementEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
 
 import java.util.UUID;
 
-public interface InventoryRepository extends JpaRepository<InventoryMovementEntity, UUID> {
+@Repository
+public interface JpaInventoryRepository extends JpaRepository<InventoryMovementEntity, UUID> {
 
     @Query("""
                 SELECT COALESCE(SUM(

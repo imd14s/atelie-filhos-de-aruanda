@@ -9,31 +9,31 @@ import com.atelie.ecommerce.application.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Controller para gestão do carrinho do usuário autenticado.
+ * Todos os endpoints requerem autenticação via @PreAuthorize.
+ */
 @Slf4j
 @RestController
 @RequestMapping("/api/cart")
 @RequiredArgsConstructor
+@PreAuthorize("isAuthenticated()")
 public class CartController {
 
     private final CartService cartService;
     private final CartMapper cartMapper;
 
-    private UUID getAuthenticatedUserId(Authentication authentication) {
-        if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal)) {
-            throw new com.atelie.ecommerce.api.common.exception.UnauthorizedException("Usuário não autenticado.");
-        }
-        return UUID.fromString(((UserPrincipal) authentication.getPrincipal()).getId());
-    }
 
     @GetMapping
-    public ResponseEntity<CartResponseDTO> getCart(Authentication authentication) {
-        UUID userId = getAuthenticatedUserId(authentication);
+    public ResponseEntity<CartResponseDTO> getCart(@AuthenticationPrincipal UserPrincipal principal) {
+        UUID userId = UUID.fromString(principal.getId());
         Cart cart = cartService.getCartByUserId(userId);
         return ResponseEntity.ok(cartMapper.toResponse(cart));
     }
@@ -41,15 +41,15 @@ public class CartController {
     @PutMapping
     public ResponseEntity<CartResponseDTO> syncCart(
             @RequestBody List<CartItemSyncRequestDTO> items, 
-            Authentication authentication) {
-        UUID userId = getAuthenticatedUserId(authentication);
+            @AuthenticationPrincipal UserPrincipal principal) {
+        UUID userId = UUID.fromString(principal.getId());
         Cart cart = cartService.syncCart(userId, items);
         return ResponseEntity.ok(cartMapper.toResponse(cart));
     }
 
     @DeleteMapping
-    public ResponseEntity<Void> clearCart(Authentication authentication) {
-        UUID userId = getAuthenticatedUserId(authentication);
+    public ResponseEntity<Void> clearCart(@AuthenticationPrincipal UserPrincipal principal) {
+        UUID userId = UUID.fromString(principal.getId());
         cartService.clearCart(userId);
         return ResponseEntity.noContent().build();
     }

@@ -4,7 +4,8 @@ import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
-import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
+import com.atelie.ecommerce.domain.catalog.gateway.CategoryGateway;
+import com.atelie.ecommerce.domain.catalog.gateway.ProductGateway;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
@@ -31,9 +32,8 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class ProductServiceTest {
 
-    @Mock private com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository productRepository;
-    @Mock private JpaCategoryRepository categoryRepository;
-    @Mock private com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository variantRepository;
+    @Mock private ProductGateway productGateway;
+    @Mock private CategoryGateway categoryGateway;
     @Mock private JpaServiceProviderRepository providerRepository;
     @Mock private CloudinaryService cloudinaryService;
     @Mock private ApplicationEventPublisher eventPublisher;
@@ -82,7 +82,10 @@ class ProductServiceTest {
         entity.setId(productId);
         entity.setName("Test Product");
 
-        when(productRepository.findById(productId)).thenReturn(Optional.of(entity));
+        when(productGateway.findById(productId)).thenReturn(Optional.of(Product.builder()
+                .id(productId)
+                .name("Test Product")
+                .build()));
 
         Product result = productService.findById(productId);
 
@@ -95,7 +98,7 @@ class ProductServiceTest {
     @DisplayName("should throw exception when product not found")
     void findById_NonExistingProduct_ShouldThrowException() {
         UUID productId = UUID.randomUUID();
-        when(productRepository.findById(productId)).thenReturn(Optional.empty());
+        when(productGateway.findById(productId)).thenReturn(Optional.empty());
 
         assertThrows(NotFoundException.class, () -> productService.findById(productId));
     }
@@ -108,7 +111,12 @@ class ProductServiceTest {
         entity.setId(productId);
         entity.setName("No Variant Product");
 
-        when(productRepository.findById(productId)).thenReturn(Optional.of(entity));
+        when(productGateway.findById(productId)).thenReturn(Optional.of(Product.builder()
+                .id(productId)
+                .name("No Variant Product")
+                .variants(List.of())
+                .stockQuantity(0)
+                .build()));
 
         Product result = productService.findById(productId);
 
@@ -119,7 +127,11 @@ class ProductServiceTest {
     @Test
     @DisplayName("should save product with variants and inherit name if blank")
     void saveProduct_WithVariants_ShouldInheritNameIfBlank() {
-        when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(new com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity()));
+        when(categoryGateway.findById(categoryId)).thenReturn(Optional.of(com.atelie.ecommerce.domain.catalog.model.Category.builder()
+                .id(categoryId)
+                .name("Test Category")
+                .active(true)
+                .build()));
 
         Product productRequest = Product.builder()
                 .name("New Product")
@@ -129,7 +141,7 @@ class ProductServiceTest {
                 ))
                 .build();
 
-        when(productRepository.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Product result = productService.saveProduct(productRequest, null);
 
@@ -172,8 +184,8 @@ class ProductServiceTest {
                 ))
                 .build();
 
-        when(productRepository.findByIdWithLock(productId)).thenReturn(Optional.of(existingEntity));
-        when(productRepository.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(productGateway.findByIdWithLock(productId)).thenReturn(Optional.of(existingEntity));
+        when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
         productService.updateProduct(productId, details, null);
 

@@ -7,6 +7,7 @@ import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.domain.media.MediaGateway;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,7 @@ public class UserProfileService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final CommunicationService communicationService;
+    private final MediaGateway mediaGateway;
 
     @Transactional
     public void changePassword(UUID userId, ChangePasswordRequest request) {
@@ -60,6 +62,26 @@ public class UserProfileService {
         if (request.getBirthDate() != null) user.setBirthDate(request.getBirthDate());
         if (request.getGender() != null) user.setGender(request.getGender());
 
+        userRepository.save(user);
+    }
+
+    /**
+     * Atualiza a foto de perfil do usuário.
+     * Deleta a foto anterior do storage se houver troca.
+     * @param userId ID do usuário autenticado.
+     * @param newPhotoUrl Nova URL da foto de perfil.
+     */
+    @Transactional
+    public void updatePhoto(UUID userId, String newPhotoUrl) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
+
+        // Deletar foto antiga do storage se existir e for diferente
+        if (user.getPhotoUrl() != null && !user.getPhotoUrl().equals(newPhotoUrl)) {
+            mediaGateway.delete(user.getPhotoUrl());
+        }
+
+        user.setPhotoUrl(newPhotoUrl);
         userRepository.save(user);
     }
 

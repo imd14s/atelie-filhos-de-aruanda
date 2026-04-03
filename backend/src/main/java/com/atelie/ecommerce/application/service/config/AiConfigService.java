@@ -1,7 +1,8 @@
 package com.atelie.ecommerce.application.service.config;
 
-import com.atelie.ecommerce.infrastructure.persistence.config.AiConfigEntity;
-import com.atelie.ecommerce.infrastructure.persistence.config.JpaAiConfigRepository;
+import com.atelie.ecommerce.domain.config.gateway.AiConfigGateway;
+import com.atelie.ecommerce.domain.config.model.AiConfig;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,48 +12,45 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Service
+@RequiredArgsConstructor
 public class AiConfigService {
 
-    private final JpaAiConfigRepository aiConfigRepository;
+    private final AiConfigGateway aiConfigGateway;
 
-    public AiConfigService(JpaAiConfigRepository aiConfigRepository) {
-        this.aiConfigRepository = aiConfigRepository;
+    @Transactional(readOnly = true)
+    public List<AiConfig> getAllConfigs() {
+        return aiConfigGateway.findAll();
     }
 
     @Transactional(readOnly = true)
-    public List<AiConfigEntity> getAllConfigs() {
-        return aiConfigRepository.findAll();
+    public Optional<AiConfig> getConfigByName(String nomeIa) {
+        return aiConfigGateway.findByNomeIa(nomeIa);
     }
 
     @Transactional(readOnly = true)
-    public Optional<AiConfigEntity> getConfigByName(String nomeIa) {
-        return aiConfigRepository.findByNomeIaIgnoreCase(nomeIa);
-    }
-
-    @Transactional(readOnly = true)
-    public AiConfigEntity getGeminiConfig() {
-        return aiConfigRepository.findByNomeIaIgnoreCase("Gemini")
+    public AiConfig getGeminiConfig() {
+        return aiConfigGateway.findByNomeIa("Gemini")
                 .orElseThrow(() -> new RuntimeException(
                         "Configuração do Gemini não encontrada. Configure no painel primeiro."));
     }
 
     @Transactional
-    public AiConfigEntity saveConfig(AiConfigEntity config) {
+    public AiConfig saveConfig(AiConfig config) {
         if (config.getId() == null) {
             config.setId(UUID.randomUUID());
             config.setCreatedAt(LocalDateTime.now());
         }
 
-        Optional<AiConfigEntity> existing = aiConfigRepository.findByNomeIaIgnoreCase(config.getNomeIa());
+        Optional<AiConfig> existing = aiConfigGateway.findByNomeIa(config.getNomeIa());
         if (existing.isPresent() && !existing.get().getId().equals(config.getId())) {
-            AiConfigEntity toUpdate = existing.get();
+            AiConfig toUpdate = existing.get();
             toUpdate.setApiKey(config.getApiKey());
             toUpdate.setPrePrompt(config.getPrePrompt());
             toUpdate.setUpdatedAt(LocalDateTime.now());
-            return aiConfigRepository.save(toUpdate);
+            return aiConfigGateway.save(toUpdate);
         }
 
         config.setUpdatedAt(LocalDateTime.now());
-        return aiConfigRepository.save(config);
+        return aiConfigGateway.save(config);
     }
 }

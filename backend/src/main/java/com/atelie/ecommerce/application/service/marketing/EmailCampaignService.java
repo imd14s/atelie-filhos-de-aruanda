@@ -1,90 +1,76 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import com.atelie.ecommerce.api.config.DynamicConfigService;
+import com.atelie.ecommerce.domain.auth.gateway.UserGateway;
+import com.atelie.ecommerce.domain.marketing.gateway.EmailCampaignGateway;
+import com.atelie.ecommerce.domain.marketing.gateway.NewsletterGateway;
 import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
-import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
-import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailCampaignRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaNewsletterSubscriberRepository;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductFavoriteRepository;
-import com.atelie.ecommerce.api.config.DynamicConfigService;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailCampaignEntity;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.NewsletterSubscriberEntity;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.ArrayList;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class EmailCampaignService {
 
-    private final JpaEmailCampaignRepository campaignRepository;
+    private final EmailCampaignGateway campaignGateway;
     private final EmailQueueService emailQueueService;
-    private final JpaNewsletterSubscriberRepository subscriberRepository;
+    private final NewsletterGateway newsletterGateway;
     private final JpaProductFavoriteRepository productFavoriteRepository;
-    private final JpaUserRepository userRepository;
+    private final UserGateway userGateway;
     private final EmailSignatureService signatureService;
     private final DynamicConfigService configService;
-
-    public EmailCampaignService(JpaEmailCampaignRepository campaignRepository,
-            EmailQueueService emailQueueService,
-            JpaNewsletterSubscriberRepository subscriberRepository,
-            JpaProductFavoriteRepository productFavoriteRepository,
-            JpaUserRepository userRepository,
-            EmailSignatureService signatureService,
-            DynamicConfigService configService) {
-        this.campaignRepository = campaignRepository;
-        this.emailQueueService = emailQueueService;
-        this.subscriberRepository = subscriberRepository;
-        this.productFavoriteRepository = productFavoriteRepository;
-        this.userRepository = userRepository;
-        this.signatureService = signatureService;
-        this.configService = configService;
-    }
 
     @Transactional
     public EmailCampaign createCampaign(EmailCampaign campaign) {
         campaign.setStatus(EmailCampaign.CampaignStatus.PENDING);
-        EmailCampaignEntity entity = toEntity(campaign);
-        return toDomain(campaignRepository.save(entity));
+        return campaignGateway.save(campaign);
     }
 
     @Transactional
     public EmailCampaign updateCampaign(UUID id, EmailCampaign dto) {
-        EmailCampaignEntity existing = campaignRepository.findById(id)
+        EmailCampaign existing = campaignGateway.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Campanha não encontrada"));
+        
         if (existing.getStatus() == EmailCampaign.CampaignStatus.SENDING
                 || existing.getStatus() == EmailCampaign.CampaignStatus.COMPLETED) {
             throw new IllegalStateException("Não é possível editar uma campanha em envio ou concluída.");
         }
+        
         existing.setName(dto.getName());
         existing.setSubject(dto.getSubject());
         existing.setAudience(dto.getAudience());
         existing.setContent(dto.getContent());
         existing.setSignatureId(dto.getSignatureId());
-        return toDomain(campaignRepository.save(existing));
+        
+        return campaignGateway.save(existing);
     }
 
     @Transactional
     public void deleteCampaign(UUID id) {
-        EmailCampaignEntity existing = campaignRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Campanha não encontrada"));
+        if (!campaignGateway.existsById(id)) {
+            throw new IllegalArgumentException("Campanha não encontrada");
+        }
 
         // Remove pending emails from queue to prevent sending deleted campaign emails
         List<EmailQueue> pendingEmails = emailQueueService.findByCampaignIdAndStatus(id,
                 EmailQueue.EmailStatus.PENDING);
         emailQueueService.deleteAll(pendingEmails);
 
-        campaignRepository.delete(existing);
+        campaignGateway.deleteById(id);
     }
 
     @Transactional
     public void cancelCampaign(UUID id) {
-        EmailCampaignEntity existing = campaignRepository.findById(id)
+        EmailCampaign existing = campaignGateway.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Campanha não encontrada"));
 
         if (existing.getStatus() != EmailCampaign.CampaignStatus.SENDING) {
@@ -99,24 +85,23 @@ public class EmailCampaignService {
         }
 
         existing.setStatus(EmailCampaign.CampaignStatus.FAILED);
-        campaignRepository.save(existing);
+        campaignGateway.save(existing);
     }
 
     @Transactional
     public void startCampaign(UUID campaignId) {
-        EmailCampaignEntity campaign = campaignRepository.findById(campaignId)
+        EmailCampaign campaign = campaignGateway.findById(campaignId)
                 .orElseThrow(() -> new IllegalArgumentException("Campanha não encontrada"));
 
         if (campaign.getStatus() != EmailCampaign.CampaignStatus.PENDING) {
             throw new IllegalStateException("Apenas campanhas pendentes podem ser iniciadas");
         }
 
-        // Usar o RecipientInfo definido como membro da classe
         List<RecipientInfo> recipients = fetchRecipients(campaign.getAudience());
 
         campaign.setTotalRecipients(recipients.size());
         campaign.setStatus(EmailCampaign.CampaignStatus.SENDING);
-        campaignRepository.save(campaign);
+        campaignGateway.save(campaign);
 
         // Fetch signature if present
         String signatureHtml = "";
@@ -125,7 +110,7 @@ public class EmailCampaignService {
                 EmailSignature sig = signatureService.findById(campaign.getSignatureId());
                 signatureHtml = signatureService.generateHtml(sig);
             } catch (Exception e) {
-                // Ignore if signature not found, or use a default
+                // Ignore if signature not found
             }
         }
 
@@ -142,16 +127,14 @@ public class EmailCampaignService {
             email.setRecipient(recipient.email());
             email.setSubject(campaign.getSubject());
 
-            // Generate Unsubscribe Footer
             String customContent = finalContent;
             if (!"no-token".equals(recipient.token())) {
                 String unsubscribeUrl = frontendUrl + "/unsubscribe?token=" + recipient.token();
-                String unsubscribeFooter = "<br><hr style=\"border:none;border-top:1px solid #eaeaea;margin:20px 0;\" />"
+                customContent += "<br><hr style=\"border:none;border-top:1px solid #eaeaea;margin:20px 0;\" />"
                         + "<p style=\"font-size:11px;color:#888;text-align:center;font-family:sans-serif;\">"
                         + "Não quer mais receber estes e-mails? "
                         + "<a href=\"" + unsubscribeUrl
                         + "\" style=\"color:#666;text-decoration:underline;\">Clique aqui para cancelar sua inscrição</a>.</p>";
-                customContent += unsubscribeFooter;
             }
 
             email.setContent(customContent);
@@ -163,15 +146,12 @@ public class EmailCampaignService {
     }
 
     public EmailCampaign getCampaignStatus(UUID campaignId) {
-        return campaignRepository.findById(campaignId)
-                .map(this::toDomain)
+        return campaignGateway.findById(campaignId)
                 .orElseThrow(() -> new IllegalArgumentException("Campanha não encontrada"));
     }
 
     public List<EmailCampaign> listAll() {
-        return campaignRepository.findAll().stream()
-                .map(this::toDomain)
-                .collect(Collectors.toList());
+        return campaignGateway.findAll();
     }
 
     private record RecipientInfo(String email, String token) {
@@ -179,13 +159,13 @@ public class EmailCampaignService {
 
     private List<RecipientInfo> fetchRecipients(String audience) {
         if ("NEWSLETTER_SUBSCRIBERS".equals(audience)) {
-            return subscriberRepository.findAll().stream()
+            return newsletterGateway.findAll(Pageable.unpaged()).getContent().stream()
                     .filter(sub -> Boolean.TRUE.equals(sub.getEmailVerified()))
                     .map(sub -> new RecipientInfo(sub.getEmail(), sub.getVerificationToken()))
                     .collect(Collectors.toList());
         } else if ("ALL_CUSTOMERS".equals(audience)) {
-            return userRepository.findAll().stream()
-                    .filter(u -> "CUSTOMER".equals(u.getRole()) && u.getEmailVerified())
+            return userGateway.findAll().stream()
+                    .filter(u -> "CUSTOMER".equals(u.getRole().name()) && Boolean.TRUE.equals(u.getEmailVerified()))
                     .map(u -> new RecipientInfo(u.getEmail(), "no-token"))
                     .collect(Collectors.toList());
         } else if (audience.startsWith("PRODUCT:")) {
@@ -203,7 +183,6 @@ public class EmailCampaignService {
 
     @Transactional
     public void sendManualMessage(String subject, String content, String audience) {
-        // Criar uma campanha de sistema para rastreamento
         EmailCampaign systemCampaign = new EmailCampaign();
         systemCampaign.setName("AUTO: " + subject);
         systemCampaign.setSubject(subject);
@@ -211,11 +190,11 @@ public class EmailCampaignService {
         systemCampaign.setAudience(audience);
         systemCampaign.setStatus(EmailCampaign.CampaignStatus.SENDING);
         
-        EmailCampaignEntity entity = toEntity(systemCampaign);
-        EmailCampaignEntity saved = campaignRepository.save(entity);
+        EmailCampaign saved = campaignGateway.save(systemCampaign);
 
         List<RecipientInfo> recipients = fetchRecipients(audience);
         saved.setTotalRecipients(recipients.size());
+        campaignGateway.save(saved);
 
         String frontendUrl = configService.get("FRONTEND_URL", "http://localhost:5173");
 
@@ -241,48 +220,14 @@ public class EmailCampaignService {
 
     @Transactional
     public void updateCampaignProgress(UUID campaignId) {
-        campaignRepository.findById(campaignId).ifPresent(campaignEntity -> {
+        campaignGateway.findById(campaignId).ifPresent(campaign -> {
             long totalSent = emailQueueService.countByCampaignIdAndStatus(campaignId, EmailQueue.EmailStatus.SENT);
-            campaignEntity.setSentCount((int) totalSent);
+            campaign.setSentCount((int) totalSent);
 
-            if (totalSent >= campaignEntity.getTotalRecipients()) {
-                campaignEntity.setStatus(EmailCampaign.CampaignStatus.COMPLETED);
+            if (totalSent >= campaign.getTotalRecipients()) {
+                campaign.setStatus(EmailCampaign.CampaignStatus.COMPLETED);
             }
-            campaignRepository.save(campaignEntity);
+            campaignGateway.save(campaign);
         });
-    }
-
-    private EmailCampaign toDomain(EmailCampaignEntity entity) {
-        return EmailCampaign.builder()
-                .id(entity.getId())
-                .name(entity.getName())
-                .subject(entity.getSubject())
-                .content(entity.getContent())
-                .status(entity.getStatus())
-                .totalRecipients(entity.getTotalRecipients())
-                .sentCount(entity.getSentCount())
-                .audience(entity.getAudience())
-                .signatureId(entity.getSignatureId())
-                .scheduledAt(entity.getScheduledAt())
-                .createdAt(entity.getCreatedAt())
-                .updatedAt(entity.getUpdatedAt())
-                .build();
-    }
-
-    private EmailCampaignEntity toEntity(EmailCampaign domain) {
-        return EmailCampaignEntity.builder()
-                .id(domain.getId())
-                .name(domain.getName())
-                .subject(domain.getSubject())
-                .content(domain.getContent())
-                .status(domain.getStatus())
-                .totalRecipients(domain.getTotalRecipients())
-                .sentCount(domain.getSentCount())
-                .audience(domain.getAudience())
-                .signatureId(domain.getSignatureId())
-                .scheduledAt(domain.getScheduledAt())
-                .createdAt(domain.getCreatedAt())
-                .updatedAt(domain.getUpdatedAt())
-                .build();
     }
 }

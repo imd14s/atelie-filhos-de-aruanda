@@ -105,7 +105,7 @@ public class AdminBlogController {
         return ResponseEntity.noContent().build();
     }
 
-    @PutMapping("/comments/{id}/reply")
+    @PatchMapping("/comments/{id}/reply")
     @Operation(summary = "Responder a um comentário")
     public ResponseEntity<BlogCommentResponse> replyComment(
             @PathVariable UUID id,

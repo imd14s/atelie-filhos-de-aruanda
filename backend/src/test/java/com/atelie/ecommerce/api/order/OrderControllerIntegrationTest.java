@@ -5,9 +5,8 @@ import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.infrastructure.persistence.inventory.entity.InventoryMovementEntity;
-import com.atelie.ecommerce.domain.inventory.InventoryRepository;
+import com.atelie.ecommerce.infrastructure.persistence.inventory.jpa.JpaInventoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderItemEntity;
 import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
@@ -54,7 +53,7 @@ class OrderControllerIntegrationTest {
         private JpaProductVariantRepository variantRepository;
 
         @Autowired
-        private InventoryRepository inventoryRepository;
+        private JpaInventoryRepository inventoryRepository;
 
         @Autowired
         private com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository userRepository;
@@ -79,15 +78,17 @@ class OrderControllerIntegrationTest {
                 product.setActive(true);
                 product.ensureMainVariant().setId(UUID.randomUUID());
                 product = productRepository.save(product);
+                productRepository.flush();
 
                 variant = new ProductVariantEntity();
                 variant.setId(UUID.randomUUID());
                 variant.setProduct(product);
-                variant.setSku("SKU-123");
+                variant.setSku("SKU-ORD-" + java.util.UUID.randomUUID().toString().substring(0, 8));
                 variant.setPrice(new BigDecimal("100.00"));
                 variant.setStockQuantity(10);
                 variant.setActive(true);
                 variant = variantRepository.save(variant);
+                variantRepository.flush();
 
                 // Initial stock
                 InventoryMovementEntity initialStock = new InventoryMovementEntity();
@@ -97,6 +98,7 @@ class OrderControllerIntegrationTest {
                 initialStock.setProduct(product);
                 initialStock.setReason("Initial");
                 inventoryRepository.save(initialStock);
+                inventoryRepository.flush();
         }
 
         @Test

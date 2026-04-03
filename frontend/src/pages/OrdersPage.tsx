@@ -43,7 +43,7 @@ const OrdersPage: React.FC = () => {
     }, [user]);
 
     const fetchReviewedItems = (userId: string) => {
-        api.get(`/reviews/user/${userId}`)
+        api.get('/reviews/my')
             .then(res => {
                 const keys = new Set<string>(res.data.map((r: { orderId?: string; productId: string }) => 
                     r.orderId ? `${r.orderId}:${r.productId}` : r.productId

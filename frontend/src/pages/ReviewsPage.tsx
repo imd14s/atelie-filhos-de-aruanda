@@ -38,8 +38,8 @@ const ReviewsPage: React.FC = () => {
     const fetchReviews = (userId: string) => {
         setLoading(true);
         const endpoint = activeTab === 'pending'
-            ? `/reviews/user/${userId}/pending`
-            : `/reviews/user/${userId}`;
+            ? `/reviews/my/pending`
+            : `/reviews/my`;
 
         api.get(endpoint)
             .then(res => {

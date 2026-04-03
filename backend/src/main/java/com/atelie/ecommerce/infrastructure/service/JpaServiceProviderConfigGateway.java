@@ -95,4 +95,52 @@ public class JpaServiceProviderConfigGateway implements ServiceProviderConfigGat
         lastUpdate = LocalDateTime.now(clock);
         log.info("ServiceProviderConfig cache cleared.");
     }
+
+    @Override
+    public java.util.List<com.atelie.ecommerce.domain.service.model.ServiceProviderConfig> findAll() {
+        return configRepo.findAll().stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
+    @Override
+    public Optional<com.atelie.ecommerce.domain.service.model.ServiceProviderConfig> findTopByProviderIdAndEnvironmentOrderByVersionDesc(UUID providerId, String environment) {
+        return configRepo.findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, environment)
+                .map(this::toDomain);
+    }
+
+    @Override
+    public com.atelie.ecommerce.domain.service.model.ServiceProviderConfig save(com.atelie.ecommerce.domain.service.model.ServiceProviderConfig config) {
+        com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderConfigEntity entity = new com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderConfigEntity();
+        if (config.getId() != null) {
+            entity = configRepo.findById(config.getId()).orElse(entity);
+        }
+        
+        entity.setId(config.getId() != null ? config.getId() : UUID.randomUUID());
+        entity.setProviderId(config.getProviderId());
+        entity.setEnvironment(config.getEnvironment());
+        entity.setVersion(config.getVersion());
+        entity.setActive(config.isActive());
+        entity.setProviderCode(config.getProviderCode());
+        entity.setSecretsRef(config.getSecretsRef());
+        entity.setConfigJson(config.getConfigJson());
+        entity.setUpdatedAt(config.getUpdatedAt());
+
+        return toDomain(configRepo.save(entity));
+    }
+
+    private com.atelie.ecommerce.domain.service.model.ServiceProviderConfig toDomain(com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderConfigEntity entity) {
+        if (entity == null) return null;
+        return com.atelie.ecommerce.domain.service.model.ServiceProviderConfig.builder()
+                .id(entity.getId())
+                .providerId(entity.getProviderId())
+                .environment(entity.getEnvironment())
+                .version(entity.getVersion())
+                .active(entity.isActive())
+                .providerCode(entity.getProviderCode())
+                .secretsRef(entity.getSecretsRef())
+                .configJson(entity.getConfigJson())
+                .updatedAt(entity.getUpdatedAt())
+                .build();
+    }
 }

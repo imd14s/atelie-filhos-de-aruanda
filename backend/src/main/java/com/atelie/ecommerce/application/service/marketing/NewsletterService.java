@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import com.atelie.ecommerce.domain.marketing.gateway.NewsletterGateway;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
-import com.atelie.ecommerce.domain.marketing.repository.NewsletterSubscriberRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.domain.auth.gateway.UserGateway;
+import com.atelie.ecommerce.domain.auth.model.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -16,27 +16,36 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
+/**
+ * Service for managing newsletter subscriptions.
+ * Decoupled from infrastructure using Gateways.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class NewsletterService {
 
-    private final NewsletterSubscriberRepository subscriberRepository;
+    private final NewsletterGateway newsletterGateway;
     private final CommunicationService communicationService;
-    private final JpaUserRepository userRepository;
+    private final UserGateway userGateway;
 
+    /**
+     * Subscribes a given email to the newsletter.
+     * @param email The email to subscribe.
+     */
     @Transactional
     public void subscribe(String email) {
-        // 1. Sincronizar na entidade User
-        UserEntity user = userRepository.findByEmail(email).orElse(null);
-        String subscriberName = user != null ? user.getName() : "Inscrito";
+        // 1. Synchronize in the User domain model
+        User user = userGateway.findByEmail(email).orElse(null);
+        String subscriberName = user != null ? user.getName() : "Subscriber";
+        
         if (user != null) {
             user.setSubscribedNewsletter(true);
-            userRepository.save(user);
+            userGateway.save(user);
         }
 
-        // 2. Garantir registro no NewsletterSubscriber
-        NewsletterSubscriber subscriber = subscriberRepository.findByEmail(email)
+        // 2. Ensure registration as NewsletterSubscriber
+        NewsletterSubscriber subscriber = newsletterGateway.findByEmail(email)
                 .orElseGet(() -> NewsletterSubscriber.builder()
                         .email(email)
                         .active(true)
@@ -45,58 +54,77 @@ public class NewsletterService {
                         .build());
 
         subscriber.setActive(true);
-        subscriberRepository.save(subscriber);
+        newsletterGateway.save(subscriber);
 
-        // 3. Agendar e-mail de boas-vindas
+        // 3. Schedule welcome automation
         try {
             communicationService.sendAutomation(
                     AutomationType.NEWSLETTER_CONFIRM,
                     email,
                     Map.of("email", email, "name", subscriberName));
         } catch (Exception e) {
-            log.error("Erro ao enviar e-mail de boas-vindas para {}: {}", email, e.getMessage());
+            log.error("Error sending welcome email to {}: {}", email, e.getMessage());
         }
     }
 
+    /**
+     * Verifies a newsletter subscription token.
+     * @param token The verification token.
+     * @return Status message.
+     */
     @Transactional
     public String verify(String token) {
-        NewsletterSubscriber subscriber = subscriberRepository.findByVerificationToken(token)
-                .orElseThrow(() -> new NoSuchElementException("Token inválido ou expirado."));
+        NewsletterSubscriber subscriber = newsletterGateway.findByVerificationToken(token)
+                .orElseThrow(() -> new NoSuchElementException("Invalid or expired token."));
 
         if (Boolean.TRUE.equals(subscriber.getEmailVerified())) {
-            return "E-mail já verificado anteriormente.";
+            return "Email already verified.";
         }
 
         subscriber.setEmailVerified(true);
         subscriber.setActive(true);
-        subscriberRepository.save(subscriber);
-        return "Inscrição confirmada com sucesso!";
+        newsletterGateway.save(subscriber);
+        return "Subscription successfully confirmed!";
     }
 
+    /**
+     * Unsubscribes a user from the newsletter using a token.
+     * @param token The verification token.
+     * @return Status message.
+     */
     @Transactional
     public String unsubscribe(String token) {
-        NewsletterSubscriber subscriber = subscriberRepository.findByVerificationToken(token)
-                .orElseThrow(() -> new NoSuchElementException("Assinatura não encontrada."));
+        NewsletterSubscriber subscriber = newsletterGateway.findByVerificationToken(token)
+                .orElseThrow(() -> new NoSuchElementException("Subscription not found."));
 
         if (Boolean.FALSE.equals(subscriber.getActive())) {
-            return "Sua inscrição já estava cancelada.";
+            return "Your subscription was already cancelled.";
         }
 
         subscriber.setActive(false);
-        subscriberRepository.save(subscriber);
-        return "Inscrição cancelada com sucesso.";
+        newsletterGateway.save(subscriber);
+        return "Subscription successfully cancelled.";
     }
 
+    /**
+     * Retrieves all newsletter subscribers with pagination.
+     * @param pageable Pagination settings.
+     * @return Page of subscribers.
+     */
     @Transactional(readOnly = true)
     public Page<NewsletterSubscriber> getAllSubscribers(Pageable pageable) {
-        return subscriberRepository.findAll(pageable);
+        return newsletterGateway.findAll(pageable);
     }
 
+    /**
+     * Deletes a newsletter subscriber record by ID.
+     * @param id UUID of the subscriber.
+     */
     @Transactional
     public void deleteSubscriber(UUID id) {
-        if (!subscriberRepository.existsById(id)) {
-            throw new NoSuchElementException("Inscrito não encontrado.");
+        if (!newsletterGateway.existsById(id)) {
+            throw new NoSuchElementException("Subscriber not found.");
         }
-        subscriberRepository.deleteById(id);
+        newsletterGateway.deleteById(id);
     }
 }

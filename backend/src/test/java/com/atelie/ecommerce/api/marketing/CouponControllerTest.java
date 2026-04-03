@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
-import com.atelie.ecommerce.domain.marketing.repository.CouponRepository;
+import com.atelie.ecommerce.domain.marketing.gateway.CouponGateway;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -32,11 +33,11 @@ public class CouponControllerTest {
     private ObjectMapper objectMapper;
 
     @Autowired
-    private CouponRepository repository;
+    private CouponGateway gateway;
 
     @BeforeEach
     void setup() {
-        repository.deleteAll();
+        gateway.deleteAll();
     }
 
     @Test

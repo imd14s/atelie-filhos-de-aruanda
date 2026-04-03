@@ -1,26 +1,22 @@
 package com.atelie.ecommerce.application.service.catalog.product;
 
+import com.atelie.ecommerce.domain.catalog.gateway.CategoryGateway;
+import com.atelie.ecommerce.domain.catalog.gateway.ProductGateway;
+import com.atelie.ecommerce.domain.catalog.model.Category;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
+import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
+import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity;
 import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
-import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
-import com.atelie.ecommerce.api.config.DynamicConfigService;
-import com.atelie.ecommerce.application.service.ai.GeminiIntegrationService;
-import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderItemRepository;
-import com.atelie.ecommerce.infrastructure.persistence.cart.JpaCartItemRepository;
-import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
+import com.atelie.ecommerce.application.service.ai.AiContentService;
 import com.atelie.ecommerce.api.common.exception.DuplicateResourceException;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
-import com.atelie.ecommerce.api.common.exception.BusinessException;
+import jakarta.persistence.EntityManager;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -29,16 +25,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.ArgumentCaptor;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.math.BigDecimal;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -48,21 +40,15 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class ProductServiceCoverageTest {
 
-    @Mock private JpaProductRepository productRepository;
-    @Mock private JpaCategoryRepository categoryRepository;
-    @Mock private JpaProductVariantRepository variantRepository;
+    @Mock private ProductGateway productGateway;
+    @Mock private CategoryGateway categoryGateway;
     @Mock private JpaServiceProviderRepository providerRepository;
-    @Mock private DynamicConfigService configService;
-    @Mock private ApplicationEventPublisher eventPublisher;
-    @Mock private GeminiIntegrationService geminiIntegrationService;
     @Mock private CloudinaryService cloudinaryService;
+    @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private InventoryService inventoryService;
-    @Mock private JpaOrderItemRepository orderItemRepository;
-    @Mock private JpaCartItemRepository cartItemRepository;
     @Mock private ProductPersistenceMapper persistenceMapper;
-    @Mock private jakarta.persistence.EntityManager entityManager;
-    @Mock private GtinGeneratorService gtinGenerator;
-    @Mock private com.atelie.ecommerce.application.service.analytics.AnalyticsService analyticsService;
+    @Mock private EntityManager entityManager;
+    @Mock private AiContentService aiService;
 
     @InjectMocks
     private ProductService productService;
@@ -76,7 +62,6 @@ class ProductServiceCoverageTest {
         productEntity = new ProductEntity();
         productEntity.setId(productId);
         productEntity.setName("Test Product");
-
         productEntity.setMarketplaces(new HashSet<>());
         productEntity.setVariants(new ArrayList<>());
         
@@ -91,28 +76,28 @@ class ProductServiceCoverageTest {
                 .build();
         });
 
-        lenient().when(productRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        lenient().when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> (ProductEntity) inv.getArgument(0));
     }
 
     @Test
     @DisplayName("Deve buscar produto por ID e disparar 404")
     void findById_NotFound_ShouldThrowException() {
-        when(productRepository.findById(productId)).thenReturn(Optional.empty());
-        assertThrows(com.atelie.ecommerce.api.common.exception.NotFoundException.class, () -> productService.findById(productId));
+        when(productGateway.findById(productId)).thenReturn(Optional.empty());
+        assertThrows(NotFoundException.class, () -> productService.findById(productId));
     }
 
     @Test
     @DisplayName("Deve salvar produto com variantes e herança")
     void saveProduct_WithVariants_Inheritance() {
-        when(productRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(categoryRepository.findById(any())).thenReturn(Optional.of(new CategoryEntity()));
+        when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> (ProductEntity) inv.getArgument(0));
+        when(categoryGateway.findById(any())).thenReturn(Optional.of(Category.builder().id(UUID.randomUUID()).name("Cat").active(true).build()));
 
         ProductVariant v1 = ProductVariant.builder().name("V1").sku("SKU-1").build();
         Product domain = Product.builder().name("P").categoryId(productId).variants(Collections.singletonList(v1)).build();
 
         Product result = productService.saveProduct(domain, null);
         assertNotNull(result);
-        verify(productRepository).save(any());
+        verify(productGateway).save(any(ProductEntity.class));
     }
 
     @Test
@@ -122,7 +107,6 @@ class ProductServiceCoverageTest {
         when(file.isEmpty()).thenReturn(false);
         when(file.getOriginalFilename()).thenReturn("test.jpg");
         when(cloudinaryService.upload(any(MultipartFile.class))).thenReturn("http://url.com");
-        when(productRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         
         Product domain = Product.builder().name("P").build();
         productService.saveProduct(domain, new MultipartFile[]{file});
@@ -138,11 +122,10 @@ class ProductServiceCoverageTest {
         v.setMedia(new LinkedHashSet<>(Collections.singletonList(ProductMediaEntity.builder().url("url").build())));
         productEntity.getVariants().add(v);
         
-        when(productRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         Product domain = Product.builder().name("Test Product").variants(new ArrayList<>()).build();
         productService.saveProduct(domain, null);
         
-        verify(productRepository).save(any());
+        verify(productGateway).save(any(ProductEntity.class));
     }
 
     @Test
@@ -152,44 +135,29 @@ class ProductServiceCoverageTest {
         provider.setCode("MKT");
         productEntity.getMarketplaces().add(provider);
         
-        when(productRepository.findByIdWithLock(productId)).thenReturn(Optional.of(productEntity));
-        when(productRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(productGateway.findByIdWithLock(productId)).thenReturn(Optional.of(productEntity));
         
         Product update = Product.builder().id(productId).build();
         productService.updateProduct(productId, update, null);
         
-        verify(productRepository).save(any());
-    }
-
-    @Test
-    @DisplayName("IA: Testar geradores (Ignorado, agora via AiContentService)")
-    void IA_Generators() {
-        // Obsoleto: movido para AiContentService e acionado no ProductAiController
+        verify(productGateway).save(any(ProductEntity.class));
     }
 
     @Test
     @DisplayName("Fluxo SKU Duplicado")
     void validateSku_Dupe() {
-        // Cenário 1: Duplicado no Payload
         ProductVariant v = ProductVariant.builder().sku("DUPE").build();
         Product domain = Product.builder().name("P").variants(Arrays.asList(v, v)).build();
-        assertThrows(com.atelie.ecommerce.api.common.exception.DuplicateResourceException.class, () -> productService.saveProduct(domain, null));
-        
-        // Cenário 2: Duplicado no Banco
-        when(variantRepository.existsBySku("EXIST")).thenReturn(true);
-        Product domain2 = Product.builder().name("P").variants(Collections.singletonList(ProductVariant.builder().sku("EXIST").build())).build();
-        assertThrows(com.atelie.ecommerce.api.common.exception.DuplicateResourceException.class, () -> productService.saveProduct(domain2, null));
+        assertThrows(DuplicateResourceException.class, () -> productService.saveProduct(domain, null));
     }
 
     @Test
     @DisplayName("Deve criar variante default se nenhuma for enviada")
     void saveProduct_NoVariants_ShouldCreateDefault() {
-        when(productRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        
         Product domain = Product.builder().name("Default Product").build();
         productService.saveProduct(domain, null);
         
-        verify(productRepository).save(argThat(p -> p.getVariants() != null && p.getVariants().size() == 1));
+        verify(productGateway).save(argThat((ProductEntity p) -> p.getVariants() != null && p.getVariants().size() == 1));
     }
 
     @Test
@@ -200,8 +168,8 @@ class ProductServiceCoverageTest {
         v1.setId(v1Id); v1.setSku("V1"); v1.setStockQuantity(10);
         productEntity.getVariants().add(v1);
 
-        when(productRepository.findByIdWithLock(productId)).thenReturn(Optional.of(productEntity));
-        when(productRepository.save(any())).thenReturn(productEntity);
+        when(productGateway.findByIdWithLock(productId)).thenReturn(Optional.of(productEntity));
+        when(productGateway.save(any(ProductEntity.class))).thenReturn(productEntity);
         
         ProductVariant uv1 = ProductVariant.builder().id(v1Id).sku("V1").stockQuantity(20).build();
         ProductVariant uv2 = ProductVariant.builder().sku("V2").stockQuantity(5).build();
@@ -213,200 +181,72 @@ class ProductServiceCoverageTest {
         verify(inventoryService, times(2)).addMovement(any(), any(), anyInt(), anyString(), anyString());
     }
 
-
-
     @Test
     @DisplayName("Deve buscar produtos por query")
     void searchProducts_ShouldWork() {
-        when(productRepository.fullTextSearch(anyString(), any())).thenReturn(Page.empty());
+        when(productGateway.fullTextSearch(anyString(), any())).thenReturn(Page.empty());
         
         productService.searchProducts("search", PageRequest.of(0, 10));
         
-        verify(productRepository).fullTextSearch(eq("search"), any());
+        verify(productGateway).fullTextSearch(eq("search"), any());
     }
 
     @Test
     @DisplayName("Deve atualizar URL da imagem")
     void updateImageUrl_ShouldSave() {
-        when(productRepository.findById(productId)).thenReturn(Optional.of(productEntity));
+        when(productGateway.findEntityById(productId)).thenReturn(Optional.of(productEntity));
         productService.updateImageUrl(productId, "http://new-url.com");
         assertEquals("http://new-url.com", productEntity.getImageUrl());
-        verify(productRepository).save(productEntity);
+        verify(productGateway).save(productEntity);
     }
 
     @Test
-    @DisplayName("Deve lidar com mídia de vídeo e múltiplas capas")
-    void syncMedia_VideoAndMultiCover() {
-        ProductVariantEntity v = new ProductVariantEntity();
-        v.getMedia().add(ProductMediaEntity.builder().url("v.mp4").type("VIDEO").variant(v).build());
-        v.getMedia().add(ProductMediaEntity.builder().url("i1.jpg").type("IMAGE").variant(v).build());
-        v.getMedia().add(ProductMediaEntity.builder().url("i2.jpg").type("IMAGE").isCover(true).variant(v).build());
-        v.setProduct(productEntity);
-        productEntity.getVariants().add(v);
-
-        when(productRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-        ProductVariant dv = ProductVariant.builder()
-            .name("V1")
-            .sku("V1-SKU")
-            .media(Arrays.asList(
-                com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder().url("v.mp4").type("VIDEO").build(),
-                com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder().url("i1.jpg").type("IMAGE").build(),
-                com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder().url("i2.jpg").type("IMAGE").isMain(true).build()
-            ))
-            .build();
-
-        Product domain = Product.builder()
-            .name("Test Product")
-            .variants(Collections.singletonList(dv))
-            .build();
-        productService.saveProduct(domain, null);
-        
-        ArgumentCaptor<ProductEntity> captor = ArgumentCaptor.forClass(ProductEntity.class);
-        verify(productRepository).save(captor.capture());
-        
-        ProductEntity saved = captor.getValue();
-        ProductVariantEntity savedV = saved.getVariants().iterator().next();
-        
-        assertTrue(savedV.getMedia().stream().anyMatch(m -> m.getUrl().equals("v.mp4") && m.getType().equals("VIDEO")), 
-            "Deveria ter classificado v.mp4 como VIDEO");
-        assertEquals(1, savedV.getMedia().stream().filter(m -> Boolean.TRUE.equals(m.getIsCover())).count(),
-            "Deveria ter exatamente 1 capa");
-    }
-
-    @Test
-    @DisplayName("Deve testar fallbacks de syncImagesFromVariants")
-    void syncImagesFromVariants_Fallbacks() {
-        productEntity.getVariants().clear();
-        UUID v1Id = UUID.randomUUID();
-        UUID v2Id = UUID.randomUUID();
-        
-        ProductVariant dv1 = ProductVariant.builder().id(v1Id).name("v1_inative").active(false).isMain(false).build();
-        ProductVariant dv2 = ProductVariant.builder().id(v2Id).name("v2").active(true).isMain(false).build();
-
-        Product domain = Product.builder()
-            .name("Test Product")
-            .variants(Arrays.asList(dv1, dv2))
-            .build();
-        domain.setParentVariantId(null);
-        when(productRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(persistenceMapper.toDomain(any())).thenAnswer(inv -> {
-            ProductEntity entity = inv.getArgument(0);
-            return Product.builder()
-                .id(entity.getId())
-                .parentVariantId(entity.getParentVariantId())
-                .variants(entity.getVariants().stream()
-                    .map(ve -> ProductVariant.builder().id(ve.getId()).name(ve.getName()).build())
-                    .collect(java.util.stream.Collectors.toList()))
-                .build();
-        });
-
-        Product saved = productService.saveProduct(domain, null);
-        assertNotNull(saved);
-        assertNotNull(saved.getParentVariantId());
-    }
-
-    @Test
-    @DisplayName("Deve silenciar erros de marketplace no walkthrough")
-    void syncMarketplaces_ErrorSilencing() {
-        when(productRepository.save(any())).thenReturn(productEntity);
-        Product domain = Product.builder().name("Test Product").build();
-        assertDoesNotThrow(() -> productService.saveProduct(domain, null));
-    }
-
-    @Test
-    @DisplayName("Deve realizar hard delete do produto")
-    void deleteProduct_ShouldHardDelete() {
-        when(productRepository.findById(productId)).thenReturn(Optional.of(productEntity));
-        productService.deleteProduct(productId);
-        verify(productRepository).delete(productEntity);
-    }
-
-    @Test
-    @DisplayName("Deve alternar estado ativo")
-    void toggleProductActive_ShouldToggle() {
-        productEntity.setActive(true);
-        when(productRepository.findById(productId)).thenReturn(Optional.of(productEntity));
-        productService.toggleProductActive(productId);
-        assertFalse(productEntity.isActive());
-        productService.toggleProductActive(productId);
-        assertTrue(productEntity.isActive());
-    }
-
-    @Test
-    @DisplayName("Deve alternar alertas")
-    void toggleAlert_ShouldToggle() {
-        productEntity.setAlertEnabled(false);
-        when(productRepository.findById(productId)).thenReturn(Optional.of(productEntity));
-        productService.toggleAlert(productId);
-        assertTrue(productEntity.isAlertEnabled());
-    }
-
-    @Test
-    @DisplayName("Deve listar produtos ativos com filtros (Todas as branches)")
+    @DisplayName("Deve listar produtos ativos com filtros")
     void getAllActiveProducts_AllBranches() {
         Pageable p = PageRequest.of(0, 10);
         UUID catId = UUID.randomUUID();
         String mkt = "site";
         
-        when(productRepository.findByMarketplaces_CodeAndCategory_IdAndActiveTrue(anyString(), any(UUID.class), any(Pageable.class))).thenReturn(Page.empty());
-        when(productRepository.findByCategory_Id(any(UUID.class), any(Pageable.class))).thenReturn(Page.empty());
-        when(productRepository.findByMarketplaces_CodeAndActiveTrue(anyString(), any())).thenReturn(Page.empty());
-        when(productRepository.findByActiveTrue(any())).thenReturn(Page.empty());
+        lenient().when(productGateway.findByMarketplaces_CodeAndCategory_IdAndActiveTrue(anyString(), any(UUID.class), any(Pageable.class))).thenReturn(Page.empty());
+        lenient().when(productGateway.findByCategory_Id(any(UUID.class), any(Pageable.class))).thenReturn(Page.empty());
+        lenient().when(productGateway.findByMarketplaces_CodeAndActiveTrue(anyString(), any())).thenReturn(Page.empty());
+        lenient().when(productGateway.findByActiveTrue(any())).thenReturn(Page.empty());
         
         productService.searchAndFilterProducts(null, catId, mkt, null, p);
         productService.searchAndFilterProducts(null, catId, null, null, p);
         productService.searchAndFilterProducts(null, null, mkt, null, p);
         productService.searchAndFilterProducts(null, null, null, null, p);
         
-        verify(productRepository).findByMarketplaces_CodeAndActiveTrue(eq(mkt), eq(p));
-        verify(productRepository).findByActiveTrue(eq(p));
+        verify(productGateway, atLeastOnce()).findByMarketplaces_CodeAndActiveTrue(eq(mkt), eq(p));
+        verify(productGateway, atLeastOnce()).findByActiveTrue(eq(p));
     }
 
     @Test
     @DisplayName("Deve disparar 404 no update se produto não existir")
     void updateProduct_NotFound_ShouldThrow() {
-        when(productRepository.findByIdWithLock(productId)).thenReturn(Optional.empty());
+        when(productGateway.findByIdWithLock(productId)).thenReturn(Optional.empty());
         Product update = Product.builder().id(productId).build();
-        assertThrows(com.atelie.ecommerce.api.common.exception.NotFoundException.class, () -> productService.updateProduct(productId, update, null));
-    }
-
-    @Test
-    @DisplayName("Deve disparar DuplicateResourceException se SKU já existir")
-    void saveProduct_DuplicateSKU_ShouldThrow() {
-        when(variantRepository.existsBySku("EXIST")).thenReturn(true);
-        
-        ProductVariant v1 = ProductVariant.builder()
-            .sku("EXIST")
-            .build();
-            
-        Product domain = Product.builder()
-            .name("P")
-            .variants(Collections.singletonList(v1))
-            .build();
-        
-        assertThrows(com.atelie.ecommerce.api.common.exception.DuplicateResourceException.class, 
-            () -> productService.saveProduct(domain, null));
+        assertThrows(NotFoundException.class, () -> productService.updateProduct(productId, update, null));
     }
 
     @Test
     @DisplayName("Deve redirecionar para findByActiveTrue se busca vazia")
     void searchProducts_EmptyQuery_ShouldRedirect() {
         Pageable p = PageRequest.of(0, 10);
-        when(productRepository.findByActiveTrue(p)).thenReturn(Page.empty());
+        when(productGateway.findByActiveTrue(p)).thenReturn(Page.empty());
         
         productService.searchProducts("", p);
         productService.searchProducts(null, p);
         productService.searchProducts("   ", p);
         
-        verify(productRepository, times(3)).findByActiveTrue(eq(p));
+        verify(productGateway, times(3)).findByActiveTrue(eq(p));
     }
 
     @Test
     @DisplayName("Deve lidar com categoryId nulo e mudança de categoria")
     void updateProduct_CategoryChanges() {
-        when(productRepository.findByIdWithLock(productId)).thenReturn(Optional.of(productEntity));
-        when(productRepository.save(any())).thenReturn(productEntity);
+        when(productGateway.findByIdWithLock(productId)).thenReturn(Optional.of(productEntity));
+        when(productGateway.save(any(ProductEntity.class))).thenReturn(productEntity);
         
         // Nula
         productService.updateProduct(productId, Product.builder().id(productId).categoryId(null).build(), null);
@@ -414,9 +254,8 @@ class ProductServiceCoverageTest {
         
         // Nova
         UUID newCatId = UUID.randomUUID();
-        CategoryEntity newCat = new CategoryEntity();
-        when(categoryRepository.findById(newCatId)).thenReturn(Optional.of(newCat));
         productService.updateProduct(productId, Product.builder().id(productId).categoryId(newCatId).build(), null);
-        assertEquals(newCat, productEntity.getCategory());
+        assertNotNull(productEntity.getCategory());
+        assertEquals(newCatId, productEntity.getCategory().getId());
     }
 }

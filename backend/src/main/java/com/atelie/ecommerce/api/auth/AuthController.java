@@ -2,12 +2,14 @@ package com.atelie.ecommerce.api.auth;
 
 import com.atelie.ecommerce.api.auth.dto.*;
 import com.atelie.ecommerce.application.service.auth.AuthService;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import jakarta.validation.Valid;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.beans.factory.annotation.Value;
 
@@ -103,14 +105,15 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<LoginResponse> me(@RequestHeader(value = "X-App-ID", defaultValue = "store") String appId) {
-        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+    public ResponseEntity<LoginResponse> me(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestHeader(value = "X-App-ID", defaultValue = "store") String appId) {
         
-        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
+        if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
-        String role = auth.getAuthorities().stream()
+        String role = principal.getAuthorities().stream()
                 .findFirst()
                 .map(org.springframework.security.core.GrantedAuthority::getAuthority)
                 .orElse("ROLE_CUSTOMER")
@@ -119,20 +122,16 @@ public class AuthController {
         // Validação estrita de Role baseada no X-App-ID
         if ("dashboard".equalsIgnoreCase(appId)) {
             if (!"ADMIN".equalsIgnoreCase(role) && !"EMPLOYEE".equalsIgnoreCase(role)) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
             }
         } else if ("store".equalsIgnoreCase(appId)) {
             if (!"CUSTOMER".equalsIgnoreCase(role)) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
             }
         } else {
-             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
 
-        String username = auth.getPrincipal() instanceof org.springframework.security.core.userdetails.UserDetails userDetails 
-                ? userDetails.getUsername() 
-                : auth.getName();
-
-        return ResponseEntity.ok(authService.getUserProfile(username));
+        return ResponseEntity.ok(authService.getUserProfile(principal.getEmail()));
     }
 }

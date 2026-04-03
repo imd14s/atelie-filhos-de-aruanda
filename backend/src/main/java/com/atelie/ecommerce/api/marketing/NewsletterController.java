@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.api.marketing;
 
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.NewsletterService;
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
 import lombok.RequiredArgsConstructor;
@@ -8,8 +9,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -25,14 +26,9 @@ public class NewsletterController {
     private final NewsletterService newsletterService;
 
     @PostMapping("/subscribe")
-    public ResponseEntity<?> subscribe() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("message", "Você precisa estar logado para assinar a newsletter."));
-        }
-
-        String email = auth.getName();
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<?> subscribe(@AuthenticationPrincipal UserPrincipal principal) {
+        String email = principal.getEmail();
 
         try {
             newsletterService.subscribe(email);
@@ -83,11 +79,13 @@ public class NewsletterController {
     }
 
     @GetMapping("/subscribers")
+    @PreAuthorize("hasRole('ADMIN')")
     public Page<NewsletterSubscriber> getAllSubscribers(Pageable pageable) {
         return newsletterService.getAllSubscribers(pageable);
     }
 
     @DeleteMapping("/subscribers/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> deleteSubscriber(@PathVariable UUID id) {
         try {
             newsletterService.deleteSubscriber(id);

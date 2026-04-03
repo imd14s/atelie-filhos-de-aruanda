@@ -26,9 +26,17 @@ public interface ProductPersistenceMapper {
     @Mapping(target = "media", source = "media", qualifiedByName = "mapMediaToDomain")
     com.atelie.ecommerce.domain.catalog.model.Product toDomain(ProductEntity entity);
 
+    @Mapping(target = "category", ignore = true)
+    @Mapping(target = "variants", ignore = true) 
+    @Mapping(target = "media", ignore = true)
+    ProductEntity toEntity(Product product);
+
     @Mapping(target = "productId", source = "product.id")
     @Mapping(target = "media", source = "media", qualifiedByName = "mapMediaToDomain")
     ProductVariant toDomainVariant(ProductVariantEntity entity);
+
+    @Mapping(target = "product", ignore = true)
+    ProductVariantEntity toEntityVariant(ProductVariant domain);
 
     @Named("mapMediaToDomain")
     default List<ProductMedia> mapMediaToDomain(java.util.Collection<ProductMediaEntity> entities) {

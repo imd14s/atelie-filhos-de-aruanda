@@ -8,9 +8,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -52,16 +51,12 @@ public class BlogController {
 
     @PostMapping("/posts/{postId}/comments")
     @Operation(summary = "Adicionar um comentário a um artigo (Requer autenticação)")
+    @org.springframework.security.access.prepost.PreAuthorize("isAuthenticated()")
     public ResponseEntity<BlogCommentResponse> addComment(
             @PathVariable UUID postId,
             @RequestBody BlogCommentRequest request,
-            Authentication authentication) {
+            @AuthenticationPrincipal UserPrincipal principal) {
         
-        if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getPrincipal())) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
-
-        UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
         UUID userId = UUID.fromString(principal.getId());
         
         request.setPostId(postId);

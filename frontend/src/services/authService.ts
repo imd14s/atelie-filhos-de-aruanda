@@ -277,8 +277,8 @@ export const authService = {
         toggle: async (productId: string): Promise<boolean> => {
             if (!productId) return false;
             try {
-                // O backend já possui lógica de toggle no POST /api/favorites/{productId}
-                await api.post(`/favorites/${productId}`, null, {
+                // O backend já possui lógica de toggle no POST /api/favorites
+                await api.post('/favorites', { productId: productId }, {
                     headers: TENANT_HEADER
                 });
                 return true;

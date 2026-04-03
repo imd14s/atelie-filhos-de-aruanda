@@ -60,7 +60,7 @@ public class ProductControllerTest {
                         ProductCreateRequest.VariantRequest.builder()
                                 .name(title)
                                 .description(title + " Description")
-                                .sku("SKU-" + title)
+                                .sku("SKU-" + UUID.randomUUID().toString().substring(0, 8))
                                 .price(BigDecimal.valueOf(100.0))
                                 .stock(10)
                                 .isMain(true)

@@ -1,8 +1,11 @@
 package com.atelie.ecommerce.api.payment;
 
+import com.atelie.ecommerce.api.checkout.dto.CheckoutItemRequest;
+import com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest;
+import com.atelie.ecommerce.api.checkout.dto.CheckoutResponse;
+import com.atelie.ecommerce.api.checkout.dto.CheckoutShippingRequest;
 import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
-import com.atelie.ecommerce.application.service.payment.PaymentService;
-import com.atelie.ecommerce.application.service.payment.dto.CreatePixPaymentRequest;
+import com.atelie.ecommerce.application.service.checkout.CheckoutService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,10 +19,12 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -27,7 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@WithMockUser
+@WithMockUser(authorities = "ROLE_CUSTOMER")
 @ActiveProfiles("test")
 public class PaymentControllerIntegrationTest {
 
@@ -38,28 +43,41 @@ public class PaymentControllerIntegrationTest {
     private ObjectMapper objectMapper;
 
     @MockBean
-    private PaymentService paymentService;
+    private CheckoutService checkoutService;
 
     @Test
-    @DisplayName("Deve criar pagamento PIX via Controller")
-    void shouldCreatePixPaymentSuccessfully() throws Exception {
-        UUID orderId = UUID.randomUUID();
-        CreatePixPaymentRequest request = new CreatePixPaymentRequest(orderId, "test@test.com", "12345678909", new BigDecimal("50.00"));
+    @DisplayName("Deve processar checkout via Controller unificado (PIX)")
+    void shouldProcessCheckoutSuccessfully() throws Exception {
+        UUID productId = UUID.randomUUID();
+        UUID variantId = UUID.randomUUID();
         
-        PaymentResponse mockResponse = new PaymentResponse(
-                "pending", "MERCADOPAGO", new BigDecimal("50.00"), false, 
+        CheckoutItemRequest item = new CheckoutItemRequest(productId, variantId, 1);
+        CheckoutShippingRequest shipping = new CheckoutShippingRequest(
+                "Rua Teste", "123", null, "Bairro", "Cidade", "SP", "01000-000", 
+                new BigDecimal("15.00"), "correios"
+        );
+        
+        CheckoutProcessRequest request = new CheckoutProcessRequest(
+                "Test User", "test@test.com", "pix", null, null, null, 
+                "12345678909", "CPF", 1, List.of(item), shipping, 
+                null, BigDecimal.ZERO, false, null, null, null, null, null, null, null
+        );
+        
+        PaymentResponse paymentResponse = new PaymentResponse(
+                "pending", "MERCADOPAGO", new BigDecimal("65.00"), false, 
                 Map.of("qr_code", "pix-raw-data", "external_id", "pay-123")
         );
 
-        when(paymentService.createPixPayment(any(CreatePixPaymentRequest.class))).thenReturn(mockResponse);
+        CheckoutResponse mockResponse = new CheckoutResponse(UUID.randomUUID(), "PENDING", paymentResponse);
 
-        mockMvc.perform(post("/api/payments/pix")
+        when(checkoutService.processCheckout(any(CheckoutProcessRequest.class), any())).thenReturn(mockResponse);
+
+        mockMvc.perform(post("/api/checkout/process")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("pending"))
-                .andExpect(jsonPath("$.provider").value("MERCADOPAGO"))
-                .andExpect(jsonPath("$.amount").value(50.00))
-                .andExpect(jsonPath("$.metadata.qr_code").value("pix-raw-data"));
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.payment.provider").value("MERCADOPAGO"))
+                .andExpect(jsonPath("$.payment.metadata.qr_code").value("pix-raw-data"));
     }
 }

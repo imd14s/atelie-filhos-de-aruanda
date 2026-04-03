@@ -1,8 +1,7 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import com.atelie.ecommerce.domain.marketing.gateway.EmailTemplateGateway;
 import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailTemplateEntity;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailTemplateRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,7 +22,7 @@ import static org.mockito.Mockito.*;
 class EmailTemplateServiceTest {
 
     @Mock
-    private JpaEmailTemplateRepository templateRepository;
+    private EmailTemplateGateway templateGateway;
 
     @InjectMocks
     private EmailTemplateService templateService;
@@ -33,7 +32,7 @@ class EmailTemplateServiceTest {
     @Test
     @DisplayName("listAll - Sucesso")
     void listAll_Success() {
-        when(templateRepository.findAll()).thenReturn(List.of(new EmailTemplateEntity()));
+        when(templateGateway.findAll()).thenReturn(List.of(new EmailTemplate()));
         List<EmailTemplate> result = templateService.getAllTemplates();
         assertFalse(result.isEmpty());
     }
@@ -42,13 +41,13 @@ class EmailTemplateServiceTest {
     @DisplayName("getById - Sucesso e Erro")
     void getById_Ddt() {
         // Found
-        EmailTemplateEntity entity = new EmailTemplateEntity();
-        when(templateRepository.findById(TEMPLATE_ID)).thenReturn(Optional.of(entity));
+        EmailTemplate domain = new EmailTemplate();
+        when(templateGateway.findById(TEMPLATE_ID)).thenReturn(Optional.of(domain));
         EmailTemplate result = templateService.getTemplateById(TEMPLATE_ID);
         assertNotNull(result);
 
         // Not Found
-        when(templateRepository.findById(TEMPLATE_ID)).thenReturn(Optional.empty());
+        when(templateGateway.findById(TEMPLATE_ID)).thenReturn(Optional.empty());
         assertThrows(NoSuchElementException.class, () -> templateService.getTemplateById(TEMPLATE_ID));
     }
 
@@ -57,30 +56,17 @@ class EmailTemplateServiceTest {
     void save_Success() {
         EmailTemplate domain = new EmailTemplate();
         
-        when(templateRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(templateGateway.save(any())).thenAnswer(i -> i.getArgument(0));
         EmailTemplate result = templateService.saveTemplate(domain);
         
         assertNotNull(result);
-        verify(templateRepository).save(any());
+        verify(templateGateway).save(any());
     }
 
     @Test
     @DisplayName("delete - Sucesso")
     void delete_Ddt() {
         templateService.deleteTemplate(TEMPLATE_ID);
-        verify(templateRepository).deleteById(TEMPLATE_ID);
-    }
-
-    @Test
-    @DisplayName("Mapping - toEntity casos")
-    void toEntity_Mapping() {
-        assertNull(templateService.toEntity(null));
-
-        EmailTemplate domain = new EmailTemplate();
-        domain.setId(TEMPLATE_ID);
-        
-        EmailTemplateEntity entity = templateService.toEntity(domain);
-        assertNotNull(entity);
-        assertEquals(TEMPLATE_ID, entity.getId());
+        verify(templateGateway).deleteById(TEMPLATE_ID);
     }
 }

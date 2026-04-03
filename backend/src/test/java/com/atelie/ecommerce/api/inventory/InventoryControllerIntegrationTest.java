@@ -2,8 +2,7 @@ package com.atelie.ecommerce.api.inventory;
 
 import com.atelie.ecommerce.api.inventory.dto.InventoryAdjustmentRequest;
 import com.atelie.ecommerce.domain.inventory.MovementType;
-import com.atelie.ecommerce.domain.inventory.InventoryRepository;
-import com.atelie.ecommerce.infrastructure.persistence.inventory.entity.InventoryMovementEntity;
+import com.atelie.ecommerce.infrastructure.persistence.inventory.jpa.JpaInventoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -37,7 +36,7 @@ class InventoryControllerIntegrationTest {
         private MockMvc mockMvc;
 
         @Autowired
-        private InventoryRepository inventoryRepository;
+        private JpaInventoryRepository inventoryRepository;
 
         @Autowired
         private JpaProductRepository productRepository;

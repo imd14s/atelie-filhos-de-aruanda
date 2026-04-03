@@ -2,7 +2,7 @@ package com.atelie.ecommerce.application.service.subscription;
 
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan;
-import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetEntity;
+import com.atelie.ecommerce.domain.media.model.MediaAsset;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionFrequencyRuleEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanEntity;
@@ -84,7 +84,7 @@ class SubscriptionPlanServiceTest {
     void save_SuccessWithImage() {
         MultipartFile image = mock(MultipartFile.class);
         when(image.isEmpty()).thenReturn(false);
-        MediaAssetEntity asset = mock(MediaAssetEntity.class);
+        MediaAsset asset = mock(MediaAsset.class);
         when(asset.getId()).thenReturn(123L);
         when(mediaStorageService.upload(any(), anyString(), anyBoolean())).thenReturn(asset);
         

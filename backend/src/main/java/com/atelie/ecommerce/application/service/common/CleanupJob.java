@@ -1,10 +1,11 @@
 package com.atelie.ecommerce.application.service.common;
 
+import com.atelie.ecommerce.domain.auth.gateway.UserGateway;
+import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.domain.marketing.gateway.NewsletterGateway;
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
-import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaNewsletterSubscriberRepository;
 import com.atelie.ecommerce.api.config.DynamicConfigService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -12,21 +13,18 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
+/**
+ * Job for routine maintenance and cleanup.
+ * Refactored to use Domain Gateways for Clean Architecture compliance.
+ */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class CleanupJob {
 
-    private final JpaUserRepository userRepository;
-    private final JpaNewsletterSubscriberRepository subscriberRepository;
+    private final UserGateway userGateway;
+    private final NewsletterGateway newsletterGateway;
     private final DynamicConfigService configService;
-
-    public CleanupJob(JpaUserRepository userRepository,
-            JpaNewsletterSubscriberRepository subscriberRepository,
-            DynamicConfigService configService) {
-        this.userRepository = userRepository;
-        this.subscriberRepository = subscriberRepository;
-        this.configService = configService;
-    }
 
     /**
      * Run every hour to cleanup unverified accounts and subscribers.
@@ -53,15 +51,15 @@ public class CleanupJob {
         log.info("Starting cleanup for records created before {} (Wait time: {})", cutoff, waitTime);
 
         // Cleanup unverified users
-        long deletedUsers = userRepository.findAll().stream()
-                .filter(u -> !u.getEmailVerified() && u.getCreatedAt().isBefore(cutoff))
-                .peek(u -> userRepository.delete(u))
+        long deletedUsers = userGateway.findAll().stream()
+                .filter(u -> !Boolean.TRUE.equals(u.getEmailVerified()) && u.getCreatedAt().isBefore(cutoff))
+                .peek(userGateway::delete)
                 .count();
 
         // Cleanup unverified newsletter subscribers
-        long deletedSubscribers = subscriberRepository.findAll().stream()
-                .filter(s -> !s.getEmailVerified() && s.getSubscribedAt().isBefore(cutoff))
-                .peek(s -> subscriberRepository.delete(s))
+        long deletedSubscribers = newsletterGateway.findAll(org.springframework.data.domain.Pageable.unpaged()).getContent().stream()
+                .filter(s -> !Boolean.TRUE.equals(s.getEmailVerified()) && s.getSubscribedAt().isBefore(cutoff))
+                .peek(s -> newsletterGateway.deleteById(s.getId()))
                 .count();
 
         if (deletedUsers > 0 || deletedSubscribers > 0) {

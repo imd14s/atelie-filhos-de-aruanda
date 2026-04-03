@@ -10,12 +10,20 @@ import java.util.UUID;
 
 @Data
 @Builder
-@NoArgsConstructor
 @AllArgsConstructor
+@NoArgsConstructor
 public class Category {
     private UUID id;
     private String name;
     private Boolean active;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
+    public static Category create(UUID id, String name, Boolean active) {
+        return Category.builder()
+                .id(id)
+                .name(name)
+                .active(active)
+                .build();
+    }
 }

@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.application.service.marketing;
 
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
-import com.atelie.ecommerce.domain.marketing.repository.CouponRepository;
+import com.atelie.ecommerce.domain.marketing.gateway.CouponGateway;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
@@ -29,7 +29,7 @@ import static org.mockito.Mockito.*;
 class CouponServiceTest {
 
     @Mock
-    private CouponRepository couponRepository;
+    private CouponGateway couponGateway;
 
     @Mock
     private JpaProductVariantRepository variantRepository;
@@ -46,13 +46,13 @@ class CouponServiceTest {
     void create_Success() {
         Coupon coupon = new Coupon();
         coupon.setCode(CODE);
-        when(couponRepository.findByCode(CODE)).thenReturn(Optional.empty());
-        when(couponRepository.save(coupon)).thenReturn(coupon);
+        when(couponGateway.findByCode(CODE)).thenReturn(Optional.empty());
+        when(couponGateway.save(coupon)).thenReturn(coupon);
 
         Coupon result = couponService.create(coupon);
 
         assertNotNull(result);
-        verify(couponRepository).save(coupon);
+        verify(couponGateway).save(coupon);
     }
 
     @Test
@@ -60,7 +60,7 @@ class CouponServiceTest {
     void create_DuplicateCode_ThrowsException() {
         Coupon coupon = new Coupon();
         coupon.setCode(CODE);
-        when(couponRepository.findByCode(CODE)).thenReturn(Optional.of(coupon));
+        when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
 
         assertThrows(IllegalArgumentException.class, () -> couponService.create(coupon));
     }
@@ -92,7 +92,7 @@ class CouponServiceTest {
         coupon.setOwnerId(testCase.ownerId);
         coupon.setValidProductIds(testCase.validProductIds);
 
-        when(couponRepository.findByCode(CODE)).thenReturn(Optional.of(coupon));
+        when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
 
         if (testCase.cartProductIds != null) {
             for (String idStr : testCase.cartProductIds) {
@@ -135,7 +135,7 @@ class CouponServiceTest {
     @Test
     @DisplayName("validate - Cupom Inexistente")
     void validate_CouponNotFound_ThrowsException() {
-        when(couponRepository.findByCode(CODE)).thenReturn(Optional.empty());
+        when(couponGateway.findByCode(CODE)).thenReturn(Optional.empty());
         assertThrows(NoSuchElementException.class, () -> couponService.validate(CODE, USER_ID, BigDecimal.ONE, null));
     }
 
@@ -146,28 +146,28 @@ class CouponServiceTest {
         Coupon details = new Coupon();
         details.setCode("NEWCODE");
         
-        when(couponRepository.findById(COUPON_ID)).thenReturn(Optional.of(existing));
-        when(couponRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.of(existing));
+        when(couponGateway.save(any())).thenAnswer(i -> i.getArgument(0));
 
         Coupon result = couponService.update(COUPON_ID, details);
 
         assertEquals("NEWCODE", result.getCode());
-        verify(couponRepository).save(any());
+        verify(couponGateway).save(any());
     }
 
     @Test
     @DisplayName("update - Não Encontrado")
     void update_NotFound_ThrowsException() {
-        when(couponRepository.findById(COUPON_ID)).thenReturn(Optional.empty());
+        when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.empty());
         assertThrows(NoSuchElementException.class, () -> couponService.update(COUPON_ID, new Coupon()));
     }
 
     @Test
     @DisplayName("delete - Sucesso")
     void delete_Success() {
-        when(couponRepository.existsById(COUPON_ID)).thenReturn(true);
+        when(couponGateway.existsById(COUPON_ID)).thenReturn(true);
         couponService.delete(COUPON_ID);
-        verify(couponRepository).deleteById(COUPON_ID);
+        verify(couponGateway).deleteById(COUPON_ID);
     }
 
     @Test
@@ -178,7 +178,7 @@ class CouponServiceTest {
         
         Coupon coupon = new Coupon();
         coupon.setValidProductIds(List.of(productId));
-        when(couponRepository.findByCode(CODE)).thenReturn(Optional.of(coupon));
+        when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
         
         ProductVariantEntity variant = mock(ProductVariantEntity.class);
         ProductEntity product = new ProductEntity();
@@ -194,7 +194,7 @@ class CouponServiceTest {
     @DisplayName("validate - Variante sem Produto")
     void validate_VariantWithNoProduct() {
         UUID variantId = UUID.randomUUID();
-        when(couponRepository.findByCode(CODE)).thenReturn(Optional.of(new Coupon() {{
+        when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(new Coupon() {{
             setValidProductIds(List.of(UUID.randomUUID()));
         }}));
         
@@ -209,7 +209,7 @@ class CouponServiceTest {
     @Test
     @DisplayName("getMyCoupons")
     void getMyCoupons_Success() {
-        when(couponRepository.findMyCoupons(USER_ID)).thenReturn(List.of(new Coupon()));
+        when(couponGateway.findMyCoupons(USER_ID)).thenReturn(List.of(new Coupon()));
         List<Coupon> result = couponService.getMyCoupons(USER_ID);
         assertFalse(result.isEmpty());
     }
@@ -218,8 +218,8 @@ class CouponServiceTest {
     @DisplayName("increment/decrementUsage - Casos Nulos")
     void usageOperations_Nulls() {
         Coupon coupon = new Coupon();
-        coupon.setUsedCount(null); // Aqui!
-        when(couponRepository.findByCode(CODE)).thenReturn(Optional.of(coupon));
+        coupon.setUsedCount(null);
+        when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
 
         couponService.incrementUsage(CODE);
         assertEquals(1, coupon.getUsedCount());
@@ -234,12 +234,12 @@ class CouponServiceTest {
     void decrementUsage_Success() {
         Coupon coupon = new Coupon();
         coupon.setUsedCount(5);
-        when(couponRepository.findByCode(CODE)).thenReturn(Optional.of(coupon));
+        when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
 
         couponService.decrementUsage(CODE);
 
         assertEquals(4, coupon.getUsedCount());
-        verify(couponRepository).save(coupon);
+        verify(couponGateway).save(coupon);
     }
 
     @Test
@@ -247,11 +247,11 @@ class CouponServiceTest {
     void decrementUsage_Zero_NoChange() {
         Coupon coupon = new Coupon();
         coupon.setUsedCount(0);
-        when(couponRepository.findByCode(CODE)).thenReturn(Optional.of(coupon));
+        when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
 
         couponService.decrementUsage(CODE);
         assertEquals(0, coupon.getUsedCount());
-        verify(couponRepository, never()).save(any());
+        verify(couponGateway, never()).save(any());
     }
 
     @Test
@@ -260,7 +260,7 @@ class CouponServiceTest {
         Coupon coupon = new Coupon();
         coupon.setUsedCount(10);
         coupon.setActive(false);
-        when(couponRepository.save(coupon)).thenReturn(coupon);
+        when(couponGateway.save(coupon)).thenReturn(coupon);
 
         Coupon result = couponService.createCoupon(coupon);
 

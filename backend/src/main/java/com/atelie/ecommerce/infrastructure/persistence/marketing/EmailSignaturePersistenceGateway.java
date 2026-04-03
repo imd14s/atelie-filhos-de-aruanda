@@ -1,0 +1,44 @@
+package com.atelie.ecommerce.infrastructure.persistence.marketing;
+
+import com.atelie.ecommerce.domain.marketing.gateway.EmailSignatureGateway;
+import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailSignatureEntity;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.mapper.EmailSignaturePersistenceMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Component
+@RequiredArgsConstructor
+public class EmailSignaturePersistenceGateway implements EmailSignatureGateway {
+
+    private final JpaEmailSignatureRepository repository;
+    private final EmailSignaturePersistenceMapper mapper;
+
+    @Override
+    public List<EmailSignature> findAll() {
+        return repository.findAll().stream()
+                .map(mapper::toDomain)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public Optional<EmailSignature> findById(UUID id) {
+        return repository.findById(id).map(mapper::toDomain);
+    }
+
+    @Override
+    public EmailSignature save(EmailSignature emailSignature) {
+        EmailSignatureEntity entity = mapper.toEntity(emailSignature);
+        return mapper.toDomain(repository.save(entity));
+    }
+
+    @Override
+    public void deleteById(UUID id) {
+        repository.deleteById(id);
+    }
+}

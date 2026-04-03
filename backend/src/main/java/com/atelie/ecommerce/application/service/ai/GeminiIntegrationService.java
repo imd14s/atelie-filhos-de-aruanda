@@ -2,7 +2,7 @@ package com.atelie.ecommerce.application.service.ai;
 
 import com.atelie.ecommerce.api.common.exception.BusinessException;
 import com.atelie.ecommerce.application.service.config.AiConfigService;
-import com.atelie.ecommerce.infrastructure.persistence.config.AiConfigEntity;
+import com.atelie.ecommerce.domain.config.model.AiConfig;
 import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -13,7 +13,6 @@ import org.springframework.web.client.RestClient;
 
 import lombok.extern.slf4j.Slf4j;
 import java.math.BigDecimal;
-import java.nio.file.Files;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
@@ -38,7 +37,7 @@ public class GeminiIntegrationService {
     }
 
     public Map<String, String> generateProductInfo(String title, String imageUrl) {
-        AiConfigEntity geminiConfig = aiConfigService.getGeminiConfig();
+        AiConfig geminiConfig = aiConfigService.getGeminiConfig();
 
         String key = geminiConfig.getApiKey();
         if (key == null || key.isBlank()) {
@@ -148,7 +147,7 @@ public class GeminiIntegrationService {
     }
 
     public Map<String, Object> moderateReview(String comment, List<Map<String, String>> media) {
-        AiConfigEntity geminiConfig = aiConfigService.getGeminiConfig();
+        AiConfig geminiConfig = aiConfigService.getGeminiConfig();
         String key = geminiConfig.getApiKey();
         if (key == null || key.isBlank()) {
             throw new BusinessException("Chave da API do Gemini não configurada.");

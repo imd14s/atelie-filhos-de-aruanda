@@ -6,10 +6,12 @@ import com.atelie.ecommerce.application.service.marketing.ProductFavoriteService
 import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import org.springframework.transaction.annotation.Transactional;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
@@ -31,6 +33,7 @@ public class ProductFavoriteController {
     private final ProductFavoriteMapper favoriteMapper;
 
     @GetMapping
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<FavoriteResponseDTO>> getMyFavorites(Authentication authentication) {
         UUID userId = getAuthenticatedUserId(authentication);
         
@@ -53,20 +56,6 @@ public class ProductFavoriteController {
         return ResponseEntity.ok(favorites);
     }
  
-    @PostMapping("/{productId}")
-    @Transactional
-    public ResponseEntity<FavoriteResponseDTO> toggleFavorite(@PathVariable UUID productId, Authentication authentication) {
-        UUID userId = getAuthenticatedUserId(authentication);
-        
-        ProductFavorite favorite = favoriteService.toggleFavorite(userId, productId);
-        
-        if (favorite == null) {
-            return ResponseEntity.noContent().build();
-        }
-        
-        return ResponseEntity.ok(favoriteMapper.toResponseDTO(favorite));
-    }
- 
     @GetMapping("/ranking")
     public ResponseEntity<List<FavoriteRankingDTO>> getRanking() {
         return ResponseEntity.ok(favoriteService.getRanking());
@@ -74,15 +63,20 @@ public class ProductFavoriteController {
  
     @PostMapping
     @Transactional
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<FavoriteResponseDTO> addFavorite(@RequestBody FavoriteRequest request, Authentication authentication) {
         UUID userId = getAuthenticatedUserId(authentication);
         
         ProductFavorite favorite = favoriteService.toggleFavorite(userId, request.productId());
+        if (favorite == null) {
+            return ResponseEntity.noContent().build();
+        }
         return ResponseEntity.ok(favoriteMapper.toResponseDTO(favorite));
     }
  
     @DeleteMapping("/{productId}")
     @Transactional
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> removeFavorite(@PathVariable UUID productId, Authentication authentication) {
         UUID userId = getAuthenticatedUserId(authentication);
         favoriteService.removeFavorite(userId, productId);
@@ -90,11 +84,10 @@ public class ProductFavoriteController {
     }
  
     private UUID getAuthenticatedUserId(Authentication authentication) {
-        if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal)) {
-            throw new AccessDeniedException("Autenticação necessária.");
+        if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal principal)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuário não autenticado.");
         }
-        UserPrincipal up = (UserPrincipal) authentication.getPrincipal();
-        return UUID.fromString(up.getId());
+        return UUID.fromString(principal.getId());
     }
  
     public record FavoriteRequest(UUID productId) {

@@ -8,16 +8,21 @@ import com.atelie.ecommerce.api.customer.mapper.UserAddressMapper;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+/**
+ * Controller para gestão de endereços do usuário autenticado.
+ * Todos os endpoints requerem autenticação via @PreAuthorize.
+ */
 @RestController
 @RequestMapping("/api/addresses")
+@PreAuthorize("isAuthenticated()")
 public class UserAddressController {
 
     private final UserAddressService addressService;
@@ -29,8 +34,8 @@ public class UserAddressController {
     }
 
     @GetMapping
-    public ResponseEntity<List<UserAddressResponse>> getAddresses(Authentication authentication) {
-        UUID userId = getAuthenticatedUserId(authentication);
+    public ResponseEntity<List<UserAddressResponse>> getAddresses(@AuthenticationPrincipal UserPrincipal principal) {
+        UUID userId = UUID.fromString(principal.getId());
         
         List<UserAddressResponse> responses = addressService.getUserAddresses(userId).stream()
                 .map(addressMapper::toResponse)
@@ -41,8 +46,8 @@ public class UserAddressController {
 
     @PostMapping
     public ResponseEntity<UserAddressResponse> createAddress(
-            @Valid @RequestBody UserAddressRequest request, Authentication authentication) {
-        UUID userId = getAuthenticatedUserId(authentication);
+            @Valid @RequestBody UserAddressRequest request, @AuthenticationPrincipal UserPrincipal principal) {
+        UUID userId = UUID.fromString(principal.getId());
         
         UserAddress address = addressMapper.toDomain(request);
         return ResponseEntity.ok(addressMapper.toResponse(addressService.createAddress(userId, address)));
@@ -50,27 +55,20 @@ public class UserAddressController {
 
     @PutMapping("/{addressId}")
     public ResponseEntity<UserAddressResponse> updateAddress(@PathVariable UUID addressId,
-            @Valid @RequestBody UserAddressRequest request, Authentication authentication) {
-        UUID userId = getAuthenticatedUserId(authentication);
+            @Valid @RequestBody UserAddressRequest request, @AuthenticationPrincipal UserPrincipal principal) {
+        UUID userId = UUID.fromString(principal.getId());
         
         UserAddress address = addressMapper.toDomain(request);
         return ResponseEntity.ok(addressMapper.toResponse(addressService.updateAddress(userId, addressId, address)));
     }
 
     @DeleteMapping("/{addressId}")
-    public ResponseEntity<Void> deleteAddress(@PathVariable UUID addressId, Authentication authentication) {
-        UUID userId = getAuthenticatedUserId(authentication);
+    public ResponseEntity<Void> deleteAddress(@PathVariable UUID addressId, @AuthenticationPrincipal UserPrincipal principal) {
+        UUID userId = UUID.fromString(principal.getId());
         
         addressService.deleteAddress(userId, addressId);
         return ResponseEntity.noContent().build();
     }
 
-    private UUID getAuthenticatedUserId(Authentication authentication) {
-        if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal)) {
-            throw new AccessDeniedException("Autenticação necessária.");
-        }
-        UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
-        return UUID.fromString(principal.getId());
-    }
 
 }

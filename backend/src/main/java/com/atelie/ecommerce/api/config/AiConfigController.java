@@ -1,14 +1,14 @@
 package com.atelie.ecommerce.api.config;
 
+import com.atelie.ecommerce.api.config.dto.AiConfigRequest;
+import com.atelie.ecommerce.api.config.dto.AiConfigResponse;
 import com.atelie.ecommerce.application.service.config.AiConfigService;
-import com.atelie.ecommerce.infrastructure.persistence.config.AiConfigEntity;
+import com.atelie.ecommerce.domain.config.model.AiConfig;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-
 import java.util.stream.Collectors;
-import com.atelie.ecommerce.api.config.dto.AiConfigResponse;
 
 @RestController
 @RequestMapping("/api/configs/ai")
@@ -27,9 +27,7 @@ public class AiConfigController {
                 .map(this::toResponse)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(responses);
-    }
-
-    @GetMapping("/{nomeIa}")
+    }    @GetMapping("/{nomeIa}")
     public ResponseEntity<AiConfigResponse> getByName(@PathVariable String nomeIa) {
         return aiConfigService.getConfigByName(nomeIa)
                 .map(this::toResponse)
@@ -38,20 +36,26 @@ public class AiConfigController {
     }
 
     @PostMapping
-    public ResponseEntity<AiConfigResponse> save(@RequestBody AiConfigEntity config) {
-        AiConfigEntity saved = aiConfigService.saveConfig(config);
+    public ResponseEntity<AiConfigResponse> save(@RequestBody AiConfigRequest request) {
+        AiConfig domain = AiConfig.builder()
+                .id(request.getId())
+                .nomeIa(request.getNomeIa())
+                .apiKey(request.getApiKey())
+                .prePrompt(request.getPrePrompt())
+                .build();
+        AiConfig saved = aiConfigService.saveConfig(domain);
         return ResponseEntity.ok(toResponse(saved));
     }
 
-    private AiConfigResponse toResponse(AiConfigEntity entity) {
-        if (entity == null) return null;
+    private AiConfigResponse toResponse(AiConfig domain) {
+        if (domain == null) return null;
         return AiConfigResponse.builder()
-                .id(entity.getId())
-                .nomeIa(entity.getNomeIa())
-                .prePrompt(entity.getPrePrompt())
-                .createdAt(entity.getCreatedAt())
-                .updatedAt(entity.getUpdatedAt())
-                .hasApiKey(entity.getApiKey() != null && !entity.getApiKey().isBlank())
+                .id(domain.getId())
+                .nomeIa(domain.getNomeIa())
+                .prePrompt(domain.getPrePrompt())
+                .createdAt(domain.getCreatedAt())
+                .updatedAt(domain.getUpdatedAt())
+                .hasApiKey(domain.getApiKey() != null && !domain.getApiKey().isBlank())
                 .build();
     }
 }

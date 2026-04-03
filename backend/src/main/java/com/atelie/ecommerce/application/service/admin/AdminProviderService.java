@@ -1,8 +1,10 @@
 package com.atelie.ecommerce.application.service.admin;
 
+import com.atelie.ecommerce.domain.service.model.ServiceProvider;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderConfigRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
+import com.atelie.ecommerce.infrastructure.persistence.service.mapper.ServiceProviderPersistenceMapper;
 import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity;
 import com.atelie.ecommerce.api.admin.dto.ServiceProviderRequest;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
@@ -25,23 +27,35 @@ public class AdminProviderService {
     private final JpaServiceProviderRepository repository;
     private final JpaServiceProviderConfigRepository configRepository;
     private final ServiceProviderGateway gateway;
+    private final ServiceProviderPersistenceMapper mapper;
 
     /**
      * Lista todos os provedores, opcionalmente filtrando por habilitados.
      */
     @Transactional(readOnly = true)
-    public List<ServiceProviderEntity> findAll(Boolean enabled) {
+    public List<ServiceProvider> findAll(Boolean enabled) {
+        List<ServiceProviderEntity> entities;
         if (enabled != null) {
-            return repository.findByEnabledOrderByPriorityAsc(enabled);
+            entities = repository.findByEnabledOrderByPriorityAsc(enabled);
+        } else {
+            entities = repository.findAll();
         }
-        return repository.findAll();
+        return entities.stream().map(mapper::toDomain).toList();
     }
 
     /**
      * Busca um provedor por ID.
      */
     @Transactional(readOnly = true)
-    public ServiceProviderEntity findById(UUID id) {
+    public ServiceProvider findById(UUID id) {
+        return repository.findById(id).map(mapper::toDomain)
+                .orElseThrow(() -> new NotFoundException("Provedor não encontrado com o ID: " + id));
+    }
+
+    /**
+     * Busca a entidade interna (Uso Interno do Serviço).
+     */
+    private ServiceProviderEntity findEntityById(UUID id) {
         return repository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Provedor não encontrado com o ID: " + id));
     }
@@ -50,8 +64,9 @@ public class AdminProviderService {
      * Cria um novo provedor. Se já existir um com o mesmo código, retorna o existente.
      */
     @Transactional
-    public ServiceProviderEntity create(ServiceProviderRequest request) {
+    public ServiceProvider create(ServiceProviderRequest request) {
         return repository.findByCode(request.code())
+                .map(mapper::toDomain)
                 .orElseGet(() -> {
                     ServiceProviderEntity newEntity = new ServiceProviderEntity();
                     newEntity.setId(UUID.randomUUID());
@@ -60,7 +75,7 @@ public class AdminProviderService {
                     
                     ServiceProviderEntity saved = repository.save(newEntity);
                     gateway.refresh();
-                    return saved;
+                    return mapper.toDomain(saved);
                 });
     }
 
@@ -68,27 +83,27 @@ public class AdminProviderService {
      * Atualiza um provedor existente.
      */
     @Transactional
-    public ServiceProviderEntity update(UUID id, ServiceProviderRequest request) {
-        ServiceProviderEntity existing = findById(id);
+    public ServiceProvider update(UUID id, ServiceProviderRequest request) {
+        ServiceProviderEntity existing = findEntityById(id);
         updateEntityFromRequest(existing, request);
         
         ServiceProviderEntity saved = repository.save(existing);
         gateway.refresh();
-        return saved;
+        return mapper.toDomain(saved);
     }
 
     /**
      * Habilita ou desabilita um provedor (PATCH).
      */
     @Transactional
-    public ServiceProviderEntity toggle(UUID id, boolean enabled) {
-        ServiceProviderEntity provider = findById(id);
+    public ServiceProvider toggle(UUID id, boolean enabled) {
+        ServiceProviderEntity provider = findEntityById(id);
         provider.setEnabled(enabled);
         provider.setUpdatedAt(LocalDateTime.now());
         
         ServiceProviderEntity saved = repository.save(provider);
         gateway.refresh();
-        return saved;
+        return mapper.toDomain(saved);
     }
 
     /**

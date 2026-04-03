@@ -72,8 +72,8 @@ class ProductVariantRepositoryTest {
 
     static Stream<Arguments> constraintScenarios() {
         return Stream.of(
-                Arguments.of(new ConstraintTestCase("Sucesso", "SKU-123", 10, true, null)),
-                Arguments.of(new ConstraintTestCase("Erro: Sem Produto", "SKU-456", 10, false, Exception.class))
+                Arguments.of(new ConstraintTestCase("Sucesso", "SKU-REPO-" + UUID.randomUUID().toString().substring(0, 8), 10, true, null)),
+                Arguments.of(new ConstraintTestCase("Erro: Sem Produto", "SKU-REPO-456", 10, false, Exception.class))
         );
     }
 

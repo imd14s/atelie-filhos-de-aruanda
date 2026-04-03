@@ -1,13 +1,19 @@
 package com.atelie.ecommerce.application.service.catalog.product;
 
+import com.atelie.ecommerce.application.service.inventory.InventoryService;
+import com.atelie.ecommerce.domain.catalog.gateway.CategoryGateway;
+import com.atelie.ecommerce.domain.catalog.gateway.ProductGateway;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.inventory.MovementType;
-import com.atelie.ecommerce.application.service.inventory.InventoryService;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
-import com.atelie.ecommerce.api.common.exception.NotFoundException;
+import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
+import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
+import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
+import com.atelie.ecommerce.application.service.ai.AiContentService;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -15,54 +21,50 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
-import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class ProductInventoryDDTTest {
 
-    @Mock
-    private com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository productRepository;
-    @Mock
-    private com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository categoryRepository;
-    @Mock
-    private com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository variantRepository;
-    @Mock
-    private GtinGeneratorService gtinGenerator;
-    @Mock
-    private com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository providerRepository;
-    @Mock
-    private com.atelie.ecommerce.api.config.DynamicConfigService configService;
-    @Mock
-    private org.springframework.context.ApplicationEventPublisher eventPublisher;
-    @Mock
-    private com.atelie.ecommerce.application.service.ai.GeminiIntegrationService geminiIntegrationService;
-    @Mock
-    private com.atelie.ecommerce.infrastructure.service.media.CloudinaryService cloudinaryService;
-    @Mock
-    private InventoryService inventoryService;
-    @Mock
-    private com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderItemRepository orderItemRepository;
-    @Mock
-    private com.atelie.ecommerce.infrastructure.persistence.cart.JpaCartItemRepository cartItemRepository;
-    @Mock
-    private jakarta.persistence.EntityManager entityManager;
-    @Mock
-    private com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper persistenceMapper;
+    @Mock private ProductGateway productGateway;
+    @Mock private CategoryGateway categoryGateway;
+    @Mock private JpaServiceProviderRepository providerRepository;
+    @Mock private CloudinaryService cloudinaryService;
+    @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private InventoryService inventoryService;
+    @Mock private ProductPersistenceMapper persistenceMapper;
+    @Mock private EntityManager entityManager;
+    @Mock private AiContentService aiService;
 
     @InjectMocks
     private ProductService productService;
 
-    /**
-     * Matriz de Dados (Java 21 Record) para o DDT.
-     * Define o cenário de entrada e a expectativa de chamadas ao InventoryService.
-     */
+    @BeforeEach
+    void setUp() {
+        lenient().when(persistenceMapper.toDomain(any())).thenAnswer(inv -> {
+            ProductEntity entity = inv.getArgument(0);
+            if (entity == null) return null;
+            return Product.builder()
+                .id(entity.getId())
+                .name(entity.getName())
+                .variants(entity.getVariants() != null ? entity.getVariants().stream()
+                    .map(v -> ProductVariant.builder()
+                        .id(v.getId())
+                        .sku(v.getSku())
+                        .name(v.getName())
+                        .stockQuantity(v.getStockQuantity())
+                        .build())
+                    .toList() : List.of())
+                .build();
+        });
+    }
+
     record InventoryScenario(
         String name,
         UUID productId,
@@ -77,7 +79,6 @@ class ProductInventoryDDTTest {
         UUID vExistingId = UUID.randomUUID();
 
         return Stream.of(
-            // 1. Atualização de variante existente com mudança de estoque (Sucesso esperado)
             new InventoryScenario(
                 "Atualização de estoque em variante existente",
                 pId,
@@ -86,16 +87,14 @@ class ProductInventoryDDTTest {
                 1,
                 false
             ),
-            // 2. Adição de nova variante com estoque (Onde o BUG acontece)
             new InventoryScenario(
                 "Adição de nova variante com estoque inicial",
                 pId,
                 List.of(ProductVariant.builder().sku("NEW-SKU").stockQuantity(50).build()),
-                new ArrayList<>(), // Nenhuma variante anterior
+                new ArrayList<>(),
                 1,
                 false
             ),
-            // 3. Payload sem variantes (Nenhuma chamada ao inventário)
             new InventoryScenario(
                 "Sem mudanças no estoque",
                 pId,
@@ -111,7 +110,6 @@ class ProductInventoryDDTTest {
     @MethodSource("inventoryScenarios")
     @DisplayName("DDT: Validação de Sincronização de Inventário no UpdateProduct")
     void testInventorySync(InventoryScenario scenario) {
-        // Arrange
         ProductEntity existingProduct = new ProductEntity();
         existingProduct.setId(scenario.productId());
         existingProduct.setVariants(new ArrayList<>(scenario.existingVariantsInDb()));
@@ -122,13 +120,11 @@ class ProductInventoryDDTTest {
             .variants(scenario.variantsInPayload())
             .build();
 
-        when(productRepository.findByIdWithLock(scenario.productId())).thenReturn(Optional.of(existingProduct));
-        when(productRepository.save(any(ProductEntity.class))).thenAnswer(i -> i.getArgument(0));
+        when(productGateway.findByIdWithLock(scenario.productId())).thenReturn(Optional.of(existingProduct));
+        when(productGateway.save(any(ProductEntity.class))).thenAnswer(i -> i.getArgument(0));
 
-        // Act
         productService.updateProduct(scenario.productId(), updatePayload, null);
 
-        // Assert
         verify(inventoryService, times(scenario.expectedInventoryCalls())).addMovement(
             any(UUID.class), 
             any(MovementType.class), 

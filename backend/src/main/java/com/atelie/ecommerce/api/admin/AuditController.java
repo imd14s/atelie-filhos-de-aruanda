@@ -1,5 +1,7 @@
 package com.atelie.ecommerce.api.admin;
 
+import com.atelie.ecommerce.api.admin.dto.AuditLogResponse;
+import com.atelie.ecommerce.api.admin.dto.PerformedBy;
 import com.atelie.ecommerce.application.service.audit.AuditService;
 import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditLogEntity;
 import io.swagger.v3.oas.annotations.Operation;
@@ -43,17 +45,4 @@ public class AuditController {
                 entity.getTenantId());
     }
 
-    public record AuditLogResponse(
-            String id,
-            String action,
-            String resource,
-            String resourceId,
-            String details,
-            PerformedBy performedBy,
-            String timestamp,
-            String tenantId) {
-    }
-
-    public record PerformedBy(String id, String name, String email) {
-    }
 }

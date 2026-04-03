@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.domain.service.model;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
@@ -13,5 +14,7 @@ public record ServiceRoutingRule(
         boolean enabled,
         int priority,
         String matchJson,
-        String behaviorJson
+        String behaviorJson,
+        LocalDateTime createdAt,
+        LocalDateTime updatedAt
 ) {}

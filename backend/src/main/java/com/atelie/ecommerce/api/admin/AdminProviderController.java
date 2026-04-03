@@ -4,7 +4,9 @@ import com.atelie.ecommerce.api.admin.dto.ServiceProviderRequest;
 import com.atelie.ecommerce.api.admin.dto.ServiceProviderResponse;
 import com.atelie.ecommerce.api.admin.mapper.ServiceProviderMapper;
 import com.atelie.ecommerce.application.service.admin.AdminProviderService;
-import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity;
+import com.atelie.ecommerce.domain.service.model.ServiceProvider;
+import com.atelie.ecommerce.infrastructure.persistence.service.mapper.ServiceProviderPersistenceMapper;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -34,10 +36,13 @@ public class AdminProviderController {
      * @return Lista de DTOs de resposta dos provedores.
      */
     @GetMapping
-    public List<ServiceProviderResponse> list(@RequestParam(required = false) Boolean enabled) {
-        return providerService.findAll(enabled).stream()
+    @Operation(summary = "Listar todos os provedores")
+    public ResponseEntity<List<ServiceProviderResponse>> listAll(
+            @RequestParam(required = false) Boolean enabled) {
+        List<ServiceProvider> providers = providerService.findAll(enabled);
+        return ResponseEntity.ok(providers.stream()
                 .map(mapper::toResponse)
-                .collect(Collectors.toList());
+                .toList());
     }
 
     /**
@@ -59,9 +64,10 @@ public class AdminProviderController {
      * @return DTO do provedor criado ou existente.
      */
     @PostMapping
+    @Operation(summary = "Criar novo provedor")
     public ResponseEntity<ServiceProviderResponse> create(@Valid @RequestBody ServiceProviderRequest request) {
-        ServiceProviderEntity saved = providerService.create(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toResponse(saved));
+        ServiceProvider domain = providerService.create(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toResponse(domain));
     }
 
     /**
@@ -72,14 +78,14 @@ public class AdminProviderController {
      * @return DTO do provedor atualizado.
      */
     @PutMapping("/{id}")
+    @Operation(summary = "Atualizar provedor")
     public ResponseEntity<ServiceProviderResponse> update(@PathVariable UUID id, @Valid @RequestBody ServiceProviderRequest request) {
-        ServiceProviderEntity updated = providerService.update(id, request);
-        return ResponseEntity.ok(mapper.toResponse(updated));
+        ServiceProvider domain = providerService.update(id, request);
+        return ResponseEntity.ok(mapper.toResponse(domain));
     }
 
     /**
      * Atualiza parcialmente o estado de ativação de um provedor.
-     * Substitui o antigo endpoint '/{id}/toggle' para seguir o padrão RESTful.
      * 
      * @param id Identificador do provedor.
      * @param enabled Novo estado de ativação.
@@ -87,8 +93,8 @@ public class AdminProviderController {
      */
     @PatchMapping("/{id}")
     public ResponseEntity<ServiceProviderResponse> patch(@PathVariable UUID id, @RequestBody Boolean enabled) {
-        ServiceProviderEntity updated = providerService.toggle(id, enabled);
-        return ResponseEntity.ok(mapper.toResponse(updated));
+        ServiceProvider domain = providerService.toggle(id, enabled);
+        return ResponseEntity.ok(mapper.toResponse(domain));
     }
 
     /**

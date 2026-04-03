@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import com.atelie.ecommerce.domain.marketing.gateway.NewsletterGateway;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
-import com.atelie.ecommerce.domain.marketing.repository.NewsletterSubscriberRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.domain.auth.gateway.UserGateway;
+import com.atelie.ecommerce.domain.auth.model.User;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,13 +30,13 @@ import static org.mockito.Mockito.*;
 class NewsletterServiceTest {
 
     @Mock
-    private NewsletterSubscriberRepository subscriberRepository;
+    private NewsletterGateway newsletterGateway;
 
     @Mock
     private CommunicationService communicationService;
 
     @Mock
-    private JpaUserRepository userRepository;
+    private UserGateway userGateway;
 
     @InjectMocks
     private NewsletterService newsletterService;
@@ -55,22 +55,23 @@ class NewsletterServiceTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("subscribeScenarios")
     void subscribe_Ddt(SubscribeTestCase testCase) {
-        UserEntity user = null;
+        User user = null;
         if (testCase.userExists) {
-            user = new UserEntity();
+            user = new User();
             user.setName("Test User");
             user.setSubscribedNewsletter(false);
-            when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+            user.setEmailVerified(true);
+            when(userGateway.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         } else {
-            when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
+            when(userGateway.findByEmail(EMAIL)).thenReturn(Optional.empty());
         }
 
         NewsletterSubscriber subscriber = null;
         if (testCase.subscriberExists) {
             subscriber = NewsletterSubscriber.builder().email(EMAIL).active(false).build();
-            when(subscriberRepository.findByEmail(EMAIL)).thenReturn(Optional.of(subscriber));
+            when(newsletterGateway.findByEmail(EMAIL)).thenReturn(Optional.of(subscriber));
         } else {
-            when(subscriberRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
+            when(newsletterGateway.findByEmail(EMAIL)).thenReturn(Optional.empty());
         }
 
         if (testCase.automationError) {
@@ -81,16 +82,16 @@ class NewsletterServiceTest {
         
         if (testCase.subscriberExists) {
             assertTrue(subscriber.getActive());
-            verify(subscriberRepository).save(subscriber);
+            verify(newsletterGateway).save(subscriber);
         } else {
             ArgumentCaptor<NewsletterSubscriber> captor = ArgumentCaptor.forClass(NewsletterSubscriber.class);
-            verify(subscriberRepository).save(captor.capture());
+            verify(newsletterGateway).save(captor.capture());
             assertTrue(captor.getValue().getActive());
         }
 
         if (testCase.userExists) {
             assertTrue(user.getSubscribedNewsletter());
-            verify(userRepository).save(user);
+            verify(userGateway).save(user);
         }
     }
 
@@ -119,13 +120,13 @@ class NewsletterServiceTest {
         subscriber.setActive(testCase.alreadyActive != null ? testCase.alreadyActive : false);
 
         if (!testCase.exists) {
-            when(subscriberRepository.findByVerificationToken(TOKEN)).thenReturn(Optional.empty());
+            when(newsletterGateway.findByVerificationToken(TOKEN)).thenReturn(Optional.empty());
             assertThrows(testCase.expectedException, () -> newsletterService.verify(TOKEN));
         } else {
-            when(subscriberRepository.findByVerificationToken(TOKEN)).thenReturn(Optional.of(subscriber));
+            when(newsletterGateway.findByVerificationToken(TOKEN)).thenReturn(Optional.of(subscriber));
             String result = newsletterService.verify(TOKEN);
             assertEquals(testCase.expectedMessage, result);
-            if (testCase.expectedMessage.contains("confirmada")) {
+            if (testCase.expectedMessage.contains("sucesso")) {
                 assertTrue(subscriber.getEmailVerified());
                 assertTrue(subscriber.getActive());
             }
@@ -139,10 +140,10 @@ class NewsletterServiceTest {
         subscriber.setActive(testCase.alreadyActive);
 
         if (!testCase.exists) {
-            when(subscriberRepository.findByVerificationToken(TOKEN)).thenReturn(Optional.empty());
+            when(newsletterGateway.findByVerificationToken(TOKEN)).thenReturn(Optional.empty());
             assertThrows(testCase.expectedException, () -> newsletterService.unsubscribe(TOKEN));
         } else {
-            when(subscriberRepository.findByVerificationToken(TOKEN)).thenReturn(Optional.of(subscriber));
+            when(newsletterGateway.findByVerificationToken(TOKEN)).thenReturn(Optional.of(subscriber));
             String result = newsletterService.unsubscribe(TOKEN);
             assertEquals(testCase.expectedMessage, result);
             if (testCase.expectedMessage.contains("sucesso")) {
@@ -154,16 +155,16 @@ class NewsletterServiceTest {
     static Stream<Arguments> tokenScenarios() {
         return Stream.of(
                 Arguments.of(new TokenTestCase("Token Inválido", false, null, null, null, NoSuchElementException.class)),
-                Arguments.of(new TokenTestCase("Já Verificado", true, true, true, "E-mail já verificado anteriormente.", null)),
-                Arguments.of(new TokenTestCase("Sucesso", true, false, false, "Inscrição confirmada com sucesso!", null))
+                Arguments.of(new TokenTestCase("Já Verificado", true, true, true, "Email already verified.", null)),
+                Arguments.of(new TokenTestCase("Sucesso", true, false, false, "Subscription successfully confirmed!", null))
         );
     }
 
     static Stream<Arguments> unsubscribeScenarios() {
         return Stream.of(
                 Arguments.of(new TokenTestCase("Assinatura não encontrada", false, null, null, null, NoSuchElementException.class)),
-                Arguments.of(new TokenTestCase("Já cancelada", true, null, false, "Sua inscrição já estava cancelada.", null)),
-                Arguments.of(new TokenTestCase("Cancelado com sucesso", true, null, true, "Inscrição cancelada com sucesso.", null))
+                Arguments.of(new TokenTestCase("Já cancelada", true, null, false, "Your subscription was already cancelled.", null)),
+                Arguments.of(new TokenTestCase("Cancelado com sucesso", true, null, true, "Subscription successfully cancelled.", null))
         );
     }
 
@@ -172,7 +173,7 @@ class NewsletterServiceTest {
     void getAllSubscribers_Success() {
         Pageable pageable = mock(Pageable.class);
         Page<NewsletterSubscriber> page = new PageImpl<>(List.of(new NewsletterSubscriber()));
-        when(subscriberRepository.findAll(pageable)).thenReturn(page);
+        when(newsletterGateway.findAll(pageable)).thenReturn(page);
         
         Page<NewsletterSubscriber> result = newsletterService.getAllSubscribers(pageable);
         assertFalse(result.isEmpty());
@@ -182,12 +183,12 @@ class NewsletterServiceTest {
     @DisplayName("deleteSubscriber")
     void deleteSubscriber_Ddt() {
         // Not found
-        when(subscriberRepository.existsById(SUBSCRIBER_ID)).thenReturn(false);
+        when(newsletterGateway.existsById(SUBSCRIBER_ID)).thenReturn(false);
         assertThrows(NoSuchElementException.class, () -> newsletterService.deleteSubscriber(SUBSCRIBER_ID));
 
         // Found
-        when(subscriberRepository.existsById(SUBSCRIBER_ID)).thenReturn(true);
+        when(newsletterGateway.existsById(SUBSCRIBER_ID)).thenReturn(true);
         newsletterService.deleteSubscriber(SUBSCRIBER_ID);
-        verify(subscriberRepository).deleteById(SUBSCRIBER_ID);
+        verify(newsletterGateway).deleteById(SUBSCRIBER_ID);
     }
 }
