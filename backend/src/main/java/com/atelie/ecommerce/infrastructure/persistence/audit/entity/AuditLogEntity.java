@@ -1,5 +1,7 @@
 package com.atelie.ecommerce.infrastructure.persistence.audit.entity;
 
+import com.atelie.ecommerce.domain.audit.model.AuditAction;
+import com.atelie.ecommerce.domain.audit.model.AuditResource;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.Instant;

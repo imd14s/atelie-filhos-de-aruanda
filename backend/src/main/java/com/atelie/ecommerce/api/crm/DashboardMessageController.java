@@ -1,8 +1,10 @@
 package com.atelie.ecommerce.api.crm;
 
+import com.atelie.ecommerce.api.crm.dto.MessageReplyRequest;
 import com.atelie.ecommerce.api.crm.dto.MessageResponse;
 import com.atelie.ecommerce.application.service.crm.CustomerMessageService;
 import com.atelie.ecommerce.domain.crm.model.CustomerMessage;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -38,8 +40,8 @@ public class DashboardMessageController {
     }
 
     @PostMapping("/{id}/reply")
-    public ResponseEntity<MessageResponse> reply(@PathVariable String id, @RequestBody java.util.Map<String, String> body) {
-        String reply = body.get("reply");
+    public ResponseEntity<MessageResponse> reply(@PathVariable String id, @Valid @RequestBody MessageReplyRequest body) {
+        String reply = body.reply();
         CustomerMessage saved = messageService.replyToMessage(id, reply);
         return ResponseEntity.ok(toResponse(saved));
     }

@@ -1,14 +1,15 @@
 package com.atelie.ecommerce.api.settings;
 
 import com.atelie.ecommerce.api.settings.dto.PaymentProviderResponse;
+import com.atelie.ecommerce.api.settings.dto.ToggleStatusRequest;
 import com.atelie.ecommerce.application.service.settings.PaymentSettingsService;
 import com.atelie.ecommerce.domain.payment.model.PaymentProvider;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -61,11 +62,8 @@ public class PaymentSettingsController {
      * @return Provedor atualizado ou 404 se não encontrado.
      */
     @PatchMapping("/{id}/toggle")
-    public ResponseEntity<PaymentProviderResponse> toggle(@PathVariable UUID id, @RequestBody Map<String, Boolean> payload) {
-        if (!payload.containsKey("enabled")) {
-            return ResponseEntity.badRequest().build();
-        }
-        return paymentService.toggle(id, payload.get("enabled"))
+    public ResponseEntity<PaymentProviderResponse> toggle(@PathVariable UUID id, @Valid @RequestBody ToggleStatusRequest payload) {
+        return paymentService.toggle(id, payload.enabled())
                 .map(this::toResponse)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());

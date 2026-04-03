@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.api.marketing.mapper;
 
+import com.atelie.ecommerce.api.marketing.dto.CouponRequestDTO;
 import com.atelie.ecommerce.api.marketing.dto.CouponResponseDTO;
 import com.atelie.ecommerce.api.marketing.dto.CouponValidationResponse;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
@@ -11,19 +12,32 @@ import java.math.BigDecimal;
 @Component
 public class CouponMapper {
 
+    public Coupon toEntity(CouponRequestDTO request) {
+        if (request == null) return null;
+        return Coupon.builder()
+                .code(request.getCode())
+                .type(request.getType())
+                .value(request.getValue())
+                .minPurchaseValue(request.getMinPurchaseValue())
+                .usageLimit(request.getMaxUsage())
+                .endDate(request.getExpiresAt())
+                .active(request.isActive())
+                .build();
+    }
+
     public CouponResponseDTO toResponse(Coupon coupon) {
         if (coupon == null) return null;
         return new CouponResponseDTO(
             coupon.getId(),
             coupon.getCode(),
-            "", // Descrição se houver campo correspondente no futuro
+            null, // description - add to entity if needed
             coupon.getType() != null ? coupon.getType().name() : "FIXED",
             coupon.getValue(),
             coupon.getMinPurchaseValue(),
             coupon.getEndDate(),
-            coupon.getActive() != null ? coupon.getActive() : false,
+            Boolean.TRUE.equals(coupon.getActive()),
             coupon.getUsageLimit(),
-            coupon.getUsedCount()
+            coupon.getUsedCount() != null ? coupon.getUsedCount() : 0
         );
     }
 

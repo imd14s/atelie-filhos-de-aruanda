@@ -1,24 +1,30 @@
 package com.atelie.ecommerce.application.service.file;
 
-import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
+import com.atelie.ecommerce.domain.media.MediaGateway;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
 
 /**
- * @deprecated Use MediaStorageService instead.
+ * @deprecated Use MediaGateway instead.
  * Adapter mantido para compatibilidade.
  */
 @Deprecated
 @Service
 public class FileStorageService {
 
-    private final MediaStorageService mediaStorageService;
+    private final MediaGateway mediaGateway;
 
-    public FileStorageService(MediaStorageService mediaStorageService) {
-        this.mediaStorageService = mediaStorageService;
+    public FileStorageService(MediaGateway mediaGateway) {
+        this.mediaGateway = mediaGateway;
     }
 
     public String save(MultipartFile file) {
-        return mediaStorageService.storeImage(file);
+        try {
+            var asset = mediaGateway.upload(file.getBytes(), file.getOriginalFilename(), file.getContentType(), true);
+            return "/api/media/public/" + asset.getId();
+        } catch (IOException e) {
+            throw new RuntimeException("Falha ao ler bytes do arquivo", e);
+        }
     }
 }

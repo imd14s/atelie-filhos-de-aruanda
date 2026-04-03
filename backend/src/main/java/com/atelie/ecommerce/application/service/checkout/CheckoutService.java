@@ -2,14 +2,18 @@ package com.atelie.ecommerce.application.service.checkout;
 
 import com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest;
 import com.atelie.ecommerce.api.checkout.dto.CheckoutResponse;
+import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
 import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.application.service.user.UserProfileService;
+import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
+import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
 import com.atelie.ecommerce.domain.order.model.Order;
-import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -18,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -91,7 +96,7 @@ public class CheckoutService {
         );
 
         Order order = orderService.createOrder(orderRequest, principal);
-        UUID orderId = UUID.fromString(order.getId().toString());
+        UUID orderId = UUID.fromString(order.getId());
 
         // 4. Atualizar perfil se necessário
         if (authenticatedUserId != null) {
@@ -109,26 +114,34 @@ public class CheckoutService {
 
         String mpCustomerId = paymentService.getOrCreateCustomerId(authenticatedUserId);
 
-        PaymentResponse payment = paymentService.processPayment(
-                orderId,
-                request.customerName(),
-                request.customerEmail(),
-                finalTotal,
-                request.paymentMethod(),
-                request.paymentMethodId(),
-                request.paymentToken(),
-                request.cardId(),
-                request.installments(),
-                request.issuerId(),
-                request.customerDocument(),
-                order.getItems(),
-                request.deviceId(),
-                request.customerPhone(),
-                request.shipping(),
-                mpCustomerId,
-                request.securityCode(),
-                principal
-        );
+        PaymentRequest paymentRequest = PaymentRequest.builder()
+                .orderId(orderId)
+                .amount(finalTotal)
+                .customerName(request.customerName())
+                .customerEmail(request.customerEmail())
+                .customerDocument(request.customerDocument())
+                .customerPhone(request.customerPhone())
+                .customerId(mpCustomerId)
+                .paymentMethod(request.paymentMethod())
+                .paymentMethodId(request.paymentMethodId())
+                .token(request.paymentToken())
+                .cardId(request.cardId())
+                .installments(request.installments())
+                .issuerId(request.issuerId())
+                .deviceId(request.deviceId())
+                .addressStreet(order.getShippingStreet())
+                .addressNumber(order.getShippingNumber())
+                .addressZipCode(order.getShippingZipCode())
+                .addressState(order.getShippingState())
+                .items(order.getItems().stream().map(item -> PaymentRequest.PaymentItem.builder()
+                        .id(item.getProductId())
+                        .title(item.getProductName())
+                        .quantity(item.getQuantity())
+                        .unitPrice(item.getPrice())
+                        .build()).collect(Collectors.toList()))
+                .build();
+
+        PaymentResponse payment = paymentService.processPayment(paymentRequest);
 
         // 6. Vincular ID externo (Mercado Pago) ao Pedido
         if (payment.metadata() != null && payment.metadata().get("external_id") != null) {
@@ -138,7 +151,7 @@ public class CheckoutService {
         // 7. Salvar Cartão (Background — não deve falhar o checkout)
         handleCardSaving(request, payment, mpCustomerId);
 
-        return new CheckoutResponse(orderId, order.getStatus().name(), payment);
+        return new CheckoutResponse(orderId, order.getStatus() != null ? order.getStatus().name() : "PENDING", payment);
     }
 
     @SuppressWarnings("unchecked")

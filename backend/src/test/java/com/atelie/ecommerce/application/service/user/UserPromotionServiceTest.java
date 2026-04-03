@@ -1,8 +1,9 @@
 package com.atelie.ecommerce.application.service.user;
 
 import com.atelie.ecommerce.api.common.exception.BusinessException;
-import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.domain.auth.UserRepository;
+import com.atelie.ecommerce.domain.auth.model.Role;
+import com.atelie.ecommerce.domain.auth.model.User;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -19,7 +20,7 @@ import static org.mockito.Mockito.*;
 class UserPromotionServiceTest {
 
     @Mock
-    private JpaUserRepository userRepository;
+    private UserRepository userRepository;
 
     @InjectMocks
     private UserPromotionService userPromotionService;
@@ -29,16 +30,16 @@ class UserPromotionServiceTest {
         UUID adminId = UUID.randomUUID();
         UUID targetId = UUID.randomUUID();
         
-        UserEntity admin = UserEntity.builder().role("ADMIN").build();
-        UserEntity employee = UserEntity.builder().role("EMPLOYEE").build();
+        User admin = User.builder().role(Role.ADMIN).build();
+        User employee = User.builder().role(Role.EMPLOYEE).build();
 
         when(userRepository.findById(adminId)).thenReturn(Optional.of(admin));
         when(userRepository.findById(targetId)).thenReturn(Optional.of(employee));
         when(userRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        UserEntity result = userPromotionService.promoteUser(adminId, targetId, "ADMIN");
+        User result = userPromotionService.promoteUser(adminId, targetId, "ADMIN");
 
-        assertEquals("ADMIN", result.getRole());
+        assertEquals(Role.ADMIN, result.getRole());
         verify(userRepository).save(any());
     }
 
@@ -47,7 +48,7 @@ class UserPromotionServiceTest {
         UUID employeeId = UUID.randomUUID();
         UUID targetId = UUID.randomUUID();
         
-        UserEntity employee = UserEntity.builder().role("EMPLOYEE").build();
+        User employee = User.builder().role(Role.EMPLOYEE).build();
 
         when(userRepository.findById(employeeId)).thenReturn(Optional.of(employee));
 
@@ -61,8 +62,8 @@ class UserPromotionServiceTest {
         UUID adminId = UUID.randomUUID();
         UUID targetId = UUID.randomUUID();
         
-        UserEntity admin = UserEntity.builder().role("ADMIN").build();
-        UserEntity customer = UserEntity.builder().role("CUSTOMER").build();
+        User admin = User.builder().role(Role.ADMIN).build();
+        User customer = User.builder().role(Role.CUSTOMER).build();
 
         when(userRepository.findById(adminId)).thenReturn(Optional.of(admin));
         when(userRepository.findById(targetId)).thenReturn(Optional.of(customer));

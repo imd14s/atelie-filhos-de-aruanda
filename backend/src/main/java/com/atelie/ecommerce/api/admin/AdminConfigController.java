@@ -8,9 +8,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
 @RequestMapping("/api/admin/configs")
+@PreAuthorize("hasRole('ADMIN')")
 public class AdminConfigController {
 
     private final SystemConfigService service;

@@ -75,6 +75,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/blog/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/categories/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/catalog/reviews/product/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/config/public/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/media/public/**").permitAll()
 
@@ -94,7 +95,6 @@ public class SecurityConfig {
                         
                         // Proteções específicas
                         .requestMatchers("/api/auth/**").authenticated()
-                        .requestMatchers("/api/reviews/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/subscription-plans/**").permitAll()
 
                         // Carrinho: exige ROLE_CUSTOMER
@@ -104,12 +104,15 @@ public class SecurityConfig {
                         .requestMatchers("/api/checkout/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
                         .requestMatchers("/api/shipping/quote").permitAll()
                         .requestMatchers("/api/shipping/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
+                        .requestMatchers(HttpMethod.POST, "/api/newsletter/subscribe").authenticated()
                         .requestMatchers("/api/newsletter/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/contact").permitAll()
 
                         // Recursos do Usuário (exigem ROLE_CUSTOMER)
-                        .requestMatchers("/api/questions/**").authenticated() // Questions can be from anyone potentially, but usually customer
-                        .requestMatchers("/api/reviews/**").authenticated()
+                        .requestMatchers("/api/questions/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/catalog/reviews/product/**").permitAll()
+                        .requestMatchers("/api/catalog/reviews/**").authenticated()
+                        .requestMatchers("/api/catalog/coupons/**").authenticated()
                         .requestMatchers("/api/favorites/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
                         .requestMatchers("/api/history/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
                         .requestMatchers("/api/product-subscriptions/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")

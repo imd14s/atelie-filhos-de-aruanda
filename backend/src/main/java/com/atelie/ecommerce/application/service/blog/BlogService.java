@@ -1,11 +1,11 @@
 package com.atelie.ecommerce.application.service.blog;
 
-import com.atelie.ecommerce.api.blog.dto.*;
 import com.atelie.ecommerce.api.config.DynamicConfigService;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.api.common.exception.BusinessException;
-import com.atelie.ecommerce.api.common.exception.DuplicateResourceException;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
+import com.atelie.ecommerce.application.service.blog.dto.BlogCommentDetail;
+import com.atelie.ecommerce.application.service.blog.dto.BlogPostDetail;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
@@ -17,7 +17,7 @@ import com.atelie.ecommerce.domain.blog.model.BlogPostProduct;
 import com.atelie.ecommerce.domain.blog.repository.BlogRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
-import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
+import com.atelie.ecommerce.domain.media.MediaGateway;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -35,81 +35,72 @@ import java.util.stream.Collectors;
 public class BlogService {
 
     private final BlogRepository blogRepository;
-    private final ProductRepository productRepository; // Para obter detalhes do produto
+    private final ProductRepository productRepository;
     private final ProductVariantRepository variantRepository;
-    private final UserRepository userRepository; // Para obter o nome do autor do comentário
-    private final MediaStorageService mediaStorageService;
+    private final UserRepository userRepository;
+    private final MediaGateway mediaGateway;
     private final CommunicationService communicationService;
     private final DynamicConfigService configService;
     private final StaffNotificationService staffNotificationService;
 
     // --- Categorias ---
     @Transactional
-    public BlogCategoryResponse createCategory(BlogCategoryRequest request) {
-        if (request.getParentId() != null) {
-            BlogCategory parent = blogRepository.findCategoryById(request.getParentId())
+    public BlogCategory createCategory(String name, UUID parentId, Boolean active) {
+        if (parentId != null) {
+            BlogCategory parent = blogRepository.findCategoryById(parentId)
                     .orElseThrow(() -> new NotFoundException("Categoria pai não encontrada."));
             
-            // Limit to 2 levels: If parent already has a parent, reject
             if (parent.getParentId() != null) {
                 throw new BusinessException("A hierarquia de categorias do blog é limitada a 2 níveis.");
             }
         }
 
         BlogCategory category = BlogCategory.builder()
-                .name(request.getName())
-                .parentId(request.getParentId())
-                .active(request.getActive() != null ? request.getActive() : true)
+                .name(name)
+                .parentId(parentId)
+                .active(active != null ? active : true)
                 .build();
 
-
-
-        return mapToCategoryResponse(blogRepository.saveCategory(category));
+        return blogRepository.saveCategory(category);
     }
 
     @Transactional
-    public BlogCategoryResponse updateCategory(UUID id, BlogCategoryRequest request) {
+    public BlogCategory updateCategory(UUID id, String name, UUID parentId, Boolean active) {
         BlogCategory category = blogRepository.findCategoryById(id)
                 .orElseThrow(() -> new NotFoundException("Categoria não encontrada."));
 
-        if (request.getParentId() != null && !request.getParentId().equals(category.getParentId())) {
-            if (request.getParentId().equals(id)) {
+        if (parentId != null && !parentId.equals(category.getParentId())) {
+            if (parentId.equals(id)) {
                 throw new BusinessException("Uma categoria não pode ser pai de si mesma.");
             }
-            BlogCategory parent = blogRepository.findCategoryById(request.getParentId())
+            BlogCategory parent = blogRepository.findCategoryById(parentId)
                     .orElseThrow(() -> new NotFoundException("Categoria pai não encontrada."));
             if (parent.getParentId() != null) {
                 throw new BusinessException("A hierarquia de categorias do blog é limitada a 2 níveis.");
             }
-            // Check if this category is a parent to others before making it a child
             List<BlogCategory> children = blogRepository.findCategoriesByParent(id, false);
             if (!children.isEmpty()) {
                 throw new BusinessException("Esta categoria já possui subcategorias, não pode se tornar filha de outra.");
             }
         }
 
-        category.setName(request.getName());
-        category.setParentId(request.getParentId());
-        if (request.getActive() != null) {
-            category.setActive(request.getActive());
+        category.setName(name);
+        category.setParentId(parentId);
+        if (active != null) {
+            category.setActive(active);
         }
 
-
-
-        return mapToCategoryResponse(blogRepository.saveCategory(category));
+        return blogRepository.saveCategory(category);
     }
 
     @Transactional(readOnly = true)
-    public Page<BlogCategoryResponse> listCategories(boolean activeOnly, Pageable pageable) {
-        return blogRepository.findAllCategories(activeOnly, pageable)
-                .map(this::mapToCategoryResponse);
+    public Page<BlogCategory> listCategories(boolean activeOnly, Pageable pageable) {
+        return blogRepository.findAllCategories(activeOnly, pageable);
     }
 
     @Transactional(readOnly = true)
-    public List<BlogCategoryResponse> listCategories(boolean activeOnly) {
-        return blogRepository.findAllCategories(activeOnly).stream()
-                .map(this::mapToCategoryResponse)
-                .collect(Collectors.toList());
+    public List<BlogCategory> listCategories(boolean activeOnly) {
+        return blogRepository.findAllCategories(activeOnly);
     }
 
     @Transactional
@@ -117,7 +108,6 @@ public class BlogService {
         blogRepository.findCategoryById(id)
                 .orElseThrow(() -> new NotFoundException("Categoria não encontrada."));
         
-        // 1. Move articles directly linked to this category to "Outros"
         List<BlogPost> posts = blogRepository.findPostsByCategoryList(id, false);
         if (!posts.isEmpty()) {
             BlogCategory others = getOrCreateOthersCategory();
@@ -127,7 +117,6 @@ public class BlogService {
             }
         }
         
-        // 2. Make subcategories become parent categories (orphan them)
         List<BlogCategory> children = blogRepository.findCategoriesByParent(id, false);
         for (BlogCategory child : children) {
             child.setParentId(null);
@@ -152,111 +141,76 @@ public class BlogService {
 
     // --- Posts ---
     @Transactional
-    public BlogPostResponse createPost(BlogPostRequest request) {
-        log.info("DEBUG: Iniciando criação de post. Título: {}. Produtos recebidos: {}", 
-                request.getTitle(), 
-                request.getProducts() != null ? request.getProducts().size() : 0);
-        
-        if (request.getProducts() != null) {
-            request.getProducts().forEach(p -> log.debug("  - Produto/Variante ID: {}", p.getProductId()));
-        }
-
-        blogRepository.findCategoryById(request.getCategoryId())
+    public BlogPostDetail createPost(BlogPost postDetails, List<BlogPostProduct> linkedProducts) {
+        blogRepository.findCategoryById(postDetails.getCategoryId())
                 .orElseThrow(() -> new NotFoundException("Categoria não encontrada."));
 
-
-
         BlogPost post = BlogPost.builder()
-                .content(request.getContent())
-                .coverImageUrl(request.getCoverImageUrl())
-                .videoUrl(request.getVideoUrl())
-                .categoryId(request.getCategoryId())
-                .productId(request.getProductId())
-                .active(request.getActive() != null ? request.getActive() : true)
+                .title(postDetails.getTitle())
+                .content(postDetails.getContent())
+                .coverImageUrl(postDetails.getCoverImageUrl())
+                .videoUrl(postDetails.getVideoUrl())
+                .categoryId(postDetails.getCategoryId())
+                .productId(postDetails.getProductId())
+                .active(postDetails.getActive() != null ? postDetails.getActive() : true)
                 .build();
         
-        post.setTitle(request.getTitle());
-
         BlogPost savedPost = blogRepository.savePost(post);
 
-        if (request.getProducts() != null && !request.getProducts().isEmpty()) {
-            List<BlogPostProduct> postProducts = request.getProducts().stream()
-                    .map(p -> BlogPostProduct.builder()
-                            .postId(savedPost.getId())
-                            .productId(p.getProductId())
-                            .position(p.getPosition())
-                            .build())
-                    .collect(Collectors.toList());
-            blogRepository.savePostProducts(savedPost.getId(), postProducts);
+        if (linkedProducts != null && !linkedProducts.isEmpty()) {
+            linkedProducts.forEach(p -> p.setPostId(savedPost.getId()));
+            blogRepository.savePostProducts(savedPost.getId(), linkedProducts);
         }
 
-        return getPostResponse(savedPost);
+        return getPostDetail(savedPost);
     }
 
     @Transactional
-    public BlogPostResponse updatePost(UUID id, BlogPostRequest request) {
-        log.info("DEBUG: Iniciando atualização de post ID: {}. Produtos recebidos: {}", 
-                id, 
-                request.getProducts() != null ? request.getProducts().size() : 0);
-        
-        if (request.getProducts() != null) {
-            request.getProducts().forEach(p -> log.debug("  - Produto/Variante ID: {}", p.getProductId()));
-        }
-
+    public BlogPostDetail updatePost(UUID id, BlogPost details, List<BlogPostProduct> linkedProducts) {
         BlogPost post = blogRepository.findPostById(id)
                 .orElseThrow(() -> new NotFoundException("Artigo não encontrado."));
 
-        if (!post.getCategoryId().equals(request.getCategoryId())) {
-            blogRepository.findCategoryById(request.getCategoryId())
+        if (!post.getCategoryId().equals(details.getCategoryId())) {
+            blogRepository.findCategoryById(details.getCategoryId())
                     .orElseThrow(() -> new NotFoundException("Categoria não encontrada."));
         }
 
-
-
-        post.setTitle(request.getTitle());
-        post.setContent(request.getContent());
-        post.setCoverImageUrl(request.getCoverImageUrl());
-        post.setVideoUrl(request.getVideoUrl());
-        post.setCategoryId(request.getCategoryId());
-        post.setProductId(request.getProductId());
-        if (request.getActive() != null) {
-            post.setActive(request.getActive());
+        post.setTitle(details.getTitle());
+        post.setContent(details.getContent());
+        post.setCoverImageUrl(details.getCoverImageUrl());
+        post.setVideoUrl(details.getVideoUrl());
+        post.setCategoryId(details.getCategoryId());
+        post.setProductId(details.getProductId());
+        if (details.getActive() != null) {
+            post.setActive(details.getActive());
         }
 
         BlogPost savedPost = blogRepository.savePost(post);
 
-        if (request.getProducts() != null) {
-            List<BlogPostProduct> postProducts = request.getProducts().stream()
-                    .map(p -> BlogPostProduct.builder()
-                            .postId(savedPost.getId())
-                            .productId(p.getProductId())
-                            .position(p.getPosition())
-                            .build())
-                    .collect(Collectors.toList());
-            blogRepository.savePostProducts(savedPost.getId(), postProducts);
+        if (linkedProducts != null) {
+            linkedProducts.forEach(p -> p.setPostId(savedPost.getId()));
+            blogRepository.savePostProducts(savedPost.getId(), linkedProducts);
         }
 
-        return getPostResponse(savedPost);
+        return getPostDetail(savedPost);
     }
 
     @Transactional(readOnly = true)
-    public Page<BlogPostResponse> listPosts(String categoryIdStr, boolean activeOnly, Pageable pageable) {
+    public Page<BlogPostDetail> listPosts(String categoryIdStr, boolean activeOnly, Pageable pageable) {
         if (categoryIdStr != null && !categoryIdStr.trim().isEmpty()) {
             UUID categoryId = UUID.fromString(categoryIdStr);
             return blogRepository.findPostsByCategory(categoryId, activeOnly, pageable)
-                    .map(this::getPostResponse);
+                    .map(this::getPostDetail);
         }
         return blogRepository.findAllPosts(activeOnly, pageable)
-                .map(this::getPostResponse);
+                .map(this::getPostDetail);
     }
 
-
-
     @Transactional(readOnly = true)
-    public BlogPostResponse getPostById(UUID id) {
+    public BlogPostDetail getPostById(UUID id) {
         BlogPost post = blogRepository.findPostById(id)
                 .orElseThrow(() -> new NotFoundException("Artigo não encontrado."));
-        return getPostResponse(post);
+        return getPostDetail(post);
     }
 
     @Transactional
@@ -264,9 +218,8 @@ public class BlogService {
         BlogPost post = blogRepository.findPostById(id)
                 .orElseThrow(() -> new NotFoundException("Artigo não encontrado."));
         
-        // Remove physical media (Cover Image)
         if (post.getCoverImageUrl() != null && !post.getCoverImageUrl().isEmpty()) {
-            mediaStorageService.delete(post.getCoverImageUrl());
+            mediaGateway.delete(post.getCoverImageUrl());
         }
 
         blogRepository.deletePost(id);
@@ -274,20 +227,19 @@ public class BlogService {
 
     // --- Comentários ---
     @Transactional
-    public BlogCommentResponse addComment(UUID userId, BlogCommentRequest request) {
-        BlogPost post = blogRepository.findPostById(request.getPostId())
+    public BlogCommentDetail addComment(UUID userId, UUID postId, String content) {
+        BlogPost post = blogRepository.findPostById(postId)
                 .orElseThrow(() -> new NotFoundException("Artigo não encontrado."));
 
         BlogComment comment = BlogComment.builder()
-                .postId(request.getPostId())
+                .postId(postId)
                 .userId(userId)
-                .content(request.getContent())
+                .content(content)
                 .status("PENDING")
                 .build();
 
         BlogComment savedComment = blogRepository.saveComment(comment);
 
-        // Notificação Staff
         try {
             User author = userRepository.findById(userId).orElse(null);
             staffNotificationService.notifyStaff(
@@ -302,27 +254,27 @@ public class BlogService {
             log.error("Erro ao notificar staff sobre novo comentário: {}", e.getMessage());
         }
 
-        return mapToCommentResponse(savedComment);
+        return mapToCommentDetail(savedComment);
     }
 
     @Transactional
-    public BlogCommentResponse updateCommentStatus(UUID commentId, String status) {
+    public BlogCommentDetail updateCommentStatus(UUID commentId, String status) {
         BlogComment comment = blogRepository.findCommentById(commentId)
                 .orElseThrow(() -> new NotFoundException("Comentário não encontrado."));
 
         comment.setStatus(status);
-        return mapToCommentResponse(blogRepository.saveComment(comment));
+        return mapToCommentDetail(blogRepository.saveComment(comment));
     }
 
-    public Page<BlogCommentResponse> listCommentsByPost(UUID postId, boolean approvedOnly, Pageable pageable) {
+    public Page<BlogCommentDetail> listCommentsByPost(UUID postId, boolean approvedOnly, Pageable pageable) {
         String status = approvedOnly ? "APPROVED" : null;
         return blogRepository.findCommentsByPost(postId, status, pageable)
-                .map(this::mapToCommentResponse);
+                .map(this::mapToCommentDetail);
     }
 
-    public Page<BlogCommentResponse> listAllComments(String status, Pageable pageable) {
+    public Page<BlogCommentDetail> listAllComments(String status, Pageable pageable) {
         return blogRepository.findAllComments(status, pageable)
-                .map(this::mapToCommentResponse);
+                .map(this::mapToCommentDetail);
     }
 
     @Transactional
@@ -333,7 +285,7 @@ public class BlogService {
     }
 
     @Transactional
-    public BlogCommentResponse replyComment(UUID id, String reply) {
+    public BlogCommentDetail replyComment(UUID id, String reply) {
         BlogComment comment = blogRepository.findCommentById(id)
                 .orElseThrow(() -> new NotFoundException("Comentário não encontrado."));
 
@@ -342,11 +294,10 @@ public class BlogService {
 
         comment.setReply(reply);
         comment.setRepliedAt(java.time.LocalDateTime.now());
-        comment.setStatus("APPROVED"); // Automático ao responder
+        comment.setStatus("APPROVED");
 
         BlogComment savedComment = blogRepository.saveComment(comment);
 
-        // Envio de E-mail
         try {
             User user = userRepository.findById(comment.getUserId()).orElse(null);
             if (user != null && user.getEmail() != null) {
@@ -370,65 +321,36 @@ public class BlogService {
             log.error("Erro ao enviar e-mail de resposta de comentário: {}", e.getMessage());
         }
 
-        return mapToCommentResponse(savedComment);
+        return mapToCommentDetail(savedComment);
     }
 
-    // --- Mappers Locais ---
-    private BlogPostResponse getPostResponse(BlogPost post) {
+    // --- Private Detail Helpers (Application Layer) ---
+    private BlogPostDetail getPostDetail(BlogPost post) {
         List<BlogPostProduct> dbProducts = blogRepository.findProductsByPost(post.getId());
-        List<BlogPostProductDto> products = dbProducts.stream()
+        List<BlogPostDetail.BlogPostProductDetail> products = dbProducts.stream()
                 .map(p -> {
-                    BlogPostProductDto dto = BlogPostProductDto.builder()
-                            .productId(p.getProductId())
-                            .position(p.getPosition())
-                            .build();
-                    
-                    // Tenta buscar como Produto Pai primeiro
-                    var productOpt = productRepository.findById(p.getProductId());
-                    if (productOpt.isPresent()) {
-                        var product = productOpt.get();
-                        dto.setName(product.getName());
-                        dto.setPrice(product.getPrice());
-                        dto.setImageUrl(product.getImageUrl());
+                    // Better approach for Record detail:
+                    String name = null, imageUrl = null; java.math.BigDecimal price = null;
+                    var prod = productRepository.findById(p.getProductId()).orElse(null);
+                    if (prod != null) {
+                        name = prod.getName(); price = prod.getPrice(); imageUrl = prod.getImageUrl();
                     } else {
-                        // Se não encontrou, busca como Variante
-                        variantRepository.findById(p.getProductId()).ifPresent(variant -> {
-                            dto.setName(variant.getName());
-                            dto.setPrice(variant.getPrice());
-                            dto.setImageUrl(variant.getImageUrl());
-                        });
+                        var v = variantRepository.findById(p.getProductId()).orElse(null);
+                        if (v != null) {
+                            name = v.getName(); price = v.getPrice(); imageUrl = v.getImageUrl();
+                        }
                     }
-                    
-                    return dto;
+                    return new BlogPostDetail.BlogPostProductDetail(p.getProductId(), p.getPosition(), name, price, imageUrl);
                 })
                 .collect(Collectors.toList());
 
-        return BlogPostResponse.builder()
-                .id(post.getId())
-                .title(post.getTitle())
-                .content(post.getContent())
-                .coverImageUrl(post.getCoverImageUrl())
-                .videoUrl(post.getVideoUrl())
-                .categoryId(post.getCategoryId())
-                .productId(post.getProductId())
-                .active(post.getActive())
-                .createdAt(post.getCreatedAt())
-                .updatedAt(post.getUpdatedAt())
+        return BlogPostDetail.builder()
+                .post(post)
                 .products(products)
                 .build();
     }
-    private BlogCategoryResponse mapToCategoryResponse(BlogCategory category) {
-        return BlogCategoryResponse.builder()
-                .id(category.getId())
-                .name(category.getName())
-                .parentId(category.getParentId())
-                .active(category.getActive())
-                .createdAt(category.getCreatedAt())
-                .updatedAt(category.getUpdatedAt())
-                .build();
-    }
 
-    private BlogCommentResponse mapToCommentResponse(BlogComment comment) {
+    private BlogCommentDetail mapToCommentDetail(BlogComment comment) {
         var userOpt = userRepository.findById(comment.getUserId());
         String userName = userOpt.map(User::getName).orElse("Usuário Anonimo");
         String userPhotoUrl = userOpt.map(User::getPhotoUrl).orElse(null);
@@ -436,18 +358,11 @@ public class BlogService {
         var postOpt = blogRepository.findPostById(comment.getPostId());
         String postTitle = postOpt.map(BlogPost::getTitle).orElse("Artigo não encontrado");
                 
-        return BlogCommentResponse.builder()
-                .id(comment.getId())
-                .postId(comment.getPostId())
-                .postTitle(postTitle)
-                .userId(comment.getUserId())
+        return BlogCommentDetail.builder()
+                .comment(comment)
                 .userName(userName)
                 .userPhotoUrl(userPhotoUrl)
-                .content(comment.getContent())
-                .status(comment.getStatus())
-                .createdAt(comment.getCreatedAt())
-                .reply(comment.getReply())
-                .repliedAt(comment.getRepliedAt())
+                .postTitle(postTitle)
                 .build();
     }
 }

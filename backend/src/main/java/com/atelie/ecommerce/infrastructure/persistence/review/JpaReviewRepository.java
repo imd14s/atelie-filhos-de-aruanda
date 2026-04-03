@@ -11,6 +11,9 @@ import java.util.UUID;
 @Repository
 public interface JpaReviewRepository extends JpaRepository<ReviewEntity, UUID> {
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "user", "product", "media" })
+    org.springframework.data.domain.Page<ReviewEntity> findByProductId(UUID productId, org.springframework.data.domain.Pageable pageable);
+
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "user", "product", "media" })
     List<ReviewEntity> findByProductId(UUID productId);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "user", "product", "media" })

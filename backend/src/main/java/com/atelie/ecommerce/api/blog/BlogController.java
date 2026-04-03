@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.api.blog;
 
 import com.atelie.ecommerce.api.blog.dto.*;
+import com.atelie.ecommerce.api.blog.mapper.BlogMapper;
 import com.atelie.ecommerce.application.service.blog.BlogService;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/blog")
@@ -22,11 +24,14 @@ import java.util.UUID;
 public class BlogController {
 
     private final BlogService blogService;
+    private final BlogMapper blogMapper;
 
     @GetMapping("/categories")
     @Operation(summary = "Listar categorias ativas do blog")
     public ResponseEntity<List<BlogCategoryResponse>> listCategories() {
-        return ResponseEntity.ok(blogService.listCategories(true));
+        return ResponseEntity.ok(blogService.listCategories(true).stream()
+                .map(blogMapper::toResponse)
+                .collect(Collectors.toList()));
     }
 
     @GetMapping("/posts")
@@ -34,13 +39,31 @@ public class BlogController {
     public ResponseEntity<Page<BlogPostResponse>> listPosts(
             @RequestParam(required = false) String category,
             Pageable pageable) {
-        return ResponseEntity.ok(blogService.listPosts(category, true, pageable));
+        return ResponseEntity.ok(blogService.listPosts(category, true, pageable)
+                .map(detail -> blogMapper.toResponse(detail.post(), detail.products().stream()
+                        .map(p -> BlogPostProductDto.builder()
+                                .productId(p.productId())
+                                .position(p.position())
+                                .name(p.name())
+                                .price(p.price())
+                                .imageUrl(p.imageUrl())
+                                .build())
+                        .collect(Collectors.toList()))));
     }
 
     @GetMapping("/posts/{id}")
     @Operation(summary = "Buscar artigo por ID")
     public ResponseEntity<BlogPostResponse> getPostById(@PathVariable UUID id) {
-        return ResponseEntity.ok(blogService.getPostById(id));
+        var detail = blogService.getPostById(id);
+        return ResponseEntity.ok(blogMapper.toResponse(detail.post(), detail.products().stream()
+                .map(p -> BlogPostProductDto.builder()
+                        .productId(p.productId())
+                        .position(p.position())
+                        .name(p.name())
+                        .price(p.price())
+                        .imageUrl(p.imageUrl())
+                        .build())
+                .collect(Collectors.toList())));
     }
 
     @GetMapping("/posts/{postId}/comments")
@@ -48,7 +71,8 @@ public class BlogController {
     public ResponseEntity<Page<BlogCommentResponse>> listComments(
             @PathVariable UUID postId,
             Pageable pageable) {
-        return ResponseEntity.ok(blogService.listCommentsByPost(postId, true, pageable));
+        return ResponseEntity.ok(blogService.listCommentsByPost(postId, true, pageable)
+                .map(c -> blogMapper.toResponse(c.comment(), c.userName(), c.userPhotoUrl(), c.postTitle())));
     }
 
     @PostMapping("/posts/{postId}/comments")
@@ -60,8 +84,8 @@ public class BlogController {
             @AuthenticationPrincipal UserPrincipal principal) {
         
         UUID userId = UUID.fromString(principal.getId());
+        var detail = blogService.addComment(userId, postId, request.getContent());
         
-        request.setPostId(postId);
-        return ResponseEntity.ok(blogService.addComment(userId, request));
+        return ResponseEntity.ok(blogMapper.toResponse(detail.comment(), detail.userName(), detail.userPhotoUrl(), detail.postTitle()));
     }
 }

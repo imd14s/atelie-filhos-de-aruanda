@@ -2,8 +2,8 @@ package com.atelie.ecommerce.api.admin;
 
 import com.atelie.ecommerce.api.admin.dto.AuditLogResponse;
 import com.atelie.ecommerce.api.admin.dto.PerformedBy;
+import com.atelie.ecommerce.domain.audit.model.AuditLog;
 import com.atelie.ecommerce.application.service.audit.AuditService;
-import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditLogEntity;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,10 +12,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
 @RequestMapping("/api/admin/audit-logs")
 @Tag(name = "Auditoria", description = "Logs de auditoria do sistema")
+@PreAuthorize("hasRole('ADMIN')")
 public class AuditController {
 
     private final AuditService service;
@@ -30,19 +32,19 @@ public class AuditController {
         return service.findAll().stream().map(this::toResponse).collect(Collectors.toList());
     }
 
-    private AuditLogResponse toResponse(AuditLogEntity entity) {
+    private AuditLogResponse toResponse(AuditLog model) {
         return new AuditLogResponse(
-                entity.getId().toString(),
-                entity.getAction().name(),
-                entity.getResource().name(),
-                entity.getResourceId(),
-                entity.getDetails(),
+                model.getId().toString(),
+                model.getAction().name(),
+                model.getResource().name(),
+                model.getResourceId(),
+                model.getDetails(),
                 new PerformedBy(
-                        entity.getPerformedByUserId(),
-                        entity.getPerformedByUserName(),
-                        entity.getPerformedByUserEmail()),
-                entity.getTimestamp().toString(),
-                entity.getTenantId());
+                        model.getPerformedByUserId(),
+                        model.getPerformedByUserName(),
+                        model.getPerformedByUserEmail()),
+                model.getTimestamp().toString(),
+                model.getTenantId());
     }
 
 }

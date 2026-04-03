@@ -2,20 +2,18 @@ package com.atelie.ecommerce.api.subscription.mapper;
 
 import com.atelie.ecommerce.api.subscription.dto.UserSubscriptionResponse;
 import com.atelie.ecommerce.api.subscription.dto.UserSubscriptionItemResponse;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionItemEntity;
+import com.atelie.ecommerce.domain.subscription.model.Subscription;
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
 
+/**
+ * Mapper para conversão entre Domain Model de Assinatura e DTOs de Resposta (CP-1.5).
+ * Cumpre a Clean Architecture: Isola a camada de API dos modelos de persistência.
+ */
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface UserSubscriptionMapper {
 
-    @Mapping(target = "planId", source = "plan.id")
-    UserSubscriptionResponse toResponse(SubscriptionEntity entity);
+    UserSubscriptionResponse toResponse(Subscription domain);
 
-    @Mapping(target = "productId", source = "product.id")
-    @Mapping(target = "productVariantId", source = "variant.id")
-    @Mapping(target = "productName", source = "product.name")
-    UserSubscriptionItemResponse toItemResponse(SubscriptionItemEntity entity);
+    UserSubscriptionItemResponse toItemResponse(Subscription.SubscriptionItem domain);
 }

@@ -83,4 +83,17 @@ public class JpaProductSubscriptionGateway implements ProductSubscriptionGateway
 
         return entityBuilder.build();
     }
+
+    @Override
+    public void delete(UUID userId, UUID productId) {
+        repository.findByUserId(userId).stream()
+                .filter(s -> s.getProduct().getId().equals(productId))
+                .findFirst()
+                .ifPresent(repository::delete);
+    }
+
+    @Override
+    public void deleteByUserId(UUID userId) {
+        repository.deleteByUserId(userId);
+    }
 }

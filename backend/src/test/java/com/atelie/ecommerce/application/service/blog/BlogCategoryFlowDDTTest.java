@@ -1,6 +1,5 @@
 package com.atelie.ecommerce.application.service.blog;
 
-import com.atelie.ecommerce.api.blog.dto.BlogCategoryRequest;
 import com.atelie.ecommerce.domain.blog.model.BlogCategory;
 import com.atelie.ecommerce.domain.blog.model.BlogPost;
 import com.atelie.ecommerce.domain.blog.repository.BlogRepository;
@@ -77,14 +76,12 @@ public class BlogCategoryFlowDDTTest {
         // 1 & 2. Creation logic is tested in unit manner, here we validate the results of sequence.
         
         // 4. Edit C (Rename)
-        BlogCategoryRequest renameRequest = BlogCategoryRequest.builder().name("Sub-Categoria C").active(true).build();
-        var renamedC = blogService.updateCategory(idC, renameRequest);
+        var renamedC = blogService.updateCategory(idC, "Sub-Categoria C", null, true);
         assertEquals("Sub-Categoria C", renamedC.getName());
 
         // 5. Edit B (Link to A)
         when(blogRepository.findCategoryById(idB)).thenReturn(Optional.of(catB));
-        BlogCategoryRequest linkBRequest = BlogCategoryRequest.builder().name("Categoria B").parentId(idA).active(true).build();
-        var linkedB = blogService.updateCategory(idB, linkBRequest);
+        var linkedB = blogService.updateCategory(idB, "Categoria B", idA, true);
         assertEquals(idA, linkedB.getParentId());
 
         // 6 & 7. Delete C with linked article

@@ -60,10 +60,10 @@ class JpaUserRepositoryTest {
 
     static Stream<Arguments> constraintScenarios() {
         return Stream.of(
-                Arguments.of(new ConstraintTestCase("Sucesso", "User", "user@test.com", "pass", "CUSTOMER", null)),
-                Arguments.of(new ConstraintTestCase("Erro: Nome Nulo", null, "user2@test.com", "pass", "CUSTOMER", Exception.class)),
+                Arguments.of(new ConstraintTestCase("Sucesso", "User", "jpa.user@test.com", "pass", "CUSTOMER", null)),
+                Arguments.of(new ConstraintTestCase("Erro: Nome Nulo", null, "jpa.user2@test.com", "pass", "CUSTOMER", Exception.class)),
                 Arguments.of(new ConstraintTestCase("Erro: Email Nulo", "User", null, "pass", "CUSTOMER", Exception.class)),
-                Arguments.of(new ConstraintTestCase("Erro: Senha Nula", "User", "user3@test.com", null, "CUSTOMER", Exception.class))
+                Arguments.of(new ConstraintTestCase("Erro: Senha Nula", "User", "jpa.user3@test.com", null, "CUSTOMER", Exception.class))
         );
     }
 
@@ -72,19 +72,19 @@ class JpaUserRepositoryTest {
     void duplicateEmail_ThrowsException() {
         UserEntity u1 = UserEntity.builder()
                 .name("User 1")
-                .email("dup@test.com")
+                .email("duplicate-test@example.com")
                 .password("pass")
                 .role("CUSTOMER")
                 .build();
         entityManager.persistAndFlush(u1);
-
+ 
         UserEntity u2 = UserEntity.builder()
                 .name("User 2")
-                .email("dup@test.com")
+                .email("duplicate-test@example.com")
                 .password("pass")
                 .role("CUSTOMER")
                 .build();
-
+ 
         assertThrows(Exception.class, () -> {
             entityManager.persistAndFlush(u2);
         });
@@ -95,16 +95,16 @@ class JpaUserRepositoryTest {
     void emailQueries_Work() {
         UserEntity u1 = UserEntity.builder()
                 .name("User")
-                .email("find@test.com")
+                .email("jpa.find@test.com")
                 .password("pass")
                 .role("CUSTOMER")
                 .build();
         entityManager.persistAndFlush(u1);
 
-        assertTrue(repository.existsByEmail("find@test.com"));
-        assertFalse(repository.existsByEmail("notfound@test.com"));
+        assertTrue(repository.existsByEmail("jpa.find@test.com"));
+        assertFalse(repository.existsByEmail("jpa.notfound@test.com"));
         
-        var found = repository.findByEmail("find@test.com");
+        var found = repository.findByEmail("jpa.find@test.com");
         assertTrue(found.isPresent());
         assertEquals("User", found.get().getName());
     }
@@ -112,11 +112,11 @@ class JpaUserRepositoryTest {
     @Test
     @DisplayName("Contagem por Role e Verificacao")
     void roleCounts_Work() {
-        UserEntity admin = new UserEntity("Admin", "admin@test.com", "pass", "ADMIN");
+        UserEntity admin = new UserEntity("Admin", "jpa.admin@test.com", "pass", "ADMIN");
         admin.setEmailVerified(true);
         entityManager.persistAndFlush(admin);
 
-        UserEntity customer = new UserEntity("Customer", "cust@test.com", "pass", "CUSTOMER");
+        UserEntity customer = new UserEntity("Customer", "jpa.cust@test.com", "pass", "CUSTOMER");
         customer.setEmailVerified(false);
         entityManager.persistAndFlush(customer);
 

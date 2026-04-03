@@ -9,4 +9,6 @@ public interface ProductSubscriptionGateway {
     ProductSubscription save(ProductSubscription subscription);
     Optional<ProductSubscription> findById(UUID id);
     List<ProductSubscription> findByUserId(UUID userId);
+    void delete(UUID userId, UUID productId);
+    void deleteByUserId(UUID userId);
 }

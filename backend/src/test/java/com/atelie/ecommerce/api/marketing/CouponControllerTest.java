@@ -49,7 +49,7 @@ public class CouponControllerTest {
         coupon.setValue(BigDecimal.TEN);
         coupon.setUsageLimit(100);
 
-        mockMvc.perform(post("/api/marketing/coupons")
+        mockMvc.perform(post("/api/admin/marketing/coupons")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(coupon)))
                 .andExpect(status().isCreated()) // Or ok depending on impl
@@ -59,7 +59,7 @@ public class CouponControllerTest {
     @Test
     @WithMockUser(username = "admin", roles = { "ADMIN" })
     void getAll_ShouldReturnCoupons() throws Exception {
-        mockMvc.perform(get("/api/marketing/coupons"))
+        mockMvc.perform(get("/api/admin/marketing/coupons"))
                 .andExpect(status().isOk());
     }
 }

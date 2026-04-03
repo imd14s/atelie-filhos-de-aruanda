@@ -7,9 +7,11 @@ import com.atelie.ecommerce.domain.feature.model.FeatureFlag;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
 @RequestMapping("/api/admin/features")
+@PreAuthorize("hasRole('ADMIN')")
 public class AdminFeatureFlagController {
 
     private final FeatureFlagService featureFlagService;

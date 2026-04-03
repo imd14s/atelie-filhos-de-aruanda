@@ -16,4 +16,18 @@ public record ProductSubscriptionResponse(
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {
+    public static ProductSubscriptionResponse fromDomain(com.atelie.ecommerce.domain.marketing.model.ProductSubscription domain) {
+        if (domain == null) return null;
+        return new ProductSubscriptionResponse(
+                domain.getId(),
+                domain.getProductId(),
+                domain.getUserId(),
+                domain.getFrequencyDays(),
+                domain.getNextDelivery(),
+                domain.getStatus(),
+                domain.getPrice(),
+                domain.getCreatedAt(),
+                domain.getUpdatedAt()
+        );
+    }
 }

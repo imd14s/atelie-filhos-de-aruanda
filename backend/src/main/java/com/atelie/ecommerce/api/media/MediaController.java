@@ -1,41 +1,58 @@
 package com.atelie.ecommerce.api.media;
 
 import com.atelie.ecommerce.api.media.dto.MediaResponse;
+import com.atelie.ecommerce.application.service.media.MediaApplicationService;
 import com.atelie.ecommerce.domain.media.model.MediaAsset;
-import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import java.util.Map;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.net.URI;
 
+/**
+ * Controller para Gestão de Mídia.
+ * Segue RESTful e Clean Architecture: Depende da camada ApplicationService
+ * e não possui lógica de infraestrutura ou acoplamento com persistência.
+ */
 @RestController
 @RequestMapping("/api/media")
+@RequiredArgsConstructor
+@Tag(name = "Mídia", description = "Upload e recuperação de arquivos de mídia")
 public class MediaController {
-    private final MediaStorageService media;
 
-    public MediaController(MediaStorageService media) {
-        this.media = media;
-    }
+    private final MediaApplicationService mediaService;
 
-    @PostMapping("/upload")
-    public ResponseEntity<?> upload(@RequestParam("file") MultipartFile file,
+    /**
+     * Endpoint RESTful para upload de mídia.
+     * Alterado de /upload para a raiz do recurso POST /api/media (RFC 7807).
+     */
+    @PostMapping
+    @Operation(summary = "Realiza o upload de uma mídia")
+    public ResponseEntity<MediaResponse> upload(
+            @RequestParam("file") MultipartFile file,
             @RequestParam(value = "category", required = false) String category,
             @RequestParam(value = "public", defaultValue = "false") boolean isPublic) {
-        try {
-            MediaAsset saved = media.upload(file, category, isPublic);
-            return ResponseEntity
-                    .ok(new MediaResponse(String.valueOf(saved.getId()), saved.getStorageKey(), saved.getType(),
-                            saved.getOriginalFilename()));
-        } catch (Exception e) {
-            return ResponseEntity.status(500).body(Map.of("error", e.getMessage()));
-        }
+        
+        MediaAsset saved = mediaService.upload(file, category, isPublic);
+        
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new MediaResponse(
+                        String.valueOf(saved.getId()), 
+                        saved.getStorageKey(), 
+                        saved.getType(),
+                        saved.getOriginalFilename()
+                ));
     }
 
-
+    /**
+     * Recupera e redireciona para a URL pública da mídia.
+     */
     @GetMapping("/public/{filename:.+}")
+    @Operation(summary = "Redireciona para a URL pública da mídia")
     public ResponseEntity<Void> downloadPublic(@PathVariable("filename") String filename) {
         long id;
         try {
@@ -48,7 +65,7 @@ public class MediaController {
             return ResponseEntity.notFound().build();
         }
 
-        return media.getUrl(id)
+        return mediaService.getUrl(id)
                 .map(url -> ResponseEntity.status(HttpStatus.FOUND)
                         .location(URI.create(url))
                         .<Void>build())

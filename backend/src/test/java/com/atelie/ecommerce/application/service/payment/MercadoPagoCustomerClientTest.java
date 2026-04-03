@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.application.service.payment;
 
+import com.atelie.ecommerce.api.payment.dto.CardResponse;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.auth.UserRepository;
@@ -11,7 +12,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -105,9 +105,9 @@ class MercadoPagoCustomerClientTest {
         when(getUriSpec.retrieve()).thenReturn(responseSpec);
         when(responseSpec.body(JsonNode.class)).thenReturn(cardsRes);
 
-        List<Map<String, Object>> cards = client.listCards("c123");
+        List<CardResponse> cards = client.listCards("c123");
         assertFalse(cards.isEmpty());
-        assertEquals("card1", cards.get(0).get("id"));
+        assertEquals("card1", cards.get(0).getId());
     }
 
     @Test
@@ -122,7 +122,7 @@ class MercadoPagoCustomerClientTest {
         when(postUriSpec.retrieve()).thenReturn(responseSpec);
         when(responseSpec.body(JsonNode.class)).thenReturn(cardRes);
 
-        Map<String, Object> res = client.saveCard("c123", "tok");
-        assertEquals("new_card", res.get("id"));
+        CardResponse res = client.saveCard("c123", "tok");
+        assertEquals("new_card", res.getId());
     }
 }

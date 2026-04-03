@@ -32,7 +32,7 @@ public class StorefrontIntegrationTest {
     private ObjectMapper objectMapper;
 
     @MockBean
-    private com.atelie.ecommerce.api.shipping.service.ShippingService shippingService;
+    private com.atelie.ecommerce.application.service.shipping.ShippingService shippingService;
 
     @Test
     void healthCheck_ShouldReturnUp() throws Exception {

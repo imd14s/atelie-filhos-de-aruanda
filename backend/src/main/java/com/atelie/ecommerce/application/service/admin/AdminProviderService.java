@@ -2,10 +2,6 @@ package com.atelie.ecommerce.application.service.admin;
 
 import com.atelie.ecommerce.domain.service.model.ServiceProvider;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
-import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderConfigRepository;
-import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
-import com.atelie.ecommerce.infrastructure.persistence.service.mapper.ServiceProviderPersistenceMapper;
-import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity;
 import com.atelie.ecommerce.api.admin.dto.ServiceProviderRequest;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -18,29 +14,20 @@ import java.util.UUID;
 
 /**
  * Serviço responsável pela gestão de provedores de serviço (Marketplaces, Pagamentos, Frete, etc).
- * Realiza a orquestração entre persistência e o ServiceProviderGateway (limpeza de cache).
+ * Realiza a orquestração utilizando exclusivamente o ServiceProviderGateway de domínio.
  */
 @Service
 @RequiredArgsConstructor
 public class AdminProviderService {
 
-    private final JpaServiceProviderRepository repository;
-    private final JpaServiceProviderConfigRepository configRepository;
     private final ServiceProviderGateway gateway;
-    private final ServiceProviderPersistenceMapper mapper;
 
     /**
      * Lista todos os provedores, opcionalmente filtrando por habilitados.
      */
     @Transactional(readOnly = true)
     public List<ServiceProvider> findAll(Boolean enabled) {
-        List<ServiceProviderEntity> entities;
-        if (enabled != null) {
-            entities = repository.findByEnabledOrderByPriorityAsc(enabled);
-        } else {
-            entities = repository.findAll();
-        }
-        return entities.stream().map(mapper::toDomain).toList();
+        return gateway.findAll(enabled);
     }
 
     /**
@@ -48,15 +35,7 @@ public class AdminProviderService {
      */
     @Transactional(readOnly = true)
     public ServiceProvider findById(UUID id) {
-        return repository.findById(id).map(mapper::toDomain)
-                .orElseThrow(() -> new NotFoundException("Provedor não encontrado com o ID: " + id));
-    }
-
-    /**
-     * Busca a entidade interna (Uso Interno do Serviço).
-     */
-    private ServiceProviderEntity findEntityById(UUID id) {
-        return repository.findById(id)
+        return gateway.findById(id)
                 .orElseThrow(() -> new NotFoundException("Provedor não encontrado com o ID: " + id));
     }
 
@@ -65,17 +44,22 @@ public class AdminProviderService {
      */
     @Transactional
     public ServiceProvider create(ServiceProviderRequest request) {
-        return repository.findByCode(request.code())
-                .map(mapper::toDomain)
+        return gateway.findByCode(request.code())
                 .orElseGet(() -> {
-                    ServiceProviderEntity newEntity = new ServiceProviderEntity();
-                    newEntity.setId(UUID.randomUUID());
-                    updateEntityFromRequest(newEntity, request);
-                    newEntity.setCreatedAt(LocalDateTime.now());
+                    ServiceProvider domain = ServiceProvider.builder()
+                            .id(UUID.randomUUID())
+                            .name(request.name())
+                            .serviceType(request.serviceType())
+                            .code(request.code())
+                            .priority(request.priority())
+                            .driverKey(request.driverKey())
+                            .healthEnabled(request.healthEnabled())
+                            .enabled(request.enabled())
+                            .createdAt(LocalDateTime.now())
+                            .updatedAt(LocalDateTime.now())
+                            .build();
                     
-                    ServiceProviderEntity saved = repository.save(newEntity);
-                    gateway.refresh();
-                    return mapper.toDomain(saved);
+                    return gateway.save(domain);
                 });
     }
 
@@ -84,12 +68,22 @@ public class AdminProviderService {
      */
     @Transactional
     public ServiceProvider update(UUID id, ServiceProviderRequest request) {
-        ServiceProviderEntity existing = findEntityById(id);
-        updateEntityFromRequest(existing, request);
+        ServiceProvider existing = findById(id);
         
-        ServiceProviderEntity saved = repository.save(existing);
-        gateway.refresh();
-        return mapper.toDomain(saved);
+        ServiceProvider updated = ServiceProvider.builder()
+                .id(existing.getId())
+                .name(request.name())
+                .serviceType(request.serviceType())
+                .code(request.code())
+                .priority(request.priority())
+                .driverKey(request.driverKey())
+                .healthEnabled(request.healthEnabled())
+                .enabled(request.enabled())
+                .createdAt(existing.getCreatedAt())
+                .updatedAt(LocalDateTime.now())
+                .build();
+        
+        return gateway.save(updated);
     }
 
     /**
@@ -97,37 +91,32 @@ public class AdminProviderService {
      */
     @Transactional
     public ServiceProvider toggle(UUID id, boolean enabled) {
-        ServiceProviderEntity provider = findEntityById(id);
-        provider.setEnabled(enabled);
-        provider.setUpdatedAt(LocalDateTime.now());
+        ServiceProvider provider = findById(id);
         
-        ServiceProviderEntity saved = repository.save(provider);
-        gateway.refresh();
-        return mapper.toDomain(saved);
+        ServiceProvider toggled = ServiceProvider.builder()
+                .id(provider.getId())
+                .name(provider.getName())
+                .serviceType(provider.getServiceType())
+                .code(provider.getCode())
+                .priority(provider.getPriority())
+                .driverKey(provider.getDriverKey())
+                .healthEnabled(provider.isHealthEnabled())
+                .enabled(enabled)
+                .createdAt(provider.getCreatedAt())
+                .updatedAt(LocalDateTime.now())
+                .build();
+        
+        return gateway.save(toggled);
     }
 
     /**
-     * Remove um provedor e suas configurações órfãs.
+     * Remove um provedor.
      */
     @Transactional
     public void delete(UUID id) {
-        if (!repository.existsById(id)) {
+        if (gateway.findById(id).isEmpty()) {
             throw new NotFoundException("Provedor não encontrado com o ID: " + id);
         }
-        
-        configRepository.deleteByProviderId(id);
-        repository.deleteById(id);
-        gateway.refresh();
-    }
-
-    private void updateEntityFromRequest(ServiceProviderEntity entity, ServiceProviderRequest request) {
-        entity.setName(request.name());
-        entity.setServiceType(request.serviceType());
-        entity.setCode(request.code());
-        entity.setPriority(request.priority());
-        entity.setDriverKey(request.driverKey());
-        entity.setHealthEnabled(request.healthEnabled());
-        entity.setEnabled(request.enabled());
-        entity.setUpdatedAt(LocalDateTime.now());
+        gateway.deleteById(id);
     }
 }

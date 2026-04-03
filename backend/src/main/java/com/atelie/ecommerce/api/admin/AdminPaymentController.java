@@ -1,0 +1,37 @@
+package com.atelie.ecommerce.api.admin;
+
+import com.atelie.ecommerce.application.service.payment.PaymentService;
+import com.atelie.ecommerce.domain.payment.model.TransactionSearchResult;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Controller administrativo para gestão de pagamentos e fluxo de caixa.
+ * Expõe funcionalidades de auditoria financeira para o Dashboard Admin.
+ * Alinhado com a Onda 5 da Mega Operação de Profissionalização na Fase 12-B.
+ */
+@RestController
+@RequestMapping("/api/admin/payments")
+@PreAuthorize("hasRole('ADMIN')")
+@RequiredArgsConstructor
+public class AdminPaymentController {
+
+    private final PaymentService paymentService;
+
+    /**
+     * Lista todas as transações do gateway de forma paginada.
+     * Padrão profissional de 20 itens por página.
+     */
+    @GetMapping
+    public ResponseEntity<TransactionSearchResult> listTransactions(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        
+        return ResponseEntity.ok(paymentService.listTransactions(page, size));
+    }
+}

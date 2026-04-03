@@ -68,6 +68,11 @@ public class JpaUserRepositoryAdapter implements UserRepository {
     }
 
     @Override
+    public void delete(User user) {
+        jpaUserRepository.delete(toEntity(user));
+    }
+
+    @Override
     public Page<User> findAll(Pageable pageable) {
         return jpaUserRepository.findAll(pageable).map(this::toDomain);
     }

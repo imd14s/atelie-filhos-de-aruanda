@@ -1,7 +1,7 @@
-package com.atelie.ecommerce.api.shipping.service;
+package com.atelie.ecommerce.application.service.shipping;
 
-import com.atelie.ecommerce.api.serviceengine.ServiceOrchestrator;
-import com.atelie.ecommerce.api.serviceengine.ServiceResult;
+import com.atelie.ecommerce.infrastructure.serviceengine.ServiceOrchestrator;
+import com.atelie.ecommerce.infrastructure.serviceengine.ServiceResult;
 import com.atelie.ecommerce.api.shipping.dto.ShippingOptionResponse;
 import com.atelie.ecommerce.api.shipping.dto.ShippingQuoteResponse;
 import com.atelie.ecommerce.domain.service.model.ServiceProvider;
@@ -45,7 +45,7 @@ public class ShippingService {
 
         List<ServiceProvider> providers = providerGateway.findEnabledByTypeOrdered(ServiceType.SHIPPING);
         log.info("[DEBUG] Provedores de frete habilitados encontrados: {}", 
-                providers.stream().map(ServiceProvider::code).collect(java.util.stream.Collectors.toList()));
+                providers.stream().map(ServiceProvider::getCode).collect(java.util.stream.Collectors.toList()));
         
         List<ShippingOptionResponse> allOptions = new ArrayList<>();
 
@@ -54,18 +54,18 @@ public class ShippingService {
         BigDecimal bestCost = null;
 
         for (ServiceProvider p : providers) {
-            if (forcedProvider != null && !p.code().equals(forcedProvider)) {
-                log.info("[DEBUG] Pulando provedor {} (forçado: {})", p.code(), forcedProvider);
+            if (forcedProvider != null && !p.getCode().equals(forcedProvider)) {
+                log.info("[DEBUG] Pulando provedor {} (forçado: {})", p.getCode(), forcedProvider);
                 continue;
             }
 
-            log.info("[DEBUG] Executando cotação no driver: {}", p.code());
+            log.info("[DEBUG] Executando cotação no driver: {}", p.getCode());
             ServiceResult result = orchestrator.executeWithProvider(p, request, "PRODUCTION");
 
             if (result.success()) {
                 Map<String, Object> payload = result.payload();
                 boolean eligible = (Boolean) payload.getOrDefault("eligible", false);
-                log.info("[DEBUG] Resultado do driver {}: Sucesso. Elegível: {}", p.code(), eligible);
+                log.info("[DEBUG] Resultado do driver {}: Sucesso. Elegível: {}", p.getCode(), eligible);
 
                 if (eligible) {
                     anyEligible = true;
@@ -73,7 +73,7 @@ public class ShippingService {
                     // Se o driver retornar múltiplas opções (ex: Melhor Envio)
                     if (payload.containsKey("options") && payload.get("options") instanceof List) {
                         List<Map<String, Object>> driverOptions = (List<Map<String, Object>>) payload.get("options");
-                        log.info("[DEBUG] Driver {} retornou {} opções de frete.", p.code(), driverOptions.size());
+                        log.info("[DEBUG] Driver {} retornou {} opções de frete.", p.getCode(), driverOptions.size());
                         for (Map<String, Object> opt : driverOptions) {
                             allOptions.add(ShippingOptionResponse.builder()
                                     .id(opt.get("id") != null ? opt.get("id").toString() : (String) opt.get("name"))
@@ -81,24 +81,24 @@ public class ShippingService {
                                     .price(toBigDecimal(opt.get("price")))
                                     .deliveryTime((Integer) opt.get("delivery_time"))
                                     .freeShipping((Boolean) opt.getOrDefault("free_shipping", false))
-                                    .providerCode(p.code())
+                                    .providerCode(p.getCode())
                                     .build());
                         }
                     } else {
                         // Opção única (ex: J3 Flex)
-                        log.info("[DEBUG] Driver {} retornou opção única: {}", p.code(), payload.get("cost"));
+                        log.info("[DEBUG] Driver {} retornou opção única: {}", p.getCode(), payload.get("cost"));
                         allOptions.add(ShippingOptionResponse.builder()
-                                .id(p.code())
-                                .name((String) payload.getOrDefault("provider", p.name()))
+                                .id(p.getCode())
+                                .name((String) payload.getOrDefault("provider", p.getName()))
                                 .price(toBigDecimal(payload.get("cost")))
                                 .deliveryTime((Integer) payload.get("delivery_time"))
                                 .freeShipping((Boolean) payload.getOrDefault("free_shipping", false))
-                                .providerCode(p.code())
+                                .providerCode(p.getCode())
                                 .build());
                     }
                 }
             } else {
-                log.warn("[DEBUG] FALHA na cotação do driver {}: {}", p.code(), result.error());
+                log.warn("[DEBUG] FALHA na cotação do driver {}: {}", p.getCode(), result.error());
             }
         }
 

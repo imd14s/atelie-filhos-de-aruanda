@@ -19,4 +19,5 @@ public interface UserRepository {
     Optional<User> findById(UUID id);
     boolean existsById(UUID id);
     void deleteById(UUID id);
+    void delete(User user);
 }

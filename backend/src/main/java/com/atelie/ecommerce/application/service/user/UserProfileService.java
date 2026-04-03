@@ -33,6 +33,10 @@ public class UserProfileService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
+        return mapToResponse(user);
+    }
+
+    private UserProfileResponse mapToResponse(User user) {
         return UserProfileResponse.builder()
                 .id(user.getId())
                 .name(user.getName())
@@ -71,7 +75,7 @@ public class UserProfileService {
     }
 
     @Transactional
-    public void updateProfile(UUID userId, com.atelie.ecommerce.api.user.dto.UpdateProfileRequest request) {
+    public UserProfileResponse updateProfile(UUID userId, com.atelie.ecommerce.api.user.dto.UpdateProfileRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
@@ -82,7 +86,7 @@ public class UserProfileService {
         if (request.getBirthDate() != null) user.setBirthDate(request.getBirthDate());
         if (request.getGender() != null) user.setGender(request.getGender());
 
-        userRepository.save(user);
+        return mapToResponse(userRepository.save(user));
     }
 
     /**
@@ -92,7 +96,7 @@ public class UserProfileService {
      * @param newPhotoUrl Nova URL da foto de perfil.
      */
     @Transactional
-    public void updatePhoto(UUID userId, String newPhotoUrl) {
+    public UserProfileResponse updatePhoto(UUID userId, String newPhotoUrl) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
@@ -102,7 +106,7 @@ public class UserProfileService {
         }
 
         user.setPhotoUrl(newPhotoUrl);
-        userRepository.save(user);
+        return mapToResponse(userRepository.save(user));
     }
 
     @Transactional

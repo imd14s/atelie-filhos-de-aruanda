@@ -2,17 +2,15 @@ package com.atelie.ecommerce.application.service.cart;
 
 import com.atelie.ecommerce.api.cart.dto.CartItemSyncRequestDTO;
 import com.atelie.ecommerce.api.common.exception.BusinessException;
+import com.atelie.ecommerce.domain.auth.UserRepository;
+import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.domain.cart.gateway.CartGateway;
 import com.atelie.ecommerce.domain.cart.model.Cart;
-import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import com.atelie.ecommerce.infrastructure.persistence.cart.CartEntity;
-import com.atelie.ecommerce.infrastructure.persistence.cart.CartItemEntity;
-import com.atelie.ecommerce.infrastructure.persistence.cart.JpaCartRepository;
-import com.atelie.ecommerce.infrastructure.persistence.cart.mapper.CartPersistenceMapper;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
+import com.atelie.ecommerce.domain.cart.model.CartItem;
+import com.atelie.ecommerce.domain.catalog.gateway.ProductGateway;
+import com.atelie.ecommerce.domain.catalog.gateway.ProductVariantGateway;
+import com.atelie.ecommerce.domain.catalog.model.Product;
+import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -21,21 +19,21 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Serviço responsável pela gestão do carrinho de compras.
- * Segue os princípios de Clean Architecture, operando com modelos de Domínio.
+ * Segue os princípios de Clean Architecture, operando com modelos de Domínio e Gateways.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class CartService {
 
-    private final JpaCartRepository cartRepository;
-    private final JpaProductRepository productRepository;
-    private final JpaProductVariantRepository variantRepository;
-    private final JpaUserRepository userRepository;
-    private final CartPersistenceMapper persistenceMapper;
+    private final CartGateway cartGateway;
+    private final ProductGateway productGateway;
+    private final ProductVariantGateway variantGateway;
+    private final UserRepository userRepository;
 
     /**
      * Obtém o carrinho do usuário. Se não existir, cria um novo.
@@ -44,9 +42,8 @@ public class CartService {
     @Transactional
     public Cart getCartByUserId(UUID userId) {
         log.info("Buscando carrinho para o usuário: {}", userId);
-        CartEntity entity = cartRepository.findByUserId(userId)
-                .orElseGet(() -> createCartEntity(userId));
-        return persistenceMapper.toDomain(entity);
+        return cartGateway.findByUserId(userId)
+                .orElseGet(() -> createNewCart(userId));
     }
 
     /**
@@ -57,52 +54,49 @@ public class CartService {
     public Cart syncCart(UUID userId, List<CartItemSyncRequestDTO> items) {
         log.info("Sincronizando carrinho para usuário: {}. Itens recebidos: {}", userId, items.size());
         
-        CartEntity cart = cartRepository.findByUserId(userId)
-                .orElseGet(() -> createCartEntity(userId));
+        Cart cart = cartGateway.findByUserId(userId)
+                .orElseGet(() -> createNewCart(userId));
 
-        // Limpeza atômica para garantir consistência
-        cart.getItems().clear();
+        List<CartItem> domainItems = items.stream()
+                .filter(item -> item.id() != null)
+                .map(itemDto -> {
+                    Product product = productGateway.findById(itemDto.id())
+                            .orElseThrow(() -> new BusinessException("Produto não encontrado ID: " + itemDto.id()));
+                    
+                    ProductVariant variant = null;
+                    if (itemDto.variantId() != null) {
+                        variant = variantGateway.findById(itemDto.variantId())
+                                .orElseThrow(() -> new BusinessException("Variante não encontrada ID: " + itemDto.variantId()));
+                    }
 
-        for (CartItemSyncRequestDTO itemDto : items) {
-            processItemSync(cart, itemDto);
-        }
+                    return CartItem.builder()
+                            .productId(product.getId())
+                            .variantId(variant != null ? variant.getId() : null)
+                            .productName(product.getName())
+                            .quantity(itemDto.quantity() != null ? itemDto.quantity() : 1)
+                            .price(variant != null ? variant.getPrice() : product.getPrice())
+                            .addedAt(LocalDateTime.now())
+                            .build();
+                })
+                .collect(Collectors.toList());
 
-        CartEntity saved = cartRepository.save(cart);
-        return persistenceMapper.toDomain(saved);
+        cart.setItems(domainItems);
+        cart.setUpdatedAt(LocalDateTime.now());
+
+        return cartGateway.save(cart);
     }
 
-    private void processItemSync(CartEntity cart, CartItemSyncRequestDTO itemDto) {
-        if (itemDto.id() == null) return;
-
-        ProductEntity product = productRepository.findById(itemDto.id())
-                .orElseThrow(() -> new BusinessException("Produto não encontrado ID: " + itemDto.id()));
-        
-        ProductVariantEntity variant = null;
-        if (itemDto.variantId() != null) {
-            variant = variantRepository.findById(itemDto.variantId())
-                    .orElseThrow(() -> new BusinessException("Variante não encontrada ID: " + itemDto.variantId()));
-        }
-
-        CartItemEntity item = CartItemEntity.builder()
-                .cart(cart)
-                .product(product)
-                .variant(variant)
-                .quantity(itemDto.quantity() != null ? itemDto.quantity() : 1)
-                .addedAt(LocalDateTime.now())
-                .build();
-
-        cart.getItems().add(item);
-    }
-
-    private CartEntity createCartEntity(UUID userId) {
+    private Cart createNewCart(UUID userId) {
         log.info("Iniciando criação de novo carrinho para usuário: {}", userId);
-        UserEntity user = userRepository.findById(userId)
+        User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException("Usuário inexistente para criação de carrinho: " + userId));
         
-        CartEntity newCart = CartEntity.builder()
-                .user(user)
+        Cart newCart = Cart.builder()
+                .userId(user.getId())
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
                 .build();
-        return cartRepository.save(newCart);
+        return cartGateway.save(newCart);
     }
 
     /**
@@ -111,9 +105,10 @@ public class CartService {
     @Transactional
     public void clearCart(UUID userId) {
         log.info("Limpando carrinho do usuário: {}", userId);
-        cartRepository.findByUserId(userId).ifPresent(cart -> {
+        cartGateway.findByUserId(userId).ifPresent(cart -> {
             cart.getItems().clear();
-            cartRepository.save(cart);
+            cart.setUpdatedAt(LocalDateTime.now());
+            cartGateway.save(cart);
         });
     }
 }

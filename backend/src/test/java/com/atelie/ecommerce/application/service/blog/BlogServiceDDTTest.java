@@ -62,15 +62,16 @@ class BlogServiceDDTTest {
             when(blogRepository.saveCategory(any())).thenAnswer(i -> i.getArgument(0));
             
             // Act
-            var response = blogService.createCategory(scenario.request);
+            var res = blogService.createCategory(scenario.request.getName(), scenario.request.getParentId(), scenario.request.getActive());
             
             // Assert
-            assertNotNull(response);
-            assertEquals(scenario.request.getName(), response.getName());
-            assertEquals(scenario.request.getParentId(), response.getParentId());
+            assertNotNull(res);
+            assertEquals(scenario.request.getName(), res.getName());
+            assertEquals(scenario.request.getParentId(), res.getParentId());
         } else {
             // Act & Assert
-            var ex = assertThrows(scenario.expectedException, () -> blogService.createCategory(scenario.request));
+            var ex = assertThrows(scenario.expectedException, () -> 
+                blogService.createCategory(scenario.request.getName(), scenario.request.getParentId(), scenario.request.getActive()));
             if (scenario.expectedMessage != null) {
                 assertTrue(ex.getMessage().contains(scenario.expectedMessage));
             }

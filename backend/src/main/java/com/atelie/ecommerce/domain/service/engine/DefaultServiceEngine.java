@@ -45,7 +45,7 @@ public class DefaultServiceEngine implements ServiceEngine {
                 if (match.matched()) {
                     String providerCode = rule.providerCode();
                     Optional<ServiceProvider> byCode = providerGateway.findByCode(type, providerCode);
-                    if (byCode.isPresent() && byCode.get().enabled()) {
+                    if (byCode.isPresent() && byCode.get().isEnabled()) {
                         return new ResolvedProvider(byCode.get(), "RULE_MATCH: " + match.reason());
                     }
                 }

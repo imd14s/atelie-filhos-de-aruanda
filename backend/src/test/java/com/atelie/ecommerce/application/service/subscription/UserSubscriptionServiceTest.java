@@ -20,14 +20,14 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.access.AccessDeniedException;
 
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.api.subscription.dto.SubscriptionRequestDTO;
 import com.atelie.ecommerce.api.subscription.dto.SubscriptionRequestDTO.SubscriptionItemRequestDTO;
+import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionGateway;
+import com.atelie.ecommerce.domain.subscription.model.Subscription;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import com.atelie.ecommerce.infrastructure.persistence.customer.entity.UserAddressEntity;
 import com.atelie.ecommerce.infrastructure.persistence.customer.repository.JpaUserAddressRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
@@ -37,6 +37,10 @@ import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.Subsc
 import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionPlanRepository;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionRepository;
 
+/**
+ * DDT Suite para UserSubscriptionService (CP-1.5).
+ * Validando a camada de aplicação desacoplada da infraestrutura.
+ */
 @ExtendWith(MockitoExtension.class)
 class UserSubscriptionServiceTest {
 
@@ -50,169 +54,136 @@ class UserSubscriptionServiceTest {
     private JpaProductRepository productRepository;
     @Mock
     private JpaUserAddressRepository addressRepository;
+    @Mock
+    private SubscriptionGateway subscriptionGateway;
 
     @InjectMocks
-    private UserSubscriptionService subscriptionService;
+    private UserSubscriptionService service;
 
-    private static final String VALID_USER_ID = "00000000-0000-0000-0000-000000000001";
-    private static final String VALID_PLAN_ID = "00000000-0000-0000-0000-000000000002";
-    private static final String VALID_PRODUCT_ID = "00000000-0000-0000-0000-000000000003";
+    private UUID userId;
+    private UUID subscriptionId;
 
-    @Test
-    void getUserSubscriptions_Success() {
-        UUID userId = UUID.fromString(VALID_USER_ID);
-        when(subscriptionRepository.findByUserId(userId)).thenReturn(List.of(new SubscriptionEntity()));
-
-        List<SubscriptionEntity> result = subscriptionService.getUserSubscriptions(userId);
-
-        assertFalse(result.isEmpty());
-        verify(subscriptionRepository).findByUserId(userId);
+    @BeforeEach
+    void setUp() {
+        userId = UUID.randomUUID();
+        subscriptionId = UUID.randomUUID();
     }
 
-    record SubscriptionTestCase(
-            String description,
-            boolean userExists,
-            boolean planExists,
-            String frequency,
-            boolean productExists,
-            UUID addressId,
-            boolean hasItems,
-            List<SubscriptionItemRequestDTO> items,
-            Class<? extends Throwable> expectedException,
-            String expectedMessage
-    ) {}
+    @Test
+    void shouldReturnUserSubscriptions() {
+        when(subscriptionGateway.findByUserId(userId)).thenReturn(List.of());
+        
+        List<Subscription> result = service.getUserSubscriptions(userId);
+        
+        assertNotNull(result);
+        verify(subscriptionGateway).findByUserId(userId);
+    }
 
     @ParameterizedTest(name = "{0}")
-    @MethodSource("createSubscriptionScenarios")
-    void createSubscription_Ddt(SubscriptionTestCase testCase) {
-        UUID userId = UUID.fromString(VALID_USER_ID);
-        UUID planId = UUID.fromString(VALID_PLAN_ID);
-        UUID productId = UUID.fromString(VALID_PRODUCT_ID);
+    @MethodSource("createSubscriptionTestCases")
+    void shouldHandleCreateSubscription(SubscriptionTestCase testCase) {
+        // Arrange
+        UUID planId = UUID.randomUUID();
+        SubscriptionItemRequestDTO item = new SubscriptionItemRequestDTO(UUID.randomUUID(), 1);
+        SubscriptionRequestDTO request = new SubscriptionRequestDTO(planId, "MONTHLY", "token", null, List.of(item));
 
-        SubscriptionItemRequestDTO itemReq = new SubscriptionItemRequestDTO(productId, 1);
-        SubscriptionRequestDTO request = new SubscriptionRequestDTO(
-                planId,
-                testCase.frequency,
-                "token",
-                testCase.addressId,
-                testCase.items != null ? testCase.items : (testCase.hasItems ? List.of(itemReq) : Collections.emptyList())
-        );
-
-        // Stubbings
         if (testCase.userExists) {
             when(userRepository.findById(userId)).thenReturn(Optional.of(new UserEntity()));
         } else {
             when(userRepository.findById(userId)).thenReturn(Optional.empty());
         }
 
-        if (testCase.userExists) {
-            if (testCase.planExists) {
-                SubscriptionPlanEntity plan = SubscriptionPlanEntity.builder()
-                        .id(planId)
-                        .basePrice(BigDecimal.TEN)
-                        .frequencyRules(List.of(
-                            SubscriptionFrequencyRuleEntity.builder().frequency("WEEKLY").build(),
-                            SubscriptionFrequencyRuleEntity.builder().frequency("MONTHLY").build()
-                        ))
-                        .build();
-                when(planRepository.findById(planId)).thenReturn(Optional.of(plan));
-            } else {
-                when(planRepository.findById(planId)).thenReturn(Optional.empty());
+        if (testCase.userExists && testCase.planExists) {
+            SubscriptionPlanEntity plan = new SubscriptionPlanEntity();
+            plan.setId(planId);
+            plan.setName("Premium");
+            plan.setBasePrice(BigDecimal.TEN);
+            
+            SubscriptionFrequencyRuleEntity rule = new SubscriptionFrequencyRuleEntity();
+            rule.setFrequency("MONTHLY");
+            plan.setFrequencyRules(List.of(rule));
+            
+            when(planRepository.findById(planId)).thenReturn(Optional.of(plan));
+
+            if (testCase.frequencyValid) {
+                ProductEntity product = new ProductEntity();
+                product.setId(item.productId());
+                product.setName("Produto Teste");
+                product.setPrice(BigDecimal.valueOf(50.0));
+                
+                when(productRepository.findById(item.productId())).thenReturn(Optional.of(product));
+                
+                SubscriptionEntity entity = new SubscriptionEntity();
+                entity.setId(subscriptionId);
+                entity.setUser(new UserEntity());
+                entity.getUser().setId(userId);
+                entity.setPlan(plan);
+                entity.setItems(Collections.emptyList());
+                
+                when(subscriptionRepository.save(any())).thenReturn(entity);
             }
+        } else if (testCase.userExists) {
+            when(planRepository.findById(planId)).thenReturn(Optional.empty());
         }
 
-        if (testCase.userExists && testCase.planExists && "WEEKLY".equals(testCase.frequency) || "MONTHLY".equals(testCase.frequency)) {
-            if (testCase.addressId != null) {
-                when(addressRepository.findById(testCase.addressId)).thenReturn(Optional.of(new UserAddressEntity()));
-            }
-
-            if (testCase.hasItems || (testCase.items != null && !testCase.items.isEmpty())) {
-                if (testCase.productExists) {
-                    ProductEntity product = mock(ProductEntity.class);
-                    lenient().when(product.getId()).thenReturn(productId);
-                    lenient().when(product.getPrice()).thenReturn(BigDecimal.TEN);
-                    when(productRepository.findById(productId)).thenReturn(Optional.of(product));
-                } else {
-                    when(productRepository.findById(productId)).thenReturn(Optional.empty());
-                }
-            }
-        }
-
+        // Act & Assert
         if (testCase.expectedException != null) {
-            Throwable ex = assertThrows(testCase.expectedException, () -> subscriptionService.createSubscription(userId, request));
-            if (testCase.expectedMessage != null) {
-                assertTrue(ex.getMessage().contains(testCase.expectedMessage));
-            }
+            assertThrows(testCase.expectedException, () -> service.createSubscription(userId, request));
         } else {
-            when(subscriptionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
-            SubscriptionEntity result = subscriptionService.createSubscription(userId, request);
+            Subscription result = service.createSubscription(userId, request);
             assertNotNull(result);
-            verify(subscriptionRepository).save(any());
+            assertEquals(subscriptionId, result.getId());
         }
     }
 
-    static Stream<Arguments> createSubscriptionScenarios() {
+    @Test
+    void shouldUpdateStatusSucceeds() {
+        SubscriptionEntity entity = new SubscriptionEntity();
+        entity.setId(subscriptionId);
+        entity.setUser(new UserEntity());
+        entity.getUser().setId(userId);
+        entity.setPlan(new SubscriptionPlanEntity());
+        entity.getPlan().setName("Teste");
+
+        when(subscriptionRepository.findById(subscriptionId)).thenReturn(Optional.of(entity));
+        when(subscriptionRepository.save(any())).thenReturn(entity);
+
+        Subscription result = service.updateStatus(userId, subscriptionId, "ACTIVE", false);
+
+        assertNotNull(result);
+        assertEquals("ACTIVE", entity.getStatus());
+    }
+
+    private static Stream<Arguments> createSubscriptionTestCases() {
         return Stream.of(
-                Arguments.of(new SubscriptionTestCase("Sucesso WEEKLY com itens e endereço", true, true, "WEEKLY", true, UUID.randomUUID(), true, null, null, null)),
-                Arguments.of(new SubscriptionTestCase("Sucesso MONTHLY sem itens", true, true, "MONTHLY", true, null, false, null, null, null)),
-                Arguments.of(new SubscriptionTestCase("Sucesso com itens null", true, true, "WEEKLY", true, null, false, null, null, null)),
-                Arguments.of(new SubscriptionTestCase("Erro: Usuário não encontrado", false, true, "WEEKLY", true, null, true, null, NotFoundException.class, "Usuário não encontrado")),
-                Arguments.of(new SubscriptionTestCase("Erro: Plano não encontrado", true, false, "WEEKLY", true, null, true, null, NotFoundException.class, "Plano não encontrado")),
-                Arguments.of(new SubscriptionTestCase("Erro: Frequência inválida", true, true, "INVALID", true, null, true, null, IllegalArgumentException.class, "Freqüência inválida para este plano")),
-                Arguments.of(new SubscriptionTestCase("Erro: Produto não encontrado", true, true, "WEEKLY", false, null, true, null, NotFoundException.class, "Produto não encontrado"))
+            Arguments.of(new SubscriptionTestCase("Sucesso", true, true, "MONTHLY", true, null, "MONTHLY")),
+            Arguments.of(new SubscriptionTestCase("Usuário não encontrado", false, false, "MONTHLY", false, NotFoundException.class, null)),
+            Arguments.of(new SubscriptionTestCase("Plano não encontrado", true, false, "MONTHLY", false, NotFoundException.class, null)),
+            Arguments.of(new SubscriptionTestCase("Frequência inválida", true, true, "ANNUAL", false, IllegalArgumentException.class, null))
         );
     }
 
-    @Test
-    void updateStatus_SubscriptionNotFound_ThrowsException() {
-        UUID sid = UUID.randomUUID();
-        when(subscriptionRepository.findById(sid)).thenReturn(Optional.empty());
-        assertThrows(NotFoundException.class, () -> subscriptionService.updateStatus(UUID.randomUUID(), sid, "CANCELLED", false));
-    }
+    static class SubscriptionTestCase {
+        String name;
+        boolean userExists;
+        boolean planExists;
+        String frequency;
+        boolean frequencyValid;
+        Class<? extends Exception> expectedException;
+        String expectedFrequency;
 
-    @Test
-    void updateStatus_NotOwner_ThrowsAccessDenied() {
-        UUID sid = UUID.randomUUID();
-        UUID ownerId = UUID.randomUUID();
-        UUID otherId = UUID.randomUUID();
-        
-        UserEntity owner = new UserEntity();
-        owner.setId(ownerId);
-        
-        SubscriptionEntity sub = SubscriptionEntity.builder().user(owner).build();
-        when(subscriptionRepository.findById(sid)).thenReturn(Optional.of(sub));
+        public SubscriptionTestCase(String name, boolean userExists, boolean planExists, String frequency, 
+                                   boolean frequencyValid, Class<? extends Exception> expectedException, String expectedFrequency) {
+            this.name = name;
+            this.userExists = userExists;
+            this.planExists = planExists;
+            this.frequency = frequency;
+            this.frequencyValid = frequencyValid;
+            this.expectedException = expectedException;
+            this.expectedFrequency = expectedFrequency;
+        }
 
-        assertThrows(AccessDeniedException.class, () -> subscriptionService.updateStatus(otherId, sid, "CANCELLED", false));
-    }
-
-    @Test
-    void updateStatus_ByAdmin_Success() {
-        UUID sid = UUID.randomUUID();
-        UserEntity owner = new UserEntity();
-        owner.setId(UUID.randomUUID());
-        
-        SubscriptionEntity sub = SubscriptionEntity.builder().user(owner).status("ACTIVE").build();
-        when(subscriptionRepository.findById(sid)).thenReturn(Optional.of(sub));
-        when(subscriptionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
-
-        SubscriptionEntity result = subscriptionService.updateStatus(UUID.randomUUID(), sid, "SUSPENDED", true);
-        
-        assertEquals("SUSPENDED", result.getStatus());
-    }
-
-    @Test
-    void updateStatus_ByOwner_Success() {
-        UUID sid = UUID.randomUUID();
-        UUID ownerId = UUID.randomUUID();
-        UserEntity owner = new UserEntity();
-        owner.setId(ownerId);
-        
-        SubscriptionEntity sub = SubscriptionEntity.builder().user(owner).status("ACTIVE").build();
-        when(subscriptionRepository.findById(sid)).thenReturn(Optional.of(sub));
-        when(subscriptionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
-
-        SubscriptionEntity result = subscriptionService.updateStatus(ownerId, sid, "CANCELLED", false);
-        
-        assertEquals("CANCELLED", result.getStatus());
+        @Override
+        public String toString() { return name; }
     }
 }

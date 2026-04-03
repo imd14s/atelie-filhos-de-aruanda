@@ -17,6 +17,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -107,10 +110,6 @@ class ProductServiceTest {
     @DisplayName("should handle product with no variants gracefully")
     void findById_ProductWithNoVariants_ShouldHandleGracefully() {
         UUID productId = UUID.randomUUID();
-        ProductEntity entity = new ProductEntity();
-        entity.setId(productId);
-        entity.setName("No Variant Product");
-
         when(productGateway.findById(productId)).thenReturn(Optional.of(Product.builder()
                 .id(productId)
                 .name("No Variant Product")
@@ -124,31 +123,50 @@ class ProductServiceTest {
         assertEquals(0, result.getStockQuantity());
     }
 
-    @Test
-    @DisplayName("should save product with variants and inherit name if blank")
-    void saveProduct_WithVariants_ShouldInheritNameIfBlank() {
-        when(categoryGateway.findById(categoryId)).thenReturn(Optional.of(com.atelie.ecommerce.domain.catalog.model.Category.builder()
-                .id(categoryId)
-                .name("Test Category")
-                .active(true)
-                .build()));
+    @ParameterizedTest
+    @MethodSource("provideProductSaveScenarios")
+    @DisplayName("DDT: should validate product saving logic")
+    void saveProduct_DDT(String name, UUID catId, List<ProductVariant> variants, boolean expectedValid, String expectedName) {
+        if (catId != null) {
+            lenient().when(categoryGateway.findById(catId)).thenReturn(Optional.of(com.atelie.ecommerce.domain.catalog.model.Category.builder()
+                    .id(catId)
+                    .name("Category")
+                    .active(true)
+                    .build()));
+        }
 
         Product productRequest = Product.builder()
-                .name("New Product")
-                .categoryId(categoryId)
-                .variants(List.of(
-                    ProductVariant.builder().sku("SKU-NEW").price(BigDecimal.TEN).build()
-                ))
+                .name(name)
+                .categoryId(catId)
+                .variants(variants)
                 .build();
 
-        when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        if (expectedValid) {
+            when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+            Product result = productService.saveProduct(productRequest, null);
+            assertNotNull(result);
+            assertEquals(expectedName, result.getName());
+            if (variants != null && !variants.isEmpty()) {
+                assertEquals(variants.size(), result.getVariants().size());
+                // Test name inheritance for variants
+                result.getVariants().forEach(v -> assertEquals(expectedName, v.getName()));
+            }
+        } else {
+            assertThrows(Exception.class, () -> productService.saveProduct(productRequest, null));
+        }
+    }
 
-        Product result = productService.saveProduct(productRequest, null);
-
-        assertNotNull(result);
-        assertEquals("New Product", result.getName());
-        assertEquals(1, result.getVariants().size());
-        assertEquals("New Product", result.getVariants().get(0).getName());
+    private static java.util.stream.Stream<Arguments> provideProductSaveScenarios() {
+        UUID catId = UUID.randomUUID();
+        return java.util.stream.Stream.of(
+            // Caminho Feliz
+            Arguments.of("Produto Válido", catId, List.of(ProductVariant.builder().sku("SKU1").price(BigDecimal.TEN).build()), true, "Produto Válido"),
+            // Herança de nome para variante
+            Arguments.of("Produto com Variantes Sem Nome", catId, 
+                List.of(ProductVariant.builder().sku("SKU2").price(BigDecimal.ONE).build()), true, "Produto com Variantes Sem Nome"),
+            // Cenário sem variantes (deve falhar se a regra de negócio exigir, mas aqui testamos o comportamento atual)
+            Arguments.of("Produto Sem Variantes", catId, List.of(), true, "Produto Sem Variantes")
+        );
     }
 
     @Test

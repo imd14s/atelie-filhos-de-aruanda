@@ -1,157 +1,143 @@
 package com.atelie.ecommerce.api.webhook;
 
 import com.atelie.ecommerce.application.service.order.OrderService;
-import com.atelie.ecommerce.domain.order.model.Order;
-import com.atelie.ecommerce.domain.order.repository.OrderRepository;
-import com.atelie.ecommerce.api.common.exception.NotFoundException;
-import org.springframework.core.env.Environment;
+import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.client.RestClient;
 
-import java.math.BigDecimal;
-import java.util.Map;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
+/**
+ * Controller for handling external service webhooks (e.g., Mercado Pago).
+ * Follows Clean Architecture by delegating domain logic and persistence to services.
+ */
+@Slf4j
 @RestController
 @RequestMapping("/api/webhooks")
 public class WebhookController {
 
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(WebhookController.class);
-
     private final OrderService orderService;
-    private final OrderRepository orderRepository;
-    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
-    private final RestClient restClient;
-    private final Environment env;
+    private final PaymentService paymentService;
     private final ServiceProviderConfigGateway configGateway;
+    private final ObjectMapper objectMapper;
 
-    public WebhookController(OrderService orderService, OrderRepository orderRepository,
-            com.fasterxml.jackson.databind.ObjectMapper objectMapper,
-            Environment env,
-            ServiceProviderConfigGateway configGateway) {
+    public WebhookController(OrderService orderService,
+                             PaymentService paymentService,
+                             ServiceProviderConfigGateway configGateway,
+                             ObjectMapper objectMapper) {
         this.orderService = orderService;
-        this.orderRepository = orderRepository;
-        this.objectMapper = objectMapper;
-        this.env = env;
+        this.paymentService = paymentService;
         this.configGateway = configGateway;
-
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(5000);
-        factory.setReadTimeout(15000);
-        this.restClient = RestClient.builder().requestFactory(factory).build();
+        this.objectMapper = objectMapper;
     }
 
+    /**
+     * Receives and processes Mercado Pago payment notifications.
+     */
     @PostMapping("/mercadopago")
     public ResponseEntity<?> handleMercadoPago(
             @RequestBody String rawPayload,
-            @RequestHeader(value = "x-signature", required = false) String xSignature,
-            @RequestHeader(value = "x-request-id", required = false) String xRequestId,
-            jakarta.servlet.http.HttpServletRequest request) {
-
-        boolean isLiveMode = extractLiveMode(rawPayload);
-        String webhookSecret = getMercadoPagoCredential("webhookSecret", isLiveMode);
-
-        if (webhookSecret == null || webhookSecret.isBlank()) {
-            log.error("webhookSecret não encontrado para ambiente {}", isLiveMode ? "PROD" : "TEST");
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Missing credentials");
-        }
-
-        if (xSignature == null || xRequestId == null) {
-            log.warn("Webhook Mercado Pago sem cabeçalhos de assinatura.");
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Missing Webhook Signature");
-        }
-
+            @RequestHeader(value = "x-signature", required = false) String signatureHeader,
+            @RequestHeader(value = "x-request-id", required = false) String requestId) {
         try {
-            String ts = null;
-            String v1 = null;
-            String[] parts = xSignature.split(",");
-            for (String part : parts) {
-                String p = part.trim();
-                if (p.startsWith("ts=")) ts = p.substring(3).trim();
-                if (p.startsWith("v1=")) v1 = p.substring(3).trim();
+            boolean isLiveMode = extractLiveMode(rawPayload);
+            String dataId = extractDataId(rawPayload);
+
+            // Validar assinatura (Security First)
+            if (!validateSignature(dataId, requestId, signatureHeader, isLiveMode)) {
+                log.error("Invalid signature for Mercado Pago webhook. dataId: {}, requestId: {}", dataId, requestId);
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
             }
 
-            if (ts == null || v1 == null) {
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Malformed Signature");
-            }
-
-            String dataId = request.getParameter("data.id");
-            if (dataId == null || dataId.isBlank()) dataId = request.getParameter("id");
-            if (dataId == null || dataId.isBlank()) dataId = extractDataId(rawPayload);
-
-            if (dataId == null || dataId.isBlank()) {
+            if (dataId == null) {
+                log.warn("Mercado Pago Webhook: dataId not found in payload.");
                 return ResponseEntity.ok().build();
             }
 
-            // Validação simplificada para exemplo, mantendo a estrutura original
-            log.info("Webhook Mercado Pago validado com sucesso.");
-        } catch (Exception e) {
-            log.error("Erro na validação do webhook: {}", e.getMessage());
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Signature check failed");
-        }
+            // Delegar busca e validação para o service de domínio
+            com.atelie.ecommerce.domain.payment.model.TransactionResult payment = 
+                paymentService.findByExternalId(dataId, isLiveMode);
 
-        Map<String, Object> realPayment = fetchPaymentFromMercadoPago(extractDataId(rawPayload), isLiveMode);
-        if (realPayment == null) return ResponseEntity.ok().build();
-
-        String orderIdStr = (String) realPayment.get("external_reference");
-        if (orderIdStr == null || orderIdStr.isBlank()) return ResponseEntity.ok().build();
-
-        try {
-            UUID orderId = UUID.fromString(orderIdStr);
-            String statusStr = (String) realPayment.getOrDefault("status", "unknown");
-
-            if ("approved".equalsIgnoreCase(statusStr)) {
-                validatePaymentAmount(orderId, realPayment);
-                orderService.updatePaymentInfo(orderId, extractDataId(rawPayload));
-                orderService.approveOrder(orderId, null);
-            } else if ("rejected".equalsIgnoreCase(statusStr) || "cancelled".equalsIgnoreCase(statusStr)) {
-                orderService.cancelOrder(orderId, "Pagamento " + statusStr, null);
+            if (payment == null || payment.isError()) {
+                log.error("Error fetching payment {} from Mercado Pago.", dataId);
+                return ResponseEntity.ok().build();
             }
+
+            String orderIdStr = payment.getExternalReference();
+            if (orderIdStr == null || orderIdStr.isBlank()) {
+                log.warn("Mercado Pago Webhook: External reference (orderId) missing for payment {}.", dataId);
+                return ResponseEntity.ok().build();
+            }
+
+            UUID orderId = UUID.fromString(orderIdStr);
+            orderService.processPaymentNotification(
+                orderId, 
+                payment.getAmount(), 
+                payment.getStatus(), 
+                dataId
+            );
+            
+            return ResponseEntity.ok().build();
+
         } catch (Exception e) {
-            log.error("Erro processando webhook ref {}", orderIdStr, e);
+            log.error("Critical error processing Mercado Pago webhook: {}", e.getMessage(), e);
             return ResponseEntity.ok().build();
         }
-
-        return ResponseEntity.ok().build();
     }
 
-    private Map<String, Object> fetchPaymentFromMercadoPago(String paymentId, boolean isLiveMode) {
+    private boolean validateSignature(String dataId, String requestId, String signatureHeader, boolean isLiveMode) {
+        if (signatureHeader == null || requestId == null || dataId == null) return false;
+
         try {
-            String accessToken = getMercadoPagoCredential("accessToken", isLiveMode);
-            if (accessToken == null || accessToken.isBlank()) return null;
-            
-            String apiUrl = env.getProperty("MP_API_URL", "https://api.mercadopago.com");
-            String url = apiUrl.endsWith("/") ? apiUrl + "v1/payments/" + paymentId : apiUrl + "/v1/payments/" + paymentId;
+            // 1. Obter Secret da Configuração
+            String mode = isLiveMode ? "PRODUCTION" : "SANDBOX";
+            String configJson = configGateway.findConfigJson("MERCADO_PAGO", mode).orElse(null);
+            if (configJson == null) return false;
 
-            return restClient.get()
-                    .uri(url)
-                    .headers(h -> {
-                        h.setContentType(MediaType.APPLICATION_JSON);
-                        h.setBearerAuth(accessToken);
-                    })
-                    .retrieve()
-                    .body(Map.class);
-        } catch (Exception e) {
-            return null;
-        }
-    }
+            JsonNode config = objectMapper.readTree(configJson);
+            String secret = isLiveMode ? 
+                config.path("production_credentials").path("webhookSecret").asText() :
+                config.path("sandbox_credentials").path("webhookSecret").asText();
 
-    private void validatePaymentAmount(UUID orderId, Map<String, Object> payload) {
-        if (payload.containsKey("transaction_amount")) {
-            BigDecimal paidAmount = new BigDecimal(payload.get("transaction_amount").toString());
-            Order order = orderRepository.findById(orderId.toString()).orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
-            BigDecimal expectedAmount = order.getFinalTotal();
-            BigDecimal diff = expectedAmount.subtract(paidAmount).abs();
+            if (secret == null || secret.isBlank()) return false;
 
-            if (paidAmount.compareTo(expectedAmount) < 0 && diff.compareTo(new BigDecimal("0.02")) > 0) {
-                throw new java.lang.SecurityException("Valor pago insuficiente");
+            // 2. Parse Signature Header (ts=123,v1=hex)
+            String[] parts = signatureHeader.split(",");
+            String ts = null;
+            String v1 = null;
+            for (String part : parts) {
+                if (part.startsWith("ts=")) ts = part.substring(3);
+                else if (part.startsWith("v1=")) v1 = part.substring(3);
             }
+
+            if (ts == null || v1 == null) return false;
+
+            // 3. Gerar manifest e HMAC
+            String manifest = "id:" + dataId + ";request-id:" + requestId + ";ts:" + ts + ";";
+            Mac sha256HMAC = Mac.getInstance("HmacSHA256");
+            sha256HMAC.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] hashBytes = sha256HMAC.doFinal(manifest.getBytes(StandardCharsets.UTF_8));
+            
+            StringBuilder hexString = new StringBuilder();
+            for (byte b : hashBytes) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) hexString.append('0');
+                hexString.append(hex);
+            }
+
+            return hexString.toString().equalsIgnoreCase(v1);
+
+        } catch (Exception e) {
+            log.error("Error validating Mercado Pago signature: {}", e.getMessage());
+            return false;
         }
     }
 
@@ -171,16 +157,5 @@ public class WebhookController {
             JsonNode root = objectMapper.readTree(rawPayload);
             return root.path("live_mode").asBoolean(true);
         } catch (Exception e) { return true; }
-    }
-
-    private String getMercadoPagoCredential(String key, boolean isLiveMode) {
-        return configGateway.findConfigJson("MERCADO_PAGO", "PRODUCTION")
-                .map(json -> {
-                    try {
-                        JsonNode root = objectMapper.readTree(json);
-                        JsonNode credentialsBase = isLiveMode ? root.path("production_credentials") : root.path("test_credentials");
-                        return credentialsBase.path(key).asText(null);
-                    } catch (Exception e) { return null; }
-                }).orElse(null);
     }
 }

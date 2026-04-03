@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.api.serviceengine;
+package com.atelie.ecommerce.infrastructure.serviceengine;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 

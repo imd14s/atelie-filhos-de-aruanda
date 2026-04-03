@@ -5,7 +5,6 @@ import com.atelie.ecommerce.api.admin.dto.ServiceProviderResponse;
 import com.atelie.ecommerce.api.admin.mapper.ServiceProviderMapper;
 import com.atelie.ecommerce.application.service.admin.AdminProviderService;
 import com.atelie.ecommerce.domain.service.model.ServiceProvider;
-import com.atelie.ecommerce.infrastructure.persistence.service.mapper.ServiceProviderPersistenceMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -16,14 +15,15 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 /**
- * Controller para gestão administrativa de provedores de serviço.
- * Segue os padrões RESTful e delega a lógica de negócio para o AdminProviderService.
+ * Controller focado no gerenciamento de Provedores Logísticos/Pagamento na visão do ADMIN.
  */
 @RestController
 @RequestMapping("/api/admin/providers")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('ADMIN')")
 public class AdminProviderController {
 
     private final AdminProviderService providerService;

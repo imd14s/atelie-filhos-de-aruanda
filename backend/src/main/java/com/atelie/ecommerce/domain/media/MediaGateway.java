@@ -39,4 +39,9 @@ public interface MediaGateway {
      * Remove uma mídia pelo seu identificador único.
      */
     void delete(long id);
+
+    /**
+     * Retorna o conteúdo binário de um ativo de mídia.
+     */
+    byte[] getContent(long id);
 }

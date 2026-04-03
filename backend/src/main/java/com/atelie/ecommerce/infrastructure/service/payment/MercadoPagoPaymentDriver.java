@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.infrastructure.service.payment;
 
-import com.atelie.ecommerce.api.serviceengine.ServiceDriver;
+import com.atelie.ecommerce.infrastructure.serviceengine.ServiceDriver;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -51,6 +51,9 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
         }
         if ("SEARCH".equalsIgnoreCase(action)) {
             return executeSearch(request, config);
+        }
+        if ("GET".equalsIgnoreCase(action)) {
+            return executeGet(request, config);
         }
         return executePayment(request, config);
     }
@@ -387,6 +390,34 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
 
     private String coerceToString(Object val) {
         return val == null ? null : val.toString();
+    }
+
+    private Map<String, Object> executeGet(Map<String, Object> request, Map<String, Object> config) {
+        try {
+            String accessToken = getAccessToken(config);
+            String paymentId = (String) request.get("paymentId");
+            String url = getBaseUrl() + "/v1/payments/" + paymentId;
+
+            log.info("[MP-GET] Consultando pagamento: {}", paymentId);
+
+            return restClient.get()
+                    .uri(url)
+                    .headers(h -> h.setBearerAuth(accessToken))
+                    .retrieve()
+                    .onStatus(HttpStatusCode::isError, (req, res) -> {
+                        String responseBody = "";
+                        try {
+                            responseBody = new String(res.getBody().readAllBytes());
+                        } catch (Exception ignore) {
+                        }
+                        throw new RuntimeException(
+                                "Mercado Pago API Get Error: " + res.getStatusCode() + " - " + responseBody);
+                    })
+                    .body(Map.class);
+        } catch (Exception e) {
+            log.error("[MP-GET] Erro ao buscar pagamento {}", request.get("paymentId"), e);
+            return Map.of("error", true, "message", e.getMessage());
+        }
     }
 
     private Map<String, Object> executeSearch(Map<String, Object> request, Map<String, Object> config) {

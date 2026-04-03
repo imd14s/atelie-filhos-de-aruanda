@@ -1,7 +1,12 @@
 package com.atelie.ecommerce.domain.payment.port;
 
+import com.atelie.ecommerce.domain.payment.model.SavedCard;
+import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
+import com.atelie.ecommerce.domain.payment.model.TransactionResult;
+import com.atelie.ecommerce.domain.payment.model.TransactionSearchResult;
+
+import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -18,12 +23,12 @@ public interface PaymentGatewayPort {
     /**
      * Salva um cartão no perfil do cliente do gateway.
      */
-    void saveCard(String customerId, String cardToken);
+    SavedCard saveCard(String customerId, String cardToken);
 
     /**
      * Lista cartões salvos do cliente.
      */
-    List<Map<String, Object>> listCards(String customerId);
+    List<SavedCard> listCards(String customerId);
 
     /**
      * Cria um token de cartão a partir de um cardId salvo (One-Click Pay).
@@ -34,4 +39,34 @@ public interface PaymentGatewayPort {
      * Deleta um cartão do perfil do cliente.
      */
     void deleteCard(String customerId, String cardId);
+
+    /**
+     * Processa um pagamento (PIX, Crédito, etc) baseado no modelo de domínio.
+     */
+    TransactionResult processPayment(PaymentRequest request);
+
+    /**
+     * Realiza o estorno (parcial ou total) de um pagamento.
+     */
+    TransactionResult refund(String externalId, BigDecimal amount);
+
+    /**
+     * Busca um pagamento pela referência externa (Merchant Order ID).
+     */
+    TransactionResult searchByReference(String externalReference);
+
+    /**
+     * Obtém as opções de parcelamento para um valor e bin de cartão.
+     */
+    TransactionResult getInstallments(BigDecimal amount, String bin, String paymentMethodId);
+
+    /**
+     * Busca transações de forma paginada para gestão administrativa.
+     */
+    TransactionSearchResult searchTransactions(int page, int size);
+
+    /**
+     * Busca um pagamento específico pelo seu ID no provedor externo.
+     */
+    TransactionResult findByExternalId(String externalId, boolean isLiveMode);
 }

@@ -7,8 +7,12 @@ import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.mapper.ServiceProviderPersistenceMapper;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.time.Clock;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 @Component
 public class JpaServiceProviderGateway extends BaseCachingGateway implements ServiceProviderGateway {
@@ -35,11 +39,50 @@ public class JpaServiceProviderGateway extends BaseCachingGateway implements Ser
     }
 
     @Override
-    public java.util.Optional<ServiceProvider> findByCode(ServiceType type, String code) {
-        return repository.findByServiceTypeAndEnabledOrderByPriorityAsc(type, true)
-                .stream()
-                .filter(e -> e.getCode().equalsIgnoreCase(code))
-                .findFirst()
-                .map(mapper::toDomain);
+    public List<ServiceProvider> findAll(Boolean enabled) {
+        if (enabled != null) {
+            return repository.findByEnabledOrderByPriorityAsc(enabled).stream()
+                    .map(mapper::toDomain)
+                    .toList();
+        }
+        return repository.findAll().stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public Optional<ServiceProvider> findById(UUID id) {
+        return repository.findById(id).map(mapper::toDomain);
+    }
+
+    @Override
+    public Optional<ServiceProvider> findByCode(String code) {
+        return repository.findByCode(code).map(mapper::toDomain);
+    }
+
+    @Override
+    public Optional<ServiceProvider> findByCode(ServiceType type, String code) {
+        return repository.findByServiceTypeAndCode(type, code).map(mapper::toDomain);
+    }
+
+    @Override
+    @Transactional
+    public ServiceProvider save(ServiceProvider provider) {
+        var entity = mapper.toEntity(provider);
+        var saved = repository.save(entity);
+        refresh();
+        return mapper.toDomain(saved);
+    }
+
+    @Override
+    @Transactional
+    public void deleteById(UUID id) {
+        repository.deleteById(id);
+        refresh();
+    }
+
+    @Override
+    public void refresh() {
+        super.refresh();
     }
 }

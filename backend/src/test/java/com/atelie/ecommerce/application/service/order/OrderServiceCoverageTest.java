@@ -5,7 +5,7 @@ import com.atelie.ecommerce.api.common.exception.ForbiddenException;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
 import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
-import com.atelie.ecommerce.api.serviceengine.ServiceResult;
+import com.atelie.ecommerce.domain.payment.model.TransactionResult;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
@@ -38,6 +38,8 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 @ExtendWith(MockitoExtension.class)
 class OrderServiceCoverageTest {
@@ -80,7 +82,11 @@ class OrderServiceCoverageTest {
         order.setTotalAmount(new BigDecimal("100.00"));
         when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
         
-        ServiceResult result = new ServiceResult(true, "OK", Map.of("refund_id", "REF-123"), null);
+        TransactionResult result = TransactionResult.builder()
+                .error(false)
+                .status("refunded")
+                .rawPayload(Map.of("refund_id", "REF-123"))
+                .build();
         when(paymentService.refundPayment(any(), any())).thenReturn(result);
         when(orderRepository.save(any())).thenReturn(order);
         
@@ -95,7 +101,10 @@ class OrderServiceCoverageTest {
         Order order = createMockOrder(OrderStatus.PAID, "C", "E");
         when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
         
-        ServiceResult result = new ServiceResult(false, "Error", null, null);
+        TransactionResult result = TransactionResult.builder()
+                .error(true)
+                .errorMessage("Error")
+                .build();
         when(paymentService.refundPayment(any(), any())).thenReturn(result);
         
         assertThrows(RuntimeException.class, () -> orderService.refundOrder(UUID.fromString(order.getId()), null));
@@ -235,8 +244,17 @@ class OrderServiceCoverageTest {
     void markAsDelivered_Success() {
         Order order = createMockOrder(OrderStatus.OUT_FOR_DELIVERY, "C", "E");
         when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
+        
+        UserPrincipal admin = UserPrincipal.create(
+                "admin-123",
+                "Admin",
+                "admin@test.com",
+                null,
+                List.of(new SimpleGrantedAuthority("ROLE_ADMIN")),
+                false
+        );
 
-        orderService.markAsDelivered(UUID.fromString(order.getId()), null);
+        orderService.markAsDelivered(UUID.fromString(order.getId()), admin);
 
         assertEquals(OrderStatus.DELIVERED, order.getStatus());
     }

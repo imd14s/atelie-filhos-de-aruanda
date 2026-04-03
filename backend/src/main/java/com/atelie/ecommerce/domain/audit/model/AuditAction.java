@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.infrastructure.persistence.audit.entity;
+package com.atelie.ecommerce.domain.audit.model;
 
 public enum AuditAction {
     CREATE, UPDATE, DELETE, LOGIN, LOGOUT

@@ -1,10 +1,11 @@
 package com.atelie.ecommerce.application.service.marketing;
 
-import com.atelie.ecommerce.domain.marketing.model.Coupon;
+import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
+import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
 import com.atelie.ecommerce.domain.marketing.gateway.CouponGateway;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import com.atelie.ecommerce.domain.marketing.model.Coupon;
+import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
+import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,7 +20,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Stream;
-import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -32,7 +32,7 @@ class CouponServiceTest {
     private CouponGateway couponGateway;
 
     @Mock
-    private JpaProductVariantRepository variantRepository;
+    private ProductVariantRepository variantRepository;
 
     @InjectMocks
     private CouponService couponService;
@@ -98,10 +98,10 @@ class CouponServiceTest {
             for (String idStr : testCase.cartProductIds) {
                 try {
                     UUID variantId = UUID.fromString(idStr);
-                    ProductVariantEntity variant = mock(ProductVariantEntity.class);
-                    ProductEntity product = new ProductEntity();
-                    product.setId(variantId);
-                    lenient().when(variant.getProduct()).thenReturn(product);
+                    ProductVariant variant = ProductVariant.builder()
+                        .id(variantId)
+                        .productId(variantId)
+                        .build();
                     lenient().when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
                 } catch (Exception ignored) {}
             }
@@ -136,7 +136,7 @@ class CouponServiceTest {
     @DisplayName("validate - Cupom Inexistente")
     void validate_CouponNotFound_ThrowsException() {
         when(couponGateway.findByCode(CODE)).thenReturn(Optional.empty());
-        assertThrows(NoSuchElementException.class, () -> couponService.validate(CODE, USER_ID, BigDecimal.ONE, null));
+        assertThrows(NotFoundException.class, () -> couponService.validate(CODE, USER_ID, BigDecimal.ONE, null));
     }
 
     @Test
@@ -159,7 +159,7 @@ class CouponServiceTest {
     @DisplayName("update - Não Encontrado")
     void update_NotFound_ThrowsException() {
         when(couponGateway.findById(COUPON_ID)).thenReturn(Optional.empty());
-        assertThrows(NoSuchElementException.class, () -> couponService.update(COUPON_ID, new Coupon()));
+        assertThrows(NotFoundException.class, () -> couponService.update(COUPON_ID, new Coupon()));
     }
 
     @Test
@@ -180,10 +180,10 @@ class CouponServiceTest {
         coupon.setValidProductIds(List.of(productId));
         when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
         
-        ProductVariantEntity variant = mock(ProductVariantEntity.class);
-        ProductEntity product = new ProductEntity();
-        product.setId(productId);
-        when(variant.getProduct()).thenReturn(product);
+        ProductVariant variant = ProductVariant.builder()
+                .id(variantId)
+                .productId(productId)
+                .build();
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
 
         CouponValidationResult result = couponService.validate(CODE, USER_ID, BigDecimal.valueOf(100), List.of(variantId.toString()));
@@ -198,8 +198,10 @@ class CouponServiceTest {
             setValidProductIds(List.of(UUID.randomUUID()));
         }}));
         
-        ProductVariantEntity variant = mock(ProductVariantEntity.class);
-        when(variant.getProduct()).thenReturn(null);
+        ProductVariant variant = ProductVariant.builder()
+                .id(variantId)
+                .productId(null)
+                .build();
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
 
         CouponValidationResult result = couponService.validate(CODE, USER_ID, BigDecimal.valueOf(100), List.of(variantId.toString()));
@@ -255,14 +257,14 @@ class CouponServiceTest {
     }
 
     @Test
-    @DisplayName("createCoupon - Casos não nulos")
-    void createCoupon_WithValues() {
+    @DisplayName("create - Casos não nulos")
+    void create_WithValues() {
         Coupon coupon = new Coupon();
         coupon.setUsedCount(10);
         coupon.setActive(false);
         when(couponGateway.save(coupon)).thenReturn(coupon);
 
-        Coupon result = couponService.createCoupon(coupon);
+        Coupon result = couponService.create(coupon);
 
         assertEquals(10, result.getUsedCount());
         assertFalse(result.getActive());

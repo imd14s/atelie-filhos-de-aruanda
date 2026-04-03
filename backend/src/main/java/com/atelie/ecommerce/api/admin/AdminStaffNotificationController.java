@@ -1,18 +1,23 @@
 package com.atelie.ecommerce.api.admin;
 
+import com.atelie.ecommerce.api.admin.dto.StaffNotificationResponseDTO;
 import com.atelie.ecommerce.api.admin.dto.StaffUserResponse;
+import com.atelie.ecommerce.api.admin.mapper.StaffNotificationMapper;
 import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
+import com.atelie.ecommerce.application.service.user.UserService;
 import com.atelie.ecommerce.domain.notification.model.StaffNotificationConfig;
-import com.atelie.ecommerce.domain.auth.model.User;
-import com.atelie.ecommerce.domain.auth.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
+/**
+ * Controller for managing staff-specific notifications and configurations.
+ */
 @RestController
 @RequestMapping("/api/admin/staff-notifications")
 @RequiredArgsConstructor
@@ -20,37 +25,37 @@ import java.util.stream.Collectors;
 public class AdminStaffNotificationController {
 
     private final StaffNotificationService staffNotificationService;
-    private final UserRepository userRepository;
+    private final UserService userService;
+    private final StaffNotificationMapper notificationMapper;
 
     /**
-     * Lista usuários com permissões administrativas (ADMIN ou EMPLOYEE).
-     * 
-     * @return Lista de DTOs tipados.
+     * Lists internal staff users (ADMIN or EMPLOYEE).
      */
     @GetMapping("/users")
     public ResponseEntity<List<StaffUserResponse>> listStaffUsers() {
-        List<User> users = userRepository.findAll();
-        
-        List<StaffUserResponse> response = users.stream()
-                .filter(u -> u.getRole() != null && ("ADMIN".equals(u.getRole().name()) || "EMPLOYEE".equals(u.getRole().name())))
+        return ResponseEntity.ok(userService.findStaffUsers().stream()
                 .map(u -> StaffUserResponse.builder()
                         .id(u.getId().toString())
                         .name(u.getName())
                         .email(u.getEmail())
-                        .role(u.getRole().name())
+                        .role(u.getRole() != null ? u.getRole().name() : null)
                         .build())
-                .collect(Collectors.toList());
-        
-        return ResponseEntity.ok(response);
+                .collect(Collectors.toList()));
     }
 
+    /**
+     * Retrieves specific notification configurations for a staff member.
+     */
     @GetMapping("/{userId}")
-    public ResponseEntity<List<StaffNotificationConfig>> getUserConfigs(@PathVariable String userId) {
-        return ResponseEntity.ok(staffNotificationService.getConfigsByUserId(userId));
+    public ResponseEntity<List<StaffNotificationResponseDTO>> getUserConfigs(@PathVariable UUID userId) {
+        return ResponseEntity.ok(notificationMapper.toResponse(staffNotificationService.getConfigsByUserId(userId)));
     }
 
+    /**
+     * Updates notification configurations for a specified staff member.
+     */
     @PutMapping("/{userId}")
-    public ResponseEntity<Void> updateConfigs(@PathVariable String userId, @RequestBody List<StaffNotificationConfig> configs) {
+    public ResponseEntity<Void> updateConfigs(@PathVariable UUID userId, @RequestBody List<StaffNotificationConfig> configs) {
         staffNotificationService.updateConfigs(userId, configs);
         return ResponseEntity.noContent().build();
     }

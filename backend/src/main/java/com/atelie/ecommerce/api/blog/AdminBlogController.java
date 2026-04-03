@@ -2,17 +2,20 @@ package com.atelie.ecommerce.api.blog;
 
 import com.atelie.ecommerce.api.blog.dto.*;
 import com.atelie.ecommerce.application.service.blog.BlogService;
+import com.atelie.ecommerce.api.blog.mapper.BlogMapper;
+import com.atelie.ecommerce.domain.blog.model.BlogPost;
+import com.atelie.ecommerce.domain.blog.model.BlogPostProduct;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/admin/blog")
@@ -22,6 +25,7 @@ import java.util.UUID;
 public class AdminBlogController {
 
     private final BlogService blogService;
+    private final BlogMapper blogMapper;
 
     // --- Categorias ---
     @GetMapping("/categories")
@@ -29,13 +33,15 @@ public class AdminBlogController {
     public ResponseEntity<Page<BlogCategoryResponse>> listCategories(
             @RequestParam(defaultValue = "false") boolean activeOnly,
             Pageable pageable) {
-        return ResponseEntity.ok(blogService.listCategories(activeOnly, pageable));
+        return ResponseEntity.ok(blogService.listCategories(activeOnly, pageable)
+                .map(blogMapper::toResponse));
     }
 
     @PostMapping("/categories")
     @Operation(summary = "Criar nova categoria")
     public ResponseEntity<BlogCategoryResponse> createCategory(@jakarta.validation.Valid @RequestBody BlogCategoryRequest request) {
-        return ResponseEntity.status(201).body(blogService.createCategory(request));
+        return ResponseEntity.status(201).body(blogMapper.toResponse(
+                blogService.createCategory(request.getName(), request.getParentId(), request.getActive())));
     }
 
     @PutMapping("/categories/{id}")
@@ -43,7 +49,8 @@ public class AdminBlogController {
     public ResponseEntity<BlogCategoryResponse> updateCategory(
             @PathVariable UUID id, 
             @jakarta.validation.Valid @RequestBody BlogCategoryRequest request) {
-        return ResponseEntity.ok(blogService.updateCategory(id, request));
+        return ResponseEntity.ok(blogMapper.toResponse(
+                blogService.updateCategory(id, request.getName(), request.getParentId(), request.getActive())));
     }
 
     @DeleteMapping("/categories/{id}")
@@ -60,13 +67,48 @@ public class AdminBlogController {
             @RequestParam(required = false) String category,
             @RequestParam(defaultValue = "false") boolean activeOnly,
             Pageable pageable) {
-        return ResponseEntity.ok(blogService.listPosts(category, activeOnly, pageable));
+        return ResponseEntity.ok(blogService.listPosts(category, activeOnly, pageable)
+                .map(p -> blogMapper.toResponse(p.post(), p.products().stream()
+                        .map(dp -> BlogPostProductDto.builder()
+                                .productId(dp.productId())
+                                .position(dp.position())
+                                .name(dp.name())
+                                .price(dp.price())
+                                .imageUrl(dp.imageUrl())
+                                .build())
+                        .collect(Collectors.toList()))));
     }
 
     @PostMapping("/posts")
     @Operation(summary = "Criar novo artigo")
     public ResponseEntity<BlogPostResponse> createPost(@jakarta.validation.Valid @RequestBody BlogPostRequest request) {
-        return ResponseEntity.status(201).body(blogService.createPost(request));
+        BlogPost post = BlogPost.builder()
+                .title(request.getTitle())
+                .content(request.getContent())
+                .coverImageUrl(request.getCoverImageUrl())
+                .videoUrl(request.getVideoUrl())
+                .categoryId(request.getCategoryId())
+                .productId(request.getProductId())
+                .active(request.getActive())
+                .build();
+        
+        var detail = blogService.createPost(post, request.getProducts() != null ? 
+                request.getProducts().stream()
+                        .map(p -> BlogPostProduct.builder()
+                                .productId(p.getProductId())
+                                .position(p.getPosition())
+                                .build())
+                        .collect(Collectors.toList()) : null);
+
+        return ResponseEntity.status(201).body(blogMapper.toResponse(detail.post(), detail.products().stream()
+                .map(dp -> BlogPostProductDto.builder()
+                        .productId(dp.productId())
+                        .position(dp.position())
+                        .name(dp.name())
+                        .price(dp.price())
+                        .imageUrl(dp.imageUrl())
+                        .build())
+                .collect(Collectors.toList())));
     }
 
     @PutMapping("/posts/{id}")
@@ -74,7 +116,33 @@ public class AdminBlogController {
     public ResponseEntity<BlogPostResponse> updatePost(
             @PathVariable UUID id, 
             @jakarta.validation.Valid @RequestBody BlogPostRequest request) {
-        return ResponseEntity.ok(blogService.updatePost(id, request));
+        BlogPost post = BlogPost.builder()
+                .title(request.getTitle())
+                .content(request.getContent())
+                .coverImageUrl(request.getCoverImageUrl())
+                .videoUrl(request.getVideoUrl())
+                .categoryId(request.getCategoryId())
+                .productId(request.getProductId())
+                .active(request.getActive())
+                .build();
+
+        var detail = blogService.updatePost(id, post, request.getProducts() != null ? 
+                request.getProducts().stream()
+                        .map(p -> BlogPostProduct.builder()
+                                .productId(p.getProductId())
+                                .position(p.getPosition())
+                                .build())
+                        .collect(Collectors.toList()) : null);
+
+        return ResponseEntity.ok(blogMapper.toResponse(detail.post(), detail.products().stream()
+                .map(dp -> BlogPostProductDto.builder()
+                        .productId(dp.productId())
+                        .position(dp.position())
+                        .name(dp.name())
+                        .price(dp.price())
+                        .imageUrl(dp.imageUrl())
+                        .build())
+                .collect(Collectors.toList())));
     }
 
     @DeleteMapping("/posts/{id}")
@@ -90,7 +158,8 @@ public class AdminBlogController {
     public ResponseEntity<Page<BlogCommentResponse>> listComments(
             @RequestParam(required = false) String status,
             Pageable pageable) {
-        return ResponseEntity.ok(blogService.listAllComments(status, pageable));
+        return ResponseEntity.ok(blogService.listAllComments(status, pageable)
+                .map(c -> blogMapper.toResponse(c.comment(), c.userName(), c.userPhotoUrl(), c.postTitle())));
     }
 
     @PatchMapping("/comments/{id}/status")
@@ -98,7 +167,8 @@ public class AdminBlogController {
     public ResponseEntity<BlogCommentResponse> updateCommentStatus(
             @PathVariable UUID id, 
             @RequestBody BlogCommentStatusUpdateRequest request) {
-        return ResponseEntity.ok(blogService.updateCommentStatus(id, request.getStatus()));
+        var detail = blogService.updateCommentStatus(id, request.getStatus());
+        return ResponseEntity.ok(blogMapper.toResponse(detail.comment(), detail.userName(), detail.userPhotoUrl(), detail.postTitle()));
     }
 
     @DeleteMapping("/comments/{id}")
@@ -113,6 +183,7 @@ public class AdminBlogController {
     public ResponseEntity<BlogCommentResponse> replyComment(
             @PathVariable UUID id,
             @jakarta.validation.Valid @RequestBody BlogCommentReplyRequest request) {
-        return ResponseEntity.ok(blogService.replyComment(id, request.getReply()));
+        var detail = blogService.replyComment(id, request.getReply());
+        return ResponseEntity.ok(blogMapper.toResponse(detail.comment(), detail.userName(), detail.userPhotoUrl(), detail.postTitle()));
     }
 }

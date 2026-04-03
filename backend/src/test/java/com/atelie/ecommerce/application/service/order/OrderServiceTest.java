@@ -9,7 +9,7 @@ import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.application.service.marketing.CouponService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
-import com.atelie.ecommerce.api.shipping.service.ShippingService;
+import com.atelie.ecommerce.application.service.shipping.ShippingService;
 import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.catalog.model.Product;
@@ -23,6 +23,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -133,5 +136,81 @@ class OrderServiceTest {
  
         assertEquals(OrderStatus.PAID, order.getStatus());
         verify(communicationService).sendAutomation(any(), anyString(), anyMap());
+    }
+ 
+    @ParameterizedTest
+    @MethodSource("provideOrderCreationScenarios")
+    @DisplayName("DDT: Deve validar a criação de pedidos")
+    void createOrder_DDT(int quantity, BigDecimal shippingCost, BigDecimal expectedTotal, boolean shouldSucceed) {
+        CreateOrderItemRequest itemReq = new CreateOrderItemRequest(productId, variantId, quantity);
+        CreateOrderRequest request = new CreateOrderRequest(
+                "STOREFRONT", UUID.randomUUID().toString(), "João", "joao@test.com",
+                List.of(itemReq), "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
+                shippingCost, "Correios", null, "pix", BigDecimal.ZERO, null,
+                null, null, null, null, "12345678909", null, 1
+        );
+
+        if (shouldSucceed) {
+            when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+            when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
+            when(orderRepository.save(any(Order.class))).thenAnswer(i -> i.getArguments()[0]);
+            when(variantRepository.save(any(ProductVariant.class))).thenAnswer(i -> i.getArguments()[0]);
+            
+            when(shippingService.quote(anyString(), any(BigDecimal.class), anyString(), anyList()))
+                    .thenReturn(ShippingQuoteResponse.builder()
+                            .provider("Loggi")
+                            .eligible(true)
+                            .freeShippingApplied(false)
+                            .shippingCost(shippingCost)
+                            .build());
+
+            Order result = orderService.createOrder(request, null);
+
+            assertNotNull(result);
+            assertEquals(expectedTotal, result.getFinalTotal());
+        } else {
+            // Se quantity <= 0 o serviço deve lançar exceção (negócio)
+            assertThrows(Exception.class, () -> orderService.createOrder(request, null));
+        }
+    }
+
+    private static java.util.stream.Stream<Arguments> provideOrderCreationScenarios() {
+        return java.util.stream.Stream.of(
+            // Qtd 1, Preço 90.00 (variante), Frete 15.00, Desc PIX (4.50) -> Total 100.50
+            Arguments.of(1, new BigDecimal("15.00"), new BigDecimal("100.50"), true),
+            // Qtd 2, Preço 90.00, Frete 0.00, Desc PIX (9.00) -> Total 171.00
+            Arguments.of(2, BigDecimal.ZERO, new BigDecimal("171.00"), true),
+            // Qtd 0 -> Erro
+            Arguments.of(0, BigDecimal.TEN, BigDecimal.ZERO, false)
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideStatusTransitionScenarios")
+    @DisplayName("DDT: Deve validar transições de status do pedido")
+    void statusTransitions_DDT(OrderStatus initialStatus, OrderStatus targetStatus, boolean isApproval) {
+        Order order = Order.builder()
+                .id(UUID.randomUUID().toString())
+                .status(initialStatus)
+                .customerName("João")
+                .items(List.of())
+                .totalAmount(BigDecimal.TEN)
+                .build();
+
+        when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
+        lenient().when(orderRepository.save(any(Order.class))).thenAnswer(i -> i.getArguments()[0]);
+
+        if (isApproval) {
+            orderService.approveOrder(UUID.fromString(order.getId()), null);
+            assertEquals(targetStatus, order.getStatus());
+        } else {
+            // Adicionar outros fluxos se necessário
+        }
+    }
+
+    private static java.util.stream.Stream<Arguments> provideStatusTransitionScenarios() {
+        return java.util.stream.Stream.of(
+            Arguments.of(OrderStatus.PENDING, OrderStatus.PAID, true)
+        );
     }
 }

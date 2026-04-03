@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.api.user;
 
 import com.atelie.ecommerce.api.user.dto.ChangePasswordRequest;
+import com.atelie.ecommerce.api.user.dto.UpdatePhotoRequest;
 import com.atelie.ecommerce.api.user.dto.UpdateProfileRequest;
 import com.atelie.ecommerce.api.user.dto.UserProfileResponse;
 import com.atelie.ecommerce.application.service.user.UserDeletionService;
@@ -12,15 +13,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.HttpStatus;
 
-import java.util.Map;
 import java.util.UUID;
 
 /**
- * Controller para gestão do perfil do usuário autenticado.
- * Todos os endpoints requerem autenticação via @PreAuthorize.
+ * Controller for managing the authenticated user's profile.
+ * All endpoints require authentication via @PreAuthorize.
  */
 @RestController
 @RequestMapping("/api/users/profile")
@@ -32,65 +30,63 @@ public class UserProfileController {
     private final UserDeletionService userDeletionService;
 
     /**
-     * Retorna o perfil completo do usuário autenticado.
-     * @param principal O principal do usuário autenticado (injetado pelo Spring Security).
-     * @return DTO com os dados do perfil do usuário.
+     * Retrieves the complete profile of the authenticated user.
+     * @param principal Authenticated user principal (injected by Spring Security).
+     * @return User profile model.
      */
     @GetMapping
     public ResponseEntity<UserProfileResponse> getProfile(@AuthenticationPrincipal UserPrincipal principal) {
-        UserProfileResponse response = userProfileService.getProfile(UUID.fromString(principal.getId()));
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(userProfileService.getProfile(UUID.fromString(principal.getId())));
     }
 
     /**
-     * Atualiza parcialmente o perfil do usuário autenticado.
-     * @param principal O principal do usuário autenticado.
-     * @param request Dados parciais para atualização do perfil.
-     * @return 200 OK se a atualização foi bem sucedida.
+     * Updates basic profile information.
+     * @param request Update data.
+     * @param principal Authenticated user principal.
+     * @return Updated profile model.
      */
-    @PatchMapping
-    public ResponseEntity<Void> updateProfile(@AuthenticationPrincipal UserPrincipal principal,
-            @Valid @RequestBody UpdateProfileRequest request) {
-        userProfileService.updateProfile(UUID.fromString(principal.getId()), request);
-        return ResponseEntity.ok().build();
+    @PutMapping
+    public ResponseEntity<UserProfileResponse> updateProfile(
+            @Valid @RequestBody UpdateProfileRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(userProfileService.updateProfile(UUID.fromString(principal.getId()), request));
     }
 
     /**
-     * Atualiza a foto de perfil do usuário autenticado.
-     * Deleta a foto anterior do storage se houver troca.
-     * @param principal O principal do usuário autenticado.
-     * @param payload Map contendo a chave 'photoUrl' com a nova URL da foto.
-     * @return 200 OK se a atualização foi bem sucedida.
+     * Updates the profile photo.
+     * @param request Object containing the new photo URL.
+     * @param principal Authenticated user principal.
+     * @return Updated profile model.
      */
     @PatchMapping("/photo")
-    public ResponseEntity<Void> updatePhoto(@AuthenticationPrincipal UserPrincipal principal,
-            @RequestBody Map<String, String> payload) {
-        String photoUrl = payload.get("photoUrl");
-        userProfileService.updatePhoto(UUID.fromString(principal.getId()), photoUrl);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<UserProfileResponse> updatePhoto(
+            @Valid @RequestBody UpdatePhotoRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(userProfileService.updatePhoto(UUID.fromString(principal.getId()), request.photoUrl()));
     }
 
     /**
-     * Altera a senha do usuário autenticado.
-     * @param principal O principal do usuário autenticado.
-     * @param request DTO com senha atual e nova senha.
-     * @return 200 OK se a senha foi alterada com sucesso.
+     * Changes the user's password.
+     * @param request Password change information.
+     * @param principal Authenticated user principal.
+     * @return 200 OK.
      */
     @PostMapping("/password")
-    public ResponseEntity<Void> changePassword(@AuthenticationPrincipal UserPrincipal principal,
-            @Valid @RequestBody ChangePasswordRequest request) {
+    public ResponseEntity<Void> changePassword(
+            @Valid @RequestBody ChangePasswordRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
         userProfileService.changePassword(UUID.fromString(principal.getId()), request);
         return ResponseEntity.ok().build();
     }
 
     /**
-     * Exclui permanentemente a conta do usuário autenticado.
-     * @param principal O principal do usuário autenticado.
-     * @return 204 No Content se a exclusão foi bem sucedida.
+     * Requests permanent account deletion.
+     * @param principal Authenticated user principal.
+     * @return 200 OK.
      */
     @DeleteMapping
-    public ResponseEntity<Void> deleteProfile(@AuthenticationPrincipal UserPrincipal principal) {
+    public ResponseEntity<Void> deleteAccount(@AuthenticationPrincipal UserPrincipal principal) {
         userDeletionService.deleteUser(UUID.fromString(principal.getId()));
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok().build();
     }
 }

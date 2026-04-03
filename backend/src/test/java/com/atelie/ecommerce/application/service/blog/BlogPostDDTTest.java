@@ -1,9 +1,6 @@
 package com.atelie.ecommerce.application.service.blog;
 
-import com.atelie.ecommerce.api.blog.dto.BlogPostProductDto;
 import com.atelie.ecommerce.api.blog.dto.BlogPostRequest;
-import com.atelie.ecommerce.api.blog.dto.BlogPostResponse;
-import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.domain.blog.model.BlogCategory;
 import com.atelie.ecommerce.domain.blog.model.BlogPost;
 import com.atelie.ecommerce.domain.blog.repository.BlogRepository;
@@ -71,20 +68,36 @@ class BlogPostDDTTest {
         if (scenario.expectedException == null) {
             when(blogRepository.savePost(any())).thenAnswer(i -> {
                 BlogPost p = i.getArgument(0);
-                p.setId(UUID.randomUUID());
+                if (p.getId() == null) p.setId(UUID.randomUUID());
                 return p;
             });
             
             // Act
-            BlogPostResponse response = blogService.createPost(scenario.request);
+            var res = blogService.createPost(
+                BlogPost.builder()
+                    .title(scenario.request.getTitle())
+                    .coverImageUrl(scenario.request.getCoverImageUrl())
+                    .content(scenario.request.getContent())
+                    .categoryId(scenario.request.getCategoryId())
+                    .active(scenario.request.getActive())
+                    .build(),
+                java.util.Collections.emptyList()
+            );
             
             // Assert
-            assertNotNull(response);
-            assertEquals(scenario.request.getTitle(), response.getTitle());
-            assertEquals(scenario.request.getCoverImageUrl(), response.getCoverImageUrl());
+            assertNotNull(res);
+            assertEquals(scenario.request.getTitle(), res.post().getTitle());
         } else {
             // Act & Assert
-            assertThrows(scenario.expectedException, () -> blogService.createPost(scenario.request));
+            assertThrows(scenario.expectedException, () -> 
+                blogService.createPost(
+                    BlogPost.builder()
+                        .title(scenario.request.getTitle())
+                        .categoryId(scenario.request.getCategoryId())
+                        .build(),
+                    java.util.Collections.emptyList()
+                )
+            );
         }
     }
 
@@ -113,7 +126,7 @@ class BlogPostDDTTest {
                     .categoryId(UUID.randomUUID())
                     .build(),
                 Optional.empty(),
-                NotFoundException.class, "Categoria não encontrada"
+                com.atelie.ecommerce.api.common.exception.NotFoundException.class, "Categoria não encontrada"
             )
         );
     }
@@ -138,24 +151,18 @@ class BlogPostDDTTest {
         when(blogRepository.savePost(any())).thenAnswer(i -> i.getArgument(0));
 
         // 1. Modificar Título
-        BlogPostRequest updateRequest = BlogPostRequest.builder()
-                .title("New Title")
-                .coverImageUrl(coverUrl)
-                .categoryId(catId)
-                .build();
-        
-        var updated = blogService.updatePost(postId, updateRequest);
-        assertEquals("New Title", updated.getTitle());
+        var updatedDetail = blogService.updatePost(postId, 
+            BlogPost.builder().title("New Title").coverImageUrl(coverUrl).categoryId(catId).build(),
+            java.util.Collections.emptyList()
+        );
+        assertEquals("New Title", updatedDetail.post().getTitle());
 
-        // 2. Modificar Produtos e Ordem
-        UUID prod1 = UUID.randomUUID();
-        UUID prod2 = UUID.randomUUID();
-        updateRequest.setProducts(List.of(
-            BlogPostProductDto.builder().productId(prod1).position(1).build(),
-            BlogPostProductDto.builder().productId(prod2).position(0).build()
-        ));
-        
-        blogService.updatePost(postId, updateRequest);
+        // 2. Modificar Produtos
+        UUID prodId = UUID.randomUUID();
+        blogService.updatePost(postId, 
+            BlogPost.builder().title("New Title").coverImageUrl(coverUrl).categoryId(catId).build(),
+            List.of(com.atelie.ecommerce.domain.blog.model.BlogPostProduct.builder().productId(prodId).position(1).build())
+        );
         verify(blogRepository, atLeastOnce()).savePostProducts(eq(postId), anyList());
 
         // 3. Excluir e Verificar Limpeza de Mídia

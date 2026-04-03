@@ -18,7 +18,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -27,8 +26,8 @@ import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Controller principal para gestão do catálogo de produtos.
- * Realiza operações CRUD, busca avançada e gestão de mídias.
+ * Main controller for product catalog management.
+ * Handles CRUD operations, advanced search, and media management.
  */
 @Slf4j
 @RestController
@@ -41,17 +40,16 @@ public class ProductController {
     private final ProductRequestMapper requestMapper;
 
     /**
-     * Lista produtos com filtros de pesquisa, categoria, marketplace e estoque.
+     * Lists products with filters for search query, category, marketplace, and stock.
      * 
-     * @param categoryId ID opcional da categoria.
-     * @param q Termo de busca textual.
-     * @param marketplace Código do marketplace.
-     * @param stockFilter Filtro de nível de estoque.
-     * @param pageable Configurações de paginação.
-     * @return Página de ProductResponse.
+     * @param categoryId Optional category ID.
+     * @param q Textual search term.
+     * @param marketplace Marketplace code.
+     * @param stockFilter Stock level filter.
+     * @param pageable Pagination settings.
+     * @return Page of ProductResponse.
      */
     @GetMapping
-    @Transactional(readOnly = true)
     public ResponseEntity<Page<ProductResponse>> getAll(
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) String q,
@@ -59,38 +57,36 @@ public class ProductController {
             @RequestParam(required = false) String stockFilter,
             Pageable pageable) {
 
-        log.debug("Listando produtos com filtros: q={}, categoryId={}, marketplace={}, stockFilter={}", q, categoryId, marketplace, stockFilter);
+        log.debug("Listing products with filters: q={}, categoryId={}, marketplace={}, stockFilter={}", q, categoryId, marketplace, stockFilter);
         return ResponseEntity.ok(productService.searchAndFilterProducts(q, categoryId, marketplace, stockFilter, pageable)
                 .map(responseMapper::toResponse));
     }
 
     /**
-     * Busca os detalhes completos de um produto pelo ID.
+     * Fetches complete product details by ID.
      * 
-     * @param id UUID do produto.
-     * @return Detalhes do produto.
+     * @param id Product UUID.
+     * @return Product details.
      */
     @GetMapping("/{id}")
-    @Transactional(readOnly = true)
     public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(responseMapper.toResponse(productService.findById(id)));
     }
 
     /**
-     * Cria um novo produto com suporte a upload de imagens via Multipart.
+     * Creates a new product with multipart support for image uploads.
      * 
-     * @param request Dados básicos do produto (JSON).
-     * @param images Array opcional de arquivos de imagem.
-     * @return Produto criado.
+     * @param request Basic product data (JSON).
+     * @param images Optional array of image files.
+     * @return Created product.
      */
     @PostMapping(consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
-    @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ProductResponse> create(
             @RequestPart("product") @Valid ProductCreateRequest request,
             @RequestPart(value = "images", required = false) MultipartFile[] images) {
 
-        log.info("Iniciando criação de produto para categoria: {}", request.getCategoryId());
+        log.info("Starting product creation for category: {}", request.getCategoryId());
         Product product = requestMapper.toDomain(request);
         Product savedProduct = productService.saveProduct(product, images);
         
@@ -98,15 +94,14 @@ public class ProductController {
     }
 
     /**
-     * Atualiza um produto existente. Aceita tanto JSON puro quanto Multipart.
+     * Updates an existing product. Accepts both pure JSON and Multipart.
      * 
-     * @param id UUID do produto.
-     * @param request Novos dados do produto.
-     * @param images Novos arquivos de imagem (opcional).
-     * @return Produto atualizado.
+     * @param id Product UUID.
+     * @param request New product data.
+     * @param images New image files (optional).
+     * @return Updated product.
      */
     @PutMapping(value = "/{id}", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
-    @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ProductResponse> update(
             @PathVariable UUID id,
@@ -122,13 +117,12 @@ public class ProductController {
     }
 
     /**
-     * Remove fisicamente um produto e suas variantes do catálogo.
+     * Physically removes a product and its variants from the catalog.
      * 
-     * @param id UUID do produto.
+     * @param id Product UUID.
      * @return 204 No Content.
      */
     @DeleteMapping("/{id}")
-    @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         productService.deleteProduct(id);
@@ -136,14 +130,13 @@ public class ProductController {
     }
 
     /**
-     * Ativa ou desativa um produto para exibição na loja.
-     * Substitui o antigo '/toggle-active' por um padrão RESTful.
+     * Activates or deactivates a product for store display.
+     * Replaces the old '/toggle-active' with a RESTful pattern.
      * 
-     * @param id UUID do produto.
+     * @param id Product UUID.
      * @return 200 OK.
      */
     @PatchMapping("/{id}/active")
-    @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> toggleActive(@PathVariable UUID id) {
         productService.toggleProductActive(id);
@@ -151,14 +144,13 @@ public class ProductController {
     }
 
     /**
-     * Habilita ou desabilita alertas de estoque para este produto.
-     * Substitui o antigo '/toggle-alert' por um padrão RESTful.
+     * Enables or disables stock alerts for this product.
+     * Replaces the old '/toggle-alert' with a RESTful pattern.
      * 
-     * @param id UUID do produto.
+     * @param id Product UUID.
      * @return 200 OK.
      */
     @PatchMapping("/{id}/alert")
-    @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> toggleAlert(@PathVariable UUID id) {
         productService.toggleAlert(id);
@@ -166,10 +158,10 @@ public class ProductController {
     }
 
     /**
-     * Realiza o upload isolado de uma imagem para processamento posterior.
+     * Performs isolated image upload for later processing.
      * 
-     * @param file Arquivo de imagem.
-     * @return Mapa contendo a URL e o ID temporário da imagem.
+     * @param file Image file.
+     * @return Response containing the URL and temporary image ID.
      */
     @PostMapping("/upload-image")
     @PreAuthorize("hasRole('ADMIN')")

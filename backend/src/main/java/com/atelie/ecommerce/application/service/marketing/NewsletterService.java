@@ -2,8 +2,8 @@ package com.atelie.ecommerce.application.service.marketing;
 
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.audit.AuditService;
-import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction;
-import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource;
+import com.atelie.ecommerce.domain.audit.model.AuditAction;
+import com.atelie.ecommerce.domain.audit.model.AuditResource;
 import com.atelie.ecommerce.domain.marketing.gateway.NewsletterGateway;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;

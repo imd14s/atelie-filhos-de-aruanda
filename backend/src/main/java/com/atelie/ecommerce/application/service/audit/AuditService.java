@@ -1,29 +1,26 @@
 package com.atelie.ecommerce.application.service.audit;
 
-import com.atelie.ecommerce.infrastructure.persistence.audit.JpaAuditLogRepository;
-import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction;
-import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditLogEntity;
-import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource;
+import com.atelie.ecommerce.domain.audit.gateway.AuditGateway;
+import com.atelie.ecommerce.domain.audit.model.AuditAction;
+import com.atelie.ecommerce.domain.audit.model.AuditLog;
+import com.atelie.ecommerce.domain.audit.model.AuditResource;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.infrastructure.tenant.TenantContext;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class AuditService {
 
-    private final JpaAuditLogRepository auditLogRepository;
-
-    public AuditService(JpaAuditLogRepository auditLogRepository) {
-        this.auditLogRepository = auditLogRepository;
-    }
+    private final AuditGateway auditGateway;
 
     /**
      * Retenção de logs: Deleta registros mais antigos que 90 dias.
@@ -33,7 +30,7 @@ public class AuditService {
     @Transactional
     public void cleanupOldLogs() {
         java.time.Instant limitDate = java.time.Instant.now().minus(90, java.time.temporal.ChronoUnit.DAYS);
-        long deletedCount = auditLogRepository.deleteByTimestampBefore(limitDate);
+        long deletedCount = auditGateway.deleteByTimestampBefore(limitDate);
         log.info(">>> AUDIT CLEANUP: Deletados {} logs mais antigos que 90 dias.", deletedCount);
     }
 
@@ -48,7 +45,7 @@ public class AuditService {
             userEmail = principal.getEmail();
         }
 
-        AuditLogEntity log = AuditLogEntity.builder()
+        AuditLog auditLog = AuditLog.builder()
                 .action(action)
                 .resource(resource)
                 .resourceId(resourceId)
@@ -57,13 +54,13 @@ public class AuditService {
                 .performedByUserName(userName)
                 .performedByUserEmail(userEmail)
                 .tenantId(TenantContext.getTenant())
-                .timestamp(Instant.now())
+                .timestamp(LocalDateTime.now())
                 .build();
 
-        auditLogRepository.save(log);
+        auditGateway.save(auditLog);
     }
 
-    public List<AuditLogEntity> findAll() {
-        return auditLogRepository.findAll();
+    public List<AuditLog> findAll() {
+        return auditGateway.findAll();
     }
 }

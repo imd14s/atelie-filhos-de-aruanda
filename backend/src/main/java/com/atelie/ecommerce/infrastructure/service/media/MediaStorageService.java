@@ -37,6 +37,17 @@ public class MediaStorageService implements MediaGateway {
                 .asList(requireEnv(env, "ALLOWED_IMAGE_MIME", "image/png,image/jpeg,image/webp,video/mp4").split(","));
     }
 
+    @Override
+    public byte[] getContent(long id) {
+        return getUrl(id).map(url -> {
+            try {
+                return java.net.URI.create(url).toURL().openStream().readAllBytes();
+            } catch (java.io.IOException e) {
+                throw new RuntimeException("Falha ao baixar conteúdo da mídia ID: " + id, e);
+            }
+        }).orElseThrow(() -> new IllegalArgumentException("Mídia não encontrada para ID: " + id));
+    }
+
     /** Usado por FileStorageService e ProductImageController */
     public String storeImage(MultipartFile file) {
         validateImage(file);
@@ -69,9 +80,26 @@ public class MediaStorageService implements MediaGateway {
 
     @Override
     public MediaAsset upload(byte[] content, String originalFilename, String contentType, boolean isPublic) {
-        // Para simplificar, poderíamos converter bytes em MultipartFile ou adicionar suporte no CloudinaryService
-        // Por ora, vamos focar na estrutura do Gateway.
-        throw new UnsupportedOperationException("Upload via bytes ainda não implementado no CloudinaryService");
+        String secureUrl = cloudinaryService.upload(content);
+
+        MediaAssetEntity saved = repo.findByStorageKey(secureUrl).orElseGet(() -> {
+            MediaAssetEntity asset = ReflectionPropertyUtils.instantiate(MediaAssetEntity.class);
+            asset.setStorageKey(secureUrl);
+            asset.setOriginalFilename(originalFilename);
+            asset.setMimeType(contentType);
+            asset.setSizeBytes((long) content.length);
+            asset.setPublic(isPublic);
+            asset.setCreatedAt(Instant.now());
+
+            MediaAssetType type = MediaAssetType.IMAGE;
+            if (contentType != null && contentType.startsWith("video/")) {
+                type = MediaAssetType.VIDEO;
+            }
+            asset.setType(type);
+            return repo.save(asset);
+        });
+
+        return mapper.toDomain(saved);
     }
 
     @Override
@@ -85,7 +113,7 @@ public class MediaStorageService implements MediaGateway {
     public Optional<org.springframework.core.io.Resource> loadPublic(long id) {
         return getUrl(id).map(url -> {
             try {
-                byte[] bytes = new java.net.URL(url).openStream().readAllBytes();
+                byte[] bytes = java.net.URI.create(url).toURL().openStream().readAllBytes();
                 return new org.springframework.core.io.ByteArrayResource(bytes, "media-" + id);
             } catch (java.io.IOException e) {
                 return null;

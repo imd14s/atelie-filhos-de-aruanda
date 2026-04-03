@@ -22,6 +22,13 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -162,19 +169,18 @@ class OrderControllerIntegrationTest {
         }
 
         @Test
-        @WithMockUser(roles = "ADMIN")
+        @WithUserDetails("admin@test.com")
         @Transactional
         void approveOrder_WithMelhorEnvio_ShouldAutomateShipping() throws Exception {
-                // 1. Criar um pedido inicial
                 OrderEntity order = new OrderEntity();
                 order.setId(UUID.randomUUID());
                 order.setCustomerName("Test User");
                 order.setStatus(OrderStatus.PENDING);
                 order.setShippingProvider("Melhor Envio");
+                order.setShippingServiceId("1");
                 orderRepository.save(order);
 
-                // 2. Aprovar o pedido (Status -> APPROVED)
-                mockMvc.perform(put("/api/orders/" + order.getId() + "/approve"))
+                mockMvc.perform(patch("/api/orders/" + order.getId() + "/approve"))
                                 .andExpect(status().isNoContent());
 
                 // 3. Verificar resultados

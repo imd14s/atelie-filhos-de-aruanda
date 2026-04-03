@@ -33,6 +33,10 @@ public interface CartPersistenceMapper {
 
     List<CartItem> toDomainItems(List<CartItemEntity> entities);
 
+    @Mapping(target = "user", ignore = true)
+    @Mapping(target = "items", ignore = true)
+    CartEntity toEntity(Cart domain);
+
     @Named("mapBestImageUrl")
     default String mapBestImageUrl(CartItemEntity item) {
         if (item == null) return null;

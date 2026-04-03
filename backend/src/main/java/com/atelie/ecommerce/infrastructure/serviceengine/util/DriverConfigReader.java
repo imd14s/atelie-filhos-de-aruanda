@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.api.serviceengine.util;
+package com.atelie.ecommerce.infrastructure.serviceengine.util;
 
 import java.math.BigDecimal;
 import java.util.Map;

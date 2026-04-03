@@ -57,27 +57,14 @@ public class AuthService {
     public LoginResponse login(LoginRequest request, String appId) {
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException(
-                        "Usuário não encontrado."));
+                        "User not found."));
 
-        // Validação estrita de Role baseada no App
-        Role role = user.getRole();
-        if ("dashboard".equalsIgnoreCase(appId)) {
-            if (role != Role.ADMIN && role != Role.EMPLOYEE) {
-                log.warn("[AuthService] Tentativa de acesso negado ao Dashboard por CLIENTE: {}", request.getEmail());
-                throw new AccessDeniedException("Acesso negado: Clientes não podem acessar o Dashboard.");
-            }
-        } else if ("store".equalsIgnoreCase(appId)) {
-            if (role != Role.CUSTOMER) {
-                log.warn("[AuthService] Tentativa de acesso negado à Loja por ADMIN/EMPLOYEE: {}", request.getEmail());
-                throw new AccessDeniedException("Acesso negado: Administradores e funcionários devem usar o Dashboard.");
-            }
-        } else {
-            throw new AccessDeniedException("Identificador de aplicação inválido.");
-        }
+        // Strict role validation based on the target Application (App-ID)
+        validateAppAccess(user.getRole(), appId, request.getEmail());
 
         if (Boolean.FALSE.equals(user.getEmailVerified())) {
             throw new com.atelie.ecommerce.api.common.exception.BusinessException(
-                    "Por favor, verifique seu e-mail antes de realizar o login.");
+                    "Please verify your email before logging in.");
         }
 
         Authentication auth = authenticationManager.authenticate(
@@ -88,8 +75,8 @@ public class AuthService {
         try {
             UserPrincipal principal = (auth.getPrincipal() instanceof UserPrincipal) ? (UserPrincipal) auth.getPrincipal() : null;
             auditService.log(
-                    com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.LOGIN,
-                    com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.USER,
+                    com.atelie.ecommerce.domain.audit.model.AuditAction.LOGIN,
+                    com.atelie.ecommerce.domain.audit.model.AuditResource.USER,
                     request.getEmail(),
                     "Login realizado com sucesso no app: " + appId,
                     principal);
@@ -218,20 +205,20 @@ public class AuthService {
 
     @Transactional
     public LoginResponse googleLogin(GoogleLoginRequest request, String appId) {
-        log.info("[AuthService] Google Login recebido para app {}: {}", appId, request);
+        log.info("[AuthService] Google Login received for app {}: {}", appId, request);
         
         String email = request.getEmail();
         String name = request.getName();
 
         if (email == null || email.isBlank()) {
-             throw new IllegalArgumentException("Email Google não informado.");
+             throw new IllegalArgumentException("Google email not provided.");
         }
 
         final String resolvedEmail = email;
         final String resolvedName = name != null ? name : "Usuário Google";
 
         User user = userRepository.findByEmail(resolvedEmail).orElseGet(() -> {
-            log.info("[AuthService] Criando novo usuário via Google: {} (CUSTOMER)", resolvedEmail);
+            log.info("[AuthService] Creating new user via Google: {} (CUSTOMER)", resolvedEmail);
             User newUser = User.builder()
                     .name(resolvedName)
                     .email(resolvedEmail)
@@ -243,20 +230,8 @@ public class AuthService {
             return userRepository.save(newUser);
         });
 
-        Role role = user.getRole();
-        if ("dashboard".equalsIgnoreCase(appId)) {
-            if (role != Role.ADMIN && role != Role.EMPLOYEE) {
-                log.warn("[AuthService] Google Login negado para Dashboard (CLIENTE): {}", resolvedEmail);
-                throw new AccessDeniedException("Acesso negado: Clientes não podem acessar o Dashboard.");
-            }
-        } else if ("store".equalsIgnoreCase(appId)) {
-            if (role != Role.CUSTOMER) {
-                log.warn("[AuthService] Google Login negado para Loja (ADMIN/EMPLOYEE): {}", resolvedEmail);
-                throw new AccessDeniedException("Acesso negado: Administradores e funcionários devem usar o Dashboard.");
-            }
-        } else {
-            throw new AccessDeniedException("Identificador de aplicação inválido.");
-        }
+        // Strict role validation based on the target Application (App-ID)
+        validateAppAccess(user.getRole(), appId, resolvedEmail);
 
         boolean changed = false;
         if (resolvedName != null && !resolvedName.equals(user.getName())) { user.setName(resolvedName); changed = true; }
@@ -339,7 +314,7 @@ public class AuthService {
     public LoginResponse getUserProfile(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException(
-                        "Usuário não encontrado."));
+                        "User not found."));
 
         return LoginResponse.builder()
                 .id(user.getId())
@@ -356,5 +331,25 @@ public class AuthService {
                 .birthDate(user.getBirthDate())
                 .gender(user.getGender())
                 .build();
+    }
+
+    /**
+     * Validates if a user role has access to a specific application (Dashboard vs Store).
+     * This ensures cross-application security boundaries.
+     */
+    public void validateAppAccess(Role role, String appId, String email) {
+        if ("dashboard".equalsIgnoreCase(appId)) {
+            if (role != Role.ADMIN && role != Role.EMPLOYEE) {
+                log.warn("[AuthService] Access denied to Dashboard for CLIENT: {}", email);
+                throw new AccessDeniedException("Access denied: Customers cannot access the Dashboard.");
+            }
+        } else if ("store".equalsIgnoreCase(appId)) {
+            if (role != Role.CUSTOMER) {
+                log.warn("[AuthService] Access denied to Store for ADMIN/EMPLOYEE: {}", email);
+                throw new AccessDeniedException("Access denied: Staff must use the Dashboard.");
+            }
+        } else {
+            throw new AccessDeniedException("Invalid application identifier.");
+        }
     }
 }

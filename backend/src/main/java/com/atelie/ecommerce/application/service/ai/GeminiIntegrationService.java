@@ -3,10 +3,9 @@ package com.atelie.ecommerce.application.service.ai;
 import com.atelie.ecommerce.api.common.exception.BusinessException;
 import com.atelie.ecommerce.application.service.config.AiConfigService;
 import com.atelie.ecommerce.domain.config.model.AiConfig;
-import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
+import com.atelie.ecommerce.domain.media.MediaGateway;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -17,21 +16,20 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 @Slf4j
 @Service
 public class GeminiIntegrationService {
 
     private final AiConfigService aiConfigService;
-    private final MediaStorageService mediaStorageService;
+    private final MediaGateway mediaGateway;
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
 
-    public GeminiIntegrationService(AiConfigService aiConfigService, MediaStorageService mediaStorageService,
+    public GeminiIntegrationService(AiConfigService aiConfigService, MediaGateway mediaGateway,
             ObjectMapper objectMapper) {
         this.aiConfigService = aiConfigService;
-        this.mediaStorageService = mediaStorageService;
+        this.mediaGateway = mediaGateway;
         this.restClient = RestClient.create();
         this.objectMapper = objectMapper;
     }
@@ -59,20 +57,11 @@ public class GeminiIntegrationService {
                 // Parse UUID from url assuming format /api/media/public/{id}
                 String idStr = imageUrl.substring(imageUrl.lastIndexOf("/") + 1);
                 long mediaId = Long.parseLong(idStr);
-                Optional<Resource> resourceOpt = mediaStorageService.loadPublic(mediaId);
+                byte[] bytes = mediaGateway.getContent(mediaId);
 
-                if (resourceOpt.isPresent()) {
-                    Resource resource = resourceOpt.get();
-                    byte[] bytes = resource.getContentAsByteArray();
+                if (bytes != null && bytes.length > 0) {
                     base64Image = Base64.getEncoder().encodeToString(bytes);
-
-                    String filename = resource.getFilename();
-                    if (filename != null) {
-                        if (filename.toLowerCase().endsWith(".png"))
-                            mimeType = "image/png";
-                        else if (filename.toLowerCase().endsWith(".webp"))
-                            mimeType = "image/webp";
-                    }
+                    mimeType = getMimeTypeFromUrl(imageUrl);
                 }
             } catch (Exception e) {
                 System.err.println("Erro ao carregar imagem para o Gemini: " + e.getMessage());
@@ -171,15 +160,13 @@ public class GeminiIntegrationService {
                         String imageUrl = m.get("url");
                         String idStr = imageUrl.substring(imageUrl.lastIndexOf("/") + 1);
                         long mediaId = Long.parseLong(idStr);
-                        Optional<Resource> resourceOpt = mediaStorageService.loadPublic(mediaId);
+                        byte[] bytes = mediaGateway.getContent(mediaId);
 
-                        if (resourceOpt.isPresent()) {
-                            Resource resource = resourceOpt.get();
-                            byte[] bytes = resource.getContentAsByteArray();
+                        if (bytes != null && bytes.length > 0) {
                             String base64Image = Base64.getEncoder().encodeToString(bytes);
 
                             Map<String, Object> inlineData = new HashMap<>();
-                            inlineData.put("mimeType", getMimeType(resource.getFilename()));
+                            inlineData.put("mimeType", getMimeTypeFromUrl(imageUrl));
                             inlineData.put("data", base64Image);
 
                             Map<String, Object> imagePart = new HashMap<>();
@@ -196,12 +183,13 @@ public class GeminiIntegrationService {
         return callGeminiMultiPartApi(key, parts);
     }
 
-    private String getMimeType(String filename) {
-        if (filename == null)
+    private String getMimeTypeFromUrl(String url) {
+        if (url == null)
             return "image/jpeg";
-        if (filename.toLowerCase().endsWith(".png"))
+        String lower = url.toLowerCase();
+        if (lower.endsWith(".png"))
             return "image/png";
-        if (filename.toLowerCase().endsWith(".webp"))
+        if (lower.endsWith(".webp"))
             return "image/webp";
         return "image/jpeg";
     }

@@ -16,6 +16,7 @@ public interface JpaServiceProviderRepository extends JpaRepository<ServiceProvi
 
     List<ServiceProviderEntity> findByEnabledOrderByPriorityAsc(boolean enabled);
 
-    // RESTAURADO: Necessário para o JpaServiceProviderConfigGateway
     Optional<ServiceProviderEntity> findByCode(String code);
+
+    Optional<ServiceProviderEntity> findByServiceTypeAndCode(ServiceType serviceType, String code);
 }

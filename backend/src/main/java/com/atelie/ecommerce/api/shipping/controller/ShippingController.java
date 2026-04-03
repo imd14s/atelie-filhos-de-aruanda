@@ -3,7 +3,7 @@ package com.atelie.ecommerce.api.shipping.controller;
 import com.atelie.ecommerce.api.config.DynamicConfigService;
 import com.atelie.ecommerce.api.shipping.dto.ShippingQuoteRequest;
 import com.atelie.ecommerce.api.shipping.dto.ShippingQuoteResponse;
-import com.atelie.ecommerce.api.shipping.service.ShippingService;
+import com.atelie.ecommerce.application.service.shipping.ShippingService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

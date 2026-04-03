@@ -1,24 +1,25 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
 import com.atelie.ecommerce.domain.marketing.gateway.CouponGateway;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CouponService {
 
     private final CouponGateway couponGateway;
-    private final JpaProductVariantRepository variantRepository;
+    private final ProductVariantRepository variantRepository;
 
     @Transactional(readOnly = true)
     public org.springframework.data.domain.Page<Coupon> getAll(org.springframework.data.domain.Pageable pageable) {
@@ -64,6 +65,14 @@ public class CouponService {
             existing.setActive(details.getActive());
             existing.setValidProductIds(details.getValidProductIds());
             return couponGateway.save(existing);
+        }).orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("Cupom não encontrado."));
+    }
+
+    @Transactional
+    public Coupon updateStatus(UUID id, boolean active) {
+        return couponGateway.findById(id).map(coupon -> {
+            coupon.setActive(active);
+            return couponGateway.save(coupon);
         }).orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("Cupom não encontrado."));
     }
 
@@ -118,8 +127,8 @@ public class CouponService {
                     UUID rawId = UUID.fromString(idStr);
                     resolvedProductIds.add(rawId);
                     variantRepository.findById(rawId).ifPresent(v -> {
-                        if (v.getProduct() != null) {
-                            resolvedProductIds.add(v.getProduct().getId());
+                        if (v.getProductId() != null) {
+                            resolvedProductIds.add(v.getProductId());
                         }
                     });
                 } catch (Exception ignored) {}

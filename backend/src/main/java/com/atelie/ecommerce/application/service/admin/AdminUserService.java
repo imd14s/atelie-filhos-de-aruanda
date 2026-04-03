@@ -51,8 +51,8 @@ public class AdminUserService {
 
         User saved = userRepository.save(newUser);
         auditService.log(
-            com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.CREATE,
-            com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.USER,
+            com.atelie.ecommerce.domain.audit.model.AuditAction.CREATE,
+            com.atelie.ecommerce.domain.audit.model.AuditResource.USER,
             saved.getEmail(),
             "Membro da equipe criado pelo administrador.",
             principal
@@ -82,8 +82,8 @@ public class AdminUserService {
 
         User updated = userRepository.save(user);
         auditService.log(
-            com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.UPDATE,
-            com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.USER,
+            com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
+            com.atelie.ecommerce.domain.audit.model.AuditResource.USER,
             updated.getEmail(),
             "Usuário atualizado pelo administrador.",
             principal
@@ -98,8 +98,8 @@ public class AdminUserService {
         }
         userRepository.deleteById(id);
         auditService.log(
-            com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.DELETE,
-            com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.USER,
+            com.atelie.ecommerce.domain.audit.model.AuditAction.DELETE,
+            com.atelie.ecommerce.domain.audit.model.AuditResource.USER,
             id.toString(),
             "Usuário excluído pelo administrador.",
             principal

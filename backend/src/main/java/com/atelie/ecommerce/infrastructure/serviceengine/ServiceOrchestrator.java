@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.api.serviceengine;
+package com.atelie.ecommerce.infrastructure.serviceengine;
 
 import com.atelie.ecommerce.domain.service.engine.ResolvedProvider;
 import com.atelie.ecommerce.domain.service.engine.ServiceContext;
@@ -59,15 +59,15 @@ public class ServiceOrchestrator {
             String environment) {
 
         String configJson = configGateway
-                .findConfigJson(provider.code(), environment)
+                .findConfigJson(provider.getCode(), environment)
                 .orElse("{}");
 
         var driver = driverRegistry
-                .findByDriverKey(provider.driverKey())
+                .findByDriverKey(provider.getDriverKey())
                 .orElse(null);
 
         if (driver == null) {
-            return new ServiceResult(false, provider.code(), Map.of("error", "DRIVER_NOT_FOUND"), "DRIVER_NOT_FOUND");
+            return new ServiceResult(false, provider.getCode(), Map.of("error", "DRIVER_NOT_FOUND"), "DRIVER_NOT_FOUND");
         }
 
         Map<String, Object> config = JsonUtils.toMap(configJson);
@@ -79,7 +79,7 @@ public class ServiceOrchestrator {
 
         String error = !driverSuccess ? (String) payload.getOrDefault("error_message", "DRIVER_EXECUTION_FAILED")
                 : null;
-        return new ServiceResult(driverSuccess, provider.code(), payload, error);
+        return new ServiceResult(driverSuccess, provider.getCode(), payload, error);
     }
 
     private BigDecimal toBigDecimal(Object val) {

@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.infrastructure.service.webhook;
 
-import com.atelie.ecommerce.api.serviceengine.ServiceDriver;
+import com.atelie.ecommerce.infrastructure.serviceengine.ServiceDriver;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;

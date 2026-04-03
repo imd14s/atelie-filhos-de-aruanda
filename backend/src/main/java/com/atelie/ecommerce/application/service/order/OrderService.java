@@ -1,44 +1,51 @@
 package com.atelie.ecommerce.application.service.order;
- 
+
 import com.atelie.ecommerce.api.common.exception.ForbiddenException;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
 import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.api.shipping.dto.ShippingOptionResponse;
-import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
+import com.atelie.ecommerce.application.service.shipping.ShippingService;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.audit.AuditService;
 import com.atelie.ecommerce.application.service.fiscal.InvoiceService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.application.service.marketing.CouponService;
+import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
-import com.atelie.ecommerce.api.shipping.service.ShippingService;
 import com.atelie.ecommerce.domain.auth.UserRepository;
+import com.atelie.ecommerce.domain.catalog.model.Product;
+import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
-import com.atelie.ecommerce.api.serviceengine.ServiceResult;
 import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
+import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
+import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderItem;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
-import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
-import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
+import com.atelie.ecommerce.domain.payment.model.TransactionResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.util.UUID;
-import java.util.Map;
-import java.util.List;
+
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
-import java.util.*;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
-import com.atelie.ecommerce.application.security.UserPrincipal;
+import java.util.Optional;
+import java.util.HashSet;
  
 @Service
 @RequiredArgsConstructor
@@ -57,8 +64,8 @@ public class OrderService {
     private final ShippingAutomationService shippingAutomationService;
     private final PaymentService paymentService;
     private final CouponService couponService;
-    private final ShippingService shippingService;
     private final StaffNotificationService staffNotificationService;
+    private final ShippingService shippingService;
 
     public BigDecimal sumTotalSales() {
         return orderRepository.sumTotalSales();
@@ -240,8 +247,8 @@ public class OrderService {
         );
  
         auditService.log(
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.CREATE,
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
+                com.atelie.ecommerce.domain.audit.model.AuditAction.CREATE,
+                com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER,
                 saved.getId(),
                 "Order created for customer " + order.getCustomerName(),
                 principal);
@@ -249,6 +256,27 @@ public class OrderService {
         return saved;
     }
  
+    @Transactional
+    public void processPaymentNotification(UUID orderId, BigDecimal paidAmount, String status, String externalPaymentId) {
+        Order order = orderRepository.findById(orderId.toString())
+                .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+
+        if ("approved".equalsIgnoreCase(status)) {
+            BigDecimal expectedAmount = order.getFinalTotal();
+            BigDecimal diff = expectedAmount.subtract(paidAmount != null ? paidAmount : BigDecimal.ZERO).abs();
+
+            if (paidAmount == null || (paidAmount.compareTo(expectedAmount) < 0 && diff.compareTo(new BigDecimal("0.02")) > 0)) {
+                log.error("Tentativa de aprovação com valor insuficiente. Pedido: {}, Esperado: {}, Pago: {}", orderId, expectedAmount, paidAmount);
+                throw new java.lang.SecurityException("Valor pago insuficiente para o pedido " + orderId);
+            }
+
+            this.updatePaymentInfo(orderId, externalPaymentId);
+            this.approveOrder(orderId, null);
+        } else if ("rejected".equalsIgnoreCase(status) || "cancelled".equalsIgnoreCase(status)) {
+            this.cancelOrder(orderId, "Pagamento " + status, null);
+        }
+    }
+
     @Transactional
     public void approveOrder(UUID orderId, UserPrincipal principal) {
         Order order = orderRepository.findById(orderId.toString())
@@ -264,8 +292,8 @@ public class OrderService {
         }
   
         auditService.log(
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.UPDATE,
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
+                com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
+                com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER,
                 order.getId(),
                 "Order marked as PAID (Approved)",
                 principal);
@@ -301,8 +329,8 @@ public class OrderService {
         orderRepository.save(order);
   
         auditService.log(
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.UPDATE,
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
+                com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
+                com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER,
                 order.getId(),
                 "Order marked as SHIPPED",
                 principal);
@@ -332,8 +360,8 @@ public class OrderService {
         orderRepository.save(order);
   
         auditService.log(
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.UPDATE,
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
+                com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
+                com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER,
                 order.getId(),
                 "Order marked as OUT_FOR_DELIVERY",
                 principal);
@@ -364,8 +392,8 @@ public class OrderService {
         orderRepository.save(order);
   
         auditService.log(
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction.UPDATE,
-                com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource.ORDER,
+                com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
+                com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER,
                 order.getId(),
                 "Order marked as DELIVERED",
                 principal);
@@ -448,9 +476,9 @@ public class OrderService {
   
         if (paymentIdExternal == null || paymentIdExternal.isBlank()) {
             log.info("Tentando recuperar paymentIdExternal para o pedido {}...", orderId);
-            ServiceResult searchResult = paymentService.searchPaymentByReference(orderId.toString());
-            if (searchResult.success() && Boolean.TRUE.equals(searchResult.payload().get("found"))) {
-                paymentIdExternal = String.valueOf(searchResult.payload().get("external_id"));
+            TransactionResult searchResult = paymentService.searchPaymentByReference(orderId.toString());
+            if (!searchResult.isError() && Boolean.TRUE.equals(searchResult.getRawPayload().get("found"))) {
+                paymentIdExternal = String.valueOf(searchResult.getRawPayload().get("external_id"));
                 order.setPaymentIdExternal(paymentIdExternal);
                 orderRepository.save(order);
                 log.info("paymentIdExternal recuperado com sucesso: {}", paymentIdExternal);
@@ -460,9 +488,9 @@ public class OrderService {
             }
         }
   
-        ServiceResult result = paymentService.refundPayment(paymentIdExternal, order.getTotalAmount());
-        if (!result.success()) {
-            String errorMessage = result.payload() != null ? String.valueOf(result.payload().getOrDefault("message", "Erro desconhecido")) : "Erro desconhecido";
+        TransactionResult result = paymentService.refundPayment(paymentIdExternal, order.getTotalAmount());
+        if (result.isError()) {
+            String errorMessage = result.getErrorMessage() != null ? result.getErrorMessage() : "Erro desconhecido";
             
             if (errorMessage.contains("not valid for the current payment state") || errorMessage.contains("2063")) {
                 log.warn("Mercado Pago informou que o pagamento já não permite estorno (provavelmente já estornado). Sincronizando estado local para pedido {}.", orderId);
@@ -474,7 +502,7 @@ public class OrderService {
             throw new RuntimeException("Falha no estorno: " + errorMessage);
         }
   
-        String refundId = String.valueOf(result.payload().getOrDefault("refund_id", UUID.randomUUID().toString()));
+        String refundId = String.valueOf(result.getRawPayload().getOrDefault("refund_id", UUID.randomUUID().toString()));
         order.setRefundId(refundId);
         order.setStatus(OrderStatus.CANCELED);
         return orderRepository.save(order);

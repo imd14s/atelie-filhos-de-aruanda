@@ -1,0 +1,44 @@
+package com.atelie.ecommerce.application.service.media;
+
+import com.atelie.ecommerce.domain.media.MediaGateway;
+import com.atelie.ecommerce.domain.media.model.MediaAsset;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.Optional;
+
+/**
+ * Serviço de Aplicação para Gestão de Mídia.
+ * Isola a lógica de negócio e orquestração de armazenamento da camada de API.
+ * Segue Clean Architecture: Depende da porta (Gateway) e não da implementação.
+ */
+@Service
+@RequiredArgsConstructor
+public class MediaApplicationService {
+
+    private final MediaGateway mediaGateway;
+
+    /**
+     * Realiza o upload de um arquivo para o provedor de armazenamento.
+     */
+    public MediaAsset upload(MultipartFile file, String category, boolean isPublic) {
+        try {
+            return mediaGateway.upload(
+                    file.getBytes(),
+                    file.getOriginalFilename(),
+                    file.getContentType(),
+                    isPublic
+            );
+        } catch (java.io.IOException e) {
+            throw new RuntimeException("Erro ao processar bytes do arquivo: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Recupera a URL de acesso a uma mídia.
+     */
+    public Optional<String> getUrl(Long id) {
+        return mediaGateway.getUrl(id);
+    }
+}

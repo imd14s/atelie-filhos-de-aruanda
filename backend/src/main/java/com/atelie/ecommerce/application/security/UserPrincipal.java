@@ -1,6 +1,5 @@
 package com.atelie.ecommerce.application.security;
 
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.atelie.ecommerce.domain.auth.model.User;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -45,28 +44,6 @@ public class UserPrincipal implements UserDetails {
 
     public static UserPrincipal create(User user) {
         String roleName = user.getRole() == null ? "USER" : user.getRole().name().toUpperCase();
-        if (!roleName.startsWith("ROLE_")) {
-            roleName = "ROLE_" + roleName;
-        }
-
-        return new UserPrincipal(
-                user.getId().toString(),
-                user.getName(),
-                user.getEmail(),
-                user.getPassword(),
-                user.getPhotoUrl(),
-                Boolean.TRUE.equals(user.getActive()),
-                List.of(new SimpleGrantedAuthority(roleName)),
-                Boolean.TRUE.equals(user.getSubscribedNewsletter()),
-                user.getCellphone(),
-                user.getDocument(),
-                user.getDocumentType(),
-                user.getBirthDate(),
-                user.getGender());
-    }
-
-    public static UserPrincipal create(UserEntity user) {
-        String roleName = user.getRole() == null ? "USER" : user.getRole().toUpperCase();
         if (!roleName.startsWith("ROLE_")) {
             roleName = "ROLE_" + roleName;
         }
@@ -165,5 +142,13 @@ public class UserPrincipal implements UserDetails {
     @Override
     public boolean isEnabled() {
         return active;
+    }
+
+    public String getRole() {
+        return authorities.stream()
+                .findFirst()
+                .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+                .orElse("ROLE_CUSTOMER")
+                .replace("ROLE_", "");
     }
 }
