@@ -15,7 +15,6 @@ import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
 import com.atelie.ecommerce.infrastructure.security.TokenProvider;
 import com.atelie.ecommerce.application.security.UserPrincipal;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -25,7 +24,6 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 

@@ -2,14 +2,16 @@ package com.atelie.ecommerce.api.catalog.product;
 
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.domain.catalog.model.Product;
+import com.atelie.ecommerce.api.catalog.product.dto.ProductImageResponse;
 import com.atelie.ecommerce.api.catalog.product.dto.ProductCreateRequest;
 import com.atelie.ecommerce.api.catalog.product.dto.ProductUpdateRequest;
 import com.atelie.ecommerce.api.catalog.product.dto.ProductResponse;
 import com.atelie.ecommerce.api.catalog.product.mapper.ProductRequestMapper;
 import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
 
-import java.util.Map;
 import java.util.UUID;
+
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -83,6 +85,7 @@ public class ProductController {
      */
     @PostMapping(consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ProductResponse> create(
             @RequestPart("product") @Valid ProductCreateRequest request,
             @RequestPart(value = "images", required = false) MultipartFile[] images) {
@@ -104,6 +107,7 @@ public class ProductController {
      */
     @PutMapping(value = "/{id}", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ProductResponse> update(
             @PathVariable UUID id,
             @RequestPart(value = "product") @Valid ProductUpdateRequest request,
@@ -125,6 +129,7 @@ public class ProductController {
      */
     @DeleteMapping("/{id}")
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         productService.deleteProduct(id);
         return ResponseEntity.noContent().build();
@@ -139,6 +144,7 @@ public class ProductController {
      */
     @PatchMapping("/{id}/active")
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> toggleActive(@PathVariable UUID id) {
         productService.toggleProductActive(id);
         return ResponseEntity.ok().build();
@@ -153,6 +159,7 @@ public class ProductController {
      */
     @PatchMapping("/{id}/alert")
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> toggleAlert(@PathVariable UUID id) {
         productService.toggleAlert(id);
         return ResponseEntity.ok().build();
@@ -165,7 +172,8 @@ public class ProductController {
      * @return Mapa contendo a URL e o ID temporário da imagem.
      */
     @PostMapping("/upload-image")
-    public ResponseEntity<Map<String, Object>> uploadImage(@RequestParam("file") MultipartFile file) {
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ProductImageResponse> uploadImage(@RequestParam("file") MultipartFile file) {
         return ResponseEntity.ok(productService.uploadImage(file));
     }
 }

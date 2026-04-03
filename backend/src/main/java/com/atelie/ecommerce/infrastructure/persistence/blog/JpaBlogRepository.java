@@ -205,6 +205,14 @@ public class JpaBlogRepository implements BlogRepository {
     }
 
     @Override
+    public Page<BlogCategory> findAllCategories(boolean activeOnly, Pageable pageable) {
+        Page<BlogCategoryEntity> entities = activeOnly ? 
+            categoryRepository.findByActive(true, pageable) : 
+            categoryRepository.findAll(pageable);
+        return entities.map(this::mapToDomain);
+    }
+
+    @Override
     public List<BlogCategory> findAllCategories(boolean activeOnly) {
         List<BlogCategoryEntity> entities = activeOnly ? 
             categoryRepository.findByActive(true) : 
@@ -260,28 +268,28 @@ public class JpaBlogRepository implements BlogRepository {
     }
 
     @Override
-    public List<BlogComment> findCommentsByPost(UUID postId, String status) {
+    public Page<BlogComment> findCommentsByPost(UUID postId, String status, Pageable pageable) {
+        Page<BlogCommentEntity> entities;
         if (status != null) {
-            return commentRepository.findByPostIdAndStatusOrderByCreatedAtDesc(postId, status).stream()
-                    .map(this::mapToDomain)
-                    .collect(Collectors.toList());
+            entities = commentRepository.findByPostIdAndStatusOrderByCreatedAtDesc(postId, status, pageable);
+        } else {
+            entities = commentRepository.findByPostId(postId, pageable);
         }
-        return commentRepository.findByPostId(postId).stream()
-                .map(this::mapToDomain)
-                .collect(Collectors.toList());
+        return entities.map(this::mapToDomain);
     }
 
     @Override
-    public List<BlogComment> findAllComments(String status) {
+    public Page<BlogComment> findAllComments(String status, Pageable pageable) {
+        Page<BlogCommentEntity> entities;
         if (status != null) {
-            return commentRepository.findByStatusOrderByCreatedAtDesc(status).stream()
-                    .map(this::mapToDomain)
-                    .collect(Collectors.toList());
+            entities = commentRepository.findByStatusOrderByCreatedAtDesc(status, pageable);
+        } else {
+            entities = commentRepository.findAllByOrderByCreatedAtDesc(pageable);
         }
-        return commentRepository.findAllByOrderByCreatedAtDesc().stream()
-                .map(this::mapToDomain)
-                .collect(Collectors.toList());
+        return entities.map(this::mapToDomain);
     }
+
+    // Métodos legados removidos ou adaptados se não estiverem na interface
 
     @Override
     public void deleteComment(UUID id) {

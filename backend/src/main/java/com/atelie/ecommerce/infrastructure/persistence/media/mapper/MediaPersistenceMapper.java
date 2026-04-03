@@ -4,8 +4,9 @@ import com.atelie.ecommerce.domain.media.model.MediaAsset;
 import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetEntity;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.ReportingPolicy;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface MediaPersistenceMapper {
 
     @Mapping(target = "type", expression = "java(entity.getType() != null ? entity.getType().name() : \"IMAGE\")")

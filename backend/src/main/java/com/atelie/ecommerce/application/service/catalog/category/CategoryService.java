@@ -7,6 +7,8 @@ import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepos
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
@@ -44,6 +46,11 @@ public class CategoryService {
         return repository.findAll().stream()
                 .map(this::mapToDomain)
                 .collect(java.util.stream.Collectors.toList());
+    }
+
+    public Page<com.atelie.ecommerce.domain.catalog.model.Category> list(Pageable pageable) {
+        return repository.findAll(pageable)
+                .map(this::mapToDomain);
     }
 
     @CacheEvict(value = "categories", allEntries = true)

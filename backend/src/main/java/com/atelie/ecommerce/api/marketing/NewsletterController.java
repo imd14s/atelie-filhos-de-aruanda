@@ -1,9 +1,11 @@
 package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.api.marketing.dto.NewsletterMessageResponse;
+import com.atelie.ecommerce.api.marketing.dto.NewsletterTokenRequest;
+import com.atelie.ecommerce.api.marketing.mapper.NewsletterMapper;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.NewsletterService;
-import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -13,7 +15,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -23,6 +24,7 @@ import java.util.UUID;
 public class NewsletterController {
 
     private final NewsletterService newsletterService;
+    private final NewsletterMapper newsletterMapper;
 
     @PostMapping("/subscribe")
     @PreAuthorize("isAuthenticated()")
@@ -36,31 +38,21 @@ public class NewsletterController {
     }
 
     @PostMapping("/verify")
-    public ResponseEntity<NewsletterMessageResponse> verify(@RequestBody Map<String, String> request) {
-        String token = request.get("token");
-        if (token == null || token.isEmpty()) {
-            return ResponseEntity.badRequest().build();
-        }
-
-        String message = newsletterService.verify(token);
+    public ResponseEntity<NewsletterMessageResponse> verify(@Valid @RequestBody NewsletterTokenRequest request) {
+        String message = newsletterService.verify(request.getToken());
         return ResponseEntity.ok(NewsletterMessageResponse.of(message));
     }
 
     @PostMapping("/unsubscribe")
-    public ResponseEntity<NewsletterMessageResponse> unsubscribe(@RequestBody Map<String, String> request) {
-        String token = request.get("token");
-        if (token == null || token.isEmpty()) {
-            return ResponseEntity.badRequest().build();
-        }
-
-        String message = newsletterService.unsubscribe(token);
+    public ResponseEntity<NewsletterMessageResponse> unsubscribe(@Valid @RequestBody NewsletterTokenRequest request) {
+        String message = newsletterService.unsubscribe(request.getToken());
         return ResponseEntity.ok(NewsletterMessageResponse.of(message));
     }
 
     @GetMapping("/subscribers")
     @PreAuthorize("hasRole('ADMIN')")
-    public Page<NewsletterSubscriber> getAllSubscribers(Pageable pageable) {
-        return newsletterService.getAllSubscribers(pageable);
+    public Page<com.atelie.ecommerce.api.marketing.dto.NewsletterSubscriberResponse> getAllSubscribers(Pageable pageable) {
+        return newsletterService.getAllSubscribers(pageable).map(newsletterMapper::toResponse);
     }
 
     @DeleteMapping("/subscribers/{id}")

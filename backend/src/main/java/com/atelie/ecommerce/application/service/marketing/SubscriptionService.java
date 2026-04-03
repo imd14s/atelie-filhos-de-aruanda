@@ -101,7 +101,7 @@ public class SubscriptionService {
                     .ownerId(userId)
                     .active(true)
                     .build();
-            couponService.createCoupon(coupon);
+            couponService.create(coupon);
         }
     }
 

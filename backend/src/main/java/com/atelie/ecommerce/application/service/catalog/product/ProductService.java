@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.application.service.catalog.product;
 
+import com.atelie.ecommerce.api.catalog.product.dto.ProductImageResponse;
 import com.atelie.ecommerce.api.common.exception.DuplicateResourceException;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.domain.catalog.event.ProductSavedEvent;
@@ -24,6 +25,7 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -472,17 +474,13 @@ public class ProductService {
         // Implementação simplificada delegando para o Gateway ou outro serviço
         // Por brevidade e para garantir compilação, mantemos a lógica que não dependa de Repositories internos
     }
-
     @Transactional
-    public Map<String, Object> uploadImage(MultipartFile file) {
+    public ProductImageResponse uploadImage(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("Arquivo inválido");
         }
         String url = cloudinaryService.upload(file);
-        Map<String, Object> response = new HashMap<>();
-        response.put("url", url);
-        response.put("id", UUID.randomUUID().toString()); 
-        return response;
+        return ProductImageResponse.of(url);
     }
 
     private void syncImagesFromVariants(ProductEntity product) {

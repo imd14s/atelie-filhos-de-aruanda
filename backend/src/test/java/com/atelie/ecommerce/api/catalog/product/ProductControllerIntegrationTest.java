@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.api.catalog.product;
 
+import com.atelie.ecommerce.api.catalog.product.dto.ProductImageResponse;
 import com.atelie.ecommerce.api.catalog.product.dto.ProductCreateRequest;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
 import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
@@ -116,16 +117,15 @@ public class ProductControllerIntegrationTest {
                 MediaType.IMAGE_JPEG_VALUE,
                 "fake image content".getBytes());
 
-        java.util.Map<String, Object> mockResult = new java.util.HashMap<>();
-        mockResult.put("id", "123");
-        mockResult.put("url", "http://res.cloudinary.com/test.jpg");
+        UUID randomId = UUID.randomUUID();
+        ProductImageResponse mockResponse = new ProductImageResponse(randomId, "http://res.cloudinary.com/test.jpg");
 
-        given(productService.uploadImage(any())).willReturn(mockResult);
+        given(productService.uploadImage(any())).willReturn(mockResponse);
 
         mockMvc.perform(multipart("/api/products/upload-image")
                 .file(file))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value("123"))
+                .andExpect(jsonPath("$.id").value(randomId.toString()))
                 .andExpect(jsonPath("$.url").value("http://res.cloudinary.com/test.jpg"));
     }
 

@@ -100,6 +100,12 @@ public class BlogService {
     }
 
     @Transactional(readOnly = true)
+    public Page<BlogCategoryResponse> listCategories(boolean activeOnly, Pageable pageable) {
+        return blogRepository.findAllCategories(activeOnly, pageable)
+                .map(this::mapToCategoryResponse);
+    }
+
+    @Transactional(readOnly = true)
     public List<BlogCategoryResponse> listCategories(boolean activeOnly) {
         return blogRepository.findAllCategories(activeOnly).stream()
                 .map(this::mapToCategoryResponse)
@@ -308,17 +314,15 @@ public class BlogService {
         return mapToCommentResponse(blogRepository.saveComment(comment));
     }
 
-    public List<BlogCommentResponse> listCommentsByPost(UUID postId, boolean approvedOnly) {
+    public Page<BlogCommentResponse> listCommentsByPost(UUID postId, boolean approvedOnly, Pageable pageable) {
         String status = approvedOnly ? "APPROVED" : null;
-        return blogRepository.findCommentsByPost(postId, status).stream()
-                .map(this::mapToCommentResponse)
-                .collect(Collectors.toList());
+        return blogRepository.findCommentsByPost(postId, status, pageable)
+                .map(this::mapToCommentResponse);
     }
 
-    public List<BlogCommentResponse> listAllComments(String status) {
-        return blogRepository.findAllComments(status).stream()
-                .map(this::mapToCommentResponse)
-                .collect(Collectors.toList());
+    public Page<BlogCommentResponse> listAllComments(String status, Pageable pageable) {
+        return blogRepository.findAllComments(status, pageable)
+                .map(this::mapToCommentResponse);
     }
 
     @Transactional

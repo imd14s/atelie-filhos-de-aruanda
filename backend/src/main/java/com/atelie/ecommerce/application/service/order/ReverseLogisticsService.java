@@ -35,9 +35,9 @@ public class ReverseLogisticsService {
     }
 
     @Transactional
-    public Map<String, Object> createReverseLabel(UUID orderId, Integer serviceId) {
+    public com.atelie.ecommerce.api.order.dto.OrderReverseLabelResponse createReverseLabel(UUID orderId, Integer serviceId) {
         Order order = orderRepository.findById(orderId.toString())
-                .orElseThrow(() -> new RuntimeException("Pedido não encontrado: " + orderId));
+                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("Pedido não encontrado: " + orderId));
 
         log.info("[REVERSE-LOGISTICS] Iniciando geração de etiqueta reversa para pedido {}", orderId);
 
@@ -55,7 +55,6 @@ public class ReverseLogisticsService {
         customer.put("district", order.getShippingNeighborhood());
         customer.put("city", order.getShippingCity());
         customer.put("state", order.getShippingState());
-        // Nota: Idealmente teríamos telefone e documento no OrderEntity ou UserEntity
         customer.put("phone", configService.get("CUSTOMER_DEFAULT_PHONE", "11999999999"));
         customer.put("document", configService.get("CUSTOMER_DEFAULT_DOC", "00000000000"));
         request.put("customer", customer);
@@ -87,7 +86,7 @@ public class ReverseLogisticsService {
         }
         request.put("items", items);
 
-        // Volumes (Simplificado: 1 volume com peso/dimensões aproximadas ou baseadas nos produtos)
+        // Volumes (Simplificado)
         request.put("volumes", List.of(Map.of(
                 "weight", 1.0,
                 "width", 20,
@@ -99,15 +98,17 @@ public class ReverseLogisticsService {
 
         if (result.success()) {
             String trackingCode = (String) result.payload().get("tracking_code");
+            String labelUrl = (String) result.payload().get("label_url");
             if (trackingCode != null) {
                 order.setReverseTrackingCode(trackingCode);
                 orderRepository.save(order);
             }
             log.info("[REVERSE-LOGISTICS] Etiqueta reversa gerada com sucesso para pedido {}", orderId);
-            return result.payload();
+            return com.atelie.ecommerce.api.order.dto.OrderReverseLabelResponse.success(trackingCode, labelUrl);
         } else {
-            log.error("[REVERSE-LOGISTICS] Falha ao gerar etiqueta reversa: {}", result.payload().get("message"));
-            return Map.of("error", true, "message", result.payload().get("message"));
+            String message = (String) (result.payload() != null ? result.payload().get("message") : "Erro desconhecido");
+            log.error("[REVERSE-LOGISTICS] Falha ao gerar etiqueta reversa: {}", message);
+            return com.atelie.ecommerce.api.order.dto.OrderReverseLabelResponse.failure(message);
         }
     }
 }

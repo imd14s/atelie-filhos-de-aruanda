@@ -21,6 +21,11 @@ public class CouponPersistenceGateway implements CouponGateway {
     private final CouponPersistenceMapper mapper;
 
     @Override
+    public org.springframework.data.domain.Page<Coupon> findAll(org.springframework.data.domain.Pageable pageable) {
+        return repository.findAll(pageable).map(mapper::toDomain);
+    }
+
+    @Override
     public List<Coupon> findAll() {
         return repository.findAll().stream()
                 .map(mapper::toDomain)

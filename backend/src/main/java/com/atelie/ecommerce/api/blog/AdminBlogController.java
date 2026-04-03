@@ -26,8 +26,10 @@ public class AdminBlogController {
     // --- Categorias ---
     @GetMapping("/categories")
     @Operation(summary = "Listar todas as categorias (incluindo inativas)")
-    public ResponseEntity<List<BlogCategoryResponse>> listCategories() {
-        return ResponseEntity.ok(blogService.listCategories(false));
+    public ResponseEntity<Page<BlogCategoryResponse>> listCategories(
+            @RequestParam(defaultValue = "false") boolean activeOnly,
+            Pageable pageable) {
+        return ResponseEntity.ok(blogService.listCategories(activeOnly, pageable));
     }
 
     @PostMapping("/categories")
@@ -85,9 +87,10 @@ public class AdminBlogController {
     // --- Comentários (Moderação) ---
     @GetMapping("/comments")
     @Operation(summary = "Listar todos os comentários (com filtro opcional de status)")
-    public ResponseEntity<List<BlogCommentResponse>> listComments(
-            @RequestParam(required = false) String status) {
-        return ResponseEntity.ok(blogService.listAllComments(status));
+    public ResponseEntity<Page<BlogCommentResponse>> listComments(
+            @RequestParam(required = false) String status,
+            Pageable pageable) {
+        return ResponseEntity.ok(blogService.listAllComments(status, pageable));
     }
 
     @PatchMapping("/comments/{id}/status")

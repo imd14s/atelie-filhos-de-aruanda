@@ -39,6 +39,7 @@ public class OrderController {
     }
 
     @PostMapping
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody CreateOrderRequest request, @AuthenticationPrincipal UserPrincipal principal) {
         Order created = orderService.createOrder(request, principal);
         return ResponseEntity.status(HttpStatus.CREATED).body(orderMapper.toResponse(created));
@@ -62,14 +63,11 @@ public class OrderController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Order> getOrder(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
-        if (principal == null) {
-            return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED).build();
-        }
+    @PreAuthorize("@orderAuthorizer.canAccess(#id, authentication)")
+    public ResponseEntity<OrderResponse> getOrder(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
         Order order = orderService.getOrderById(id, principal.getId(), false);
-        return ResponseEntity.ok(order);
+        return ResponseEntity.ok(orderMapper.toResponse(order));
     }
-
 
     @PatchMapping("/{id}/cancel")
     @PreAuthorize("@orderAuthorizer.canAccess(#id, authentication)")
@@ -89,26 +87,26 @@ public class OrderController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> markAsShipped(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
         orderService.markAsShipped(id, principal);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/delivered")
     @PreAuthorize("@orderAuthorizer.canAccess(#id, authentication)")
     public ResponseEntity<Void> markAsDelivered(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
         orderService.markAsDelivered(id, principal);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/out-for-delivery")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> markAsOutForDelivery(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
         orderService.markAsOutForDelivery(id, principal);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/reverse-logistics")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Map<String, Object>> createReverseLabel(@PathVariable UUID id, @RequestParam Integer serviceId) {
+    public ResponseEntity<com.atelie.ecommerce.api.order.dto.OrderReverseLabelResponse> createReverseLabel(@PathVariable UUID id, @RequestParam Integer serviceId) {
         return ResponseEntity.ok(reverseLogisticsService.createReverseLabel(id, serviceId));
     }
 }

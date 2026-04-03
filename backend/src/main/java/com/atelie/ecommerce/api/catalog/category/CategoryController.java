@@ -11,7 +11,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -29,6 +33,7 @@ public class CategoryController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Criar categoria", description = "Cria uma nova categoria de produtos")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Categoria criada com sucesso"),
@@ -41,19 +46,19 @@ public class CategoryController {
     }
 
     @GetMapping
-    @Operation(summary = "Listar categorias", description = "Retorna todas as categorias cadastradas")
-    @ApiResponse(responseCode = "200", description = "Lista de categorias retornada com sucesso")
-    public List<CategoryResponse> list() {
-        return service.list().stream()
-                .map(this::mapToResponse)
-                .collect(java.util.stream.Collectors.toList());
+    @Operation(summary = "Listar categorias", description = "Retorna categorias cadastradas com paginação")
+    @ApiResponse(responseCode = "200", description = "Página de categorias retornada com sucesso")
+    public Page<CategoryResponse> list(@PageableDefault(size = 20) Pageable pageable) {
+        return service.list(pageable)
+                .map(this::mapToResponse);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Deletar categoria", description = "Remove uma categoria pelo ID")
     @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Categoria removida com sucesso"),
+            @ApiResponse(responseCode = "244", description = "Categoria removida com sucesso"),
             @ApiResponse(responseCode = "404", description = "Categoria não encontrada")
     })
     public void delete(@PathVariable java.util.UUID id) {
@@ -61,6 +66,7 @@ public class CategoryController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Atualizar categoria", description = "Atualiza os dados de uma categoria existente")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Categoria atualizada com sucesso"),

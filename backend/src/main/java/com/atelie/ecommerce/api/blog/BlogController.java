@@ -45,8 +45,10 @@ public class BlogController {
 
     @GetMapping("/posts/{postId}/comments")
     @Operation(summary = "Listar comentários aprovados de um artigo")
-    public ResponseEntity<List<BlogCommentResponse>> listComments(@PathVariable UUID postId) {
-        return ResponseEntity.ok(blogService.listCommentsByPost(postId, true));
+    public ResponseEntity<Page<BlogCommentResponse>> listComments(
+            @PathVariable UUID postId,
+            Pageable pageable) {
+        return ResponseEntity.ok(blogService.listCommentsByPost(postId, true, pageable));
     }
 
     @PostMapping("/posts/{postId}/comments")

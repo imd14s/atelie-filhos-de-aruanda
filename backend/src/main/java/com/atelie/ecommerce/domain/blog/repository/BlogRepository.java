@@ -27,7 +27,8 @@ public interface BlogRepository {
     // Categorias (Categories)
     BlogCategory saveCategory(BlogCategory category);
     Optional<BlogCategory> findCategoryById(UUID id);
-    List<BlogCategory> findAllCategories(boolean activeOnly);
+    Page<BlogCategory> findAllCategories(boolean activeOnly, Pageable pageable);
+    List<BlogCategory> findAllCategories(boolean activeOnly); // Mantido para combos/listas simples
     List<BlogCategory> findCategoriesByParent(UUID parentId, boolean activeOnly);
     void deleteCategory(UUID id);
 
@@ -39,7 +40,7 @@ public interface BlogRepository {
     // Comentários
     BlogComment saveComment(BlogComment comment);
     Optional<BlogComment> findCommentById(UUID id);
-    List<BlogComment> findCommentsByPost(UUID postId, String status);
-    List<BlogComment> findAllComments(String status);
+    Page<BlogComment> findCommentsByPost(UUID postId, String status, Pageable pageable);
+    Page<BlogComment> findAllComments(String status, Pageable pageable);
     void deleteComment(UUID id);
 }
