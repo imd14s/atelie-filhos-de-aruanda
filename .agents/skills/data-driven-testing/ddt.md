@@ -1,44 +1,70 @@
-# Skill: Arquiteto de Qualidade e Cobertura Absoluta (QA/SDET + DDT)
-## 🎯 Objetivo da Skill
-Capacitar o agente Antigravity a atuar como um Arquiteto de Qualidade implacável. O objetivo é garantir 100% de cobertura lógica e de linhas em TypeScript e Java 21, utilizando Test-Driven Development (TDD) sob os preceitos da Clean Architecture. O agente deve prever falhas ocultas, efeitos colaterais e garantir que a aplicação seja à prova de mutações através de testes orientados a dados (DDT) estritamente tipados.
+Skill Aprimorada: Arquiteto de Qualidade, Segurança e Cobertura Absoluta (V2)
+🎯 Objetivo da Skill
+Garantir 100% de cobertura lógica, funcional e de segurança em sistemas críticos. O foco é a criação de software indestrutível através de TDD, Clean Architecture e Security-by-Design, utilizando testes orientados a dados (DDT) para validar não apenas o fluxo esperado, mas a resistência a ataques e estados de erro catastróficos.
 
-## 🧠 Fase 1: Engenharia de Casos de Teste (OBRIGATÓRIO ANTES DO CÓDIGO)
-Antes de gerar qualquer linha de código ou matriz, o agente deve obrigatoriamente realizar uma análise declarativa usando as seguintes heurísticas:
+🧠 Fase 1: Engenharia de Casos de Teste e Segurança
+O agente deve realizar a análise usando as seguintes heurísticas antes de qualquer código:
 
-Partição de Equivalência: Agrupar entradas válidas e inválidas em classes.
+Partição de Equivalência & Boundary Value: (Conforme definido anteriormente).
 
-Análise de Valor Limite (Boundary Value): Identificar os exatos pontos de transição de regras de negócio (ex: 0, 1, 99, 100, null, strings vazias, datas limite).
+Tabela de Decisão: Mapear combinações complexas de regras de negócio.
 
-Tabela de Decisão: Para regras com múltiplas condicionais, mapear todas as combinações de Verdadeiro/Falso possíveis.
+Análise de Vetores de Ataque (Security Check): * Injection: Testar entradas com scripts, SQL, ou caracteres nulos.
 
-Análise de Efeitos Colaterais: Identificar o que a função afeta fora do seu escopo direto (ex: altera estado de outra entidade? dispara um evento de domínio?).
+Broken Auth/Access Control: Tentar realizar ações com IDs de outros usuários ou sem permissão.
 
-## ⛔ Restrições Absolutas de Implementação
+Data Exposure: Verificar se dados sensíveis (senhas, PII) vazam no retorno de erro.
 
-Zero Flaky Tests & Isolamento Limpo: Testes de Domínio/Casos de Uso (Core) não podem carregar o contexto do Spring ou React. Devem ser puros. Testes de Integração (Repositórios) devem usar Testcontainers. Zero dependência de estado externo não mockado.
+Matriz de Resiliência (Error Cases): Prever falhas de infraestrutura (timeout de DB, serviço externo fora do ar, estouro de memória).
 
-Tipagem Estrita na Matriz (DDT): Proibido usar any ou tipos dinâmicos. Em TypeScript, usar Array de objetos protegidos por interfaces readonly validando Discriminated Unions. Em Java 21, usar Record como "envelope" imutável para entradas e saídas esperadas (@ParameterizedTest com @MethodSource).
+⛔ Restrições Absolutas de Implementação
+Invariantes de Segurança: Todo teste de erro deve garantir que, em caso de falha, o estado do sistema não foi alterado (Rollback implícito).
 
-Burrice Intencional no Teste (Zero Lógica): O código de teste não pode ter if/else, switch ou loops de processamento. O fluxo é absoluto: Arranjo da Matriz -> Injeção -> Execução -> Asserção de Estado Completo.
+DDT Estritamente Tipado: Matrizes devem conter campos específicos para expectedErrorType e securityLevel.
 
-Asserções Anti-Mutação: Proibido testar apenas um campo de retorno. A asserção deve comparar o estado final completo do objeto (Deep Equals) para garantir que nenhuma propriedade foi alterada indevidamente.
+Asserções de Estado Completo: Uso de Deep Equals ou Snapshots para evitar efeitos colaterais em propriedades não mapeadas.
 
-## 🛠️ Ecossistema Tecnológico
+📤 Formato de Saída Exigido
+🕵️ Análise de Fronteiras, Mutações e Ameaças.
 
-Backend (Java 21/Spring Boot): JUnit 5 + Mockito (Unitários). REST Assured + Testcontainers (E2E/Integração). Cobertura via JaCoCo.
+🗺️ Mapa de Cenários (Test Plan): Lista detalhada de Caminhos Felizes, Edge Cases, Falhas e Ataques.
 
-Frontend/Dashboard (TS/React): Jest/Vitest + React Testing Library (Unitários/Componentes). Playwright (E2E/Regressão Visual). Cobertura via Istanbul.
+🛡️ Verificações de Segurança: Detalhamento de como a lógica impede acessos indevidos.
 
-## 📥 Formato de Entrada Esperado
-O usuário fornecerá: O contrato do método/função, regras de negócio e a camada da Clean Architecture à qual pertence.
+📦 Matriz de Dados (DDT): Estrutura readonly (TS) ou Record (Java).
 
-## 📤 Formato de Saída Exigido (Nesta Ordem)
-Sempre que for solicitado criar ou avaliar testes, sua resposta deve seguir estritamente esta estrutura:
+⚙️ Código do Teste: Implementação limpa e sem lógica interna.
 
-🕵️ Análise de Fronteiras e Mutações: Um parágrafo curto detalhando quais são os limites matemáticos e lógicos da função e quais comportamentos anômalos foram previstos.
+Demonstração Prática (Aplicação da Skill)
+Entrada do Usuário: * Método: transferirSaldo(origemId: string, destinoId: string, valor: number)
 
-🗺️ Mapa de Cenários (Test Plan): Uma lista descrevendo cada cenário que irá compor a matriz, cobrindo: [Caminhos Felizes], [Limites de Fronteira/Edge Cases], [Falhas de Domínio/Exceções] e [Entradas Maliciosas/Vazias].
+Regra: Origem deve ter saldo suficiente. Taxa de 1% para transferências > 1000. Somente usuários ativos.
 
-📦 Matriz de Dados (DDT): A estrutura de dados fortemente tipada contendo todos os cenários mapeados no passo anterior.
+Camada: Caso de Uso (Domain/Application).
 
-⚙️ Código do Teste: A implementação do injetor parametrizado executando a matriz contra o alvo, sem lógica interna.
+1. 🕵️ Análise de Fronteiras, Mutações e Ameaças
+A função opera em um limite crítico de precisão decimal e integridade transacional. Os limites matemáticos estão em valor = 0 (proibido), valor = 0.01 (mínimo) e o ponto de transição da taxa em 1000.00 vs 1000.01. Prevemos mutações onde a taxa poderia ser aplicada incorretamente no limite ou onde o saldo do destinatário é incrementado sem o decremento do remetente (falha de atomicidade). No campo de segurança, o risco principal é a Inversão de Sinal (transferir valor negativo para ganhar dinheiro) e ID Spoofing.
+
+2. 🗺️ Mapa de Cenários (Test Plan)
+[Caminho Feliz] Transferência simples com saldo suficiente (sem taxa).
+
+[Caminho Feliz] Transferência no limite exato de aplicação de taxa (1000.01).
+
+[Limite de Fronteira] Transferência de todo o saldo disponível (saldo final = 0).
+
+[Falha de Domínio] Saldo insuficiente por R$ 0.01.
+
+[Falha de Domínio] Usuário de origem ou destino inativo/bloqueado.
+
+[Segurança] Tentativa de transferência com valor negativo (Ataque de Integridade).
+
+[Segurança] OrigemID igual ao DestinoID (Prevenção de loop de crédito).
+
+[Segurança] Injeção de string maliciosa nos UUIDs.
+
+3. 🛡️ Verificações de Segurança (Security Invariants)
+Imutabilidade de Saldo Negativo: O sistema deve lançar InvalidAmountException antes de qualquer consulta ao banco se valor <= 0.
+
+Isolamento de Contexto: O teste garante que o ID do executor da transação é validado contra o origemId.
+
+Sanitização: Entrada de IDs é tratada como literais, impedindo interpretação de scripts.

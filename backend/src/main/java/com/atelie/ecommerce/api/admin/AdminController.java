@@ -1,13 +1,16 @@
 package com.atelie.ecommerce.api.admin;
 
+import com.atelie.ecommerce.api.admin.dto.AdminSummaryResponse;
 import com.atelie.ecommerce.application.service.order.OrderService;
+import com.atelie.ecommerce.domain.auth.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
-import java.util.Map;
+import java.math.BigDecimal;
 
 /**
  * Controller de administração geral.
@@ -16,9 +19,11 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('ADMIN')")
 public class AdminController {
 
     private final OrderService orderService;
+    private final UserRepository userRepository;
 
     /**
      * Lista todos os tenants (multi-tenancy).
@@ -32,24 +37,23 @@ public class AdminController {
     }
 
     /**
-     * Retorna todos os pedidos do sistema para visão administrativa.
-     * 
-     * @return Lista completa de pedidos.
-     */
-    @GetMapping("/orders")
-    public ResponseEntity<?> getOrders() {
-        return ResponseEntity.ok(orderService.findAll());
-    }
-
-    /**
      * Retorna o resumo de vendas para o painel administrativo.
      * 
-     * @return Mapa com total de vendas e pedidos pendentes.
+     * @return AdminSummaryResponse com métricas consolidadas.
      */
     @GetMapping("/summary")
-    public ResponseEntity<Map<String, Object>> getSummary() {
-        return ResponseEntity.ok(Map.of(
-                "totalSales", orderService.sumTotalSales(),
-                "pendingOrders", orderService.countPendingOrders()));
+    public ResponseEntity<AdminSummaryResponse> getSummary() {
+        BigDecimal totalSales = orderService.sumTotalSales();
+        long pendingOrders = orderService.countPendingOrders();
+        long totalUsers = userRepository.countByRole("CUSTOMER") + 
+                         userRepository.countByRole("ADMIN") + 
+                         userRepository.countByRole("EMPLOYEE");
+
+        return ResponseEntity.ok(AdminSummaryResponse.of(
+                totalSales != null ? totalSales : BigDecimal.ZERO,
+                pendingOrders,
+                0, // activeTenants (Future planning)
+                totalUsers
+        ));
     }
 }

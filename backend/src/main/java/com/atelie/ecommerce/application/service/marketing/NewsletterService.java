@@ -1,5 +1,9 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.audit.AuditService;
+import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditAction;
+import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditResource;
 import com.atelie.ecommerce.domain.marketing.gateway.NewsletterGateway;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
@@ -28,6 +32,7 @@ public class NewsletterService {
     private final NewsletterGateway newsletterGateway;
     private final CommunicationService communicationService;
     private final UserGateway userGateway;
+    private final AuditService auditService;
 
     /**
      * Subscribes a given email to the newsletter.
@@ -121,10 +126,18 @@ public class NewsletterService {
      * @param id UUID of the subscriber.
      */
     @Transactional
-    public void deleteSubscriber(UUID id) {
+    public void deleteSubscriber(UUID id, UserPrincipal principal) {
         if (!newsletterGateway.existsById(id)) {
             throw new NoSuchElementException("Subscriber not found.");
         }
         newsletterGateway.deleteById(id);
+  
+        auditService.log(
+                AuditAction.DELETE,
+                AuditResource.MARKETING,
+                id.toString(),
+                "Inscrito de newsletter removido via painel administrativo",
+                principal
+        );
     }
 }

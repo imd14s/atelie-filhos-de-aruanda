@@ -5,6 +5,8 @@ import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
 import com.atelie.ecommerce.domain.auth.gateway.UserGateway;
 import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.audit.AuditService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,10 +38,16 @@ class NewsletterServiceTest {
     private CommunicationService communicationService;
 
     @Mock
+    private AuditService auditService;
+
+    @Mock
     private UserGateway userGateway;
 
     @InjectMocks
     private NewsletterService newsletterService;
+
+    @Mock
+    private UserPrincipal principal;
 
     private static final String EMAIL = "test@example.com";
     private static final String TOKEN = "token-123";
@@ -184,11 +192,12 @@ class NewsletterServiceTest {
     void deleteSubscriber_Ddt() {
         // Not found
         when(newsletterGateway.existsById(SUBSCRIBER_ID)).thenReturn(false);
-        assertThrows(NoSuchElementException.class, () -> newsletterService.deleteSubscriber(SUBSCRIBER_ID));
+        assertThrows(NoSuchElementException.class, () -> newsletterService.deleteSubscriber(SUBSCRIBER_ID, principal));
 
         // Found
         when(newsletterGateway.existsById(SUBSCRIBER_ID)).thenReturn(true);
-        newsletterService.deleteSubscriber(SUBSCRIBER_ID);
+        newsletterService.deleteSubscriber(SUBSCRIBER_ID, principal);
         verify(newsletterGateway).deleteById(SUBSCRIBER_ID);
+        verify(auditService).log(any(), any(), any(), any(), any());
     }
 }

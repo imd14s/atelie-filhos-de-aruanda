@@ -6,6 +6,8 @@ import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import org.springframework.stereotype.Component;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -63,6 +65,11 @@ public class JpaUserRepositoryAdapter implements UserRepository {
     @Override
     public void deleteById(UUID id) {
         jpaUserRepository.deleteById(id);
+    }
+
+    @Override
+    public Page<User> findAll(Pageable pageable) {
+        return jpaUserRepository.findAll(pageable).map(this::toDomain);
     }
 
     @Override

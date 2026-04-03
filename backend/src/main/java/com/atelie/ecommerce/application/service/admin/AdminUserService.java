@@ -9,11 +9,12 @@ import com.atelie.ecommerce.domain.auth.model.Role;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -24,8 +25,8 @@ public class AdminUserService {
     private final PasswordEncoder passwordEncoder;
     private final com.atelie.ecommerce.application.service.audit.AuditService auditService;
 
-    public List<User> listAll() {
-        return userRepository.findAll();
+    public Page<User> listAll(Pageable pageable) {
+        return userRepository.findAll(pageable);
     }
 
     @Transactional
