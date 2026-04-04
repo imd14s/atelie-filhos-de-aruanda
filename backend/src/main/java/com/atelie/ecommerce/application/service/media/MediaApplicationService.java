@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.application.service.media;
 
+import com.atelie.ecommerce.domain.exception.MediaStorageException;
 import com.atelie.ecommerce.domain.media.MediaGateway;
 import com.atelie.ecommerce.domain.media.model.MediaAsset;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +32,7 @@ public class MediaApplicationService {
                     isPublic
             );
         } catch (java.io.IOException e) {
-            throw new RuntimeException("Erro ao processar bytes do arquivo: " + e.getMessage(), e);
+            throw new MediaStorageException("Erro ao processar bytes do arquivo: " + e.getMessage(), e);
         }
     }
 

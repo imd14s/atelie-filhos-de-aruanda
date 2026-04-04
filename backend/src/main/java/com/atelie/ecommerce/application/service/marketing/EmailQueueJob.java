@@ -4,6 +4,7 @@ import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,13 +23,17 @@ public class EmailQueueJob {
     private final EmailQueueService emailQueueService;
     private final EmailService emailService;
     private final EmailCampaignService campaignService;
+    
+    private final long emailDelayMillis;
 
     public EmailQueueJob(EmailQueueService emailQueueService, 
             EmailService emailService,
-            EmailCampaignService campaignService) {
+            EmailCampaignService campaignService,
+            @Value("${email.queue.delay-ms:2000}") long emailDelayMillis) {
         this.emailQueueService = emailQueueService;
         this.emailService = emailService;
         this.campaignService = campaignService;
+        this.emailDelayMillis = emailDelayMillis;
     }
 
     @Scheduled(fixedDelay = 60000)
@@ -78,10 +83,9 @@ public class EmailQueueJob {
             }
             emailQueueService.save(email);
 
-            // Skip delay for HIGH priority emails
-            if (email.getPriority() != EmailQueue.EmailPriority.HIGH) {
+            if (email.getPriority() != EmailQueue.EmailPriority.HIGH && emailDelayMillis > 0) {
                 try {
-                    Thread.sleep(2000);
+                    Thread.sleep(emailDelayMillis);
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
                     break;

@@ -2,13 +2,13 @@ package com.atelie.ecommerce.application.service.config;
 
 import com.atelie.ecommerce.domain.config.SystemConfig;
 import com.atelie.ecommerce.domain.config.SystemConfigGateway;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 
 @Service
+@Slf4j
 public class DynamicConfigService {
-
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(DynamicConfigService.class);
 
     public static final String CACHE_TTL_SECONDS_KEY = "CACHE_TTL_SECONDS";
 

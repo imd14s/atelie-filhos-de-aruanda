@@ -2,6 +2,7 @@ package com.atelie.ecommerce.application.service.order;
 
 import com.atelie.ecommerce.domain.exception.ForbiddenException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.exception.PaymentProcessingException;
 import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
 import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.api.shipping.dto.ShippingOptionResponse;
@@ -484,7 +485,7 @@ public class OrderService {
                 log.info("paymentIdExternal recuperado com sucesso: {}", paymentIdExternal);
             } else {
                 log.error("Não foi possível recuperar o paymentIdExternal para o pedido {}. Estorno não pode ser processado automaticamente.", orderId);
-                throw new RuntimeException("Não foi possível localizar o pagamento no Mercado Pago. O estorno automático requer o ID do pagamento.");
+                throw new PaymentProcessingException("Não foi possível localizar o pagamento no Mercado Pago. O estorno automático requer o ID do pagamento.");
             }
         }
   
@@ -499,7 +500,7 @@ public class OrderService {
                 return orderRepository.save(order);
             }
             
-            throw new RuntimeException("Falha no estorno: " + errorMessage);
+            throw new PaymentProcessingException("Falha no estorno: " + errorMessage);
         }
   
         String refundId = String.valueOf(result.getRawPayload().getOrDefault("refund_id", UUID.randomUUID().toString()));

@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.infrastructure.service.media;
 
+import com.atelie.ecommerce.domain.exception.MediaStorageException;
 import com.atelie.ecommerce.domain.media.MediaGateway;
 import com.atelie.ecommerce.domain.media.model.MediaAsset;
 import com.atelie.ecommerce.infrastructure.persistence.media.JpaMediaAssetRepository;
@@ -42,7 +43,7 @@ public class MediaStorageService implements MediaGateway {
             try {
                 return java.net.URI.create(url).toURL().openStream().readAllBytes();
             } catch (java.io.IOException e) {
-                throw new RuntimeException("Falha ao baixar conteúdo da mídia ID: " + id, e);
+                throw new MediaStorageException("Falha ao baixar conteúdo da mídia ID: " + id, e);
             }
         }).orElseThrow(() -> new IllegalArgumentException("Mídia não encontrada para ID: " + id));
     }

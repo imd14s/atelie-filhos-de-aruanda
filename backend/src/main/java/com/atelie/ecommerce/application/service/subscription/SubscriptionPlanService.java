@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.application.service.subscription;
 
 import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.exception.MediaStorageException;
 import com.atelie.ecommerce.domain.media.MediaGateway;
 import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionPlanGateway;
 import com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan;
@@ -51,7 +52,7 @@ public class SubscriptionPlanService {
                 var mediaAsset = mediaGateway.upload(image.getBytes(), image.getOriginalFilename(), image.getContentType(), true);
                 domain.setImageUrl("/api/media/public/" + mediaAsset.getId());
             } catch (Exception e) {
-                throw new RuntimeException("Falha ao salvar imagem do plano: " + e.getMessage());
+                throw new MediaStorageException("Falha ao salvar imagem do plano: " + e.getMessage());
             }
         }
 

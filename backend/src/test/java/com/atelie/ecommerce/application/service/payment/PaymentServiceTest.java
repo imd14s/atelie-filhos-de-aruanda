@@ -103,17 +103,17 @@ class PaymentServiceTest {
     static java.util.stream.Stream<PaymentScenario> providePaymentScenarios() {
         return java.util.stream.Stream.of(
             // [Caminho Feliz]
-            new PaymentScenario("approved", new BigDecimal("150.00"), true, "approved", false, true, null, null, "Sucesso - Aprovado"),
-            new PaymentScenario("pending", new BigDecimal("150.00"), true, "pending", false, true, null, null, "Sucesso - Pendente"),
+            new PaymentScenario("approved", new BigDecimal("150.00"), true, "approved", false, true, null, null, "Sucesso - Aprovado", null, "LOW"),
+            new PaymentScenario("pending", new BigDecimal("150.00"), true, "pending", false, true, null, null, "Sucesso - Pendente", null, "LOW"),
             
             // [Edge Cases / Fronteiras]
-            new PaymentScenario("approved", new BigDecimal("0.01"), true, "approved", false, true, null, null, "Valor Mínimo"),
+            new PaymentScenario("approved", new BigDecimal("0.01"), true, "approved", false, true, null, null, "Valor Mínimo", null, "MEDIUM"),
             
             // [Falhas de Domínio]
-            new PaymentScenario(null, new BigDecimal("150.00"), false, null, false, false, com.atelie.ecommerce.domain.exception.NotFoundException.class, "não encontrado", "Pedido não encontrado"),
+            new PaymentScenario(null, new BigDecimal("150.00"), false, null, false, false, com.atelie.ecommerce.domain.exception.NotFoundException.class, "não encontrado", "Pedido não encontrado", "NOT_FOUND", "MEDIUM"),
             
             // [Segurança / Integridade]
-            new PaymentScenario(null, new BigDecimal("-10.00"), true, null, false, true, com.atelie.ecommerce.domain.exception.BusinessException.class, "maior que zero", "Valor negativo (Ataque)")
+            new PaymentScenario(null, new BigDecimal("-10.00"), true, null, false, true, com.atelie.ecommerce.domain.exception.BusinessException.class, "maior que zero", "Valor negativo (Ataque)", "INVALID_INPUT", "CRITICAL")
         );
     }
 
@@ -126,7 +126,9 @@ class PaymentServiceTest {
         boolean gatewayCalled,
         Class<? extends Exception> expectedError,
         String errorMessage,
-        String description
+        String description,
+        String expectedErrorType,
+        String securityLevel
     ) {}
 
     @Test

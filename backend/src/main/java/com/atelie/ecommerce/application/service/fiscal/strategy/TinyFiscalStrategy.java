@@ -1,8 +1,12 @@
 package com.atelie.ecommerce.application.service.fiscal.strategy;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 import java.util.UUID;
 
+@Component
+@ConditionalOnProperty(name = "fiscal.provider", havingValue = "tiny", matchIfMissing = false)
 public class TinyFiscalStrategy extends AbstractFiscalStrategy {
 
     public TinyFiscalStrategy(RestTemplate restTemplate) {
@@ -16,12 +20,11 @@ public class TinyFiscalStrategy extends AbstractFiscalStrategy {
 
     @Override
     public String emitInvoice(UUID orderId) {
-        // TODO: Implementar chamada à API do Tiny
-        return "TINY_PENDING_" + orderId;
+        throw new UnsupportedOperationException("Tiny Fiscal integration not implemented yet. Set fiscal.provider to another provider or implement this integration.");
     }
 
     @Override
     public String getInvoicePdfUrl(String externalReference) {
-        return null;
+        throw new UnsupportedOperationException("Tiny Fiscal PDF retrieval not implemented yet.");
     }
 }

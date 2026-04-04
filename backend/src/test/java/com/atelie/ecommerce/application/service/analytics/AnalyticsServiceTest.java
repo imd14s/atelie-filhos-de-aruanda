@@ -269,8 +269,8 @@ class AnalyticsServiceTest {
     static Stream<CustomerProfileScenario> customerProfileScenarios() {
         UUID id1 = UUID.randomUUID();
         return Stream.of(
-            new CustomerProfileScenario(true, id1, "John Doe", "john@example.com", "Happy Path"),
-            new CustomerProfileScenario(false, null, null, "unknown@example.com", "User Not Found")
+            new CustomerProfileScenario(true, id1, "John Doe", "john@example.com", "Happy Path", null, "LOW"),
+            new CustomerProfileScenario(false, null, null, "unknown@example.com", "User Not Found", "NOT_FOUND", "MEDIUM")
         );
     }
 
@@ -279,6 +279,8 @@ class AnalyticsServiceTest {
         UUID userId,
         String name,
         String email,
-        String description
+        String description,
+        String expectedErrorType,
+        String securityLevel
     ) {}
 }

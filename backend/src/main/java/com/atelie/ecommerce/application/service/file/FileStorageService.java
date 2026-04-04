@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.application.service.file;
 
+import com.atelie.ecommerce.domain.exception.MediaStorageException;
 import com.atelie.ecommerce.domain.media.MediaGateway;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -24,7 +25,7 @@ public class FileStorageService {
             var asset = mediaGateway.upload(file.getBytes(), file.getOriginalFilename(), file.getContentType(), true);
             return "/api/media/public/" + asset.getId();
         } catch (IOException e) {
-            throw new RuntimeException("Falha ao ler bytes do arquivo", e);
+            throw new MediaStorageException("Falha ao ler bytes do arquivo", e);
         }
     }
 }

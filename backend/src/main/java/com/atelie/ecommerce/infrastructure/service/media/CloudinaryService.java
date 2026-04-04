@@ -2,6 +2,7 @@ package com.atelie.ecommerce.infrastructure.service.media;
 
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
+import com.atelie.ecommerce.domain.exception.MediaStorageException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -33,7 +34,7 @@ public class CloudinaryService {
         try {
             return upload(file.getBytes());
         } catch (IOException e) {
-            throw new RuntimeException("Falha ao ler bytes do arquivo", e);
+            throw new MediaStorageException("Falha ao ler bytes do arquivo", e);
         }
     }
 
@@ -50,7 +51,7 @@ public class CloudinaryService {
             return (String) uploadResult.get("secure_url");
         } catch (IOException e) {
             log.error("Erro fatal no upload Cloudinary: {}", e.getMessage(), e);
-            throw new RuntimeException("Falha ao fazer upload para o Cloudinary", e);
+            throw new MediaStorageException("Falha ao fazer upload para o Cloudinary", e);
         }
     }
 

@@ -14,6 +14,7 @@ import com.atelie.ecommerce.domain.payment.port.PaymentGatewayPort;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.exception.ForbiddenException;
+import com.atelie.ecommerce.domain.exception.PaymentProcessingException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
@@ -81,10 +82,9 @@ public class PaymentService {
         TransactionResult result = gatewayPort.processPayment(request);
 
         if (result.isError()) {
-            throw new RuntimeException("Falha no pagamento: " + result.getErrorMessage());
+            throw new PaymentProcessingException("Falha no pagamento: " + result.getErrorMessage());
         }
 
-        // Mapeamento manual do Map genérico para o Record tipado PaymentMetadata
         Map<String, Object> raw = result.getRawPayload();
         
         PaymentMetadata.CardMetadata cardMetadata = null;
@@ -98,14 +98,17 @@ public class PaymentService {
             );
         }
 
-        PaymentMetadata metadata = (raw == null) ? null : new PaymentMetadata(
+        PaymentMetadata metadata = null;
+        if (raw != null) {
+            metadata = new PaymentMetadata(
                 (String) raw.get("qr_code"),
                 (String) raw.get("qr_code_base64"),
                 (String) raw.get("status_detail"),
                 (String) raw.get("external_id"),
-                (String) raw.get("public_key"),
+                (String) raw.get("mp_public_key_used"),
                 cardMetadata
-        );
+            );
+        }
 
         return new PaymentResponse(
                 result.getStatus(),

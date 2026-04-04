@@ -1,6 +1,5 @@
 package com.atelie.ecommerce.application.service.checkout;
 
-import com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest;
 import com.atelie.ecommerce.api.checkout.dto.CheckoutResponse;
 import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
 import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
@@ -10,6 +9,8 @@ import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.application.service.user.UserProfileService;
+import com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest;
+import com.atelie.ecommerce.domain.checkout.dto.CheckoutResult;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
 import lombok.RequiredArgsConstructor;
@@ -40,12 +41,12 @@ public class CheckoutService {
      * Processa um checkout completo para um usuário autenticado.
      * Realiza a criação do pedido, processa o pagamento via gateway e registra movimentações.
      *
-     * @param request Dados do checkout (itens, endereço, método de pagamento)
+     * @param request Dados do checkout (itens, endereço, método de pagamento) - Domain Model
      * @param principal Dados do usuário autenticado no sistema
-     * @return CheckoutResponse contendo o ID do pedido e o status do pagamento
+     * @return CheckoutResult contendo o ID do pedido e o status do pagamento
      */
     @Transactional
-    public CheckoutResponse processCheckout(CheckoutProcessRequest request, UserPrincipal principal) {
+    public CheckoutResult processCheckout(CheckoutProcessRequest request, UserPrincipal principal) {
         log.info("Iniciando checkout para usuário: {}", (principal != null ? principal.getEmail() : "Anônimo"));
         
         UUID authenticatedUserId = principal != null ? UUID.fromString(principal.getId()) : null;
@@ -83,9 +84,9 @@ public class CheckoutService {
                 request.discount(),
                 request.couponCode(),
                 authenticatedUserId,
-                request.utm_source(),
-                request.utm_medium(),
-                request.utm_campaign(),
+                request.utmSource(),
+                request.utmMedium(),
+                request.utmCampaign(),
                 request.customerDocument(),
                 request.customerPhone(),
                 request.installments()
@@ -147,7 +148,17 @@ public class CheckoutService {
         // 7. Salvar Cartão (Background — não deve falhar o checkout)
         handleCardSaving(request, payment, mpCustomerId);
 
-        return new CheckoutResponse(orderId, order.getStatus() != null ? order.getStatus().name() : "PENDING", payment);
+        return CheckoutResult.builder()
+                .orderId(orderId)
+                .orderStatus(order.getStatus() != null ? order.getStatus().name() : "PENDING")
+                .paymentInfo(CheckoutResult.PaymentInfo.builder()
+                        .status(payment.status())
+                        .provider("MERCADO_PAGO")
+                        .externalId(payment.metadata() != null ? payment.metadata().externalId() : null)
+                        .qrCode(payment.metadata() != null ? payment.metadata().qrCode() : null)
+                        .qrCodeUrl(payment.metadata() != null ? payment.metadata().qrCodeBase64() : null)
+                        .build())
+                .build();
     }
 
     private void handleCardSaving(CheckoutProcessRequest request, PaymentResponse payment, String mpCustomerId) {
