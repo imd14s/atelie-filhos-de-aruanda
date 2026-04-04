@@ -20,11 +20,9 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -65,7 +63,9 @@ public class PaymentControllerIntegrationTest {
         
         PaymentResponse paymentResponse = new PaymentResponse(
                 "pending", "MERCADOPAGO", new BigDecimal("65.00"), false, 
-                Map.of("qr_code", "pix-raw-data", "external_id", "pay-123")
+                new com.atelie.ecommerce.api.payment.dto.PaymentMetadata(
+                    "pix-raw-data", null, "pending", "pay-123", null, null
+                )
         );
 
         CheckoutResponse mockResponse = new CheckoutResponse(UUID.randomUUID(), "PENDING", paymentResponse);

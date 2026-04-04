@@ -1,7 +1,8 @@
 package com.atelie.ecommerce.api.checkout;
 
-import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
-import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
+import com.atelie.ecommerce.api.checkout.dto.CheckoutItemRequest;
+import com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest;
+import com.atelie.ecommerce.api.checkout.dto.CheckoutShippingRequest;
 import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient;
@@ -22,7 +23,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -56,12 +56,15 @@ class CheckoutControllerIntegrationTest {
     @DisplayName("Deve processar checkout com sucesso para PIX")
     void shouldProcessCheckoutSuccessfullyForPix() throws Exception {
         UUID productId = UUID.randomUUID();
-        CreateOrderItemRequest item = new CreateOrderItemRequest(productId, null, 1);
-        CreateOrderRequest request = new CreateOrderRequest(
-                "STOREFRONT", "ext-1", "João", "joao@test.com",
-                List.of(item), "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
-                BigDecimal.ZERO, "Correios", null, "pix", BigDecimal.ZERO, null,
-                null, null, null, null, "12345678909", null, 1
+        CheckoutItemRequest item = new CheckoutItemRequest(productId, null, 1);
+        CheckoutShippingRequest shipping = new CheckoutShippingRequest(
+                "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
+                BigDecimal.ZERO, "Correios"
+        );
+        CheckoutProcessRequest request = new CheckoutProcessRequest(
+                "João", "joao@test.com", "pix", "pix", null, null, 
+                "12345678909", "CPF", 1, List.of(item), shipping, 
+                null, BigDecimal.ZERO, false, null, null, null, null, null, null, null
         );
 
         Order mockOrder = Order.builder()
@@ -70,10 +73,14 @@ class CheckoutControllerIntegrationTest {
                 .totalAmount(new BigDecimal("100.00"))
                 .customerName("João")
                 .customerEmail("joao@test.com")
+                .items(java.util.List.of())
+                .shippingCost(BigDecimal.ZERO)
+                .discount(BigDecimal.ZERO)
                 .build();
 
         PaymentResponse mockPayment = new PaymentResponse(
-                "pending", "MERCADOPAGO", new BigDecimal("100.00"), false, Map.of("qr_code", "000201...")
+                "pending", "MERCADOPAGO", new BigDecimal("100.00"), false, 
+                new com.atelie.ecommerce.api.payment.dto.PaymentMetadata("000201...", null, "pending", null, null, null)
         );
 
         when(mpCustomerClient.getOrCreateCustomerId(any(UUID.class))).thenReturn("cust_123");
@@ -94,22 +101,29 @@ class CheckoutControllerIntegrationTest {
     @DisplayName("Deve processar checkout com sucesso para Cartão")
     void shouldProcessCheckoutSuccessfullyForCard() throws Exception {
         UUID productId = UUID.randomUUID();
-        CreateOrderItemRequest item = new CreateOrderItemRequest(productId, null, 1);
-        CreateOrderRequest request = new CreateOrderRequest(
-                "STOREFRONT", "ext-2", "João", "joao@test.com",
-                List.of(item), "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
-                BigDecimal.ZERO, "Correios", null, "card", BigDecimal.ZERO, null,
-                null, null, null, null, "12345678909", null, 1
+        CheckoutItemRequest item = new CheckoutItemRequest(productId, null, 1);
+        CheckoutShippingRequest shipping = new CheckoutShippingRequest(
+                "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
+                BigDecimal.ZERO, "Correios"
+        );
+        CheckoutProcessRequest request = new CheckoutProcessRequest(
+                "João", "joao@test.com", "card", "visa", "token_123", null, 
+                "12345678909", "CPF", 1, List.of(item), shipping, 
+                null, BigDecimal.ZERO, false, null, null, null, null, null, null, null
         );
 
         Order mockOrder = Order.builder()
                 .id(UUID.randomUUID().toString())
                 .status(OrderStatus.PENDING)
                 .totalAmount(new BigDecimal("100.00"))
+                .items(java.util.List.of())
+                .shippingCost(BigDecimal.ZERO)
+                .discount(BigDecimal.ZERO)
                 .build();
 
         PaymentResponse mockPayment = new PaymentResponse(
-                "approved", "MERCADOPAGO", new BigDecimal("100.00"), false, Map.of()
+                "approved", "MERCADOPAGO", new BigDecimal("100.00"), false, 
+                new com.atelie.ecommerce.api.payment.dto.PaymentMetadata(null, null, "approved", null, null, null)
         );
 
         when(mpCustomerClient.getOrCreateCustomerId(any(UUID.class))).thenReturn("cust_123");
@@ -127,32 +141,9 @@ class CheckoutControllerIntegrationTest {
     @Test
     @DisplayName("Deve retornar erro 400 se o request for inválido")
     void shouldReturnBadRequestForInvalidRequest() throws Exception {
-        CreateOrderRequest request = new CreateOrderRequest(
-                null, // source
-                null, // externalId
-                null, // customerName
-                null, // customerEmail
-                null, // items
-                null, // shippingStreet
-                null, // shippingNumber
-                null, // shippingComplement
-                null, // shippingNeighborhood
-                null, // shippingCity
-                null, // shippingState
-                null, // shippingZipCode
-                null, // shippingCost
-                null, // shippingProvider
-                null, // shippingServiceId
-                null, // paymentMethod
-                null, // discount
-                null, // couponCode
-                null, // userId
-                null, // utmSource
-                null, // utmMedium
-                null, // utmCampaign
-                null, // customerDocument
-                null, // customerPhone
-                1     // installments
+        CheckoutProcessRequest request = new CheckoutProcessRequest(
+                null, null, null, null, null, null, null, null, 1, null, null, 
+                null, null, null, null, null, null, null, null, null, null
         );
 
         mockMvc.perform(post("/api/checkout/process")

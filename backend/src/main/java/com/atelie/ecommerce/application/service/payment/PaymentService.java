@@ -1,6 +1,8 @@
 package com.atelie.ecommerce.application.service.payment;
 
+import com.atelie.ecommerce.api.payment.dto.PaymentMetadata;
 import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
+import java.util.Map;
 import com.atelie.ecommerce.application.service.payment.dto.CreatePixPaymentRequest;
 import com.atelie.ecommerce.domain.payment.model.SavedCard;
 import com.atelie.ecommerce.domain.order.model.Order;
@@ -9,6 +11,7 @@ import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;
 import com.atelie.ecommerce.domain.payment.model.TransactionSearchResult;
 import com.atelie.ecommerce.domain.payment.port.PaymentGatewayPort;
+import com.atelie.ecommerce.api.common.exception.BusinessException;
 import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.api.common.exception.ForbiddenException;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +19,6 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Serviço de aplicação para gestão de pagamentos.
@@ -56,6 +58,11 @@ public class PaymentService {
         Order order = orderRepository.findById(orderId.toString())
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado: " + orderId));
 
+        // Segurança Zero Trust: Validação de integridade do montante
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BusinessException("invalid amount: O valor do pagamento deve ser maior que zero.");
+        }
+
         // Segurança Zero Trust: Validação de montante
         if (order.getTotalAmount().compareTo(amount) != 0) {
             throw new ForbiddenException("Divergência de valores no pagamento.");
@@ -77,12 +84,35 @@ public class PaymentService {
             throw new RuntimeException("Falha no pagamento: " + result.getErrorMessage());
         }
 
+        // Mapeamento manual do Map genérico para o Record tipado PaymentMetadata
+        Map<String, Object> raw = result.getRawPayload();
+        
+        PaymentMetadata.CardMetadata cardMetadata = null;
+        if (raw != null && raw.get("card") instanceof Map<?, ?> cardRaw) {
+            cardMetadata = new PaymentMetadata.CardMetadata(
+                (String) cardRaw.get("id"),
+                (String) cardRaw.get("last_four_digits"),
+                cardRaw.get("expiration_month") instanceof Integer m ? m : null,
+                cardRaw.get("expiration_year") instanceof Integer y ? y : null,
+                (String) cardRaw.get("cardholder_name")
+            );
+        }
+
+        PaymentMetadata metadata = (raw == null) ? null : new PaymentMetadata(
+                (String) raw.get("qr_code"),
+                (String) raw.get("qr_code_base64"),
+                (String) raw.get("status_detail"),
+                (String) raw.get("external_id"),
+                (String) raw.get("public_key"),
+                cardMetadata
+        );
+
         return new PaymentResponse(
                 result.getStatus(),
                 "MERCADO_PAGO",
                 result.getAmount(),
                 result.isSandbox(),
-                result.getRawPayload()
+                metadata
         );
     }
 

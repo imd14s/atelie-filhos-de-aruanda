@@ -12,6 +12,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import java.util.Map;
+import java.util.List;
+import java.util.Collections;
+import java.util.stream.Collectors;
 
 import java.math.BigDecimal;
 
@@ -41,6 +45,7 @@ public class PublicConfigController {
 
     /**
      * Provides dynamic installment options based on the transaction amount and card BIN.
+     * Aligned with Phase 3 Audit: Strictly typed response.
      * 
      * @param amount Transaction value.
      * @param bin First six digits of the card (BIN).
@@ -48,17 +53,75 @@ public class PublicConfigController {
      * @return Installment options or error details.
      */
     @GetMapping("/mercado-pago/installments")
-    public ResponseEntity<Object> getInstallments(
+    public ResponseEntity<com.atelie.ecommerce.api.config.dto.InstallmentsResponse> getInstallments(
             @RequestParam BigDecimal amount,
             @RequestParam(required = false) String bin,
             @RequestParam(required = false) String paymentMethodId
     ) {
         log.debug("Fetching dynamic installments for amount: {} (BIN: {}, PM: {})", amount, bin, paymentMethodId);
         TransactionResult result = paymentService.getInstallments(amount, bin, paymentMethodId);
-        if (!result.isError()) {
-            return ResponseEntity.ok(result.getRawPayload().get("installments"));
+        
+        if (result.isError() || result.getRawPayload() == null || !result.getRawPayload().containsKey("installments")) {
+            return ResponseEntity.badRequest().build();
         }
-        return ResponseEntity.badRequest().body(result.getRawPayload());
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> installmentsList = (List<Map<String, Object>>) result.getRawPayload().get("installments");
+        
+        if (installmentsList == null) {
+            return ResponseEntity.ok(new com.atelie.ecommerce.api.config.dto.InstallmentsResponse(Collections.emptyList()));
+        }
+
+        List<com.atelie.ecommerce.api.config.dto.InstallmentsResponse.InstallmentOption> options = installmentsList.stream()
+                .map(this::mapToInstallmentOption)
+                .collect(Collectors.toList());
+
+        return ResponseEntity.ok(new com.atelie.ecommerce.api.config.dto.InstallmentsResponse(options));
+    }
+
+    private com.atelie.ecommerce.api.config.dto.InstallmentsResponse.InstallmentOption mapToInstallmentOption(Map<String, Object> map) {
+        @SuppressWarnings("unchecked")
+        Map<String, Object> issuerMap = (Map<String, Object>) map.get("issuer");
+        com.atelie.ecommerce.api.config.dto.InstallmentsResponse.Issuer issuer = null;
+        if (issuerMap != null) {
+            issuer = new com.atelie.ecommerce.api.config.dto.InstallmentsResponse.Issuer(
+                String.valueOf(issuerMap.get("id")),
+                (String) issuerMap.get("name")
+            );
+        }
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> payerCostsList = (List<Map<String, Object>>) map.get("payer_costs");
+        List<com.atelie.ecommerce.api.config.dto.InstallmentsResponse.PayerCost> payerCosts = Collections.emptyList();
+        
+        if (payerCostsList != null) {
+            payerCosts = payerCostsList.stream()
+                .map(pc -> new com.atelie.ecommerce.api.config.dto.InstallmentsResponse.PayerCost(
+                    (Integer) pc.get("installments"),
+                    mapToBigDecimal(pc.get("installment_rate")),
+                    mapToBigDecimal(pc.get("discount_rate")),
+                    mapToBigDecimal(pc.get("installment_amount")),
+                    mapToBigDecimal(pc.get("total_amount")),
+                    (String) pc.get("recommended_message")
+                ))
+                .collect(Collectors.toList());
+        }
+
+        return new com.atelie.ecommerce.api.config.dto.InstallmentsResponse.InstallmentOption(
+            (String) map.get("payment_method_id"),
+            (String) map.get("payment_type_id"),
+            issuer,
+            payerCosts
+        );
+    }
+
+    private BigDecimal mapToBigDecimal(Object val) {
+        if (val == null) return BigDecimal.ZERO;
+        if (val instanceof BigDecimal bd) return bd;
+        if (val instanceof Double d) return BigDecimal.valueOf(d);
+        if (val instanceof Integer i) return BigDecimal.valueOf(i);
+        if (val instanceof String s) return new BigDecimal(s);
+        return BigDecimal.ZERO;
     }
 
     /**

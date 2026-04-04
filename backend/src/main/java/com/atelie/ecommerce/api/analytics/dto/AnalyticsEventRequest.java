@@ -1,6 +1,5 @@
 package com.atelie.ecommerce.api.analytics.dto;
 
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -16,5 +15,5 @@ public record AnalyticsEventRequest(
         String country,
         String state,
         String city,
-        Map<String, Object> metadata
+        AnalyticsEventMetadata metadata
 ) {}

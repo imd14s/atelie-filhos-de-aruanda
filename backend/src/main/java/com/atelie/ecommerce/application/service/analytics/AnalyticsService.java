@@ -2,13 +2,17 @@ package com.atelie.ecommerce.application.service.analytics;
 
 import com.atelie.ecommerce.api.analytics.dto.CustomerCartItem;
 import com.atelie.ecommerce.api.analytics.dto.CustomerFavoriteItem;
-import com.atelie.ecommerce.api.analytics.dto.CustomerProfileResponse;
+import com.atelie.ecommerce.api.analytics.dto.DemographicMetricsResponse;
+import com.atelie.ecommerce.api.analytics.dto.MetricEntry;
+import com.atelie.ecommerce.api.analytics.dto.AnalyticsEventMetadata;
 import com.atelie.ecommerce.api.analytics.dto.DashboardMetricsResponse;
 import com.atelie.ecommerce.api.analytics.dto.FunnelMetricsResponse;
-import com.atelie.ecommerce.api.analytics.dto.DemographicMetricsResponse;
 import com.atelie.ecommerce.api.analytics.dto.ProductPerformanceResponse;
 import com.atelie.ecommerce.api.analytics.dto.PerformanceMetricsResponse;
 import com.atelie.ecommerce.api.analytics.dto.RetentionMetricsResponse;
+import com.atelie.ecommerce.api.analytics.dto.CustomerProfileResponse;
+import java.util.ArrayList;
+import java.util.HashMap;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
@@ -427,10 +431,20 @@ public class AnalyticsService {
         return new DemographicMetricsResponse(
                 loggedUsers,
                 totalUsers - loggedUsers,
-                devices,
-                locations,
-                ageGroups,
-                genderGroups);
+                toMetricList(devices),
+                toMetricList(locations), // Locations is mapped to states (per the logic above)
+                new ArrayList<>(), // cities (vazio por enquanto)
+                toMetricList(devices), // devices
+                new ArrayList<>(), // browsers (vazio por enquanto)
+                toMetricList(ageGroups),
+                toMetricList(genderGroups));
+    }
+
+    private List<MetricEntry> toMetricList(Map<String, Long> map) {
+        return map.entrySet().stream()
+                .map(e -> new MetricEntry(e.getKey(), e.getValue()))
+                .sorted(Comparator.comparing(MetricEntry::count).reversed())
+                .collect(Collectors.toList());
     }
 
     private List<AnalyticsEventEntity> eventsInLast30Days() {
@@ -458,6 +472,16 @@ public class AnalyticsService {
 
     @org.springframework.transaction.annotation.Transactional
     public void recordEvent(com.atelie.ecommerce.api.analytics.dto.AnalyticsEventRequest request) {
+        Map<String, Object> metadataMap = new HashMap<>();
+        if (request.metadata() != null) {
+            AnalyticsEventMetadata meta = request.metadata();
+            if (meta.pagePath() != null) metadataMap.put("pagePath", meta.pagePath());
+            if (meta.referrer() != null) metadataMap.put("referrer", meta.referrer());
+            if (meta.label() != null) metadataMap.put("label", meta.label());
+            if (meta.value() != null) metadataMap.put("value", meta.value());
+            if (meta.category() != null) metadataMap.put("category", meta.category());
+        }
+
         AnalyticsEventEntity event = AnalyticsEventEntity.builder()
                 .eventType(request.eventType())
                 .sessionId(request.sessionId())
@@ -466,7 +490,7 @@ public class AnalyticsService {
                 .country(request.country())
                 .state(request.state())
                 .city(request.city())
-                .metadata(request.metadata())
+                .metadata(metadataMap)
                 .build();
 
         if (request.productId() != null) {

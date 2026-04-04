@@ -2,16 +2,14 @@ package com.atelie.ecommerce.application.service.checkout;
 
 import com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest;
 import com.atelie.ecommerce.api.checkout.dto.CheckoutResponse;
-import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
 import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
+import com.atelie.ecommerce.api.payment.dto.PaymentMetadata;
 import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.application.service.user.UserProfileService;
-import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
-import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
 import lombok.RequiredArgsConstructor;
@@ -21,8 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -144,8 +140,8 @@ public class CheckoutService {
         PaymentResponse payment = paymentService.processPayment(paymentRequest);
 
         // 6. Vincular ID externo (Mercado Pago) ao Pedido
-        if (payment.metadata() != null && payment.metadata().get("external_id") != null) {
-            orderService.updatePaymentInfo(orderId, payment.metadata().get("external_id").toString());
+        if (payment.metadata() != null && payment.metadata().externalId() != null) {
+            orderService.updatePaymentInfo(orderId, payment.metadata().externalId());
         }
 
         // 7. Salvar Cartão (Background — não deve falhar o checkout)
@@ -154,13 +150,11 @@ public class CheckoutService {
         return new CheckoutResponse(orderId, order.getStatus() != null ? order.getStatus().name() : "PENDING", payment);
     }
 
-    @SuppressWarnings("unchecked")
     private void handleCardSaving(CheckoutProcessRequest request, PaymentResponse payment, String mpCustomerId) {
         if (Boolean.TRUE.equals(request.saveCard()) && "card".equals(request.paymentMethod())) {
             try {
-                Map<String, Object> cardData = payment.metadata() != null
-                        ? (Map<String, Object>) payment.metadata().get("card") : null;
-                String savedCardId = cardData != null ? String.valueOf(cardData.get("id")) : null;
+                PaymentMetadata.CardMetadata card = payment.metadata() != null ? payment.metadata().card() : null;
+                String savedCardId = card != null ? card.id() : null;
 
                 if (savedCardId != null && !savedCardId.equals("null")) {
                     log.info("Cartão {} vinculado ao pagamento com sucesso.", savedCardId);

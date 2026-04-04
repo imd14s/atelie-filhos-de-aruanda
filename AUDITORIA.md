@@ -572,15 +572,15 @@ Erradicar práticas anti-profissionais remanescentes do projeto backend, central
 
 ---
 
-### Fase 3: Expurgo do `Map<String, Object>` — Camada API
-- `[ ]` **[CP-3.1]** Criar `AiDescriptionResponse` e `AiBackgroundRemovalResponse` DTOs. Refatorar `ProductAiController`.
-- `[ ]` **[CP-3.2]** Remover `Map.of("error", ...)` do `MediaController` — delegar ao `GlobalExceptionHandler`.
-- `[ ]` **[CP-3.3]** Substituir `ResponseEntity<?>` por DTOs tipados em `AdminRuleController` e `AdminConfigController`.
-- `[ ]` **[CP-3.4]** Criar `InstallmentsResponse` DTO. Refatorar `PublicConfigController` para não retornar `ResponseEntity<Object>`.
-- `[ ]` **[CP-3.5]** Substituir `Map<String, Object>` em `PaymentProviderResponse` por `PaymentConfigResponse` e `InstallmentConfigResponse`.
-- `[ ]` **[CP-3.6]** Substituir `Map<String, Object>` em `AnalyticsEventRequest` por `AnalyticsEventMetadata` DTO tipado.
-- `[ ]` **[CP-3.7]** Substituir `Map<String, Long>` em `DemographicMetricsResponse` por `List<MetricEntry>` record.
-- `[ ]` **[CP-3.8]** Substituir `Map<String, Object>` em `PaymentResponse.metadata` por `PaymentMetadata` record tipado.
+### Fase 3: Expurgo do `Map<String, Object>` — Camada API [CONCLUÍDA - 100% GREEN] ✅
+- `[x]` **[CP-3.1]** Criar `AiDescriptionResponse` e `AiBackgroundRemovalResponse` DTOs. Refatorar `ProductAiController`.
+- `[x]` **[CP-3.2]** Remover `Map.of("error", ...)` do `MediaController` — delegar ao `GlobalExceptionHandler`.
+- `[x]` **[CP-3.3]** Substituir `ResponseEntity<?>` por DTOs tipados em `AdminRuleController` e `AdminConfigController`.
+- `[x]` **[CP-3.4]** Criar `InstallmentsResponse` DTO. Refatorar `PublicConfigController` para não retornar `ResponseEntity<Object>`.
+- `[x]` **[CP-3.5]** Substituir `Map<String, Object>` em `PaymentProviderResponse` por `PaymentConfigResponse` e `InstallmentConfigResponse`.
+- `[x]` **[CP-3.6]** Substituir `Map<String, Object>` em `AnalyticsEventRequest` por `AnalyticsEventMetadata` DTO tipado.
+- `[x]` **[CP-3.7]** Substituir `Map<String, Long>` em `DemographicMetricsResponse` por `List<MetricEntry>` record.
+- `[x]` **[CP-3.8]** Substituir `Map<String, Object>` em `PaymentResponse.metadata` por `PaymentMetadata` record tipado.
 
 ---
 

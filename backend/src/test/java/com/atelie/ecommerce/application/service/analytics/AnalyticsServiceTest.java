@@ -16,7 +16,6 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -86,9 +85,14 @@ class AnalyticsServiceTest {
 
     @Test
     void recordEvent_ShouldSaveEvent() {
+        com.atelie.ecommerce.api.analytics.dto.AnalyticsEventMetadata metadata = 
+            new com.atelie.ecommerce.api.analytics.dto.AnalyticsEventMetadata(
+                "/test", null, "test-label", BigDecimal.valueOf(1.0), "test-category"
+            );
+
         AnalyticsEventRequest request = new AnalyticsEventRequest(
-            "VIEW", UUID.randomUUID(), UUID.randomUUID(), "session-1",
-            "Desktop", "Chrome", "Brazil", "SP", "Sao Paulo", Map.of("key", "val")
+            "VIEW", productIdRandom(), variantIdRandom(), "session-1",
+            "Desktop", "Chrome", "Brazil", "SP", "Sao Paulo", metadata
         );
 
         when(productRepository.findById(any())).thenReturn(Optional.of(new ProductEntity()));
@@ -97,6 +101,9 @@ class AnalyticsServiceTest {
         assertDoesNotThrow(() -> analyticsService.recordEvent(request));
         verify(analyticsEventRepository).save(any(AnalyticsEventEntity.class));
     }
+
+    private UUID productIdRandom() { return UUID.randomUUID(); }
+    private UUID variantIdRandom() { return UUID.randomUUID(); }
 
     @Test
     void getPerformanceMetrics_Success() {
@@ -143,8 +150,14 @@ class AnalyticsServiceTest {
         DemographicMetricsResponse response = analyticsService.getDemographicMetrics();
 
         assertNotNull(response);
-        assertEquals(1, response.devices().get("Mobile"));
-        assertEquals(1, response.locations().get("SP"));
+        
+        assertEquals(1L, response.devices().stream()
+                .filter(m -> "Mobile".equals(m.name()))
+                .findFirst().orElseThrow().count());
+
+        assertEquals(1L, response.states().stream()
+                .filter(m -> "SP".equals(m.name()))
+                .findFirst().orElseThrow().count());
     }
 
     @Test

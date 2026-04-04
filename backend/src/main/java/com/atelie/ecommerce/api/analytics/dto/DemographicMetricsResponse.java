@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.analytics.dto;
 
-import java.util.Map;
+import java.util.List;
 
 /**
  * DTO para métricas demográficas de usuários.
@@ -8,8 +8,11 @@ import java.util.Map;
 public record DemographicMetricsResponse(
         long loggedUsers,
         long guestUsers,
-        Map<String, Long> devices,   // MOBILE, DESKTOP, etc
-        Map<String, Long> locations, // Estado ou Cidade
-        Map<String, Long> ageGroups, // 18-24, 25-34, etc
-        Map<String, Long> genderGroups // Masculino, Feminino, etc
+        List<MetricEntry> countries,
+        List<MetricEntry> states,
+        List<MetricEntry> cities,
+        List<MetricEntry> devices,
+        List<MetricEntry> browsers,
+        List<MetricEntry> ageGroups,
+        List<MetricEntry> genderGroups
 ) {}

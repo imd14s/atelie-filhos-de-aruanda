@@ -11,7 +11,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -53,52 +52,82 @@ class PaymentServiceTest {
 
     @ParameterizedTest
     @MethodSource("providePaymentScenarios")
-    @DisplayName("DDT: Deve processar pagamentos com diferentes status")
-    void processPayment_DDT(String status, boolean isError, String expectedStatus) {
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("status", status);
-        payload.put("mp_public_key_used", "APP_USR-123");
-
-        TransactionResult result = TransactionResult.builder()
-                .status(status)
-                .externalId("ext_123")
-                .amount(amount)
-                .rawPayload(payload)
-                .error(isError)
-                .errorMessage(isError ? "Erro de Teste" : null)
-                .build();
-
-        when(gatewayPort.processPayment(any(PaymentRequest.class))).thenReturn(result);
-        
+    @DisplayName("🛡️ DDT: Validação de Processamento de Pagamento (Fronteiras, Erros e Segurança)")
+    void shouldProcessPaymentAccordingToScenario(PaymentScenario scenario) {
+        // Arrange
         Order order = Order.builder()
                 .id(orderId.toString())
                 .customerName(customerName)
                 .customerEmail(customerEmail)
-                .items(new java.util.ArrayList<>())
-                .totalAmount(amount)
-                .discount(BigDecimal.ZERO)
-                .shippingCost(BigDecimal.ZERO)
+                .totalAmount(scenario.amount())
                 .build();
-        when(orderRepository.findById(orderId.toString())).thenReturn(Optional.of(order));
 
-        if (!isError) {
-            PaymentResponse response = paymentService.createPixPayment(orderId, customerName, customerEmail, amount, null, null);
-            assertNotNull(response);
-            assertEquals(expectedStatus, response.status());
+        if (scenario.orderFound()) {
+            when(orderRepository.findById(orderId.toString())).thenReturn(Optional.of(order));
         } else {
-            assertThrows(RuntimeException.class, () -> 
-                paymentService.createPixPayment(orderId, customerName, customerEmail, amount, null, null)
+            when(orderRepository.findById(orderId.toString())).thenReturn(Optional.empty());
+        }
+
+        if (scenario.expectedError() == null) {
+            Map<String, Object> mockRaw = new java.util.HashMap<>();
+            mockRaw.put("qr_code", "pix-123");
+            mockRaw.put("status_detail", "accredited");
+
+            TransactionResult result = TransactionResult.builder()
+                    .status(scenario.gatewayStatus())
+                    .externalId("ext_123")
+                    .amount(scenario.amount())
+                    .sandbox(scenario.isSandbox())
+                    .rawPayload(mockRaw)
+                    .error(false)
+                    .build();
+            when(gatewayPort.processPayment(any(PaymentRequest.class))).thenReturn(result);
+        }
+
+        // Act & Assert
+        if (scenario.expectedError() != null) {
+            Exception ex = assertThrows(scenario.expectedError(), () -> 
+                paymentService.createPixPayment(orderId, customerName, customerEmail, scenario.amount(), null, null)
             );
+            if (scenario.errorMessage() != null) {
+                assertTrue(ex.getMessage().contains(scenario.errorMessage()));
+            }
+        } else {
+            PaymentResponse response = paymentService.createPixPayment(orderId, customerName, customerEmail, scenario.amount(), null, null);
+            assertNotNull(response);
+            assertEquals(scenario.expectedStatus(), response.status());
+            assertEquals(scenario.isSandbox(), response.sandbox());
         }
     }
 
-    private static java.util.stream.Stream<Arguments> providePaymentScenarios() {
+    static java.util.stream.Stream<PaymentScenario> providePaymentScenarios() {
         return java.util.stream.Stream.of(
-            Arguments.of("pending", false, "pending"),
-            Arguments.of("approved", false, "approved"),
-            Arguments.of("rejected", true, "rejected")
+            // [Caminho Feliz]
+            new PaymentScenario("approved", new BigDecimal("150.00"), true, "approved", false, true, null, null, "Sucesso - Aprovado"),
+            new PaymentScenario("pending", new BigDecimal("150.00"), true, "pending", false, true, null, null, "Sucesso - Pendente"),
+            
+            // [Edge Cases / Fronteiras]
+            new PaymentScenario("approved", new BigDecimal("0.01"), true, "approved", false, true, null, null, "Valor Mínimo"),
+            
+            // [Falhas de Domínio]
+            new PaymentScenario(null, new BigDecimal("150.00"), false, null, false, false, com.atelie.ecommerce.api.common.exception.NotFoundException.class, "não encontrado", "Pedido não encontrado"),
+            
+            // [Segurança / Integridade]
+            new PaymentScenario(null, new BigDecimal("-10.00"), true, null, false, true, com.atelie.ecommerce.api.common.exception.BusinessException.class, "maior que zero", "Valor negativo (Ataque)")
         );
     }
+
+    record PaymentScenario(
+        String gatewayStatus,
+        BigDecimal amount,
+        boolean orderFound,
+        String expectedStatus,
+        boolean isSandbox,
+        boolean gatewayCalled,
+        Class<? extends Exception> expectedError,
+        String errorMessage,
+        String description
+    ) {}
 
     @Test
     @DisplayName("Deve detectar modo Sandbox via resultado do Gateway")

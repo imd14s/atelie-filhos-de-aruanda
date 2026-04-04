@@ -2,36 +2,43 @@ package com.atelie.ecommerce.api.admin;
 
 import com.atelie.ecommerce.api.admin.dto.ServiceRoutingRuleRequest;
 import com.atelie.ecommerce.api.admin.dto.ServiceRoutingRuleResponse;
+import com.atelie.ecommerce.api.common.exception.BusinessException;
+import com.atelie.ecommerce.api.common.exception.NotFoundException;
 import com.atelie.ecommerce.application.service.config.ServiceRoutingRuleService;
 import com.atelie.ecommerce.domain.service.model.ServiceRoutingRule;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import org.springframework.security.access.prepost.PreAuthorize;
 
+/**
+ * Controller administrativo para gestão de regras de roteamento.
+ * Alinhado com a Fase 3 da Auditoria: Professionalização de Erros e Tipagem.
+ */
 @RestController
 @RequestMapping("/api/admin/rules")
+@RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminRuleController {
 
     private final ServiceRoutingRuleService service;
 
-    public AdminRuleController(ServiceRoutingRuleService service) {
-        this.service = service;
-    }
-
     @GetMapping
     public List<ServiceRoutingRuleResponse> list(@RequestParam(required = false) ServiceType type) {
-        return service.list(type).stream().map(this::toResponse).collect(Collectors.toList());
+        return service.list(type).stream()
+                .map(this::toResponse)
+                .collect(Collectors.toList());
     }
 
     @PostMapping
-    public ResponseEntity<?> create(@Valid @RequestBody ServiceRoutingRuleRequest request) {
+    public ResponseEntity<ServiceRoutingRuleResponse> create(@Valid @RequestBody ServiceRoutingRuleRequest request) {
         try {
             ServiceRoutingRule saved = service.create(
                     request.serviceType(),
@@ -39,14 +46,14 @@ public class AdminRuleController {
                     request.priority(),
                     request.enabled()
             );
-            return ResponseEntity.ok(toResponse(saved));
+            return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(saved));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body("Regra Inválida: " + e.getMessage());
+            throw new BusinessException("Regra Inválida: " + e.getMessage());
         }
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> update(@PathVariable UUID id, @Valid @RequestBody ServiceRoutingRuleRequest request) {
+    public ResponseEntity<ServiceRoutingRuleResponse> update(@PathVariable UUID id, @Valid @RequestBody ServiceRoutingRuleRequest request) {
         try {
             return service.update(
                     id,
@@ -56,9 +63,9 @@ public class AdminRuleController {
                     request.enabled()
             )
                     .map(saved -> ResponseEntity.ok(toResponse(saved)))
-                    .orElse(ResponseEntity.notFound().build());
+                    .orElseThrow(() -> new NotFoundException("Regra não encontrada: " + id));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body("Regra Inválida: " + e.getMessage());
+            throw new BusinessException("Regra Inválida: " + e.getMessage());
         }
     }
 
