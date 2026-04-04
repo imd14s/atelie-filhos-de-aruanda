@@ -66,7 +66,8 @@ public class AdminProviderController {
     @PostMapping
     @Operation(summary = "Criar novo provedor")
     public ResponseEntity<ServiceProviderResponse> create(@Valid @RequestBody ServiceProviderRequest request) {
-        ServiceProvider domain = providerService.create(request);
+        ServiceProvider domain = providerService.create(
+            com.atelie.ecommerce.domain.admin.dto.ServiceProviderRequest.fromApiRequest(request));
         return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toResponse(domain));
     }
 
@@ -80,7 +81,8 @@ public class AdminProviderController {
     @PutMapping("/{id}")
     @Operation(summary = "Atualizar provedor")
     public ResponseEntity<ServiceProviderResponse> update(@PathVariable UUID id, @Valid @RequestBody ServiceProviderRequest request) {
-        ServiceProvider domain = providerService.update(id, request);
+        ServiceProvider domain = providerService.update(id, 
+            com.atelie.ecommerce.domain.admin.dto.ServiceProviderRequest.fromApiRequest(request));
         return ResponseEntity.ok(mapper.toResponse(domain));
     }
 

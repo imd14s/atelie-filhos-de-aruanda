@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.application.service.subscription;
 
 import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.api.subscription.dto.SubscriptionRequestDTO;
+import com.atelie.ecommerce.domain.subscription.dto.SubscriptionRequest;
 import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionGateway;
 import com.atelie.ecommerce.domain.subscription.model.Subscription;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
@@ -43,7 +43,7 @@ public class UserSubscriptionService {
     }
 
     @Transactional
-    public Subscription createSubscription(UUID userId, SubscriptionRequestDTO request) {
+    public Subscription createSubscription(UUID userId, SubscriptionRequest request) {
         var user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado"));
 

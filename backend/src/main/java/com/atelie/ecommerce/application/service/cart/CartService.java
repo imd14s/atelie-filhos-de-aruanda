@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.application.service.cart;
 
-import com.atelie.ecommerce.api.cart.dto.CartItemSyncRequestDTO;
+import com.atelie.ecommerce.domain.cart.dto.CartSyncRequest;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.User;
@@ -51,13 +51,13 @@ public class CartService {
      * @return Modelo de Domínio Cart atualizado
      */
     @Transactional
-    public Cart syncCart(UUID userId, List<CartItemSyncRequestDTO> items) {
-        log.info("Sincronizando carrinho para usuário: {}. Itens recebidos: {}", userId, items.size());
+    public Cart syncCart(CartSyncRequest request) {
+        log.info("Sincronizando carrinho para usuário: {}. Itens recebidos: {}", request.userId(), request.items().size());
         
-        Cart cart = cartGateway.findByUserId(userId)
-                .orElseGet(() -> createNewCart(userId));
+        Cart cart = cartGateway.findByUserId(request.userId())
+                .orElseGet(() -> createNewCart(request.userId()));
 
-        List<CartItem> domainItems = items.stream()
+        List<CartItem> domainItems = request.items().stream()
                 .filter(item -> item.id() != null)
                 .map(itemDto -> {
                     Product product = productGateway.findById(itemDto.id())

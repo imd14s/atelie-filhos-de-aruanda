@@ -43,8 +43,9 @@ public class OrderController {
  
     @PostMapping
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody CreateOrderRequest request, @AuthenticationPrincipal UserPrincipal principal) {
-        Order created = orderService.createOrder(request, principal);
+    public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody com.atelie.ecommerce.api.order.dto.CreateOrderRequest request, @AuthenticationPrincipal UserPrincipal principal) {
+        var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.fromApiRequest(request);
+        Order created = orderService.createOrder(domainRequest, principal);
         return ResponseEntity.status(HttpStatus.CREATED).body(orderMapper.toResponse(created));
     }
  

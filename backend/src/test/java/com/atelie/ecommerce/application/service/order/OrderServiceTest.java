@@ -1,7 +1,6 @@
 package com.atelie.ecommerce.application.service.order;
  
 import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
-import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.api.shipping.dto.ShippingQuoteResponse;
 import com.atelie.ecommerce.application.service.audit.AuditService;
 import com.atelie.ecommerce.application.service.fiscal.InvoiceService;
@@ -16,9 +15,11 @@ import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
+import com.atelie.ecommerce.domain.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -88,13 +89,15 @@ class OrderServiceTest {
     @DisplayName("Deve criar um pedido com sucesso sem cupom")
     void shouldCreateOrderSuccessfullyWithoutCoupon() {
         CreateOrderItemRequest itemReq = new CreateOrderItemRequest(productId, variantId, 2);
-        CreateOrderRequest request = new CreateOrderRequest(
+        com.atelie.ecommerce.api.order.dto.CreateOrderRequest apiRequest = new com.atelie.ecommerce.api.order.dto.CreateOrderRequest(
                 "STOREFRONT", UUID.randomUUID().toString(), "João", "joao@test.com",
                 List.of(itemReq), "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
                 new BigDecimal("15.00"), "Correios", null, "pix", BigDecimal.ZERO, null,
                 null, null, null, null, "12345678909", null, 1
         );
- 
+        
+        var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.fromApiRequest(apiRequest);
+  
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
         when(orderRepository.save(any(Order.class))).thenAnswer(i -> i.getArguments()[0]);
@@ -108,9 +111,9 @@ class OrderServiceTest {
                         .freeShippingApplied(false)
                         .shippingCost(BigDecimal.TEN)
                         .build());
- 
-        Order result = orderService.createOrder(request, null);
- 
+  
+        Order result = orderService.createOrder(domainRequest, null);
+  
         assertNotNull(result);
         assertEquals("João", result.getCustomerName());
         assertEquals(new BigDecimal("180.00"), result.getTotalAmount());
@@ -143,12 +146,14 @@ class OrderServiceTest {
     @DisplayName("DDT: Deve validar a criação de pedidos")
     void createOrder_DDT(int quantity, BigDecimal shippingCost, BigDecimal expectedTotal, boolean shouldSucceed) {
         CreateOrderItemRequest itemReq = new CreateOrderItemRequest(productId, variantId, quantity);
-        CreateOrderRequest request = new CreateOrderRequest(
+        var apiRequest = new com.atelie.ecommerce.api.order.dto.CreateOrderRequest(
                 "STOREFRONT", UUID.randomUUID().toString(), "João", "joao@test.com",
                 List.of(itemReq), "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
                 shippingCost, "Correios", null, "pix", BigDecimal.ZERO, null,
                 null, null, null, null, "12345678909", null, 1
         );
+        
+        var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.fromApiRequest(apiRequest);
 
         if (shouldSucceed) {
             when(productRepository.findById(productId)).thenReturn(Optional.of(product));
@@ -164,13 +169,13 @@ class OrderServiceTest {
                             .shippingCost(shippingCost)
                             .build());
 
-            Order result = orderService.createOrder(request, null);
+            Order result = orderService.createOrder(domainRequest, null);
 
             assertNotNull(result);
             assertEquals(expectedTotal, result.getFinalTotal());
         } else {
             // Se quantity <= 0 o serviço deve lançar exceção (negócio)
-            assertThrows(Exception.class, () -> orderService.createOrder(request, null));
+            assertThrows(Exception.class, () -> orderService.createOrder(domainRequest, null));
         }
     }
 

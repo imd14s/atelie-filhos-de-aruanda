@@ -438,7 +438,8 @@ class AuthServiceCoverageTest {
 
         when(userRepository.existsByEmail("new@t.com")).thenReturn(false);
         authService.register(request, customerPrincipal);
-        verify(communicationService).sendAutomation(eq(AutomationType.USER_VERIFY), eq("new@t.com"), argThat(map -> map.get("name").equals("Real Name")));
+        verify(communicationService).sendAutomation(eq(AutomationType.USER_VERIFY), eq("new@t.com"), 
+            argThat((com.atelie.ecommerce.domain.marketing.dto.EmailContext ctx) -> "Real Name".equals(ctx.name())));
     }
 
     @Test
@@ -451,7 +452,8 @@ class AuthServiceCoverageTest {
 
         when(userRepository.existsByEmail("new@t.com")).thenReturn(false);
         authService.register(request, customerPrincipal);
-        verify(communicationService).sendAutomation(eq(AutomationType.USER_VERIFY), eq("new@t.com"), argThat(map -> map.get("name").equals("Usuário")));
+        verify(communicationService).sendAutomation(eq(AutomationType.USER_VERIFY), eq("new@t.com"), 
+            argThat((com.atelie.ecommerce.domain.marketing.dto.EmailContext ctx) -> "Usuário".equals(ctx.name())));
     }
 
     @Test

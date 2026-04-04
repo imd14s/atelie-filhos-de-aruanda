@@ -43,7 +43,8 @@ public class UserSubscriptionController {
     public ResponseEntity<UserSubscriptionResponse> create(@AuthenticationPrincipal UserPrincipal principal,
             @RequestBody SubscriptionRequestDTO request) {
         UUID userId = UUID.fromString(principal.getId());
-        return ResponseEntity.ok(subscriptionMapper.toResponse(subscriptionService.createSubscription(userId, request)));
+        return ResponseEntity.ok(subscriptionMapper.toResponse(subscriptionService.createSubscription(userId, 
+            com.atelie.ecommerce.domain.subscription.dto.SubscriptionRequest.fromApiRequest(request))));
     }
 
     @PatchMapping("/{id}/status")

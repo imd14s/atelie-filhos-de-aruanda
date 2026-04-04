@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.application.service.auth;
 
 import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.api.config.DynamicConfigService;
+import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.auth.UserRepository;

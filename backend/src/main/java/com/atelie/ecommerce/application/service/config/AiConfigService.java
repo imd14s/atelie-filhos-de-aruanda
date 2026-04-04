@@ -2,6 +2,7 @@ package com.atelie.ecommerce.application.service.config;
 
 import com.atelie.ecommerce.domain.config.gateway.AiConfigGateway;
 import com.atelie.ecommerce.domain.config.model.AiConfig;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +31,7 @@ public class AiConfigService {
     @Transactional(readOnly = true)
     public AiConfig getGeminiConfig() {
         return aiConfigGateway.findByNomeIa("Gemini")
-                .orElseThrow(() -> new RuntimeException(
+                .orElseThrow(() -> new NotFoundException(
                         "Configuração do Gemini não encontrada. Configure no painel primeiro."));
     }
 

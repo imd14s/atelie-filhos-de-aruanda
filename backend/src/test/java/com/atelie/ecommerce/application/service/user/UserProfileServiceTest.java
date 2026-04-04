@@ -55,13 +55,14 @@ class UserProfileServiceTest {
 
     @Test
     void changePassword_Success() {
-        ChangePasswordRequest request = new ChangePasswordRequest("old-password", "new-password", "new-password");
+        var apiRequest = new com.atelie.ecommerce.api.user.dto.ChangePasswordRequest("old-password", "new-password", "new-password");
+        var domainRequest = com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest.fromApiRequest(apiRequest);
         
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("old-password", "encoded-old-password")).thenReturn(true);
         when(passwordEncoder.encode("new-password")).thenReturn("encoded-new-password");
 
-        userProfileService.changePassword(userId, request);
+        userProfileService.changePassword(userId, domainRequest);
 
         assertEquals("encoded-new-password", user.getPassword());
         verify(userRepository).save(user);
@@ -70,31 +71,34 @@ class UserProfileServiceTest {
 
     @Test
     void changePassword_PasswordsDoNotMatch() {
-        ChangePasswordRequest request = new ChangePasswordRequest("old-password", "new-password", "wrong-confirm");
+        var apiRequest = new com.atelie.ecommerce.api.user.dto.ChangePasswordRequest("old-password", "new-password", "wrong-confirm");
+        var domainRequest = com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest.fromApiRequest(apiRequest);
 
         BusinessException exception = assertThrows(BusinessException.class, 
-            () -> userProfileService.changePassword(userId, request));
+            () -> userProfileService.changePassword(userId, domainRequest));
         
         assertEquals("A nova senha e a confirmação não coincidem.", exception.getMessage());
     }
 
     @Test
     void changePassword_UserNotFound() {
-        ChangePasswordRequest request = new ChangePasswordRequest("old-password", "new-password", "new-password");
+        var apiRequest = new com.atelie.ecommerce.api.user.dto.ChangePasswordRequest("old-password", "new-password", "new-password");
+        var domainRequest = com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest.fromApiRequest(apiRequest);
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
-        assertThrows(NotFoundException.class, () -> userProfileService.changePassword(userId, request));
+        assertThrows(NotFoundException.class, () -> userProfileService.changePassword(userId, domainRequest));
     }
 
     @Test
     void changePassword_CurrentPasswordIncorrect() {
-        ChangePasswordRequest request = new ChangePasswordRequest("wrong-old-password", "new-password", "new-password");
+        var apiRequest = new com.atelie.ecommerce.api.user.dto.ChangePasswordRequest("wrong-old-password", "new-password", "new-password");
+        var domainRequest = com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest.fromApiRequest(apiRequest);
         
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("wrong-old-password", "encoded-old-password")).thenReturn(false);
 
         BusinessException exception = assertThrows(BusinessException.class, 
-            () -> userProfileService.changePassword(userId, request));
+            () -> userProfileService.changePassword(userId, domainRequest));
         
         assertEquals("A senha atual está incorreta.", exception.getMessage());
     }

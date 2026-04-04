@@ -85,7 +85,9 @@ class UserSubscriptionServiceTest {
         // Arrange
         UUID planId = UUID.randomUUID();
         SubscriptionItemRequestDTO item = new SubscriptionItemRequestDTO(UUID.randomUUID(), 1);
-        SubscriptionRequestDTO request = new SubscriptionRequestDTO(planId, "MONTHLY", "token", null, List.of(item));
+        SubscriptionRequestDTO apiRequest = new SubscriptionRequestDTO(planId, "MONTHLY", "token", null, List.of(item));
+        
+        var domainRequest = com.atelie.ecommerce.domain.subscription.dto.SubscriptionRequest.fromApiRequest(apiRequest);
 
         if (testCase.userExists) {
             when(userRepository.findById(userId)).thenReturn(Optional.of(new UserEntity()));
@@ -128,9 +130,9 @@ class UserSubscriptionServiceTest {
 
         // Act & Assert
         if (testCase.expectedException != null) {
-            assertThrows(testCase.expectedException, () -> service.createSubscription(userId, request));
+            assertThrows(testCase.expectedException, () -> service.createSubscription(userId, domainRequest));
         } else {
-            Subscription result = service.createSubscription(userId, request);
+            Subscription result = service.createSubscription(userId, domainRequest);
             assertNotNull(result);
             assertEquals(subscriptionId, result.getId());
         }

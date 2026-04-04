@@ -19,7 +19,7 @@ public record CreateOrderRequest(
     String shippingZipCode,
     BigDecimal shippingCost,
     String shippingServiceId,
-    String shippingCarrierId,
+    String shippingProvider,
     String paymentMethod,
     BigDecimal discount,
     String couponCode,

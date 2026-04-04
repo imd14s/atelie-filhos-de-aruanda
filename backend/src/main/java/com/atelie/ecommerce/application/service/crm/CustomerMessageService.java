@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.application.service.crm;
 
 import com.atelie.ecommerce.domain.crm.model.CustomerMessage;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.infrastructure.persistence.crm.CustomerMessageEntity;
 import com.atelie.ecommerce.infrastructure.persistence.crm.JpaCustomerMessageRepository;
 import lombok.RequiredArgsConstructor;
@@ -59,7 +60,7 @@ public class CustomerMessageService {
     @Transactional
     public CustomerMessage replyToMessage(String id, String reply) {
         CustomerMessageEntity entity = messageRepository.findById(UUID.fromString(id))
-                .orElseThrow(() -> new RuntimeException("Mensagem não encontrada"));
+                .orElseThrow(() -> new NotFoundException("Mensagem não encontrada"));
 
         entity.setReply(reply);
         entity.setReplied(true);

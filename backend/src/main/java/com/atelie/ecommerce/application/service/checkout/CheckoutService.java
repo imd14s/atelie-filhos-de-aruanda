@@ -1,8 +1,6 @@
 package com.atelie.ecommerce.application.service.checkout;
 
 import com.atelie.ecommerce.api.checkout.dto.CheckoutResponse;
-import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
-import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.api.payment.dto.PaymentMetadata;
 import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
 import com.atelie.ecommerce.application.security.UserPrincipal;
@@ -12,6 +10,7 @@ import com.atelie.ecommerce.application.service.user.UserProfileService;
 import com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest;
 import com.atelie.ecommerce.domain.checkout.dto.CheckoutResult;
 import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,8 +51,8 @@ public class CheckoutService {
         UUID authenticatedUserId = principal != null ? UUID.fromString(principal.getId()) : null;
 
         // 1. Preparar itens do pedido
-        List<CreateOrderItemRequest> items = request.items().stream()
-                .map(item -> new CreateOrderItemRequest(
+        List<CreateOrderRequest.OrderItem> items = request.items().stream()
+                .map(item -> new CreateOrderRequest.OrderItem(
                         item.productId(),
                         item.variantId(),
                         item.quantity()))
@@ -148,17 +147,17 @@ public class CheckoutService {
         // 7. Salvar Cartão (Background — não deve falhar o checkout)
         handleCardSaving(request, payment, mpCustomerId);
 
-        return CheckoutResult.builder()
-                .orderId(orderId)
-                .orderStatus(order.getStatus() != null ? order.getStatus().name() : "PENDING")
-                .paymentInfo(CheckoutResult.PaymentInfo.builder()
-                        .status(payment.status())
-                        .provider("MERCADO_PAGO")
-                        .externalId(payment.metadata() != null ? payment.metadata().externalId() : null)
-                        .qrCode(payment.metadata() != null ? payment.metadata().qrCode() : null)
-                        .qrCodeUrl(payment.metadata() != null ? payment.metadata().qrCodeBase64() : null)
-                        .build())
-                .build();
+        CheckoutResult.PaymentInfo paymentInfo = new CheckoutResult.PaymentInfo(
+                payment.status(),
+                "MERCADO_PAGO",
+                payment.metadata() != null ? payment.metadata().externalId() : null,
+                payment.metadata() != null ? payment.metadata().qrCode() : null,
+                payment.metadata() != null ? payment.metadata().qrCodeBase64() : null,
+                null,
+                null,
+                null
+        );
+        return new CheckoutResult(orderId, order.getStatus() != null ? order.getStatus().name() : "PENDING", paymentInfo);
     }
 
     private void handleCardSaving(CheckoutProcessRequest request, PaymentResponse payment, String mpCustomerId) {

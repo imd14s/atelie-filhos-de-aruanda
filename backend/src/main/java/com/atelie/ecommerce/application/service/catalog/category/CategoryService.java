@@ -1,7 +1,6 @@
 package com.atelie.ecommerce.application.service.catalog.category;
 
-import com.atelie.ecommerce.api.catalog.category.dto.CategoryResponse;
-import com.atelie.ecommerce.api.catalog.category.dto.CreateCategoryRequest;
+import com.atelie.ecommerce.domain.catalog.category.dto.CreateCategoryRequest;
 import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
 import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
@@ -25,15 +24,14 @@ public class CategoryService {
 
     @CacheEvict(value = "categories", allEntries = true)
     public com.atelie.ecommerce.domain.catalog.model.Category create(CreateCategoryRequest request) {
-        // Validar se já existe categoria com o mesmo nome
-        if (repository.existsByNameIgnoreCase(request.getName())) {
+        if (repository.existsByNameIgnoreCase(request.name())) {
             throw new DuplicateResourceException(
-                    "Já existe uma categoria com o nome '" + request.getName() + "'");
+                    "Já existe uma categoria com o nome '" + request.name() + "'");
         }
 
         CategoryEntity entity = new CategoryEntity(
-                request.getName(),
-                request.getActive() != null ? request.getActive() : true
+                request.name(),
+                request.active() != null ? request.active() : true
         );
 
         entity = repository.save(entity);
@@ -94,14 +92,14 @@ public class CategoryService {
                 .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Categoria não encontrada."));
 
         // Validar nome duplicado (se mudou o nome)
-        if (!entity.getName().equalsIgnoreCase(request.getName()) && repository.existsByNameIgnoreCase(request.getName())) {
+        if (!entity.getName().equalsIgnoreCase(request.name()) && repository.existsByNameIgnoreCase(request.name())) {
             throw new DuplicateResourceException(
-                    "Já existe uma categoria com o nome '" + request.getName() + "'");
+                    "Já existe uma categoria com o nome '" + request.name() + "'");
         }
 
-        entity.setName(request.getName());
-        if (request.getActive() != null) {
-            entity.setActive(request.getActive());
+        entity.setName(request.name());
+        if (request.active() != null) {
+            entity.setActive(request.active());
         }
         entity.setUpdatedAt(java.time.LocalDateTime.now());
 

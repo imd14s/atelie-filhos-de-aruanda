@@ -36,7 +36,8 @@ public class UserProfileController {
      */
     @GetMapping
     public ResponseEntity<UserProfileResponse> getProfile(@AuthenticationPrincipal UserPrincipal principal) {
-        return ResponseEntity.ok(userProfileService.getProfile(UUID.fromString(principal.getId())));
+        var domain = userProfileService.getProfile(UUID.fromString(principal.getId()));
+        return ResponseEntity.ok(domain.toApiResponse());
     }
 
     /**
@@ -49,7 +50,8 @@ public class UserProfileController {
     public ResponseEntity<UserProfileResponse> updateProfile(
             @Valid @RequestBody UpdateProfileRequest request,
             @AuthenticationPrincipal UserPrincipal principal) {
-        return ResponseEntity.ok(userProfileService.updateProfile(UUID.fromString(principal.getId()), request));
+        var domain = userProfileService.updateProfile(UUID.fromString(principal.getId()), request);
+        return ResponseEntity.ok(domain.toApiResponse());
     }
 
     /**
@@ -62,7 +64,8 @@ public class UserProfileController {
     public ResponseEntity<UserProfileResponse> updatePhoto(
             @Valid @RequestBody UpdatePhotoRequest request,
             @AuthenticationPrincipal UserPrincipal principal) {
-        return ResponseEntity.ok(userProfileService.updatePhoto(UUID.fromString(principal.getId()), request.photoUrl()));
+        var domain = userProfileService.updatePhoto(UUID.fromString(principal.getId()), request.photoUrl());
+        return ResponseEntity.ok(domain.toApiResponse());
     }
 
     /**
@@ -73,9 +76,10 @@ public class UserProfileController {
      */
     @PostMapping("/password")
     public ResponseEntity<Void> changePassword(
-            @Valid @RequestBody ChangePasswordRequest request,
+            @Valid @RequestBody com.atelie.ecommerce.api.user.dto.ChangePasswordRequest request,
             @AuthenticationPrincipal UserPrincipal principal) {
-        userProfileService.changePassword(UUID.fromString(principal.getId()), request);
+        var domainRequest = com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest.fromApiRequest(request);
+        userProfileService.changePassword(UUID.fromString(principal.getId()), domainRequest);
         return ResponseEntity.ok().build();
     }
 

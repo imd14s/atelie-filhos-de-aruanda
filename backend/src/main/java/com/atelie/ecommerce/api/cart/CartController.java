@@ -40,10 +40,11 @@ public class CartController {
 
     @PutMapping
     public ResponseEntity<CartResponseDTO> syncCart(
-            @RequestBody List<CartItemSyncRequestDTO> items, 
+            @RequestBody com.atelie.ecommerce.api.cart.dto.CartItemSyncRequestDTO[] items, 
             @AuthenticationPrincipal UserPrincipal principal) {
         UUID userId = UUID.fromString(principal.getId());
-        Cart cart = cartService.syncCart(userId, items);
+        var domainRequest = com.atelie.ecommerce.domain.cart.dto.CartSyncRequest.fromApiRequest(items, userId);
+        Cart cart = cartService.syncCart(domainRequest);
         return ResponseEntity.ok(cartMapper.toResponse(cart));
     }
 

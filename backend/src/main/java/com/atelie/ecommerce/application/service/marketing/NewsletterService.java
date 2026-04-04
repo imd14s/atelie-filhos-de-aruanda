@@ -63,10 +63,12 @@ public class NewsletterService {
 
         // 3. Schedule welcome automation
         try {
+            var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forNewsletter(
+                subscriberName != null ? subscriberName : "Assinante");
             communicationService.sendAutomation(
                     AutomationType.NEWSLETTER_CONFIRM,
                     email,
-                    Map.of("email", email, "name", subscriberName));
+                    emailContext);
         } catch (Exception e) {
             log.error("Error sending welcome email to {}: {}", email, e.getMessage());
         }

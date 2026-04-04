@@ -112,6 +112,9 @@ class CartServiceTest {
             new CartItemSyncRequestDTO(productId, variantId, 2)
         );
 
+        var domainRequest = com.atelie.ecommerce.domain.cart.dto.CartSyncRequest.fromApiRequest(
+            itemsData.toArray(new CartItemSyncRequestDTO[0]), userId);
+
         when(cartRepository.save(any(CartEntity.class))).thenAnswer(i -> i.getArguments()[0]);
         
         Cart domainResult = Cart.builder()
@@ -120,7 +123,7 @@ class CartServiceTest {
                 .build();
         when(persistenceMapper.toDomain(any(CartEntity.class))).thenReturn(domainResult);
 
-        Cart result = cartService.syncCart(userId, itemsData);
+        Cart result = cartService.syncCart(domainRequest);
 
         assertEquals(1, result.getItems().size());
         assertEquals(productId, result.getItems().get(0).getProductId());
@@ -140,7 +143,10 @@ class CartServiceTest {
             new CartItemSyncRequestDTO(productId, null, 1)
         );
 
-        assertThrows(BusinessException.class, () -> cartService.syncCart(userId, itemsData));
+        var domainRequest = com.atelie.ecommerce.domain.cart.dto.CartSyncRequest.fromApiRequest(
+            itemsData.toArray(new CartItemSyncRequestDTO[0]), userId);
+
+        assertThrows(BusinessException.class, () -> cartService.syncCart(domainRequest));
     }
 
     @Test

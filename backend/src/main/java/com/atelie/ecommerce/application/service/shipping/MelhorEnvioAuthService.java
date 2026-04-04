@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.application.service.shipping;
 
+import com.atelie.ecommerce.domain.exception.ShippingException;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderConfigRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderConfigEntity;
@@ -41,14 +42,14 @@ public class MelhorEnvioAuthService {
     private ServiceProviderConfigEntity getConfigEntity() {
         return providerRepository.findByCode("MELHOR_ENVIO")
                 .flatMap(provider -> configRepository.findTopByProviderIdAndEnvironmentIgnoreCaseOrderByVersionDesc(provider.getId(), "PRODUCTION"))
-                .orElseThrow(() -> new RuntimeException("Provedor ou Configuração de frete não encontrada para o Melhor Envio"));
+                .orElseThrow(() -> new ShippingException("Provedor ou Configuração de frete não encontrada para o Melhor Envio"));
     }
 
     private Map<String, Object> parseJson(String json) {
         try {
             return objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {});
         } catch (Exception e) {
-            throw new RuntimeException("Falha ao analisar JSON de configuração do Melhor Envio", e);
+            throw new ShippingException("Falha ao analisar JSON de configuração do Melhor Envio", e);
         }
     }
 
@@ -56,7 +57,7 @@ public class MelhorEnvioAuthService {
         try {
             return objectMapper.writeValueAsString(map);
         } catch (Exception e) {
-            throw new RuntimeException("Falha ao serializar JSON de configuração do Melhor Envio", e);
+            throw new ShippingException("Falha ao serializar JSON de configuração do Melhor Envio", e);
         }
     }
 
@@ -78,7 +79,7 @@ public class MelhorEnvioAuthService {
         String expiresAtStr = (String) config.get("expiresAt");
 
         if (accessToken == null || accessToken.isBlank()) {
-            throw new RuntimeException("Falha na Cotação: O 'Token' do Melhor Envio não foi configurado no Painel Admin.");
+            throw new ShippingException("Falha na Cotação: O 'Token' do Melhor Envio não foi configurado no Painel Admin.");
         }
 
         boolean isOAuthToken = refreshToken != null && !refreshToken.isBlank();
@@ -127,7 +128,7 @@ public class MelhorEnvioAuthService {
                 log.info("[MELHOR-ENVIO] Token renovado com sucesso (Nova Versão: {}). Expira em: {}", newVersion, expiresAt);
             } catch (Exception e) {
                 log.error("[MELHOR-ENVIO] Falha ao renovar token O-Auth", e);
-                throw new RuntimeException("Falha crítica na renovação do token dinâmico do Melhor Envio: " + e.getMessage());
+                throw new ShippingException("Falha crítica na renovação do token dinâmico do Melhor Envio: " + e.getMessage());
             }
         } else if (!isOAuthToken) {
              log.info("[MELHOR-ENVIO] Operando com Token de Acesso Pessoal estático (Mecanismo Padrão Antigo). Ignorando validação de vencimento.");

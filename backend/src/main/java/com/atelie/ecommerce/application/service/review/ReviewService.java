@@ -61,15 +61,10 @@ public class ReviewService {
 
         // 4. Staff Notification
         try {
-            staffNotificationService.notifyStaff(
-                StaffNotificationType.NEW_PRODUCT_REVIEW,
-                Map.of(
-                    "product_id", productId.toString(),
-                    "customer_id", userId.toString(),
-                    "rating", rating.toString(),
-                    "comment_content", comment != null ? comment : ""
-                )
+            var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forProductReview(
+                null, null, rating.toString(), comment
             );
+            staffNotificationService.notifyStaff(StaffNotificationType.NEW_PRODUCT_REVIEW, emailContext);
         } catch (Exception e) {
             // Erro silencioso
         }

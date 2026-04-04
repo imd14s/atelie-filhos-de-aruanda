@@ -121,10 +121,12 @@ public class AuthService {
             user.setVerificationSentAt(LocalDateTime.now());
             userRepository.save(user);
             
+            var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forVerification(
+                user.getName() != null ? user.getName() : "Usuário", newCode);
             communicationService.sendAutomation(
                 AutomationType.USER_VERIFY,
                 user.getEmail(),
-                Map.of("code", newCode, "name", user.getName()));
+                emailContext);
         });
 
         if (userRepository.existsByEmail(request.getEmail())) {
@@ -151,10 +153,11 @@ public class AuthService {
 
         userRepository.save(newUser);
 
+        var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forVerification(name, code);
         communicationService.sendAutomation(
                 AutomationType.USER_VERIFY,
                 request.getEmail(),
-                Map.of("code", code, "name", name));
+                emailContext);
     }
 
     @Transactional
@@ -179,10 +182,12 @@ public class AuthService {
         user.setVerificationSentAt(LocalDateTime.now());
         userRepository.save(user);
 
+        var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forVerification(
+            user.getName() != null ? user.getName() : "Usuário", newCode);
         communicationService.sendAutomation(
                 AutomationType.USER_VERIFY,
                 user.getEmail(),
-                Map.of("code", newCode, "name", user.getName()));
+                emailContext);
     }
 
     @Transactional

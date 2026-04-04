@@ -35,7 +35,8 @@ public class AdminUserController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<AdminUserResponse> createEmployee(@Valid @RequestBody CreateUserDTO request, @AuthenticationPrincipal UserPrincipal principal) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(userMapper.toResponse(adminUserService.createEmployee(request, principal)));
+                .body(userMapper.toResponse(adminUserService.createEmployee(
+                    com.atelie.ecommerce.domain.admin.dto.CreateUserRequest.fromApiRequest(request), principal)));
     }
 
     @GetMapping
@@ -50,7 +51,8 @@ public class AdminUserController {
             @PathVariable UUID id, 
             @Valid @RequestBody AdminUserUpdateRequest details,
             @AuthenticationPrincipal UserPrincipal principal) {
-        return ResponseEntity.ok(userMapper.toResponse(adminUserService.update(id, details, principal)));
+        return ResponseEntity.ok(userMapper.toResponse(adminUserService.update(id, 
+            com.atelie.ecommerce.domain.admin.dto.AdminUserUpdateRequest.fromApiRequest(details), principal)));
     }
 
     @DeleteMapping("/{id}")

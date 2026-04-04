@@ -242,14 +242,14 @@ public class BlogService {
 
         try {
             User author = userRepository.findById(userId).orElse(null);
-            staffNotificationService.notifyStaff(
-                StaffNotificationType.NEW_BLOG_COMMENT,
-                java.util.Map.of(
-                    "article_title", post.getTitle(),
-                    "author_name", author != null ? author.getName() : "Anônimo",
-                    "comment_content", comment.getContent()
-                )
+            var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forBlogComment(
+                author != null ? author.getName() : "Anônimo",
+                post.getTitle(),
+                comment.getContent(),
+                null,
+                null
             );
+            staffNotificationService.notifyStaff(StaffNotificationType.NEW_BLOG_COMMENT, emailContext);
         } catch (Exception e) {
             log.error("Erro ao notificar staff sobre novo comentário: {}", e.getMessage());
         }

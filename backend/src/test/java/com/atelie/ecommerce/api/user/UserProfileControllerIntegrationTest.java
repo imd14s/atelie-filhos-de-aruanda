@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -61,7 +62,8 @@ class UserProfileControllerIntegrationTest {
 
                 ChangePasswordRequest request = new ChangePasswordRequest("old-password", "new-password",
                                 "new-password");
-                doNothing().when(userProfileService).changePassword(any(UUID.class), any(ChangePasswordRequest.class));
+                doNothing().when(userProfileService).changePassword(any(UUID.class), 
+                    eq(com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest.fromApiRequest(request)));
 
                 mockMvc.perform(post("/api/users/profile/password")
                                 .with(user(principal))

@@ -3,8 +3,7 @@ package com.atelie.ecommerce.application.service.order;
 import com.atelie.ecommerce.domain.exception.ForbiddenException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.exception.PaymentProcessingException;
-import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
-import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
+import com.atelie.ecommerce.domain.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.api.shipping.dto.ShippingOptionResponse;
 import com.atelie.ecommerce.application.service.shipping.ShippingService;
 import com.atelie.ecommerce.application.security.UserPrincipal;
@@ -115,18 +114,18 @@ public class OrderService {
                 .build();
  
         BigDecimal totalOrder = BigDecimal.ZERO;
- 
-        for (CreateOrderItemRequest itemReq : request.items()) {
+
+        for (CreateOrderRequest.OrderItem itemReq : request.items()) {
             com.atelie.ecommerce.domain.catalog.model.Product product = productRepository.findById(itemReq.productId())
                     .orElseThrow(() -> new NotFoundException("Product not found: " + itemReq.productId()));
- 
+
             if (Boolean.FALSE.equals(product.getActive())) {
                 throw new IllegalStateException("O produto '" + product.getName() + "' não está mais disponível.");
             }
- 
+
             final UUID finalTVariantId;
             com.atelie.ecommerce.domain.catalog.model.ProductVariant variant;
- 
+
             if (itemReq.variantId() != null) {
                 finalTVariantId = itemReq.variantId();
                 variant = variantRepository.findById(finalTVariantId)
@@ -140,7 +139,7 @@ public class OrderService {
                     throw new IllegalStateException("Produto sem variantes cadastradas.");
                 }
             }
- 
+
             if (variant.getStockQuantity() < itemReq.quantity()) {
                 throw new IllegalStateException("Estoque insuficiente para '" + product.getName() + "'.");
             }
@@ -238,14 +237,14 @@ public class OrderService {
         Order saved = orderRepository.save(order);
  
         // Notificação Staff
-        staffNotificationService.notifyStaff(
-            StaffNotificationType.ORDER_PLACED,
-            Map.of(
-                "order_id", saved.getExternalId() != null ? saved.getExternalId() : saved.getId(),
-                "customer_name", saved.getCustomerName(),
-                "total_amount", String.format("R$ %.2f", saved.getTotalAmount().add(saved.getShippingCost()).subtract(saved.getDiscount()))
-            )
+        String orderIdStr = saved.getExternalId() != null ? saved.getExternalId() : saved.getId();
+        var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forStaffAlert(
+            orderIdStr,
+            saved.getCustomerName(),
+            saved.getTotalAmount().add(saved.getShippingCost()).subtract(saved.getDiscount()),
+            null
         );
+        staffNotificationService.notifyStaff(StaffNotificationType.ORDER_PLACED, emailContext);
  
         auditService.log(
                 com.atelie.ecommerce.domain.audit.model.AuditAction.CREATE,
@@ -303,15 +302,16 @@ public class OrderService {
             String productNames = order.getItems().stream()
                     .map(item -> item.getProductName() != null ? item.getProductName() : "Produto")
                     .collect(Collectors.joining(", "));
-  
+   
+            var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forOrderConfirmation(
+                order.getExternalId() != null ? order.getExternalId() : order.getId(),
+                order.getCustomerName(),
+                productNames,
+                order.getTotalAmount());
             communicationService.sendAutomation(
                     AutomationType.ORDER_PAYMENT_CONFIRMED,
                     order.getCustomerEmail(),
-                    Map.of(
-                            "customer_name", order.getCustomerName(),
-                            "order_id", order.getExternalId() != null ? order.getExternalId() : order.getId(),
-                            "product_name", productNames,
-                            "total_amount", order.getTotalAmount() != null ? String.format("R$ %.2f", order.getTotalAmount()) : "R$ 0,00"));
+                    emailContext);
         }
   
         invoiceService.emitInvoiceForOrder(UUID.fromString(order.getId()));
@@ -337,14 +337,15 @@ public class OrderService {
                 principal);
   
         if (order.getCustomerEmail() != null) {
+            var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forOrderShipped(
+                order.getExternalId() != null ? order.getExternalId() : order.getId(),
+                order.getCustomerName(),
+                order.getTrackingCode() != null ? order.getTrackingCode() : "Disponível no site"
+            );
             communicationService.sendAutomation(
                     AutomationType.ORDER_SHIPPED,
                     order.getCustomerEmail(),
-                    Map.of(
-                            "customer_name", order.getCustomerName(),
-                            "order_id", order.getExternalId() != null ? order.getExternalId() : order.getId(),
-                            "tracking_url", order.getTrackingCode() != null ? order.getTrackingCode() : "Disponível no site"
-                    )
+                    emailContext
             );
         }
     }
@@ -368,13 +369,15 @@ public class OrderService {
                 principal);
   
         if (order.getCustomerEmail() != null) {
+            var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forOrderShipped(
+                order.getExternalId() != null ? order.getExternalId() : order.getId(),
+                order.getCustomerName(),
+                null
+            );
             communicationService.sendAutomation(
                     AutomationType.ORDER_OUT_FOR_DELIVERY,
                     order.getCustomerEmail(),
-                    Map.of(
-                            "customer_name", order.getCustomerName(),
-                            "order_id", order.getExternalId() != null ? order.getExternalId() : order.getId()
-                    )
+                    emailContext
             );
         }
     }
@@ -427,14 +430,14 @@ public class OrderService {
         orderRepository.save(order);
  
         // Notificação Staff
-        staffNotificationService.notifyStaff(
-            StaffNotificationType.ORDER_CANCELLED,
-            Map.of(
-                "order_id", order.getExternalId() != null ? order.getExternalId() : order.getId(),
-                "customer_name", order.getCustomerName(),
-                "reason", reason != null ? reason : "Não especificado"
-            )
+        String orderIdStr = order.getExternalId() != null ? order.getExternalId() : order.getId();
+        var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forStaffAlert(
+            orderIdStr,
+            order.getCustomerName(),
+            null,
+            reason != null ? reason : "Não especificado"
         );
+        staffNotificationService.notifyStaff(StaffNotificationType.ORDER_CANCELLED, emailContext);
     }
  
     @Transactional(readOnly = true)

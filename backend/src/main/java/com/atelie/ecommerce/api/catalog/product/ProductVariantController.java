@@ -37,7 +37,8 @@ public class ProductVariantController {
     public ResponseEntity<ProductVariantResponse> create(
             @PathVariable UUID productId,
             @RequestBody @Valid CreateVariantRequest request) {
-        ProductVariant variant = service.create(productId, request);
+        ProductVariant variant = service.create(productId, 
+            com.atelie.ecommerce.domain.catalog.product.dto.CreateVariantRequest.fromApiRequest(request));
         return ResponseEntity.ok(responseMapper.toVariantResponse(variant));
     }
 

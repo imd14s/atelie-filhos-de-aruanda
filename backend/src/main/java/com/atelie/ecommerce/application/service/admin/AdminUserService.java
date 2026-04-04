@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.application.service.admin;
 
-import com.atelie.ecommerce.api.admin.dto.AdminUserUpdateRequest;
-import com.atelie.ecommerce.api.admin.dto.CreateUserDTO;
+import com.atelie.ecommerce.domain.admin.dto.AdminUserUpdateRequest;
+import com.atelie.ecommerce.domain.admin.dto.CreateUserRequest;
 import com.atelie.ecommerce.domain.exception.ConflictException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.auth.UserRepository;
@@ -30,23 +30,23 @@ public class AdminUserService {
     }
 
     @Transactional
-    public User createEmployee(CreateUserDTO request, UserPrincipal principal) {
-        userRepository.findByEmail(request.getEmail()).ifPresent(user -> {
+    public User createEmployee(CreateUserRequest request, UserPrincipal principal) {
+        userRepository.findByEmail(request.email()).ifPresent(user -> {
             throw new ConflictException("E-mail já cadastrado.");
         });
 
-        Role role = request.getRole() != null ? Role.valueOf(request.getRole().toUpperCase()) : Role.EMPLOYEE;
+        Role role = request.role() != null ? Role.valueOf(request.role().toUpperCase()) : Role.EMPLOYEE;
 
         User newUser = User.builder()
-                .name(request.getName())
-                .email(request.getEmail())
-                .password(passwordEncoder.encode(request.getPassword()))
+                .name(request.name())
+                .email(request.email())
+                .password(passwordEncoder.encode(request.password()))
                 .role(role)
                 .emailVerified(true)
                 .active(true)
-                .birthDate(request.getBirthDate())
-                .gender(request.getGender())
-                .cellphone(request.getCellphone())
+                .birthDate(request.birthDate())
+                .gender(request.gender())
+                .cellphone(request.cellphone())
                 .build();
 
         User saved = userRepository.save(newUser);
@@ -65,20 +65,20 @@ public class AdminUserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
-        if (!user.getEmail().equalsIgnoreCase(details.getEmail()) && 
-            userRepository.existsByEmail(details.getEmail())) {
+        if (!user.getEmail().equalsIgnoreCase(details.email()) && 
+            userRepository.existsByEmail(details.email())) {
             throw new ConflictException("Este e-mail já está em uso por outro usuário.");
         }
 
-        user.setName(details.getName());
-        user.setEmail(details.getEmail());
-        if (details.getRole() != null) {
-            user.setRole(Role.valueOf(details.getRole().toUpperCase()));
+        user.setName(details.name());
+        user.setEmail(details.email());
+        if (details.role() != null) {
+            user.setRole(Role.valueOf(details.role().toUpperCase()));
         }
-        user.setActive(details.getActive());
-        user.setBirthDate(details.getBirthDate());
-        user.setGender(details.getGender());
-        user.setCellphone(details.getCellphone());
+        user.setActive(details.active());
+        user.setBirthDate(details.birthDate());
+        user.setGender(details.gender());
+        user.setCellphone(details.cellphone());
 
         User updated = userRepository.save(user);
         auditService.log(

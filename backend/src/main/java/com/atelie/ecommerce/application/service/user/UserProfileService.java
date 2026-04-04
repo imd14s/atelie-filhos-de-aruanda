@@ -2,8 +2,8 @@ package com.atelie.ecommerce.application.service.user;
 
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.api.user.dto.ChangePasswordRequest;
-import com.atelie.ecommerce.api.user.dto.UserProfileResponse;
+import com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest;
+import com.atelie.ecommerce.domain.user.dto.UserProfile;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.auth.UserRepository;
@@ -29,53 +29,40 @@ public class UserProfileService {
     private final MediaGateway mediaGateway;
 
     @Transactional(readOnly = true)
-    public UserProfileResponse getProfile(UUID userId) {
+    public UserProfile getProfile(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
-        return mapToResponse(user);
-    }
-
-    private UserProfileResponse mapToResponse(User user) {
-        return UserProfileResponse.builder()
-                .id(user.getId())
-                .name(user.getName())
-                .email(user.getEmail())
-                .role(user.getRole() != null ? user.getRole().name() : null)
-                .photoUrl(user.getPhotoUrl())
-                .googleId(user.getGoogleId())
-                .emailVerified(user.getEmailVerified())
-                .cellphone(user.getCellphone())
-                .birthDate(user.getBirthDate())
-                .gender(user.getGender())
-                .build();
+        return UserProfile.fromDomain(user);
     }
 
     @Transactional
     public void changePassword(UUID userId, ChangePasswordRequest request) {
-        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+        if (!request.newPassword().equals(request.confirmPassword())) {
             throw new BusinessException("A nova senha e a confirmação não coincidem.");
         }
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
-        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
             throw new BusinessException("A senha atual está incorreta.");
         }
 
-        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.setPassword(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
 
+        var emailContext = new com.atelie.ecommerce.domain.marketing.dto.EmailContext(
+            user.getName() != null ? user.getName() : "Usuário", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
         communicationService.sendAutomation(
                 AutomationType.PASSWORD_CHANGE,
                 user.getEmail(),
-                Map.of("name", user.getName())
+                emailContext
         );
     }
 
     @Transactional
-    public UserProfileResponse updateProfile(UUID userId, com.atelie.ecommerce.api.user.dto.UpdateProfileRequest request) {
+    public UserProfile updateProfile(UUID userId, com.atelie.ecommerce.api.user.dto.UpdateProfileRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
@@ -86,17 +73,11 @@ public class UserProfileService {
         if (request.getBirthDate() != null) user.setBirthDate(request.getBirthDate());
         if (request.getGender() != null) user.setGender(request.getGender());
 
-        return mapToResponse(userRepository.save(user));
+        return UserProfile.fromDomain(userRepository.save(user));
     }
 
-    /**
-     * Atualiza a foto de perfil do usuário.
-     * Deleta a foto anterior do storage se houver troca.
-     * @param userId ID do usuário autenticado.
-     * @param newPhotoUrl Nova URL da foto de perfil.
-     */
     @Transactional
-    public UserProfileResponse updatePhoto(UUID userId, String newPhotoUrl) {
+    public UserProfile updatePhoto(UUID userId, String newPhotoUrl) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
@@ -106,7 +87,7 @@ public class UserProfileService {
         }
 
         user.setPhotoUrl(newPhotoUrl);
-        return mapToResponse(userRepository.save(user));
+        return UserProfile.fromDomain(userRepository.save(user));
     }
 
     @Transactional

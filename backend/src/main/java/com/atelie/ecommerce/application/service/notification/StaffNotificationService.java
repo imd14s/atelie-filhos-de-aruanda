@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.application.service.notification;
 
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
+import com.atelie.ecommerce.domain.marketing.dto.EmailContext;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.notification.model.StaffNotificationConfig;
 import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
@@ -12,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -25,7 +25,7 @@ public class StaffNotificationService {
     private final CommunicationService communicationService;
 
     @Transactional(readOnly = true)
-    public void notifyStaff(StaffNotificationType type, Map<String, Object> context) {
+    public void notifyStaff(StaffNotificationType type, EmailContext context) {
         log.info("Processando notificação de staff para evento: {}", type);
 
         List<StaffNotificationConfig> configs = repository.findByEventTypeAndEnabled(type, true);

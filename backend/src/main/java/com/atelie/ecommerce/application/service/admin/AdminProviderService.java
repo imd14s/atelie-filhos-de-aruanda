@@ -2,7 +2,7 @@ package com.atelie.ecommerce.application.service.admin;
 
 import com.atelie.ecommerce.domain.service.model.ServiceProvider;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
-import com.atelie.ecommerce.api.admin.dto.ServiceProviderRequest;
+import com.atelie.ecommerce.domain.admin.dto.ServiceProviderRequest;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

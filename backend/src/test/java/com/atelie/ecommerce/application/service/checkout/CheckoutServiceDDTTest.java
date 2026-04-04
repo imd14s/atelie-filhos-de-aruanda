@@ -68,7 +68,12 @@ class CheckoutServiceDDTTest {
                 .build();
 
             when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
-            when(paymentService.processPayment(any(PaymentRequest.class))).thenReturn(mockPaymentResult);
+            when(paymentService.processPayment(any(PaymentRequest.class))).thenReturn(
+                com.atelie.ecommerce.api.payment.dto.PaymentResponse.builder()
+                    .status(scenario.paymentStatus())
+                    .externalId(mockPaymentResult.externalId())
+                    .build()
+            );
 
             var response = checkoutService.processCheckout(scenario.request(), principal);
 
@@ -88,7 +93,7 @@ class CheckoutServiceDDTTest {
         return Stream.of(
             new CheckoutScenario(
                 true,
-                createRequest("pix", "pix"),
+                fromApi(createRequest("pix", "pix")),
                 new BigDecimal("100.00"),
                 "pending",
                 null,
@@ -100,7 +105,7 @@ class CheckoutServiceDDTTest {
             ),
             new CheckoutScenario(
                 true,
-                createRequest("card", "visa"),
+                fromApi(createRequest("card", "visa")),
                 new BigDecimal("250.00"),
                 "approved",
                 null,
@@ -112,7 +117,7 @@ class CheckoutServiceDDTTest {
             ),
             new CheckoutScenario(
                 true,
-                createRequest("card", "master"),
+                fromApi(createRequest("card", "master")),
                 new BigDecimal("0.01"),
                 "approved",
                 null,
@@ -124,7 +129,7 @@ class CheckoutServiceDDTTest {
             ),
             new CheckoutScenario(
                 false,
-                createRequest("pix", "pix"),
+                fromApi(createRequest("pix", "pix")),
                 new BigDecimal("100.00"),
                 null,
                 IllegalArgumentException.class,
@@ -136,7 +141,7 @@ class CheckoutServiceDDTTest {
             ),
             new CheckoutScenario(
                 true,
-                createRequestWithInvalidAmount(),
+                fromApi(createRequestWithInvalidAmount()),
                 new BigDecimal("-50.00"),
                 null,
                 IllegalArgumentException.class,
@@ -147,6 +152,11 @@ class CheckoutServiceDDTTest {
                 "CRITICAL"
             )
         );
+    }
+
+    private static com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest fromApi(
+            com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest api) {
+        return com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.fromApiRequest(api);
     }
 
     private static com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest createRequest(
@@ -182,7 +192,7 @@ class CheckoutServiceDDTTest {
 
     record CheckoutScenario(
         boolean authenticated,
-        com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest request,
+        com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest request,
         BigDecimal orderAmount,
         String paymentStatus,
         Class<? extends Exception> expectedError,

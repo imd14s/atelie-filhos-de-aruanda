@@ -48,10 +48,12 @@ public class PasswordResetService {
         String resetLink = frontendUrl + "/redefinir-senha?token=" + token;
 
         try {
+            var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forPasswordReset(
+                user.getName() != null ? user.getName() : "Usuário", resetLink);
             communicationService.sendAutomation(
                     AutomationType.PASSWORD_RESET,
                     email,
-                    Map.of("token", token, "reset_link", resetLink, "name", user.getName()));
+                    emailContext);
         } catch (Exception e) {
             log.warn("Falha ao enfileirar e-mail de recuperação para {}: {}. O token foi salvo.", email, e.getMessage());
         }

@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import com.atelie.ecommerce.domain.marketing.dto.EmailContext;
 import com.atelie.ecommerce.domain.marketing.gateway.EmailQueueGateway;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -21,6 +23,58 @@ public class CommunicationService {
     private final EmailQueueGateway emailQueueGateway;
     private final EmailTemplateService templateService;
     private final EmailService emailService;
+
+    @Transactional
+    public void sendAutomation(AutomationType type, String recipient, EmailContext context) {
+        Map<String, Object> contextMap = emailContextToMap(context);
+        sendAutomationInternal(type, recipient, contextMap, getDefaultPriority(type));
+    }
+
+    @Transactional
+    public void sendAutomation(AutomationType type, String recipient, EmailContext context,
+            EmailQueue.EmailPriority priority) {
+        Map<String, Object> contextMap = emailContextToMap(context);
+        sendAutomationInternal(type, recipient, contextMap, priority);
+    }
+
+    private EmailQueue.EmailPriority getDefaultPriority(AutomationType type) {
+        return (type == AutomationType.USER_VERIFY
+                || type == AutomationType.PASSWORD_RESET
+                || type == AutomationType.ORDER_CONFIRM
+                || type == AutomationType.ORDER_SHIPPED
+                || type == AutomationType.ORDER_OUT_FOR_DELIVERY
+                || type == AutomationType.ORDER_PAYMENT_CONFIRMED
+                || type == AutomationType.PAYMENT_REJECTED)
+                        ? EmailQueue.EmailPriority.HIGH
+                        : EmailQueue.EmailPriority.MEDIUM;
+    }
+
+    private Map<String, Object> emailContextToMap(EmailContext context) {
+        Map<String, Object> map = new HashMap<>();
+        if (context.name() != null) map.put("name", context.name());
+        if (context.code() != null) map.put("code", context.code());
+        if (context.resetLink() != null) map.put("reset_link", context.resetLink());
+        if (context.orderId() != null) map.put("order_id", context.orderId());
+        if (context.customerName() != null) map.put("customer_name", context.customerName());
+        if (context.productName() != null) map.put("product_name", context.productName());
+        if (context.totalAmount() != null) map.put("total_amount", context.totalAmount().toString());
+        if (context.trackingUrl() != null) map.put("tracking_url", context.trackingUrl());
+        if (context.reason() != null) map.put("reason", context.reason());
+        if (context.subject() != null) map.put("subject", context.subject());
+        if (context.customerMessage() != null) map.put("customer_message", context.customerMessage());
+        if (context.replyContent() != null) map.put("reply_content", context.replyContent());
+        if (context.statusMessage() != null) map.put("status_message", context.statusMessage());
+        if (context.checkoutLink() != null) map.put("checkout_link", context.checkoutLink());
+        if (context.userName() != null) map.put("user_name", context.userName());
+        if (context.articleTitle() != null) map.put("article_title", context.articleTitle());
+        if (context.commentContent() != null) map.put("comment_content", context.commentContent());
+        if (context.authorName() != null) map.put("author_name", context.authorName());
+        if (context.rating() != null) map.put("rating", context.rating());
+        if (context.productLink() != null) map.put("product_link", context.productLink());
+        if (context.discountPercentage() != null) map.put("discount_percentage", context.discountPercentage().toString());
+        if (context.newPrice() != null) map.put("new_price", context.newPrice().toString());
+        return map;
+    }
 
     @Transactional
     public void sendAutomation(AutomationType type, String recipient, Map<String, Object> context) {

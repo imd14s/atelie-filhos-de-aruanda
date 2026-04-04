@@ -77,7 +77,9 @@ class CouponServiceTest {
             List<String> cartProductIds,
             UUID currentUserId,
             boolean expectedValid,
-            String expectedMessage
+            String expectedMessage,
+            String expectedErrorType,
+            String securityLevel
     ) {}
 
     @ParameterizedTest(name = "{0}")
@@ -121,14 +123,14 @@ class CouponServiceTest {
         UUID prodB = UUID.randomUUID();
 
         return Stream.of(
-                Arguments.of(new ValidateTestCase("Válido - Sem restrições", null, null, null, null, null, null, BigDecimal.valueOf(100), null, USER_ID, true, null)),
-                Arguments.of(new ValidateTestCase("Erro - Expirado", LocalDateTime.now().minusDays(1), null, null, null, null, null, BigDecimal.valueOf(100), null, USER_ID, false, "Este cupom expirou.")),
-                Arguments.of(new ValidateTestCase("Erro - Limite de uso", null, 5, 5, null, null, null, BigDecimal.valueOf(100), null, USER_ID, false, "Este cupom atingiu o limite de uso.")),
-                Arguments.of(new ValidateTestCase("Erro - Valor mínimo", null, null, null, BigDecimal.valueOf(200), null, null, BigDecimal.valueOf(100), null, USER_ID, false, "Valor mínimo para este cupom: R$ 200")),
-                Arguments.of(new ValidateTestCase("Erro - Dono diferente", null, null, null, null, otherUser, null, BigDecimal.valueOf(100), null, USER_ID, false, "Este cupom não está disponível para você.")),
-                Arguments.of(new ValidateTestCase("Erro - Produtos específicos (carrinho vazio)", null, null, null, null, null, List.of(prodA), BigDecimal.valueOf(100), null, USER_ID, false, "Este cupom é válido apenas para produtos específicos.")),
-                Arguments.of(new ValidateTestCase("Erro - Produto não permitido (inclui ID inválido)", null, null, null, null, null, List.of(prodA), BigDecimal.valueOf(100), List.of(prodB.toString(), "invalid-uuid"), USER_ID, false, "Este cupom não é válido para os produtos no seu carrinho.")),
-                Arguments.of(new ValidateTestCase("Sucesso - Produto permitido", null, null, null, null, null, List.of(prodA), BigDecimal.valueOf(100), List.of(prodA.toString()), USER_ID, true, null))
+                Arguments.of(new ValidateTestCase("Válido - Sem restrições", null, null, null, null, null, null, BigDecimal.valueOf(100), null, USER_ID, true, null, null, "LOW")),
+                Arguments.of(new ValidateTestCase("Erro - Expirado", LocalDateTime.now().minusDays(1), null, null, null, null, null, BigDecimal.valueOf(100), null, USER_ID, false, "Este cupom expirou.", "EXPIRED", "MEDIUM")),
+                Arguments.of(new ValidateTestCase("Erro - Limite de uso", null, 5, 5, null, null, null, BigDecimal.valueOf(100), null, USER_ID, false, "Este cupom atingiu o limite de uso.", "USAGE_LIMIT_REACHED", "MEDIUM")),
+                Arguments.of(new ValidateTestCase("Erro - Valor mínimo", null, null, null, BigDecimal.valueOf(200), null, null, BigDecimal.valueOf(100), null, USER_ID, false, "Valor mínimo para este cupom: R$ 200", "MIN_PURCHASE_NOT_MET", "LOW")),
+                Arguments.of(new ValidateTestCase("Erro - Dono diferente", null, null, null, null, otherUser, null, BigDecimal.valueOf(100), null, USER_ID, false, "Este cupom não está disponível para você.", "OWNER_MISMATCH", "MEDIUM")),
+                Arguments.of(new ValidateTestCase("Erro - Produtos específicos (carrinho vazio)", null, null, null, null, null, List.of(prodA), BigDecimal.valueOf(100), null, USER_ID, false, "Este cupom é válido apenas para produtos específicos.", "PRODUCT_RESTRICTION", "LOW")),
+                Arguments.of(new ValidateTestCase("Erro - Produto não permitido (inclui ID inválido)", null, null, null, null, null, List.of(prodA), BigDecimal.valueOf(100), List.of(prodB.toString(), "invalid-uuid"), USER_ID, false, "Este cupom não é válido para os produtos no seu carrinho.", "PRODUCT_NOT_ALLOWED", "MEDIUM")),
+                Arguments.of(new ValidateTestCase("Sucesso - Produto permitido", null, null, null, null, null, List.of(prodA), BigDecimal.valueOf(100), List.of(prodA.toString()), USER_ID, true, null, null, "LOW"))
         );
     }
 
