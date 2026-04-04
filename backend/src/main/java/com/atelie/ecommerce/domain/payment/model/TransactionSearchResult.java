@@ -4,7 +4,6 @@ import lombok.Builder;
 import lombok.Getter;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * Representa o resultado de uma busca paginada de transações no gateway.
@@ -13,7 +12,7 @@ import java.util.Map;
 @Getter
 @Builder
 public class TransactionSearchResult {
-    private final List<Map<String, Object>> transactions;
+    private final List<TransactionSummary> transactions;
     private final long total;
     private final int offset;
     private final int limit;

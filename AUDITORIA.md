@@ -582,13 +582,11 @@ Erradicar práticas anti-profissionais remanescentes do projeto backend, central
 - `[x]` **[CP-3.7]** Substituir `Map<String, Long>` em `DemographicMetricsResponse` por `List<MetricEntry>` record.
 - `[x]` **[CP-3.8]** Substituir `Map<String, Object>` em `PaymentResponse.metadata` por `PaymentMetadata` record tipado.
 
----
-
-### Fase 4: Expurgo do `Map<String, Object>` — Camada Domain
-- `[ ]` **[CP-4.1]** Criar `PaymentConfig` e `InstallmentConfig` records. Refatorar `PaymentProvider`.
-- `[ ]` **[CP-4.2]** Criar `ShippingConfig`, `ShippingRuleSet`, `ShippingHeaders` records. Refatorar `ShippingProvider`.
-- `[ ]` **[CP-4.3]** Criar `TransactionSummary` record. Refatorar `TransactionSearchResult`.
-- `[ ]` **[CP-4.4]** Criar `TriggerConfig` e `AbandonedCartMetadata` records. Refatorar `AbandonedCartConfig`.
+### Fase 4: Expurgo do `Map<String, Object>` — Camada Domain [CONCLUÍDA - 100% GREEN] ✅
+- `[x]` **[CP-4.1]** Criar `PaymentConfig` e `InstallmentConfig` records. Refatorar `PaymentProvider`.
+- `[x]` **[CP-4.2]** Criar `ShippingConfig`, `ShippingRuleSet`, `ShippingHeaders` records. Refatorar `ShippingProvider`.
+- `[x]` **[CP-4.3]** Criar `TransactionSummary` record. Refatorar `TransactionSearchResult`.
+- `[x]` **[CP-4.4]** Criar `TriggerConfig` e `AbandonedCartMetadata` records. Refatorar `AbandonedCartConfig`.
 
 ---
 

@@ -9,9 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -75,37 +73,29 @@ public class PaymentSettingsController {
      * Converte o PaymentProvider para DTO mascarando campos sensíveis e garantindo tipagem.
      */
     private PaymentProviderResponse toResponse(PaymentProvider provider) {
-        Map<String, Object> maskedConfig = paymentService.maskSensitiveFields(provider.getConfig());
+        com.atelie.ecommerce.domain.payment.model.PaymentConfig masked = 
+                paymentService.maskConfig(provider.getConfig());
         
-        com.atelie.ecommerce.api.settings.dto.PaymentConfigResponse configDto = 
-            new com.atelie.ecommerce.api.settings.dto.PaymentConfigResponse(
-                (String) maskedConfig.get("publicKey"),
-                (String) maskedConfig.get("accessToken"),
-                (String) maskedConfig.get("webhookSecret"),
-                maskedConfig.get("sandbox") != null && (Boolean) maskedConfig.get("sandbox")
+        com.atelie.ecommerce.api.settings.dto.PaymentConfigResponse configDto = null;
+        if (masked != null) {
+            configDto = new com.atelie.ecommerce.api.settings.dto.PaymentConfigResponse(
+                masked.publicKey(),
+                masked.accessToken(),
+                masked.webhookSecret(),
+                masked.sandbox()
             );
-
-        Map<String, Object> inst = provider.getInstallments();
-        boolean instEnabled = inst != null && Boolean.TRUE.equals(inst.get("enabled"));
-        Integer maxInst = inst != null ? (Integer) inst.get("maxInstallments") : 0;
-        Integer freeInst = inst != null ? (Integer) inst.get("freeInstallments") : 0;
-        
-        BigDecimal minAmount = BigDecimal.ZERO;
-        BigDecimal interest = BigDecimal.ZERO;
-        
-        if (inst != null) {
-            minAmount = mapToBigDecimal(inst.get("minInstallmentAmount"));
-            interest = mapToBigDecimal(inst.get("interestRate"));
         }
 
-        com.atelie.ecommerce.api.settings.dto.InstallmentConfigResponse instDto = 
-            new com.atelie.ecommerce.api.settings.dto.InstallmentConfigResponse(
-                instEnabled,
-                maxInst,
-                freeInst,
-                minAmount,
-                interest
+        com.atelie.ecommerce.api.settings.dto.InstallmentConfigResponse instDto = null;
+        if (provider.getInstallments() != null) {
+            instDto = new com.atelie.ecommerce.api.settings.dto.InstallmentConfigResponse(
+                provider.getInstallments().enabled(),
+                provider.getInstallments().maxInstallments(),
+                provider.getInstallments().freeInstallments(),
+                provider.getInstallments().minInstallmentAmount(),
+                provider.getInstallments().interestRate()
             );
+        }
 
         return PaymentProviderResponse.builder()
                 .id(provider.getId())
@@ -116,14 +106,5 @@ public class PaymentSettingsController {
                 .createdAt(provider.getCreatedAt())
                 .updatedAt(provider.getUpdatedAt())
                 .build();
-    }
-
-    private BigDecimal mapToBigDecimal(Object val) {
-        if (val == null) return BigDecimal.ZERO;
-        if (val instanceof BigDecimal bd) return bd;
-        if (val instanceof Double d) return BigDecimal.valueOf(d);
-        if (val instanceof Integer i) return BigDecimal.valueOf(i);
-        if (val instanceof String s) return new BigDecimal(s);
-        return BigDecimal.ZERO;
     }
 }

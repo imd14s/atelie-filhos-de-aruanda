@@ -3,7 +3,6 @@ package com.atelie.ecommerce.api.settings;
 import com.atelie.ecommerce.domain.payment.model.PaymentProvider;
 import com.atelie.ecommerce.infrastructure.persistence.payment.JpaPaymentProviderRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -16,7 +15,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Collections;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -57,23 +55,23 @@ public class PaymentSettingsControllerTest {
         initial.setId(id);
         initial.setName("Initial Payment");
         initial.setEnabled(false);
-        // Avoid setting config/installments if it causes H2 issues for now, or keep it
-        // to reproduce
-        initial.setConfig(Map.of("k", "v"));
+        initial.setConfig(Map.of("publicKey", "OLD_PK"));
 
         when(repository.findById(id)).thenReturn(java.util.Optional.of(initial));
         when(repository.save(any(com.atelie.ecommerce.infrastructure.persistence.payment.entity.PaymentProviderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         PaymentProvider provider = new PaymentProvider();
-        provider.setId(id); // ID is ignored in PUT path usually but payload might have it
+        provider.setId(id);
         provider.setName("Mercado Pago");
         provider.setEnabled(true);
-        provider.setConfig(Map.of("publicKey", "PK-123"));
+        provider.setConfig(new com.atelie.ecommerce.domain.payment.model.PaymentConfig("PK-123", "AT-123", "WS-123", true));
+        provider.setInstallments(new com.atelie.ecommerce.domain.payment.model.InstallmentConfig(true, 12, 0, java.math.BigDecimal.TEN, java.math.BigDecimal.ZERO));
 
         mockMvc.perform(put("/api/settings/payment/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(provider)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name", is("Mercado Pago")));
+                .andExpect(jsonPath("$.name", is("Mercado Pago")))
+                .andExpect(jsonPath("$.config.public_key", is("PK-123")));
     }
 }

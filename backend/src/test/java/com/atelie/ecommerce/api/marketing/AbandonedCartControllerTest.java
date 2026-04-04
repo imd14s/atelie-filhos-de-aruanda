@@ -1,6 +1,5 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaAbandonedCartConfigRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,7 +13,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
-import java.util.Map;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -51,9 +49,10 @@ public class AbandonedCartControllerTest {
     @Test
     @WithMockUser(username = "admin", roles = { "ADMIN" })
     void update_ShouldSaveConfig() throws Exception {
-        AbandonedCartConfig config = new AbandonedCartConfig();
+        com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig config = new com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig();
         config.setEnabled(true);
-        config.setTriggers(List.of(Map.of("minutes", 60)));
+        config.setTriggers(List.of(new com.atelie.ecommerce.domain.marketing.model.CartTrigger(60, "welcome-back", true)));
+        config.setMetadata(new com.atelie.ecommerce.domain.marketing.model.CartMetadata(3, 7, "newsletter"));
 
         mockMvc.perform(put("/api/marketing/abandoned-carts")
                 .contentType(MediaType.APPLICATION_JSON)

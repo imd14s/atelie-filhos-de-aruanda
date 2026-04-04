@@ -18,9 +18,6 @@ public class PaymentSettingsService {
 
     private final PaymentProviderGateway paymentGateway;
 
-    private static final Set<String> SENSITIVE_KEYS = Set.of(
-            "accessToken", "secretKey", "secret_key", "access_token", "privateKey", "private_key");
-
     @Transactional(readOnly = true)
     public List<PaymentProvider> findAll() {
         return paymentGateway.findAll();
@@ -53,23 +50,16 @@ public class PaymentSettingsService {
     }
 
     /**
-     * Mascara campos sensíveis em um mapa de configuração.
+     * Mascara campos sensíveis em uma configuração de pagamento.
      */
-    @SuppressWarnings("unchecked")
-    public Map<String, Object> maskSensitiveFields(Map<String, Object> config) {
+    public com.atelie.ecommerce.domain.payment.model.PaymentConfig maskConfig(com.atelie.ecommerce.domain.payment.model.PaymentConfig config) {
         if (config == null) return null;
-        
-        Map<String, Object> masked = new LinkedHashMap<>();
-        for (Map.Entry<String, Object> entry : config.entrySet()) {
-            if (SENSITIVE_KEYS.contains(entry.getKey()) && entry.getValue() instanceof String val) {
-                masked.put(entry.getKey(), maskValue(val));
-            } else if (entry.getValue() instanceof Map) {
-                masked.put(entry.getKey(), maskSensitiveFields((Map<String, Object>) entry.getValue()));
-            } else {
-                masked.put(entry.getKey(), entry.getValue());
-            }
-        }
-        return masked;
+        return new com.atelie.ecommerce.domain.payment.model.PaymentConfig(
+            config.publicKey(),
+            maskValue(config.accessToken()),
+            maskValue(config.webhookSecret()),
+            config.sandbox()
+        );
     }
 
     private String maskValue(String value) {

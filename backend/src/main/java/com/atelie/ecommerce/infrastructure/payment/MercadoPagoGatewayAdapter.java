@@ -159,12 +159,31 @@ public class MercadoPagoGatewayAdapter implements PaymentGatewayPort {
         List<Map<String, Object>> results = (List<Map<String, Object>>) payload.getOrDefault("results", List.of());
         Map<String, Object> paging = (Map<String, Object>) payload.getOrDefault("paging", Map.of());
         
+        List<com.atelie.ecommerce.domain.payment.model.TransactionSummary> summaries = results.stream()
+                .map(this::mapToTransactionSummary)
+                .collect(Collectors.toList());
+
         return TransactionSearchResult.builder()
-                .transactions(results)
+                .transactions(summaries)
                 .total(paging.get("total") != null ? Long.parseLong(paging.get("total").toString()) : results.size())
                 .offset(page * size)
                 .limit(size)
                 .build();
+    }
+
+    private com.atelie.ecommerce.domain.payment.model.TransactionSummary mapToTransactionSummary(Map<String, Object> map) {
+        if (map == null) return null;
+        
+        return new com.atelie.ecommerce.domain.payment.model.TransactionSummary(
+            map.get("id") != null ? map.get("id").toString() : null,
+            map.get("external_reference") != null ? map.get("external_reference").toString() : null,
+            (String) map.getOrDefault("status", "pending"),
+            (String) map.get("status_detail"),
+            (String) map.get("payment_method_id"),
+            map.get("transaction_amount") != null ? new BigDecimal(map.get("transaction_amount").toString()) : null,
+            map.get("date_created") != null ? java.time.OffsetDateTime.parse(map.get("date_created").toString()) : null,
+            map.get("date_last_updated") != null ? java.time.OffsetDateTime.parse(map.get("date_last_updated").toString()) : null
+        );
     }
 
     @Override

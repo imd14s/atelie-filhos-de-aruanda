@@ -1,8 +1,11 @@
 package com.atelie.ecommerce.domain.payment.model;
 
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.time.LocalDateTime;
-import java.util.Map;
 import java.util.UUID;
 
 @Data
@@ -13,8 +16,8 @@ public class PaymentProvider {
     private UUID id;
     private String name;
     private boolean enabled;
-    private Map<String, Object> config;
-    private Map<String, Object> installments;
+    private PaymentConfig config;
+    private InstallmentConfig installments;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }
