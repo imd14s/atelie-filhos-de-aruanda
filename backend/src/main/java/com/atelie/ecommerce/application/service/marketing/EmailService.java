@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.application.service.marketing;
 
-import com.atelie.ecommerce.api.config.DynamicConfigService;
+import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.domain.marketing.model.EmailConfig;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import jakarta.mail.MessagingException;

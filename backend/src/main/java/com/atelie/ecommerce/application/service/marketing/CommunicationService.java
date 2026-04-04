@@ -1,14 +1,15 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import com.atelie.ecommerce.domain.marketing.gateway.EmailQueueGateway;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.UUID;
 
@@ -17,7 +18,7 @@ import java.util.UUID;
 @Slf4j
 public class CommunicationService {
 
-    private final JpaEmailQueueRepository emailQueueRepository;
+    private final EmailQueueGateway emailQueueGateway;
     private final EmailTemplateService templateService;
     private final EmailService emailService;
 
@@ -69,7 +70,7 @@ public class CommunicationService {
             }
         }
 
-        if (emailQueueRepository.existsByRecipientAndSubject(recipient, subject)) {
+        if (emailQueueGateway.existsByRecipientAndSubject(recipient, subject)) {
             log.warn("E-mail com assunto '{}' já existe para {}. Ignorando duplicata.", subject, recipient);
             return;
         }
@@ -92,40 +93,26 @@ public class CommunicationService {
                 .signatureId(signatureId)
                 .build();
 
-        // Need to convert to entity to save via repository or use EmailQueueService
-        // I'll keep the repository here for idempotency check convenience for now, 
-        // but it should ideally go through EmailQueueService.
-        var savedEntity = emailQueueRepository.save(
-            com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailQueueEntity.builder()
-                .recipient(email.getRecipient())
-                .subject(email.getSubject())
-                .content(email.getContent())
-                .priority(email.getPriority())
-                .status(email.getStatus())
-                .type(email.getType())
-                .signatureId(email.getSignatureId())
-                .build()
-        );
+        EmailQueue savedEmail = emailQueueGateway.save(email);
         
-        email.setId(savedEntity.getId());
-        log.info("E-mail de automação {} enfileirado para {} com ID {}", type, recipient, email.getId());
+        log.info("E-mail de automação {} enfileirado para {} com ID {}", type, recipient, savedEmail.getId());
 
-        if (email.getPriority() == EmailQueue.EmailPriority.HIGH) {
+        if (savedEmail.getPriority() == EmailQueue.EmailPriority.HIGH) {
             try {
                 log.info("Iniciando envio síncrono imediato para {}", recipient);
-                email.setLastAttemptAt(java.time.LocalDateTime.now());
-                emailService.sendEmail(email);
+                savedEmail.setLastAttemptAt(LocalDateTime.now());
+                emailService.sendEmail(savedEmail);
                 
-                savedEntity.setStatus(EmailQueue.EmailStatus.SENT);
-                savedEntity.setSentAt(java.time.LocalDateTime.now());
-                savedEntity.setLastAttemptAt(email.getLastAttemptAt());
-                emailQueueRepository.save(savedEntity);
+                savedEmail.setStatus(EmailQueue.EmailStatus.SENT);
+                savedEmail.setSentAt(LocalDateTime.now());
+                savedEmail.setLastAttemptAt(LocalDateTime.now());
+                emailQueueGateway.save(savedEmail);
                 log.info("Envio síncrono imediato concluído para {}", recipient);
             } catch (Exception e) {
                 log.error("Falha no envio imediato para {}: {}. O e-mail voltará para PENDING para o Job.", recipient, e.getMessage());
-                savedEntity.setStatus(EmailQueue.EmailStatus.PENDING);
-                savedEntity.setLastError(e.getMessage());
-                emailQueueRepository.save(savedEntity);
+                savedEmail.setStatus(EmailQueue.EmailStatus.PENDING);
+                savedEmail.setLastError(e.getMessage());
+                emailQueueGateway.save(savedEmail);
             }
         }
     }

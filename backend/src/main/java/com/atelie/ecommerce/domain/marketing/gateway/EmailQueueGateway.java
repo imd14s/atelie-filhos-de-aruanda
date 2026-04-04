@@ -37,4 +37,6 @@ public interface EmailQueueGateway {
     void deleteAll(List<EmailQueue> emailQueues);
     
     boolean existsById(UUID id);
+    
+    boolean existsByRecipientAndSubject(String recipient, String subject);
 }

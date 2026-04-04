@@ -98,4 +98,9 @@ public class EmailQueuePersistenceGateway implements EmailQueueGateway {
     public boolean existsById(UUID id) {
         return repository.existsById(id);
     }
+
+    @Override
+    public boolean existsByRecipientAndSubject(String recipient, String subject) {
+        return repository.existsByRecipientAndSubject(recipient, subject);
+    }
 }

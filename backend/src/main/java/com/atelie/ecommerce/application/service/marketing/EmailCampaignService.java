@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.application.service.marketing;
 
-import com.atelie.ecommerce.api.config.DynamicConfigService;
+import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.domain.auth.gateway.UserGateway;
 import com.atelie.ecommerce.domain.marketing.gateway.EmailCampaignGateway;
 import com.atelie.ecommerce.domain.marketing.gateway.NewsletterGateway;

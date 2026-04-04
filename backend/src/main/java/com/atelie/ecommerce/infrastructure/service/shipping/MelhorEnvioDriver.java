@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.infrastructure.service.shipping;
 
-import com.atelie.ecommerce.api.config.DynamicConfigService;
+import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.infrastructure.serviceengine.ServiceDriver;
 import com.atelie.ecommerce.infrastructure.serviceengine.util.DriverConfigReader;
 import com.atelie.ecommerce.application.service.shipping.J3FlexCepService;

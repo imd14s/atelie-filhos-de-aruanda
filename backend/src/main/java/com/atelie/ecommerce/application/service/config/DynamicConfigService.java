@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.api.config;
+package com.atelie.ecommerce.application.service.config;
 
 import com.atelie.ecommerce.domain.config.SystemConfig;
 import com.atelie.ecommerce.domain.config.SystemConfigGateway;
@@ -26,7 +26,6 @@ public class DynamicConfigService {
                 .orElse(null);
 
         if (val == null) {
-            // Fallback: buscar nas variáveis de ambiente do Spring
             val = environment.getProperty(key);
         }
         return val;
@@ -48,7 +47,6 @@ public class DynamicConfigService {
     }
 
     public void refresh() {
-        // No-op: Spring Cache lida com a invalidação automaticamente via @CacheEvict
         log.debug("A atualização manual de configurações não é mais necessária (Spring Cache ativo).");
     }
 
@@ -74,14 +72,8 @@ public class DynamicConfigService {
         return Boolean.parseBoolean(val);
     }
 
-    /**
-     * Tenta buscar um mapa de configuração. 
-     * Implementação simples que retorna o default já que o parse de JSON não está implementado aqui.
-     */
     @SuppressWarnings("unchecked")
     public <K, V> java.util.Map<K, V> getMap(String key, java.util.Map<K, V> defaultValue) {
-        // Por enquanto, apenas retorna o default se não houver lógica de parse de JSON centralizada
-        // No futuro, usar ObjectMapper aqui.
         return defaultValue;
     }
 }
