@@ -2,6 +2,7 @@ package com.atelie.ecommerce.api.order;
 
 import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
 import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
+import com.atelie.ecommerce.api.order.dto.OrderStatusUpdateRequest;
 import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.infrastructure.persistence.inventory.entity.InventoryMovementEntity;
@@ -180,7 +181,10 @@ class OrderControllerIntegrationTest {
                 order.setShippingServiceId("1");
                 orderRepository.save(order);
 
-                mockMvc.perform(patch("/api/orders/" + order.getId() + "/approve"))
+                OrderStatusUpdateRequest statusRequest = new OrderStatusUpdateRequest(OrderStatus.PAID, null);
+                mockMvc.perform(patch("/api/orders/" + order.getId() + "/status")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(statusRequest)))
                                 .andExpect(status().isNoContent());
 
                 // 3. Verificar resultados

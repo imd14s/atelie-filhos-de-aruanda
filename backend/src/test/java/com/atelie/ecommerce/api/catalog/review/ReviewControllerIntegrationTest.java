@@ -102,7 +102,7 @@ public class ReviewControllerIntegrationTest {
         UUID productId = UUID.randomUUID();
         when(reviewService.isProductReviewed(any(), eq(orderId), eq(productId))).thenReturn(false);
 
-        mockMvc.perform(get("/api/catalog/reviews/check-reviewed")
+        mockMvc.perform(get("/api/catalog/reviews/status")
                 .with(user(userPrincipal))
                 .param("orderId", orderId.toString())
                 .param("productId", productId.toString()))

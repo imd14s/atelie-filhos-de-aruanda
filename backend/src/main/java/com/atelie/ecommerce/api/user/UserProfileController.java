@@ -87,6 +87,6 @@ public class UserProfileController {
     @DeleteMapping
     public ResponseEntity<Void> deleteAccount(@AuthenticationPrincipal UserPrincipal principal) {
         userDeletionService.deleteUser(UUID.fromString(principal.getId()));
-        return ResponseEntity.ok().build();
+        return ResponseEntity.noContent().build();
     }
 }

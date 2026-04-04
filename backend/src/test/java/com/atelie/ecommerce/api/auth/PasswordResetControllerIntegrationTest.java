@@ -38,7 +38,7 @@ class PasswordResetControllerIntegrationTest {
         PasswordResetRequest request = new PasswordResetRequest("test@example.com");
         doNothing().when(passwordResetService).requestReset(anyString());
 
-        mockMvc.perform(post("/api/auth/password-reset/request")
+        mockMvc.perform(post("/api/auth/password-reset/requests")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk());
@@ -48,7 +48,7 @@ class PasswordResetControllerIntegrationTest {
     void requestReset_InvalidEmail_ShouldReturnBadRequest() throws Exception {
         PasswordResetRequest request = new PasswordResetRequest("invalid-email");
 
-        mockMvc.perform(post("/api/auth/password-reset/request")
+        mockMvc.perform(post("/api/auth/password-reset/requests")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
@@ -59,10 +59,10 @@ class PasswordResetControllerIntegrationTest {
         ResetPasswordCommitRequest request = new ResetPasswordCommitRequest("valid-token", "new-password123");
         doNothing().when(passwordResetService).resetPassword(anyString(), anyString());
 
-        mockMvc.perform(post("/api/auth/password-reset/reset")
+        mockMvc.perform(post("/api/auth/password-reset/confirm")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk());
+                .andExpect(status().isNoContent());
     }
 
     @Test
@@ -71,7 +71,7 @@ class PasswordResetControllerIntegrationTest {
         doThrow(new IllegalArgumentException("Token inválido ou expirado."))
                 .when(passwordResetService).resetPassword(anyString(), anyString());
 
-        mockMvc.perform(post("/api/auth/password-reset/reset")
+        mockMvc.perform(post("/api/auth/password-reset/confirm")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());

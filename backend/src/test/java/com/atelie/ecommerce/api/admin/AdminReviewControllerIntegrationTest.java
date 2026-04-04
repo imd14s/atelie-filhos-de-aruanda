@@ -20,6 +20,7 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -55,7 +56,8 @@ public class AdminReviewControllerIntegrationTest {
         UUID reviewId = UUID.randomUUID();
         doNothing().when(reviewService).approveReview(reviewId);
 
-        mockMvc.perform(put("/api/admin/reviews/" + reviewId + "/approve"))
+        mockMvc.perform(patch("/api/admin/reviews/" + reviewId + "/status")
+                .with(csrf()))
                 .andExpect(status().isNoContent());
 
         verify(reviewService).approveReview(reviewId);
@@ -70,9 +72,10 @@ public class AdminReviewControllerIntegrationTest {
         
         doNothing().when(reviewService).replyReview(eq(reviewId), anyString());
 
-        mockMvc.perform(put("/api/admin/reviews/" + reviewId + "/reply")
+        mockMvc.perform(post("/api/admin/reviews/" + reviewId + "/replies")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
+                .content(objectMapper.writeValueAsString(request))
+                .with(csrf()))
                 .andExpect(status().isNoContent());
 
         verify(reviewService).replyReview(eq(reviewId), eq(reply));
@@ -81,7 +84,8 @@ public class AdminReviewControllerIntegrationTest {
     @Test
     @WithMockUser(username = "user", roles = {"USER"})
     void approveReview_ForbiddenForUser() throws Exception {
-        mockMvc.perform(put("/api/admin/reviews/" + UUID.randomUUID() + "/approve"))
+        mockMvc.perform(patch("/api/admin/reviews/" + UUID.randomUUID() + "/status")
+                .with(csrf()))
                 .andExpect(status().isForbidden());
     }
 
@@ -91,7 +95,8 @@ public class AdminReviewControllerIntegrationTest {
         UUID reviewId = UUID.randomUUID();
         doNothing().when(reviewService).deleteReview(reviewId);
 
-        mockMvc.perform(delete("/api/admin/reviews/" + reviewId))
+        mockMvc.perform(delete("/api/admin/reviews/" + reviewId)
+                .with(csrf()))
                 .andExpect(status().isNoContent());
 
         verify(reviewService).deleteReview(reviewId);

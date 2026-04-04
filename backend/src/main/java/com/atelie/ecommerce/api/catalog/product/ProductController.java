@@ -163,9 +163,9 @@ public class ProductController {
      * @param file Image file.
      * @return Response containing the URL and temporary image ID.
      */
-    @PostMapping("/upload-image")
+    @PostMapping("/images")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ProductImageResponse> uploadImage(@RequestParam("file") MultipartFile file) {
-        return ResponseEntity.ok(productService.uploadImage(file));
+        return ResponseEntity.status(HttpStatus.CREATED).body(productService.uploadImage(file));
     }
 }

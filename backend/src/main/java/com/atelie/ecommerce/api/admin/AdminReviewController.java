@@ -55,13 +55,13 @@ public class AdminReviewController {
         return reviewMapper.toResponse(review, productName, productImage);
     }
 
-    @PutMapping("/{id}/approve")
+    @PatchMapping("/{id}/status")
     public ResponseEntity<Void> approveReview(@PathVariable UUID id) {
         reviewService.approveReview(id);
         return ResponseEntity.noContent().build();
     }
 
-    @PutMapping("/{id}/reply")
+    @PostMapping("/{id}/replies")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> replyReview(@PathVariable UUID id, @Valid @RequestBody ReviewReplyRequest body) {
         reviewService.replyReview(id, body.reply());

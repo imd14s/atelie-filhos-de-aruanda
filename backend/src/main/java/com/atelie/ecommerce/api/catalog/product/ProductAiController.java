@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import java.util.UUID;
 
 /**
@@ -19,12 +21,13 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/products")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('ADMIN')")
 public class ProductAiController {
 
     private final AiContentService aiService;
     private final ProductService productService;
 
-    @PostMapping("/{id}/ai/generate-description")
+    @PostMapping("/{id}/ai-descriptions")
     public ResponseEntity<AiDescriptionResponse> generateDescription(@PathVariable UUID id) {
         Product product = productService.findById(id);
         
@@ -34,7 +37,7 @@ public class ProductAiController {
         return ResponseEntity.ok(new AiDescriptionResponse(description));
     }
 
-    @PostMapping("/{id}/ai/remove-background")
+    @PostMapping("/{id}/ai-background-removals")
     public ResponseEntity<AiBackgroundRemovalResponse> removeBackground(@PathVariable UUID id) {
         Product product = productService.findById(id);
         

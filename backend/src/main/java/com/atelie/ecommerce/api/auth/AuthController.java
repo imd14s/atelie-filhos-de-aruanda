@@ -30,13 +30,13 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
-    @PostMapping("/verify")
+    @PostMapping("/verifications")
     public ResponseEntity<String> verify(@Valid @RequestBody VerifyRequest request) {
         String msg = authService.verifyCustomer(request);
         return ResponseEntity.ok(msg);
     }
 
-    @PostMapping("/resend-verification")
+    @PostMapping("/verification-codes")
     public ResponseEntity<Void> resendVerification(@RequestParam String email) {
         authService.resendVerificationCode(email);
         return ResponseEntity.ok().build();

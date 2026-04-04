@@ -1,11 +1,13 @@
 package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.api.marketing.dto.CouponResponseDTO;
+import com.atelie.ecommerce.api.marketing.dto.CouponValidationRequest;
 import com.atelie.ecommerce.api.marketing.dto.CouponValidationResponse;
 import com.atelie.ecommerce.api.marketing.mapper.CouponMapper;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.CouponService;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -13,7 +15,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -39,15 +40,17 @@ public class CouponController {
                 .collect(Collectors.toList()));
     }
 
-    @GetMapping("/validate")
+    @PostMapping("/validations")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<CouponValidationResponse> validate(
-            @RequestParam String code,
-            @RequestParam BigDecimal total,
-            @RequestParam(required = false) List<String> items,
+            @Valid @RequestBody CouponValidationRequest request,
             @AuthenticationPrincipal UserPrincipal principal) {
         UUID userId = UUID.fromString(principal.getId());
-        CouponValidationResult result = couponService.validate(code, userId, total, items);
-        return ResponseEntity.ok(couponMapper.toValidationResponse(result, total.subtract(result.discountAmount())));
+        CouponValidationResult result = couponService.validate(
+                request.code(), 
+                userId, 
+                request.total(), 
+                request.items());
+        return ResponseEntity.ok(couponMapper.toValidationResponse(result, request.total().subtract(result.discountAmount())));
     }
 }

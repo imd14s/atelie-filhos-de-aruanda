@@ -88,10 +88,10 @@ class CheckoutControllerIntegrationTest {
         when(paymentService.processPayment(any()))
                 .thenReturn(mockPayment);
 
-        mockMvc.perform(post("/api/checkout/process")
+        mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.orderId").value(mockOrder.getId()))
                 .andExpect(jsonPath("$.payment.status").value("pending"))
                 .andExpect(jsonPath("$.payment.metadata.qr_code").value("000201..."));
@@ -131,10 +131,10 @@ class CheckoutControllerIntegrationTest {
         when(paymentService.processPayment(any()))
                 .thenReturn(mockPayment);
 
-        mockMvc.perform(post("/api/checkout/process")
+        mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.payment.status").value("approved"));
     }
 
@@ -146,7 +146,7 @@ class CheckoutControllerIntegrationTest {
                 null, null, null, null, null, null, null, null, null, null
         );
 
-        mockMvc.perform(post("/api/checkout/process")
+        mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());

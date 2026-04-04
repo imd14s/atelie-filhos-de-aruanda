@@ -122,9 +122,9 @@ public class ProductControllerIntegrationTest {
 
         given(productService.uploadImage(any())).willReturn(mockResponse);
 
-        mockMvc.perform(multipart("/api/products/upload-image")
+        mockMvc.perform(multipart("/api/products/images")
                 .file(file))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(randomId.toString()))
                 .andExpect(jsonPath("$.url").value("http://res.cloudinary.com/test.jpg"));
     }

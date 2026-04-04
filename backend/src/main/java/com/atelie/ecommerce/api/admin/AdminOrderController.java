@@ -30,16 +30,7 @@ public class AdminOrderController {
                 .map(orderMapper::toSummaryResponse));
     }
 
-    @PostMapping("/{id}/cancel")
-    public ResponseEntity<Void> cancel(
-            @PathVariable UUID id, 
-            @RequestParam(required = false, defaultValue = "Admin request") String reason, 
-            @AuthenticationPrincipal UserPrincipal principal) {
-        orderService.cancelOrder(id, reason, principal);
-        return ResponseEntity.noContent().build();
-    }
-
-    @PostMapping("/{id}/refund")
+    @PostMapping("/{id}/refunds")
     public ResponseEntity<AdminOrderSummaryResponse> refund(
             @PathVariable UUID id, 
             @AuthenticationPrincipal UserPrincipal principal) {
@@ -47,9 +38,9 @@ public class AdminOrderController {
         return ResponseEntity.ok(orderMapper.toSummaryResponse(order));
     }
 
-    @PostMapping("/{id}/shipping-label")
+    @PostMapping("/{id}/labels")
     public ResponseEntity<Void> generateLabel(@PathVariable UUID id) {
         orderService.generateShippingLabel(id);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.noContent().build();
     }
 }

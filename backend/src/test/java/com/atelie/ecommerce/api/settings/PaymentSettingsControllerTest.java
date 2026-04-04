@@ -19,6 +19,7 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.hamcrest.Matchers.*;
@@ -69,9 +70,32 @@ public class PaymentSettingsControllerTest {
 
         mockMvc.perform(put("/api/settings/payment/" + id)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(provider)))
+                .content(objectMapper.writeValueAsString(provider))
+                .with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name", is("Mercado Pago")))
                 .andExpect(jsonPath("$.config.public_key", is("PK-123")));
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = { "ADMIN" })
+    void toggle_ShouldToggleStatus() throws Exception {
+        UUID id = UUID.randomUUID();
+        com.atelie.ecommerce.infrastructure.persistence.payment.entity.PaymentProviderEntity initial = new com.atelie.ecommerce.infrastructure.persistence.payment.entity.PaymentProviderEntity();
+        initial.setId(id);
+        initial.setName("Test");
+        initial.setEnabled(false);
+
+        when(repository.findById(id)).thenReturn(java.util.Optional.of(initial));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        com.atelie.ecommerce.api.settings.dto.ToggleStatusRequest request = new com.atelie.ecommerce.api.settings.dto.ToggleStatusRequest(true);
+
+        mockMvc.perform(patch("/api/settings/payment/" + id + "/status")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+                .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabled", is(true)));
     }
 }

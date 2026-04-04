@@ -33,9 +33,15 @@ public class EmailCampaignController {
         return ResponseEntity.ok(campaignService.getCampaignStatus(id));
     }
 
-    @PostMapping("/{id}/start")
-    public ResponseEntity<Void> startCampaign(@PathVariable UUID id) {
-        campaignService.startCampaign(id);
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<Void> updateStatus(@PathVariable UUID id, @RequestBody String status) {
+        if ("START".equalsIgnoreCase(status)) {
+            campaignService.startCampaign(id);
+        } else if ("CANCEL".equalsIgnoreCase(status)) {
+            campaignService.cancelCampaign(id);
+        } else {
+            return ResponseEntity.badRequest().build();
+        }
         return ResponseEntity.ok().build();
     }
 
@@ -48,11 +54,5 @@ public class EmailCampaignController {
     public ResponseEntity<Void> deleteCampaign(@PathVariable UUID id) {
         campaignService.deleteCampaign(id);
         return ResponseEntity.noContent().build();
-    }
-
-    @PostMapping("/{id}/cancel")
-    public ResponseEntity<Void> cancelCampaign(@PathVariable UUID id) {
-        campaignService.cancelCampaign(id);
-        return ResponseEntity.ok().build();
     }
 }

@@ -591,28 +591,30 @@ Erradicar práticas anti-profissionais remanescentes do projeto backend, central
 ---
 
 ### Fase 5: Santificação RESTful — Correção de URLs e Verbos HTTP
-- `[ ]` **[CP-5.1]** Refatorar `PasswordResetController`: `POST /reset` → `PUT /api/auth/password-reset` ou `POST .../confirm`.
-- `[ ]` **[CP-5.2]** Refatorar `ProductAiController`: remover verbos das URLs.
-- `[ ]` **[CP-5.3]** Refatorar `MediaController` e `ProductController`: remover `/upload` e `/upload-image`.
-- `[ ]` **[CP-5.4]** Refatorar `ShippingController`: `/quote` → `/quotes`, remover `/configs/refresh`.
-- `[ ]` **[CP-5.5]** Refatorar `CheckoutController`: `/process` → raiz do recurso.
-- `[ ]` **[CP-5.6]** Refatorar `EmailCampaignController`: `/start` e `/cancel` → `PATCH .../status`.
-- `[ ]` **[CP-5.7]** Refatorar `AdminReviewController`: `/approve` e `/reply` → `PATCH .../status` e `POST .../replies`.
-- `[ ]` **[CP-5.8]** Refatorar `PaymentSettingsController`: `/toggle` → `PATCH /{id}` com body.
-- `[ ]` **[CP-5.9]** Corrigir status codes de DELETE: `EmailSignatureController` e `UserProfileController` devem retornar `204`.
-- `[ ]` **[CP-5.10]** Refatorar `OrderController`: 5 endpoints de verbo (`/cancel`, `/approve`, `/ship`, `/delivered`, `/out-for-delivery`) → `PATCH /{id}/status`.
-- `[ ]` **[CP-5.11]** Refatorar `AdminOrderController`: `/cancel` → `PATCH .../status`, `/refund` → `POST .../refunds`, `/shipping-label` → `POST .../labels`.
-- `[ ]` **[CP-5.12]** Refatorar `EmailQueueController`: `/retry` → `POST .../retries`, `/retry-failed` → `POST .../retries`.
-- `[ ]` **[CP-5.13]** Refatorar `NewsletterController`: `/subscribe` → `POST .../subscriptions`, `/unsubscribe` → `DELETE`, `/verify` → `POST .../verifications`.
-- `[ ]` **[CP-5.14]** Refatorar `AuthController`: `/verify` → `.../verifications`, `/resend-verification` → `.../verification-codes`.
-- `[ ]` **[CP-5.15]** Refatorar `AdminBlogController`: `PATCH /comments/{id}/reply` → `POST .../replies`.
-- `[ ]` **[CP-5.16]** Refatorar `ReviewController`: `GET /check-reviewed` → `GET .../status`.
+- [x] **[CP-5.1]** Refatorar `PasswordResetController`: `POST /reset` → `PUT /api/auth/password-reset` ou `POST .../confirm`.
+- [x] **[CP-5.2]** Refatorar `ProductAiController`: remover verbos das URLs.
+- [x] **[CP-5.3]** Refatorar `MediaController` e `ProductController`: remover `/upload` e `/upload-image`.
+- [x] **[CP-5.4]** Refatorar `ShippingController`: `/quote` → `/quotes`, remover `/configs/refresh`.
+- [x] **[CP-5.5]** Refatorar `CheckoutController`: `/process` → raiz do recurso.
+- [x] **[CP-5.6]** Refatorar `EmailCampaignController`: `/start` e `/cancel` → `PATCH .../status`.
+- [x] **[CP-5.7]** Refatorar `AdminReviewController`: `/approve` e `/reply` → `PATCH .../status` e `POST .../replies`.
+- [x] **[CP-5.8]** Refatorar `PaymentSettingsController`: `/toggle` → `PATCH /{id}` com body.
+- [x] **[CP-5.9]** Corrigir status codes de DELETE: `EmailSignatureController` e `UserProfileController` devem retornar `204`.
+- [x] **[CP-5.10]** Refatorar `OrderController`: 5 endpoints de verbo (`/cancel`, `/approve`, `/ship`, `/delivered`, `/out-for-delivery`) → `PATCH /{id}/status`.
+- [x] **[CP-5.11]** Refatorar `AdminOrderController`: `/cancel` → `PATCH .../status`, `/refund` → `POST .../refunds`, `/shipping-label` → `POST .../labels`.
+- [x] **[CP-5.12]** Refatorar `EmailQueueController`: `/retry` → `POST .../retries`, `/retry-failed` → `POST .../retries`.
+- [x] **[CP-5.13]** Refatorar `NewsletterController`: `/subscribe` → `POST .../subscriptions`, `/unsubscribe` → `DELETE`, `/verify` → `POST .../verifications`.
+- [x] **[CP-5.14]** Refatorar `AuthController`: `/verify` → `.../verifications`, `/resend-verification` → `.../verification-codes`.
+- [x] **[CP-5.15]** Refatorar `AdminBlogController`: `PATCH /comments/{id}/reply` → `POST .../replies`.
+- `[x]` **[CP-5.16]** Refatorar `ReviewController`: `GET /check-reviewed` → `GET .../status`.
+- `[x]` **[CP-5.17]** Refatorar `CouponController`: `/validate` → `/validations` (POST) com DTO dedicado.
 
 ---
 
 ### Fase 6: Limpeza de Padrões — DTOs, Error Handling, Disciplina
 - `[ ]` **[CP-6.1]** Criar DTOs para `EmailTemplate`, `EmailCampaign`, `EmailSignature`, `SystemConfig`, `PaymentProvider`, `AbandonedCartConfig`, `EmailQueue`, `AnalyticsSettings` (Request + Response).
-- `[ ]` **[CP-6.2]** Remover TODOS os `try/catch(Exception)` dos Controllers. Delegar ao `GlobalExceptionHandler`.
+- `[ ]` **[CP-6.2]** Remover TODOS os `try/catch(Exception)` dosclear
+ Controllers. Delegar ao `GlobalExceptionHandler`.
 - `[ ]` **[CP-6.3]** Substituir todas as respostas `body("string bruta")` por `ErrorResponse` DTO padronizado.
 - `[ ]` **[CP-6.4]** Avaliar e remover `ReflectionPropertyUtils` — padrão frágil baseado em reflexão que deve ser substituído por Mappers tipados.
 - `[ ]` **[CP-6.5]** Limpar imports não utilizados em todo o projeto (OrderService, MercadoPagoPaymentDriver, MelhorEnvioDriver, etc.).

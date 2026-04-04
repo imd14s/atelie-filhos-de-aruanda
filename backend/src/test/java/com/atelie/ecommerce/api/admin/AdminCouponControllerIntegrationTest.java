@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.api.marketing;
+package com.atelie.ecommerce.api.admin;
 
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import com.atelie.ecommerce.domain.marketing.gateway.CouponGateway;
@@ -14,9 +14,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
-import java.util.Map;
-import java.util.UUID;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.hamcrest.Matchers.*;
@@ -24,7 +23,7 @@ import static org.hamcrest.Matchers.*;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-public class CouponControllerTest {
+public class AdminCouponControllerIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -50,9 +49,10 @@ public class CouponControllerTest {
         coupon.setUsageLimit(100);
 
         mockMvc.perform(post("/api/admin/marketing/coupons")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(coupon)))
-                .andExpect(status().isCreated()) // Or ok depending on impl
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.code", is("TEST10")));
     }
 

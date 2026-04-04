@@ -26,7 +26,7 @@ public class NewsletterController {
     private final NewsletterService newsletterService;
     private final NewsletterMapper newsletterMapper;
 
-    @PostMapping("/subscribe")
+    @PostMapping("/subscriptions")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<NewsletterMessageResponse> subscribe(@AuthenticationPrincipal UserPrincipal principal) {
         String email = principal.getEmail();
@@ -37,13 +37,13 @@ public class NewsletterController {
         ));
     }
 
-    @PostMapping("/verify")
+    @PostMapping("/verifications")
     public ResponseEntity<NewsletterMessageResponse> verify(@Valid @RequestBody NewsletterTokenRequest request) {
         String message = newsletterService.verify(request.getToken());
         return ResponseEntity.ok(NewsletterMessageResponse.of(message));
     }
 
-    @PostMapping("/unsubscribe")
+    @PostMapping("/unsubscriptions")
     public ResponseEntity<NewsletterMessageResponse> unsubscribe(@Valid @RequestBody NewsletterTokenRequest request) {
         String message = newsletterService.unsubscribe(request.getToken());
         return ResponseEntity.ok(NewsletterMessageResponse.of(message));

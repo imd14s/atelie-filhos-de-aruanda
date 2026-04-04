@@ -67,3 +67,23 @@ Esse arquivo serve para documentar os testes que devem ser realizados no sistema
 [] deve ser enviado email quando uma campanha de email for criada.
 [] deve ser possivel salvar as configuração da assinaturas de email.
 [] deve ser possivel acessa as configurações de assinaturas de email.
+
+## Cupons
+[] deve ser possivel criar cupom com todos as informações, porem somente admin pode criar.
+[] deve ser possivel deixa cupoms publicos e privados.
+[] deve ser  possivel configurar cupom com valor minimo de compra.
+[] deve ser  possivel configurar cupom com valor maximo de desconto.
+[] deve ser  possivel configurar cupom com quantidade de uso.
+[] deve ser  possivel configurar cupom com quantidade de uso por cliente.
+[] um cupom tem que possibilitar a configuração de tempo de expiração.
+[] um cupom deve ser possivel configurar para ser usado em produtos especificos.
+[] um cupom deve ser possivel configurar se o cupom esta ligado a uma assinatura ou não.
+
+## assinaturas
+[] somente usuarios admin podem criar assinaturas.
+[] as assinaturas devem possivel configurar preço, nome, descrição, imagens capa, selecionar produtos variaveis, tempo de renovação, descontos aplicados por cada periodo.
+[] um usuario cliente pode criar assinaturas com produtos variantes pré-definida, onde ele pode selecionar uma quantidade definida pelo admin.
+[] somente um admin pode modificar as configurações das assinaturas criadas pelo usuario cliente, como porcentagem de desconto no valor total, quantidade de produtos, tempo de renovação, produtos variantes.
+[] um usuario cliente pode cancelar sua assinatura a qualquer momento.
+[] um usuario cliente pode pausar sua assinatura a qualquer momento.
+[] uma assinatura so pode ser renovada quando o cliente pagar o valor total da assinatura.

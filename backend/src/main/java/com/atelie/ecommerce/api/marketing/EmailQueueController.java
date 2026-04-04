@@ -21,7 +21,7 @@ public class EmailQueueController {
         return emailQueueService.listAll();
     }
 
-    @PostMapping("/{id}/retry")
+    @PostMapping("/{id}/retries")
     public ResponseEntity<EmailQueue> retry(@PathVariable UUID id) {
         EmailQueue result = emailQueueService.retry(id);
         if (result != null) {
@@ -38,7 +38,7 @@ public class EmailQueueController {
         return ResponseEntity.notFound().build();
     }
 
-    @PostMapping("/retry-failed")
+    @PostMapping("/retries")
     public ResponseEntity<Void> retryAllFailed() {
         emailQueueService.retryAllFailed();
         return ResponseEntity.ok().build();

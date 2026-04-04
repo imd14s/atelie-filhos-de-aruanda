@@ -86,7 +86,8 @@ public class SecurityConfig {
                         .requestMatchers("/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/verify").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/verifications").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/verification-codes").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/google").permitAll()
                         .requestMatchers("/api/auth/password-reset/**").permitAll()
                         
@@ -104,7 +105,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/checkout/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
                         .requestMatchers("/api/shipping/quote").permitAll()
                         .requestMatchers("/api/shipping/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
-                        .requestMatchers(HttpMethod.POST, "/api/newsletter/subscribe").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/newsletter/subscriptions").authenticated()
                         .requestMatchers("/api/newsletter/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/contact").permitAll()
 

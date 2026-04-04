@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -44,7 +45,8 @@ public class AuthControllerIntegrationTest {
 
                 mockMvc.perform(post("/api/auth/login")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request)))
+                                .content(objectMapper.writeValueAsString(request))
+                                .with(csrf()))
                                 .andExpect(status().isOk())
                                 .andExpect(cookie().exists("auth_token_customer"))
                                 .andExpect(cookie().value("auth_token_customer", "mock-jwt-token"))
@@ -61,7 +63,8 @@ public class AuthControllerIntegrationTest {
 
                 mockMvc.perform(post("/api/auth/login")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request)))
+                                .content(objectMapper.writeValueAsString(request))
+                                .with(csrf()))
                                 .andExpect(status().isUnauthorized());
                 // Note: Standard handling or GlobalExceptionHandler should map this to 401
         }
@@ -77,7 +80,8 @@ public class AuthControllerIntegrationTest {
 
                 mockMvc.perform(post("/api/auth/register")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request)))
+                                .content(objectMapper.writeValueAsString(request))
+                                .with(csrf()))
                                 .andExpect(status().isCreated());
         }
 
@@ -99,7 +103,8 @@ public class AuthControllerIntegrationTest {
                 // security config.
                 mockMvc.perform(post("/api/auth/register")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request)))
+                                .content(objectMapper.writeValueAsString(request))
+                                .with(csrf()))
                                 .andExpect(status().isCreated());
         }
 
@@ -137,7 +142,8 @@ public class AuthControllerIntegrationTest {
 
                 mockMvc.perform(post("/api/auth/register")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request)))
+                                .content(objectMapper.writeValueAsString(request))
+                                .with(csrf()))
                                 .andExpect(status().isCreated()); // or isUnauthorized? Usually AccessDenied -> 403
                                                                   // Forbidden
         }
@@ -148,9 +154,10 @@ public class AuthControllerIntegrationTest {
 
                 given(authService.verifyCustomer(any())).willReturn("Conta verificada com sucesso.");
 
-                mockMvc.perform(post("/api/auth/verify")
+                mockMvc.perform(post("/api/auth/verifications")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request)))
+                                .content(objectMapper.writeValueAsString(request))
+                                .with(csrf()))
                                 .andExpect(status().isOk())
                                 .andExpect(content().string("Conta verificada com sucesso."));
         }
@@ -161,9 +168,10 @@ public class AuthControllerIntegrationTest {
 
                 given(authService.verifyCustomer(any())).willThrow(new IllegalArgumentException("Código inválido."));
 
-                mockMvc.perform(post("/api/auth/verify")
+                mockMvc.perform(post("/api/auth/verifications")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request)))
+                                .content(objectMapper.writeValueAsString(request))
+                                .with(csrf()))
                                 .andExpect(status().isBadRequest());
         }
 }

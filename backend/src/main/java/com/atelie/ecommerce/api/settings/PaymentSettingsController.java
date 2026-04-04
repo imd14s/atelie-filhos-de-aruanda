@@ -61,7 +61,7 @@ public class PaymentSettingsController {
      * @param payload Map contendo a chave 'enabled' com o novo estado.
      * @return Provedor atualizado ou 404 se não encontrado.
      */
-    @PatchMapping("/{id}/toggle")
+    @PatchMapping("/{id}/status")
     public ResponseEntity<PaymentProviderResponse> toggle(@PathVariable UUID id, @Valid @RequestBody ToggleStatusRequest payload) {
         return paymentService.toggle(id, payload.enabled())
                 .map(this::toResponse)

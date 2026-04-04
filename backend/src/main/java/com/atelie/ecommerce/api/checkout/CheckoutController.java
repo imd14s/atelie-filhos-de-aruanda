@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -20,12 +21,12 @@ public class CheckoutController {
 
     private final CheckoutService checkoutService;
 
-    @PostMapping("/process")
+    @PostMapping
     @Operation(summary = "Processar checkout unificado (Pedido + Pagamento)")
     public ResponseEntity<CheckoutResponse> processOrder(
             @Valid @RequestBody CheckoutProcessRequest request,
             @AuthenticationPrincipal UserPrincipal principal) {
         
-        return ResponseEntity.ok(checkoutService.processCheckout(request, principal));
+        return ResponseEntity.status(HttpStatus.CREATED).body(checkoutService.processCheckout(request, principal));
     }
 }

@@ -55,7 +55,7 @@ public class CheckoutControllerTest {
                 null, null, null, null, null, null, null, null, null, null, null
         );
 
-        mockMvc.perform(post("/api/checkout/process")
+        mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
@@ -79,7 +79,7 @@ public class CheckoutControllerTest {
                 null, null, null, null, null, null, null, null, null, null, null
         );
 
-        mockMvc.perform(post("/api/checkout/process")
+        mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());

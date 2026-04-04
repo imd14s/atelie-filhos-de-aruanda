@@ -83,7 +83,7 @@ public class ReviewController {
         return ResponseEntity.ok(reviewService.getPendingReviews(UUID.fromString(userPrincipal.getId())));
     }
 
-    @GetMapping("/check-reviewed")
+    @GetMapping("/status")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Check if a product in an order has already been reviewed by the user")
     public ResponseEntity<Boolean> checkProductReviewed(

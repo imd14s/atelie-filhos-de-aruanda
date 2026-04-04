@@ -17,15 +17,15 @@ public class PasswordResetController {
         this.passwordResetService = passwordResetService;
     }
 
-    @PostMapping("/request")
+    @PostMapping("/requests")
     public ResponseEntity<Void> requestReset(@Valid @RequestBody PasswordResetRequest request) {
         passwordResetService.requestReset(request.getEmail());
         return ResponseEntity.ok().build();
     }
 
-    @PostMapping("/reset")
+    @PostMapping("/confirm")
     public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordCommitRequest request) {
         passwordResetService.resetPassword(request.getToken(), request.getNewPassword());
-        return ResponseEntity.ok().build();
+        return ResponseEntity.noContent().build();
     }
 }

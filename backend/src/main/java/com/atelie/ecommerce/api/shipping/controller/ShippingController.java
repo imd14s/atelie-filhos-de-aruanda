@@ -1,6 +1,5 @@
 package com.atelie.ecommerce.api.shipping.controller;
 
-import com.atelie.ecommerce.api.config.DynamicConfigService;
 import com.atelie.ecommerce.api.shipping.dto.ShippingQuoteRequest;
 import com.atelie.ecommerce.api.shipping.dto.ShippingQuoteResponse;
 import com.atelie.ecommerce.application.service.shipping.ShippingService;
@@ -17,14 +16,12 @@ public class ShippingController {
     private static final Logger log = LoggerFactory.getLogger(ShippingController.class);
 
     private final ShippingService shippingService;
-    private final DynamicConfigService dynamicConfigService;
 
-    public ShippingController(ShippingService shippingService, DynamicConfigService dynamicConfigService) {
+    public ShippingController(ShippingService shippingService) {
         this.shippingService = shippingService;
-        this.dynamicConfigService = dynamicConfigService;
     }
 
-    @PostMapping("/quote")
+    @PostMapping("/quotes")
     public ResponseEntity<ShippingQuoteResponse> quote(@Valid @RequestBody ShippingQuoteRequest req) {
         log.info("[DEBUG] Requisição de frete iniciada - CEP: {}, Subtotal: {}, Itens: {}, Provider Forçado: {}", 
                 req.getCep(), req.getSubtotal(), (req.getItems() != null ? req.getItems().size() : 0), req.getProvider());
@@ -44,11 +41,5 @@ public class ShippingController {
             log.error("[DEBUG] Erro crítico no cálculo de frete: {}", e.getMessage(), e);
             throw e;
         }
-    }
-
-    @PostMapping("/configs/refresh")
-    public ResponseEntity<Void> refreshConfigs() {
-        dynamicConfigService.refresh();
-        return ResponseEntity.noContent().build();
     }
 }

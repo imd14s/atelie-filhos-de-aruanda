@@ -5,6 +5,8 @@ import com.atelie.ecommerce.api.order.dto.OrderResponse;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.order.ReverseLogisticsService;
 import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.api.order.dto.OrderStatusUpdateRequest;
+import com.atelie.ecommerce.domain.order.model.OrderStatus;
 
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import jakarta.validation.Valid;
@@ -69,38 +71,25 @@ public class OrderController {
         return ResponseEntity.ok(orderMapper.toResponse(order));
     }
 
-    @PatchMapping("/{id}/cancel")
+    @PatchMapping("/{id}/status")
     @PreAuthorize("@orderAuthorizer.canAccess(#id, authentication)")
-    public ResponseEntity<Void> cancelOrder(@PathVariable UUID id, @RequestBody(required = false) String reason, @AuthenticationPrincipal UserPrincipal principal) {
-        orderService.cancelOrder(id, reason != null ? reason : "Cancelado pelo usuário", principal);
-        return ResponseEntity.noContent().build();
-    }
+    public ResponseEntity<Void> updateStatus(@PathVariable UUID id, @Valid @RequestBody OrderStatusUpdateRequest request, @AuthenticationPrincipal UserPrincipal principal) {
+        // Regras de Autorização Fina (Somente ADMIN pode mudar para esses estados)
+        if (request.getStatus() == OrderStatus.PAID || request.getStatus() == OrderStatus.SHIPPED || request.getStatus() == OrderStatus.OUT_FOR_DELIVERY) {
+            boolean isAdmin = principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+            if (!isAdmin) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
+        }
 
-    @PatchMapping("/{id}/approve")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> approveOrder(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
-        orderService.approveOrder(id, principal);
-        return ResponseEntity.noContent().build();
-    }
-
-    @PatchMapping("/{id}/ship")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> markAsShipped(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
-        orderService.markAsShipped(id, principal);
-        return ResponseEntity.noContent().build();
-    }
-
-    @PatchMapping("/{id}/delivered")
-    @PreAuthorize("@orderAuthorizer.canAccess(#id, authentication)")
-    public ResponseEntity<Void> markAsDelivered(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
-        orderService.markAsDelivered(id, principal);
-        return ResponseEntity.noContent().build();
-    }
-
-    @PatchMapping("/{id}/out-for-delivery")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> markAsOutForDelivery(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
-        orderService.markAsOutForDelivery(id, principal);
+        switch (request.getStatus()) {
+            case CANCELED -> orderService.cancelOrder(id, request.getReason() != null ? request.getReason() : "Cancelado", principal);
+            case PAID -> orderService.approveOrder(id, principal);
+            case SHIPPED -> orderService.markAsShipped(id, principal);
+            case DELIVERED -> orderService.markAsDelivered(id, principal);
+            case OUT_FOR_DELIVERY -> orderService.markAsOutForDelivery(id, principal);
+            case PENDING -> throw new IllegalArgumentException("Não é possível reverter para status PENDING manualmente");
+        }
         return ResponseEntity.noContent().build();
     }
 
