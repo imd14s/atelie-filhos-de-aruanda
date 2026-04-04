@@ -7,6 +7,7 @@ import com.atelie.ecommerce.domain.customer.model.UserAddress;
 import com.atelie.ecommerce.api.customer.mapper.UserAddressMapper;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -50,7 +51,7 @@ public class UserAddressController {
         UUID userId = UUID.fromString(principal.getId());
         
         UserAddress address = addressMapper.toDomain(request);
-        return ResponseEntity.ok(addressMapper.toResponse(addressService.createAddress(userId, address)));
+        return ResponseEntity.status(HttpStatus.CREATED).body(addressMapper.toResponse(addressService.createAddress(userId, address)));
     }
 
     @PutMapping("/{addressId}")

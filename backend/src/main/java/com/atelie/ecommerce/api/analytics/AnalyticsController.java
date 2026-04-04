@@ -9,6 +9,8 @@ import com.atelie.ecommerce.api.analytics.dto.PerformanceMetricsResponse;
 import com.atelie.ecommerce.api.analytics.dto.RetentionMetricsResponse;
 import com.atelie.ecommerce.application.service.analytics.AnalyticsService;
 import java.util.List;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import com.atelie.ecommerce.api.analytics.dto.AnalyticsEventRequest;
@@ -67,8 +69,8 @@ public class AnalyticsController {
     }
 
     @PostMapping("/events")
-    public ResponseEntity<Void> recordEvent(@RequestBody AnalyticsEventRequest request) {
+    public ResponseEntity<Void> recordEvent(@Valid @RequestBody AnalyticsEventRequest request) {
         analyticsService.recordEvent(request);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 }

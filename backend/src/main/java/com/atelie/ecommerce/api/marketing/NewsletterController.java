@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -31,7 +32,7 @@ public class NewsletterController {
     public ResponseEntity<NewsletterMessageResponse> subscribe(@AuthenticationPrincipal UserPrincipal principal) {
         String email = principal.getEmail();
         newsletterService.subscribe(email);
-        return ResponseEntity.ok(NewsletterMessageResponse.of(
+        return ResponseEntity.status(HttpStatus.CREATED).body(NewsletterMessageResponse.of(
                 "Assinatura realizada com sucesso! Você receberá nossas novidades por e-mail.",
                 email
         ));

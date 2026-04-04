@@ -4,13 +4,16 @@ import com.atelie.ecommerce.api.inventory.dto.InventoryAdjustmentRequest;
 import com.atelie.ecommerce.api.inventory.dto.InventoryBalanceResponse;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/inventory")
+@PreAuthorize("hasRole('ADMIN')")
 public class InventoryController {
 
     private final InventoryService inventoryService;
@@ -38,6 +41,6 @@ public class InventoryController {
                 request.reason(), 
                 request.referenceId()
         );
-        return ResponseEntity.ok().build();
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 }

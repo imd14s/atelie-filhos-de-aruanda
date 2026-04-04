@@ -3,8 +3,6 @@ package com.atelie.ecommerce.api.checkout;
 import com.atelie.ecommerce.api.checkout.dto.CheckoutItemRequest;
 import com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest;
 import com.atelie.ecommerce.api.checkout.dto.CheckoutShippingRequest;
-import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
-import com.atelie.ecommerce.api.payment.dto.PaymentMetadata;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
@@ -18,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
@@ -57,20 +56,18 @@ public class CheckoutDDTTest {
 
     private static Stream<Arguments> provideCheckoutScenarios() {
         return Stream.of(
-            // Scenario 1: Success for PIX
             Arguments.of(
-                "pix", "pix", "pending", 201
+                "pix", "pix", "pending", HttpStatus.CREATED
             ),
-            // Scenario 2: Success for CARD
             Arguments.of(
-                "card", "visa", "approved", 201
+                "card", "visa", "approved", HttpStatus.CREATED
             )
         );
     }
 
     @ParameterizedTest
     @MethodSource("provideCheckoutScenarios")
-    void processCheckout_DDT(String method, String type, String expectedPaymentStatus, int expectedHttpStatus) throws Exception {
+    void processCheckout_DDT(String method, String type, String expectedPaymentStatus, HttpStatus expectedHttpStatus) throws Exception {
         UUID productId = UUID.randomUUID();
         CheckoutItemRequest item = new CheckoutItemRequest(productId, null, 1);
         CheckoutShippingRequest shipping = new CheckoutShippingRequest(
@@ -92,10 +89,12 @@ public class CheckoutDDTTest {
                 .discount(BigDecimal.ZERO)
                 .build();
 
-        PaymentResponse mockPayment = new PaymentResponse(
+        com.atelie.ecommerce.api.payment.dto.PaymentResponse mockPayment = 
+            new com.atelie.ecommerce.api.payment.dto.PaymentResponse(
                 expectedPaymentStatus, "MERCADOPAGO", new BigDecimal("100.00"), false, 
-                new PaymentMetadata(method.equals("pix") ? "qr_pix" : null, null, expectedPaymentStatus, null, null, null)
-        );
+                new com.atelie.ecommerce.api.payment.dto.PaymentMetadata(
+                    method.equals("pix") ? "qr_pix" : null, null, expectedPaymentStatus, null, null, null)
+            );
 
         when(mpCustomerClient.getOrCreateCustomerId(any(UUID.class))).thenReturn("cust_123");
         when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
@@ -104,7 +103,7 @@ public class CheckoutDDTTest {
         mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().is(expectedHttpStatus))
+                .andExpect(status().is(expectedHttpStatus.value()))
                 .andExpect(jsonPath("$.payment.status").value(expectedPaymentStatus));
     }
 }

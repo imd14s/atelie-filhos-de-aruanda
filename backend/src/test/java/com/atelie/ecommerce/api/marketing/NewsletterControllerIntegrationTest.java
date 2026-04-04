@@ -80,8 +80,9 @@ public class NewsletterControllerIntegrationTest {
     @Test
     @org.springframework.security.test.context.support.WithUserDetails("test@example.com")
     void shouldSubscribe_AuthenticatedUser() throws Exception {
-        mockMvc.perform(post("/api/newsletter/subscriptions"))
-                .andExpect(status().isOk())
+        mockMvc.perform(post("/api/newsletter/subscriptions")
+                .with(csrf()))
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.message")
                         .value("Assinatura realizada com sucesso! Você receberá nossas novidades por e-mail."));
 

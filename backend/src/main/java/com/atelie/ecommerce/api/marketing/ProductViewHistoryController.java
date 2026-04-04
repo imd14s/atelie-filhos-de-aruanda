@@ -5,6 +5,8 @@ import com.atelie.ecommerce.application.service.marketing.ProductViewHistoryServ
 import com.atelie.ecommerce.api.marketing.dto.ProductViewHistoryResponse;
 import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
 import com.atelie.ecommerce.application.security.UserPrincipal;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -58,10 +60,10 @@ public class ProductViewHistoryController {
      * @return O registro de visualização criado com os dados do produto.
      */
     @PostMapping
-    public ResponseEntity<ProductViewHistoryResponse> recordView(@RequestBody HistoryRequest request, @AuthenticationPrincipal UserPrincipal principal) {
+    public ResponseEntity<ProductViewHistoryResponse> recordView(@Valid @RequestBody HistoryRequest request, @AuthenticationPrincipal UserPrincipal principal) {
         UUID userId = UUID.fromString(principal.getId());
         var record = historyService.recordViewWithProduct(userId, request.productId());
-        return ResponseEntity.ok(new ProductViewHistoryResponse(
+        return ResponseEntity.status(HttpStatus.CREATED).body(new ProductViewHistoryResponse(
             record.userId(),
             record.productId(),
             productMapper.toResponse(record.product()),

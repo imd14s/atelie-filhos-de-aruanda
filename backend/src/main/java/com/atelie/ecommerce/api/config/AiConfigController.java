@@ -4,6 +4,8 @@ import com.atelie.ecommerce.api.config.dto.AiConfigRequest;
 import com.atelie.ecommerce.api.config.dto.AiConfigResponse;
 import com.atelie.ecommerce.application.service.config.AiConfigService;
 import com.atelie.ecommerce.domain.config.model.AiConfig;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -36,7 +38,7 @@ public class AiConfigController {
     }
 
     @PostMapping
-    public ResponseEntity<AiConfigResponse> save(@RequestBody AiConfigRequest request) {
+    public ResponseEntity<AiConfigResponse> save(@Valid @RequestBody AiConfigRequest request) {
         AiConfig domain = AiConfig.builder()
                 .id(request.getId())
                 .nomeIa(request.getNomeIa())
@@ -44,7 +46,7 @@ public class AiConfigController {
                 .prePrompt(request.getPrePrompt())
                 .build();
         AiConfig saved = aiConfigService.saveConfig(domain);
-        return ResponseEntity.ok(toResponse(saved));
+        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(saved));
     }
 
     private AiConfigResponse toResponse(AiConfig domain) {

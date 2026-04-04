@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -46,15 +47,15 @@ public class PasswordResetDDTTest {
     private record RequestScenario(
             String description,
             String email,
-            int expectedStatus
+            HttpStatus expectedStatus
     ) {}
 
     private static Stream<Arguments> requestScenarios() {
         return Stream.of(
-            Arguments.of(new RequestScenario("Sucesso: Email válido", "user@example.com", 200)),
-            Arguments.of(new RequestScenario("Erro: Email inválido", "not-an-email", 400)),
-            Arguments.of(new RequestScenario("Erro: Email em branco", "", 400)),
-            Arguments.of(new RequestScenario("Erro: Email nulo", null, 400))
+            Arguments.of(new RequestScenario("Sucesso: Email válido", "user@example.com", HttpStatus.OK)),
+            Arguments.of(new RequestScenario("Erro: Email inválido", "not-an-email", HttpStatus.BAD_REQUEST)),
+            Arguments.of(new RequestScenario("Erro: Email em branco", "", HttpStatus.BAD_REQUEST)),
+            Arguments.of(new RequestScenario("Erro: Email nulo", null, HttpStatus.BAD_REQUEST))
         );
     }
 
@@ -68,7 +69,7 @@ public class PasswordResetDDTTest {
         mockMvc.perform(post("/api/auth/password-reset/requests")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().is(scenario.expectedStatus()));
+                .andExpect(status().is(scenario.expectedStatus().value()));
     }
 
     // --- Cenários para Confirmação de Reset ---
@@ -77,22 +78,22 @@ public class PasswordResetDDTTest {
             String description,
             String token,
             String newPassword,
-            int expectedStatus,
+            HttpStatus expectedStatus,
             Exception serviceException
     ) {}
 
     private static Stream<Arguments> confirmScenarios() {
         return Stream.of(
             // Sucesso
-            Arguments.of(new ConfirmScenario("Sucesso: Dados válidos", "token-valid", "novaSenha123", 201, null)),
+            Arguments.of(new ConfirmScenario("Sucesso: Dados válidos", "token-valid", "novaSenha123", HttpStatus.NO_CONTENT, null)),
             
             // Validações de DTO
-            Arguments.of(new ConfirmScenario("Erro: Token em branco", "", "senha123", 400, null)),
-            Arguments.of(new ConfirmScenario("Erro: Senha muito curta", "token", "123", 400, null)),
-            Arguments.of(new ConfirmScenario("Erro: Senha em branco", "token", "", 400, null)),
+            Arguments.of(new ConfirmScenario("Erro: Token em branco", "", "senha123", HttpStatus.BAD_REQUEST, null)),
+            Arguments.of(new ConfirmScenario("Erro: Senha muito curta", "token", "123", HttpStatus.BAD_REQUEST, null)),
+            Arguments.of(new ConfirmScenario("Erro: Senha em branco", "token", "", HttpStatus.BAD_REQUEST, null)),
             
             // Erros de Negócio (Service)
-            Arguments.of(new ConfirmScenario("Erro: Token inválido/expirado", "token-inv", "senha123", 400, new IllegalArgumentException("Token inválido")))
+            Arguments.of(new ConfirmScenario("Erro: Token inválido/expirado", "token-inv", "senha123", HttpStatus.BAD_REQUEST, new IllegalArgumentException("Token inválido")))
         );
     }
 
@@ -107,9 +108,9 @@ public class PasswordResetDDTTest {
             doNothing().when(passwordResetService).resetPassword(anyString(), anyString());
         }
 
-        mockMvc.perform(post("/api/auth/password-reset/confirmations")
+        mockMvc.perform(post("/api/auth/password-reset/confirm")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().is(scenario.expectedStatus()));
+                .andExpect(status().is(scenario.expectedStatus().value()));
     }
 }

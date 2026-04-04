@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -41,7 +42,7 @@ public class AdminBlogController {
     @PostMapping("/categories")
     @Operation(summary = "Criar nova categoria")
     public ResponseEntity<BlogCategoryResponse> createCategory(@Valid @RequestBody BlogCategoryRequest request) {
-        return ResponseEntity.status(201).body(blogMapper.toResponse(
+        return ResponseEntity.status(HttpStatus.CREATED).body(blogMapper.toResponse(
                 blogService.createCategory(request.getName(), request.getParentId(), request.getActive())));
     }
 
@@ -101,7 +102,7 @@ public class AdminBlogController {
                                 .build())
                         .collect(Collectors.toList()) : null);
 
-        return ResponseEntity.status(201).body(blogMapper.toResponse(detail.post(), detail.products().stream()
+        return ResponseEntity.status(HttpStatus.CREATED).body(blogMapper.toResponse(detail.post(), detail.products().stream()
                 .map(dp -> BlogPostProductDto.builder()
                         .productId(dp.productId())
                         .position(dp.position())
@@ -167,7 +168,7 @@ public class AdminBlogController {
     @Operation(summary = "Aprovar, rejeitar ou marcar comentário como pendente")
     public ResponseEntity<BlogCommentResponse> updateCommentStatus(
             @PathVariable UUID id, 
-            @RequestBody BlogCommentStatusUpdateRequest request) {
+            @Valid @RequestBody BlogCommentStatusUpdateRequest request) {
         var detail = blogService.updateCommentStatus(id, request.getStatus());
         return ResponseEntity.ok(blogMapper.toResponse(detail.comment(), detail.userName(), detail.userPhotoUrl(), detail.postTitle()));
     }

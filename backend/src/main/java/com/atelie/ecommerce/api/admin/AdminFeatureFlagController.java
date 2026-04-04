@@ -4,6 +4,7 @@ import com.atelie.ecommerce.api.admin.dto.FeatureFlagRequest;
 import com.atelie.ecommerce.api.admin.dto.FeatureFlagResponse;
 import com.atelie.ecommerce.application.service.feature.FeatureFlagService;
 import com.atelie.ecommerce.domain.feature.model.FeatureFlag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -26,7 +27,7 @@ public class AdminFeatureFlagController {
     }
 
     @PostMapping
-    public FeatureFlagResponse createOrUpdate(@RequestBody FeatureFlagRequest dto) {
+    public FeatureFlagResponse createOrUpdate(@Valid @RequestBody FeatureFlagRequest dto) {
         FeatureFlag flag = featureFlagService.createOrUpdate(dto.getFlagKey(), dto.isEnabled(), dto.getValueJson());
         return FeatureFlagResponse.fromModel(flag);
     }

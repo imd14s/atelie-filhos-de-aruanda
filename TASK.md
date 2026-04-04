@@ -627,10 +627,10 @@ Erradicar práticas anti-profissionais remanescentes do projeto backend, central
 ---
 
 ### Fase 7: Hardening de Validação e Status Codes
-- `[ ]` **[CP-7.1]** Adicionar `@Valid` em TODOS os `@RequestBody` que estão sem validação (10 Controllers identificados).
-- `[ ]` **[CP-7.2]** Corrigir POST de criação retornando `200` → `201 Created` (9 endpoints identificados).
-- `[ ]` **[CP-7.3]** Substituir `status(201)` magic number por `HttpStatus.CREATED` em `AdminBlogController`.
-- `[ ]` **[CP-7.4]** Mover `@Transactional` de `ProductFavoriteController` e `AdminBootstrap` para os Application Services correspondentes.
+- `[x]` **[CP-7.1]** Adicionar `@Valid` em TODOS os `@RequestBody` que estão sem validação (10 Controllers identificados).
+- `[x]` **[CP-7.2]** Corrigir POST de criação retornando `200` → `201 Created` (9 endpoints identificados).
+- `[x]` **[CP-7.3]** Substituir `status(201)` magic number por `HttpStatus.CREATED` em `AdminBlogController`.
+- `[x]` **[CP-7.4]** Mover `@Transactional` de `ProductFavoriteController` e `AdminBootstrap` para os Application Services correspondentes.
 
 ---
 
