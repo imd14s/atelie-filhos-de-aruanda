@@ -5,7 +5,7 @@ import com.atelie.ecommerce.api.auth.dto.RegisterRequest;
 import com.atelie.ecommerce.api.auth.dto.GoogleLoginRequest;
 import com.atelie.ecommerce.api.auth.dto.LoginResponse;
 import com.atelie.ecommerce.api.admin.dto.CreateUserDTO;
-import com.atelie.ecommerce.api.common.exception.ConflictException;
+import com.atelie.ecommerce.domain.exception.ConflictException;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.User;
@@ -56,14 +56,14 @@ public class AuthService {
 
     public LoginResponse login(LoginRequest request, String appId) {
         User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException(
+                .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException(
                         "User not found."));
 
         // Strict role validation based on the target Application (App-ID)
         validateAppAccess(user.getRole(), appId, request.getEmail());
 
         if (Boolean.FALSE.equals(user.getEmailVerified())) {
-            throw new com.atelie.ecommerce.api.common.exception.BusinessException(
+            throw new com.atelie.ecommerce.domain.exception.BusinessException(
                     "Please verify your email before logging in.");
         }
 
@@ -112,7 +112,7 @@ public class AuthService {
             // Cooldown de 1 minuto para re-registro/reenvio
             if (user.getVerificationSentAt() != null && 
                 user.getVerificationSentAt().isAfter(LocalDateTime.now().minusMinutes(1))) {
-                throw new com.atelie.ecommerce.api.common.exception.BusinessException(
+                throw new com.atelie.ecommerce.domain.exception.BusinessException(
                     "Aguarde 1 minuto antes de solicitar um novo código.");
             }
             
@@ -160,17 +160,17 @@ public class AuthService {
     @Transactional
     public void resendVerificationCode(String email) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException(
+                .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException(
                         "Usuário não encontrado."));
 
         if (Boolean.TRUE.equals(user.getEmailVerified())) {
-            throw new com.atelie.ecommerce.api.common.exception.BusinessException(
+            throw new com.atelie.ecommerce.domain.exception.BusinessException(
                     "Este e-mail já está verificado.");
         }
 
         if (user.getVerificationSentAt() != null && 
             user.getVerificationSentAt().isAfter(LocalDateTime.now().minusMinutes(1))) {
-            throw new com.atelie.ecommerce.api.common.exception.BusinessException(
+            throw new com.atelie.ecommerce.domain.exception.BusinessException(
                     "Aguarde 1 minuto antes de solicitar um novo código.");
         }
 
@@ -188,7 +188,7 @@ public class AuthService {
     @Transactional
     public String verifyCustomer(com.atelie.ecommerce.api.auth.dto.VerifyRequest request) {
         User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException(
+                .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException(
                         "Usuário não encontrado."));
 
         if (!request.getCode().equals(user.getVerificationCode())) {
@@ -313,7 +313,7 @@ public class AuthService {
 
     public LoginResponse getUserProfile(String email) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException(
+                .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException(
                         "User not found."));
 
         return LoginResponse.builder()

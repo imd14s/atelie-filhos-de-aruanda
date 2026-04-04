@@ -48,7 +48,7 @@ public class AdminCouponController {
     public ResponseEntity<CouponResponseDTO> getById(@PathVariable UUID id) {
         return couponService.findById(id)
                 .map(coupon -> ResponseEntity.ok(couponMapper.toResponse(coupon)))
-                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("Cupom não encontrado."));
+                .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Cupom não encontrado."));
     }
 
     @PutMapping("/{id}")

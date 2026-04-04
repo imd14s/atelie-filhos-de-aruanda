@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.api.marketing.dto.HistoryRequest;
+import com.atelie.ecommerce.application.service.marketing.ProductViewHistoryService;
 import com.atelie.ecommerce.api.marketing.dto.ProductViewHistoryResponse;
 import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
 import com.atelie.ecommerce.application.security.UserPrincipal;
@@ -22,10 +23,10 @@ import java.util.UUID;
 @PreAuthorize("isAuthenticated()")
 public class ProductViewHistoryController {
 
-    private final com.atelie.ecommerce.application.service.marketing.ProductViewHistoryService historyService;
+    private final ProductViewHistoryService historyService;
     private final ProductResponseMapper productMapper;
 
-    public ProductViewHistoryController(com.atelie.ecommerce.application.service.marketing.ProductViewHistoryService historyService,
+    public ProductViewHistoryController(ProductViewHistoryService historyService,
             ProductResponseMapper productMapper) {
         this.historyService = historyService;
         this.productMapper = productMapper;

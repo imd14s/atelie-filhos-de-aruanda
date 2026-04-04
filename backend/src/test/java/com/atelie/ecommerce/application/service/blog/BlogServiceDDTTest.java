@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.application.service.blog;
 
 import com.atelie.ecommerce.api.blog.dto.BlogCategoryRequest;
-import com.atelie.ecommerce.api.common.exception.BusinessException;
+import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.blog.model.BlogCategory;
 import com.atelie.ecommerce.domain.blog.model.BlogPost;
 import com.atelie.ecommerce.domain.blog.repository.BlogRepository;
@@ -100,7 +100,7 @@ class BlogServiceDDTTest {
                 "Falha: Pai não encontrado",
                 BlogCategoryRequest.builder().name("Java").parentId(UUID.randomUUID()).build(),
                 Optional.empty(),
-                com.atelie.ecommerce.api.common.exception.NotFoundException.class, "Categoria pai não encontrada"
+                com.atelie.ecommerce.domain.exception.NotFoundException.class, "Categoria pai não encontrada"
             ),
             new CategoryScenario(
                 "Falha: Hierarquia nível 3 (Pai já é filho)",

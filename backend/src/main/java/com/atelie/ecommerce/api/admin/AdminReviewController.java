@@ -39,17 +39,13 @@ public class AdminReviewController {
         String productName = null;
         String productImage = null;
 
-        try {
-            if (review.getProductId() != null) {
-                Product product = productService.findById(review.getProductId());
-                if (product != null) {
-                    productName = product.getName();
-                    productImage = (product.getMedia() != null && !product.getMedia().isEmpty()) 
-                                   ? product.getMedia().get(0).getUrl() : null;
-                }
+        if (review.getProductId() != null) {
+            Product product = productService.findById(review.getProductId());
+            if (product != null) {
+                productName = product.getName();
+                productImage = (product.getMedia() != null && !product.getMedia().isEmpty()) 
+                               ? product.getMedia().get(0).getUrl() : null;
             }
-        } catch (Exception e) {
-            // Quietly ignore if product details cannot be fetched
         }
 
         return reviewMapper.toResponse(review, productName, productImage);

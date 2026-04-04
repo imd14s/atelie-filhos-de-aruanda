@@ -50,7 +50,7 @@ public class FiscalController {
     public ResponseEntity<FiscalIntegrationResponse> create(@Valid @RequestBody FiscalIntegrationRequest request, @AuthenticationPrincipal UserPrincipal principal) {
         FiscalIntegration domain = fiscalMapper.toDomain(request);
         FiscalIntegration saved = fiscalService.save(domain, principal);
-        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED).body(fiscalMapper.toResponse(saved));
+        return ResponseEntity.status(HttpStatus.CREATED).body(fiscalMapper.toResponse(saved));
     }
  
     /**

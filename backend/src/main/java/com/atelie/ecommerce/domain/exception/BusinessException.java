@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.api.common.exception;
+package com.atelie.ecommerce.domain.exception;
 
 public class BusinessException extends RuntimeException {
     public BusinessException(String message) {

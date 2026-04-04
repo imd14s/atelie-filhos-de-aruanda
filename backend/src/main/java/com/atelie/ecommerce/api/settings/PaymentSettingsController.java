@@ -1,18 +1,23 @@
 package com.atelie.ecommerce.api.settings;
-
+ 
+import com.atelie.ecommerce.api.common.dto.StatusUpdateRequest;
+import com.atelie.ecommerce.api.settings.dto.InstallmentConfigResponse;
+import com.atelie.ecommerce.api.settings.dto.PaymentConfigResponse;
+import com.atelie.ecommerce.api.settings.dto.PaymentProviderRequest;
 import com.atelie.ecommerce.api.settings.dto.PaymentProviderResponse;
-import com.atelie.ecommerce.api.settings.dto.ToggleStatusRequest;
 import com.atelie.ecommerce.application.service.settings.PaymentSettingsService;
+import com.atelie.ecommerce.domain.payment.model.InstallmentConfig;
+import com.atelie.ecommerce.domain.payment.model.PaymentConfig;
 import com.atelie.ecommerce.domain.payment.model.PaymentProvider;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
+ 
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
+ 
 /**
  * Controller para gestão de configurações de pagamento.
  * Todos os endpoints requerem permissão de ADMIN.
@@ -22,16 +27,15 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/settings/payment")
 @PreAuthorize("hasRole('ADMIN')")
 public class PaymentSettingsController {
-
+ 
     private final PaymentSettingsService paymentService;
-
+ 
     public PaymentSettingsController(PaymentSettingsService paymentService) {
         this.paymentService = paymentService;
     }
-
+ 
     /**
      * Lista todos os provedores de pagamento com campos sensíveis mascarados.
-     * @return Lista de provedores com campos sensíveis mascarados.
      */
     @GetMapping
     public ResponseEntity<List<PaymentProviderResponse>> getAll() {
@@ -40,55 +44,70 @@ public class PaymentSettingsController {
                 .collect(Collectors.toList());
         return ResponseEntity.ok(responses);
     }
-
+ 
     /**
-     * Atualiza um provedor de pagamento.
-     * @param id ID do provedor.
-     * @param payload Dados atualizados do provedor.
-     * @return Provedor atualizado ou 404 se não encontrado.
+     * Atualiza um provedor de pagamento usando DTO profissional.
      */
     @PutMapping("/{id}")
-    public ResponseEntity<PaymentProviderResponse> update(@PathVariable UUID id, @RequestBody PaymentProvider payload) {
-        return paymentService.update(id, payload)
+    public ResponseEntity<PaymentProviderResponse> update(
+            @PathVariable UUID id, 
+            @Valid @RequestBody PaymentProviderRequest request) {
+        
+        PaymentProvider domain = PaymentProvider.builder()
+                .name(request.name())
+                .config(new PaymentConfig(
+                        request.config().publicKey(),
+                        request.config().accessToken(),
+                        request.config().webhookSecret(),
+                        request.config().sandbox()
+                ))
+                .installments(new InstallmentConfig(
+                        request.installments().enabled(),
+                        request.installments().maxInstallments(),
+                        request.installments().freeInstallments(),
+                        request.installments().minInstallmentAmount(),
+                        request.installments().interestRate()
+                ))
+                .build();
+ 
+        return paymentService.update(id, domain)
                 .map(this::toResponse)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
-
+ 
     /**
      * Alterna o estado de ativação de um provedor de pagamento (toggle).
-     * @param id ID do provedor.
-     * @param payload Map contendo a chave 'enabled' com o novo estado.
-     * @return Provedor atualizado ou 404 se não encontrado.
      */
     @PatchMapping("/{id}/status")
-    public ResponseEntity<PaymentProviderResponse> toggle(@PathVariable UUID id, @Valid @RequestBody ToggleStatusRequest payload) {
-        return paymentService.toggle(id, payload.enabled())
+    public ResponseEntity<PaymentProviderResponse> toggle(
+            @PathVariable UUID id, 
+            @Valid @RequestBody StatusUpdateRequest payload) {
+        return paymentService.toggle(id, payload.status())
                 .map(this::toResponse)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
-
+ 
     /**
      * Converte o PaymentProvider para DTO mascarando campos sensíveis e garantindo tipagem.
      */
     private PaymentProviderResponse toResponse(PaymentProvider provider) {
-        com.atelie.ecommerce.domain.payment.model.PaymentConfig masked = 
-                paymentService.maskConfig(provider.getConfig());
+        PaymentConfig masked = paymentService.maskConfig(provider.getConfig());
         
-        com.atelie.ecommerce.api.settings.dto.PaymentConfigResponse configDto = null;
+        PaymentConfigResponse configDto = null;
         if (masked != null) {
-            configDto = new com.atelie.ecommerce.api.settings.dto.PaymentConfigResponse(
+            configDto = new PaymentConfigResponse(
                 masked.publicKey(),
                 masked.accessToken(),
                 masked.webhookSecret(),
                 masked.sandbox()
             );
         }
-
-        com.atelie.ecommerce.api.settings.dto.InstallmentConfigResponse instDto = null;
+ 
+        InstallmentConfigResponse instDto = null;
         if (provider.getInstallments() != null) {
-            instDto = new com.atelie.ecommerce.api.settings.dto.InstallmentConfigResponse(
+            instDto = new InstallmentConfigResponse(
                 provider.getInstallments().enabled(),
                 provider.getInstallments().maxInstallments(),
                 provider.getInstallments().freeInstallments(),
@@ -96,7 +115,7 @@ public class PaymentSettingsController {
                 provider.getInstallments().interestRate()
             );
         }
-
+ 
         return PaymentProviderResponse.builder()
                 .id(provider.getId())
                 .name(provider.getName())

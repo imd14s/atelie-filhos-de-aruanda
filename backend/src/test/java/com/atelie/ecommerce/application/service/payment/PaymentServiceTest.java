@@ -110,10 +110,10 @@ class PaymentServiceTest {
             new PaymentScenario("approved", new BigDecimal("0.01"), true, "approved", false, true, null, null, "Valor Mínimo"),
             
             // [Falhas de Domínio]
-            new PaymentScenario(null, new BigDecimal("150.00"), false, null, false, false, com.atelie.ecommerce.api.common.exception.NotFoundException.class, "não encontrado", "Pedido não encontrado"),
+            new PaymentScenario(null, new BigDecimal("150.00"), false, null, false, false, com.atelie.ecommerce.domain.exception.NotFoundException.class, "não encontrado", "Pedido não encontrado"),
             
             // [Segurança / Integridade]
-            new PaymentScenario(null, new BigDecimal("-10.00"), true, null, false, true, com.atelie.ecommerce.api.common.exception.BusinessException.class, "maior que zero", "Valor negativo (Ataque)")
+            new PaymentScenario(null, new BigDecimal("-10.00"), true, null, false, true, com.atelie.ecommerce.domain.exception.BusinessException.class, "maior que zero", "Valor negativo (Ataque)")
         );
     }
 

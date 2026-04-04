@@ -7,7 +7,7 @@ import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductQuest
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductQuestionEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.api.common.exception.NotFoundException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

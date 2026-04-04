@@ -1,13 +1,14 @@
 package com.atelie.ecommerce.api.order;
-
+ 
 import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.api.order.dto.OrderResponse;
+import com.atelie.ecommerce.api.order.dto.OrderReverseLabelResponse;
+import com.atelie.ecommerce.api.order.dto.OrderStatusUpdateRequest;
+import com.atelie.ecommerce.api.order.mapper.OrderMapper;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.order.ReverseLogisticsService;
 import com.atelie.ecommerce.domain.order.model.Order;
-import com.atelie.ecommerce.api.order.dto.OrderStatusUpdateRequest;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
-
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -19,58 +20,58 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
+ 
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
+ 
 @RestController
 @RequestMapping("/api/orders")
 public class OrderController {
-
+ 
     private final OrderService orderService;
     private final ReverseLogisticsService reverseLogisticsService;
-    private final com.atelie.ecommerce.api.order.mapper.OrderMapper orderMapper;
-
+    private final OrderMapper orderMapper;
+ 
     public OrderController(OrderService orderService, 
                            ReverseLogisticsService reverseLogisticsService,
-                           com.atelie.ecommerce.api.order.mapper.OrderMapper orderMapper) {
+                           OrderMapper orderMapper) {
         this.orderService = orderService;
         this.reverseLogisticsService = reverseLogisticsService;
         this.orderMapper = orderMapper;
     }
-
+ 
     @PostMapping
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody CreateOrderRequest request, @AuthenticationPrincipal UserPrincipal principal) {
         Order created = orderService.createOrder(request, principal);
         return ResponseEntity.status(HttpStatus.CREATED).body(orderMapper.toResponse(created));
     }
-
+ 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     public Page<OrderResponse> getAllOrders(
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return orderService.getAllOrders(pageable).map(orderMapper::toResponse);
     }
-
+ 
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<java.util.List<OrderResponse>> getMyOrders(@AuthenticationPrincipal UserPrincipal principal) {
+    public ResponseEntity<List<OrderResponse>> getMyOrders(@AuthenticationPrincipal UserPrincipal principal) {
         UUID authenticatedUserId = (principal != null) ? UUID.fromString(principal.getId()) : null;
-
+ 
         return ResponseEntity.ok(orderService.getUserOrders(authenticatedUserId, principal.getId(), false).stream()
                 .map(orderMapper::toResponse)
                 .collect(Collectors.toList()));
     }
-
+ 
     @GetMapping("/{id}")
     @PreAuthorize("@orderAuthorizer.canAccess(#id, authentication)")
     public ResponseEntity<OrderResponse> getOrder(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
         Order order = orderService.getOrderById(id, principal.getId(), false);
         return ResponseEntity.ok(orderMapper.toResponse(order));
     }
-
+ 
     @PatchMapping("/{id}/status")
     @PreAuthorize("@orderAuthorizer.canAccess(#id, authentication)")
     public ResponseEntity<Void> updateStatus(@PathVariable UUID id, @Valid @RequestBody OrderStatusUpdateRequest request, @AuthenticationPrincipal UserPrincipal principal) {
@@ -81,7 +82,7 @@ public class OrderController {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
             }
         }
-
+ 
         switch (request.getStatus()) {
             case CANCELED -> orderService.cancelOrder(id, request.getReason() != null ? request.getReason() : "Cancelado", principal);
             case PAID -> orderService.approveOrder(id, principal);
@@ -92,10 +93,10 @@ public class OrderController {
         }
         return ResponseEntity.noContent().build();
     }
-
+ 
     @PostMapping("/{id}/reverse-logistics")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<com.atelie.ecommerce.api.order.dto.OrderReverseLabelResponse> createReverseLabel(@PathVariable UUID id, @RequestParam Integer serviceId) {
+    public ResponseEntity<OrderReverseLabelResponse> createReverseLabel(@PathVariable UUID id, @RequestParam Integer serviceId) {
         return ResponseEntity.ok(reverseLogisticsService.createReverseLabel(id, serviceId));
     }
 }

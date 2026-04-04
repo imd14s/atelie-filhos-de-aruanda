@@ -1,6 +1,5 @@
 package com.atelie.ecommerce.infrastructure.service.media;
 
-import com.atelie.ecommerce.api.common.util.ReflectionPropertyUtils;
 import com.atelie.ecommerce.domain.media.MediaGateway;
 import com.atelie.ecommerce.domain.media.model.MediaAsset;
 import com.atelie.ecommerce.infrastructure.persistence.media.JpaMediaAssetRepository;
@@ -59,16 +58,17 @@ public class MediaStorageService implements MediaGateway {
         String secureUrl = storeImage(file);
 
         MediaAssetEntity saved = repo.findByStorageKey(secureUrl).orElseGet(() -> {
-            MediaAssetEntity asset = ReflectionPropertyUtils.instantiate(MediaAssetEntity.class);
+            MediaAssetEntity asset = new MediaAssetEntity();
             asset.setStorageKey(secureUrl);
             asset.setOriginalFilename(file.getOriginalFilename());
-            asset.setMimeType(file.getContentType());
+            String contentType = file.getContentType();
+            asset.setMimeType(contentType != null ? contentType : "application/octet-stream");
             asset.setSizeBytes(file.getSize());
             asset.setPublic(isPublic);
             asset.setCreatedAt(Instant.now());
 
             MediaAssetType type = MediaAssetType.IMAGE;
-            if (file.getContentType() != null && file.getContentType().startsWith("video/")) {
+            if (contentType != null && contentType.startsWith("video/")) {
                 type = MediaAssetType.VIDEO;
             }
             asset.setType(type);
@@ -83,7 +83,7 @@ public class MediaStorageService implements MediaGateway {
         String secureUrl = cloudinaryService.upload(content);
 
         MediaAssetEntity saved = repo.findByStorageKey(secureUrl).orElseGet(() -> {
-            MediaAssetEntity asset = ReflectionPropertyUtils.instantiate(MediaAssetEntity.class);
+            MediaAssetEntity asset = new MediaAssetEntity();
             asset.setStorageKey(secureUrl);
             asset.setOriginalFilename(originalFilename);
             asset.setMimeType(contentType);

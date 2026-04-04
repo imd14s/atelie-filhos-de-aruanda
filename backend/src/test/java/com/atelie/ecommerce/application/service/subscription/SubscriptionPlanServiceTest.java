@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.application.service.subscription;
 
-import com.atelie.ecommerce.api.common.exception.NotFoundException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan;
 import com.atelie.ecommerce.domain.media.model.MediaAsset;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;

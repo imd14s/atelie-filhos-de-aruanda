@@ -45,9 +45,9 @@ public class JpaProductViewHistoryGateway implements ProductViewHistoryGateway {
     @Transactional
     public ProductViewHistory save(UUID userId, UUID productId) {
         var product = productRepository.findById(productId)
-                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("Produto não encontrado."));
+                .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Produto não encontrado."));
         var user = userRepository.findById(userId)
-                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("Usuário não encontrado."));
+                .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Usuário não encontrado."));
 
         var history = ProductViewHistoryEntity.builder()
                 .id(new ProductViewHistoryEntity.HistoryId(userId, productId))

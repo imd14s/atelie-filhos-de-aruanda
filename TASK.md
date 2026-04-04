@@ -612,18 +612,17 @@ Erradicar práticas anti-profissionais remanescentes do projeto backend, central
 ---
 
 ### Fase 6: Limpeza de Padrões — DTOs, Error Handling, Disciplina
-- `[ ]` **[CP-6.1]** Criar DTOs para `EmailTemplate`, `EmailCampaign`, `EmailSignature`, `SystemConfig`, `PaymentProvider`, `AbandonedCartConfig`, `EmailQueue`, `AnalyticsSettings` (Request + Response).
-- `[ ]` **[CP-6.2]** Remover TODOS os `try/catch(Exception)` dosclear
- Controllers. Delegar ao `GlobalExceptionHandler`.
-- `[ ]` **[CP-6.3]** Substituir todas as respostas `body("string bruta")` por `ErrorResponse` DTO padronizado.
-- `[ ]` **[CP-6.4]** Avaliar e remover `ReflectionPropertyUtils` — padrão frágil baseado em reflexão que deve ser substituído por Mappers tipados.
-- `[ ]` **[CP-6.5]** Limpar imports não utilizados em todo o projeto (OrderService, MercadoPagoPaymentDriver, MelhorEnvioDriver, etc.).
-- `[ ]` **[CP-6.6]** Substituir `ResponseStatusException` manual em `ProductFavoriteController` e `ProductSubscriptionController` por exceções de domínio.
-- `[ ]` **[CP-6.7]** Mover `FavoriteRequest` record inline do `ProductFavoriteController` para `api/marketing/dto/FavoriteRequest.java`.
-- `[ ]` **[CP-6.8]** Limpar FQCN inline: `OrderController`, `ProductViewHistoryController`, `FiscalController`, `AdminBlogController`.
-- `[ ]` **[CP-6.9]** Criar DTO `OrderCancelRequest` (com campo `reason`) para substituir `String` como `@RequestBody`.
-- `[ ]` **[CP-6.10]** Criar DTO `ToggleStatusRequest` em reuso para substituir `Boolean` como `@RequestBody` em `AdminProviderController`.
-- `[ ]` **[CP-6.11]** Substituir `ResponseEntity<String>` por `VerificationResponse` DTO em `AuthController.verify()`.
+- [x] **[CP-6.1]** Criar DTOs para `EmailTemplate`, `EmailCampaign`, `EmailSignature`, `SystemConfig`, `PaymentProvider`, `AbandonedCartConfig`, `EmailQueue`, `AnalyticsSettings` (Request + Response).
+- [x] **[CP-6.2]** Remover TODOS os `try/catch(Exception)` dos Controllers. Delegar ao `GlobalExceptionHandler`.
+- [x] **[CP-6.3]** Substituir todas as respostas `body("string bruta")` por `ErrorResponse` DTO padronizado.
+- [x] **[CP-6.4]** Avaliar e remover `ReflectionPropertyUtils` — padrão frágil baseado em reflexão que deve ser substituído por Mappers tipados.
+- [x] **[CP-6.5]** Limpar imports não utilizados em todo o projeto (OrderService, MercadoPagoPaymentDriver, MelhorEnvioDriver, etc.).
+- [x] **[CP-6.6]** Substituir `ResponseStatusException` manual em `ProductFavoriteController` e `ProductSubscriptionController` por exceções de domínio.
+- [x] **[CP-6.7]** Mover `FavoriteRequest` record inline do `ProductFavoriteController` para `api/marketing/dto/FavoriteRequest.java`.
+- [x] **[CP-6.8]** Limpar FQCN inline: `OrderController`, `ProductViewHistoryController`, `FiscalController`, `AdminBlogController`.
+- [x] **[CP-6.9]** Criar DTO `OrderCancelRequest` (unificado em `OrderStatusUpdateRequest`) para substituir `String` como `@RequestBody`.
+- [x] **[CP-6.10]** Criar DTO `ToggleStatusRequest` (StatusUpdateRequest) em reuso para substituir `Boolean` como `@RequestBody` em `AdminProviderController`.
+- [x] **[CP-6.11]** Substituir `ResponseEntity<String>` por `VerificationResponse` DTO em `AuthController.verify()`.
 
 ---
 
@@ -636,9 +635,9 @@ Erradicar práticas anti-profissionais remanescentes do projeto backend, central
 ---
 
 ### Fase 8: Relocalização de Exceções e Eliminação da Inversão Application → API
-- `[ ]` **[CP-8.1]** Mover `BusinessException`, `NotFoundException`, `ForbiddenException`, `ConflictException`, `UnauthorizedException`, `DuplicateResourceException` de `api.common.exception` para `domain.exception`.
-- `[ ]` **[CP-8.2]** Atualizar TODOS os imports nos Services (16+ classes) para apontar para `domain.exception`.
-- `[ ]` **[CP-8.3]** Atualizar `GlobalExceptionHandler` para importar de `domain.exception`.
+- [x] **[CP-8.1]** Mover `BusinessException`, `NotFoundException`, `ForbiddenException`, `ConflictException`, `UnauthorizedException`, `DuplicateResourceException` de `api.common.exception` para `domain.exception`.
+- [x] **[CP-8.2]** Atualizar TODOS os imports nos Services (16+ classes) para apontar para `domain.exception`.
+- [x] **[CP-8.3]** Atualizar `GlobalExceptionHandler` para importar de `domain.exception`.
 - `[ ]` **[CP-8.4]** Mover `DynamicConfigService` de `api.config` para `application.service.config` (ou criar Port no Domain).
 - `[ ]` **[CP-8.5]** Atualizar os 9 Services que importam `api.config.DynamicConfigService`.
 - `[ ]` **[CP-8.6]** Refatorar Services que importam DTOs da API: criar Domain Models equivalentes para Analytics, Dashboard, Marketing, Checkout, Payment, etc.
@@ -678,7 +677,7 @@ Erradicar práticas anti-profissionais remanescentes do projeto backend, central
 ---
 
 ### Fase 12: Validação Final (Build Guard)
-- `[ ]` **[CP-12.1]** Executar `mvn clean compile` — zero erros.
+- [x] **[CP-12.1]** Executar `mvn clean compile` — zero erros.
 - `[ ]` **[CP-12.2]** Executar `mvn test` — todos os testes passam (inclusive `CleanArchitectureTest`).
 - `[ ]` **[CP-12.3]** Executar `pre-push.sh` — validação completa do ecossistema.
 - `[ ]` **[CP-12.4]** Verificar que o Swagger/OpenAPI documenta corretamente todos os novos DTOs.

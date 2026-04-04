@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.application.service.user;
 
-import com.atelie.ecommerce.api.common.exception.BusinessException;
+import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.Role;
 import com.atelie.ecommerce.domain.auth.model.User;

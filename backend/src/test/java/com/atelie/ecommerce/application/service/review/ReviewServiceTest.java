@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.application.service.review;
 
-import com.atelie.ecommerce.api.common.exception.BusinessException;
+import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
 import com.atelie.ecommerce.domain.catalog.model.Review;
 import com.atelie.ecommerce.domain.catalog.repository.ReviewRepository;

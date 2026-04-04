@@ -14,8 +14,8 @@ import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProv
 import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.application.service.ai.AiContentService;
-import com.atelie.ecommerce.api.common.exception.DuplicateResourceException;
-import com.atelie.ecommerce.api.common.exception.NotFoundException;
+import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 import jakarta.persistence.EntityManager;
 
 import org.junit.jupiter.api.BeforeEach;

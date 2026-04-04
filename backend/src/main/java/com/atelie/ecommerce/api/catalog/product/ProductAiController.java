@@ -2,7 +2,7 @@ package com.atelie.ecommerce.api.catalog.product;
 
 import com.atelie.ecommerce.api.catalog.product.dto.AiBackgroundRemovalResponse;
 import com.atelie.ecommerce.api.catalog.product.dto.AiDescriptionResponse;
-import com.atelie.ecommerce.api.common.exception.BusinessException;
+import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.application.service.ai.AiContentService;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.domain.catalog.model.Product;

@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.api.blog;
 
 import com.atelie.ecommerce.api.blog.dto.*;
+import jakarta.validation.Valid;
 import com.atelie.ecommerce.application.service.blog.BlogService;
 import com.atelie.ecommerce.api.blog.mapper.BlogMapper;
 import com.atelie.ecommerce.domain.blog.model.BlogPost;
@@ -39,7 +40,7 @@ public class AdminBlogController {
 
     @PostMapping("/categories")
     @Operation(summary = "Criar nova categoria")
-    public ResponseEntity<BlogCategoryResponse> createCategory(@jakarta.validation.Valid @RequestBody BlogCategoryRequest request) {
+    public ResponseEntity<BlogCategoryResponse> createCategory(@Valid @RequestBody BlogCategoryRequest request) {
         return ResponseEntity.status(201).body(blogMapper.toResponse(
                 blogService.createCategory(request.getName(), request.getParentId(), request.getActive())));
     }
@@ -48,7 +49,7 @@ public class AdminBlogController {
     @Operation(summary = "Atualizar categoria")
     public ResponseEntity<BlogCategoryResponse> updateCategory(
             @PathVariable UUID id, 
-            @jakarta.validation.Valid @RequestBody BlogCategoryRequest request) {
+            @Valid @RequestBody BlogCategoryRequest request) {
         return ResponseEntity.ok(blogMapper.toResponse(
                 blogService.updateCategory(id, request.getName(), request.getParentId(), request.getActive())));
     }
@@ -81,7 +82,7 @@ public class AdminBlogController {
 
     @PostMapping("/posts")
     @Operation(summary = "Criar novo artigo")
-    public ResponseEntity<BlogPostResponse> createPost(@jakarta.validation.Valid @RequestBody BlogPostRequest request) {
+    public ResponseEntity<BlogPostResponse> createPost(@Valid @RequestBody BlogPostRequest request) {
         BlogPost post = BlogPost.builder()
                 .title(request.getTitle())
                 .content(request.getContent())
@@ -115,7 +116,7 @@ public class AdminBlogController {
     @Operation(summary = "Atualizar artigo")
     public ResponseEntity<BlogPostResponse> updatePost(
             @PathVariable UUID id, 
-            @jakarta.validation.Valid @RequestBody BlogPostRequest request) {
+            @Valid @RequestBody BlogPostRequest request) {
         BlogPost post = BlogPost.builder()
                 .title(request.getTitle())
                 .content(request.getContent())
@@ -182,7 +183,7 @@ public class AdminBlogController {
     @Operation(summary = "Responder a um comentário")
     public ResponseEntity<BlogCommentResponse> replyComment(
             @PathVariable UUID id,
-            @jakarta.validation.Valid @RequestBody BlogCommentReplyRequest request) {
+            @Valid @RequestBody BlogCommentReplyRequest request) {
         var detail = blogService.replyComment(id, request.getReply());
         return ResponseEntity.ok(blogMapper.toResponse(detail.comment(), detail.userName(), detail.userPhotoUrl(), detail.postTitle()));
     }

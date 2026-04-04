@@ -2,7 +2,7 @@ package com.atelie.ecommerce.application.service.catalog.category;
 
 import com.atelie.ecommerce.api.catalog.category.dto.CategoryResponse;
 import com.atelie.ecommerce.api.catalog.category.dto.CreateCategoryRequest;
-import com.atelie.ecommerce.api.common.exception.DuplicateResourceException;
+import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
 import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
@@ -57,11 +57,11 @@ public class CategoryService {
     @Transactional
     public void delete(UUID id) {
         CategoryEntity category = repository.findById(id)
-                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("Categoria não encontrada."));
+                .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Categoria não encontrada."));
 
         // Se for a própria categoria 'Outros', não permite deletar para manter a integridade do sistema
         if ("Outros".equalsIgnoreCase(category.getName())) {
-            throw new com.atelie.ecommerce.api.common.exception.BusinessException("A categoria padrão 'Outros' não pode ser excluída.");
+            throw new com.atelie.ecommerce.domain.exception.BusinessException("A categoria padrão 'Outros' não pode ser excluída.");
         }
 
         // Se houver produtos vinculados (ativos ou deletados), move para 'Outros'
@@ -82,7 +82,7 @@ public class CategoryService {
             repository.delete(category);
             repository.flush();
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
-            throw new com.atelie.ecommerce.api.common.exception.BusinessException(
+            throw new com.atelie.ecommerce.domain.exception.BusinessException(
                     "Não foi possível excluir a categoria: existem restrições de integridade pendentes.");
         }
     }
@@ -91,7 +91,7 @@ public class CategoryService {
     @Transactional
     public com.atelie.ecommerce.domain.catalog.model.Category update(UUID id, CreateCategoryRequest request) {
         CategoryEntity entity = repository.findById(id)
-                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("Categoria não encontrada."));
+                .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Categoria não encontrada."));
 
         // Validar nome duplicado (se mudou o nome)
         if (!entity.getName().equalsIgnoreCase(request.getName()) && repository.existsByNameIgnoreCase(request.getName())) {

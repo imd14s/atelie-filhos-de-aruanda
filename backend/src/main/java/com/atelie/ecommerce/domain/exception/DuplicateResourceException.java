@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.api.common.exception;
+package com.atelie.ecommerce.domain.exception;
 
 /**
  * Exception para recursos duplicados.

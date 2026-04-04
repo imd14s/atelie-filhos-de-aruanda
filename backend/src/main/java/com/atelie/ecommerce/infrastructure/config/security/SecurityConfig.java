@@ -116,7 +116,12 @@ public class SecurityConfig {
                         .requestMatchers("/api/catalog/coupons/**").authenticated()
                         .requestMatchers("/api/favorites/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
                         .requestMatchers("/api/history/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
-                        .requestMatchers("/api/product-subscriptions/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
+                        .requestMatchers("/api/product-subscriptions/**").authenticated() // Granular RBAC em cada método via @PreAuthorize
+
+                        // Marketing e Analytics (Refatorados na Fase 6 - Batch 1)
+                        .requestMatchers("/api/marketing/**").authenticated() // Granular RBAC via @PreAuthorize
+                        .requestMatchers("/api/analytics-settings/**").authenticated() // Granular RBAC via @PreAuthorize
+                        .requestMatchers("/api/abandoned-carts/**").authenticated() // Granular RBAC via @PreAuthorize
 
                         // Admin: exige ADMIN ou EMPLOYEE
                         .requestMatchers("/api/admin/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_EMPLOYEE")

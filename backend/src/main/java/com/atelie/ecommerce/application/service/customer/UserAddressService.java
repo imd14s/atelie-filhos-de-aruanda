@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.application.service.customer;
 
-import com.atelie.ecommerce.api.common.exception.NotFoundException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.customer.model.UserAddress;
 import com.atelie.ecommerce.domain.customer.repository.UserAddressRepository;
 import com.atelie.ecommerce.domain.auth.UserRepository;

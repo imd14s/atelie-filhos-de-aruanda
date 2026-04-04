@@ -27,19 +27,14 @@ public class ShippingController {
                 req.getCep(), req.getSubtotal(), (req.getItems() != null ? req.getItems().size() : 0), req.getProvider());
         
         long startTime = System.currentTimeMillis();
-        try {
-            ShippingQuoteResponse response = shippingService.quote(req.getCep(), req.getSubtotal(), req.getProvider(),
-                    req.getItems());
-            
-            long duration = System.currentTimeMillis() - startTime;
-            log.info("[DEBUG] Cálculo de frete concluído em {}ms. Provedor Principal: {}, Preço: {}, Opções Disponíveis: {}", 
-                    duration, response.getProvider(), response.getShippingCost(), 
-                    (response.getOptions() != null ? response.getOptions().size() : 0));
-            
-            return ResponseEntity.ok(response);
-        } catch (Exception e) {
-            log.error("[DEBUG] Erro crítico no cálculo de frete: {}", e.getMessage(), e);
-            throw e;
-        }
+        ShippingQuoteResponse response = shippingService.quote(req.getCep(), req.getSubtotal(), req.getProvider(),
+                req.getItems());
+        
+        long duration = System.currentTimeMillis() - startTime;
+        log.info("[DEBUG] Cálculo de frete concluído em {}ms. Provedor Principal: {}, Preço: {}, Opções Disponíveis: {}", 
+                duration, response.getProvider(), response.getShippingCost(), 
+                (response.getOptions() != null ? response.getOptions().size() : 0));
+        
+        return ResponseEntity.ok(response);
     }
 }

@@ -41,9 +41,9 @@ public class ProductQuestionService {
     @Transactional
     public ProductQuestion askQuestion(UUID productId, UUID userId, String questionText) {
         ProductEntity product = productRepository.findById(productId)
-                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("Product not found"));
+                .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Product not found"));
         UserEntity user = userRepository.findById(userId)
-                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("User not found"));
+                .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("User not found"));
 
         ProductQuestionEntity question = ProductQuestionEntity.builder()
                 .product(product)

@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.application.service.order;
 
-import com.atelie.ecommerce.api.common.exception.ForbiddenException;
-import com.atelie.ecommerce.api.common.exception.NotFoundException;
+import com.atelie.ecommerce.domain.exception.ForbiddenException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
 import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.api.shipping.dto.ShippingOptionResponse;

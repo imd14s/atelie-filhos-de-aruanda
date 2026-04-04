@@ -65,7 +65,7 @@ public class CouponService {
             existing.setActive(details.getActive());
             existing.setValidProductIds(details.getValidProductIds());
             return couponGateway.save(existing);
-        }).orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("Cupom não encontrado."));
+        }).orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Cupom não encontrado."));
     }
 
     @Transactional
@@ -73,7 +73,7 @@ public class CouponService {
         return couponGateway.findById(id).map(coupon -> {
             coupon.setActive(active);
             return couponGateway.save(coupon);
-        }).orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("Cupom não encontrado."));
+        }).orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Cupom não encontrado."));
     }
 
     @Transactional
@@ -81,7 +81,7 @@ public class CouponService {
         if (couponGateway.existsById(id)) {
             couponGateway.deleteById(id);
         } else {
-            throw new com.atelie.ecommerce.api.common.exception.NotFoundException("Cupom não encontrado.");
+            throw new com.atelie.ecommerce.domain.exception.NotFoundException("Cupom não encontrado.");
         }
     }
 
@@ -92,7 +92,7 @@ public class CouponService {
 
     public CouponValidationResult validate(String code, UUID userId, BigDecimal cartTotal, List<String> cartProductIds) {
         Coupon coupon = couponGateway.findByCode(code)
-                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("Cupom não encontrado."));
+                .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Cupom não encontrado."));
 
         // 1. Expiry
         if (coupon.getEndDate() != null && coupon.getEndDate().isBefore(LocalDateTime.now())) {

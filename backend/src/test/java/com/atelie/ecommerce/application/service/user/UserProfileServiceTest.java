@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.application.service.user;
 
-import com.atelie.ecommerce.api.common.exception.BusinessException;
-import com.atelie.ecommerce.api.common.exception.NotFoundException;
+import com.atelie.ecommerce.domain.exception.BusinessException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.api.user.dto.ChangePasswordRequest;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;

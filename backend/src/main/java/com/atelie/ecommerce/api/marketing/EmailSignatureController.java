@@ -1,20 +1,27 @@
 package com.atelie.ecommerce.api.marketing;
 
+import com.atelie.ecommerce.api.marketing.dto.EmailSignatureRequest;
+import com.atelie.ecommerce.api.marketing.dto.EmailSignatureResponse;
 import com.atelie.ecommerce.application.service.marketing.EmailSignatureService;
 import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
+/**
+ * Controller para gerenciamento de assinaturas de e-mail de marketing.
+ */
 @RestController
 @RequestMapping("/api/marketing/signatures")
+@PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
 public class EmailSignatureController {
 
-    private static final Logger logger = LoggerFactory.getLogger(EmailSignatureController.class);
     private final EmailSignatureService service;
 
     public EmailSignatureController(EmailSignatureService service) {
@@ -22,28 +29,27 @@ public class EmailSignatureController {
     }
 
     @PostMapping
-    public ResponseEntity<EmailSignature> save(@RequestBody EmailSignature signature) {
-        try {
-            return ResponseEntity.ok(service.save(signature));
-        } catch (Exception e) {
-            logger.error("Erro ao salvar assinatura", e);
-            throw e;
-        }
+    public ResponseEntity<EmailSignatureResponse> save(@Valid @RequestBody EmailSignatureRequest request) {
+        EmailSignature signature = service.save(request.toDomain(null));
+        return ResponseEntity.status(HttpStatus.CREATED).body(EmailSignatureResponse.fromDomain(signature));
     }
 
     @GetMapping
-    public ResponseEntity<List<EmailSignature>> listAll() {
-        try {
-            return ResponseEntity.ok(service.findAll());
-        } catch (Exception e) {
-            logger.error("Erro ao listar assinaturas", e);
-            throw e;
-        }
+    public List<EmailSignatureResponse> listAll() {
+        return service.findAll().stream()
+                .map(EmailSignatureResponse::fromDomain)
+                .collect(Collectors.toList());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<EmailSignature> findById(@PathVariable UUID id) {
-        return ResponseEntity.ok(service.findById(id));
+    public EmailSignatureResponse findById(@PathVariable UUID id) {
+        return EmailSignatureResponse.fromDomain(service.findById(id));
+    }
+
+    @PutMapping("/{id}")
+    public EmailSignatureResponse update(@PathVariable UUID id, @Valid @RequestBody EmailSignatureRequest request) {
+        EmailSignature signature = service.save(request.toDomain(id));
+        return EmailSignatureResponse.fromDomain(signature);
     }
 
     @DeleteMapping("/{id}")

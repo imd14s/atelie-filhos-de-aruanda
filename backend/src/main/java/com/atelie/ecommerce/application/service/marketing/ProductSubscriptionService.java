@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.marketing.gateway.ProductSubscriptionGateway;
@@ -30,7 +31,7 @@ public class ProductSubscriptionService {
     public ProductSubscription createSubscription(UUID userId, UUID productId, Integer frequencyDays) {
         Product product = productService.findById(productId);
         if (product == null) {
-            throw new IllegalArgumentException("Produto não encontrado");
+            throw new NotFoundException("Produto não encontrado");
         }
 
         int freq = frequencyDays != null ? frequencyDays : 30;
@@ -50,7 +51,7 @@ public class ProductSubscriptionService {
 
     public ProductSubscription updateStatus(UUID userId, UUID subscriptionId, String status, boolean isAdmin) {
         ProductSubscription subscription = subscriptionGateway.findById(subscriptionId)
-                .orElseThrow(() -> new IllegalArgumentException("Assinatura não encontrada"));
+                .orElseThrow(() -> new NotFoundException("Assinatura não encontrada"));
 
         if (!isAdmin && !userId.equals(subscription.getUserId())) {
             throw new SecurityException("Sem permissão para alterar esta assinatura");

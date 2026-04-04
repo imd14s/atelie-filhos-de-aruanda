@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.application.service.catalog.product;
 
 import com.atelie.ecommerce.api.catalog.product.dto.ProductImageResponse;
-import com.atelie.ecommerce.api.common.exception.DuplicateResourceException;
-import com.atelie.ecommerce.api.common.exception.NotFoundException;
+import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.catalog.event.ProductSavedEvent;
 import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.domain.catalog.gateway.CategoryGateway;

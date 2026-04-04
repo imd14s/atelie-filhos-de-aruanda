@@ -2,8 +2,8 @@ package com.atelie.ecommerce.application.service.blog;
 
 import com.atelie.ecommerce.api.config.DynamicConfigService;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
-import com.atelie.ecommerce.api.common.exception.BusinessException;
-import com.atelie.ecommerce.api.common.exception.NotFoundException;
+import com.atelie.ecommerce.domain.exception.BusinessException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.application.service.blog.dto.BlogCommentDetail;
 import com.atelie.ecommerce.application.service.blog.dto.BlogPostDetail;
 import com.atelie.ecommerce.domain.auth.UserRepository;

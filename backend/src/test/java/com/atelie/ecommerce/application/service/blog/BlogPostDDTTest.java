@@ -126,7 +126,7 @@ class BlogPostDDTTest {
                     .categoryId(UUID.randomUUID())
                     .build(),
                 Optional.empty(),
-                com.atelie.ecommerce.api.common.exception.NotFoundException.class, "Categoria não encontrada"
+                com.atelie.ecommerce.domain.exception.NotFoundException.class, "Categoria não encontrada"
             )
         );
     }

@@ -1,9 +1,11 @@
 package com.atelie.ecommerce.api.settings;
 
+import com.atelie.ecommerce.api.analytics.dto.AnalyticsSettingsResponse;
 import com.atelie.ecommerce.application.service.config.SystemConfigService;
 import com.atelie.ecommerce.domain.analytics.model.AnalyticsSettings;
 import com.atelie.ecommerce.domain.common.event.EntityChangedEvent;
 import com.atelie.ecommerce.domain.config.SystemConfig;
+import jakarta.validation.Valid;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -13,9 +15,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * Controller para gestão de configurações de Analytics (GA4, Google Ads).
+ */
 @RestController
 @RequestMapping("/api/settings/analytics")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
 public class AnalyticsSettingsController {
 
     private final SystemConfigService configService;
@@ -27,7 +32,7 @@ public class AnalyticsSettingsController {
     }
 
     @GetMapping
-    public ResponseEntity<AnalyticsSettings> getSettings() {
+    public AnalyticsSettingsResponse getSettings() {
         List<SystemConfig> allConfigs = configService.listAll();
         // Converte lista em mapa para facilitar buscas
         Map<String, String> configMap = allConfigs.stream()
@@ -41,16 +46,16 @@ public class AnalyticsSettingsController {
                 .adsConversionId(configMap.getOrDefault("ANALYTICS_ADS_CONVERSION_ID", ""))
                 .build();
 
-        return ResponseEntity.ok(settings);
+        return AnalyticsSettingsResponse.fromDomain(settings);
     }
 
     @PutMapping
-    public ResponseEntity<Void> updateSettings(@RequestBody AnalyticsSettings request) {
-        configService.upsert("ANALYTICS_GA4_ENABLED", String.valueOf(request.isGa4Enabled()));
-        configService.upsert("ANALYTICS_GA4_MEASUREMENT_ID", request.getGa4MeasurementId() != null ? request.getGa4MeasurementId() : "");
+    public ResponseEntity<Void> updateSettings(@Valid @RequestBody com.atelie.ecommerce.api.analytics.dto.AnalyticsSettingsRequest request) {
+        configService.upsert("ANALYTICS_GA4_ENABLED", String.valueOf(request.ga4Enabled()));
+        configService.upsert("ANALYTICS_GA4_MEASUREMENT_ID", request.ga4MeasurementId() != null ? request.ga4MeasurementId() : "");
         
-        configService.upsert("ANALYTICS_ADS_ENABLED", String.valueOf(request.isAdsEnabled()));
-        configService.upsert("ANALYTICS_ADS_CONVERSION_ID", request.getAdsConversionId() != null ? request.getAdsConversionId() : "");
+        configService.upsert("ANALYTICS_ADS_ENABLED", String.valueOf(request.adsEnabled()));
+        configService.upsert("ANALYTICS_ADS_CONVERSION_ID", request.adsConversionId() != null ? request.adsConversionId() : "");
 
         eventPublisher.publishEvent(new EntityChangedEvent(this, "SYSTEM_CONFIG"));
         return ResponseEntity.noContent().build();

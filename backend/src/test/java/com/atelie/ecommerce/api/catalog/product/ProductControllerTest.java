@@ -208,7 +208,7 @@ public class ProductControllerTest {
         ProductUpdateRequest request = createBaseUpdateRequest("Non-existent");
 
         when(productService.updateProduct(eq(productId), any(Product.class), any()))
-                .thenThrow(new com.atelie.ecommerce.api.common.exception.NotFoundException("Produto não encontrado"));
+                .thenThrow(new com.atelie.ecommerce.domain.exception.NotFoundException("Produto não encontrado"));
 
         MockMultipartFile productPart = new MockMultipartFile(
                 "product",

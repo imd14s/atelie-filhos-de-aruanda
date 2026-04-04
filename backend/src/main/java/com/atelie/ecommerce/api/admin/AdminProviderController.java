@@ -88,12 +88,15 @@ public class AdminProviderController {
      * Atualiza parcialmente o estado de ativação de um provedor.
      * 
      * @param id Identificador do provedor.
-     * @param enabled Novo estado de ativação.
+     * @param request Novo estado de ativação envelopado em DTO.
      * @return DTO do provedor com estado atualizado.
      */
     @PatchMapping("/{id}")
-    public ResponseEntity<ServiceProviderResponse> patch(@PathVariable UUID id, @RequestBody Boolean enabled) {
-        ServiceProvider domain = providerService.toggle(id, enabled);
+    @Operation(summary = "Alternar estado de ativação do provedor")
+    public ResponseEntity<ServiceProviderResponse> patch(
+            @PathVariable UUID id, 
+            @Valid @RequestBody com.atelie.ecommerce.api.common.dto.StatusUpdateRequest request) {
+        ServiceProvider domain = providerService.toggle(id, request.status());
         return ResponseEntity.ok(mapper.toResponse(domain));
     }
 

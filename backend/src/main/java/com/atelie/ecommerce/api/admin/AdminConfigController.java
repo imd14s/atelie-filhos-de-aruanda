@@ -1,46 +1,53 @@
 package com.atelie.ecommerce.api.admin;
-
+ 
 import com.atelie.ecommerce.api.admin.dto.SystemConfigRequestDTO;
-import com.atelie.ecommerce.api.common.exception.BusinessException;
+import com.atelie.ecommerce.api.admin.dto.SystemConfigResponse;
 import com.atelie.ecommerce.application.service.config.SystemConfigService;
 import com.atelie.ecommerce.domain.common.event.EntityChangedEvent;
 import com.atelie.ecommerce.domain.config.SystemConfig;
+import com.atelie.ecommerce.domain.exception.BusinessException;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
+ 
 import java.util.List;
-
+import java.util.stream.Collectors;
+ 
 /**
  * Controller administrativo para gestão de configurações do sistema.
- * Alinhado com a Fase 3 da Auditoria: Professionalização de Erros e Tipagem.
  */
 @RestController
 @RequestMapping("/api/admin/configs")
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminConfigController {
-
+ 
     private final SystemConfigService service;
     private final ApplicationEventPublisher eventPublisher;
-
+ 
     @GetMapping
-    public List<SystemConfig> listAll() {
-        return service.listAll();
+    public List<SystemConfigResponse> listAll() {
+        return service.listAll().stream()
+                .map(SystemConfigResponse::fromDomain)
+                .collect(Collectors.toList());
     }
-
+ 
     @PostMapping
-    public ResponseEntity<SystemConfigRequestDTO> upsert(@RequestBody SystemConfigRequestDTO dto) {
+    public ResponseEntity<SystemConfigResponse> upsert(@Valid @RequestBody SystemConfigRequestDTO dto) {
         if (dto.configKey() == null || dto.configKey().trim().isEmpty()) {
             throw new BusinessException("A chave da configuração (configKey) é obrigatória.");
         }
         service.upsert(dto.configKey(), dto.configValue());
+        
+        SystemConfig config = new SystemConfig(dto.configKey(), dto.configValue());
         eventPublisher.publishEvent(new EntityChangedEvent(this, "SYSTEM_CONFIG"));
-        return ResponseEntity.ok(dto);
+        
+        return ResponseEntity.ok(SystemConfigResponse.fromDomain(config));
     }
-
+ 
     @DeleteMapping("/{key}")
     public ResponseEntity<Void> delete(@PathVariable String key) {
         service.delete(key);

@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.api.common.exception;
 
 import com.atelie.ecommerce.api.common.dto.ErrorResponse;
+import com.atelie.ecommerce.domain.exception.*;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.http.HttpServletRequest;
@@ -311,7 +312,7 @@ public class GlobalExceptionHandler {
                     message = "O produto deve ter exatamente uma variante marcada como principal.";
                 } else if (isDuplicate) {
                     // Tentar extrair o valor/campo da mensagem se possível (PostgreSQL style)
-                    if (lowerMsg.contains("key (")) {
+                    if (fullMessage != null && lowerMsg.contains("key (")) {
                         int start = lowerMsg.indexOf("key (") + 5;
                         int end = lowerMsg.indexOf(")", start);
                         if (start > 4 && end > start) {
@@ -325,7 +326,7 @@ public class GlobalExceptionHandler {
                 } else if (isNull) {
                     // Tentar extrair a coluna da mensagem (ex: "column "sku" of relation "product_variants"")
                     String columnInfo = "";
-                    if (lowerMsg.contains("column \"")) {
+                    if (fullMessage != null && lowerMsg.contains("column \"")) {
                         int start = lowerMsg.indexOf("column \"") + 8;
                         int end = lowerMsg.indexOf("\"", start);
                         if (start > 7 && end > start) {

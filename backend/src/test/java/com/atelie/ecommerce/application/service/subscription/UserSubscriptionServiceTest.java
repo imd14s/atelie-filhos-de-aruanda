@@ -21,7 +21,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.atelie.ecommerce.api.common.exception.NotFoundException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.api.subscription.dto.SubscriptionRequestDTO;
 import com.atelie.ecommerce.api.subscription.dto.SubscriptionRequestDTO.SubscriptionItemRequestDTO;
 import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionGateway;

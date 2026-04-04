@@ -37,7 +37,7 @@ public class ReverseLogisticsService {
     @Transactional
     public com.atelie.ecommerce.api.order.dto.OrderReverseLabelResponse createReverseLabel(UUID orderId, Integer serviceId) {
         Order order = orderRepository.findById(orderId.toString())
-                .orElseThrow(() -> new com.atelie.ecommerce.api.common.exception.NotFoundException("Pedido não encontrado: " + orderId));
+                .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Pedido não encontrado: " + orderId));
 
         log.info("[REVERSE-LOGISTICS] Iniciando geração de etiqueta reversa para pedido {}", orderId);
 

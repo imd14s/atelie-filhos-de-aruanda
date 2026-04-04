@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.application.service.cart;
 
 import com.atelie.ecommerce.api.cart.dto.CartItemSyncRequestDTO;
-import com.atelie.ecommerce.api.common.exception.BusinessException;
+import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.cart.gateway.CartGateway;

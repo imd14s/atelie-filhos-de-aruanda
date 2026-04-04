@@ -31,9 +31,9 @@ public class AuthController {
     }
 
     @PostMapping("/verifications")
-    public ResponseEntity<String> verify(@Valid @RequestBody VerifyRequest request) {
+    public ResponseEntity<VerificationResponse> verify(@Valid @RequestBody VerifyRequest request) {
         String msg = authService.verifyCustomer(request);
-        return ResponseEntity.ok(msg);
+        return ResponseEntity.ok(new VerificationResponse(msg));
     }
 
     @PostMapping("/verification-codes")
