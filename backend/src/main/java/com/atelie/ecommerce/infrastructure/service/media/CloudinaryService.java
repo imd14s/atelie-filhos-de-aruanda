@@ -44,14 +44,11 @@ public class CloudinaryService {
             return "https://via.placeholder.com/150?text=Cloudinary+Not+Configured";
         }
         try {
-            Map uploadResult = cloudinary.uploader().upload(bytes, ObjectUtils.asMap(
-                    "resource_type", "auto",
-                    "quality", "auto",
-                    "fetch_format", "auto"));
+            Map uploadResult = cloudinary.uploader().upload(bytes, ObjectUtils.emptyMap());
             return (String) uploadResult.get("secure_url");
         } catch (IOException e) {
-            log.error("Erro fatal no upload Cloudinary: {}", e.getMessage(), e);
-            throw new MediaStorageException("Falha ao fazer upload para o Cloudinary", e);
+            log.error("Erro ao fazer upload para Cloudinary: {}", e.getMessage());
+            throw new MediaStorageException("Falha ao fazer upload para Cloudinary", e);
         }
     }
 

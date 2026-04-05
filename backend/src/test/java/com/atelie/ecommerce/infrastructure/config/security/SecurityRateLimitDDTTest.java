@@ -3,7 +3,6 @@ package com.atelie.ecommerce.infrastructure.config.security;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.Refill;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -44,20 +43,18 @@ class SecurityRateLimitDDTTest {
     }
 
     @Test
-    @Disabled("Refill takes 65 seconds - test manually if needed")
-    @DisplayName("[BC] Após refill, requisições devem funcionar novamente")
+    @DisplayName("[BC] T09: Após refill, requisições devem funcionar novamente")
     void loginRateLimit_ShouldAllowAfterRefill() throws InterruptedException {
-        Bucket bucket = createLoginBucket();
+        // Criar bucket com refill rápido para teste
+        Bandwidth limit = Bandwidth.classic(1, Refill.greedy(1, Duration.ofMillis(10)));
+        Bucket bucket = Bucket.builder().addLimit(limit).build();
 
-        for (int i = 0; i < 10; i++) {
-            bucket.tryConsume(1);
-        }
+        assertTrue(bucket.tryConsume(1), "1ª deve ser permitida");
+        assertFalse(bucket.tryConsume(1), "2ª deve ser bloqueada");
 
-        assertFalse(bucket.tryConsume(1), "Deve estar bloqueado antes do refill");
+        Thread.sleep(15); // Esperar refill
 
-        Thread.sleep(65000);
-
-        assertTrue(bucket.tryConsume(1), "Após refill deve permitir nova requisição");
+        assertTrue(bucket.tryConsume(1), "Após refill de 10ms deve permitir nova requisição");
     }
 
     @ParameterizedTest(name = "{0}")

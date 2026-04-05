@@ -16,7 +16,7 @@ public class SystemConfigService {
         this.gateway = gateway;
     }
 
-    public List<SystemConfig> listAll() {
+    public List<SystemConfig> getAllCurrentSystemConfigsAsList() {
         return gateway.findAll();
     }
 

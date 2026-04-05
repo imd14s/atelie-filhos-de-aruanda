@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.config;
 
-import com.atelie.ecommerce.api.config.dto.AnalyticsConfigResponse;
-import com.atelie.ecommerce.api.config.dto.MercadoPagoConfigResponse;
+import com.atelie.ecommerce.application.service.config.dto.AnalyticsConfigResponse;
+import com.atelie.ecommerce.application.service.config.dto.MercadoPagoConfigResponse;
 import com.atelie.ecommerce.application.service.config.PublicConfigService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;

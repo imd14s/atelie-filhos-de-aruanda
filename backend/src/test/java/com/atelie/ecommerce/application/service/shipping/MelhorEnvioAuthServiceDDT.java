@@ -41,7 +41,7 @@ public class MelhorEnvioAuthServiceDDT {
         service = new MelhorEnvioAuthService(clientMock, configRepoMock, providerRepoMock, objectMapper);
     }
 
-    record Scenario(
+    record MelhorEnvioAuthScenario(
             String description,
             String initialJsonConfig,
             Map<String, Object> mockClientResponse,
@@ -52,13 +52,13 @@ public class MelhorEnvioAuthServiceDDT {
             String expectedExceptionMessage
     ) {}
 
-    static Stream<Scenario> provideScenarios() {
+    static Stream<MelhorEnvioAuthScenario> provideScenarios() {
         LocalDateTime now = LocalDateTime.now();
         String validFuture = now.plusMinutes(10).toString();
         String expiredPast = now.minusMinutes(10).toString();
 
         return Stream.of(
-            new Scenario(
+            new MelhorEnvioAuthScenario(
                     "Token válido, sem chamada externa",
                     """
                     {
@@ -77,7 +77,7 @@ public class MelhorEnvioAuthServiceDDT {
                     false,
                     null
             ),
-            new Scenario(
+            new MelhorEnvioAuthScenario(
                     "Token expirado, com credenciais válidas, renova",
                     """
                     {
@@ -100,7 +100,7 @@ public class MelhorEnvioAuthServiceDDT {
                     false,
                     null
             ),
-            new Scenario(
+            new MelhorEnvioAuthScenario(
                     "Token expirado (se O-Auth) com credenciais ausentes, retorna token estático original",
                     """
                     {
@@ -124,7 +124,7 @@ public class MelhorEnvioAuthServiceDDT {
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideScenarios")
     @DisplayName("DDT: Validação de Recuperação e Atualização de Tokens Restritos a Config JSON")
-    void testGetValidToken(Scenario scenario) throws Exception {
+    void testGetValidToken(MelhorEnvioAuthScenario scenario) throws Exception {
         UUID providerId = UUID.randomUUID();
         ServiceProviderEntity providerMock = new ServiceProviderEntity();
         providerMock.setId(providerId);
