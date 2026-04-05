@@ -173,7 +173,19 @@ return ResponseEntity.ok().build();
 
 ## 6. Testes - Padrão DDT (Data-Driven Testing)
 
-### 6.1 Estrutura de Testes
+### 6.1 Fluxo TDD - Testes Primeiro (OBRIGATÓRIO)
+
+> ⚠️ **Os testes são desenvolvidos ANTES da implementação. Os testes IRÃO FALHAR até que a lógica seja implementada.**
+
+```
+1. ESCREVER TESTE   → Criar teste conforme MAP_SPEC.md (irão falhar)
+2. EXECUTAR         → mvn test → DEVE FALHAR (lógica não implementada)
+3. IMPLEMENTAR      → Desenvolver lógica de negócio
+4. EXECUTAR         → mvn test → DEVE PASSAR
+5. REFATORAR       → Se necessário, mantendo testes passando
+```
+
+### 6.2 Estrutura de Testes
 
 | Tipo | Localização | Frameworks |
 |------|-------------|------------|

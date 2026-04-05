@@ -46,8 +46,12 @@ public class CartService {
                 .orElseGet(() -> createNewCart(userId));
     }
 
+    private static final int MAX_QUANTITY_PER_ITEM = 99;
+    private static final int MIN_QUANTITY = 1;
+
     /**
      * Sincroniza os itens do carrinho com a lista fornecida.
+     * Valida limites de quantidade: mínimo 1, máximo 99 por item.
      * @return Modelo de Domínio Cart atualizado
      */
     @Transactional
@@ -60,6 +64,15 @@ public class CartService {
         List<CartItem> domainItems = request.items().stream()
                 .filter(item -> item.id() != null)
                 .map(itemDto -> {
+                    int quantity = itemDto.quantity() != null ? itemDto.quantity() : 1;
+                    
+                    if (quantity < MIN_QUANTITY) {
+                        throw new BusinessException("Quantidade inválida: deve ser maior que zero");
+                    }
+                    if (quantity > MAX_QUANTITY_PER_ITEM) {
+                        throw new BusinessException("Quantidade máxima excedida: máximo " + MAX_QUANTITY_PER_ITEM + " unidades por item");
+                    }
+                    
                     Product product = productGateway.findById(itemDto.id())
                             .orElseThrow(() -> new BusinessException("Produto não encontrado ID: " + itemDto.id()));
                     
@@ -73,7 +86,7 @@ public class CartService {
                             .productId(product.getId())
                             .variantId(variant != null ? variant.getId() : null)
                             .productName(product.getName())
-                            .quantity(itemDto.quantity() != null ? itemDto.quantity() : 1)
+                            .quantity(quantity)
                             .price(variant != null ? variant.getPrice() : product.getPrice())
                             .addedAt(LocalDateTime.now())
                             .build();

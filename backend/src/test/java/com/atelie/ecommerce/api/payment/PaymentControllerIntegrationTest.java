@@ -70,7 +70,7 @@ public class PaymentControllerIntegrationTest {
         mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.payment.provider").value("MERCADOPAGO"))
                 .andExpect(jsonPath("$.payment.metadata.qr_code").value("pix-raw-data"));

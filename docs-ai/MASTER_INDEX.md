@@ -31,7 +31,12 @@ Identifique a área de atuação e leia o respectivo mapa:
  - Todo codigo devem ser escritos em inglês 
  - Usando o padrão camelCase para renomear variáveis e funções.
  - Nunca deve usar apenas uma letra para renomear, sempre um use nomes descritivos.
- - Sempre comentar cada função explicando o que ela faz oque ela espera e oque ele retorna.
- - Antes de imprementar uma funcionalidade leia ./agents/skills/data-driven-testing.md/ddt.md crie os tests para cobrir 100% da feature nova e depois impremente a funcionalidade.
- - Sempre que for criar um novo elemento nos projetos Frontend Loja e Dashboard Admin leia ./agents/skills/ui-ux/ui-ux.md e siga as regras de ui-ux.
- - Ao final sempre execulte ./pre-push.sh para garantir que tudo esta correto.
+  - Sempre comentar cada função explicando o que ela faz oque ela espera e oque ele retorna.
+  - Sempre que for criar um novo elemento nos projetos Frontend Loja e Dashboard Admin leia ./agents/skills/ui-ux/ui-ux.md e siga as regras de ui-ux.
+  - **FLUXO TDD - Testes Primeiro:** Antes de implementar qualquer funcionalidade, leia ./agents/skills/data-driven-testing/ddt.md. Os testes são escritos ANTES da implementação e IRÃO FALHAR até que a lógica seja implementada:
+    1. Escrever teste conforme especificação (MAP_SPEC.md)
+    2. Executar o teste → DEVE FALHAR (lógica não implementada)
+    3. Implementar a lógica de negócio
+    4. Executar o teste → DEVE PASSAR
+    5. Refatorar se necessário
+  - Ao final sempre execulte ./pre-push.sh para garantir que tudo esta correto.

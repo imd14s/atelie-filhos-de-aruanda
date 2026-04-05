@@ -104,8 +104,8 @@
 - [x] **T13.15** ShippingDDTTest - Shipping scenarios ✅ CONCLUÍDO
 
 **Tarefas small - Pagamentos:**
-- [ ] **T13.16** PaymentServiceTest - Payment processing (CF, FI)
-- [ ] **T13.17** PaymentControllerIntegrationTest - API payments
+- [x] **T13.16** PaymentServiceTest - Payment processing (CF, FI) ✅ CONCLUÍDO
+- [x] **T13.17** PaymentControllerIntegrationTest - API payments ✅ CONCLUÍDO
 
 **Tarefas small - Assinaturas:**
 - [ ] **T13.18** UserSubscriptionServiceTest - Subscription flows

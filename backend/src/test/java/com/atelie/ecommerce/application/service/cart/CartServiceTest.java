@@ -89,7 +89,7 @@ class CartServiceTest {
     @DisplayName("DDT: Sincronização de Itens - Matriz de Integridade")
     @ParameterizedTest(name = "{0}: Items={1}")
     @MethodSource("provideSyncScenarios")
-    void syncCart_DDT(String scenario, int itemCount, boolean productExists, boolean variantExists, Class<? extends Exception> expectedException) {
+    void syncCart_DDT(String scenario, int itemCount, int quantity, boolean productExists, boolean variantExists, Class<? extends Exception> expectedException) {
         UUID userId = UUID.randomUUID();
         UUID productId = UUID.randomUUID();
         UUID variantId = UUID.randomUUID();
@@ -98,17 +98,18 @@ class CartServiceTest {
         
         List<CartSyncRequest.CartItem> items = new ArrayList<>();
         if (itemCount > 0) {
-            items.add(new CartSyncRequest.CartItem(productId, variantId, 2));
+            items.add(new CartSyncRequest.CartItem(productId, variantId, quantity));
             
-            if (productExists) {
-                when(productGateway.findById(productId)).thenReturn(Optional.of(Product.builder().id(productId).name("P1").price(BigDecimal.TEN).build()));
-                if (variantExists) {
-                    when(variantGateway.findById(variantId)).thenReturn(Optional.of(ProductVariant.builder().id(variantId).price(BigDecimal.valueOf(15)).build()));
-                } else {
-                    when(variantGateway.findById(variantId)).thenReturn(Optional.empty());
+            // Mock product/variant only when needed (for success or FE cases, not for BC validation)
+            if (expectedException == null || expectedException == BusinessException.class) {
+                if (productExists && quantity >= 1 && quantity <= 99) {
+                    when(productGateway.findById(productId)).thenReturn(Optional.of(Product.builder().id(productId).name("P1").price(BigDecimal.TEN).build()));
+                    if (variantExists) {
+                        when(variantGateway.findById(variantId)).thenReturn(Optional.of(ProductVariant.builder().id(variantId).price(BigDecimal.valueOf(15)).build()));
+                    }
+                } else if (!productExists) {
+                    when(productGateway.findById(productId)).thenReturn(Optional.empty());
                 }
-            } else {
-                when(productGateway.findById(productId)).thenReturn(Optional.empty());
             }
         }
 
@@ -121,6 +122,7 @@ class CartServiceTest {
             Cart result = cartService.syncCart(request);
             assertEquals(itemCount, result.getItems().size());
             if (itemCount > 0) {
+                assertEquals(quantity, result.getItems().get(0).getQuantity());
                 assertEquals(BigDecimal.valueOf(15), result.getItems().get(0).getPrice());
             }
         }
@@ -128,10 +130,13 @@ class CartServiceTest {
 
     private static Stream<Arguments> provideSyncScenarios() {
         return Stream.of(
-            Arguments.of("CF-SucessoCompleto", 1, true, true, null),
-            Arguments.of("FE-ProdutoNaoEncontrado", 1, false, false, BusinessException.class),
-            Arguments.of("FE-VarianteNaoEncontrada", 1, true, false, BusinessException.class),
-            Arguments.of("CF-Vazio", 0, false, false, null)
+            Arguments.of("CF-SucessoCompleto", 1, 2, true, true, null),
+            Arguments.of("FE-ProdutoNaoEncontrado", 1, 2, false, false, BusinessException.class),
+            Arguments.of("FE-VarianteNaoEncontrada", 1, 2, true, false, BusinessException.class),
+            Arguments.of("CF-Vazio", 0, 0, false, false, null),
+            Arguments.of("BC-QuantidadeMaxima-99", 1, 99, true, true, null),
+            Arguments.of("BC-QuantidadeExcedeLimite-100", 1, 100, true, true, BusinessException.class),
+            Arguments.of("BC-QuantidadeInvalida-0", 1, 0, true, true, BusinessException.class)
         );
     }
 

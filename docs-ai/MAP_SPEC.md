@@ -5,6 +5,10 @@
 Este documento define a estratégia de testes completa para o sistema E-commerce Ateliê Filhos de Aruanda.
 Utiliza o padrão DDT (Data-Driven Testing) com análise de fronteiras, vetores de ataque e matrizes de resiliência.
 
+> ⚠️ **FLUXO TDD - Testes Primeiro**
+> Os testes são escritos ANTES da implementação. Os testes IRÃO FALHAR até que a lógica seja implementada:
+> 1. Escrever teste conforme especificação → 2. Executar → FALHA (lógica não existe) → 3. Implementar → 4. Executar → PASS → 5. Refatorar
+
 > ⚠️ **REGRA FUNDAMENTAL**: Os testes DDT são a **FONTE DA VERDADE**. Quando um teste falha, a implementação deve ser corrigida para atender ao teste, não o contrário. O MAP_SPEC.md especifica o comportamento esperado do sistema.
 
 ### Legenda de Categorias
