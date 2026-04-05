@@ -26,8 +26,8 @@ public class PublicConfigService {
     }
 
     public AnalyticsConfigResponse getAnalyticsConfig() {
-        // Fonte da Verdade (DDT): Usar findAllConfigs renomeado para evitar colisões
-        List<SystemConfig> allConfigs = systemConfigService.findAllConfigs();
+        // Fonte da Verdade (DDT): Usar o método renomeado para evitar colisões
+        List<SystemConfig> allConfigs = systemConfigService.getAllCurrentSystemConfigsAsList();
 
         boolean ga4Enabled = allConfigs.stream()
                 .filter(c -> "GA4_ENABLED".equals(c.key()))

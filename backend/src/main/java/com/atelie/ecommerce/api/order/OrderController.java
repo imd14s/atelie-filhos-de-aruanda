@@ -26,6 +26,10 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
  
+/**
+ * Controller for managing customer orders.
+ * Aligned with Clean Architecture: delegating business logic to OrderService.
+ */
 @RestController
 @RequestMapping("/api/orders")
 public class OrderController {
@@ -44,16 +48,14 @@ public class OrderController {
  
     @PostMapping
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody com.atelie.ecommerce.api.order.dto.CreateOrderRequest request, @AuthenticationPrincipal UserPrincipal principal) {
-        var items = new java.util.ArrayList<com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.OrderItem>();
-        if (request.items() != null) {
-            for (var item : request.items()) {
-                items.add(new com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.OrderItem(
-                    item.productId(), item.variantId(), item.quantity()));
-            }
-        }
+    public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody CreateOrderRequest request, @AuthenticationPrincipal UserPrincipal principal) {
+        // Mapeamento explícito do DTO da API para o Record de Domínio (Fonte da Verdade)
+        List<com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.OrderItem> items = request.items().stream()
+                .map(item -> new com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.OrderItem(
+                    item.productId(), item.variantId(), item.quantity()))
+                .collect(Collectors.toList());
         
-        var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.create(
+        com.atelie.ecommerce.domain.order.dto.CreateOrderRequest domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.create(
             request.source(), request.externalId(), request.customerName(), request.customerEmail(),
             items, request.shippingStreet(), request.shippingNumber(), request.shippingComplement(),
             request.shippingNeighborhood(), request.shippingCity(), request.shippingState(),
@@ -79,7 +81,6 @@ public class OrderController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<OrderResponse>> getMyOrders(@AuthenticationPrincipal UserPrincipal principal) {
         UUID authenticatedUserId = (principal != null) ? UUID.fromString(principal.getId()) : null;
- 
         return ResponseEntity.ok(orderService.getUserOrders(authenticatedUserId, principal.getId(), false).stream()
                 .map(orderMapper::toResponse)
                 .collect(Collectors.toList()));
@@ -95,15 +96,9 @@ public class OrderController {
     @PatchMapping("/{id}/status")
     @PreAuthorize("@orderAuthorizer.canAccess(#id, authentication)")
     public ResponseEntity<Void> updateStatus(@PathVariable UUID id, @Valid @RequestBody OrderStatusUpdateRequest request, @AuthenticationPrincipal UserPrincipal principal, Authentication authentication) {
-        // Regras de Autorização Fina (Somente ADMIN pode mudar para esses estados)
-        if (request.getStatus() == OrderStatus.PAID || request.getStatus() == OrderStatus.SHIPPED || request.getStatus() == OrderStatus.OUT_FOR_DELIVERY) {
-            boolean isAdmin = false;
-            if (principal != null) {
-                isAdmin = principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-            } else if (authentication != null) {
-                isAdmin = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-            }
-            if (!isAdmin) {
+        // Authorization Logic for critical status changes
+        if (isCriticalStatus(request.getStatus())) {
+            if (!isAdmin(principal, authentication)) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
             }
         }
@@ -114,7 +109,7 @@ public class OrderController {
             case SHIPPED -> orderService.markAsShipped(id, principal);
             case DELIVERED -> orderService.markAsDelivered(id, principal);
             case OUT_FOR_DELIVERY -> orderService.markAsOutForDelivery(id, principal);
-            case PENDING -> throw new IllegalArgumentException("Não é possível reverter para status PENDING manualmente");
+            case PENDING -> throw new IllegalArgumentException("Cannot manually revert to PENDING.");
         }
         return ResponseEntity.noContent().build();
     }
@@ -123,5 +118,18 @@ public class OrderController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<OrderReverseLabelResponse> createReverseLabel(@PathVariable UUID id, @RequestParam Integer serviceId) {
         return ResponseEntity.ok(reverseLogisticsService.createReverseLabel(id, serviceId));
+    }
+
+    private boolean isCriticalStatus(OrderStatus status) {
+        return status == OrderStatus.PAID || status == OrderStatus.SHIPPED || status == OrderStatus.OUT_FOR_DELIVERY;
+    }
+
+    private boolean isAdmin(UserPrincipal principal, Authentication authentication) {
+        if (principal != null) {
+            return principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        } else if (authentication != null) {
+            return authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        }
+        return false;
     }
 }

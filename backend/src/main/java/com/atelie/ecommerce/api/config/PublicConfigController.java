@@ -2,6 +2,7 @@ package com.atelie.ecommerce.api.config;
 
 import com.atelie.ecommerce.application.service.config.dto.AnalyticsConfigResponse;
 import com.atelie.ecommerce.application.service.config.dto.MercadoPagoConfigResponse;
+import com.atelie.ecommerce.api.config.dto.InstallmentsResponse;
 import com.atelie.ecommerce.application.service.config.PublicConfigService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;
@@ -53,7 +54,7 @@ public class PublicConfigController {
      * @return Installment options or error details.
      */
     @GetMapping("/mercado-pago/installments")
-    public ResponseEntity<com.atelie.ecommerce.api.config.dto.InstallmentsResponse> getInstallments(
+    public ResponseEntity<InstallmentsResponse> getInstallments(
             @RequestParam BigDecimal amount,
             @RequestParam(required = false) String bin,
             @RequestParam(required = false) String paymentMethodId
@@ -69,22 +70,22 @@ public class PublicConfigController {
         List<Map<String, Object>> installmentsList = (List<Map<String, Object>>) result.getRawPayload().get("installments");
         
         if (installmentsList == null) {
-            return ResponseEntity.ok(new com.atelie.ecommerce.api.config.dto.InstallmentsResponse(Collections.emptyList()));
+            return ResponseEntity.ok(new InstallmentsResponse(Collections.emptyList()));
         }
 
-        List<com.atelie.ecommerce.api.config.dto.InstallmentsResponse.InstallmentOption> options = installmentsList.stream()
+        List<InstallmentsResponse.InstallmentOption> options = installmentsList.stream()
                 .map(this::mapToInstallmentOption)
                 .collect(Collectors.toList());
 
-        return ResponseEntity.ok(new com.atelie.ecommerce.api.config.dto.InstallmentsResponse(options));
+        return ResponseEntity.ok(new InstallmentsResponse(options));
     }
 
-    private com.atelie.ecommerce.api.config.dto.InstallmentsResponse.InstallmentOption mapToInstallmentOption(Map<String, Object> map) {
+    private InstallmentsResponse.InstallmentOption mapToInstallmentOption(Map<String, Object> map) {
         @SuppressWarnings("unchecked")
         Map<String, Object> issuerMap = (Map<String, Object>) map.get("issuer");
-        com.atelie.ecommerce.api.config.dto.InstallmentsResponse.Issuer issuer = null;
+        InstallmentsResponse.Issuer issuer = null;
         if (issuerMap != null) {
-            issuer = new com.atelie.ecommerce.api.config.dto.InstallmentsResponse.Issuer(
+            issuer = new InstallmentsResponse.Issuer(
                 String.valueOf(issuerMap.get("id")),
                 (String) issuerMap.get("name")
             );
@@ -92,11 +93,11 @@ public class PublicConfigController {
 
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> payerCostsList = (List<Map<String, Object>>) map.get("payer_costs");
-        List<com.atelie.ecommerce.api.config.dto.InstallmentsResponse.PayerCost> payerCosts = Collections.emptyList();
+        List<InstallmentsResponse.PayerCost> payerCosts = Collections.emptyList();
         
         if (payerCostsList != null) {
             payerCosts = payerCostsList.stream()
-                .map(pc -> new com.atelie.ecommerce.api.config.dto.InstallmentsResponse.PayerCost(
+                .map(pc -> new InstallmentsResponse.PayerCost(
                     (Integer) pc.get("installments"),
                     mapToBigDecimal(pc.get("installment_rate")),
                     mapToBigDecimal(pc.get("discount_rate")),
@@ -107,7 +108,7 @@ public class PublicConfigController {
                 .collect(Collectors.toList());
         }
 
-        return new com.atelie.ecommerce.api.config.dto.InstallmentsResponse.InstallmentOption(
+        return new InstallmentsResponse.InstallmentOption(
             (String) map.get("payment_method_id"),
             (String) map.get("payment_type_id"),
             issuer,

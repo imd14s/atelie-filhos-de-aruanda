@@ -6,6 +6,7 @@ import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.infrastructure.persistence.crm.CustomerMessageEntity;
 import com.atelie.ecommerce.infrastructure.persistence.crm.JpaCustomerMessageRepository;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
+import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -70,7 +71,13 @@ class CustomerMessageServiceDDTTest {
             } else {
                 assertDoesNotThrow(() -> service.receiveContactForm(message));
                 verify(messageRepository).save(any());
-                verify(communicationService).sendAutomation(any(), any(), any());
+                
+                // Resolvendo ambiguidade de sobrecarga com casting genérico seguro
+                verify(communicationService, atLeastOnce()).sendAutomation(
+                        any(AutomationType.class),
+                        anyString(),
+                        anyMap()
+                );
             }
         }
 

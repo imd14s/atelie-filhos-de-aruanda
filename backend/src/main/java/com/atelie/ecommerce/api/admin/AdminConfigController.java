@@ -30,13 +30,9 @@ public class AdminConfigController {
  
     @GetMapping
     public List<SystemConfigResponse> list() {
-        return systemConfigService.findAllConfigs().stream()
+        // Fonte da Verdade (DDT): Usar o método renomeado para evitar colisões
+        return systemConfigService.getAllCurrentSystemConfigsAsList().stream()
                 .map(config -> new SystemConfigResponse(config.key(), config.value()))
-                .map(config -> {
-                    String key = config.key();
-                    String value = config.value();
-                    return new SystemConfigResponse(key, value);
-                })
                 .collect(Collectors.toList());
     }
  

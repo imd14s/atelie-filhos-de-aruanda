@@ -44,10 +44,9 @@ class PublicConfigServiceDDTTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideAnalyticsScenarios")
     void getAnalyticsConfig_Scenarios(AnalyticsScenario scenario) {
-        // SOLUÇÃO DEFINITIVA: Usar doAnswer com casting explícito no when para matar a ambiguidade de tipos do compilador
-        doAnswer(invocation -> scenario.systemConfigs())
-                .when(systemConfigService)
-                .findAllConfigs();
+        // SOLUÇÃO DEFINITIVA: Usar o método renomeado para evitar colisões de tipos genéricos no Mockito
+        when(systemConfigService.getAllCurrentSystemConfigsAsList())
+                .thenReturn(scenario.systemConfigs());
 
         AnalyticsConfigResponse response = service.getAnalyticsConfig();
         

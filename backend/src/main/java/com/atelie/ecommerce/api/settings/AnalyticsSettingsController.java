@@ -21,7 +21,8 @@ public class AnalyticsSettingsController {
 
     @GetMapping
     public AnalyticsConfigResponse getAnalyticsConfig() {
-        List<SystemConfig> configs = systemConfigService.findAllConfigs();
+        // Fonte da Verdade: Usar o método renomeado para evitar colisões
+        List<SystemConfig> configs = systemConfigService.getAllCurrentSystemConfigsAsList();
         return AnalyticsConfigResponse.fromDomain(configs);
     }
 }
