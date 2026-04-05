@@ -210,7 +210,8 @@ public class SecurityConfig {
         return (request, response, authException) -> {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType("application/json");
-            response.getWriter().write("{\"error\":\"UNAUTHORIZED\"}");
+            response.setCharacterEncoding("UTF-8");
+            response.getWriter().write("{\"type\":\"about:blank\",\"title\":\"Não Autenticado\",\"status\":401,\"detail\":\"Autenticação necessária para acessar este recurso\",\"instance\":\"" + request.getRequestURI() + "\"}");
         };
     }
 
@@ -222,7 +223,8 @@ public class SecurityConfig {
         return (request, response, accessDeniedException) -> {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             response.setContentType("application/json");
-            response.getWriter().write("{\"error\":\"FORBIDDEN\"}");
+            response.setCharacterEncoding("UTF-8");
+            response.getWriter().write("{\"type\":\"about:blank\",\"title\":\"Acesso Negado\",\"status\":403,\"detail\":\"Você não tem permissão para acessar este recurso\",\"instance\":\"" + request.getRequestURI() + "\"}");
         };
     }
 

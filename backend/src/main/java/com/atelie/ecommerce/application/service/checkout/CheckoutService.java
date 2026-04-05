@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -36,6 +37,16 @@ public class CheckoutService {
     private final PaymentService paymentService;
     private final UserProfileService userProfileService;
 
+    private static final Pattern XSS_PATTERN = Pattern.compile(
+        "<[^>]*>|script|javascript|onerror|onload|onclick",
+        Pattern.CASE_INSENSITIVE
+    );
+    
+    private static final Pattern SQL_INJECTION_PATTERN = Pattern.compile(
+        "\\b(SELECT|INSERT|UPDATE|DELETE|DROP|UNION|ALTER|CREATE|TRUNCATE)\\b|;|--|\\bxp_\\b|'\\s*or\\s*'",
+        Pattern.CASE_INSENSITIVE
+    );
+
     /**
      * Processa um checkout completo para um usuário autenticado.
      * Realiza a criação do pedido, processa o pagamento via gateway e registra movimentações.
@@ -47,6 +58,9 @@ public class CheckoutService {
     @Transactional
     public CheckoutResult processCheckout(CheckoutProcessRequest request, UserPrincipal principal) {
         log.info("Iniciando checkout para usuário: {}", (principal != null ? principal.getEmail() : "Anônimo"));
+        
+        // Validar entradas para segurança
+        validateCheckoutInput(request);
         
         UUID authenticatedUserId = principal != null ? UUID.fromString(principal.getId()) : null;
 
@@ -92,6 +106,11 @@ public class CheckoutService {
         );
 
         Order order = orderService.createOrder(orderRequest, principal);
+        
+        if (order == null || order.getId() == null) {
+            throw new IllegalStateException("Falha ao criar pedido. Tente novamente.");
+        }
+        
         UUID orderId = UUID.fromString(order.getId());
 
         // 4. Atualizar perfil se necessário
@@ -129,12 +148,12 @@ public class CheckoutService {
                 .addressNumber(order.getShippingNumber())
                 .addressZipCode(order.getShippingZipCode())
                 .addressState(order.getShippingState())
-                .items(order.getItems().stream().map(item -> PaymentRequest.PaymentItem.builder()
+                .items(order.getItems() != null ? order.getItems().stream().map(item -> PaymentRequest.PaymentItem.builder()
                         .id(item.getProductId())
                         .title(item.getProductName())
                         .quantity(item.getQuantity())
                         .unitPrice(item.getPrice())
-                        .build()).collect(Collectors.toList()))
+                        .build()).collect(Collectors.toList()) : List.of())
                 .build();
 
         PaymentResponse payment = paymentService.processPayment(paymentRequest);
@@ -174,6 +193,73 @@ public class CheckoutService {
                 }
             } catch (Exception e) {
                 log.error("Erro ao salvar cartão: {}", e.getMessage());
+            }
+        }
+    }
+
+    private void validateCheckoutInput(CheckoutProcessRequest request) {
+        // Validar nome do cliente
+        if (request.customerName() == null || request.customerName().isBlank()) {
+            throw new IllegalArgumentException("Nome do cliente é obrigatório");
+        }
+        
+        // Validar XSS no nome
+        if (XSS_PATTERN.matcher(request.customerName()).find()) {
+            throw new IllegalArgumentException("Nome contém caracteres inválidos (XSS detectada)");
+        }
+        
+        // Validar email
+        if (request.customerEmail() == null || request.customerEmail().isBlank()) {
+            throw new IllegalArgumentException("Email do cliente é obrigatório");
+        }
+        
+        // Validar XSS e SQL Injection no email
+        if (XSS_PATTERN.matcher(request.customerEmail()).find() || 
+            SQL_INJECTION_PATTERN.matcher(request.customerEmail()).find()) {
+            throw new IllegalArgumentException("Email contém caracteres inválidos");
+        }
+        
+        // Validar método de pagamento
+        if (request.paymentMethod() == null || request.paymentMethod().isBlank()) {
+            throw new IllegalArgumentException("Método de pagamento é obrigatório");
+        }
+        
+        // Validar método de pagamento permitido
+        String method = request.paymentMethod().toLowerCase();
+        if (!method.equals("pix") && !method.equals("card")) {
+            throw new IllegalArgumentException("Método de pagamento inválido. Use 'pix' ou 'card'");
+        }
+        
+        // Validar itens
+        if (request.items() == null || request.items().isEmpty()) {
+            throw new IllegalArgumentException("O pedido deve conter itens");
+        }
+        
+        for (var item : request.items()) {
+            if (item.quantity() == null || item.quantity() < 1) {
+                throw new IllegalArgumentException("Quantidade inválida: deve ser maior que 0");
+            }
+            if (item.productId() == null) {
+                throw new IllegalArgumentException("ID do produto é obrigatório");
+            }
+        }
+        
+        // Validar preço total se presente
+        if (request.discount() != null && request.discount().compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Desconto não pode ser negativo");
+        }
+        
+        // Validar método de pagamento no item (se aplicável)
+        for (var item : request.items()) {
+            if (item.quantity() != null && item.quantity() < 1) {
+                throw new IllegalArgumentException("Quantidade inválida: deve ser maior que 0");
+            }
+        }
+        
+        // Validar shipping se presente
+        if (request.shipping() != null && request.shipping().price() != null) {
+            if (request.shipping().price().compareTo(BigDecimal.ZERO) < 0) {
+                throw new IllegalArgumentException("Preço do frete não pode ser negativo");
             }
         }
     }

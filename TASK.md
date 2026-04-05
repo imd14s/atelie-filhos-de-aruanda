@@ -96,7 +96,7 @@
 - [x] **T13.9** CartServiceTest - Cart operations (CF, FE) ✅ CONCLUÍDO
 - [x] **T13.10** CheckoutServiceDDTTest - Checkout scenarios (SI, SA) ✅ CONCLUÍDO
 - [x] **T13.11** CheckoutControllerTest - API checkout ✅ CONCLUÍDO
-- [ ] **T13.12** CheckoutSecurityDDTTest - Security vectors
+- [x] **T13.12** CheckoutSecurityDDTTest - Security vectors ✅ CONCLUÍDO
 
 **Tarefas small - Pedidos & Shipping:**
 - [ ] **T13.13** OrderServiceTest - Order lifecycle (CF, FE)

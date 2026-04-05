@@ -271,7 +271,7 @@ public class ProductVariantDDTTest {
             
             // Validações específicas baseadas no cenário
             if (scenario.description().contains("SKU em branco")) {
-                verify(productGateway, atLeastOnce()).save(argThat(entity -> 
+                verify(productGateway, atLeastOnce()).save(argThat((ProductEntity entity) -> 
                     entity.getVariants() != null && 
                     !entity.getVariants().isEmpty() && 
                     entity.getVariants().get(0).getSku() != null &&
@@ -280,7 +280,7 @@ public class ProductVariantDDTTest {
             }
             
             // Verificar constraint de variante principal
-            verify(productGateway, atLeastOnce()).save(argThat(entity -> {
+            verify(productGateway, atLeastOnce()).save(argThat((ProductEntity entity) -> {
                 if (entity.getVariants() == null) return false;
                 long mainCount = entity.getVariants().stream()
                     .filter(v -> v.getIsMain() != null && v.getIsMain())

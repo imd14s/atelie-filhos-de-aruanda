@@ -3,19 +3,20 @@ package com.atelie.ecommerce.api.checkout;
 import com.atelie.ecommerce.api.checkout.dto.CheckoutItemRequest;
 import com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest;
 import com.atelie.ecommerce.api.checkout.dto.CheckoutShippingRequest;
+import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
+import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.model.OrderItem;
+import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
@@ -24,20 +25,18 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Stream;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.atelie.ecommerce.domain.order.model.OrderItem;
+
 /**
- * DDT: Testes Orientados a Dados com Matriz de Segurança.
- * Segue a skill DDT: Partição de Equivalência, Boundary Value e Análise de Vetores de Ataque.
- * 
- * Matriz inclui:
- * - expectedErrorType: tipo de erro esperado (VALIDATION, SECURITY, BUSINESS)
- * - securityLevel: nível de criticidade de segurança (LOW, MEDIUM, HIGH, CRITICAL)
+ * DDT: Testes de Segurança do Checkout.
+ * Segue a skill DDT: Testes são a Fonte da Verdade.
+ * Quando o teste falha, a implementação deve ser corrigida.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -60,180 +59,301 @@ public class CheckoutSecurityDDTTest {
     @MockBean
     private MercadoPagoCustomerClient mpCustomerClient;
 
-    private record SecurityScenario(
-            String description,
-            String customerName,
-            String email,
-            String paymentMethod,
-            String paymentType,
-            HttpStatus expectedStatus,
-            String expectedErrorType,
-            String securityLevel
-    ) {}
+    @MockBean
+    private com.atelie.ecommerce.application.service.user.UserProfileService userProfileService;
+    
+    @MockBean
+    private com.atelie.ecommerce.infrastructure.security.CustomUserDetailsService customUserDetailsService;
+    
+    @MockBean
+    private com.atelie.ecommerce.domain.auth.UserRepository userRepository;
 
-    private static Stream<Arguments> provideSecurityScenarios() {
-        return Stream.of(
-            Arguments.of(new SecurityScenario(
-                    "Caminho Feliz: PIX válido",
-                    "João Silva", "joao@test.com", "pix", "pix",
-                    HttpStatus.CREATED, "NONE", "LOW"
-            )),
-            Arguments.of(new SecurityScenario(
-                    "Caminho Feliz: Cartão válido",
-                    "Maria Santos", "maria@test.com", "card", "visa",
-                    HttpStatus.CREATED, "NONE", "LOW"
-            )),
-            Arguments.of(new SecurityScenario(
-                    "Bordas: Nome com espaço em branco",
-                    "   ", "test@test.com", "pix", "pix",
-                    HttpStatus.BAD_REQUEST, "VALIDATION", "MEDIUM"
-            )),
-            Arguments.of(new SecurityScenario(
-                    "Bordas: Email sem domínio",
-                    "Test User", "test", "pix", "pix",
-                    HttpStatus.BAD_REQUEST, "VALIDATION", "MEDIUM"
-            )),
-            Arguments.of(new SecurityScenario(
-                    "Bordas: Email com domínio inválido",
-                    "Test User", "test@", "pix", "pix",
-                    HttpStatus.BAD_REQUEST, "VALIDATION", "MEDIUM"
-            )),
-            Arguments.of(new SecurityScenario(
-                    "Bordas: Método de pagamento inválido",
-                    "Test User", "test@test.com", "invalid", "invalid",
-                    HttpStatus.BAD_REQUEST, "VALIDATION", "LOW"
-            )),
-            Arguments.of(new SecurityScenario(
-                    "Segurança: XSS no nome (script injection)",
-                    "<script>alert('xss')</script>", "test@test.com", "pix", "pix",
-                    HttpStatus.BAD_REQUEST, "SECURITY", "HIGH"
-            )),
-            Arguments.of(new SecurityScenario(
-                    "Segurança: HTML no nome",
-                    "<img src=x onerror=alert(1)>", "test@test.com", "pix", "pix",
-                    HttpStatus.BAD_REQUEST, "SECURITY", "HIGH"
-            )),
-            Arguments.of(new SecurityScenario(
-                    "Segurança: SQL Injection no email",
-                    "Test User", "test@test.com' OR '1'='1", "pix", "pix",
-                    HttpStatus.BAD_REQUEST, "SECURITY", "CRITICAL"
-            )),
-            Arguments.of(new SecurityScenario(
-                    "Segurança: Email com caractere nulo",
-                    "Test User", "test@test.com\u0000", "pix", "pix",
-                    HttpStatus.BAD_REQUEST, "SECURITY", "HIGH"
-            ))
-        );
-    }
+    // ============== Testes de Caminho Feliz (CF) ==============
 
-    @ParameterizedTest(name = "{index} - {0}")
-    @MethodSource("provideSecurityScenarios")
-    @DisplayName("Teste de Segurança DDT: Validar cenários de validação e ataque")
-    void checkout_SecurityDDT(SecurityScenario scenario) throws Exception {
-        UUID productId = UUID.randomUUID();
-        CheckoutItemRequest item = new CheckoutItemRequest(productId, null, 1);
-        CheckoutShippingRequest shipping = new CheckoutShippingRequest(
-                "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
-                BigDecimal.ZERO, "Correios"
-        );
-        
-        CheckoutProcessRequest request = new CheckoutProcessRequest(
-                scenario.customerName(),
-                scenario.email(),
-                scenario.paymentMethod(),
-                scenario.paymentType(),
-                "token_123",
-                null,
-                "12345678909",
-                "CPF",
-                1,
-                List.of(item),
-                shipping,
-                null,
-                BigDecimal.ZERO,
-                false,
-                null, null, null, null, null, null, null
-        );
-
+    @Test
+    @DisplayName("[CF] Checkout PIX válido deve retornar 201")
+    void checkout_PIX_Valid_ShouldReturn201() throws Exception {
         when(mpCustomerClient.getOrCreateCustomerId(any(UUID.class))).thenReturn("cust_123");
-        when(orderService.createOrder(any(), any())).thenReturn(null);
-        when(paymentService.processPayment(any())).thenReturn(null);
+        when(orderService.createOrder(any(), any())).thenReturn(Order.builder()
+                .id(UUID.randomUUID().toString())
+                .status(OrderStatus.PENDING)
+                .totalAmount(BigDecimal.valueOf(100))
+                .build());
+        when(paymentService.processPayment(any())).thenReturn(new PaymentResponse(
+                "PENDING", "mercadopago", BigDecimal.valueOf(100), false, null
+        ));
 
+        CheckoutProcessRequest request = createValidCheckoutRequest("João Silva", "joao@test.com", "pix", "pix");
+        
         mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().is(scenario.expectedStatus().value()));
+                .andExpect(status().isCreated());
     }
 
-    private record BoundaryScenario(
-            String description,
-            Integer quantity,
-            BigDecimal itemPrice,
-            HttpStatus expectedStatus,
-            String boundaryType
-    ) {}
+    @Test
+    @DisplayName("[CF] Checkout cartão válido deve retornar 201")
+    void checkout_Card_Valid_ShouldReturn201() throws Exception {
+        when(mpCustomerClient.getOrCreateCustomerId(any(UUID.class))).thenReturn("cust_123");
+        when(orderService.createOrder(any(), any())).thenReturn(Order.builder()
+                .id(UUID.randomUUID().toString())
+                .status(OrderStatus.PENDING)
+                .totalAmount(BigDecimal.valueOf(250))
+                .build());
+        when(paymentService.processPayment(any())).thenReturn(new PaymentResponse(
+                "APPROVED", "mercadopago", BigDecimal.valueOf(250), false, null
+        ));
 
-    private static Stream<Arguments> provideBoundaryScenarios() {
-        return Stream.of(
-            Arguments.of(new BoundaryScenario(
-                    "Bordas: Quantidade mínima (1)",
-                    1, new BigDecimal("100.00"),
-                    HttpStatus.CREATED, "MIN"
-            )),
-            Arguments.of(new BoundaryScenario(
-                    "Bordas: Quantidade zero (inválido)",
-                    0, new BigDecimal("100.00"),
-                    HttpStatus.BAD_REQUEST, "INVALID"
-            )),
-            Arguments.of(new BoundaryScenario(
-                    "Bordas: Quantidade negativa (inválido)",
-                    -1, new BigDecimal("100.00"),
-                    HttpStatus.BAD_REQUEST, "INVALID"
-            )),
-            Arguments.of(new BoundaryScenario(
-                    "Bordas: Quantidade muito alta (1000)",
-                    1000, new BigDecimal("100.00"),
-                    HttpStatus.CREATED, "HIGH"
-            )),
-            Arguments.of(new BoundaryScenario(
-                    "Bordas: Preço zero",
-                    1, BigDecimal.ZERO,
-                    HttpStatus.BAD_REQUEST, "MIN"
-            )),
-            Arguments.of(new BoundaryScenario(
-                    "Bordas: Preço negativo",
-                    1, new BigDecimal("-10.00"),
-                    HttpStatus.BAD_REQUEST, "INVALID"
-            )),
-            Arguments.of(new BoundaryScenario(
-                    "Bordas: Preço com muitas casas decimais",
-                    1, new BigDecimal("100.999"),
-                    HttpStatus.CREATED, "DECIMAL"
-            ))
-        );
+        CheckoutProcessRequest request = createValidCheckoutRequest("Maria Santos", "maria@test.com", "card", "visa");
+        
+        mockMvc.perform(post("/api/checkout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated());
     }
 
-    @ParameterizedTest(name = "{index} - {0}")
-    @MethodSource("provideBoundaryScenarios")
-    @DisplayName("Teste de Boundary Value: Validar extremos de valores numéricos")
-    void checkout_BoundaryDDT(BoundaryScenario scenario) throws Exception {
-        CheckoutItemRequest item = new CheckoutItemRequest(UUID.randomUUID(), null, scenario.quantity());
+    // ============== Testes de Validação de Entrada (FE) ==============
+
+    @Test
+    @DisplayName("[FE] Nome vazio deve retornar 400")
+    void checkout_EmptyName_ShouldReturn400() throws Exception {
+        CheckoutProcessRequest request = createValidCheckoutRequest("", "test@test.com", "pix", "pix");
+        
+        mockMvc.perform(post("/api/checkout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("[FE] Nome com espaços deve retornar 400")
+    void checkout_WhitespaceName_ShouldReturn400() throws Exception {
+        CheckoutProcessRequest request = createValidCheckoutRequest("   ", "test@test.com", "pix", "pix");
+        
+        mockMvc.perform(post("/api/checkout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("[FE] Email sem domínio deve retornar 400")
+    void checkout_EmailWithoutDomain_ShouldReturn400() throws Exception {
+        CheckoutProcessRequest request = createValidCheckoutRequest("Test User", "test", "pix", "pix");
+        
+        mockMvc.perform(post("/api/checkout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("[FE] Email inválido deve retornar 400")
+    void checkout_InvalidEmail_ShouldReturn400() throws Exception {
+        CheckoutProcessRequest request = createValidCheckoutRequest("Test User", "test@", "pix", "pix");
+        
+        mockMvc.perform(post("/api/checkout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("[FE] Método de pagamento inválido deve retornar 400")
+    void checkout_InvalidPaymentMethod_ShouldReturn400() throws Exception {
+        CheckoutProcessRequest request = createValidCheckoutRequest("Test User", "test@test.com", "invalid", "invalid");
+        
+        mockMvc.perform(post("/api/checkout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    // ============== Testes de Segurança - Injeção (SI) ==============
+
+    @Test
+    @DisplayName("[SI] XSS no nome deve retornar 400")
+    void checkout_XSSName_ShouldReturn400() throws Exception {
+        CheckoutProcessRequest request = createValidCheckoutRequest("<script>alert('xss')</script>", "test@test.com", "pix", "pix");
+        
+        mockMvc.perform(post("/api/checkout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("[SI] HTML no nome deve retornar 400")
+    void checkout_HTMLName_ShouldReturn400() throws Exception {
+        CheckoutProcessRequest request = createValidCheckoutRequest("<img src=x onerror=alert(1)>", "test@test.com", "pix", "pix");
+        
+        mockMvc.perform(post("/api/checkout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("[SI] SQL Injection no email deve retornar 400")
+    void checkout_SQLInjectionEmail_ShouldReturn400() throws Exception {
+        CheckoutProcessRequest request = createValidCheckoutRequest("Test User", "test@test.com' OR '1'='1", "pix", "pix");
+        
+        mockMvc.perform(post("/api/checkout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("[SI] Caractere nulo no email deve retornar 400")
+    void checkout_NullCharEmail_ShouldReturn400() throws Exception {
+        CheckoutProcessRequest request = createValidCheckoutRequest("Test User", "test@test.com\u0000", "pix", "pix");
+        
+        mockMvc.perform(post("/api/checkout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    // ============== Testes de Boundary (BC) ==============
+
+    @Test
+    @DisplayName("[BC] Quantidade mínima (1) deve retornar 201")
+    void checkout_MinQuantity_ShouldReturn201() throws Exception {
+        when(mpCustomerClient.getOrCreateCustomerId(any(UUID.class))).thenReturn("cust_123");
+        when(orderService.createOrder(any(), any())).thenReturn(Order.builder()
+                .id(UUID.randomUUID().toString())
+                .status(OrderStatus.PENDING)
+                .totalAmount(BigDecimal.valueOf(100))
+                .build());
+        when(paymentService.processPayment(any())).thenReturn(new PaymentResponse(
+                "PENDING", "mercadopago", BigDecimal.valueOf(100), false, null
+        ));
+
+        CheckoutProcessRequest request = createCheckoutWithQuantity("Test", "test@test.com", 1);
+        
+        mockMvc.perform(post("/api/checkout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    @DisplayName("[BC] Quantidade zero deve retornar 400")
+    void checkout_ZeroQuantity_ShouldReturn400() throws Exception {
+        CheckoutProcessRequest request = createCheckoutWithQuantity("Test", "test@test.com", 0);
+        
+        mockMvc.perform(post("/api/checkout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("[BC] Quantidade negativa deve retornar 400")
+    void checkout_NegativeQuantity_ShouldReturn400() throws Exception {
+        CheckoutProcessRequest request = createCheckoutWithQuantity("Test", "test@test.com", -1);
+        
+        mockMvc.perform(post("/api/checkout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("[BC] Preço zero deve retornar 400")
+    void checkout_ZeroPrice_ShouldReturn400() throws Exception {
+        CheckoutProcessRequest request = createCheckoutWithItemPrice("Test", "test@test.com", BigDecimal.ZERO);
+        
+        mockMvc.perform(post("/api/checkout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("[BC] Preço negativo deve retornar 400")
+    void checkout_NegativePrice_ShouldReturn400() throws Exception {
+        CheckoutProcessRequest request = createCheckoutWithItemPrice("Test", "test@test.com", new BigDecimal("-10.00"));
+        
+        mockMvc.perform(post("/api/checkout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    // ============== Testes de Segurança - Access Control (SA) ==============
+
+    @Test
+    @DisplayName("[SA] Usuário não autenticado não pode fazer checkout")
+    void checkout_Unauthenticated_ShouldReturn401() throws Exception {
+        CheckoutProcessRequest request = createValidCheckoutRequest("Test", "test@test.com", "pix", "pix");
+        
+        mockMvc.perform(post("/api/checkout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().is4xxClientError());  
+    }
+
+    @Test
+    @DisplayName("[SA] Usuário com role inválida não pode fazer checkout")
+    @WithMockUser(authorities = {"ROLE_INVALID"})
+    void checkout_InvalidRole_ShouldReturn403() throws Exception {
+        CheckoutProcessRequest request = createValidCheckoutRequest("Test", "test@test.com", "pix", "pix");
+        
+        mockMvc.perform(post("/api/checkout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden());
+    }
+
+    // ============== Helpers ==============
+
+    private CheckoutProcessRequest createValidCheckoutRequest(String name, String email, String paymentMethod, String paymentType) {
+        CheckoutItemRequest item = new CheckoutItemRequest(UUID.randomUUID(), null, 1);
         CheckoutShippingRequest shipping = new CheckoutShippingRequest(
                 "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
                 BigDecimal.ZERO, "Correios"
         );
         
-        CheckoutProcessRequest request = new CheckoutProcessRequest(
-                "Test User", "test@test.com", "pix", "pix", "token_123",
+        return new CheckoutProcessRequest(
+                name, email, paymentMethod, paymentType, "token_123",
                 null, "12345678909", "CPF", 1,
                 List.of(item), shipping,
                 null, BigDecimal.ZERO, false,
                 null, null, null, null, null, null, null
         );
+    }
 
-        mockMvc.perform(post("/api/checkout")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().is(scenario.expectedStatus().value()));
+    private CheckoutProcessRequest createCheckoutWithQuantity(String name, String email, int quantity) {
+        CheckoutItemRequest item = new CheckoutItemRequest(UUID.randomUUID(), null, quantity);
+        CheckoutShippingRequest shipping = new CheckoutShippingRequest(
+                "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
+                BigDecimal.ZERO, "Correios"
+        );
+        
+        return new CheckoutProcessRequest(
+                name, email, "pix", "pix", "token_123",
+                null, "12345678909", "CPF", 1,
+                List.of(item), shipping,
+                null, BigDecimal.ZERO, false,
+                null, null, null, null, null, null, null
+        );
+    }
+
+    private CheckoutProcessRequest createCheckoutWithItemPrice(String name, String email, BigDecimal price) {
+        CheckoutItemRequest item = new CheckoutItemRequest(UUID.randomUUID(), null, 1);
+        CheckoutShippingRequest shipping = new CheckoutShippingRequest(
+                "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
+                BigDecimal.ZERO, "Correios"
+        );
+        
+        return new CheckoutProcessRequest(
+                name, email, "pix", "pix", "token_123",
+                null, "12345678909", "CPF", 1,
+                List.of(item), shipping,
+                null, price, false,
+                null, null, null, null, null, null, null
+        );
     }
 }

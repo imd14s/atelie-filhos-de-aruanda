@@ -287,6 +287,26 @@ public class GlobalExceptionHandler {
         }
 
         /**
+         * Trata IllegalStateException como erro de validação de negócio.
+         * Retorna 400 Bad Request.
+         */
+        @ExceptionHandler(IllegalStateException.class)
+        public ResponseEntity<ErrorResponse> handleIllegalStateException(
+                        IllegalStateException ex,
+                        HttpServletRequest request) {
+
+                ErrorResponse response = new ErrorResponse(
+                                "about:blank",
+                                "Erro de Processamento",
+                                HttpStatus.BAD_REQUEST.value(),
+                                ex.getMessage(),
+                                request.getRequestURI());
+
+                error4xxCounter.increment();
+                return ResponseEntity.badRequest().body(response);
+        }
+
+        /**
          * Trata violações de integridade de dados (ex: persistência de SKU duplicado).
          * Retorna 409 Conflict.
          */
@@ -398,6 +418,25 @@ public class GlobalExceptionHandler {
 
                 error5xxCounter.increment();
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+        }
+
+        /**
+         * Trata erros de autenticação (401).
+         * Retorna resposta padronizada para requisições não autenticadas.
+         */
+        @ExceptionHandler(org.springframework.security.core.AuthenticationException.class)
+        public ResponseEntity<ErrorResponse> handleAuthenticationException(
+                        org.springframework.security.core.AuthenticationException ex,
+                        HttpServletRequest request) {
+
+                ErrorResponse response = new ErrorResponse(
+                                "about:blank",
+                                "Não Autenticado",
+                                HttpStatus.UNAUTHORIZED.value(),
+                                "Autenticação necessária para acessar este recurso",
+                                request.getRequestURI());
+
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
         }
 
         /**
