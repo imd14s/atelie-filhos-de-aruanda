@@ -110,6 +110,6 @@ public class ProductFavoriteIntegrationTest {
                 .header("X-App-ID", "store")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"productId\":\"" + product.getId() + "\"}"))
-                .andExpect(status().isOk());
+                .andExpect(status().isCreated());
     }
 }

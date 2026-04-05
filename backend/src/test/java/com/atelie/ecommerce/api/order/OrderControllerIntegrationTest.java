@@ -170,7 +170,7 @@ class OrderControllerIntegrationTest {
         }
 
         @Test
-        @WithUserDetails("admin@test.com")
+        @WithMockUser(roles = "ADMIN")
         @Transactional
         void approveOrder_WithMelhorEnvio_ShouldAutomateShipping() throws Exception {
                 OrderEntity order = new OrderEntity();

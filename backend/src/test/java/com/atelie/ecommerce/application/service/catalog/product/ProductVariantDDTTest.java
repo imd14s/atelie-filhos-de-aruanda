@@ -232,7 +232,7 @@ public class ProductVariantDDTTest {
     void variantScenarios_DDT(VariantScenario scenario) {
         // Setup comum
         Category mockCategory = Category.create(categoryId, "Test Category", true);
-        when(categoryGateway.findById(any())).thenReturn(Optional.of(mockCategory));
+        lenient().when(categoryGateway.findById(any())).thenReturn(Optional.of(mockCategory));
         
         // Mock da entity existente
         ProductEntity existingEntity = new ProductEntity();

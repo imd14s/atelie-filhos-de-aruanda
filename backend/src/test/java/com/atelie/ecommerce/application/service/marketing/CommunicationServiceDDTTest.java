@@ -149,7 +149,7 @@ public class CommunicationServiceDDTTest {
                 (Map<String, Object>) maliciousContext
         );
 
-        verify(emailQueueGateway).save(any(EmailQueue.class));
+        verify(emailQueueGateway, atLeast(1)).save(any(EmailQueue.class));
     }
 
     @Test

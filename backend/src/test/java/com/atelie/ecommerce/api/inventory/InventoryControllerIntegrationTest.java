@@ -74,7 +74,7 @@ class InventoryControllerIntegrationTest {
         }
 
         @Test
-        @WithMockUser
+        @WithMockUser(roles = "ADMIN")
         void adjustStock_ShouldUpdateBalance() throws Exception {
                 // 1. Initial Balance should be 0
                 mockMvc.perform(get("/api/inventory/" + variantId))
