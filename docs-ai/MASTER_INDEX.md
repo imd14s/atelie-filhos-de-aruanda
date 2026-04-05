@@ -22,12 +22,12 @@ Identifique a área de atuação e leia o respectivo mapa:
   - E-commerce do cliente, UI/UX e validações de interface.
 - [📊 Dashboard Admin (React / Vite)](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs-ai/MAP_DASHBOARD.md)
   - Painel de gestão, RBAC e métricas.
-- [🗄️ Database Schema](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs-ai/DATABASE_SCHEMA.md)
+- [🗄️ Database Schema](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs-ai/MAP_SCHEMA.md)
   - Dicionário de dados e relacionamentos.
-- [🛡️ Quality Assurance](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs-ai/QUALITY_ASSURANCE.md)
-  - Estratégia de testes e catálogo microscópico.
- 
- ## Padrão de Código
+- [🛡️ Quality Assurance (MAP_SPEC.md)](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs-ai/MAP_SPEC.md)
+  - Estratégia de testes DDT e catálogo microscópico por domínio.
+
+## Padrão de Código
  - Todo codigo devem ser escritos em inglês 
  - Usando o padrão camelCase para renomear variáveis e funções.
  - Nunca deve usar apenas uma letra para renomear, sempre um use nomes descritivos.

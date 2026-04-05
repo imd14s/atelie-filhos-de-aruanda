@@ -1,62 +1,99 @@
-# 📊 MAPA DE CONTEXTO: DASHBOARD ADMIN
+# 📊 MAPA DE CONTEXTO: Dashboard Admin (React / Vite)
 
-## 📌 Stack Tecnológica
-- React (Vite)
-- **Linguagem Oficial:** TypeScript / TSX (Proibido criar arquivos `.jsx` ou `.js` para código fonte)
-- Estilização: Tailwind CSS
-- Gestão de Multi-Tenant implícita.
+## 📖 1. Visão Geral
+O **Dashboard Admin** é a central de comando do Ateliê Filhos de Aruanda. Ele permite a gestão completa de produtos, pedidos, clientes, marketing, blog e configurações críticas do sistema.
 
-## 🏗️ Estrutura de Diretórios e Regras de Isolamento
+### 🛠️ Tech Stack
+- **Framework**: React 18 + Vite (TypeScript).
+- **Estilização**: Tailwind CSS + Clsx.
+- **Ícones**: Lucide React.
+- **Comunicação API**: Axios (com interceptors para multitenancy).
+- **Roteamento**: React Router DOM v6.
 
-### 1. `src/types/` (Contratos de Dados)
-- **O que faz:** Define todas as interfaces e tipagens do sistema.
-- **Regras Estritas:**
-  - É **expressamente proibido** o uso de `any`.
-  - Antes de criar um serviço ou componente, defina a interface correspondente (ex: `types/product.ts`, `types/order.ts`).
+---
 
-### 2. `src/services/` (Integração e Lógica)
-- **O que faz:** Comunicação com a API do Admin Backend.
-- **Regras Estritas:**
-  - Todas as respostas de API devem ser tipadas usando as interfaces definidas em `src/types/`.
-  - Exemplo: `ProductService.ts` deve retornar `Promise<Product>`.
-  - Usa a configuração centralizada em `src/api/axios.ts`.
-  - **Abstração de Erros:** Proibido o repasse de mensagens técnicas da API para o UI. Utilize um mapeador ou serviço de tradução para garantir que o administrador receba mensagens claras e acionáveis.
+## 🧠 2. Arquitetura de Estado e Segurança
 
-### 3. `src/components/` (Componentes Isolados)
-- Dividido em genéricos (`ui/Button.tsx`, `ui/BaseModal.tsx`) e de domínio (`products/MediaGallery.tsx`).
-- **Regras Estritas:**
-  - Tipagem obrigatória para todas as `Props`.
-  - Componentes em `ui/` não podem ter dependência de domínio (não podem importar serviços ou tipos específicos de negócio).
+O Dashboard utiliza o padrão **Context API** para gerenciar estados globais e segurança.
 
-### 4. `src/pages/` (Módulos de Gestão)
-- **Módulos de Gestão:** agrupados por domínio (`marketing/`, `orders/`, `products/`, `blog/`, `settings/`).
-- **Configurações:** IA, Equipe, Notificações (Staff), Frete, Pagamentos, Integrações.
-- **Regras Estritas:**
-  - Lógica complexa de formulários ou validações deve ser mantida aqui ou em hooks específicos, consumindo os serviços tipados.
+### 🧩 Provedores Globais (`src/context/`)
 
-### 5. Isolamento de Testes (TDD & E2E)
-- **Testes Unitários/Componente:** Arquivos `.test.tsx` devem residir dentro de uma pasta `__tests__` localizada no mesmo nível do arquivo que está sendo testado (ex: `src/components/ui/__tests__/Button.test.tsx`). Devem usar Jest + React Testing Library.
-- **Testes E2E (Playwright):** Devem residir em uma pasta isolada `/e2e` na raiz do projeto do Dashboard, separados do código fonte da aplicação, focando nos fluxos administrativos críticos.
+| Contexto | Propósito | Principais Estados/Métodos |
+|----------|-----------|---------------------------|
+| **AuthContext** | Gerenciamento de sessão administrativa. | `isAuthenticated`, `login()`, `logout()`, `isLoading`. |
+| **TenantContext** | Suporte a multitenancy (múltiplas lojas/instâncias). | `currentTenant`, `switchTenant()`, `X-Tenant-ID` header. |
+| **ToastContext** | Notificações visuais (sucesso, erro, alerta). | `addToast()`, `removeToast()`. |
+| **LoadingContext** | Bloqueio de UI durante operações pesadas. | `showLoading()`, `hideLoading()`. |
 
-## 🧠 Regras de Negócio do Dashboard (Admin)
+### 🛡️ Segurança e Proteção de Rotas
+A segurança é garantida pelo componente `PrivateRoute` em `App.tsx`:
+- Valida o token via endpoint `/health` na montagem.
+- Redireciona usuários não autenticados para `/login`.
+- Encapsula rotas privadas dentro do `DashboardLayout`.
 
-### 1. Gestão de Acesso e Segurança
-- **RBAC (Role Based Access Control):** Diferenciação estrita entre `ADMIN` (acesso total) e outras roles futuras.
-- **Auditoria:** Ações críticas (excluir produto, cancelar pedido, trocar chaves de API) devem ser confirmadas via modal e registradas em Auditoria.
-- **Exclusão de Produtos:** A exclusão de produtos é do tipo **Hard Delete**. O sistema garante a integridade dos pedidos vinculados através da auto-suficiência dos itens de pedido (nome, SKU e imagem persistidos).
+---
 
-### 2. Interface e UX Administrativa
-- **Validação de Formulários:** Validação em tempo real para campos críticos (SKU, Preço, Dimensões).
-- **Feedback Visual (Toasts):** Padrão de feedback para sucessos e erros de API com `z-index` elevado.
-- **Filtros e Métricas:** Relatórios e listagens devem suportar filtros dinâmicos persistidos na URL para facilidade de compartilhamento.
+## 🏗️ 3. Layout e Navegação
 
-### 3. Identidade Visual
-- **Paleta:** Segue o padrão institucional, mas com foco em legibilidade de dados e estados (sucesso, aviso, erro).
-- **Consistência:** Componentes de `ui/` devem ser agnósticos ao domínio.
+### 📐 DashboardLayout
+O componente pai de todas as páginas privadas (`src/components/layout/DashboardLayout.tsx`).
+- **Sidebar Dinâmica**: Navegação aninhada com suporte a categorias (Marketing, Blog, Configurações).
+- **Responsividade**: Drawer lateral mobile com toggle de hambúrguer.
+- **Multitenancy Sync**: Integrado ao `TenantContext` para refletir as configurações da loja selecionada.
 
-## 🔄 Fluxo Obrigatório para Nova Feature (Exemplo: "Configuração de Frete")
-1. Defina a interface em `src/types/store-settings.ts`.
-2. Adicione os métodos CRUD no serviço `src/services/ShippingService.ts`.
-3. Crie os testes falhos em `__tests__` baseados nas regras de negócio da nova funcionalidade.
-4. Crie os sub-componentes visuais tipados em `src/components/shipping/` iterando até os testes passarem.
-5. Monte a tela interativa em `src/pages/settings/ShippingPage.tsx` e valide o fluxo com testes E2E se for um fluxo crítico.
+---
+
+## 📦 4. Módulos Funcionais (Deep Dive)
+
+### 🛒 4.1 Catálogo & Vendas
+- **Produtos (`/products`)**: Listagem com filtros avançados e gestão de variantes.
+- **Pedidos (`/orders`)**: Monitoramento de vendas em tempo real e atualização de status (PENDING -> PAID -> SHIPPED).
+- **Categorias (`/categories`)**: Organização hierárquica do catálogo.
+
+### 📢 4.2 Marketing & Comunicação
+- **E-mail Marketing (`/marketing/email`)**: Envio de campanhas e automações.
+- **Cupons (`/marketing/coupons`)**: Gestão de descontos e validade (Padrão DDT).
+- **Recuperação de Carrinho**: Automação para carrinhos abandonados.
+
+### 📝 4.3 Blog & Conteúdo
+- **Posts (`/blog/posts`)**: Editor de artigos com suporte a vídeo. (DDT: `BlogPostVideoDDT`)
+- **Categorias do Blog**: Gestão de taxonomia de conteúdo.
+- **Moderação**: Filtro de comentários e spam.
+
+### ⚙️ 4.4 Configurações Críticas
+- **IA (Gemini)**: Configuração de chaves e prompts para geração de descrições automáticas.
+- **Integrações**: Configuração de Meios de Pagamento (Mercado Pago) e Fretes (Melhor Envio/J3Flex).
+- **Audit Log**: Rastreamento de ações administrativas para segurança.
+
+---
+
+## 🛠️ 5. Guia de Desenvolvimento
+
+### Criando uma Nova Página
+1. Crie o diretório em `src/pages/<nome-do-modulo>/`.
+2. Implemente o componente principal.
+3. Se houver lógica de negócio complexa, utilize o padrão **DDT** criando uma pasta `__tests__` adjacente.
+4. Registre a rota em `src/App.tsx` dentro do bloco `PrivateRoute`.
+5. Adicione o item correspondente no `navItems` do `DashboardLayout.tsx`.
+
+### Exemplo de Uso de Contexto
+```tsx
+import { useAuth } from '../../context/AuthContext';
+import { useTenant } from '../../context/TenantContext';
+
+export function MyComponent() {
+  const { logout } = useAuth();
+  const { currentTenant } = useTenant();
+  
+  return (
+    <div>
+      <h1>Loja: {currentTenant?.name}</h1>
+      <button onClick={logout}>Sair</button>
+    </div>
+  );
+}
+```
+
+---
+
+*Este documento será atualizado conforme a evolução do Dashboard Admin. Última atualização: 2026-04-05 (Sprint 12).*
