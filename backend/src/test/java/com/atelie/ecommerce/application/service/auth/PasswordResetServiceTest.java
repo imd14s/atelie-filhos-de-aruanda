@@ -4,6 +4,7 @@ import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
+import com.atelie.ecommerce.domain.marketing.dto.EmailContext;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.auth.model.Role;
@@ -62,7 +63,7 @@ class PasswordResetServiceTest {
         assertNotNull(user.getResetPasswordToken());
         assertNotNull(user.getResetPasswordExpiresAt());
         verify(userRepository).save(user);
-        verify(communicationService).sendAutomation(eq(AutomationType.PASSWORD_RESET), eq("test@example.com"), anyMap());
+        verify(communicationService).sendAutomation(eq(AutomationType.PASSWORD_RESET), eq("test@example.com"), any(EmailContext.class));
     }
 
     @Test

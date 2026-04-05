@@ -13,6 +13,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.ActiveProfiles;
+import jakarta.mail.MessagingException;
+
 
 import java.util.Map;
 import java.util.UUID;
@@ -83,7 +85,7 @@ public class CommunicationServiceDDTTest {
     @ParameterizedTest(name = "{index} - {0}")
     @MethodSource("provideAutomationScenarios")
     @DisplayName("Teste DDT: Validar cenários de automação de e-mail")
-    void communicationService_AutomationDDT(AutomationScenario scenario) {
+    void communicationService_AutomationDDT(AutomationScenario scenario) throws MessagingException {
         when(emailQueueGateway.existsByRecipientAndSubject(anyString(), anyString()))
                 .thenReturn(scenario.gatewayExists());
 
@@ -104,7 +106,8 @@ public class CommunicationServiceDDTTest {
                     .build();
         });
 
-        communicationService.sendAutomation(scenario.type(), scenario.recipient(), scenario.context());
+        // Chamada explícita ao overload com Map<String, Object> para evitar ambiguidade no teste
+        communicationService.sendAutomation(scenario.type(), scenario.recipient(), (Map<String, Object>) scenario.context());
 
         if (scenario.gatewayExists()) {
             verify(emailQueueGateway, never()).save(any());
@@ -119,7 +122,7 @@ public class CommunicationServiceDDTTest {
 
     @Test
     @DisplayName("Teste de Segurança: Prevenção de injection em context")
-    void communicationService_SecurityInjection() {
+    void communicationService_SecurityInjection() throws MessagingException {
         Map<String, Object> maliciousContext = Map.of(
                 "name", "<script>alert('xss')</script>",
                 "order_id", "'; DROP TABLE orders; --"
@@ -143,7 +146,7 @@ public class CommunicationServiceDDTTest {
         communicationService.sendAutomation(
                 AutomationType.ORDER_CONFIRM, 
                 "test@test.com", 
-                maliciousContext
+                (Map<String, Object>) maliciousContext
         );
 
         verify(emailQueueGateway).save(any(EmailQueue.class));
@@ -151,7 +154,7 @@ public class CommunicationServiceDDTTest {
 
     @Test
     @DisplayName("Teste de Boundary: Context nulo deve funcionar")
-    void communicationService_NullContext() {
+    void communicationService_NullContext() throws MessagingException {
         when(emailQueueGateway.existsByRecipientAndSubject(anyString(), anyString())).thenReturn(false);
         when(emailQueueGateway.save(any(EmailQueue.class))).thenAnswer(invocation -> {
             EmailQueue email = invocation.getArgument(0);
@@ -170,7 +173,7 @@ public class CommunicationServiceDDTTest {
         communicationService.sendAutomation(
                 AutomationType.NEWSLETTER_CONFIRM,
                 "test@test.com",
-                null
+                (Map<String, Object>) null
         );
 
         verify(emailQueueGateway).save(any(EmailQueue.class));

@@ -79,23 +79,23 @@
 **Objetivo:** Atingir 70%+ de cobertura com testes Data-Driven Testing
 
 **Arquivo de Referência:** `docs-ai/MAP_SPEC.md`
-
+  
 **Tarefas small - Auth & Security:**
-- [ ] **T13.1** AuthServiceTest - Login paths (CF, FE, SI)
-- [ ] **T13.2** AuthControllerIntegrationTest - API auth (SA, SD)
-- [ ] **T13.3** RoleRulesIntegrationTest - Access control (SA)
-- [ ] **T13.4** AdminSecurityDDTTest - Admin security vectors
+- [x] **T13.1** AuthServiceTest - Login paths (CF, FE, SI) ✅ CONCLUÍDO
+- [x] **T13.2** AuthControllerIntegrationTest - API auth (SA, SD) ✅ CONCLUÍDO
+- [x] **T13.3** RoleRulesIntegrationTest - Access control (SA) ✅ CONCLUÍDO
+- [x] **T13.4** AdminSecurityDDTTest - Admin security vectors ✅ CONCLUÍDO
 
 **Tarefas small - Produtos & Catálogo:**
-- [ ] **T13.5** ProductServiceTest - CRUD paths (CF, FE, BC)
-- [ ] **T13.6** ProductControllerTest - API validation (SI)
-- [ ] **T13.7** ProductVariantDDTTest - Variant boundaries
-- [ ] **T13.8** CategoryIntegrationTest - Category CRUD
+- [x] **T13.5** ProductServiceTest - CRUD paths (CF, FE, BC) ✅ CONCLUÍDO
+- [x] **T13.6** ProductControllerTest - API validation (SI) ✅ CONCLUÍDO
+- [x] **T13.7** ProductVariantDDTTest - Variant boundaries ✅ CONCLUÍDO (implementado conforme MAP_SPEC.md)
+- [x] **T13.8** CategoryIntegrationTest - Category CRUD ✅ CONCLUÍDO (implementado conforme MAP_SPEC.md com correções de implementação)
 
 **Tarefas small - Checkout & Carrinho:**
-- [ ] **T13.9** CartServiceTest - Cart operations (CF, FE)
-- [ ] **T13.10** CheckoutServiceDDTTest - Checkout scenarios (SI, SA)
-- [ ] **T13.11** CheckoutControllerTest - API checkout
+- [x] **T13.9** CartServiceTest - Cart operations (CF, FE) ✅ CONCLUÍDO
+- [x] **T13.10** CheckoutServiceDDTTest - Checkout scenarios (SI, SA) ✅ CONCLUÍDO
+- [x] **T13.11** CheckoutControllerTest - API checkout ✅ CONCLUÍDO
 - [ ] **T13.12** CheckoutSecurityDDTTest - Security vectors
 
 **Tarefas small - Pedidos & Shipping:**

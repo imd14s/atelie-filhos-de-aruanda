@@ -27,14 +27,14 @@ public class CommunicationService {
     @Transactional
     public void sendAutomation(AutomationType type, String recipient, EmailContext context) {
         Map<String, Object> contextMap = emailContextToMap(context);
-        sendAutomationInternal(type, recipient, contextMap, getDefaultPriority(type));
+        sendAutomation(type, recipient, contextMap, getDefaultPriority(type));
     }
 
     @Transactional
     public void sendAutomation(AutomationType type, String recipient, EmailContext context,
             EmailQueue.EmailPriority priority) {
         Map<String, Object> contextMap = emailContextToMap(context);
-        sendAutomationInternal(type, recipient, contextMap, priority);
+        sendAutomation(type, recipient, contextMap, priority);
     }
 
     private EmailQueue.EmailPriority getDefaultPriority(AutomationType type) {

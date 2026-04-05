@@ -1,26 +1,42 @@
 package com.atelie.ecommerce.api.checkout;
 
 import com.atelie.ecommerce.api.checkout.dto.CheckoutItemRequest;
-import com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest;
+import com.atelie.ecommerce.api.checkout.dto.CheckoutShippingRequest;
+import com.atelie.ecommerce.application.service.checkout.CheckoutService;
+import com.atelie.ecommerce.domain.checkout.dto.CheckoutResult;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/**
+ * DDT: CheckoutControllerTest - Matriz de Validação de API de Checkout.
+ * Utiliza SpringBootTest para garantir a integridade da injeção de dependências e segurança.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-public class CheckoutControllerTest {
+@DisplayName("DDT: CheckoutController - Matriz de Endpoints")
+class CheckoutControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -28,60 +44,75 @@ public class CheckoutControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @org.springframework.boot.test.mock.mockito.MockBean
-    private com.atelie.ecommerce.application.service.order.OrderService orderService;
+    @MockBean
+    private CheckoutService checkoutService;
 
-    @org.springframework.boot.test.mock.mockito.MockBean
-    private com.atelie.ecommerce.application.service.payment.PaymentService paymentService;
-
-    @org.springframework.boot.test.mock.mockito.MockBean
-    private com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient mpCustomerClient;
-
-    @Test
-    @org.springframework.security.test.context.support.WithMockUser(username = "user", authorities = {"ROLE_CUSTOMER"})
-    void process_ShouldReturnStatusBadRequest_WhenItemsMissing() throws Exception {
-        // DTO sem items → validação deve rejeitar com 400
-        CheckoutProcessRequest request = new CheckoutProcessRequest(
-                "Test Customer",
-                "test@email.com",
-                "pix",
-                null,
-                null, 
-                null, 
-                null, 
-                null, // customerDocumentType
-                1,    // installments 
-                null, // items = null → @NotNull violado
-                null, null, null, null, null, null, null, null, null, null, null
-        );
+    @DisplayName("DDT: Orquestração de Checkout - Casos de Borda e Validação")
+    @ParameterizedTest(name = "{0}: Status={1}")
+    @MethodSource("provideCheckoutScenarios")
+    @WithMockUser(authorities = "ROLE_CUSTOMER")
+    void processOrder_DDT(String scenario, int expectedStatus, com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest request) throws Exception {
+        
+        if (expectedStatus == 201) {
+            CheckoutResult mockResult = new CheckoutResult(
+                UUID.randomUUID(), "PENDING", 
+                new CheckoutResult.PaymentInfo("pending", "MERCADO_PAGO", "ext-1", null, null, null, null, null)
+            );
+            when(checkoutService.processCheckout(any(), any())).thenReturn(mockResult);
+        }
 
         mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().is(expectedStatus));
     }
 
-    @Test
-    @org.springframework.security.test.context.support.WithMockUser(username = "user", authorities = {"ROLE_CUSTOMER"})
-    void process_ShouldReturnStatusBadRequest_WhenCustomerNameMissing() throws Exception {
-        CheckoutItemRequest item = new CheckoutItemRequest(UUID.randomUUID(), null, 1);
-        CheckoutProcessRequest request = new CheckoutProcessRequest(
-                "", // customerName blank → @NotBlank violado
-                "test@email.com",
-                "pix",
-                null,
-                null, 
-                null, 
-                null, 
-                null, // customerDocumentType
-                1,    // installments
-                List.of(item),
-                null, null, null, null, null, null, null, null, null, null, null
+    private static Stream<Arguments> provideCheckoutScenarios() {
+        return Stream.of(
+            Arguments.of("CF-Sucesso", 201, createValidRequest()),
+            Arguments.of("FE-NomeVazio", 400, createRequestWithNoName()),
+            Arguments.of("FE-ItensVazios", 400, createRequestWithNoItems()),
+            Arguments.of("FE-EmailInvalido", 400, createRequestWithInvalidEmail())
         );
+    }
 
-        mockMvc.perform(post("/api/checkout")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+    private static com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest createValidRequest() {
+        return new com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest(
+            "João", "joao@test.com", "pix", "pix_id", "token", "card_id",
+            "12345678901", "CPF", 1, 
+            List.of(new CheckoutItemRequest(UUID.randomUUID(), null, 1)),
+            new CheckoutShippingRequest("Rua A", "123", null, "Centro", "Cidade", "SP", "12345678", BigDecimal.TEN, "serv_1"),
+            null, BigDecimal.ZERO, false, null, "src", "med", "cmp", "dev", "11999998888", "123"
+        );
+    }
+
+    private static com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest createRequestWithNoName() {
+        var v = createValidRequest();
+        return new com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest(
+            "", v.customerEmail(), v.paymentMethod(), v.paymentMethodId(), v.paymentToken(), v.cardId(),
+            v.customerDocument(), v.customerDocumentType(), v.installments(), v.items(), v.shipping(),
+            v.couponCode(), v.discount(), v.saveCard(), v.issuerId(), v.utm_source(), v.utm_medium(),
+            v.utm_campaign(), v.deviceId(), v.customerPhone(), v.securityCode()
+        );
+    }
+
+    private static com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest createRequestWithNoItems() {
+        var v = createValidRequest();
+        return new com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest(
+            v.customerName(), v.customerEmail(), v.paymentMethod(), v.paymentMethodId(), v.paymentToken(), v.cardId(),
+            v.customerDocument(), v.customerDocumentType(), v.installments(), null, v.shipping(),
+            v.couponCode(), v.discount(), v.saveCard(), v.issuerId(), v.utm_source(), v.utm_medium(),
+            v.utm_campaign(), v.deviceId(), v.customerPhone(), v.securityCode()
+        );
+    }
+
+    private static com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest createRequestWithInvalidEmail() {
+        var v = createValidRequest();
+        return new com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest(
+            v.customerName(), "email-invalido", v.paymentMethod(), v.paymentMethodId(), v.paymentToken(), v.cardId(),
+            v.customerDocument(), v.customerDocumentType(), v.installments(), v.items(), v.shipping(),
+            v.couponCode(), v.discount(), v.saveCard(), v.issuerId(), v.utm_source(), v.utm_medium(),
+            v.utm_campaign(), v.deviceId(), v.customerPhone(), v.securityCode()
+        );
     }
 }

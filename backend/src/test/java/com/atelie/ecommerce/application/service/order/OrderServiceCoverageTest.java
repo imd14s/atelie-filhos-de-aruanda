@@ -3,8 +3,7 @@ package com.atelie.ecommerce.application.service.order;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.exception.ForbiddenException;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
-import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
-import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
+import com.atelie.ecommerce.domain.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
@@ -168,10 +167,10 @@ class OrderServiceCoverageTest {
     @Test
     @DisplayName("createOrder: Sucesso com cupom")
     void createOrder_Success_WithCoupon() {
-        CreateOrderItemRequest itemReq = new CreateOrderItemRequest(productId, variantId, 2);
+        CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 2);
         CreateOrderRequest request = new CreateOrderRequest(
                 "WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
-                null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, "PIX", 
                 BigDecimal.ZERO, "DESC10", userId, null, null, null, null, null, 1
         );
 
@@ -192,10 +191,10 @@ class OrderServiceCoverageTest {
     @Test
     @DisplayName("createOrder: Estoque insuficiente")
     void createOrder_InsufficientStock() {
-        CreateOrderItemRequest itemReq = new CreateOrderItemRequest(productId, variantId, 100);
+        CreateOrderRequest.OrderItem itemReq = new CreateOrderRequest.OrderItem(productId, variantId, 100);
         CreateOrderRequest request = new CreateOrderRequest(
                 "WEB", "EXT-123", "Client", "c@e.com", List.of(itemReq),
-                null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, BigDecimal.ZERO, null, null, "PIX",
                 BigDecimal.ZERO, null, userId, null, null, null, null, null, 1
         );
 
@@ -227,7 +226,7 @@ class OrderServiceCoverageTest {
         orderService.markAsShipped(UUID.fromString(order.getId()), null);
 
         assertEquals(OrderStatus.SHIPPED, order.getStatus());
-        verify(communicationService).sendAutomation(eq(AutomationType.ORDER_SHIPPED), anyString(), any());
+        verify(communicationService).sendAutomation(eq(AutomationType.ORDER_SHIPPED), anyString(), any(com.atelie.ecommerce.domain.marketing.dto.EmailContext.class));
     }
 
     @Test

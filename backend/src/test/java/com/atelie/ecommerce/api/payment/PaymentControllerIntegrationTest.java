@@ -2,9 +2,8 @@ package com.atelie.ecommerce.api.payment;
 
 import com.atelie.ecommerce.api.checkout.dto.CheckoutItemRequest;
 import com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest;
-import com.atelie.ecommerce.api.checkout.dto.CheckoutResponse;
 import com.atelie.ecommerce.api.checkout.dto.CheckoutShippingRequest;
-import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
+import com.atelie.ecommerce.domain.checkout.dto.CheckoutResult;
 import com.atelie.ecommerce.application.service.checkout.CheckoutService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
@@ -61,18 +60,14 @@ public class PaymentControllerIntegrationTest {
                 null, BigDecimal.ZERO, false, null, null, null, null, null, null, null
         );
         
-        PaymentResponse paymentResponse = new PaymentResponse(
-                "pending", "MERCADOPAGO", new BigDecimal("65.00"), false, 
-                new com.atelie.ecommerce.api.payment.dto.PaymentMetadata(
-                    "pix-raw-data", null, "pending", "pay-123", null, null
-                )
+        CheckoutResult.PaymentInfo paymentInfo = new CheckoutResult.PaymentInfo(
+                "pending", "MERCADOPAGO", "pay-123", "pix-raw-data", null, null, null, 1
         );
+        CheckoutResult result = new CheckoutResult(UUID.randomUUID(), "PENDING", paymentInfo);
 
-        CheckoutResponse mockResponse = new CheckoutResponse(UUID.randomUUID(), "PENDING", paymentResponse);
+        when(checkoutService.processCheckout(any(com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.class), any())).thenReturn(result);
 
-        when(checkoutService.processCheckout(any(CheckoutProcessRequest.class), any())).thenReturn(mockResponse);
-
-        mockMvc.perform(post("/api/checkout/process")
+        mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())

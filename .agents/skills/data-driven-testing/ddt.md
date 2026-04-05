@@ -2,6 +2,9 @@ Skill Aprimorada: Arquiteto de Qualidade, Segurança e Cobertura Absoluta (V2)
 🎯 Objetivo da Skill
 Garantir 100% de cobertura lógica, funcional e de segurança em sistemas críticos. O foco é a criação de software indestrutível através de TDD, Clean Architecture e Security-by-Design, utilizando testes orientados a dados (DDT) para validar não apenas o fluxo esperado, mas a resistência a ataques e estados de erro catastróficos.
 
+⚠️ REGRA FUNDAMENTAL: Testes são a Fonte da Verdade
+Quando um teste DDT falha, a implementação deve ser CORRIGIDA para atender ao teste, não o contrário. Os testes refletem o comportamento esperado do sistema conforme especificado no MAP_SPEC.md. Se a implementação diverge do teste, ela está errada.
+
 🧠 Fase 1: Engenharia de Casos de Teste e Segurança
 O agente deve realizar a análise usando as seguintes heurísticas antes de qualquer código:
 

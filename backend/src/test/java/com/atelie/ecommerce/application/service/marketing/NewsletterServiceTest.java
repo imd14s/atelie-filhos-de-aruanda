@@ -1,12 +1,15 @@
 package com.atelie.ecommerce.application.service.marketing;
 
 import com.atelie.ecommerce.domain.marketing.gateway.NewsletterGateway;
-import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
 import com.atelie.ecommerce.domain.auth.gateway.UserGateway;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.audit.AuditService;
+import com.atelie.ecommerce.domain.audit.model.AuditAction;
+import com.atelie.ecommerce.domain.audit.model.AuditResource;
+import com.atelie.ecommerce.domain.marketing.dto.EmailContext;
+import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -83,7 +86,8 @@ class NewsletterServiceTest {
         }
 
         if (testCase.automationError) {
-            lenient().doThrow(new RuntimeException("API error")).when(communicationService).sendAutomation(any(), any(), any());
+            lenient().doThrow(new RuntimeException("API error")).when(communicationService)
+                .sendAutomation(any(AutomationType.class), anyString(), any(EmailContext.class));
         }
 
         assertDoesNotThrow(() -> newsletterService.subscribe(EMAIL));
@@ -198,6 +202,6 @@ class NewsletterServiceTest {
         when(newsletterGateway.existsById(SUBSCRIBER_ID)).thenReturn(true);
         newsletterService.deleteSubscriber(SUBSCRIBER_ID, principal);
         verify(newsletterGateway).deleteById(SUBSCRIBER_ID);
-        verify(auditService).log(any(), any(), any(), any(), any());
+        verify(auditService).log(any(AuditAction.class), any(AuditResource.class), any(), any(), any());
     }
 }

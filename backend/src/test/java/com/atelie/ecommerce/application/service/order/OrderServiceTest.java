@@ -10,16 +10,16 @@ import com.atelie.ecommerce.application.service.marketing.CouponService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.application.service.shipping.ShippingService;
 import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
+import com.atelie.ecommerce.domain.marketing.dto.EmailContext;
+import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
-import com.atelie.ecommerce.domain.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
-import com.atelie.ecommerce.application.security.UserPrincipal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -138,7 +138,7 @@ class OrderServiceTest {
         orderService.approveOrder(UUID.fromString(order.getId()), null);
  
         assertEquals(OrderStatus.PAID, order.getStatus());
-        verify(communicationService).sendAutomation(any(), anyString(), anyMap());
+        verify(communicationService).sendAutomation(any(AutomationType.class), anyString(), any(EmailContext.class));
     }
  
     @ParameterizedTest

@@ -15,15 +15,30 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 @Service
 @lombok.RequiredArgsConstructor
 public class CategoryService {
+    
+    private static final Pattern XSS_PATTERN = Pattern.compile(
+        "<[^>]*>|script|javascript|onerror|onload|onclick",
+        Pattern.CASE_INSENSITIVE
+    );
+    
+    private static final Pattern SQL_INJECTION_PATTERN = Pattern.compile(
+        "(\\b(SELECT|INSERT|UPDATE|DELETE|DROP|UNION|ALTER|CREATE|TRUNCATE)\\b|;|--|\\bxp_\\b)",
+        Pattern.CASE_INSENSITIVE
+    );
+    
     private final JpaCategoryRepository repository;
     private final JpaProductRepository productRepository;
 
     @CacheEvict(value = "categories", allEntries = true)
     public com.atelie.ecommerce.domain.catalog.model.Category create(CreateCategoryRequest request) {
+        // Validar entrada para segurança
+        validateCategoryName(request.name());
+        
         if (repository.existsByNameIgnoreCase(request.name())) {
             throw new DuplicateResourceException(
                     "Já existe uma categoria com o nome '" + request.name() + "'");
@@ -38,6 +53,26 @@ public class CategoryService {
 
         return mapToDomain(entity);
     }
+    
+    private void validateCategoryName(String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("O nome da categoria é obrigatório");
+        }
+        
+        if (name.length() < 1 || name.length() > 100) {
+            throw new IllegalArgumentException("O nome deve ter entre 1 e 100 caracteres");
+        }
+        
+        // Verificação de XSS
+        if (XSS_PATTERN.matcher(name).find()) {
+            throw new IllegalArgumentException("Nome contém caracteres inválidos (XSS detectada)");
+        }
+        
+        // Verificação de SQL Injection
+        if (SQL_INJECTION_PATTERN.matcher(name).find()) {
+            throw new IllegalArgumentException("Nome contém caracteres inválidos (SQL Injection detectada)");
+        }
+    }
 
     @Cacheable("categories")
     public List<com.atelie.ecommerce.domain.catalog.model.Category> list() {
@@ -49,6 +84,12 @@ public class CategoryService {
     public Page<com.atelie.ecommerce.domain.catalog.model.Category> list(Pageable pageable) {
         return repository.findAll(pageable)
                 .map(this::mapToDomain);
+    }
+
+    public com.atelie.ecommerce.domain.catalog.model.Category findById(UUID id) {
+        CategoryEntity entity = repository.findById(id)
+                .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Categoria não encontrada."));
+        return mapToDomain(entity);
     }
 
     @CacheEvict(value = "categories", allEntries = true)

@@ -3,6 +3,7 @@ package com.atelie.ecommerce.api.cart;
 import com.atelie.ecommerce.application.service.cart.CartService;
 import com.atelie.ecommerce.domain.cart.model.Cart;
 import com.atelie.ecommerce.domain.cart.model.CartItem;
+import com.atelie.ecommerce.domain.cart.dto.CartSyncRequest;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,6 @@ import java.math.BigDecimal;
 import java.util.*;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -81,7 +81,7 @@ class CartControllerTest {
     void syncCart_ShouldSyncSuccessfully() throws Exception {
         mockAuthentication(userPrincipal);
         Cart domainCart = Cart.builder().userId(userId).items(new ArrayList<>()).build();
-        when(cartService.syncCart(eq(userId), any())).thenReturn(domainCart);
+        when(cartService.syncCart(any(CartSyncRequest.class))).thenReturn(domainCart);
  
         mockMvc.perform(put("/api/cart")
                 .contentType(MediaType.APPLICATION_JSON)

@@ -91,7 +91,13 @@ public class AdminSecurityDDTTest {
             Arguments.of("GET", "/api/admin/rules"),
             Arguments.of("GET", "/api/admin/users"),
             Arguments.of("GET", "/api/admin/audit-logs"),
-            Arguments.of("POST", "/api/admin/cache/refresh")
+            Arguments.of("POST", "/api/admin/cache/refresh"),
+            // Novos endpoints administrativos (Blog & Inventário)
+            Arguments.of("GET", "/api/admin/blog/posts"),
+            Arguments.of("GET", "/api/admin/blog/categories"),
+            Arguments.of("GET", "/api/admin/blog/comments"),
+            Arguments.of("POST", "/api/admin/blog/posts"),
+            Arguments.of("POST", "/api/inventory/123e4567-e89b-12d3-a456-426614174000")
         );
     }
 }

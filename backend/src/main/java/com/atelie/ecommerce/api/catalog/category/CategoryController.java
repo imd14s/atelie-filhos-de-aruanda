@@ -48,6 +48,7 @@ public class CategoryController {
     }
 
     @GetMapping
+    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Listar categorias", description = "Retorna categorias cadastradas com paginação")
     @ApiResponse(responseCode = "200", description = "Página de categorias retornada com sucesso")
     public Page<CategoryResponse> list(@PageableDefault(size = 20) Pageable pageable) {
@@ -55,12 +56,24 @@ public class CategoryController {
                 .map(this::mapToResponse);
     }
 
+    @GetMapping("/{id}")
+    @Operation(summary = "Buscar categoria por ID", description = "Retorna uma categoria específica")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Categoria encontrada"),
+            @ApiResponse(responseCode = "404", description = "Categoria não encontrada")
+    })
+    public CategoryResponse getById(@PathVariable java.util.UUID id) {
+        com.atelie.ecommerce.domain.catalog.model.Category category = service.findById(id);
+        return mapToResponse(category);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Deletar categoria", description = "Remove uma categoria pelo ID")
     @ApiResponses({
-            @ApiResponse(responseCode = "244", description = "Categoria removida com sucesso"),
+            @ApiResponse(responseCode = "204", description = "Categoria removida com sucesso"),
+            @ApiResponse(responseCode = "400", description = "Categoria padrão não pode ser excluída"),
             @ApiResponse(responseCode = "404", description = "Categoria não encontrada")
     })
     public void delete(@PathVariable java.util.UUID id) {

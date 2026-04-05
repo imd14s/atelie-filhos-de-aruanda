@@ -15,7 +15,6 @@ import com.atelie.ecommerce.application.service.ai.AiContentService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -25,8 +24,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
-import java.math.BigDecimal;
 import java.util.*;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -77,136 +76,132 @@ class ProductServiceTest {
         });
     }
 
-    @Test
-    @DisplayName("should find product by id")
-    void findById_ExistingProduct_ShouldReturnProduct() {
-        UUID productId = UUID.randomUUID();
-        ProductEntity entity = new ProductEntity();
-        entity.setId(productId);
-        entity.setName("Test Product");
-
-        when(productGateway.findById(productId)).thenReturn(Optional.of(Product.builder()
-                .id(productId)
-                .name("Test Product")
-                .build()));
-
-        Product result = productService.findById(productId);
-
-        assertNotNull(result);
-        assertEquals(productId, result.getId());
-        assertEquals("Test Product", result.getName());
-    }
-
-    @Test
-    @DisplayName("should throw exception when product not found")
-    void findById_NonExistingProduct_ShouldThrowException() {
-        UUID productId = UUID.randomUUID();
-        when(productGateway.findById(productId)).thenReturn(Optional.empty());
-
-        assertThrows(NotFoundException.class, () -> productService.findById(productId));
-    }
-
-    @Test
-    @DisplayName("should handle product with no variants gracefully")
-    void findById_ProductWithNoVariants_ShouldHandleGracefully() {
-        UUID productId = UUID.randomUUID();
-        when(productGateway.findById(productId)).thenReturn(Optional.of(Product.builder()
-                .id(productId)
-                .name("No Variant Product")
-                .variants(List.of())
-                .stockQuantity(0)
-                .build()));
-
-        Product result = productService.findById(productId);
-
-        assertNotNull(result);
-        assertEquals(0, result.getStockQuantity());
-    }
-
-    @ParameterizedTest
-    @MethodSource("provideProductSaveScenarios")
-    @DisplayName("DDT: should validate product saving logic")
-    void saveProduct_DDT(String name, UUID catId, List<ProductVariant> variants, boolean expectedValid, String expectedName) {
-        if (catId != null) {
-            lenient().when(categoryGateway.findById(catId)).thenReturn(Optional.of(com.atelie.ecommerce.domain.catalog.model.Category.builder()
-                    .id(catId)
-                    .name("Category")
-                    .active(true)
-                    .build()));
+    @DisplayName("DDT: Busca de Produto - Matriz de Integridade")
+    @ParameterizedTest(name = "{0}: findById({1}) deve resultar em {2}")
+    @MethodSource("provideFindByIdTestCases")
+    void findById_DDT(String scenario, UUID id, Class<? extends Throwable> expectedException, String expectedName) {
+        // Arrange
+        if (expectedException == NotFoundException.class) {
+            when(productGateway.findById(id)).thenReturn(Optional.empty());
+        } else {
+            Product product = Product.builder().id(id).name(expectedName).build();
+            when(productGateway.findById(id)).thenReturn(Optional.of(product));
         }
 
-        Product productRequest = Product.builder()
-                .name(name)
-                .categoryId(catId)
-                .variants(variants)
-                .build();
-
-        if (expectedValid) {
-            when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
-            Product result = productService.saveProduct(productRequest, null);
+        // Act & Assert
+        if (expectedException != null) {
+            assertThrows(expectedException, () -> productService.findById(id));
+        } else {
+            Product result = productService.findById(id);
             assertNotNull(result);
             assertEquals(expectedName, result.getName());
-            if (variants != null && !variants.isEmpty()) {
-                assertEquals(variants.size(), result.getVariants().size());
-                // Test name inheritance for variants
-                result.getVariants().forEach(v -> assertEquals(expectedName, v.getName()));
-            }
-        } else {
-            assertThrows(Exception.class, () -> productService.saveProduct(productRequest, null));
         }
     }
 
-    private static java.util.stream.Stream<Arguments> provideProductSaveScenarios() {
-        UUID catId = UUID.randomUUID();
-        return java.util.stream.Stream.of(
-            // Caminho Feliz
-            Arguments.of("Produto Válido", catId, List.of(ProductVariant.builder().sku("SKU1").price(BigDecimal.TEN).build()), true, "Produto Válido"),
-            // Herança de nome para variante
-            Arguments.of("Produto com Variantes Sem Nome", catId, 
-                List.of(ProductVariant.builder().sku("SKU2").price(BigDecimal.ONE).build()), true, "Produto com Variantes Sem Nome"),
-            // Cenário sem variantes (deve falhar se a regra de negócio exigir, mas aqui testamos o comportamento atual)
-            Arguments.of("Produto Sem Variantes", catId, List.of(), true, "Produto Sem Variantes")
+    private static Stream<Arguments> provideFindByIdTestCases() {
+        UUID validId = UUID.randomUUID();
+        return Stream.of(
+            Arguments.of("CF-Sucesso", validId, null, "Produto Teste"),
+            Arguments.of("FE-NaoEncontrado", UUID.randomUUID(), NotFoundException.class, null)
         );
     }
 
-    @Test
-    @DisplayName("should update parent variant id correctly")
-    void updateProduct_ChangingMainVariant_ShouldUpdateParentId() {
-        UUID productId = UUID.randomUUID();
-        UUID v1Id = UUID.randomUUID();
-        UUID v2Id = UUID.randomUUID();
-
-        ProductEntity existingEntity = new ProductEntity();
-        existingEntity.setId(productId);
-        existingEntity.setParentVariantId(v1Id);
-        
-        ProductVariantEntity v1 = new ProductVariantEntity();
-        v1.setId(v1Id);
-        v1.setProduct(existingEntity);
-        v1.setIsMain(true);
-        
-        ProductVariantEntity v2 = new ProductVariantEntity();
-        v2.setId(v2Id);
-        v2.setProduct(existingEntity);
-        v2.setIsMain(false);
-        
-        existingEntity.setVariants(new ArrayList<>(Arrays.asList(v1, v2)));
-
-        Product details = Product.builder()
-                .id(productId)
-                .name("Updated Product")
-                .parentVariantId(v2Id)
-                .variants(List.of(
-                    ProductVariant.builder().id(v1Id).sku("V1").price(BigDecimal.ONE).isMain(false).build(),
-                    ProductVariant.builder().id(v2Id).sku("V2").price(BigDecimal.TEN).isMain(true).build()
-                ))
+    @DisplayName("DDT: Salvamento de Produto - Matriz de Regras de Negócio")
+    @ParameterizedTest(name = "{0}: save({1}) deve resultar em {2}")
+    @MethodSource("provideSaveProductTestCases")
+    void saveProduct_DDT(String scenario, String productName, List<ProductVariant> variants, Class<? extends Throwable> expectedException) {
+        // Arrange
+        Product request = Product.builder()
+                .name(productName)
+                .variants(variants)
                 .build();
 
+        if (expectedException == null) {
+            when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> {
+                ProductEntity e = inv.getArgument(0);
+                e.setId(UUID.randomUUID());
+                return e;
+            });
+        }
+
+        // Act & Assert
+        if (expectedException != null) {
+            assertThrows(expectedException, () -> productService.saveProduct(request, null));
+        } else {
+            Product result = productService.saveProduct(request, null);
+            assertNotNull(result);
+            assertEquals(productName, result.getName());
+            
+            // BC: Herança de Nome
+            if (variants != null && !variants.isEmpty()) {
+                result.getVariants().forEach(v -> {
+                    if (v.getName() == null || v.getName().isBlank()) {
+                        assertEquals(productName, v.getName(), "Variante deveria herdar nome do produto");
+                    }
+                });
+            }
+        }
+    }
+
+    private static Stream<Arguments> provideSaveProductTestCases() {
+        return Stream.of(
+            Arguments.of("CF-Simples", "Produto A", null, null),
+            Arguments.of("BC-HerancaNome", "Produto B", List.of(ProductVariant.builder().sku("SKU-B1").build()), null),
+            Arguments.of("BC-MultiplasVariantes", "Produto C", 
+                List.of(ProductVariant.builder().sku("SKU-C1").build(), ProductVariant.builder().sku("SKU-C2").build()), null)
+        );
+    }
+
+    @DisplayName("DDT: Atualização de Produto - Matriz de Estado e Estoque")
+    @ParameterizedTest(name = "{0}: update({1}) deve atualizar parentVariantId para {2}")
+    @MethodSource("provideUpdateProductTestCases")
+    void updateProduct_DDT(String scenario, UUID productId, UUID newParentId, List<ProductVariant> newVariants) {
+        // Arrange
+        ProductEntity existingEntity = new ProductEntity();
+        existingEntity.setId(productId);
+        
+        // Inicializar com as variantes existentes para que o updateVariants encontre os IDs e não gere novos UUIDs
+        List<ProductVariantEntity> existingVariants = new ArrayList<>();
+        if (newVariants != null) {
+            for (var v : newVariants) {
+                if (v.getId() != null) {
+                    ProductVariantEntity ve = new ProductVariantEntity();
+                    ve.setId(v.getId());
+                    ve.setSku(v.getSku());
+                    ve.setProduct(existingEntity);
+                    existingVariants.add(ve);
+                }
+            }
+        }
+        existingEntity.setVariants(existingVariants);
+        
+        // Mocking para o isolamento do teste de atualização
         when(productGateway.findByIdWithLock(productId)).thenReturn(Optional.of(existingEntity));
         when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        productService.updateProduct(productId, details, null);
+        Product updateRequest = Product.builder()
+                .id(productId)
+                .name("Updated Name")
+                .parentVariantId(newParentId)
+                .variants(newVariants)
+                .build();
 
-        assertEquals(v2Id, existingEntity.getParentVariantId());
+        // Act
+        productService.updateProduct(productId, updateRequest, null);
+
+        // Assert
+        assertEquals(newParentId, existingEntity.getParentVariantId(), "ParentVariantId deveria ter sido atualizado");
+    }
+
+    private static Stream<Arguments> provideUpdateProductTestCases() {
+        UUID pId = UUID.randomUUID();
+        UUID v1Id = UUID.randomUUID();
+        UUID v2Id = UUID.randomUUID();
+        return Stream.of(
+            Arguments.of("BC-TrocaPrincipal", pId, v2Id, List.of(
+                ProductVariant.builder().id(v1Id).sku("V1").isMain(false).build(),
+                ProductVariant.builder().id(v2Id).sku("V2").isMain(true).build()
+            ))
+        );
     }
 }

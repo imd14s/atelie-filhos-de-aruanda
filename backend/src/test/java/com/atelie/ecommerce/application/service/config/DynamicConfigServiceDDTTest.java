@@ -85,6 +85,10 @@ public class DynamicConfigServiceDDTTest {
         } else if (scenario.expectedResult() instanceof Boolean) {
             boolean result = configService.getBoolean(scenario.key(), false);
             assertThat(result).isEqualTo(scenario.expectedResult());
+        } else if (scenario.dbValue() == null && scenario.expectedResult() != null) {
+            // Caso de valor default (get com default)
+            String result = configService.get(scenario.key(), scenario.expectedResult().toString());
+            assertThat(result).isEqualTo(scenario.expectedResult());
         } else {
             String result = configService.getString(scenario.key());
             assertThat(result).isEqualTo(scenario.expectedResult());

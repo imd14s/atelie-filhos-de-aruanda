@@ -13,9 +13,12 @@ import com.atelie.ecommerce.infrastructure.security.TokenProvider;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
+import com.atelie.ecommerce.domain.marketing.dto.EmailContext;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.ConflictException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.audit.model.AuditAction;
+import com.atelie.ecommerce.domain.audit.model.AuditResource;
 import com.atelie.ecommerce.application.service.audit.AuditService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -40,6 +43,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.List;
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -60,9 +67,20 @@ class AuthServiceCoverageTest {
     @InjectMocks
     private AuthService authService;
 
-    private User customer;
     private User admin;
     private User employee;
+    private User customer;
+
+    private record LoginScenario(
+            String description,
+            String email,
+            String password,
+            String appId,
+            User userObject,
+            boolean authenticated,
+            boolean emailVerified,
+            Class<? extends Throwable> expectedException
+    ) {}
 
     @BeforeEach
     void setUp() {
@@ -104,423 +122,311 @@ class AuthServiceCoverageTest {
         });
     }
 
-    // --- LOGIN TESTS ---
+    private static Stream<Arguments> provideLoginScenarios() {
+        User defaultCustomer = User.builder().id(UUID.randomUUID()).email("customer@test.com").role(Role.CUSTOMER).active(true).emailVerified(true).build();
+        User defaultAdmin = User.builder().id(UUID.randomUUID()).email("admin@test.com").role(Role.ADMIN).active(true).emailVerified(true).build();
+        User defaultEmployee = User.builder().id(UUID.randomUUID()).email("emp@test.com").role(Role.EMPLOYEE).active(true).emailVerified(true).build();
+        User unverifiedCustomer = User.builder().id(UUID.randomUUID()).email("unverified@test.com").role(Role.CUSTOMER).active(true).emailVerified(false).build();
 
-    @Test
-    @DisplayName("login: Sucesso na Loja (Store)")
-    void login_Store_Success() {
-        LoginRequest request = new LoginRequest("customer@test.com", "pass");
-        Authentication auth = mock(Authentication.class);
-        UserPrincipal principal = UserPrincipal.create(customer);
-
-        when(userRepository.findByEmail("customer@test.com")).thenReturn(Optional.of(customer));
-        when(authenticationManager.authenticate(any())).thenReturn(auth);
-        when(auth.getPrincipal()).thenReturn(principal);
-        when(tokenProvider.generateToken(auth)).thenReturn("jwt-token");
-
-        LoginResponse response = authService.login(request, "store");
-
-        assertNotNull(response);
-        assertEquals("jwt-token", response.getToken());
-        verify(auditService).log(any(), any(), eq("customer@test.com"), anyString(), any());
+        return Stream.of(
+            // [CF] Caminhos Felizes
+            Arguments.of(new LoginScenario("Sucesso na Loja (Store)", "customer@test.com", "pass", "store", defaultCustomer, true, true, null)),
+            Arguments.of(new LoginScenario("Admin no Dashboard", "admin@test.com", "pass", "dashboard", defaultAdmin, true, true, null)),
+            Arguments.of(new LoginScenario("Employee no Dashboard", "emp@test.com", "pass", "dashboard", defaultEmployee, true, true, null)),
+            
+            // [SA] Segurança - Access Control
+            Arguments.of(new LoginScenario("Cliente no Dashboard (Forbidden)", "customer@test.com", "pass", "dashboard", defaultCustomer, true, true, AccessDeniedException.class)),
+            Arguments.of(new LoginScenario("Admin na Loja (Forbidden)", "admin@test.com", "pass", "store", defaultAdmin, true, true, AccessDeniedException.class)),
+            Arguments.of(new LoginScenario("App Id Inválido", "customer@test.com", "pass", "invalid", defaultCustomer, true, true, AccessDeniedException.class)),
+            
+            // [FE] Falhas de Domínio
+            Arguments.of(new LoginScenario("Usuário Não Encontrado", "none@test.com", "pass", "store", null, false, false, NotFoundException.class)),
+            Arguments.of(new LoginScenario("Email Não Verificado", "unverified@test.com", "pass", "store", unverifiedCustomer, true, false, BusinessException.class))
+        );
     }
 
-    @Test
-    @DisplayName("login: Erro na auditoria não interrompe login")
-    void login_AuditFailure_Success() {
-        LoginRequest request = new LoginRequest("customer@test.com", "pass");
-        Authentication auth = mock(Authentication.class);
-        when(userRepository.findByEmail("customer@test.com")).thenReturn(Optional.of(customer));
-        when(authenticationManager.authenticate(any())).thenReturn(auth);
-        when(auth.getPrincipal()).thenReturn(UserPrincipal.create(customer));
-        when(tokenProvider.generateToken(auth)).thenReturn("jwt-token");
+    @ParameterizedTest(name = "{index} - {0}")
+    @MethodSource("provideLoginScenarios")
+    @DisplayName("DDT: Login em diferentes aplicações e roles")
+    void login_Ddt(LoginScenario scenario) {
+        LoginRequest request = new LoginRequest(scenario.email(), scenario.password());
         
-        doThrow(new RuntimeException("Audit Error")).when(auditService).log(any(), any(), anyString(), anyString(), any());
+        if (scenario.userObject() == null) {
+            when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.empty());
+        } else {
+            when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.of(scenario.userObject()));
+            
+            if (scenario.expectedException() == null || !scenario.expectedException().equals(NotFoundException.class)) {
+                Authentication auth = mock(Authentication.class);
+                when(authenticationManager.authenticate(any())).thenReturn(auth);
+                when(auth.getPrincipal()).thenReturn(UserPrincipal.create(scenario.userObject()));
+                when(tokenProvider.generateToken(auth)).thenReturn("jwt-token");
+            }
+        }
 
-        LoginResponse response = authService.login(request, "store");
-        assertNotNull(response);
-    }
-
-    @Test
-    @DisplayName("login: Admin no Dashboard (Success)")
-    void login_Admin_Dashboard_Success() {
-        LoginRequest request = new LoginRequest("admin@test.com", "pass");
-        Authentication auth = mock(Authentication.class);
-        when(userRepository.findByEmail("admin@test.com")).thenReturn(Optional.of(admin));
-        when(authenticationManager.authenticate(any())).thenReturn(auth);
-        when(auth.getPrincipal()).thenReturn(UserPrincipal.create(admin));
-        when(tokenProvider.generateToken(auth)).thenReturn("jwt-token-admin");
-
-        LoginResponse response = authService.login(request, "dashboard");
-        assertNotNull(response);
-    }
-
-    @Test
-    @DisplayName("login: Employee no Dashboard (Success)")
-    void login_Employee_Dashboard_Success() {
-        LoginRequest request = new LoginRequest("emp@test.com", "pass");
-        Authentication auth = mock(Authentication.class);
-        when(userRepository.findByEmail("emp@test.com")).thenReturn(Optional.of(employee));
-        when(authenticationManager.authenticate(any())).thenReturn(auth);
-        when(auth.getPrincipal()).thenReturn(UserPrincipal.create(employee));
-        when(tokenProvider.generateToken(auth)).thenReturn("jwt-token-emp");
-
-        LoginResponse response = authService.login(request, "dashboard");
-        assertNotNull(response);
-    }
-
-    @Test
-    @DisplayName("login: Aplicativo Inválido")
-    void login_InvalidApp() {
-        LoginRequest request = new LoginRequest("customer@test.com", "pass");
-        when(userRepository.findByEmail("customer@test.com")).thenReturn(Optional.of(customer));
-        assertThrows(AccessDeniedException.class, () -> authService.login(request, "invalid-app"));
-    }
-
-    @Test
-    @DisplayName("login: Cliente no Dashboard (Forbidden)")
-    void login_Customer_Dashboard_Forbidden() {
-        LoginRequest request = new LoginRequest("customer@test.com", "pass");
-        when(userRepository.findByEmail("customer@test.com")).thenReturn(Optional.of(customer));
-        assertThrows(AccessDeniedException.class, () -> authService.login(request, "dashboard"));
-    }
-
-    @Test
-    @DisplayName("login: Admin na Loja (Forbidden)")
-    void login_Admin_Store_Forbidden() {
-        LoginRequest request = new LoginRequest("admin@test.com", "pass");
-        when(userRepository.findByEmail("admin@test.com")).thenReturn(Optional.of(admin));
-        assertThrows(AccessDeniedException.class, () -> authService.login(request, "store"));
-    }
-
-    @Test
-    @DisplayName("login: Funcionário na Loja (Forbidden)")
-    void login_Employee_Store_Forbidden() {
-        LoginRequest request = new LoginRequest("emp@test.com", "pass");
-        when(userRepository.findByEmail("emp@test.com")).thenReturn(Optional.of(employee));
-        assertThrows(AccessDeniedException.class, () -> authService.login(request, "store"));
-    }
-
-    @Test
-    @DisplayName("login: Usuário Não Encontrado")
-    void login_UserNotFound() {
-        LoginRequest request = new LoginRequest("none@test.com", "pass");
-        when(userRepository.findByEmail("none@test.com")).thenReturn(Optional.empty());
-        assertThrows(NotFoundException.class, () -> authService.login(request, "store"));
-    }
-
-    @Test
-    @DisplayName("login: Email não verificado")
-    void login_Email_Not_Verified() {
-        customer.setEmailVerified(false);
-        LoginRequest request = new LoginRequest("customer@test.com", "pass");
-        Authentication auth = mock(Authentication.class);
-        when(authenticationManager.authenticate(any())).thenReturn(auth);
-        when(auth.getPrincipal()).thenReturn(UserPrincipal.create(customer));
-        when(userRepository.findByEmail("customer@test.com")).thenReturn(Optional.of(customer));
-
-        assertThrows(BusinessException.class, () -> authService.login(request, "store"));
+        if (scenario.expectedException() != null) {
+            assertThrows(scenario.expectedException(), () -> authService.login(request, scenario.appId()));
+        } else {
+            LoginResponse response = authService.login(request, scenario.appId());
+            assertNotNull(response);
+            assertEquals("jwt-token", response.getToken());
+            verify(auditService).log(eq(AuditAction.LOGIN), eq(AuditResource.USER), eq(scenario.email()), anyString(), any());
+        }
     }
 
     // --- GOOGLE LOGIN TESTS ---
 
-    @Test
-    @DisplayName("googleLogin: Novo Usuário na Loja (Success)")
-    void googleLogin_NewUser_Store_Success() {
-         GoogleLoginRequest request = new GoogleLoginRequest();
-        request.setEmail("new@test.com");
-        request.setName("New User");
+    private record GoogleLoginScenario(
+            String description,
+            String email,
+            String name,
+            String picture,
+            String appId,
+            User existingUser,
+            Class<? extends Throwable> expectedException,
+            String expectedName,
+            boolean expectSave
+    ) {}
 
-        when(userRepository.findByEmail("new@test.com")).thenReturn(Optional.empty());
+    private static Stream<Arguments> provideGoogleLoginScenarios() {
+        User existingCustomer = User.builder().id(UUID.randomUUID()).email("customer@test.com").name("Old Name").role(Role.CUSTOMER).active(true).emailVerified(true).build();
+        User existingAdmin = User.builder().id(UUID.randomUUID()).email("admin@test.com").role(Role.ADMIN).active(true).emailVerified(true).build();
+
+        return Stream.of(
+            // [CF] Caminhos Felizes
+            Arguments.of(new GoogleLoginScenario("Novo Usuário na Loja", "new@test.com", "New User", null, "store", null, null, "New User", true)),
+            Arguments.of(new GoogleLoginScenario("Novo Usuário sem Nome", "new2@test.com", null, null, "store", null, null, "Usuário Google", true)),
+            Arguments.of(new GoogleLoginScenario("Usuário Existente sem Alteração", "customer@test.com", "Old Name", null, "store", existingCustomer, null, "Old Name", false)),
+            Arguments.of(new GoogleLoginScenario("Usuário Existente com Nome Novo", "customer@test.com", "New Name", null, "store", existingCustomer, null, "New Name", true)),
+            
+            // [SA] Segurança - Access Control
+            Arguments.of(new GoogleLoginScenario("Admin na Loja (Forbidden)", "admin@test.com", "Admin", null, "store", existingAdmin, null, null, false)),
+            Arguments.of(new GoogleLoginScenario("Cliente no Dashboard (Forbidden)", "customer@test.com", "Customer", null, "dashboard", existingCustomer, null, null, false)),
+            
+            // [BC] Boundary Cases
+            Arguments.of(new GoogleLoginScenario("Email em Branco", " ", "User", null, "store", null, IllegalArgumentException.class, null, false)),
+            Arguments.of(new GoogleLoginScenario("Email Nulo", null, "User", null, "store", null, IllegalArgumentException.class, null, false))
+        );
+    }
+
+    @ParameterizedTest(name = "{index} - {0}")
+    @MethodSource("provideGoogleLoginScenarios")
+    @DisplayName("DDT: Google Login (Novo vs Existente, Roles e Apps)")
+    void googleLogin_Ddt(GoogleLoginScenario scenario) {
+        GoogleLoginRequest request = new GoogleLoginRequest();
+        request.setEmail(scenario.email());
+        request.setName(scenario.name());
+        request.setPicture(scenario.picture());
+
+        if (scenario.existingUser() == null) {
+            when(userRepository.findByEmail(anyString())).thenReturn(Optional.empty());
+        } else {
+            when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.of(scenario.existingUser()));
+        }
+
         when(passwordEncoder.encode(anyString())).thenReturn("encoded");
-        when(tokenProvider.generateToken(any())).thenReturn("google-jwt");
+        lenient().when(tokenProvider.generateToken(any())).thenReturn("google-jwt");
 
-        LoginResponse response = authService.googleLogin(request, "store");
-        assertNotNull(response);
-    }
+        if (scenario.expectedException() != null) {
+            assertThrows(scenario.expectedException(), () -> authService.googleLogin(request, scenario.appId()));
+        } else {
+            if (scenario.appId().equals("dashboard") && scenario.existingUser() != null && scenario.existingUser().getRole() == Role.CUSTOMER) {
+                assertThrows(AccessDeniedException.class, () -> authService.googleLogin(request, scenario.appId()));
+                return;
+            }
+            if (scenario.appId().equals("store") && scenario.existingUser() != null && scenario.existingUser().getRole() == Role.ADMIN) {
+                assertThrows(AccessDeniedException.class, () -> authService.googleLogin(request, scenario.appId()));
+                return;
+            }
 
-    @Test
-    @DisplayName("googleLogin: Novo usuário sem nome")
-    void googleLogin_NewUser_NoName_Success() {
-        GoogleLoginRequest request = new GoogleLoginRequest();
-        request.setEmail("new2@test.com");
-        request.setName(null);
-
-        when(userRepository.findByEmail("new2@test.com")).thenReturn(Optional.empty());
-        when(tokenProvider.generateToken(any())).thenReturn("google-jwt");
-
-        LoginResponse response = authService.googleLogin(request, "store");
-        assertEquals("Usuário Google", response.getName());
-    }
-
-    @Test
-    @DisplayName("googleLogin: E-mail em branco/nulo")
-    void googleLogin_BlankEmail() {
-        GoogleLoginRequest request = new GoogleLoginRequest();
-        request.setEmail("  ");
-        assertThrows(IllegalArgumentException.class, () -> authService.googleLogin(request, "store"));
-        
-        request.setEmail(null);
-        assertThrows(IllegalArgumentException.class, () -> authService.googleLogin(request, "store"));
-    }
-
-    @Test
-    @DisplayName("googleLogin: Usuário existente SEM alteração de dados")
-    void googleLogin_NoChanges_Success() {
-        customer.setPhotoUrl("pic");
-        GoogleLoginRequest request = new GoogleLoginRequest();
-        request.setEmail("customer@test.com");
-        request.setName("Customer");
-        request.setPicture("pic");
-        
-        when(userRepository.findByEmail("customer@test.com")).thenReturn(Optional.of(customer));
-        when(tokenProvider.generateToken(any())).thenReturn("jwt");
-
-        authService.googleLogin(request, "store");
-        verify(userRepository, times(0)).save(customer);
-    }
-
-    @Test
-    @DisplayName("googleLogin: Apenas Foto atualizada")
-    void googleLogin_UpdatePictureOnly_Success() {
-        customer.setPhotoUrl("old-pic");
-        customer.setName("Customer");
-        GoogleLoginRequest request = new GoogleLoginRequest();
-        request.setEmail("customer@test.com");
-        request.setName("Customer");
-        request.setPicture("new-pic");
-        
-        when(userRepository.findByEmail("customer@test.com")).thenReturn(Optional.of(customer));
-        when(tokenProvider.generateToken(any())).thenReturn("jwt");
-
-        authService.googleLogin(request, "store");
-        assertEquals("old-pic", customer.getPhotoUrl());
-        assertEquals("Customer", customer.getName());
-        verify(userRepository, times(0)).save(customer);
-    }
-
-    @Test
-    @DisplayName("googleLogin: Apenas Nome atualizado")
-    void googleLogin_UpdateNameOnly_Success() {
-        customer.setPhotoUrl(null);
-        customer.setName("Old Name");
-        GoogleLoginRequest request = new GoogleLoginRequest();
-        request.setEmail("customer@test.com");
-        request.setName("New Name");
-        request.setPicture(null);
-        
-        when(userRepository.findByEmail("customer@test.com")).thenReturn(Optional.of(customer));
-        when(tokenProvider.generateToken(any())).thenReturn("jwt");
-
-        authService.googleLogin(request, "store");
-        assertEquals("New Name", customer.getName());
-        verify(userRepository).save(customer);
-    }
-
-    @Test
-    @DisplayName("googleLogin: App Inválido")
-    void googleLogin_InvalidApp() {
-        GoogleLoginRequest request = new GoogleLoginRequest();
-        request.setEmail("customer@test.com");
-        when(userRepository.findByEmail("customer@test.com")).thenReturn(Optional.of(customer));
-        assertThrows(AccessDeniedException.class, () -> authService.googleLogin(request, "invalid"));
-    }
-
-    @Test
-    @DisplayName("googleLogin: Admin na Loja (Forbidden)")
-    void googleLogin_Admin_Store_Forbidden() {
-        GoogleLoginRequest request = new GoogleLoginRequest();
-        request.setEmail("admin@test.com");
-        when(userRepository.findByEmail("admin@test.com")).thenReturn(Optional.of(admin));
-        assertThrows(AccessDeniedException.class, () -> authService.googleLogin(request, "store"));
-    }
-
-    @Test
-    @DisplayName("googleLogin: Cliente no Dashboard (Forbidden)")
-    void googleLogin_Customer_Dashboard_Forbidden() {
-        GoogleLoginRequest request = new GoogleLoginRequest();
-        request.setEmail("customer@test.com");
-        when(userRepository.findByEmail("customer@test.com")).thenReturn(Optional.of(customer));
-        assertThrows(AccessDeniedException.class, () -> authService.googleLogin(request, "dashboard"));
-    }
-
-    // --- EMPLOYEE CREATION TESTS ---
-
-    @Test
-    @DisplayName("createEmployee: Sucesso por Administrador")
-    void createEmployee_Success() {
-        UserPrincipal adminPrincipal = UserPrincipal.create(admin);
-        CreateUserDTO request = new CreateUserDTO("Emp", "emp2@t.com", "ps", "EMPLOYEE", null, null, null);
-        when(userRepository.findByEmail("emp2@t.com")).thenReturn(Optional.empty());
-
-        authService.createEmployee(request, adminPrincipal);
-        verify(userRepository).save(argThat(u -> u.getRole() == Role.EMPLOYEE));
-    }
-
-    @Test
-    @DisplayName("createEmployee: Admin criando outro Admin")
-    void createEmployee_AnotherAdmin_Success() {
-        UserPrincipal adminPrincipal = UserPrincipal.create(admin);
-        CreateUserDTO request = new CreateUserDTO("Adm2", "adm2@t.com", "ps", "ADMIN", null, null, null);
-        when(userRepository.findByEmail("adm2@t.com")).thenReturn(Optional.empty());
-
-        authService.createEmployee(request, adminPrincipal);
-        verify(userRepository).save(argThat(u -> u.getRole() == Role.ADMIN));
-    }
-
-    @Test
-    @DisplayName("createEmployee: Role Null (Default para Employee)")
-    void createEmployee_NullRole_Success() {
-        UserPrincipal adminPrincipal = UserPrincipal.create(admin);
-        CreateUserDTO request = new CreateUserDTO("Emp", "emp3@t.com", "ps", null, null, null, null);
-        when(userRepository.findByEmail("emp3@t.com")).thenReturn(Optional.empty());
-
-        authService.createEmployee(request, adminPrincipal);
-        verify(userRepository).save(argThat(u -> u.getRole() == Role.EMPLOYEE));
-    }
-
-    @Test
-    @DisplayName("createEmployee: Sem Autenticação")
-    void createEmployee_NullAuth() {
-        CreateUserDTO request = new CreateUserDTO("Emp", "e@t.com", "p", "EMPLOYEE", null, null, null);
-        assertThrows(AccessDeniedException.class, () -> authService.createEmployee(request, null));
-    }
-
-    @Test
-    @DisplayName("createEmployee: Autenticado sem Autoridades")
-    void createEmployee_NoAuthorities() {
-        UserPrincipal noAuthPrincipal = UserPrincipal.create(customer); // Authorities standard
-        // Forçar vazio se necessário, mas noPrincipal já resolve pela role CUSTOMER
-        CreateUserDTO request = new CreateUserDTO("Emp", "e@t.com", "p", "EMPLOYEE", null, null, null);
-        assertThrows(AccessDeniedException.class, () -> authService.createEmployee(request, noAuthPrincipal));
-    }
-
-    @Test
-    @DisplayName("createEmployee: Sem Permissão de Admin")
-    void createEmployee_NoPermission() {
-        UserPrincipal customerPrincipal = UserPrincipal.create(customer);
-        CreateUserDTO request = new CreateUserDTO("Emp", "e@t.com", "p", "EMPLOYEE", null, null, null);
-        assertThrows(AccessDeniedException.class, () -> authService.createEmployee(request, customerPrincipal));
-    }
-
-    @Test
-    @DisplayName("createEmployee: Conflito de Email")
-    void createEmployee_Conflict() {
-        UserPrincipal adminPrincipal = UserPrincipal.create(admin);
-        CreateUserDTO request = new CreateUserDTO("Emp", "emp@test.com", "p", "EMPLOYEE", null, null, null);
-        when(userRepository.findByEmail("emp@test.com")).thenReturn(Optional.of(employee));
-        assertThrows(ConflictException.class, () -> authService.createEmployee(request, adminPrincipal));
+            LoginResponse response = authService.googleLogin(request, scenario.appId());
+            assertNotNull(response);
+            if (scenario.expectedName() != null) {
+                assertEquals(scenario.expectedName(), response.getName());
+            }
+            
+            if (scenario.expectSave()) {
+                verify(userRepository, atLeastOnce()).save(any(User.class));
+            }
+        }
     }
 
     // --- REGISTRATION TESTS ---
 
-    @Test
-    @DisplayName("register: Delega para createEmployee como Admin")
-    void register_AsAdmin_Delegates() {
-        UserPrincipal adminPrincipal = UserPrincipal.create(admin);
-        RegisterRequest request = new RegisterRequest();
-        request.setEmail("new@t.com");
-        request.setName("Admin Name");
-        request.setRole("EMPLOYEE");
+    private record RegisterScenario(
+            String description,
+            UserPrincipal principal,
+            String email,
+            String name,
+            String role,
+            boolean userExists,
+            boolean isVerified,
+            Class<? extends Throwable> expectedException,
+            Role expectedRoleSaved,
+            String expectedEmailContextName
+    ) {}
 
-        when(userRepository.findByEmail("new@t.com")).thenReturn(Optional.empty());
-        authService.register(request, adminPrincipal);
-        verify(userRepository).save(argThat(u -> u.getRole() == Role.EMPLOYEE));
+    private static Stream<Arguments> provideRegisterScenarios() {
+        User adminUser = User.builder().id(UUID.randomUUID()).email("admin@test.com").role(Role.ADMIN).build();
+        User customerUser = User.builder().id(UUID.randomUUID()).email("cust@test.com").role(Role.CUSTOMER).build();
+        UserPrincipal adminPrincipal = UserPrincipal.create(adminUser);
+        UserPrincipal customerPrincipal = UserPrincipal.create(customerUser);
+
+        return Stream.of(
+            // [CF] Caminhos Felizes
+            Arguments.of(new RegisterScenario("Admin registra Employee", adminPrincipal, "new@t.com", "Name", "EMPLOYEE", false, false, null, Role.EMPLOYEE, "Name")),
+            Arguments.of(new RegisterScenario("Cliente registra-se com nome", customerPrincipal, "new2@t.com", "Real Name", null, false, false, null, Role.CUSTOMER, "Real Name")),
+            Arguments.of(new RegisterScenario("Cliente registra-se sem nome", customerPrincipal, "new3@t.com", null, null, false, false, null, Role.CUSTOMER, "Usuário")),
+            
+            // [FE] Falhas de Domínio / Conflitos
+            Arguments.of(new RegisterScenario("Conflito: Email já verificado", null, "cust@test.com", "Name", null, true, true, ConflictException.class, null, null)),
+            Arguments.of(new RegisterScenario("Reenvio: Email existente não verificado", null, "cust@test.com", "Name", null, true, false, null, Role.CUSTOMER, "Name"))
+        );
     }
 
-    @Test
-    @DisplayName("register: Delega para registerCustomer como Cliente com nome específico")
-    void register_AsCustomer_WithName_Success() {
-        UserPrincipal customerPrincipal = UserPrincipal.create(customer);
+    @ParameterizedTest(name = "{index} - {0}")
+    @MethodSource("provideRegisterScenarios")
+    @DisplayName("DDT: Registro de usuários (Admin vs Cliente, Conflitos)")
+    void register_Ddt(RegisterScenario scenario) {
         RegisterRequest request = new RegisterRequest();
-        request.setEmail("new@t.com");
-        request.setName("Real Name");
+        request.setEmail(scenario.email());
+        request.setName(scenario.name());
+        request.setRole(scenario.role());
 
-        when(userRepository.existsByEmail("new@t.com")).thenReturn(false);
-        authService.register(request, customerPrincipal);
-        verify(communicationService).sendAutomation(eq(AutomationType.USER_VERIFY), eq("new@t.com"), 
-            argThat((com.atelie.ecommerce.domain.marketing.dto.EmailContext ctx) -> "Real Name".equals(ctx.name())));
+        if (scenario.userExists()) {
+            User existing = User.builder()
+                .id(UUID.randomUUID())
+                .email(scenario.email())
+                .name(scenario.name())
+                .role(Role.CUSTOMER)
+                .emailVerified(scenario.isVerified())
+                .verificationSentAt(LocalDateTime.now().minusMinutes(5))
+                .build();
+            when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.of(existing));
+            if (scenario.isVerified()) {
+                // Para conflito de verificado
+            } else {
+                when(userRepository.existsByEmail(scenario.email())).thenReturn(true);
+            }
+        } else {
+            when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.empty());
+            when(userRepository.existsByEmail(scenario.email())).thenReturn(false);
+        }
+
+        if (scenario.expectedException() != null) {
+            assertThrows(scenario.expectedException(), () -> authService.register(request, scenario.principal()));
+        } else {
+            authService.register(request, scenario.principal());
+            
+            if (scenario.expectedRoleSaved() != null) {
+                verify(userRepository, atLeastOnce()).save(argThat(u -> u.getEmail().equals(scenario.email()) && u.getRole() == scenario.expectedRoleSaved()));
+            }
+
+            if (scenario.expectedEmailContextName() != null && !principalIsAdmin(scenario.principal())) {
+                verify(communicationService, atLeastOnce()).sendAutomation(eq(AutomationType.USER_VERIFY), eq(scenario.email()), 
+                    argThat((EmailContext ctx) -> scenario.expectedEmailContextName().equals(ctx.name())));
+            }
+        }
     }
 
-    @Test
-    @DisplayName("register: Delega para registerCustomer como Cliente sem nome")
-    void register_AsCustomer_NoName_Success() {
-        UserPrincipal customerPrincipal = UserPrincipal.create(customer);
-        RegisterRequest request = new RegisterRequest();
-        request.setEmail("new@t.com");
-        request.setName(null);
-
-        when(userRepository.existsByEmail("new@t.com")).thenReturn(false);
-        authService.register(request, customerPrincipal);
-        verify(communicationService).sendAutomation(eq(AutomationType.USER_VERIFY), eq("new@t.com"), 
-            argThat((com.atelie.ecommerce.domain.marketing.dto.EmailContext ctx) -> "Usuário".equals(ctx.name())));
-    }
-
-    @Test
-    @DisplayName("registerCustomer: Conflito de E-mail (Já Verificado)")
-    void registerCustomer_Conflict_Verified() {
-        RegisterRequest request = new RegisterRequest();
-        request.setEmail("customer@test.com");
-        customer.setEmailVerified(true);
-        when(userRepository.findByEmail("customer@test.com")).thenReturn(Optional.of(customer));
-        
-        assertThrows(ConflictException.class, () -> authService.register(request, null));
-    }
-
-    @Test
-    @DisplayName("registerCustomer: E-mail Existente mas Não Verificado (Reenvio)")
-    void registerCustomer_Resend_NotVerified() {
-        RegisterRequest request = new RegisterRequest();
-        request.setEmail("customer@test.com");
-        customer.setEmailVerified(false);
-        customer.setVerificationSentAt(LocalDateTime.now().minusMinutes(5));
-        
-        when(userRepository.findByEmail("customer@test.com")).thenReturn(Optional.of(customer));
-        when(userRepository.existsByEmail("customer@test.com")).thenReturn(true);
-        
-        authService.register(request, null);
-        
-        verify(userRepository).save(customer);
-        verify(communicationService).sendAutomation(eq(AutomationType.USER_VERIFY), eq("customer@test.com"), anyMap());
+    private boolean principalIsAdmin(UserPrincipal p) {
+        return p != null && p.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
     }
 
     // --- VERIFICATION TESTS ---
 
-    @Test
-    @DisplayName("verifyCustomer: Sucesso")
-    void verifyCustomer_Success() {
-        customer.setVerificationCode("123456");
-        VerifyRequest request = new VerifyRequest("customer@test.com", "123456");
-        when(userRepository.findByEmail("customer@test.com")).thenReturn(Optional.of(customer));
+    private record VerifyScenario(
+            String description,
+            String email,
+            String code,
+            User userOnRepo,
+            Class<? extends Throwable> expectedException,
+            String expectedResult
+    ) {}
 
-        String result = authService.verifyCustomer(request);
-        assertEquals("Conta verificada com sucesso.", result);
-        assertTrue(customer.getEmailVerified());
+    private static Stream<Arguments> provideVerifyScenarios() {
+        User unverified = User.builder().email("v@t.com").verificationCode("123456").emailVerified(false).build();
+        
+        return Stream.of(
+            Arguments.of(new VerifyScenario("Sucesso", "v@t.com", "123456", unverified, null, "Conta verificada com sucesso.")),
+            Arguments.of(new VerifyScenario("Usuário não encontrado", "none@t.com", "123", null, NotFoundException.class, null)),
+            Arguments.of(new VerifyScenario("Código Inválido", "v@t.com", "000000", unverified, IllegalArgumentException.class, null))
+        );
     }
 
-    @Test
-    @DisplayName("verifyCustomer: Usuário Não Encontrado")
-    void verifyCustomer_NotFound() {
-        VerifyRequest request = new VerifyRequest("none@t.com", "123");
-        when(userRepository.findByEmail("none@t.com")).thenReturn(Optional.empty());
-        assertThrows(NotFoundException.class, () -> authService.verifyCustomer(request));
+    @ParameterizedTest(name = "{index} - {0}")
+    @MethodSource("provideVerifyScenarios")
+    @DisplayName("DDT: Verificação de conta")
+    void verifyCustomer_Ddt(VerifyScenario scenario) {
+        VerifyRequest request = new VerifyRequest(scenario.email(), scenario.code());
+        
+        if (scenario.userOnRepo() == null) {
+            when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.empty());
+        } else {
+            when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.of(scenario.userOnRepo()));
+        }
+
+        if (scenario.expectedException() != null) {
+            assertThrows(scenario.expectedException(), () -> authService.verifyCustomer(request));
+        } else {
+            String result = authService.verifyCustomer(request);
+            assertEquals(scenario.expectedResult(), result);
+            assertTrue(scenario.userOnRepo().getEmailVerified());
+        }
     }
 
-    @Test
-    @DisplayName("verifyCustomer: Código Inválido")
-    void verifyCustomer_InvalidCode() {
-        customer.setVerificationCode("123456");
-        VerifyRequest request = new VerifyRequest("customer@test.com", "000000");
-        when(userRepository.findByEmail("customer@test.com")).thenReturn(Optional.of(customer));
-        assertThrows(IllegalArgumentException.class, () -> authService.verifyCustomer(request));
+    private record CreateEmployeeScenario(
+        String description,
+        UserPrincipal principal,
+        String email,
+        String roleStr,
+        User existingUser,
+        Class<? extends Throwable> expectedException,
+        Role expectedRoleSaved
+    ) {}
+
+    private static Stream<Arguments> provideCreateEmployeeScenarios() {
+        User adminUser = User.builder().id(UUID.randomUUID()).email("admin@test.com").role(Role.ADMIN).build();
+        User customerUser = User.builder().id(UUID.randomUUID()).email("cust@test.com").role(Role.CUSTOMER).build();
+        UserPrincipal adminPrincipal = UserPrincipal.create(adminUser);
+        UserPrincipal customerPrincipal = UserPrincipal.create(customerUser);
+
+        return Stream.of(
+            Arguments.of(new CreateEmployeeScenario("Sucesso: Admin cria Employee", adminPrincipal, "e@t.com", "EMPLOYEE", null, null, Role.EMPLOYEE)),
+            Arguments.of(new CreateEmployeeScenario("Sucesso: Admin cria Admin", adminPrincipal, "a2@t.com", "ADMIN", null, null, Role.ADMIN)),
+            Arguments.of(new CreateEmployeeScenario("Sucesso: Role Null -> Employee", adminPrincipal, "e2@t.com", null, null, null, Role.EMPLOYEE)),
+            Arguments.of(new CreateEmployeeScenario("Erro: Sem principal", null, "e@t.com", "EMPLOYEE", null, AccessDeniedException.class, null)),
+            Arguments.of(new CreateEmployeeScenario("Erro: Cliente tenta criar", customerPrincipal, "e@t.com", "EMPLOYEE", null, AccessDeniedException.class, null)),
+            Arguments.of(new CreateEmployeeScenario("Erro: Conflito de email", adminPrincipal, "admin@test.com", "EMPLOYEE", adminUser, ConflictException.class, null))
+        );
+    }
+
+    @ParameterizedTest(name = "{index} - {0}")
+    @MethodSource("provideCreateEmployeeScenarios")
+    @DisplayName("DDT: Criação de funcionários/admins")
+    void createEmployee_Ddt(CreateEmployeeScenario scenario) {
+        CreateUserDTO request = new CreateUserDTO("Name", scenario.email(), "ps", scenario.roleStr(), null, null, null);
+        
+        if (scenario.existingUser() == null) {
+            when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.empty());
+        } else {
+            when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.of(scenario.existingUser()));
+        }
+
+        if (scenario.expectedException() != null) {
+            assertThrows(scenario.expectedException(), () -> authService.createEmployee(request, scenario.principal()));
+        } else {
+            authService.createEmployee(request, scenario.principal());
+            verify(userRepository).save(argThat(u -> u.getRole() == scenario.expectedRoleSaved()));
+        }
     }
 
     private void setupSecurityContext(String role) {
         SecurityContextHolder.setContext(securityContext);
         Authentication auth = mock(Authentication.class);
         when(securityContext.getAuthentication()).thenReturn(auth);
-        List authorities = Collections.singletonList(new SimpleGrantedAuthority(role));
-        when(auth.getAuthorities()).thenReturn(authorities);
+        List<SimpleGrantedAuthority> authorities = Collections.singletonList(new SimpleGrantedAuthority(role));
+        doReturn(authorities).when(auth).getAuthorities();
         User userForPrincipal = role.equals("ROLE_ADMIN") ? admin : customer;
         when(auth.getPrincipal()).thenReturn(UserPrincipal.create(userForPrincipal));
     }

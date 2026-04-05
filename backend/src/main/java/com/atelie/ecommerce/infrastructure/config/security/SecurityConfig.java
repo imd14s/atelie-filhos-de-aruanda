@@ -125,6 +125,7 @@ public class SecurityConfig {
 
                         // Admin: exige ADMIN ou EMPLOYEE
                         .requestMatchers("/api/admin/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_EMPLOYEE")
+                        .requestMatchers("/api/inventory/**").hasRole("ADMIN")
 
                         // Demais rotas: autenticado
                         .anyRequest().authenticated())
