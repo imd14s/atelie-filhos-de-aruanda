@@ -99,9 +99,9 @@
 - [x] **T13.12** CheckoutSecurityDDTTest - Security vectors ✅ CONCLUÍDO
 
 **Tarefas small - Pedidos & Shipping:**
-- [ ] **T13.13** OrderServiceTest - Order lifecycle (CF, FE)
-- [ ] **T13.14** OrderControllerIntegrationTest - API orders
-- [ ] **T13.15** ShippingDDTTest - Shipping scenarios
+- [x] **T13.13** OrderServiceTest - Order lifecycle (CF, FE) ✅ CONCLUÍDO
+- [x] **T13.14** OrderControllerIntegrationTest - API orders ✅ CONCLUÍDO
+- [x] **T13.15** ShippingDDTTest - Shipping scenarios ✅ CONCLUÍDO
 
 **Tarefas small - Pagamentos:**
 - [ ] **T13.16** PaymentServiceTest - Payment processing (CF, FI)
