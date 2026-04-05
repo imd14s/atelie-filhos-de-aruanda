@@ -84,8 +84,9 @@ class UserSubscriptionServiceTest {
     void shouldHandleCreateSubscription(SubscriptionTestCase testCase) {
         // Arrange
         UUID planId = UUID.randomUUID();
-        SubscriptionItemRequestDTO item = new SubscriptionItemRequestDTO(UUID.randomUUID(), 1);
-        SubscriptionRequestDTO apiRequest = new SubscriptionRequestDTO(planId, "MONTHLY", "token", null, List.of(item));
+        UUID productId = UUID.randomUUID();
+        SubscriptionItemRequestDTO item = new SubscriptionItemRequestDTO(productId, 1);
+        SubscriptionRequestDTO apiRequest = new SubscriptionRequestDTO(planId, testCase.frequency, "token", null, List.of(item));
         
         var domainRequest = com.atelie.ecommerce.domain.subscription.dto.SubscriptionRequest.fromApiRequest(apiRequest);
 
@@ -102,6 +103,7 @@ class UserSubscriptionServiceTest {
             plan.setBasePrice(BigDecimal.TEN);
             
             SubscriptionFrequencyRuleEntity rule = new SubscriptionFrequencyRuleEntity();
+            rule.setId(UUID.randomUUID());
             rule.setFrequency("MONTHLY");
             plan.setFrequencyRules(List.of(rule));
             
@@ -109,11 +111,11 @@ class UserSubscriptionServiceTest {
 
             if (testCase.frequencyValid) {
                 ProductEntity product = new ProductEntity();
-                product.setId(item.productId());
+                product.setId(productId);
                 product.setName("Produto Teste");
                 product.setPrice(BigDecimal.valueOf(50.0));
                 
-                when(productRepository.findById(item.productId())).thenReturn(Optional.of(product));
+                when(productRepository.findById(productId)).thenReturn(Optional.of(product));
                 
                 SubscriptionEntity entity = new SubscriptionEntity();
                 entity.setId(subscriptionId);
@@ -123,6 +125,15 @@ class UserSubscriptionServiceTest {
                 entity.setItems(Collections.emptyList());
                 
                 when(subscriptionRepository.save(any())).thenReturn(entity);
+            } else if (testCase.productFound) {
+                ProductEntity product = new ProductEntity();
+                product.setId(productId);
+                product.setName("Produto Teste");
+                product.setPrice(BigDecimal.valueOf(50.0));
+                
+                lenient().when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+            } else if (!testCase.frequencyValid) {
+                lenient().when(productRepository.findById(productId)).thenReturn(Optional.empty());
             }
         } else if (testCase.userExists) {
             when(planRepository.findById(planId)).thenReturn(Optional.empty());
@@ -158,10 +169,10 @@ class UserSubscriptionServiceTest {
 
     private static Stream<Arguments> createSubscriptionTestCases() {
         return Stream.of(
-            Arguments.of(new SubscriptionTestCase("Sucesso", true, true, "MONTHLY", true, null, "MONTHLY")),
-            Arguments.of(new SubscriptionTestCase("Usuário não encontrado", false, false, "MONTHLY", false, NotFoundException.class, null)),
-            Arguments.of(new SubscriptionTestCase("Plano não encontrado", true, false, "MONTHLY", false, NotFoundException.class, null)),
-            Arguments.of(new SubscriptionTestCase("Frequência inválida", true, true, "ANNUAL", false, IllegalArgumentException.class, null))
+            Arguments.of(new SubscriptionTestCase("Sucesso", true, true, "MONTHLY", true, true, null)),
+            Arguments.of(new SubscriptionTestCase("Usuário não encontrado", false, false, "MONTHLY", false, false, NotFoundException.class)),
+            Arguments.of(new SubscriptionTestCase("Plano não encontrado", true, false, "MONTHLY", false, false, NotFoundException.class)),
+            Arguments.of(new SubscriptionTestCase("Frequência inválida", true, true, "ANNUAL", false, false, IllegalArgumentException.class))
         );
     }
 
@@ -171,18 +182,18 @@ class UserSubscriptionServiceTest {
         boolean planExists;
         String frequency;
         boolean frequencyValid;
+        boolean productFound;
         Class<? extends Exception> expectedException;
-        String expectedFrequency;
 
         public SubscriptionTestCase(String name, boolean userExists, boolean planExists, String frequency, 
-                                   boolean frequencyValid, Class<? extends Exception> expectedException, String expectedFrequency) {
+                                   boolean frequencyValid, boolean productFound, Class<? extends Exception> expectedException) {
             this.name = name;
             this.userExists = userExists;
             this.planExists = planExists;
             this.frequency = frequency;
             this.frequencyValid = frequencyValid;
+            this.productFound = productFound;
             this.expectedException = expectedException;
-            this.expectedFrequency = expectedFrequency;
         }
 
         @Override

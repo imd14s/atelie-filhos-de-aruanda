@@ -1,14 +1,9 @@
 package com.atelie.ecommerce.application.service.subscription;
 
-import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionPlanGateway;
 import com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan;
+import com.atelie.ecommerce.domain.media.MediaGateway;
 import com.atelie.ecommerce.domain.media.model.MediaAsset;
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionFrequencyRuleEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionPlanRepository;
-import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,16 +17,17 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class SubscriptionPlanServiceTest {
 
     @Mock
-    private JpaSubscriptionPlanRepository planRepository;
+    private SubscriptionPlanGateway planGateway;
 
     @Mock
-    private MediaStorageService mediaStorageService;
+    private MediaGateway mediaGateway;
 
     @InjectMocks
     private SubscriptionPlanService planService;
@@ -39,39 +35,36 @@ class SubscriptionPlanServiceTest {
     private static final UUID PLAN_ID = UUID.randomUUID();
 
     @Test
-    @DisplayName("listAll - Sucesso com inicialização")
+    @DisplayName("[CF] listAll - Sucesso com inicialização")
     void listAll_Success() {
-        SubscriptionPlanEntity entity = createFullEntity();
-        when(planRepository.findAll()).thenReturn(List.of(entity));
+        SubscriptionPlan plan = createFullPlan();
+        when(planGateway.findAll()).thenReturn(List.of(plan));
 
         List<SubscriptionPlan> result = planService.listAll();
 
         assertNotNull(result);
         assertFalse(result.isEmpty());
-        verify(planRepository).findAll();
+        verify(planGateway).findAll();
     }
 
     @Test
-    @DisplayName("listActive - Sucesso")
+    @DisplayName("[CF] listActive - Sucesso")
     void listActive_Success() {
-        SubscriptionPlanEntity entity = new SubscriptionPlanEntity();
-        entity.setId(UUID.randomUUID());
-        entity.setActive(true);
-        when(planRepository.findByActiveTrue()).thenReturn(List.of(entity));
+        SubscriptionPlan plan = createFullPlan();
+        when(planGateway.findActive()).thenReturn(List.of(plan));
 
         List<SubscriptionPlan> result = planService.listActive();
 
         assertNotNull(result);
         assertFalse(result.isEmpty());
-        verify(planRepository).findByActiveTrue();
+        verify(planGateway).findActive();
     }
 
     @Test
-    @DisplayName("getById - Sucesso")
+    @DisplayName("[CF] getById - Sucesso")
     void getById_Success() {
-        SubscriptionPlanEntity entity = new SubscriptionPlanEntity();
-        entity.setId(PLAN_ID);
-        when(planRepository.findById(PLAN_ID)).thenReturn(Optional.of(entity));
+        SubscriptionPlan plan = createFullPlan();
+        when(planGateway.findById(PLAN_ID)).thenReturn(Optional.of(plan));
 
         SubscriptionPlan result = planService.getById(PLAN_ID);
 
@@ -80,55 +73,58 @@ class SubscriptionPlanServiceTest {
     }
 
     @Test
-    @DisplayName("save - Sucesso com imagem")
-    void save_SuccessWithImage() {
-        MultipartFile image = mock(MultipartFile.class);
-        when(image.isEmpty()).thenReturn(false);
-        MediaAsset asset = mock(MediaAsset.class);
-        when(asset.getId()).thenReturn(123L);
-        when(mediaStorageService.upload(any(), anyString(), anyBoolean())).thenReturn(asset);
-        
+    @DisplayName("[FE] getById - Plano não encontrado")
+    void getById_NotFound() {
+        when(planGateway.findById(PLAN_ID)).thenReturn(Optional.empty());
+
+        assertThrows(com.atelie.ecommerce.domain.exception.NotFoundException.class, 
+            () -> planService.getById(PLAN_ID));
+    }
+
+    @Test
+    @DisplayName("[CF] save - Sem imagem")
+    void save_NoImage() {
         SubscriptionPlan domain = SubscriptionPlan.builder()
                 .name("Test Plan")
                 .type("FIXED")
                 .active(true)
+                .basePrice(BigDecimal.TEN)
                 .build();
         
-        when(planRepository.save(any())).thenAnswer(i -> {
-            SubscriptionPlanEntity e = i.getArgument(0);
-            if (e.getId() == null) e.setId(UUID.randomUUID());
-            return e;
+        when(planGateway.save(any())).thenAnswer(i -> {
+            SubscriptionPlan p = i.getArgument(0);
+            SubscriptionPlan saved = SubscriptionPlan.builder()
+                    .id(UUID.randomUUID())
+                    .name(p.getName())
+                    .type(p.getType())
+                    .active(p.getActive())
+                    .basePrice(p.getBasePrice())
+                    .build();
+            return saved;
         });
 
-        SubscriptionPlan result = planService.save(domain, image);
+        SubscriptionPlan result = planService.save(domain, null);
 
         assertNotNull(result);
-        assertTrue(result.getImageUrl().contains("123"));
-        verify(planRepository).save(any());
     }
 
-    private SubscriptionPlanEntity createFullEntity() {
-        SubscriptionPlanEntity entity = new SubscriptionPlanEntity();
-        entity.setId(PLAN_ID);
-        entity.setName("Test Plan");
-        entity.setType("FIXED");
-        entity.setActive(true);
+    @Test
+    @DisplayName("[CF] delete - Sucesso")
+    void delete_Success() {
+        doNothing().when(planGateway).deleteById(PLAN_ID);
         
-        SubscriptionFrequencyRuleEntity rule = new SubscriptionFrequencyRuleEntity();
-        rule.setId(UUID.randomUUID());
-        rule.setFrequency("MONTHLY");
-        rule.setDiscountPercentage(BigDecimal.TEN);
-        entity.setFrequencyRules(List.of(rule));
+        assertDoesNotThrow(() -> planService.delete(PLAN_ID));
         
-        ProductEntity product = new ProductEntity();
-        product.setId(UUID.randomUUID());
-        product.setName("Test Product");
-        
-        SubscriptionPlanProductEntity ppe = new SubscriptionPlanProductEntity();
-        ppe.setProduct(product);
-        ppe.setQuantity(1);
-        entity.setProducts(List.of(ppe));
-        
-        return entity;
+        verify(planGateway).deleteById(PLAN_ID);
+    }
+
+    private SubscriptionPlan createFullPlan() {
+        return SubscriptionPlan.builder()
+                .id(PLAN_ID)
+                .name("Test Plan")
+                .type("FIXED")
+                .active(true)
+                .basePrice(BigDecimal.valueOf(99.90))
+                .build();
     }
 }

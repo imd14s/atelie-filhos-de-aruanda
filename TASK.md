@@ -108,8 +108,8 @@
 - [x] **T13.17** PaymentControllerIntegrationTest - API payments ✅ CONCLUÍDO
 
 **Tarefas small - Assinaturas:**
-- [ ] **T13.18** UserSubscriptionServiceTest - Subscription flows
-- [ ] **T13.19** SubscriptionPlanServiceTest - Plan CRUD
+- [x] **T13.18** UserSubscriptionServiceTest - Subscription flows ✅ CONCLUÍDO
+- [x] **T13.19** SubscriptionPlanServiceTest - Plan CRUD ✅ CONCLUÍDO
 
 **Tarefas small - Marketing:**
 - [ ] **T13.20** CommunicationServiceDDTTest - Email automation
