@@ -33,6 +33,12 @@ public class WebhookIntegrationTest {
     @MockBean
     private com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway configGateway;
 
+    @MockBean
+    private com.atelie.ecommerce.application.service.order.OrderService orderService;
+
+    @MockBean
+    private com.atelie.ecommerce.application.service.payment.PaymentService paymentService;
+
     @Test
     void mercadoPagoWebhook_ShouldProcessOrIgnore() throws Exception {
         String webhookSecret = "test_secret_123";
@@ -41,7 +47,8 @@ public class WebhookIntegrationTest {
 
         Map<String, Object> payload = Map.of(
                 "action", "payment.created",
-                "data", Map.of("id", "123456"));
+                "data", Map.of("id", "123456"),
+                "live_mode", true);
 
         String requestId = "test-request-id-001";
         String ts = String.valueOf(System.currentTimeMillis() / 1000);
@@ -60,6 +67,8 @@ public class WebhookIntegrationTest {
         }
 
         String xSignature = "ts=" + ts + ",v1=" + hexString;
+
+        org.mockito.Mockito.when(paymentService.findByExternalId(dataId, true)).thenReturn(null);
 
         mockMvc.perform(post("/api/webhooks/mercadopago")
                 .header("x-signature", xSignature)

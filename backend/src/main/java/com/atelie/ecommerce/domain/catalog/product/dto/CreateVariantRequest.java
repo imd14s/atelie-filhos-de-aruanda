@@ -9,15 +9,4 @@ public record CreateVariantRequest(
     Integer initialStock,
     String color,
     String size
-) {
-    public static CreateVariantRequest fromApiRequest(com.atelie.ecommerce.api.catalog.product.dto.CreateVariantRequest api) {
-        return new CreateVariantRequest(
-            api.sku(),
-            api.gtin(),
-            api.price(),
-            api.initialStock(),
-            api.color(),
-            api.size()
-        );
-    }
-}
+) {}

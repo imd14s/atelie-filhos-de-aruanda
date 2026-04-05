@@ -43,8 +43,20 @@ public class UserSubscriptionController {
     public ResponseEntity<UserSubscriptionResponse> create(@AuthenticationPrincipal UserPrincipal principal,
             @RequestBody SubscriptionRequestDTO request) {
         UUID userId = UUID.fromString(principal.getId());
-        return ResponseEntity.ok(subscriptionMapper.toResponse(subscriptionService.createSubscription(userId, 
-            com.atelie.ecommerce.domain.subscription.dto.SubscriptionRequest.fromApiRequest(request))));
+        
+        var items = new java.util.ArrayList<com.atelie.ecommerce.domain.subscription.dto.SubscriptionRequest.SubscriptionItem>();
+        if (request.items() != null) {
+            for (var item : request.items()) {
+                items.add(new com.atelie.ecommerce.domain.subscription.dto.SubscriptionRequest.SubscriptionItem(
+                    item.productId(), item.quantity()));
+            }
+        }
+        
+        var domainRequest = com.atelie.ecommerce.domain.subscription.dto.SubscriptionRequest.create(
+            request.planId(), request.frequency(), request.cardToken(), request.shippingAddressId(), items
+        );
+        
+        return ResponseEntity.ok(subscriptionMapper.toResponse(subscriptionService.createSubscription(userId, domainRequest)));
     }
 
     @PatchMapping("/{id}/status")

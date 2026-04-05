@@ -37,7 +37,15 @@ public class ProductFavoriteService {
 
     @Transactional(readOnly = true)
     public List<FavoriteRankingDTO> getRanking() {
-        return favoriteGateway.findRanking();
+        return favoriteGateway.findRanking().stream()
+            .map(pf -> new FavoriteRankingDTO(
+                pf.getProductId(),
+                pf.getProductName(),
+                pf.getProductImage(),
+                pf.getProductPrice(),
+                0L
+            ))
+            .toList();
     }
 
     @Transactional

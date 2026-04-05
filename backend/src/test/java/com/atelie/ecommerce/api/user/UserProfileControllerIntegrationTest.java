@@ -62,8 +62,9 @@ class UserProfileControllerIntegrationTest {
 
                 ChangePasswordRequest request = new ChangePasswordRequest("old-password", "new-password",
                                 "new-password");
+                var domainRequest = new com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest("old-password", "new-password", "new-password");
                 doNothing().when(userProfileService).changePassword(any(UUID.class), 
-                    eq(com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest.fromApiRequest(request)));
+                    eq(domainRequest));
 
                 mockMvc.perform(post("/api/users/profile/password")
                                 .with(user(principal))

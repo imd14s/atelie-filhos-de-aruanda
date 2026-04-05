@@ -30,18 +30,22 @@ public record UserProfile(
         );
     }
 
-    public com.atelie.ecommerce.api.user.dto.UserProfileResponse toApiResponse() {
-        return com.atelie.ecommerce.api.user.dto.UserProfileResponse.builder()
-            .id(id)
-            .name(name)
-            .email(email)
-            .role(role)
-            .photoUrl(photoUrl)
-            .googleId(googleId)
-            .emailVerified(emailVerified)
-            .cellphone(cellphone)
-            .birthDate(birthDate)
-            .gender(gender)
-            .build();
+    public record ApiData(
+        UUID id,
+        String name,
+        String email,
+        String role,
+        String photoUrl,
+        String googleId,
+        Boolean emailVerified,
+        String cellphone,
+        LocalDate birthDate,
+        String gender
+    ) {}
+
+    public ApiData toApiData() {
+        return new ApiData(
+            id, name, email, role, photoUrl, googleId, emailVerified, cellphone, birthDate, gender
+        );
     }
 }

@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.domain.cart.dto;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -13,13 +14,7 @@ public record CartSyncRequest(
         Integer quantity
     ) {}
 
-    public static CartSyncRequest fromApiRequest(com.atelie.ecommerce.api.cart.dto.CartItemSyncRequestDTO[] items, UUID userId) {
-        java.util.ArrayList<CartItem> cartItemsList = new java.util.ArrayList<>();
-        if (items != null) {
-            for (var item : items) {
-                cartItemsList.add(new CartItem(item.id(), item.variantId(), item.quantity()));
-            }
-        }
-        return new CartSyncRequest(userId, cartItemsList);
+    public static CartSyncRequest create(UUID userId, List<CartItem> items) {
+        return new CartSyncRequest(userId, items != null ? items : new ArrayList<>());
     }
 }

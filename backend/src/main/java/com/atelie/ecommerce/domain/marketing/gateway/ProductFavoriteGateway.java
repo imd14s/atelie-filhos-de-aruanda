@@ -13,5 +13,5 @@ public interface ProductFavoriteGateway {
     void delete(UUID userId, UUID productId);
     void deleteByUserId(UUID userId);
     boolean exists(UUID userId, UUID productId);
-    List<com.atelie.ecommerce.api.marketing.dto.FavoriteRankingDTO> findRanking();
+    List<ProductFavorite> findRanking();
 }

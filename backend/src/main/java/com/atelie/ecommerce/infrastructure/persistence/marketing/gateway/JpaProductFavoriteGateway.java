@@ -60,8 +60,15 @@ public class JpaProductFavoriteGateway implements ProductFavoriteGateway {
     }
 
     @Override
-    public List<FavoriteRankingDTO> findRanking() {
-        return repository.findFavoriteRanking();
+    public List<ProductFavorite> findRanking() {
+        return repository.findFavoriteRanking().stream()
+            .map(dto -> ProductFavorite.builder()
+                .productId(dto.productId())
+                .productName(dto.productName())
+                .productImage(dto.productImage())
+                .productPrice(dto.productPrice())
+                .build())
+            .toList();
     }
 
     private ProductFavorite toDomain(ProductFavoriteEntity entity) {

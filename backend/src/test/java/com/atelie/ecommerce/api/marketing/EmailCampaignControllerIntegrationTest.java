@@ -37,7 +37,7 @@ public class EmailCampaignControllerIntegrationTest {
         doNothing().when(campaignService).startCampaign(id);
 
         mockMvc.perform(patch("/api/marketing/campaigns/" + id + "/status")
-                .content("START")
+                .content("{\"action\":\"START\"}")
                 .contentType(MediaType.APPLICATION_JSON)
                 .with(csrf()))
                 .andExpect(status().isOk());
@@ -52,7 +52,7 @@ public class EmailCampaignControllerIntegrationTest {
         doNothing().when(campaignService).cancelCampaign(id);
 
         mockMvc.perform(patch("/api/marketing/campaigns/" + id + "/status")
-                .content("CANCEL")
+                .content("{\"action\":\"CANCEL\"}")
                 .contentType(MediaType.APPLICATION_JSON)
                 .with(csrf()))
                 .andExpect(status().isOk());
@@ -66,7 +66,7 @@ public class EmailCampaignControllerIntegrationTest {
         UUID id = UUID.randomUUID();
 
         mockMvc.perform(patch("/api/marketing/campaigns/" + id + "/status")
-                .content("INVALID")
+                .content("{\"action\":\"INVALID\"}")
                 .contentType(MediaType.APPLICATION_JSON)
                 .with(csrf()))
                 .andExpect(status().isBadRequest());

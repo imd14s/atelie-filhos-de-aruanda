@@ -299,9 +299,9 @@ public class OrderService {
                 principal);
   
         if (order.getCustomerEmail() != null) {
-            String productNames = order.getItems().stream()
+            String productNames = order.getItems() != null ? order.getItems().stream()
                     .map(item -> item.getProductName() != null ? item.getProductName() : "Produto")
-                    .collect(Collectors.joining(", "));
+                    .collect(Collectors.joining(", ")) : "Pedido";
    
             var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forOrderConfirmation(
                 order.getExternalId() != null ? order.getExternalId() : order.getId(),

@@ -45,6 +45,16 @@ public class ShippingAutomationService {
             return;
         }
 
+        if (order.getShippingServiceId() == null || order.getShippingServiceId().isBlank()) {
+            log.warn("Pedido {} sem shippingServiceId configurado. Automação ignorada.", order.getId());
+            return;
+        }
+
+        if (order.getItems() == null || order.getItems().isEmpty()) {
+            log.warn("Pedido {} sem itens. Automação ignorada.", order.getId());
+            return;
+        }
+
         String providerName = "Melhor Envio";
         String token;
         String baseUrl;

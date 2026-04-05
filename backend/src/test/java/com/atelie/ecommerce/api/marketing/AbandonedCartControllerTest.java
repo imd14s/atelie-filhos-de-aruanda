@@ -49,10 +49,9 @@ public class AbandonedCartControllerTest {
     @Test
     @WithMockUser(username = "admin", roles = { "ADMIN" })
     void update_ShouldSaveConfig() throws Exception {
-        com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig config = new com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig();
-        config.setEnabled(true);
-        config.setTriggers(List.of(new com.atelie.ecommerce.domain.marketing.model.CartTrigger(60, "welcome-back", true)));
-        config.setMetadata(new com.atelie.ecommerce.domain.marketing.model.CartMetadata(3, 7, "newsletter"));
+        com.atelie.ecommerce.api.marketing.dto.AbandonedCartRequest config = new com.atelie.ecommerce.api.marketing.dto.AbandonedCartRequest(
+                true, 60, "welcome-back"
+        );
 
         mockMvc.perform(put("/api/marketing/abandoned-carts")
                 .contentType(MediaType.APPLICATION_JSON)

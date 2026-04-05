@@ -91,9 +91,7 @@ class InventoryControllerIntegrationTest {
                 mockMvc.perform(post("/api/inventory/" + variantId)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(inRequest)))
-                                .andExpect(status().isOk());
-
-                // 3. Verify Balance is 10
+                                .andExpect(status().isCreated());
                 int stock = inventoryRepository.auditCalculatedStockByVariant(variantId);
                 assertThat(stock).isEqualTo(10);
 
@@ -111,7 +109,7 @@ class InventoryControllerIntegrationTest {
                 mockMvc.perform(post("/api/inventory/" + variantId)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(outRequest)))
-                                .andExpect(status().isOk());
+                                .andExpect(status().isCreated());
 
                 // 5. Verify Balance is 7
                 mockMvc.perform(get("/api/inventory/" + variantId))

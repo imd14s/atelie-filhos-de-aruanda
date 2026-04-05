@@ -1,9 +1,12 @@
 package com.atelie.ecommerce.api.catalog.review;
 
 import com.atelie.ecommerce.api.catalog.dto.ReviewCreateRequest;
+import com.atelie.ecommerce.api.catalog.dto.ReviewResponse;
 import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.application.service.review.ReviewService;
 import com.atelie.ecommerce.domain.catalog.model.Review;
+import com.atelie.ecommerce.api.catalog.mapper.ReviewMapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,6 +41,12 @@ public class ReviewControllerIntegrationTest {
 
     @MockBean
     private ReviewService reviewService;
+
+    @MockBean
+    private ProductService productService;
+
+    @MockBean
+    private ReviewMapper reviewMapper;
 
     private UserPrincipal createMockUser() {
         return new UserPrincipal(

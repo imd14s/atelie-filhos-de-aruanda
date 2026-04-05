@@ -34,9 +34,18 @@ public class AdminUserController {
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<AdminUserResponse> createEmployee(@Valid @RequestBody CreateUserDTO request, @AuthenticationPrincipal UserPrincipal principal) {
+        com.atelie.ecommerce.domain.admin.dto.CreateUserRequest domain = 
+            new com.atelie.ecommerce.domain.admin.dto.CreateUserRequest(
+                request.getName(),
+                request.getEmail(),
+                request.getPassword(),
+                request.getRole(),
+                request.getCellphone(),
+                request.getBirthDate(),
+                request.getGender()
+            );
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(userMapper.toResponse(adminUserService.createEmployee(
-                    com.atelie.ecommerce.domain.admin.dto.CreateUserRequest.fromApiRequest(request), principal)));
+                .body(userMapper.toResponse(adminUserService.createEmployee(domain, principal)));
     }
 
     @GetMapping
@@ -51,8 +60,17 @@ public class AdminUserController {
             @PathVariable UUID id, 
             @Valid @RequestBody AdminUserUpdateRequest details,
             @AuthenticationPrincipal UserPrincipal principal) {
-        return ResponseEntity.ok(userMapper.toResponse(adminUserService.update(id, 
-            com.atelie.ecommerce.domain.admin.dto.AdminUserUpdateRequest.fromApiRequest(details), principal)));
+        com.atelie.ecommerce.domain.admin.dto.AdminUserUpdateRequest domain = 
+            new com.atelie.ecommerce.domain.admin.dto.AdminUserUpdateRequest(
+                details.getName(),
+                details.getEmail(),
+                details.getRole(),
+                details.getActive(),
+                details.getBirthDate(),
+                details.getGender(),
+                details.getCellphone()
+            );
+        return ResponseEntity.ok(userMapper.toResponse(adminUserService.update(id, domain, principal)));
     }
 
     @DeleteMapping("/{id}")

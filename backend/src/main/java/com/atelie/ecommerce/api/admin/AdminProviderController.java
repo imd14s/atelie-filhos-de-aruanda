@@ -66,9 +66,18 @@ public class AdminProviderController {
     @PostMapping
     @Operation(summary = "Criar novo provedor")
     public ResponseEntity<ServiceProviderResponse> create(@Valid @RequestBody ServiceProviderRequest request) {
-        ServiceProvider domain = providerService.create(
-            com.atelie.ecommerce.domain.admin.dto.ServiceProviderRequest.fromApiRequest(request));
-        return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toResponse(domain));
+        com.atelie.ecommerce.domain.admin.dto.ServiceProviderRequest domain = 
+            new com.atelie.ecommerce.domain.admin.dto.ServiceProviderRequest(
+                request.name(),
+                request.serviceType(),
+                request.code(),
+                request.priority(),
+                request.driverKey(),
+                request.healthEnabled(),
+                request.enabled()
+            );
+        ServiceProvider result = providerService.create(domain);
+        return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toResponse(result));
     }
 
     /**
@@ -81,9 +90,18 @@ public class AdminProviderController {
     @PutMapping("/{id}")
     @Operation(summary = "Atualizar provedor")
     public ResponseEntity<ServiceProviderResponse> update(@PathVariable UUID id, @Valid @RequestBody ServiceProviderRequest request) {
-        ServiceProvider domain = providerService.update(id, 
-            com.atelie.ecommerce.domain.admin.dto.ServiceProviderRequest.fromApiRequest(request));
-        return ResponseEntity.ok(mapper.toResponse(domain));
+        com.atelie.ecommerce.domain.admin.dto.ServiceProviderRequest domain = 
+            new com.atelie.ecommerce.domain.admin.dto.ServiceProviderRequest(
+                request.name(),
+                request.serviceType(),
+                request.code(),
+                request.priority(),
+                request.driverKey(),
+                request.healthEnabled(),
+                request.enabled()
+            );
+        ServiceProvider result = providerService.update(id, domain);
+        return ResponseEntity.ok(mapper.toResponse(result));
     }
 
     /**

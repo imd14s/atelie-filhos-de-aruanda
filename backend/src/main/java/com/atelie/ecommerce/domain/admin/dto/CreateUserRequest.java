@@ -10,16 +10,4 @@ public record CreateUserRequest(
     String cellphone,
     LocalDate birthDate,
     String gender
-) {
-    public static CreateUserRequest fromApiRequest(com.atelie.ecommerce.api.admin.dto.CreateUserDTO api) {
-        return new CreateUserRequest(
-            api.getName(),
-            api.getEmail(),
-            api.getPassword(),
-            api.getRole(),
-            api.getCellphone(),
-            api.getBirthDate(),
-            api.getGender()
-        );
-    }
-}
+) {}

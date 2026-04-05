@@ -27,22 +27,27 @@ public record AuthResponse(
         return new AuthResponse(token, null, null, null, null, false, null, null, false, null, null, null, null, null);
     }
 
-    public com.atelie.ecommerce.api.auth.dto.LoginResponse toApiResponse() {
-        var response = new com.atelie.ecommerce.api.auth.dto.LoginResponse();
-        response.setToken(token);
-        response.setId(id);
-        response.setName(name);
-        response.setEmail(email);
-        response.setRole(role);
-        response.setEmailVerified(emailVerified);
-        response.setPhotoUrl(photoUrl);
-        response.setGoogleId(googleId);
-        response.setSubscribedNewsletter(subscribedNewsletter);
-        response.setCellphone(cellphone);
-        response.setDocument(document);
-        response.setDocumentType(documentType);
-        response.setBirthDate(birthDate);
-        response.setGender(gender);
-        return response;
+    public record ApiData(
+        String token,
+        UUID id,
+        String name,
+        String email,
+        String role,
+        boolean emailVerified,
+        String photoUrl,
+        String googleId,
+        boolean subscribedNewsletter,
+        String cellphone,
+        String document,
+        String documentType,
+        LocalDate birthDate,
+        String gender
+    ) {}
+
+    public ApiData toApiData() {
+        return new ApiData(
+            token, id, name, email, role, emailVerified, photoUrl, googleId,
+            subscribedNewsletter, cellphone, document, documentType, birthDate, gender
+        );
     }
 }

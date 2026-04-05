@@ -96,7 +96,7 @@ public class PaymentSettingsControllerTest {
 
         mockMvc.perform(patch("/api/settings/payment/" + id + "/status")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"enabled\": true}")
+                .content("{\"status\": true}")
                 .with(csrf()))
                 .andExpect(status().is2xxSuccessful());
     }

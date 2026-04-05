@@ -85,10 +85,10 @@ class UserSubscriptionServiceTest {
         // Arrange
         UUID planId = UUID.randomUUID();
         UUID productId = UUID.randomUUID();
-        SubscriptionItemRequestDTO item = new SubscriptionItemRequestDTO(productId, 1);
-        SubscriptionRequestDTO apiRequest = new SubscriptionRequestDTO(planId, testCase.frequency, "token", null, List.of(item));
-        
-        var domainRequest = com.atelie.ecommerce.domain.subscription.dto.SubscriptionRequest.fromApiRequest(apiRequest);
+        var item = new com.atelie.ecommerce.domain.subscription.dto.SubscriptionRequest.SubscriptionItem(productId, 1);
+        var domainRequest = com.atelie.ecommerce.domain.subscription.dto.SubscriptionRequest.create(
+            planId, testCase.frequency, "token", null, new java.util.ArrayList<>(List.of(item))
+        );
 
         if (testCase.userExists) {
             when(userRepository.findById(userId)).thenReturn(Optional.of(new UserEntity()));

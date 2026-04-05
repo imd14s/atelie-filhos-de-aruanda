@@ -43,7 +43,16 @@ public class CartController {
             @RequestBody com.atelie.ecommerce.api.cart.dto.CartItemSyncRequestDTO[] items, 
             @AuthenticationPrincipal UserPrincipal principal) {
         UUID userId = UUID.fromString(principal.getId());
-        var domainRequest = com.atelie.ecommerce.domain.cart.dto.CartSyncRequest.fromApiRequest(items, userId);
+        
+        var cartItems = new java.util.ArrayList<com.atelie.ecommerce.domain.cart.dto.CartSyncRequest.CartItem>();
+        if (items != null) {
+            for (var item : items) {
+                cartItems.add(new com.atelie.ecommerce.domain.cart.dto.CartSyncRequest.CartItem(
+                    item.id(), item.variantId(), item.quantity()));
+            }
+        }
+        
+        var domainRequest = com.atelie.ecommerce.domain.cart.dto.CartSyncRequest.create(userId, cartItems);
         Cart cart = cartService.syncCart(domainRequest);
         return ResponseEntity.ok(cartMapper.toResponse(cart));
     }

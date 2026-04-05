@@ -55,8 +55,7 @@ class UserProfileServiceTest {
 
     @Test
     void changePassword_Success() {
-        var apiRequest = new com.atelie.ecommerce.api.user.dto.ChangePasswordRequest("old-password", "new-password", "new-password");
-        var domainRequest = com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest.fromApiRequest(apiRequest);
+        var domainRequest = new com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest("old-password", "new-password", "new-password");
         
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("old-password", "encoded-old-password")).thenReturn(true);
@@ -71,8 +70,7 @@ class UserProfileServiceTest {
 
     @Test
     void changePassword_PasswordsDoNotMatch() {
-        var apiRequest = new com.atelie.ecommerce.api.user.dto.ChangePasswordRequest("old-password", "new-password", "wrong-confirm");
-        var domainRequest = com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest.fromApiRequest(apiRequest);
+        var domainRequest = new com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest("old-password", "new-password", "wrong-confirm");
 
         BusinessException exception = assertThrows(BusinessException.class, 
             () -> userProfileService.changePassword(userId, domainRequest));
@@ -82,8 +80,7 @@ class UserProfileServiceTest {
 
     @Test
     void changePassword_UserNotFound() {
-        var apiRequest = new com.atelie.ecommerce.api.user.dto.ChangePasswordRequest("old-password", "new-password", "new-password");
-        var domainRequest = com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest.fromApiRequest(apiRequest);
+        var domainRequest = new com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest("old-password", "new-password", "new-password");
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
         assertThrows(NotFoundException.class, () -> userProfileService.changePassword(userId, domainRequest));
@@ -91,8 +88,7 @@ class UserProfileServiceTest {
 
     @Test
     void changePassword_CurrentPasswordIncorrect() {
-        var apiRequest = new com.atelie.ecommerce.api.user.dto.ChangePasswordRequest("wrong-old-password", "new-password", "new-password");
-        var domainRequest = com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest.fromApiRequest(apiRequest);
+        var domainRequest = new com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest("wrong-old-password", "new-password", "new-password");
         
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("wrong-old-password", "encoded-old-password")).thenReturn(false);

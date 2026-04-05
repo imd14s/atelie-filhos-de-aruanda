@@ -59,7 +59,7 @@ public class StorefrontIntegrationTest {
         Mockito.when(shippingService.quote(Mockito.anyString(), Mockito.any(), Mockito.any(), Mockito.any()))
                 .thenReturn(mockResponse);
 
-        mockMvc.perform(post("/api/shipping/quote")
+        mockMvc.perform(post("/api/shipping/quotes")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk());
@@ -69,7 +69,7 @@ public class StorefrontIntegrationTest {
     void shippingQuote_InvalidCep_ShouldReturnBadRequest() throws Exception {
         String invalidJson = "{\"zipCode\": \"\", \"items\": []}";
 
-        mockMvc.perform(post("/api/shipping/quote")
+        mockMvc.perform(post("/api/shipping/quotes")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(invalidJson))
                 .andExpect(status().isBadRequest());

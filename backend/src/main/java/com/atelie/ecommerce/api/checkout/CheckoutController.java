@@ -28,11 +28,50 @@ public class CheckoutController {
             @Valid @RequestBody com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest request,
             @AuthenticationPrincipal UserPrincipal principal) {
         
-        com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest domainRequest = 
-            com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.fromApiRequest(request);
+        var items = new java.util.ArrayList<com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.CheckoutItem>();
+        if (request.items() != null) {
+            for (var item : request.items()) {
+                items.add(new com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.CheckoutItem(
+                    item.productId(), item.variantId(), item.quantity()));
+            }
+        }
+        
+        com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.CheckoutShipping shipping = null;
+        if (request.shipping() != null) {
+            var s = request.shipping();
+            shipping = new com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.CheckoutShipping(
+                s.street(), s.number(), s.complement(), s.neighborhood(),
+                s.city(), s.state(), s.zipCode(), s.price(), s.serviceId()
+            );
+        }
+        
+        var domainRequest = com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.create(
+            request.customerName(), request.customerEmail(), request.paymentMethod(),
+            request.paymentMethodId(), request.paymentToken(), request.cardId(),
+            request.customerDocument(), request.customerDocumentType(), request.customerPhone(),
+            request.installments(), items, shipping,
+            request.couponCode(), request.discount(), request.saveCard(),
+            request.issuerId(), request.deviceId(), request.utm_source(),
+            request.utm_medium(), request.utm_campaign(), request.securityCode()
+        );
+        
         CheckoutResult result = checkoutService.processCheckout(domainRequest, principal);
         
-        CheckoutResponse response = result.toApiResponse();
+        com.atelie.ecommerce.api.payment.dto.PaymentResponse paymentResponse = null;
+        if (result.payment() != null) {
+            var p = result.payment();
+            var cardMeta = p.cardLastDigits() != null 
+                ? new com.atelie.ecommerce.api.payment.dto.PaymentMetadata.CardMetadata(null, p.cardLastDigits(), null, null, null) 
+                : null;
+            var metadata = new com.atelie.ecommerce.api.payment.dto.PaymentMetadata(
+                p.qrCode(), p.qrCodeUrl(), null, p.externalId(), null, cardMeta
+            );
+            paymentResponse = new com.atelie.ecommerce.api.payment.dto.PaymentResponse(
+                p.status(), p.provider(), null, false, metadata
+            );
+        }
+        
+        CheckoutResponse response = new CheckoutResponse(result.orderId(), result.orderStatus(), paymentResponse);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 }

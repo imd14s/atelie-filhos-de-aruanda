@@ -88,15 +88,13 @@ class OrderServiceTest {
     @Test
     @DisplayName("Deve criar um pedido com sucesso sem cupom")
     void shouldCreateOrderSuccessfullyWithoutCoupon() {
-        CreateOrderItemRequest itemReq = new CreateOrderItemRequest(productId, variantId, 2);
-        com.atelie.ecommerce.api.order.dto.CreateOrderRequest apiRequest = new com.atelie.ecommerce.api.order.dto.CreateOrderRequest(
+        var itemReq = new com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.OrderItem(productId, variantId, 2);
+        var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.create(
                 "STOREFRONT", UUID.randomUUID().toString(), "João", "joao@test.com",
                 List.of(itemReq), "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
                 new BigDecimal("15.00"), "Correios", null, "pix", BigDecimal.ZERO, null,
                 null, null, null, null, "12345678909", null, 1
         );
-        
-        var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.fromApiRequest(apiRequest);
   
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(variantRepository.findById(variantId)).thenReturn(Optional.of(variant));
@@ -145,15 +143,13 @@ class OrderServiceTest {
     @MethodSource("provideOrderCreationScenarios")
     @DisplayName("DDT: Deve validar a criação de pedidos")
     void createOrder_DDT(int quantity, BigDecimal shippingCost, BigDecimal expectedTotal, boolean shouldSucceed) {
-        CreateOrderItemRequest itemReq = new CreateOrderItemRequest(productId, variantId, quantity);
-        var apiRequest = new com.atelie.ecommerce.api.order.dto.CreateOrderRequest(
+        var itemReq = new com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.OrderItem(productId, variantId, quantity);
+        var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.create(
                 "STOREFRONT", UUID.randomUUID().toString(), "João", "joao@test.com",
                 List.of(itemReq), "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
                 shippingCost, "Correios", null, "pix", BigDecimal.ZERO, null,
                 null, null, null, null, "12345678909", null, 1
         );
-        
-        var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.fromApiRequest(apiRequest);
 
         if (shouldSucceed) {
             when(productRepository.findById(productId)).thenReturn(Optional.of(product));

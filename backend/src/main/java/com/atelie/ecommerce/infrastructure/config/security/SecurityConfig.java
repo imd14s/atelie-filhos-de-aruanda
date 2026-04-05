@@ -103,7 +103,7 @@ public class SecurityConfig {
                         
                         // Checkout: exige ROLE_CUSTOMER
                         .requestMatchers("/api/checkout/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
-                        .requestMatchers("/api/shipping/quote").permitAll()
+                        .requestMatchers("/api/shipping/quotes").permitAll()
                         .requestMatchers("/api/shipping/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
                         .requestMatchers(HttpMethod.POST, "/api/newsletter/subscriptions").authenticated()
                         .requestMatchers("/api/newsletter/**").permitAll()

@@ -69,14 +69,29 @@ public class PaymentService {
             throw new ForbiddenException("Divergência de valores no pagamento.");
         }
 
+        // Validação de parcelas para pagamento com cartão
+        validateInstallments(request);
+
         // Se tiver cardId e customerId, mas não token, tenta gerar token (One-Click)
         String customerId = request.getCustomerId();
         String cardId = request.getCardId();
         String token = request.getToken();
 
         if (cardId != null && customerId != null && token == null) {
-            token = gatewayPort.createCardToken(customerId, cardId, null);
+            try {
+                token = gatewayPort.createCardToken(customerId, cardId, null);
+            } catch (RuntimeException e) {
+                throw new PaymentProcessingException("Falha ao tokenizar cartão: " + e.getMessage());
+            }
             request = request.toBuilder().token(token).build();
+        }
+
+        // Validação: cartão deve ter token ou cardId
+        String paymentMethod = request.getPaymentMethod();
+        if (paymentMethod != null && paymentMethod.toLowerCase().contains("card")) {
+            if (request.getToken() == null && request.getCardId() == null) {
+                throw new PaymentProcessingException("Falha no pagamento: token ou cardId é obrigatório para pagamento com cartão.");
+            }
         }
 
         TransactionResult result = gatewayPort.processPayment(request);
@@ -117,6 +132,38 @@ public class PaymentService {
                 result.isSandbox(),
                 metadata
         );
+    }
+
+    /**
+     * Valida as parcelas do pagamento com cartão.
+     * Regras: 1-12 parcelas, valor mínimo por parcela.
+     */
+    private void validateInstallments(PaymentRequest request) {
+        String paymentMethod = request.getPaymentMethod();
+        if (paymentMethod == null || !paymentMethod.toLowerCase().contains("card")) {
+            return;
+        }
+
+        Integer installments = request.getInstallments();
+        if (installments == null) {
+            installments = 1;
+        }
+
+        if (installments <= 0) {
+            throw new BusinessException("Número de parcelas deve ser maior que zero.");
+        }
+
+        if (installments > 12) {
+            throw new BusinessException("Número máximo de parcelas é 12. Solicitado: " + installments);
+        }
+
+        // Validação de parcela mínima (R$ 20,00 padrão)
+        BigDecimal minInstallmentAmount = new BigDecimal("20.00");
+        BigDecimal installmentValue = request.getAmount().divide(BigDecimal.valueOf(installments), 2, java.math.RoundingMode.HALF_UP);
+        if (installmentValue.compareTo(minInstallmentAmount) < 0) {
+            throw new BusinessException("Valor da parcela mínima não atingido. Mínimo: R$ " + minInstallmentAmount +
+                    ", Valor calculado: R$ " + installmentValue);
+        }
     }
 
     /**
@@ -162,6 +209,9 @@ public class PaymentService {
      * Obtém as opções de parcelamento.
      */
     public TransactionResult getInstallments(BigDecimal amount, String bin, String paymentMethodId) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BusinessException("Valor deve ser maior que zero para consultar parcelas.");
+        }
         return gatewayPort.getInstallments(amount, bin, paymentMethodId);
     }
 
