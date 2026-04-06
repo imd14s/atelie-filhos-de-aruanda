@@ -1,14 +1,12 @@
 package com.atelie.ecommerce.infrastructure.security;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Collections;
@@ -16,15 +14,22 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest
-@ActiveProfiles("test")
 class TokenProviderTest {
 
-    @Autowired
-    private TokenProvider tokenProvider;
+	private TokenProvider tokenProvider;
 
-    @Test
-    void generateAndValidateToken_ShouldWork() {
+	@BeforeEach
+	void setUp() {
+		tokenProvider = new TokenProvider();
+		String secret = "dmFsaWRzZWNyZXRrZXlmb3Jqd3QyNTZiaXRzdmFsaWRzZWNyZXRrZXlmb3Jqd3QyNTZiaXRz";
+		ReflectionTestUtils.setField(tokenProvider, "secret", secret);
+		ReflectionTestUtils.setField(tokenProvider, "expirationMs", 86400000L);
+		ReflectionTestUtils.setField(tokenProvider, "rolesClaim", "roles");
+		tokenProvider.init();
+	}
+
+	@Test
+	void generateAndValidateToken_ShouldWork() {
         // Arrange
         UserDetails userDetails = new User("testuser", "password",
                 Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER")));

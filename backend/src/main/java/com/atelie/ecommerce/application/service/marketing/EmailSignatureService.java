@@ -9,6 +9,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 @Service
 @RequiredArgsConstructor
 public class EmailSignatureService {
@@ -22,6 +25,10 @@ public class EmailSignatureService {
 
     public List<EmailSignature> findAll() {
         return signatureGateway.findAll();
+    }
+
+    public Page<EmailSignature> findAll(Pageable pageable) {
+        return signatureGateway.findAll(pageable);
     }
 
     public EmailSignature findById(UUID id) {

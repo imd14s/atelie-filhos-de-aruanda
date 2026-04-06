@@ -5,6 +5,8 @@ import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailQueueEntity;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.mapper.EmailQueuePersistenceMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
@@ -46,6 +48,11 @@ public class EmailQueuePersistenceGateway implements EmailQueueGateway {
         return repository.findAll(Sort.by(Sort.Direction.DESC, "scheduledAt")).stream()
                 .map(mapper::toDomain)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public Page<EmailQueue> findAll(Pageable pageable) {
+        return repository.findAll(pageable).map(mapper::toDomain);
     }
 
     @Override

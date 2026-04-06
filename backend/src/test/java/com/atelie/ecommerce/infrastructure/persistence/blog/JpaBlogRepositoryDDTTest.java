@@ -24,6 +24,7 @@ import org.springframework.data.domain.Pageable;
 import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.lang.reflect.Field;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -65,6 +66,14 @@ class JpaBlogRepositoryDDTTest {
         commentId = UUID.randomUUID();
         userId = UUID.randomUUID();
         pageable = PageRequest.of(0, 10);
+        
+        try {
+            Field field = JpaBlogRepository.class.getDeclaredField("entityManager");
+            field.setAccessible(true);
+            field.set(repository, entityManager);
+        } catch (Exception e) {
+            // Ignorar - entityManager será mocks
+        }
     }
 
     private BlogPostEntity createPostEntity(String title, boolean active) {

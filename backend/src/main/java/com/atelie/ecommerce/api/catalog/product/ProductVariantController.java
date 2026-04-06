@@ -7,12 +7,12 @@ import com.atelie.ecommerce.application.service.catalog.product.ProductVariantSe
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Controller para gestão de variantes de produtos.
@@ -48,13 +48,14 @@ public class ProductVariantController {
      * Lista todas as variantes de um produto específico.
      * 
      * @param productId ID do produto pai.
-     * @return Lista de DTOs de resposta das variantes.
+     * @param pageable Informação de paginação.
+     * @return Página de DTOs de resposta das variantes.
      */
     @GetMapping("/{productId}/variants")
-    public ResponseEntity<List<ProductVariantResponse>> list(@PathVariable UUID productId) {
-        return ResponseEntity.ok(service.listByProduct(productId)
-                .stream()
-                .map(responseMapper::toVariantResponse)
-                .collect(Collectors.toList()));
+    public ResponseEntity<Page<ProductVariantResponse>> list(
+            @PathVariable UUID productId,
+            Pageable pageable) {
+        return ResponseEntity.ok(service.listByProduct(productId, pageable)
+                .map(responseMapper::toVariantResponse));
     }
 }

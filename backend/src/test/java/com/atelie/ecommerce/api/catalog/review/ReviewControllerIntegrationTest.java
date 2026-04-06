@@ -20,6 +20,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -88,9 +92,12 @@ public class ReviewControllerIntegrationTest {
     @Test
     void getProductReviews_ShouldReturn200() throws Exception {
         UUID productId = UUID.randomUUID();
-        when(reviewService.getProductReviews(productId)).thenReturn(List.of());
+        PageRequest emptyPage = PageRequest.of(0, 10);
+        when(reviewService.getProductReviews(eq(productId), any(Pageable.class))).thenReturn(Page.empty(emptyPage));
 
-        mockMvc.perform(get("/api/catalog/reviews/product/" + productId))
+        mockMvc.perform(get("/api/catalog/reviews/product/" + productId)
+                .param("page", "0")
+                .param("size", "10"))
                 .andExpect(status().isOk());
     }
 

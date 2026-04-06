@@ -5,6 +5,8 @@ import com.atelie.ecommerce.domain.audit.model.AuditLog;
 import com.atelie.ecommerce.infrastructure.persistence.audit.JpaAuditLogRepository;
 import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditLogEntity;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -41,6 +43,11 @@ public class JpaAuditGateway implements AuditGateway {
         return auditLogRepository.findAll().stream()
                 .map(this::toDomain)
                 .toList();
+    }
+
+    @Override
+    public Page<AuditLog> findAll(Pageable pageable) {
+        return auditLogRepository.findAll(pageable).map(this::toDomain);
     }
 
     @Override

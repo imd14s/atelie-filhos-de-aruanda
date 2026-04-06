@@ -42,6 +42,12 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
     }
 
     @Override
+    public org.springframework.data.domain.Page<Order> findByUserId(String userId, org.springframework.data.domain.Pageable pageable) {
+        return jpaRepository.findByUserId(UUID.fromString(userId), pageable)
+                .map(this::toDomain);
+    }
+
+    @Override
     public List<Order> findAll() {
         return jpaRepository.findAll().stream().map(this::toDomain).collect(Collectors.toList());
     }

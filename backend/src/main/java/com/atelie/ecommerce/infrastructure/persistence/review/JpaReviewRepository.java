@@ -33,6 +33,9 @@ public interface JpaReviewRepository extends JpaRepository<ReviewEntity, UUID> {
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "user", "product", "media" })
     List<ReviewEntity> findByUserId(UUID userId);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "user", "product", "media" })
+    org.springframework.data.domain.Page<ReviewEntity> findByUserId(UUID userId, org.springframework.data.domain.Pageable pageable);
+
     @Override
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "user", "product", "media" })
     List<ReviewEntity> findAll();

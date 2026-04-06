@@ -73,9 +73,10 @@ class CustomerMessageServiceDDTTest {
                 verify(messageRepository).save(any());
                 
                 // Resolvendo ambiguidade de sobrecarga com casting genérico seguro
+                // O serviço passa null para email (usa email padrão do admin)
                 verify(communicationService, atLeastOnce()).sendAutomation(
                         any(AutomationType.class),
-                        anyString(),
+                        isNull(),  // O serviço intencionalmente passa null para usar email padrão do admin
                         anyMap()
                 );
             }

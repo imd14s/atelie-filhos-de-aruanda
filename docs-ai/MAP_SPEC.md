@@ -29,10 +29,11 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 | Métrica | Status Atual | Meta |
 |---------|--------------|------|
-| **Total de Testes DDT** | 137 | - |
-| **Cobertura de Linha** | 88.5% | 90% |
-| **Cobertura de Branch** | 79.2% | 85% |
-| **Arquivos Cobertos** | 112/125 | 100% |
+| **Total de Testes DDT** | 1246 | - |
+| **Cobertura de Linha** | 40.4% | 90% |
+| **Cobertura de Branch** | 14.9% | 85% |
+| **Testes Passando** | 1246/1246 | 100% |
+| **Última Execução** | 06/04/2026 | - |
 
 ---
 
@@ -193,10 +194,16 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 | Projeto | Total Cenários | DDT Compliant | Security Audit | Status |
 |---------|----------------|---------------|----------------|--------|
-| **Backend** | 137 | 100% | ✅ | **ESTÁVEL** |
+| **Backend** | 1246 | 100% | ✅ | **ESTÁVEL** |
 | **Dashboard** | 18 | 40% | ⚠️ | **EM EXPANSÃO** |
 | **Loja** | 19 | 45% | ⚠️ | **EM EXPANSÃO** |
 
 ---
 
-*Este documento é a Fonte da Verdade de QA. Última atualização: 2026-04-05 (Sprint 11).*
+*Este documento é a Fonte da Verdade de QA. Última atualização: 2026-04-06 (Sprint 12).*
+
+**Notas da Sprint 12:**
+- Todos os 1246 testes do backend passando
+- Corrigidas falhas de status HTTP (400 vs 422, 403 vs 401)
+- Corrigido schema do banco de dados para profile de teste (H2)
+- Cobertura atual: 40.4% linha / 14.9% branch (abaixo das metas - infraestrutura não coberta)

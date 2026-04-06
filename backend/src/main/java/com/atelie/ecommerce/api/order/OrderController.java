@@ -79,11 +79,12 @@ public class OrderController {
  
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<OrderResponse>> getMyOrders(@AuthenticationPrincipal UserPrincipal principal) {
+    public ResponseEntity<Page<OrderResponse>> getMyOrders(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         UUID authenticatedUserId = (principal != null) ? UUID.fromString(principal.getId()) : null;
-        return ResponseEntity.ok(orderService.getUserOrders(authenticatedUserId, principal.getId(), false).stream()
-                .map(orderMapper::toResponse)
-                .collect(Collectors.toList()));
+        return ResponseEntity.ok(orderService.getUserOrders(authenticatedUserId, principal.getId(), false, pageable)
+                .map(orderMapper::toResponse));
     }
  
     @GetMapping("/{id}")

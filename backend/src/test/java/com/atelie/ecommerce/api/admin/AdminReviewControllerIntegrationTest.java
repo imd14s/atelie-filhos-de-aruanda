@@ -17,7 +17,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 import java.util.UUID;
 
-import static org.mockito.ArgumentMatchers.anyString;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -44,7 +48,8 @@ public class AdminReviewControllerIntegrationTest {
     @Test
     @WithMockUser(username = "admin", roles = {"ADMIN"})
     void getAllReviews_ShouldReturn200() throws Exception {
-        when(reviewService.getAllReviews(null)).thenReturn(List.of());
+        PageRequest emptyPage = PageRequest.of(0, 10);
+        when(reviewService.getAllReviewsPaginated(any(Pageable.class))).thenReturn(Page.empty(emptyPage));
 
         mockMvc.perform(get("/api/admin/reviews"))
                 .andExpect(status().isOk());

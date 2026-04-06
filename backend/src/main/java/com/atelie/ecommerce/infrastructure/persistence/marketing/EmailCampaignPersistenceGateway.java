@@ -12,6 +12,9 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 @Component
 @RequiredArgsConstructor
 public class EmailCampaignPersistenceGateway implements EmailCampaignGateway {
@@ -24,6 +27,11 @@ public class EmailCampaignPersistenceGateway implements EmailCampaignGateway {
         return repository.findAll().stream()
                 .map(mapper::toDomain)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public Page<EmailCampaign> findAll(Pageable pageable) {
+        return repository.findAll(pageable).map(mapper::toDomain);
     }
 
     @Override

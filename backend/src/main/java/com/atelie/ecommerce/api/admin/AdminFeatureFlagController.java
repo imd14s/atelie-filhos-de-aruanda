@@ -5,6 +5,8 @@ import com.atelie.ecommerce.api.admin.dto.FeatureFlagResponse;
 import com.atelie.ecommerce.application.service.feature.FeatureFlagService;
 import com.atelie.ecommerce.domain.feature.model.FeatureFlag;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,8 +24,8 @@ public class AdminFeatureFlagController {
     }
 
     @GetMapping
-    public List<FeatureFlagResponse> list() {
-        return featureFlagService.listAll().stream().map(FeatureFlagResponse::fromModel).toList();
+    public Page<FeatureFlagResponse> list(Pageable pageable) {
+        return featureFlagService.listAll(pageable).map(FeatureFlagResponse::fromModel);
     }
 
     @PostMapping

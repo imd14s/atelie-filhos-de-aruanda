@@ -8,6 +8,8 @@ import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductQ
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,17 +27,13 @@ public class ProductQuestionService {
     private final JpaUserRepository userRepository;
 
     @Transactional(readOnly = true)
-    public List<ProductQuestion> findByUserId(UUID userId) {
-        return questionRepository.findByUserId(userId).stream()
-                .map(this::toDomain)
-                .collect(Collectors.toList());
+    public Page<ProductQuestion> findByUserId(UUID userId, Pageable pageable) {
+        return questionRepository.findByUserId(userId, pageable).map(this::toDomain);
     }
 
     @Transactional(readOnly = true)
-    public List<ProductQuestion> findByProductId(UUID productId) {
-        return questionRepository.findByProductId(productId).stream()
-                .map(this::toDomain)
-                .collect(Collectors.toList());
+    public Page<ProductQuestion> findByProductId(UUID productId, Pageable pageable) {
+        return questionRepository.findByProductId(productId, pageable).map(this::toDomain);
     }
 
     @Transactional

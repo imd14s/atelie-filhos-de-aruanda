@@ -64,6 +64,9 @@ public interface JpaOrderRepository extends JpaRepository<OrderEntity, UUID> {
     java.util.List<OrderEntity> findByUserId(UUID userId);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "items.variant.media", "user" })
+    org.springframework.data.domain.Page<OrderEntity> findByUserId(UUID userId, org.springframework.data.domain.Pageable pageable);
+
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "items.variant.media", "user" })
     @Query("SELECT DISTINCT o FROM OrderEntity o WHERE o.user.email = :email ORDER BY o.createdAt DESC")
     java.util.List<OrderEntity> findDistinctByUserEmailOrderByCreatedAtDesc(String email);
 

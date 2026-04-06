@@ -12,6 +12,8 @@ import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPer
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.domain.inventory.MovementType;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -92,10 +94,11 @@ public class ProductVariantService {
      * Lista todas as variantes vinculadas a um produto.
      * 
      * @param productId ID do produto.
-     * @return Lista de modelos de domínio das variantes.
+     * @param pageable Informação de paginação.
+     * @return Página de modelos de domínio das variantes.
      */
     @Transactional(readOnly = true)
-    public List<ProductVariant> listByProduct(UUID productId) {
-        return persistenceMapper.toDomainVariants(variantRepository.findByProductId(productId));
+    public Page<ProductVariant> listByProduct(UUID productId, Pageable pageable) {
+        return persistenceMapper.toDomainVariantsPage(variantRepository.findByProductId(productId, pageable));
     }
 }

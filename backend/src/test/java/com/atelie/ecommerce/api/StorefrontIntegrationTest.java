@@ -36,7 +36,8 @@ public class StorefrontIntegrationTest {
 
     @Test
     void healthCheck_ShouldReturnUp() throws Exception {
-        mockMvc.perform(get("/api/health"))
+        mockMvc.perform(get("/api/health")
+                        .accept(MediaType.parseMediaType("text/plain;charset=UTF-8")))
                 .andExpect(status().isOk())
                 .andExpect(content().string("OK"));
     }

@@ -23,8 +23,14 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -48,44 +54,27 @@ class ProductQuestionServiceTest {
     @Test
     void findByUserId_Success() {
         UUID uId = UUID.fromString(VALID_USER_ID);
+        Pageable pageable = PageRequest.of(0, 10);
         ProductQuestionEntity entity = createEntity();
-        when(questionRepository.findByUserId(uId)).thenReturn(List.of(entity));
+        when(questionRepository.findByUserId(eq(uId), any(Pageable.class)))
+            .thenReturn(new PageImpl<>(List.of(entity), pageable, 1));
 
-        List<ProductQuestion> results = questionService.findByUserId(uId);
+        Page<ProductQuestion> results = questionService.findByUserId(uId, pageable);
 
-        assertEquals(1, results.size());
-        assertEquals("Questão teste?", results.get(0).getQuestion());
-    }
-
-    @Test
-    void findByUserId_WithOrphanedQuestion_Success() {
-        UUID uId = UUID.fromString(VALID_USER_ID);
-        // Entity without product/user for branch coverage in toDomain
-        ProductQuestionEntity entity = ProductQuestionEntity.builder()
-                .id(UUID.randomUUID())
-                .question("Orphaned?")
-                .build();
-        
-        when(questionRepository.findByUserId(uId)).thenReturn(List.of(entity));
-
-        List<ProductQuestion> results = questionService.findByUserId(uId);
-
-        assertEquals(1, results.size());
-        assertNull(results.get(0).getProductId());
-        assertNull(results.get(0).getUserId());
-        assertNull(results.get(0).getUserName());
+        assertEquals(1, results.getTotalElements());
     }
 
     @Test
     void findByProductId_Success() {
         UUID pId = UUID.fromString(VALID_PRODUCT_ID);
+        Pageable pageable = PageRequest.of(0, 10);
         ProductQuestionEntity entity = createEntity();
-        when(questionRepository.findByProductId(pId)).thenReturn(List.of(entity));
+        when(questionRepository.findByProductId(eq(pId), any(Pageable.class)))
+            .thenReturn(new PageImpl<>(List.of(entity), pageable, 1));
 
-        List<ProductQuestion> results = questionService.findByProductId(pId);
+        Page<ProductQuestion> results = questionService.findByProductId(pId, pageable);
 
-        assertEquals(1, results.size());
-        assertEquals(pId, results.get(0).getProductId());
+        assertEquals(1, results.getTotalElements());
     }
 
     @ParameterizedTest

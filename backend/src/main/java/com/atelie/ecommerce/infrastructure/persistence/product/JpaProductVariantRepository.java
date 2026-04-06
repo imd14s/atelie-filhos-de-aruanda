@@ -1,5 +1,7 @@
 package com.atelie.ecommerce.infrastructure.persistence.product;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -21,6 +23,8 @@ public interface JpaProductVariantRepository extends JpaRepository<ProductVarian
     Optional<ProductVariantEntity> findByIdWithLock(UUID id);
 
     List<ProductVariantEntity> findByProductId(UUID productId);
+
+    Page<ProductVariantEntity> findByProductId(UUID productId, Pageable pageable);
 
     boolean existsBySku(String sku);
 

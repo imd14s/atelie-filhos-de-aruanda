@@ -6,6 +6,8 @@ import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -86,8 +88,8 @@ public class CouponService {
     }
 
     @Transactional(readOnly = true)
-    public List<Coupon> getMyCoupons(UUID userId) {
-        return couponGateway.findMyCoupons(userId);
+    public Page<Coupon> getMyCoupons(UUID userId, Pageable pageable) {
+        return couponGateway.findMyCoupons(userId, pageable);
     }
 
     public CouponValidationResult validate(String code, UUID userId, BigDecimal cartTotal, List<String> cartProductIds) {

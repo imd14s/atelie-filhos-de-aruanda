@@ -128,9 +128,12 @@ class PublicConfigServiceDDTTest {
 
         when(node.get("public_key")).thenReturn(keyNode);
         when(keyNode.asText()).thenReturn(key);
+        
         when(node.has("disabled")).thenReturn(true);
         when(node.get("disabled")).thenReturn(disabledNode);
         when(disabledNode.asBoolean()).thenReturn(disabled);
+        
+        when(node.has("public_key")).thenReturn(true);
         
         return node;
     }

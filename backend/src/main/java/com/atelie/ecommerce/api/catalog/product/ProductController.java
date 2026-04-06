@@ -8,6 +8,7 @@ import com.atelie.ecommerce.api.catalog.product.dto.ProductUpdateRequest;
 import com.atelie.ecommerce.api.catalog.product.dto.ProductResponse;
 import com.atelie.ecommerce.api.catalog.product.mapper.ProductRequestMapper;
 import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
+import com.atelie.ecommerce.api.catalog.product.hateoas.ProductAssembler;
 
 import java.util.UUID;
 
@@ -15,6 +16,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.hateoas.server.core.Relation;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -38,6 +40,7 @@ public class ProductController {
     private final ProductService productService;
     private final ProductResponseMapper responseMapper;
     private final ProductRequestMapper requestMapper;
+    private final ProductAssembler productAssembler;
 
     /**
      * Lists products with filters for search query, category, marketplace, and stock.
@@ -49,18 +52,19 @@ public class ProductController {
      * @param pageable Pagination settings.
      * @return Page of ProductResponse.
      */
-    @GetMapping
-    public ResponseEntity<Page<ProductResponse>> getAll(
-            @RequestParam(required = false) UUID categoryId,
-            @RequestParam(required = false) String q,
-            @RequestParam(required = false) String marketplace,
-            @RequestParam(required = false) String stockFilter,
-            Pageable pageable) {
+@GetMapping
+public ResponseEntity<Page<ProductResponse>> getAll(
+        @RequestParam(required = false) UUID categoryId,
+        @RequestParam(required = false) String q,
+        @RequestParam(required = false) String marketplace,
+        @RequestParam(required = false) String stockFilter,
+        Pageable pageable) {
 
-        log.debug("Listing products with filters: q={}, categoryId={}, marketplace={}, stockFilter={}", q, categoryId, marketplace, stockFilter);
-        return ResponseEntity.ok(productService.searchAndFilterProducts(q, categoryId, marketplace, stockFilter, pageable)
-                .map(responseMapper::toResponse));
-    }
+    log.debug("Listing products with filters: q={}, categoryId={}, marketplace={}, stockFilter={}", q, categoryId, marketplace, stockFilter);
+    return ResponseEntity.ok(productService.searchAndFilterProducts(q, categoryId, marketplace, stockFilter, pageable)
+            .map(responseMapper::toResponse)
+            .map(productAssembler::toModel));
+}
 
     /**
      * Fetches complete product details by ID.
@@ -68,10 +72,10 @@ public class ProductController {
      * @param id Product UUID.
      * @return Product details.
      */
-    @GetMapping("/{id}")
-    public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
-        return ResponseEntity.ok(responseMapper.toResponse(productService.findById(id)));
-    }
+@GetMapping("/{id}")
+public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
+    return ResponseEntity.ok(productAssembler.toModel(responseMapper.toResponse(productService.findById(id))));
+}
 
     /**
      * Creates a new product with multipart support for image uploads.

@@ -122,9 +122,9 @@ class OrderServiceCoverageTest {
     @Test
     @DisplayName("getUserOrders: Sucesso")
     void getUserOrders_Success() {
-        when(orderRepository.findByUserId(userId.toString())).thenReturn(List.of());
+        when(orderRepository.findByUserId(eq(userId.toString()), any())).thenReturn(Page.empty());
         
-        List<Order> result = orderService.getUserOrders(userId, userId.toString(), false);
+        Page<Order> result = orderService.getUserOrders(userId, userId.toString(), false, Pageable.unpaged());
         assertNotNull(result);
     }
 
@@ -132,7 +132,7 @@ class OrderServiceCoverageTest {
     @DisplayName("getUserOrders: Acesso negado")
     void getUserOrders_Forbidden() {
         assertThrows(ForbiddenException.class, () -> 
-            orderService.getUserOrders(userId, "OTHER", false));
+            orderService.getUserOrders(userId, "OTHER", false, Pageable.unpaged()));
     }
 
     @Test

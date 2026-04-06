@@ -10,6 +10,7 @@ public interface OrderRepository {
     Optional<Order> findByExternalIdAndSource(String externalId, String source);
     List<Order> findByUserId(String userId);
     List<Order> findByUserIdOrderByCreatedAtDesc(String userId);
+    org.springframework.data.domain.Page<Order> findByUserId(String userId, org.springframework.data.domain.Pageable pageable);
     List<Order> findAll();
     org.springframework.data.domain.Page<Order> findAll(org.springframework.data.domain.Pageable pageable);
     

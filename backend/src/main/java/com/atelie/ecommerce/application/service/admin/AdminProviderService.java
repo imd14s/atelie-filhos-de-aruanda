@@ -5,6 +5,8 @@ import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
 import com.atelie.ecommerce.domain.admin.dto.ServiceProviderRequest;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,8 +28,16 @@ public class AdminProviderService {
      * Lista todos os provedores, opcionalmente filtrando por habilitados.
      */
     @Transactional(readOnly = true)
-    public List<ServiceProvider> findAll(Boolean enabled) {
-        return gateway.findAll(enabled);
+    public List<ServiceProvider> findAllByEnabled(Boolean enabled) {
+        return gateway.findAllByEnabled(enabled);
+    }
+
+    /**
+     * Lista todos os provedores com paginação.
+     */
+    @Transactional(readOnly = true)
+    public Page<ServiceProvider> findAll(Pageable pageable) {
+        return gateway.findAll(pageable);
     }
 
     /**

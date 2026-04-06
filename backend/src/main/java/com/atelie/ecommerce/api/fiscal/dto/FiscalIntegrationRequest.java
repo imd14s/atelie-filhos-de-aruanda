@@ -6,9 +6,9 @@ import java.util.UUID;
 
 public record FiscalIntegrationRequest(
         UUID id,
-        @NotBlank(message = "Provider name is required") String providerName,
-        @NotBlank(message = "API Key is required") String apiKey,
-        @NotBlank(message = "API URL is required") String apiUrl,
+        @NotNull(message = "Provider name is required") String providerName,
+        @NotNull(message = "API Key is required") String apiKey,
+        @NotNull(message = "API URL is required") String apiUrl,
         @NotNull(message = "Active status is required") Boolean active
 ) {
 }

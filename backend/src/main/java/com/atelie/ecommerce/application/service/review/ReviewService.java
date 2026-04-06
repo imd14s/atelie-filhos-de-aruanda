@@ -11,6 +11,8 @@ import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.domain.media.MediaGateway;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -97,12 +99,12 @@ public class ReviewService {
         }
     }
 
-    public List<Review> getProductReviews(UUID productId) {
-        return reviewRepository.findByProductIdAndStatus(productId, "APPROVED");
+    public Page<Review> getProductReviews(UUID productId, Pageable pageable) {
+        return reviewRepository.findByProductId(productId, pageable);
     }
 
-    public List<Review> getUserReviews(UUID userId) {
-        return reviewRepository.findByUserId(userId);
+    public Page<Review> getUserReviews(UUID userId, Pageable pageable) {
+        return reviewRepository.findByUserId(userId, pageable);
     }
 
     public boolean isProductReviewed(UUID userId, UUID orderId, UUID productId) {
@@ -139,6 +141,10 @@ public class ReviewService {
             return all.stream().filter(r -> r.getReply() != null && !r.getReply().trim().isEmpty()).collect(Collectors.toList());
         }
         return all;
+    }
+
+    public Page<Review> getAllReviewsPaginated(Pageable pageable) {
+        return reviewRepository.findAll(pageable);
     }
 
     @Transactional

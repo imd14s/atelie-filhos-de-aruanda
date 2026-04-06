@@ -6,6 +6,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 /**
  * Interface de gateway para persistência de filas de e-mail.
  * Define operações de domínio sem expor detalhes de JPA.
@@ -19,6 +22,8 @@ public interface EmailQueueGateway {
     Optional<EmailQueue> findById(UUID id);
     
     List<EmailQueue> findAll();
+    
+    Page<EmailQueue> findAll(Pageable pageable);
     
     List<EmailQueue> findByStatus(EmailQueue.EmailStatus status);
     

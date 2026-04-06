@@ -305,6 +305,7 @@ class UserProfileServiceDDTTest {
                     .build();
             
             when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+            when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
             service.updatePhoto(userId, "https://cloudinary.com/same.jpg");
 

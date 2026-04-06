@@ -8,6 +8,8 @@ import com.atelie.ecommerce.domain.service.model.ServiceProvider;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -37,12 +39,9 @@ public class AdminProviderController {
      */
     @GetMapping
     @Operation(summary = "Listar todos os provedores")
-    public ResponseEntity<List<ServiceProviderResponse>> listAll(
-            @RequestParam(required = false) Boolean enabled) {
-        List<ServiceProvider> providers = providerService.findAll(enabled);
-        return ResponseEntity.ok(providers.stream()
-                .map(mapper::toResponse)
-                .toList());
+    public ResponseEntity<Page<ServiceProviderResponse>> listAll(Pageable pageable) {
+        Page<ServiceProvider> providers = providerService.findAll(pageable);
+        return ResponseEntity.ok(providers.map(mapper::toResponse));
     }
 
     /**

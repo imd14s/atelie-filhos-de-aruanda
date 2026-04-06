@@ -10,14 +10,14 @@ import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Controller público para consulta e validação de cupons.
@@ -33,11 +33,11 @@ public class CouponController {
 
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<CouponResponseDTO>> getMyCoupons(@AuthenticationPrincipal UserPrincipal principal) {
+    public ResponseEntity<Page<CouponResponseDTO>> getMyCoupons(
+            @AuthenticationPrincipal UserPrincipal principal,
+            Pageable pageable) {
         UUID userId = UUID.fromString(principal.getId());
-        return ResponseEntity.ok(couponService.getMyCoupons(userId).stream()
-                .map(couponMapper::toResponse)
-                .collect(Collectors.toList()));
+        return ResponseEntity.ok(couponService.getMyCoupons(userId, pageable).map(couponMapper::toResponse));
     }
 
     @PostMapping("/validations")

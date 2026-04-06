@@ -3,6 +3,8 @@ package com.atelie.ecommerce.infrastructure.persistence.feature;
 import com.atelie.ecommerce.domain.feature.gateway.FeatureFlagGateway;
 import com.atelie.ecommerce.domain.feature.model.FeatureFlag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -20,6 +22,11 @@ public class FeatureFlagPersistenceGateway implements FeatureFlagGateway {
         return repository.findAll().stream()
                 .map(this::toDomain)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public Page<FeatureFlag> findAll(Pageable pageable) {
+        return repository.findAll(pageable).map(this::toDomain);
     }
 
     @Override

@@ -59,6 +59,7 @@ class ReverseLogisticsServiceDDTTest {
             // Setup
             if (scenario.orderFound()) {
                 Order order = mock(Order.class);
+                when(order.getId()).thenReturn("order-123");
                 when(order.getCustomerName()).thenReturn("Cliente Teste");
                 when(orderRepository.findById(scenario.orderId().toString())).thenReturn(Optional.of(order));
             } else {

@@ -10,9 +10,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 
 /**
  * Controller para gerenciamento de assinaturas de e-mail de marketing.
@@ -35,10 +37,8 @@ public class EmailSignatureController {
     }
 
     @GetMapping
-    public List<EmailSignatureResponse> listAll() {
-        return service.findAll().stream()
-                .map(EmailSignatureResponse::fromDomain)
-                .collect(Collectors.toList());
+    public Page<EmailSignatureResponse> listAll(@PageableDefault(size = 20) Pageable pageable) {
+        return service.findAll(pageable).map(EmailSignatureResponse::fromDomain);
     }
 
     @GetMapping("/{id}")

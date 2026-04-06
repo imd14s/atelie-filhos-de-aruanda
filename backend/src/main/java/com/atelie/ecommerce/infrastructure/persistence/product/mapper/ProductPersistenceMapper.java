@@ -9,22 +9,20 @@ import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMed
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- *Mapper para conversão entre Entidades JPA e Modelos de Domínio do Catálogo.
- * No Ateliê Filhos de Aruanda, seguimos a Clean Architecture rigorosamente.
- */
 @Mapper(componentModel = "spring")
 public interface ProductPersistenceMapper {
 
     @Mapping(target = "categoryId", source = "category.id")
     @Mapping(target = "stockQuantity", expression = "java(entity.calculateTotalStockQuantity())")
     @Mapping(target = "media", source = "media", qualifiedByName = "mapMediaToDomain")
-    com.atelie.ecommerce.domain.catalog.model.Product toDomain(ProductEntity entity);
+    Product toDomain(ProductEntity entity);
 
     @Mapping(target = "category", ignore = true)
     @Mapping(target = "variants", ignore = true) 
@@ -51,4 +49,9 @@ public interface ProductPersistenceMapper {
     }
 
     List<ProductVariant> toDomainVariants(List<ProductVariantEntity> entities);
+
+    default Page<ProductVariant> toDomainVariantsPage(Page<ProductVariantEntity> entities) {
+        if (entities == null) return Page.empty();
+        return entities.map(this::toDomainVariant);
+    }
 }

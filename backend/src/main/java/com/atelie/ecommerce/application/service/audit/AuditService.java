@@ -8,6 +8,8 @@ import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.infrastructure.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -62,5 +64,9 @@ public class AuditService {
 
     public List<AuditLog> findAll() {
         return auditGateway.findAll();
+    }
+
+    public Page<AuditLog> findAll(Pageable pageable) {
+        return auditGateway.findAll(pageable);
     }
 }

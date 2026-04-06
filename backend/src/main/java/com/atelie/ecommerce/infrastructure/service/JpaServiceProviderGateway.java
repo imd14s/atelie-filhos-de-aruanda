@@ -6,6 +6,8 @@ import com.atelie.ecommerce.domain.service.model.ServiceType;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.mapper.ServiceProviderPersistenceMapper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,7 +41,7 @@ public class JpaServiceProviderGateway extends BaseCachingGateway implements Ser
     }
 
     @Override
-    public List<ServiceProvider> findAll(Boolean enabled) {
+    public List<ServiceProvider> findAllByEnabled(Boolean enabled) {
         if (enabled != null) {
             return repository.findByEnabledOrderByPriorityAsc(enabled).stream()
                     .map(mapper::toDomain)
@@ -48,6 +50,11 @@ public class JpaServiceProviderGateway extends BaseCachingGateway implements Ser
         return repository.findAll().stream()
                 .map(mapper::toDomain)
                 .toList();
+    }
+
+    @Override
+    public Page<ServiceProvider> findAll(Pageable pageable) {
+        return repository.findAll(pageable).map(mapper::toDomain);
     }
 
     @Override

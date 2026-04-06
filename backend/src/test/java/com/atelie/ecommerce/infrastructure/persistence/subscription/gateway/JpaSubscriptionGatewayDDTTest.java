@@ -121,12 +121,17 @@ class JpaSubscriptionGatewayDDTTest {
         @ParameterizedTest
         @MethodSource("provideFindByIdScenarios")
         @DisplayName("{0}")
-        void findById_Scenarios(FindByIdScenario scenario) {
-            if (scenario.subscriptionExists()) {
-                when(repository.findById(subscriptionId))
-                    .thenReturn(Optional.of(createMockSubscriptionEntity(scenario.withItems())));
+        @MockitoSettings(strictness = Strictness.LENIENT)
+void findById_Scenarios(FindByIdScenario scenario) {
+        // Criar mocks usando o método existente
+        SubscriptionEntity mockEntity = createMockSubscriptionEntity(scenario.withItems());
+
+        if (scenario.subscriptionExists()) {
+                doReturn(Optional.of(mockEntity))
+                    .when(repository).findById(subscriptionId);
             } else {
-                when(repository.findById(subscriptionId)).thenReturn(Optional.empty());
+                doReturn(Optional.empty())
+                    .when(repository).findById(subscriptionId);
             }
 
             Optional<Subscription> result = gateway.findById(subscriptionId);

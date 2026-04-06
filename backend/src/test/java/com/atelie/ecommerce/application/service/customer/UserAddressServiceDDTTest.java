@@ -74,6 +74,11 @@ class UserAddressServiceDDTTest {
 
             if (scenario.existingAddresses() != null) {
                 when(addressRepository.findByUserId(userId)).thenReturn(scenario.existingAddresses());
+                // Also mock findByUserIdAndIsDefaultTrue for clearDefaults to work
+                List<UserAddress> defaults = scenario.existingAddresses().stream()
+                    .filter(a -> Boolean.TRUE.equals(a.getIsDefault()))
+                    .toList();
+                when(addressRepository.findByUserIdAndIsDefaultTrue(userId)).thenReturn(defaults);
             }
 
             if (scenario.expectedErrorType() == null) {
@@ -83,6 +88,7 @@ class UserAddressServiceDDTTest {
             UserAddress address = UserAddress.builder()
                 .street(scenario.street())
                 .zipCode(scenario.zipCode())
+                .isDefault(scenario.isDefault())
                 .build();
 
             if (scenario.expectedErrorType() != null) {
@@ -141,6 +147,7 @@ class UserAddressServiceDDTTest {
             UserAddress update = UserAddress.builder()
                 .street("Nova Rua")
                 .number("123")
+                .zipCode("01001-000")  // CEP válido para evitar validação
                 .isDefault(scenario.setAsDefault())
                 .build();
 

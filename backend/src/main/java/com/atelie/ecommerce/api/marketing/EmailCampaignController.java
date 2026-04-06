@@ -12,9 +12,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 
 /**
  * Controller para gerenciamento de campanhas de e-mail marketing.
@@ -34,10 +36,8 @@ public class EmailCampaignController {
     }
 
     @GetMapping
-    public List<EmailCampaignResponse> listAll() {
-        return campaignService.listAll().stream()
-                .map(EmailCampaignResponse::fromDomain)
-                .collect(Collectors.toList());
+    public Page<EmailCampaignResponse> listAll(@PageableDefault(size = 20) Pageable pageable) {
+        return campaignService.listAll(pageable).map(EmailCampaignResponse::fromDomain);
     }
 
     @GetMapping("/{id}")

@@ -90,9 +90,11 @@ class AdminProviderServiceDDTTest {
             ServiceProvider result = service.create(request);
 
             assertNotNull(result);
-            assertEquals(scenario.name(), result.getName());
+            // Quando provider existente, retorna o existente (não o novo nome)
+            assertEquals(scenario.existingCode() != null ? "Existing" : scenario.name(), result.getName());
             assertEquals(scenario.code(), result.getCode());
 
+            // Quando provider não existe, deve salvar. Quando existe, retorna o existente.
             if (scenario.existingCode() == null) {
                 verify(gateway).save(any(ServiceProvider.class));
             } else {
@@ -270,9 +272,9 @@ class AdminProviderServiceDDTTest {
                     createProvider("P2", "Provider 2")
             );
 
-            when(gateway.findAll(null)).thenReturn(providers);
+            when(gateway.findAllByEnabled(null)).thenReturn(providers);
 
-            List<ServiceProvider> result = service.findAll(null);
+            List<ServiceProvider> result = service.findAllByEnabled(null);
 
             assertEquals(2, result.size());
         }
@@ -282,9 +284,9 @@ class AdminProviderServiceDDTTest {
         void findAll_EnabledOnly_ShouldReturnEnabled() {
             List<ServiceProvider> enabled = List.of(createProvider("P1", "Enabled"));
 
-            when(gateway.findAll(true)).thenReturn(enabled);
+            when(gateway.findAllByEnabled(true)).thenReturn(enabled);
 
-            List<ServiceProvider> result = service.findAll(true);
+            List<ServiceProvider> result = service.findAllByEnabled(true);
 
             assertEquals(1, result.size());
         }
@@ -312,10 +314,10 @@ class AdminProviderServiceDDTTest {
 
         @Test
         @DisplayName("[CF] T19: Lista vazia retorna corretamente")
-        void findAll_Empty_ShouldReturnEmptyList() {
-            when(gateway.findAll(any())).thenReturn(List.of());
+        void findAllByEnabled_Empty_ShouldReturnEmptyList() {
+            when(gateway.findAllByEnabled(true)).thenReturn(List.of());
 
-            List<ServiceProvider> result = service.findAll(true);
+            List<ServiceProvider> result = service.findAllByEnabled(true);
 
             assertTrue(result.isEmpty());
         }

@@ -58,6 +58,12 @@ public class CouponPersistenceGateway implements CouponGateway {
     }
 
     @Override
+    public org.springframework.data.domain.Page<Coupon> findMyCoupons(UUID userId, org.springframework.data.domain.Pageable pageable) {
+        return repository.findDistinctByOwnerIdOrOwnerIdIsNullAndActiveTrue(userId, pageable)
+                .map(mapper::toDomain);
+    }
+
+    @Override
     public Coupon save(Coupon coupon) {
         CouponEntity entity = mapper.toEntity(coupon);
         return mapper.toDomain(repository.save(entity));

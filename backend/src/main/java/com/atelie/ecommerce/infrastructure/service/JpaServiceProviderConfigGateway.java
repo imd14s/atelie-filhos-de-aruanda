@@ -6,6 +6,8 @@ import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServicePro
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -101,6 +103,11 @@ public class JpaServiceProviderConfigGateway implements ServiceProviderConfigGat
         return configRepo.findAll().stream()
                 .map(this::toDomain)
                 .toList();
+    }
+
+    @Override
+    public Page<com.atelie.ecommerce.domain.service.model.ServiceProviderConfig> findAll(Pageable pageable) {
+        return configRepo.findAll(pageable).map(this::toDomain);
     }
 
     @Override

@@ -86,8 +86,9 @@ public class SecurityConfig {
                         .requestMatchers("/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/verifications").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/verification-codes").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/verify").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/verification-codes/resend").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/sessions/google").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/google").permitAll()
                         .requestMatchers("/api/auth/password-reset/**").permitAll()
                         

@@ -47,6 +47,11 @@ public class JpaReviewRepositoryAdapter implements ReviewRepository {
     }
 
     @Override
+    public Page<Review> findByUserId(UUID userId, Pageable pageable) {
+        return jpaReviewRepository.findByUserId(userId, pageable).map(mapper::toDomain);
+    }
+
+    @Override
     public List<Review> findByUserId(UUID userId) {
         return jpaReviewRepository.findByUserId(userId).stream()
                 .map(mapper::toDomain)
@@ -63,6 +68,11 @@ public class JpaReviewRepositoryAdapter implements ReviewRepository {
         return jpaReviewRepository.findAll().stream()
                 .map(mapper::toDomain)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public Page<Review> findAll(Pageable pageable) {
+        return jpaReviewRepository.findAll(pageable).map(mapper::toDomain);
     }
 
     @Override

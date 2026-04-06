@@ -102,7 +102,7 @@ public class AuthControllerIntegrationTest {
             given(authService.googleLogin(any(), anyString())).willThrow(new BusinessException("Google Auth Failed"));
         }
 
-        mockMvc.perform(post("/api/auth/google")
+        mockMvc.perform(post("/api/auth/sessions/google")
                 .header("X-App-ID", "store")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
@@ -158,7 +158,7 @@ public class AuthControllerIntegrationTest {
             given(authService.verifyCustomer(any())).willThrow(new BusinessException("Invalid code"));
         }
 
-        mockMvc.perform(post("/api/auth/verifications")
+        mockMvc.perform(post("/api/auth/verify")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request))
                 .with(csrf()))

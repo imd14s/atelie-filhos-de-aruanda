@@ -1,6 +1,8 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing;
 
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.CouponEntity;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.domain.Sort;
@@ -25,4 +27,7 @@ public interface JpaCouponRepository extends JpaRepository<CouponEntity, UUID> {
 
     @EntityGraph(attributePaths = "validProductIds")
     List<CouponEntity> findDistinctByOwnerIdOrOwnerIdIsNullAndActiveTrue(UUID ownerId);
+
+    @EntityGraph(attributePaths = "validProductIds")
+    Page<CouponEntity> findDistinctByOwnerIdOrOwnerIdIsNullAndActiveTrue(UUID ownerId, Pageable pageable);
 }

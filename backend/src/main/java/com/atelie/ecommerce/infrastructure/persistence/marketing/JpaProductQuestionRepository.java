@@ -1,6 +1,8 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing;
 
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductQuestionEntity;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -19,4 +21,8 @@ public interface JpaProductQuestionRepository extends JpaRepository<ProductQuest
     List<ProductQuestionEntity> findByUserId(UUID userId);
 
     List<ProductQuestionEntity> findByProductId(UUID productId);
+
+    Page<ProductQuestionEntity> findByUserId(UUID userId, Pageable pageable);
+
+    Page<ProductQuestionEntity> findByProductId(UUID productId, Pageable pageable);
 }

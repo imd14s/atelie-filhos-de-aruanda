@@ -30,19 +30,19 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
-    @PostMapping("/verifications")
+    @PostMapping("/verify")
     public ResponseEntity<VerificationResponse> verify(@Valid @RequestBody VerifyRequest request) {
         String msg = authService.verifyCustomer(request);
         return ResponseEntity.ok(new VerificationResponse(msg));
     }
 
-    @PostMapping("/verification-codes")
+    @PostMapping("/verification-codes/resend")
     public ResponseEntity<Void> resendVerification(@RequestParam String email) {
         authService.resendVerificationCode(email);
         return ResponseEntity.ok().build();
     }
 
-    @PostMapping("/google")
+    @PostMapping("/sessions/google")
     public ResponseEntity<LoginResponse> google(
             @Valid @RequestBody GoogleLoginRequest request, 
             @RequestHeader(value = "X-App-ID", defaultValue = "store") String appId,

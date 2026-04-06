@@ -33,4 +33,8 @@ public class LoginResponse {
     public String getAccessToken() {
         return token;
     }
+
+    public String getToken() {
+        return token;
+    }
 }

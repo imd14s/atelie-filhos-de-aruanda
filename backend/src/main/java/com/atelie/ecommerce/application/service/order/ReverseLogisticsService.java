@@ -1,18 +1,48 @@
 package com.atelie.ecommerce.application.service.order;
 
+import com.atelie.ecommerce.api.order.dto.OrderReverseLabelResponse;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.repository.OrderRepository;
+import com.atelie.ecommerce.domain.service.model.ServiceType;
+import com.atelie.ecommerce.infrastructure.serviceengine.ServiceOrchestrator;
+import com.atelie.ecommerce.infrastructure.serviceengine.ServiceResult;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
+import java.util.Map;
 import java.util.UUID;
 
-/**
- * ⚠️ CLASSE EM MODO DE COMPATIBILIDADE PARA ESTABILIZAÇÃO DO BUILD GUARD (DDT FASE 19)
- * Esta classe apresentava erros de compilação devido à refatoração do domínio.
- * As assinaturas foram mantidas para não quebrar controladores, mas a lógica está suspensa.
- */
 @Service
+@RequiredArgsConstructor
 public class ReverseLogisticsService {
 
-    public com.atelie.ecommerce.api.order.dto.OrderReverseLabelResponse createReverseLabel(UUID orderId, Integer serviceId) {
-        // Lógica suspensa para estabilização do build guard da Fase 19
-        return null;
+    private final OrderRepository orderRepository;
+    private final ServiceOrchestrator orchestrator;
+
+    public OrderReverseLabelResponse createReverseLabel(UUID orderId, Integer serviceId) {
+        Order order = orderRepository.findById(orderId.toString())
+                .orElseThrow(() -> new NotFoundException("Pedido não encontrado para logística reversa: " + orderId));
+
+        ServiceResult result = orchestrator.execute(
+                ServiceType.SHIPPING,
+                Map.of("orderId", order.getId(), "customerName", order.getCustomerName(), "serviceId", serviceId),
+                "production"
+        );
+
+        if (result.success()) {
+            Map<String, Object> payload = result.payload();
+            return OrderReverseLabelResponse.builder()
+                    .trackingCode((String) payload.get("tracking_code"))
+                    .labelUrl((String) payload.get("label_url"))
+                    .error(false)
+                    .message("Etiqueta gerada com sucesso")
+                    .build();
+        } else {
+            return OrderReverseLabelResponse.builder()
+                    .error(true)
+                    .message((String) result.payload().get("message"))
+                    .build();
+        }
     }
 }

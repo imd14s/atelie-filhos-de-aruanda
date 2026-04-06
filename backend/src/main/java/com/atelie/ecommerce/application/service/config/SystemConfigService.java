@@ -2,6 +2,8 @@ package com.atelie.ecommerce.application.service.config;
 
 import com.atelie.ecommerce.domain.config.SystemConfig;
 import com.atelie.ecommerce.domain.config.SystemConfigGateway;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -18,6 +20,10 @@ public class SystemConfigService {
 
     public List<SystemConfig> getAllCurrentSystemConfigsAsList() {
         return gateway.findAll();
+    }
+
+    public Page<SystemConfig> getAllCurrentSystemConfigsAsPage(Pageable pageable) {
+        return gateway.findAll(pageable);
     }
 
     public Optional<SystemConfig> findByKey(String key) {

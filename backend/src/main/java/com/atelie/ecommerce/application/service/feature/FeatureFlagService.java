@@ -3,6 +3,8 @@ package com.atelie.ecommerce.application.service.feature;
 import com.atelie.ecommerce.domain.feature.gateway.FeatureFlagGateway;
 import com.atelie.ecommerce.domain.feature.model.FeatureFlag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +19,11 @@ public class FeatureFlagService {
     @Transactional(readOnly = true)
     public List<FeatureFlag> listAll() {
         return featureFlagGateway.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<FeatureFlag> listAll(Pageable pageable) {
+        return featureFlagGateway.findAll(pageable);
     }
 
     @Transactional

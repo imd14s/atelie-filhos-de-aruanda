@@ -9,6 +9,8 @@ import com.atelie.ecommerce.domain.exception.BusinessException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -29,11 +31,8 @@ public class AdminConfigController {
     private final ApplicationEventPublisher eventPublisher;
  
     @GetMapping
-    public List<SystemConfigResponse> list() {
-        // Fonte da Verdade (DDT): Usar o método renomeado para evitar colisões
-        return systemConfigService.getAllCurrentSystemConfigsAsList().stream()
-                .map(config -> new SystemConfigResponse(config.key(), config.value()))
-                .collect(Collectors.toList());
+    public Page<SystemConfigResponse> list(Pageable pageable) {
+        return systemConfigService.getAllCurrentSystemConfigsAsPage(pageable).map(config -> new SystemConfigResponse(config.key(), config.value()));
     }
  
     @PostMapping

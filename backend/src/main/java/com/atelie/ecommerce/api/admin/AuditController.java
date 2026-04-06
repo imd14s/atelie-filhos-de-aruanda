@@ -6,6 +6,8 @@ import com.atelie.ecommerce.domain.audit.model.AuditLog;
 import com.atelie.ecommerce.application.service.audit.AuditService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,8 +30,8 @@ public class AuditController {
 
     @GetMapping
     @Operation(summary = "Listar logs", description = "Retorna o histórico de atividades")
-    public List<AuditLogResponse> list() {
-        return service.findAll().stream().map(this::toResponse).collect(Collectors.toList());
+    public Page<AuditLogResponse> list(Pageable pageable) {
+        return service.findAll(pageable).map(this::toResponse);
     }
 
     private AuditLogResponse toResponse(AuditLog model) {

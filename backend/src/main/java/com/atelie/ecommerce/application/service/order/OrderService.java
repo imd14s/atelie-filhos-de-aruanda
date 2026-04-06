@@ -446,11 +446,11 @@ public class OrderService {
     }
  
     @Transactional(readOnly = true)
-    public List<Order> getUserOrders(UUID userId, String requesterId, boolean isAdmin) {
+    public Page<Order> getUserOrders(UUID userId, String requesterId, boolean isAdmin, Pageable pageable) {
         if (!isAdmin && (requesterId == null || !userId.toString().equals(requesterId))) {
             throw new ForbiddenException("Acesso negado.");
         }
-        return orderRepository.findByUserId(userId.toString());
+        return orderRepository.findByUserId(userId.toString(), pageable);
     }
  
     @Transactional(readOnly = true)

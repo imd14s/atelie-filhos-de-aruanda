@@ -11,6 +11,9 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 @Service
 @RequiredArgsConstructor
 public class EmailTemplateService {
@@ -19,6 +22,10 @@ public class EmailTemplateService {
 
     public List<EmailTemplate> getAllTemplates() {
         return templateGateway.findAll();
+    }
+
+    public Page<EmailTemplate> getAllTemplates(Pageable pageable) {
+        return templateGateway.findAll(pageable);
     }
 
     public EmailTemplate getTemplateById(UUID id) {

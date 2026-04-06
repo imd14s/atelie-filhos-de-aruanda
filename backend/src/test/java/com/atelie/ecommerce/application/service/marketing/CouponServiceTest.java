@@ -21,8 +21,12 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Stream;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -213,9 +217,11 @@ class CouponServiceTest {
     @Test
     @DisplayName("getMyCoupons")
     void getMyCoupons_Success() {
-        when(couponGateway.findMyCoupons(USER_ID)).thenReturn(List.of(new Coupon()));
-        List<Coupon> result = couponService.getMyCoupons(USER_ID);
-        assertFalse(result.isEmpty());
+        Pageable pageable = Pageable.ofSize(10);
+        when(couponGateway.findMyCoupons(eq(USER_ID), any(Pageable.class)))
+            .thenReturn(Page.empty(pageable));
+        Page<Coupon> result = couponService.getMyCoupons(USER_ID, pageable);
+        assertNotNull(result);
     }
 
     @Test

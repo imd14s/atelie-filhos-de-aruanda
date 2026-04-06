@@ -8,6 +8,8 @@ import com.atelie.ecommerce.application.service.marketing.ProductQuestionService
 import com.atelie.ecommerce.domain.marketing.model.ProductQuestion;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -18,9 +20,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/questions")
@@ -32,18 +32,18 @@ public class ProductQuestionController {
   
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    public List<ProductQuestionResponse> getMyQuestions(@AuthenticationPrincipal UserPrincipal principal) {
+    public Page<ProductQuestionResponse> getMyQuestions(
+            @AuthenticationPrincipal UserPrincipal principal,
+            Pageable pageable) {
         UUID userId = UUID.fromString(principal.getId());
-        return questionService.findByUserId(userId).stream()
-                .map(mapper::toResponse)
-                .collect(java.util.stream.Collectors.toList());
+        return questionService.findByUserId(userId, pageable).map(mapper::toResponse);
     }
   
     @GetMapping("/product/{productId}")
-    public List<ProductQuestionResponse> getProductQuestions(@PathVariable UUID productId) {
-        return questionService.findByProductId(productId).stream()
-                .map(mapper::toResponse)
-                .collect(java.util.stream.Collectors.toList());
+    public Page<ProductQuestionResponse> getProductQuestions(
+            @PathVariable UUID productId,
+            Pageable pageable) {
+        return questionService.findByProductId(productId, pageable).map(mapper::toResponse);
     }
 
     @PostMapping

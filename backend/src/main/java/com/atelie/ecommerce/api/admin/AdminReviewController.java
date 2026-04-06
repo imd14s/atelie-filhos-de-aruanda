@@ -9,6 +9,8 @@ import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.Review;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -28,11 +30,9 @@ public class AdminReviewController {
     private final ReviewMapper reviewMapper;
 
     @GetMapping
-    public ResponseEntity<List<ReviewResponse>> getAllReviews(@RequestParam(required = false) String status) {
-        List<Review> reviews = reviewService.getAllReviews(status);
-        return ResponseEntity.ok(reviews.stream()
-                .map(this::fetchDetailsAndMap)
-                .collect(Collectors.toList()));
+    public ResponseEntity<Page<ReviewResponse>> getAllReviews(Pageable pageable) {
+        Page<Review> reviews = reviewService.getAllReviewsPaginated(pageable);
+        return ResponseEntity.ok(reviews.map(this::fetchDetailsAndMap));
     }
 
     private ReviewResponse fetchDetailsAndMap(Review review) {

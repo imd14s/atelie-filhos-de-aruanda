@@ -10,6 +10,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 /**
  * Service for managing the email queue.
  * Refactored to use EmailQueueGateway for Clean Architecture compliance.
@@ -21,8 +24,8 @@ public class EmailQueueService {
     private final EmailQueueGateway emailQueueGateway;
 
     @Transactional(readOnly = true)
-    public List<EmailQueue> listAll() {
-        return emailQueueGateway.findAll();
+    public Page<EmailQueue> listAll(Pageable pageable) {
+        return emailQueueGateway.findAll(pageable);
     }
 
     @Transactional

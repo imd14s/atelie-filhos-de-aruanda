@@ -5,6 +5,8 @@ import com.atelie.ecommerce.domain.config.SystemConfigGateway;
 import com.atelie.ecommerce.infrastructure.persistence.config.JpaSystemConfigRepository;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -31,6 +33,11 @@ public class JpaSystemConfigGateway implements SystemConfigGateway {
                 .filter(e -> e.getConfigKey() != null)
                 .map(e -> new SystemConfig(e.getConfigKey(), e.getConfigValue()))
                 .toList();
+    }
+
+    @Override
+    public Page<SystemConfig> findAll(Pageable pageable) {
+        return repository.findAll(pageable).map(e -> new SystemConfig(e.getConfigKey(), e.getConfigValue()));
     }
 
     @Override

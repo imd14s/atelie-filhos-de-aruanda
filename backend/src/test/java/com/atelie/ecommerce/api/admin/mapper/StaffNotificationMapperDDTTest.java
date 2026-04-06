@@ -56,7 +56,7 @@ class StaffNotificationMapperDDTTest {
                     .build();
 
             return Stream.of(
-                new NotificationScenario("T01: [CF] Mapeamento completo com enum", fullConfig, "NEW_ORDER"),
+                new NotificationScenario("T01: [CF] Mapeamento completo com enum", fullConfig, "ORDER_PLACED"),
                 new NotificationScenario("T02: [CF] Mapeamento com eventType nulo", nullEventConfig, null),
                 new NotificationScenario("T03: [BC] Domínio nulo retorna nulo", null, null)
             );

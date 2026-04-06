@@ -13,6 +13,7 @@ public interface CouponGateway {
     java.util.Optional<Coupon> findById(java.util.UUID id);
     java.util.Optional<Coupon> findByCode(String code);
     java.util.List<Coupon> findMyCoupons(java.util.UUID userId);
+    org.springframework.data.domain.Page<Coupon> findMyCoupons(java.util.UUID userId, org.springframework.data.domain.Pageable pageable);
     Coupon save(Coupon coupon);
     void deleteById(java.util.UUID id);
     boolean existsById(UUID id);

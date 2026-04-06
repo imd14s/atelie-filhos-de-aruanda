@@ -17,6 +17,9 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 @Service
 @RequiredArgsConstructor
 public class EmailCampaignService {
@@ -152,6 +155,10 @@ public class EmailCampaignService {
 
     public List<EmailCampaign> listAll() {
         return campaignGateway.findAll();
+    }
+
+    public Page<EmailCampaign> listAll(Pageable pageable) {
+        return campaignGateway.findAll(pageable);
     }
 
     private record RecipientInfo(String email, String token) {

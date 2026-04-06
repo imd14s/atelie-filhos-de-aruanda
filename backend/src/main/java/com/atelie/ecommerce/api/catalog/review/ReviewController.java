@@ -14,6 +14,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -61,19 +63,19 @@ public class ReviewController {
 
     @GetMapping("/product/{productId}")
     @Operation(summary = "Get all approved reviews for a product")
-    public ResponseEntity<List<ReviewResponse>> getByProduct(@PathVariable UUID productId) {
-        return ResponseEntity.ok(reviewService.getProductReviews(productId).stream()
-                .map(this::mapToResponse)
-                .collect(Collectors.toList()));
+    public ResponseEntity<Page<ReviewResponse>> getByProduct(
+            @PathVariable UUID productId,
+            Pageable pageable) {
+        return ResponseEntity.ok(reviewService.getProductReviews(productId, pageable).map(this::mapToResponse));
     }
 
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Get reviews created by the authenticated user")
-    public ResponseEntity<List<ReviewResponse>> getMyReviews(@AuthenticationPrincipal UserPrincipal userPrincipal) {
-        return ResponseEntity.ok(reviewService.getUserReviews(UUID.fromString(userPrincipal.getId())).stream()
-                .map(this::mapToResponse)
-                .collect(Collectors.toList()));
+    public ResponseEntity<Page<ReviewResponse>> getMyReviews(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            Pageable pageable) {
+        return ResponseEntity.ok(reviewService.getUserReviews(UUID.fromString(userPrincipal.getId()), pageable).map(this::mapToResponse));
     }
 
     @GetMapping("/me/pending")
