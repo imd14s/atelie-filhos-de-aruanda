@@ -59,10 +59,10 @@ public class AuthControllerIntegrationTest {
     @MethodSource("provideLoginScenarios")
     void login_DDT(String scenario, LoginRequest request, int expectedStatus, String securityLevel) throws Exception {
         
-        if (expectedStatus == 200) {
-            given(authService.login(any(), any())).willReturn(new LoginResponse("mock-token"));
+if (expectedStatus == 200) {
+                given(authService.login(anyString(), anyString(), anyString())).willReturn(new LoginResponse("mock-token"));
         } else if (expectedStatus == 401) {
-            given(authService.login(any(), any())).willThrow(new BadCredentialsException("Invalid"));
+                given(authService.login(anyString(), anyString(), anyString())).willThrow(new BadCredentialsException("Invalid"));
         }
 
         mockMvc.perform(post("/api/auth/login")
@@ -96,10 +96,10 @@ public class AuthControllerIntegrationTest {
         GoogleLoginRequest request = new GoogleLoginRequest();
         request.setAccessToken(token);
 
-        if (expectedStatus == 200) {
-            given(authService.googleLogin(any(), anyString())).willReturn(new LoginResponse("mock-token"));
+if (expectedStatus == 200) {
+                given(authService.googleLogin(anyString(), anyString(), anyString(), anyString(), anyString())).willReturn(new LoginResponse("mock-token"));
         } else {
-            given(authService.googleLogin(any(), anyString())).willThrow(new BusinessException("Google Auth Failed"));
+                given(authService.googleLogin(anyString(), anyString(), anyString(), anyString(), anyString())).willThrow(new BusinessException("Google Auth Failed"));
         }
 
         mockMvc.perform(post("/api/auth/sessions/google")
@@ -152,10 +152,10 @@ public class AuthControllerIntegrationTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideVerifyScenarios")
     void verify_DDT(String scenario, VerifyRequest request, int expectedStatus) throws Exception {
-        if (expectedStatus == 200) {
-            given(authService.verifyCustomer(any())).willReturn("Success");
+if (expectedStatus == 200) {
+                given(authService.verifyCustomer(anyString(), anyString())).willReturn("Success");
         } else {
-            given(authService.verifyCustomer(any())).willThrow(new BusinessException("Invalid code"));
+                given(authService.verifyCustomer(anyString(), anyString())).willThrow(new BusinessException("Invalid code"));
         }
 
         mockMvc.perform(post("/api/auth/verify")

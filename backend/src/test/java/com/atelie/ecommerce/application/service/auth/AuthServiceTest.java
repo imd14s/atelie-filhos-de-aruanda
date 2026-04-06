@@ -118,14 +118,14 @@ class AuthServiceTest {
             when(tokenProvider.generateToken(any())).thenReturn("mock-token");
         }
 
-        // Act & Assert
+// Act & Assert
         if (expectedException != null) {
-            assertThrows(expectedException, () -> authService.login(request, appId));
+                assertThrows(expectedException, () -> authService.login(email, password, appId));
         } else {
-            LoginResponse response = authService.login(request, appId);
-            assertNotNull(response);
-            assertEquals("mock-token", response.getToken());
-            assertEquals(email, response.getEmail());
+                LoginResponse response = authService.login(email, password, appId);
+                assertNotNull(response);
+                assertEquals("mock-token", response.getToken());
+                assertEquals(email, response.getEmail());
         }
     }
 
@@ -162,12 +162,12 @@ class AuthServiceTest {
             when(passwordEncoder.encode(anyString())).thenReturn("encodedPassword");
         }
 
-        // Act & Assert
+// Act & Assert
         if (expectedException != null) {
-            assertThrows(expectedException, () -> authService.registerCustomer(request));
+                assertThrows(expectedException, () -> authService.registerCustomer(email, "password123", "João Silva", null, null, null));
         } else {
-            authService.registerCustomer(request);
-            verify(userRepository).save(any(User.class));
+                authService.registerCustomer(email, "password123", "João Silva", null, null, null);
+                verify(userRepository).save(any(User.class));
         }
     }
 
@@ -192,15 +192,15 @@ class AuthServiceTest {
             when(userRepository.findByEmail(email)).thenReturn(Optional.of(user));
         }
 
-        // Act & Assert
+// Act & Assert
         if (expectedException != null) {
-            assertThrows(expectedException, () -> authService.verifyCustomer(request));
+                assertThrows(expectedException, () -> authService.verifyCustomer(email, code));
         } else {
-            String result = authService.verifyCustomer(request);
-            assertEquals(expectedResult, result);
-            if (scenario.contains("Sucesso")) {
-                assertTrue(user.getEmailVerified());
-            }
+                String result = authService.verifyCustomer(email, code);
+                assertEquals(expectedResult, result);
+                if (scenario.contains("Sucesso")) {
+                        assertTrue(user.getEmailVerified());
+                }
         }
     }
 
@@ -232,11 +232,11 @@ class AuthServiceTest {
             when(passwordEncoder.encode(any())).thenReturn("encoded");
         }
 
-        // Act & Assert
+// Act & Assert
         if (expectedException != null) {
-            assertThrows(expectedException, () -> authService.createEmployee(request, principal));
+                assertThrows(expectedException, () -> authService.createEmployee("Novo Func", employeeEmail, "password123", "EMPLOYEE", null, null, null, principal));
         } else {
-            authService.createEmployee(request, principal);
+                authService.createEmployee("Novo Func", employeeEmail, "password123", "EMPLOYEE", null, null, null, principal);
             verify(userRepository).save(any(User.class));
         }
     }

@@ -24,15 +24,22 @@ public class AuthController {
         this.cookieHelper = cookieHelper;
     }
 
-    @PostMapping("/register")
+@PostMapping("/register")
     public ResponseEntity<Void> register(@Valid @RequestBody RegisterRequest request) {
-        authService.registerCustomer(request);
+        authService.registerCustomer(
+                request.getEmail(),
+                request.getPassword(),
+                request.getName(),
+                request.getCellphone(),
+                request.getBirthDate(),
+                request.getGender()
+        );
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     @PostMapping("/verify")
     public ResponseEntity<VerificationResponse> verify(@Valid @RequestBody VerifyRequest request) {
-        String msg = authService.verifyCustomer(request);
+        String msg = authService.verifyCustomer(request.getEmail(), request.getCode());
         return ResponseEntity.ok(new VerificationResponse(msg));
     }
 
@@ -44,20 +51,26 @@ public class AuthController {
 
     @PostMapping("/sessions/google")
     public ResponseEntity<LoginResponse> google(
-            @Valid @RequestBody GoogleLoginRequest request, 
+            @Valid @RequestBody GoogleLoginRequest request,
             @RequestHeader(value = "X-App-ID", defaultValue = "store") String appId,
             HttpServletResponse response) {
-        LoginResponse loginResponse = authService.googleLogin(request, appId);
+        LoginResponse loginResponse = authService.googleLogin(
+                request.getEmail(),
+                request.getName(),
+                request.getPicture(),
+                request.getGoogleId(),
+                appId
+        );
         cookieHelper.addTokenCookie(response, loginResponse.getToken(), appId);
         return ResponseEntity.ok(loginResponse);
     }
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(
-            @Valid @RequestBody LoginRequest request, 
+            @Valid @RequestBody LoginRequest request,
             @RequestHeader(value = "X-App-ID", defaultValue = "store") String appId,
             HttpServletResponse response) {
-        LoginResponse loginResponse = authService.login(request, appId);
+        LoginResponse loginResponse = authService.login(request.getEmail(), request.getPassword(), appId);
         cookieHelper.addTokenCookie(response, loginResponse.getToken(), appId);
         return ResponseEntity.ok(loginResponse);
     }

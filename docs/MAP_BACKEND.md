@@ -19,7 +19,7 @@ O sistema é dividido em 4 camadas fundamentais, garantindo que a lógica de neg
 
 | Camada | Responsabilidade | Depende de... |
 |--------|------------------|---------------|
-| **API** | Controladores REST, DTOs de entrada/saída e filtros de segurança. | Application, Domain |
+| **API** | Controladores RESTFULL, DTOs de entrada/saída e filtros de segurança. | Application, Domain |
 | **Application** | Casos de Uso (Service Interface e Impl), gerenciamento de transações. | Domain |
 | **Domain** | Modelos de negócio, Records, Exceções de domínio e Portas (Gateways). | (Ninguém) |
 | **Infrastructure** | Persistência (Repositories), Integrações Externas e Mappers JPA. | Domain |
