@@ -1,16 +1,23 @@
 package com.atelie.ecommerce.api.subscription;
 
 import com.atelie.ecommerce.application.service.subscription.SubscriptionPlanService;
+import com.atelie.ecommerce.application.service.subscription.SubscriptionPriceCalculator.PriceBreakdown;
 import com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan;
 import com.atelie.ecommerce.api.subscription.dto.SubscriptionPlanRequest;
 import com.atelie.ecommerce.api.subscription.dto.SubscriptionPlanResponse;
 import com.atelie.ecommerce.api.subscription.dto.SubscriptionFrequencyRuleResponse;
 import com.atelie.ecommerce.api.subscription.dto.SubscriptionPlanProductResponse;
+import com.atelie.ecommerce.api.subscription.dto.SubscriptionPriceCalculateRequest;
+import com.atelie.ecommerce.api.subscription.dto.SubscriptionPriceCalculateResponse;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanTemplateEntity;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -67,6 +74,64 @@ public class SubscriptionPlanController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/{id}/calculate")
+    public ResponseEntity<SubscriptionPriceCalculateResponse> calculate(
+            @PathVariable UUID id,
+            @RequestBody SubscriptionPriceCalculateRequest request) {
+
+        SubscriptionPlan plan = planService.getById(id);
+
+        List<SubscriptionPlan.SubscriptionPlanProduct> selectedProducts = null;
+        if (request.getSelectedProducts() != null && !request.getSelectedProducts().isEmpty()) {
+            selectedProducts = request.getSelectedProducts().stream()
+                    .map(p -> SubscriptionPlan.SubscriptionPlanProduct.builder()
+                            .productId(p.getProductId())
+                            .quantity(p.getQuantity())
+                            .build())
+                    .collect(Collectors.toList());
+        }
+
+        BigDecimal shippingCost = request.getShippingCost() != null ? request.getShippingCost() : BigDecimal.ZERO;
+        Boolean includeShipping = request.getIncludeShippingInTotal() != null ? request.getIncludeShippingInTotal() : true;
+
+        PriceBreakdown breakdown = planService.calculatePrice(
+                id,
+                request.getFrequency(),
+                selectedProducts,
+                shippingCost,
+                includeShipping
+        );
+
+        return ResponseEntity.ok(SubscriptionPriceCalculateResponse.builder()
+                .planId(plan.getId())
+                .planName(plan.getName())
+                .frequency(request.getFrequency())
+                .basePrice(breakdown.getBasePrice())
+                .productsPrice(breakdown.getProductsPrice())
+                .subtotal(breakdown.getSubtotal())
+                .frequencyDiscountPercentage(getDiscountPercentage(request.getFrequency()))
+                .frequencyDiscountAmount(breakdown.getFrequencyDiscount())
+                .subtotalWithDiscount(breakdown.getSubtotalWithDiscount())
+                .adminPaysShipping(request.getAdminPaysShipping())
+                .shippingCost(request.getAdminPaysShipping() != null && request.getAdminPaysShipping() ? BigDecimal.ZERO : breakdown.getShippingCost())
+                .includeShippingInTotal(includeShipping)
+                .finalPrice(breakdown.getFinalPrice())
+                .isValid(true)
+                .validationMessage(null)
+                .calculatedAt(LocalDateTime.now())
+                .build());
+    }
+
+    private BigDecimal getDiscountPercentage(String frequency) {
+        if (frequency == null) return new BigDecimal("0.15");
+        return switch (frequency.toUpperCase()) {
+            case "WEEKLY" -> new BigDecimal("0.05");
+            case "BIWEEKLY" -> new BigDecimal("0.10");
+            case "MONTHLY" -> new BigDecimal("0.15");
+            default -> new BigDecimal("0.15");
+        };
+    }
+
     private SubscriptionPlan toDomain(SubscriptionPlanRequest request) {
         if (request == null) return null;
         return SubscriptionPlan.builder()
@@ -90,46 +155,76 @@ public class SubscriptionPlanController {
                         .collect(Collectors.toList()) : null)
                 .products(request.getProducts() != null ? request.getProducts().stream()
                         .map(p -> SubscriptionPlan.SubscriptionPlanProduct.builder()
-                                .productId(p.getProductId().toString())
+                                .productId(p.getProductId())
                                 .quantity(p.getQuantity())
                                 .build())
                         .collect(Collectors.toList()) : null)
                 .build();
     }
 
-    private SubscriptionPlanResponse toResponse(SubscriptionPlan domain) {
-        if (domain == null) return null;
-        return SubscriptionPlanResponse.builder()
-                .id(domain.getId())
-                .type(domain.getType())
-                .name(domain.getName())
-                .description(domain.getDescription())
-                .detailedDescription(domain.getDetailedDescription())
-                .imageUrl(domain.getImageUrl())
-                .basePrice(domain.getBasePrice())
-                .minProducts(domain.getMinProducts())
-                .maxProducts(domain.getMaxProducts())
-                .isCouponPack(domain.getIsCouponPack())
-                .couponBundleCount(domain.getCouponBundleCount())
-                .couponDiscountPercentage(domain.getCouponDiscountPercentage())
-                .couponValidityDays(domain.getCouponValidityDays())
-                .active(domain.getActive())
-                .frequencyRules(domain.getFrequencyRules() != null ? domain.getFrequencyRules().stream()
-                        .map(r -> SubscriptionFrequencyRuleResponse.builder()
-                                .id(r.getId())
-                                .frequency(r.getFrequency())
-                                .discountPercentage(r.getDiscountPercentage())
-                                .build())
-                        .collect(Collectors.toList()) : java.util.Collections.emptyList())
-                .products(domain.getProducts() != null ? domain.getProducts().stream()
-                        .map(p -> SubscriptionPlanProductResponse.builder()
-                                .productId(p.getProductId() != null ? UUID.fromString(p.getProductId()) : null)
-                                .productName(p.getProductName())
-                                .quantity(p.getQuantity())
-                                .build())
-                        .collect(Collectors.toList()) : java.util.Collections.emptyList())
-                .createdAt(domain.getCreatedAt())
-                .updatedAt(domain.getUpdatedAt())
-                .build();
-    }
+private SubscriptionPlanResponse toResponse(SubscriptionPlan domain) {
+if (domain == null) return null;
+return SubscriptionPlanResponse.builder()
+.id(domain.getId())
+.type(domain.getType())
+.name(domain.getName())
+.description(domain.getDescription())
+.detailedDescription(domain.getDetailedDescription())
+.imageUrl(domain.getImageUrl())
+.basePrice(domain.getBasePrice())
+.minProducts(domain.getMinProducts())
+.maxProducts(domain.getMaxProducts())
+.isCouponPack(domain.getIsCouponPack())
+.couponBundleCount(domain.getCouponBundleCount())
+.couponDiscountPercentage(domain.getCouponDiscountPercentage())
+.couponValidityDays(domain.getCouponValidityDays())
+.active(domain.getActive())
+.frequencyRules(domain.getFrequencyRules() != null ? domain.getFrequencyRules().stream()
+.map(r -> SubscriptionFrequencyRuleResponse.builder()
+.id(r.getId())
+.frequency(r.getFrequency())
+.discountPercentage(r.getDiscountPercentage())
+.build())
+.collect(Collectors.toList()) : java.util.Collections.emptyList())
+.products(domain.getProducts() != null ? domain.getProducts().stream()
+.map(p -> SubscriptionPlanProductResponse.builder()
+.productId(p.getProductId())
+.productName(p.getProductName())
+.quantity(p.getQuantity())
+.build())
+.collect(Collectors.toList()) : java.util.Collections.emptyList())
+.createdAt(domain.getCreatedAt())
+.updatedAt(domain.getUpdatedAt())
+.build();
+}
+
+@GetMapping("/{id}/templates")
+public ResponseEntity<List<SubscriptionPlanTemplateEntity>> getTemplates(@PathVariable UUID id) {
+return ResponseEntity.ok(planService.getTemplatesByPlanId(id));
+}
+
+@PostMapping("/{id}/templates")
+public ResponseEntity<SubscriptionPlanTemplateEntity> createTemplate(
+        @PathVariable UUID id,
+        @RequestBody SubscriptionPlanTemplateEntity template) {
+return ResponseEntity.ok(planService.createTemplate(id, template));
+}
+
+@GetMapping("/templates/{templateId}")
+public ResponseEntity<SubscriptionPlanTemplateEntity> getTemplate(@PathVariable UUID templateId) {
+return ResponseEntity.ok(planService.getTemplateById(templateId));
+}
+
+@PutMapping("/templates/{templateId}")
+public ResponseEntity<SubscriptionPlanTemplateEntity> updateTemplate(
+        @PathVariable UUID templateId,
+        @RequestBody SubscriptionPlanTemplateEntity template) {
+return ResponseEntity.ok(planService.updateTemplate(templateId, template));
+}
+
+@DeleteMapping("/templates/{templateId}")
+public ResponseEntity<Void> deleteTemplate(@PathVariable UUID templateId) {
+planService.deleteTemplate(templateId);
+return ResponseEntity.noContent().build();
+}
 }

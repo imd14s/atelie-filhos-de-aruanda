@@ -82,7 +82,7 @@ public class JpaSubscriptionPlanGateway implements SubscriptionPlanGateway {
                         .collect(Collectors.toList()) : new ArrayList<>())
                 .products(entity.getProducts() != null ? entity.getProducts().stream()
                         .map(p -> SubscriptionPlan.SubscriptionPlanProduct.builder()
-                                .productId(p.getProduct().getId().toString())
+                                .productId(p.getProduct().getId())
                                 .productName(p.getProduct().getName())
                                 .quantity(p.getQuantity())
                                 .build())
@@ -126,7 +126,7 @@ public class JpaSubscriptionPlanGateway implements SubscriptionPlanGateway {
         if (plan.getProducts() != null) {
             entity.setProducts(plan.getProducts().stream()
                     .map(p -> SubscriptionPlanProductEntity.builder()
-                            .product(ProductEntity.builder().id(UUID.fromString(p.getProductId())).build())
+                            .product(ProductEntity.builder().id(p.getProductId()).build())
                             .quantity(p.getQuantity())
                             .plan(entity)
                             .build())

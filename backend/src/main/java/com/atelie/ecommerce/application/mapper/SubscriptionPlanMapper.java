@@ -43,8 +43,9 @@ public class SubscriptionPlanMapper {
         if (entity.getProducts() != null) {
             builder.products(entity.getProducts().stream()
                     .map(p -> SubscriptionPlan.SubscriptionPlanProduct.builder()
-                            .productId(p.getProduct() != null ? p.getProduct().getId().toString() : null)
+                            .productId(p.getProduct() != null ? p.getProduct().getId() : null)
                             .productName(p.getProduct() != null ? p.getProduct().getName() : null)
+                            .price(p.getPrice())
                             .quantity(p.getQuantity())
                             .build())
                     .collect(Collectors.toList()));

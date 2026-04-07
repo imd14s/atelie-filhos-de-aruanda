@@ -2,10 +2,12 @@ package com.atelie.ecommerce.api.cart;
 
 import com.atelie.ecommerce.api.cart.dto.CartItemSyncRequestDTO;
 import com.atelie.ecommerce.api.cart.dto.CartResponseDTO;
+import com.atelie.ecommerce.api.cart.dto.CartSyncRequest;
 import com.atelie.ecommerce.api.cart.mapper.CartMapper;
 import com.atelie.ecommerce.application.service.cart.CartService;
 import com.atelie.ecommerce.domain.cart.model.Cart;
 import com.atelie.ecommerce.application.security.UserPrincipal;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -40,13 +42,13 @@ public class CartController {
 
     @PutMapping
     public ResponseEntity<CartResponseDTO> syncCart(
-            @RequestBody com.atelie.ecommerce.api.cart.dto.CartItemSyncRequestDTO[] items, 
+            @Valid @RequestBody CartSyncRequest request, 
             @AuthenticationPrincipal UserPrincipal principal) {
         UUID userId = UUID.fromString(principal.getId());
         
         var cartItems = new java.util.ArrayList<com.atelie.ecommerce.domain.cart.dto.CartSyncRequest.CartItem>();
-        if (items != null) {
-            for (var item : items) {
+        if (request.items() != null) {
+            for (var item : request.items()) {
                 cartItems.add(new com.atelie.ecommerce.domain.cart.dto.CartSyncRequest.CartItem(
                     item.id(), item.variantId(), item.quantity()));
             }

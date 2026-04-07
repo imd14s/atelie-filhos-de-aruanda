@@ -87,7 +87,7 @@ class UserSubscriptionServiceTest {
         UUID productId = UUID.randomUUID();
         var item = new com.atelie.ecommerce.domain.subscription.dto.SubscriptionRequest.SubscriptionItem(productId, 1);
         var domainRequest = com.atelie.ecommerce.domain.subscription.dto.SubscriptionRequest.create(
-            planId, testCase.frequency, "token", null, new java.util.ArrayList<>(List.of(item))
+            planId, testCase.frequency, "token", null, true, new java.util.ArrayList<>(List.of(item))
         );
 
         if (testCase.userExists) {

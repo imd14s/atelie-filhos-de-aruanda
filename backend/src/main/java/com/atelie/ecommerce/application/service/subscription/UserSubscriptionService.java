@@ -1,5 +1,8 @@
 package com.atelie.ecommerce.application.service.subscription;
 
+import com.atelie.ecommerce.application.service.payment.PaymentService;
+import com.atelie.ecommerce.application.service.shipping.J3FlexCepService;
+import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.subscription.dto.SubscriptionRequest;
 import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionGateway;
@@ -36,6 +39,9 @@ public class UserSubscriptionService {
     private final JpaProductRepository productRepository;
     private final JpaUserAddressRepository addressRepository;
     private final SubscriptionGateway subscriptionGateway;
+    private final J3FlexCepService j3FlexCepService;
+    private final PaymentService paymentService;
+    private final SubscriptionCouponService couponService;
 
     @Transactional(readOnly = true)
     public List<Subscription> getUserSubscriptions(UUID userId) {
@@ -57,13 +63,50 @@ public class UserSubscriptionService {
             throw new IllegalArgumentException("Frequência inválida para este plano");
         }
 
+        // Validar cartão obrigatório
+        if (request.cardToken() == null || request.cardToken().isBlank()) {
+            throw new BusinessException("Cartão de crédito é obrigatório para criar assinatura");
+        }
+
+        // Validar se o cartão é válido (tentar obter customerId e salvar cartão)
+        try {
+            String customerId = paymentService.getOrCreateCustomerId(userId);
+            var savedCard = paymentService.saveCard(customerId, request.cardToken());
+            if (savedCard == null) {
+                throw new BusinessException("Falha ao validar cartão: não foi possível salvar o cartão");
+            }
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new BusinessException("Falha ao validar cartão: " + e.getMessage());
+        }
+
+        // Validar CEP com J3Flex
+        String cepToValidate = null;
+        if (request.shippingAddressId() != null) {
+            var address = addressRepository.findById(request.shippingAddressId())
+                    .orElseThrow(() -> new NotFoundException("Endereço não encontrado"));
+            cepToValidate = address.getZipCode();
+        } else if (request.useDynamicAddress() != null && request.useDynamicAddress()) {
+            // Buscar endereço principal do usuário
+            var mainAddress = addressRepository.findFirstByUserIdOrderByIsDefaultDescCreatedAtDesc(userId);
+            if (mainAddress.isPresent()) {
+                cepToValidate = mainAddress.get().getZipCode();
+            }
+        }
+
+        if (cepToValidate != null && !j3FlexCepService.isEligible(cepToValidate)) {
+            throw new IllegalArgumentException("CEP não disponível para entrega. Verifique se sua região é atendida.");
+        }
+
         SubscriptionEntity subscription = SubscriptionEntity.builder()
                 .user(user)
                 .plan(plan)
                 .status("ACTIVE")
                 .frequency(request.frequency())
-                .nextBillingAt(LocalDateTime.now().plusMonths(1)) // Simplificado
-                .totalPrice(plan.getBasePrice()) // Simplificado para cálculo básico
+                .nextBillingAt(LocalDateTime.now().plusMonths(1))
+                .totalPrice(plan.getBasePrice())
+                .useDynamicAddress(request.useDynamicAddress() != null ? request.useDynamicAddress() : true)
                 .build();
 
         if (request.shippingAddressId() != null) {
@@ -94,7 +137,14 @@ public class UserSubscriptionService {
             subscription.setTotalPrice(plan.getBasePrice().add(itemsTotal));
         }
 
-        return toDomain(subscriptionRepository.save(subscription));
+        SubscriptionEntity savedSubscription = subscriptionRepository.save(subscription);
+        
+        // Gerar cupons automaticamente se o plano for um pacote de cupons
+        if (Boolean.TRUE.equals(plan.getIsCouponPack()) || (plan.getCouponBundleCount() != null && plan.getCouponBundleCount() > 0)) {
+            couponService.generateCouponsForSubscription(savedSubscription);
+        }
+        
+        return toDomain(savedSubscription);
     }
 
     @Transactional

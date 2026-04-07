@@ -7,6 +7,7 @@ import com.atelie.ecommerce.domain.payment.model.TransactionSearchResult;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -69,4 +70,27 @@ public interface PaymentGatewayPort {
      * Busca um pagamento específico pelo seu ID no provedor externo.
      */
     TransactionResult findByExternalId(String externalId, boolean isLiveMode);
+
+    // ========== Assinaturas Recorrentes ==========
+
+    /**
+     * Cria uma assinatura recorrente no gateway.
+     * @return ID da assinatura no gateway
+     */
+    String createSubscription(Map<String, Object> subscriptionData);
+
+    /**
+     * Cancela uma assinatura no gateway.
+     */
+    void cancelSubscription(String subscriptionId);
+
+    /**
+     * Busca uma assinatura pelo ID.
+     */
+    Map<String, Object> getSubscription(String subscriptionId);
+
+    /**
+     * Processa uma cobrança de assinatura.
+     */
+    TransactionResult chargeSubscription(String subscriptionId, BigDecimal amount);
 }

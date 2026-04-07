@@ -246,6 +246,12 @@
               <artifactId>lombok</artifactId>
               <version>${lombok.version}</version>
             </path>
+            <!-- Lombok-MapStruct binding for proper interaction -->
+            <path>
+              <groupId>org.projectlombok</groupId>
+              <artifactId>lombok-mapstruct-binding</artifactId>
+              <version>0.2.0</version>
+            </path>
             <!-- MapStruct processor must be after Lombok -->
             <path>
               <groupId>org.mapstruct</groupId>

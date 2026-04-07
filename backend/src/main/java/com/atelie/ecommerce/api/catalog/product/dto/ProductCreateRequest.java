@@ -42,10 +42,9 @@ public class ProductCreateRequest {
         private String type;
         private Boolean isMain;
 
-        // Accessors estilo record para compatibilidade
-        public String url() { return url; }
-        public String type() { return type; }
-        public Boolean isMain() { return isMain != null && isMain; }
+        public String getUrl() { return url; }
+        public String getType() { return type; }
+        public Boolean getIsMain() { return isMain != null && isMain; }
     }
 
     @Data
@@ -72,23 +71,22 @@ public class ProductCreateRequest {
         private String imageUrl;
         private List<MediaItem> media;
         private Boolean isMain;
-        
-        // Accessors estilo record para compatibilidade
-        public UUID id() { return null; } // Criação não tem ID prévio
-        public String sku() { return sku; }
-        public String name() { return name; }
-        public String description() { return description; }
-        public BigDecimal price() { return price; }
-        public BigDecimal originalPrice() { return originalPrice; }
-        public Integer stock() { return stock; }
-        public BigDecimal weight() { return weight; }
-        public BigDecimal height() { return height; }
-        public BigDecimal width() { return width; }
-        public BigDecimal length() { return length; }
-        public String color() { return color; }
-        public String size() { return size; }
-        public String imageUrl() { return imageUrl; }
-        public List<MediaItem> media() { return media; }
-        public Boolean isMain() { return isMain != null && isMain; }
+
+        public UUID getId() { return null; }
+        public String getSku() { return sku; }
+        public String getName() { return name; }
+        public String getDescription() { return description; }
+        public BigDecimal getPrice() { return price; }
+        public BigDecimal getOriginalPrice() { return originalPrice; }
+        public Integer getStock() { return stock; }
+        public BigDecimal getWeight() { return weight; }
+        public BigDecimal getHeight() { return height; }
+        public BigDecimal getWidth() { return width; }
+        public BigDecimal getLength() { return length; }
+        public String getColor() { return color; }
+        public String getSize() { return size; }
+        public String getImageUrl() { return imageUrl; }
+        public List<MediaItem> getMedia() { return media; }
+        public Boolean getIsMain() { return isMain != null && isMain; }
     }
 }

@@ -27,7 +27,16 @@ public class Subscription {
     private BigDecimal totalPrice;
     private LocalDateTime nextBillingAt;
     private LocalDateTime createdAt;
+    private LocalDateTime currentPeriodStart;
+    private LocalDateTime currentPeriodEnd;
+    private Boolean cancelAtPeriodEnd;
+    private LocalDateTime cancelledAt;
+    private String paymentStatus;
+    private String mercadoPagoSubscriptionId;
+    private UUID shippingAddressId;
+    private Boolean useDynamicAddress;
     private List<SubscriptionItem> items;
+    private SubscriptionShippingConfig shippingConfig;
 
     @Data
     @Builder
@@ -38,5 +47,21 @@ public class Subscription {
         private String productName;
         private int quantity;
         private BigDecimal unitPrice;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class SubscriptionShippingConfig {
+        private UUID id;
+        private Boolean adminPaysShipping;
+        private BigDecimal shippingCost;
+        private Boolean includeInTotal;
+        private String shippingProvider;
+        private String shippingServiceId;
+        private String trackingCode;
+        private String labelUrl;
+        private Integer estimatedDeliveryDays;
     }
 }

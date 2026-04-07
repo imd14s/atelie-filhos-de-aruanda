@@ -24,7 +24,7 @@ public class TokenProvider {
     private String secret;
 
     // ENV: JWT_EXPIRATION_MS (ex: 86400000)
-    @Value("${app.security.jwt.expiration-ms:86400000}")
+    @Value("${app.security.jwt.expiration-ms}")
     private long expirationMs;
 
     // ENV: JWT_ROLES_CLAIM (default "roles")

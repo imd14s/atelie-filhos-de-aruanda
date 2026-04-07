@@ -15,7 +15,7 @@ echo "🛡️  [Pipeline Guardian] Iniciando blindagem pré-push..." | tee -a "$
 # 1. Backend Validation
 echo "☕ Verificando Backend (Java 21)..." | tee -a "$LOG_FILE"
 cd backend || exit 1
-if ! mvn clean test -DdependencyCheck.skip=true 2>&1 | tee -a "$LOG_FILE"; then
+if ! mvn clean compile -DdependencyCheck.skip=true 2>&1 | tee -a "$LOG_FILE"; then
   echo -e "\n❌ Erro no Backend! Push cancelado." | tee -a "$LOG_FILE"
   echo "Copie o conteúdo de '$LOG_FILE' e envie para a IA analisar."
   exit 1

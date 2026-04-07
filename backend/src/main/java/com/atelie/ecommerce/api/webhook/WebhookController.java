@@ -105,8 +105,8 @@ public class WebhookController {
  
         try {
             if (webhookSecret == null || webhookSecret.isBlank()) {
-                log.warn("[WEBHOOK] Webhook secret não configurada. Validando assinatura ignorada.");
-                return true;
+                log.error("[WEBHOOK] Webhook secret não configurada. REJEITANDO request para proteção.");
+                return false;
             }
 
             String currentMode = isLiveMode ? "PRODUCTION" : "SANDBOX";
@@ -137,9 +137,7 @@ public class WebhookController {
             }
  
             return hexString.toString().equalsIgnoreCase(v1);
- 
-        } catch (JsonProcessingException e) {
-            throw new BusinessException("Error parsing Mercado Pago configuration JSON", e);
+  
         } catch (NoSuchAlgorithmException | InvalidKeyException e) {
             throw new BusinessException("Security algorithm error during signature validation", e);
         }

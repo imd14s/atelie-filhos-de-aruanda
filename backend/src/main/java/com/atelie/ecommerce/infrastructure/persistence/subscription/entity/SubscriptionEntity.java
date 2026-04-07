@@ -47,12 +47,36 @@ public class SubscriptionEntity {
     @Column(name = "last_billing_at")
     private LocalDateTime lastBillingAt;
 
-    @Column(name = "card_token")
-    private String cardToken;
+@Column(name = "card_token")
+private String cardToken;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "shipping_address_id")
-    private UserAddressEntity shippingAddress;
+@ManyToOne(fetch = FetchType.LAZY)
+@JoinColumn(name = "shipping_address_id")
+private UserAddressEntity shippingAddress;
+
+@Column(name = "current_period_start")
+private LocalDateTime currentPeriodStart;
+
+@Column(name = "current_period_end")
+private LocalDateTime currentPeriodEnd;
+
+@Column(name = "cancel_at_period_end")
+private Boolean cancelAtPeriodEnd = false;
+
+@Column(name = "cancelled_at")
+private LocalDateTime cancelledAt;
+
+@Column(name = "payment_status")
+private String paymentStatus; // PENDING, APPROVED, FAILED
+
+@Column(name = "mercado_pago_subscription_id")
+private String mercadoPagoSubscriptionId;
+
+@Column(name = "use_dynamic_address")
+private Boolean useDynamicAddress = true;
+
+@Column(name = "dynamic_address_id")
+private UUID dynamicAddressId;
 
     @Builder.Default
     @OneToMany(mappedBy = "subscription", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -64,18 +88,24 @@ public class SubscriptionEntity {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    @PrePersist
-    protected void onCreate() {
-        if (id == null)
-            id = UUID.randomUUID();
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-        if (status == null)
-            status = "ACTIVE";
-    }
+@PrePersist
+protected void onCreate() {
+if (id == null)
+id = UUID.randomUUID();
+createdAt = LocalDateTime.now();
+updatedAt = LocalDateTime.now();
+if (status == null)
+status = "ACTIVE";
+if (currentPeriodStart == null)
+currentPeriodStart = LocalDateTime.now();
+if (cancelAtPeriodEnd == null)
+cancelAtPeriodEnd = false;
+if (useDynamicAddress == null)
+useDynamicAddress = true;
+}
 
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
+@PreUpdate
+protected void onUpdate() {
+updatedAt = LocalDateTime.now();
+}
 }

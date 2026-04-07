@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import jakarta.persistence.*;
 import lombok.*;
+import java.math.BigDecimal;
 import java.util.UUID;
 
 @Entity
@@ -34,6 +35,9 @@ public class SubscriptionPlanProductEntity {
     @Builder.Default
     @Column(nullable = false)
     private Integer quantity = 1;
+
+    @Column(name = "price")
+    private BigDecimal price;
 
     @Embeddable
     @Data

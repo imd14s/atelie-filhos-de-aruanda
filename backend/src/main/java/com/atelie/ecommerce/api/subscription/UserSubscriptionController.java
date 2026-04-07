@@ -5,6 +5,7 @@ import com.atelie.ecommerce.api.subscription.dto.UserSubscriptionResponse;
 import com.atelie.ecommerce.api.subscription.mapper.UserSubscriptionMapper;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.subscription.UserSubscriptionService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -41,7 +42,7 @@ public class UserSubscriptionController {
 
     @PostMapping
     public ResponseEntity<UserSubscriptionResponse> create(@AuthenticationPrincipal UserPrincipal principal,
-            @RequestBody SubscriptionRequestDTO request) {
+            @Valid @RequestBody SubscriptionRequestDTO request) {
         UUID userId = UUID.fromString(principal.getId());
         
         var items = new java.util.ArrayList<com.atelie.ecommerce.domain.subscription.dto.SubscriptionRequest.SubscriptionItem>();
@@ -53,7 +54,7 @@ public class UserSubscriptionController {
         }
         
         var domainRequest = com.atelie.ecommerce.domain.subscription.dto.SubscriptionRequest.create(
-            request.planId(), request.frequency(), request.cardToken(), request.shippingAddressId(), items
+            request.planId(), request.frequency(), request.cardToken(), request.shippingAddressId(), request.useDynamicAddress(), items
         );
         
         return ResponseEntity.ok(subscriptionMapper.toResponse(subscriptionService.createSubscription(userId, domainRequest)));

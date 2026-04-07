@@ -13,249 +13,324 @@ BACKEND_LOG="$LOG_DIR/backend.log"
 DASHBOARD_LOG="$LOG_DIR/dashboard.log"
 STORE_LOG="$LOG_DIR/store.log"
 
-BACKEND_WAIT=60   # segundos de espera para o backend iniciar (Maven + Spring)
-DB_WAIT=12         # segundos de espera para o DB ficar healthy
+# Portas definidas
+PORT_BACKEND=8000
+PORT_DASHBOARD=3000
+PORT_STORE=5173
 
-# ── Cores ──
+BACKEND_WAIT=90
+DB_WAIT=15
+
+# Cores
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 CYAN='\033[0;36m'
 NC='\033[0m'
 
-log()  { echo -e "${CYAN}[$1]${NC} $2"; }
-ok()   { echo -e "${GREEN}  ✅ $1${NC}"; }
-warn() { echo -e "${YELLOW}  ⚠️  $1${NC}"; }
-fail() { echo -e "${RED}  ❌ $1${NC}"; }
+log() { echo -e "${CYAN}[$1]${NC} $2"; }
+ok() { echo -e "${GREEN} ✅ $1${NC}"; }
+warn() { echo -e "${YELLOW} ⚠️ $1${NC}"; }
+fail() { echo -e "${RED} ❌ $1${NC}"; }
 
-# ── 0. Preparar diretório de logs ──
+# 0. Preparar diretório de logs
 mkdir -p "$LOG_DIR"
 : > "$BACKEND_LOG"
 : > "$DASHBOARD_LOG"
 : > "$STORE_LOG"
 
-# ── 1. Limpeza de portas ──
+# 1. Limpeza de portas
 kill_port() {
-  local port=$1
-  local pids
-  pids=$(lsof -ti:"$port" 2>/dev/null || true)
-  if [ -n "$pids" ]; then
-    echo "$pids" | xargs kill -9 2>/dev/null || true
-    warn "Porta $port liberada (PID: $pids)"
-  fi
+    local port=$1
+    local pids
+    pids=$(lsof -ti:"$port" 2>/dev/null || true)
+    if [ -n "$pids" ]; then
+        echo "$pids" | xargs kill -9 2>/dev/null || true
+        warn "Porta $port liberada (PID: $pids)"
+    fi
 }
 
 log "LIMPEZA" "Liberando portas..."
-kill_port ${SERVER_PORT:-8000}
-kill_port 3000
-kill_port 5173
+kill_port $PORT_BACKEND
+kill_port $PORT_DASHBOARD
+kill_port $PORT_STORE
+kill_port 5432  # PostgreSQL
 
-# ── 2. Carregar .env ──
+# 2. Carregar .env
 log "ENV" "Carregando variáveis de ambiente..."
-set -a
-source "$ROOT_DIR/.env"
-set +a
-ok "Variáveis carregadas"
 
-# ── 3. Docker DB ──
-log "DOCKER" "Subindo PostgreSQL..."
-# Garantir remoção de containers órfãos ou conflitos de nome
-docker rm -f atelie_db 2>/dev/null || true
-docker compose -f "$ROOT_DIR/docker-compose.yml" down --remove-orphans 2>/dev/null || true
-docker compose -f "$ROOT_DIR/docker-compose.yml" up -d
-
-log "DOCKER" "Aguardando DB ficar healthy (${DB_WAIT}s)..."
-sleep "$DB_WAIT"
-
-if docker compose -f "$ROOT_DIR/docker-compose.yml" ps | grep -q "healthy"; then
-  ok "PostgreSQL healthy"
+# Carregar .env do backend
+if [ -f "$ROOT_DIR/backend/.env" ]; then
+    set -a
+    source "$ROOT_DIR/backend/.env"
+    set +a
+    ok "Variáveis do backend carregadas"
 else
-  warn "PostgreSQL pode não estar pronto ainda"
+    warn "Arquivo backend/.env não encontrado, usando padrões"
 fi
 
-# ── 4. Dashboard Admin ──
-log "DASHBOARD" "Iniciando na porta 3000..."
-(cd "$ROOT_DIR/dashboard-admin" && npm run dev -- --port 3000) > "$DASHBOARD_LOG" 2>&1 &
-DASHBOARD_PID=$!
+# 3. Docker DB (PostgreSQL)
+log "DOCKER" "Subindo PostgreSQL na porta 5432..."
 
-# ── 5. Store (Loja) ──
-log "STORE" "Iniciando na porta 5173..."
-(cd "$ROOT_DIR/frontend" && npm run dev -- --port 5173) > "$STORE_LOG" 2>&1 &
-STORE_PID=$!
+# Garantir que Docker Compose está disponível
+if ! command -v docker &> /dev/null; then
+    fail "Docker não está instalado"
+    exit 1
+fi
 
-# ── 6. Backend ──
-log "BACKEND" "Compilando e iniciando (porta ${SERVER_PORT:-8000})..."
-(cd "$ROOT_DIR/backend" && set -a && [ -f .env ] && source .env && set +a && mvn spring-boot:run -DskipTests) > "$BACKEND_LOG" 2>&1 &
-BACKEND_PID=$!
+# Remover container antigo se existir
+docker rm -f atelie_db 2>/dev/null || true
 
-# ── 7. Aguardar e validar ──
-log "VALIDAÇÃO" "Aguardando backend iniciar (${BACKEND_WAIT}s)..."
+# Iniciar apenas o serviço db
+docker compose -f "$ROOT_DIR/docker-compose.yml" up -d db
 
-STARTED=false
-for i in $(seq 1 "$BACKEND_WAIT"); do
-  if grep -q "Started EcommerceApplication" "$BACKEND_LOG" 2>/dev/null; then
-    STARTED=true
-    break
-  fi
-  sleep 1
+log "DOCKER" "Aguardando PostgreSQL ficar healthy (${DB_WAIT}s)..."
+sleep 3
+
+# Verificar se o banco está pronto
+for i in $(seq 1 "$DB_WAIT"); do
+    if docker exec atelie_db pg_isready -U "${DB_USER:-atelie_user}" -d "${DB_NAME:-atelie_db}" &>/dev/null; then
+        ok "PostgreSQL pronto na porta 5432"
+        break
+    fi
+    if [ $i -eq "$DB_WAIT" ]; then
+        warn "PostgreSQL pode não estar totalmente pronto"
+    fi
+    sleep 1
 done
 
-echo ""
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "          STATUS DOS SERVIÇOS"
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+# 4. Backend (Spring Boot)
+log "BACKEND" "Compilando e iniciando na porta $PORT_BACKEND..."
+
+# Criar .env local para o backend se não existir
+if [ ! -f "$ROOT_DIR/backend/.env.local" ]; then
+    cat > "$ROOT_DIR/backend/.env.local" << EOF
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=${DB_NAME:-atelie_db}
+DB_USER=${DB_USER:-atelie_user}
+DB_PASSWORD=${DB_PASSWORD:-***REMOVED***}
+SERVER_PORT=$PORT_BACKEND
+JWT_SECRET=${JWT_SECRET:-MySuperSecretKeyForDevEnvironment_MustBeLongAndBase64}
+JWT_EXPIRATION_MS=86400000
+GOOGLE_CLIENT_ID=***REMOVED***
+ENCRYPTION_KEY=***REMOVED***
+ENCRYPTION_SALT=5c0744940b5c369b
+ADMIN_EMAIL=admin@atelie.com
+ADMIN_PASSWORD=***REMOVED***
+MAX_UPLOAD_MB=50
+MAIL_HOST=gmail.smtp.com
+MAIL_PORT=587
+MERCADOPAGO_MODE=sandbox
+LOG_LEVEL=INFO
+EOF
+fi
+
+(cd "$ROOT_DIR/backend" && \
+    SERVER_PORT=$PORT_BACKEND \
+    DB_HOST=localhost \
+    DB_PORT=5432 \
+    DB_NAME=${DB_NAME:-atelie_db} \
+    DB_USER=${DB_USER:-atelie_user} \
+    DB_PASSWORD=${DB_PASSWORD:-***REMOVED***} \
+    mvn spring-boot:run -DskipTests 2>&1) > "$BACKEND_LOG" 2>&1 &
+BACKEND_PID=$!
+
+# 5. Dashboard Admin (React)
+log "DASHBOARD" "Iniciando na porta $PORT_DASHBOARD..."
+
+# Verificar se precisa instalar dependências
+if [ ! -d "$ROOT_DIR/dashboard-admin/node_modules" ]; then
+    log "DASHBOARD" "Instalando dependências..."
+    cd "$ROOT_DIR/dashboard-admin" && npm install
+fi
+
+(cd "$ROOT_DIR/dashboard-admin" && \
+    VITE_API_URL="http://localhost:$PORT_BACKEND/api" \
+    npm run dev -- --port $PORT_DASHBOARD) > "$DASHBOARD_LOG" 2>&1 &
+DASHBOARD_PID=$!
+
+# 6. Store (Frontend - Loja)
+log "STORE" "Iniciando na porta $PORT_STORE..."
+
+# Verificar se precisa instalar dependências
+if [ ! -d "$ROOT_DIR/frontend/node_modules" ]; then
+    log "STORE" "Instalando dependências..."
+    cd "$ROOT_DIR/frontend" && npm install
+fi
+
+(cd "$ROOT_DIR/frontend" && \
+    VITE_API_URL="http://localhost:$PORT_BACKEND/api" \
+    npm run dev -- --port $PORT_STORE) > "$STORE_LOG" 2>&1 &
+STORE_PID=$!
+
+# 7. Aguardar e validar serviços
+log "VALIDAÇÃO" "Aguardando serviços iniciarem..."
 
 # Validar Backend
-if $STARTED; then
-  BOOT_TIME=$(grep "Started EcommerceApplication" "$BACKEND_LOG" | grep -oP '\d+\.\d+ seconds' || echo "?")
-  ok "Backend  → http://localhost:${SERVER_PORT:-8000}  ($BOOT_TIME)"
-else
-  fail "Backend  → FALHA ao iniciar (ver $BACKEND_LOG)"
-fi
+BACKEND_STARTED=false
+for i in $(seq 1 "$BACKEND_WAIT"); do
+    if grep -q "Started EcommerceApplication" "$BACKEND_LOG" 2>/dev/null; then
+        BACKEND_STARTED=true
+        break
+    fi
+    if grep -q "APPLICATION FAILED TO START" "$BACKEND_LOG" 2>/dev/null; then
+        break
+    fi
+    sleep 1
+done
 
 # Validar Dashboard
-sleep 2
-if grep -q "ready in" "$DASHBOARD_LOG" 2>/dev/null; then
-  ok "Dashboard → http://localhost:3000"
-else
-  fail "Dashboard → FALHA (ver $DASHBOARD_LOG)"
-fi
+DASHBOARD_STARTED=false
+for i in $(seq 1 30); do
+    if grep -q "ready in" "$DASHBOARD_LOG" 2>/dev/null; then
+        DASHBOARD_STARTED=true
+        break
+    fi
+    if grep -q "ERROR" "$DASHBOARD_LOG" 2>/dev/null; then
+        break
+    fi
+    sleep 1
+done
 
 # Validar Store
-if grep -q "ready in" "$STORE_LOG" 2>/dev/null; then
-  ok "Store     → http://localhost:5173"
+STORE_STARTED=false
+for i in $(seq 1 30); do
+    if grep -q "ready in" "$STORE_LOG" 2>/dev/null; then
+        STORE_STARTED=true
+        break
+    fi
+    if grep -q "ERROR" "$STORE_LOG" 2>/dev/null; then
+        break
+    fi
+    sleep 1
+done
+
+# Relatório de status
+echo ""
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo " 📊 STATUS DOS SERVIÇOS"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+if $BACKEND_STARTED; then
+    BOOT_TIME=$(grep "Started EcommerceApplication" "$BACKEND_LOG" | grep -oP '\d+\.\d+ seconds' || echo "?")
+    ok "Backend → http://localhost:$PORT_BACKEND ($BOOT_TIME)"
 else
-  fail "Store     → FALHA (ver $STORE_LOG)"
+    fail "Backend → FALHA (ver .dev-logs/backend.log)"
+    tail -20 "$BACKEND_LOG" | head -10
+fi
+
+if $DASHBOARD_STARTED; then
+    DASH_TIME=$(grep "ready in" "$DASHBOARD_LOG" | grep -oP '\d+\.\d+.*sec' | head -1 || echo "?")
+    ok "Dashboard → http://localhost:$PORT_DASHBOARD ($DASH_TIME)"
+else
+    fail "Dashboard → FALHA (ver .dev-logs/dashboard.log)"
+    tail -10 "$DASHBOARD_LOG"
+fi
+
+if $STORE_STARTED; then
+    STORE_TIME=$(grep "ready in" "$STORE_LOG" | grep -oP '\d+\.\d+.*sec' | head -1 || echo "?")
+    ok "Store → http://localhost:$PORT_STORE ($STORE_TIME)"
+else
+    fail "Store → FALHA (ver .dev-logs/store.log)"
+    tail -10 "$STORE_LOG"
 fi
 
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
 
-# ── 8. Gerar relatório de erros ──
+# 8. Gerar relatório de erros
 generate_report() {
-  local has_errors=false
+    local has_errors=false
 
-  cat > "$REPORT" << 'HEADER'
+    cat > "$REPORT" << 'HEADER'
 # 🔴 Relatório de Erros — Dev Startup
 
-> Gerado automaticamente pelo `start-dev.sh`.
+> Gerado automaticamente pelo `start_apps.sh`.
 > Verifique os logs completos em `.dev-logs/`.
 
 HEADER
 
-  echo "**Gerado em:** $(date '+%Y-%m-%d %H:%M:%S')" >> "$REPORT"
-  echo "" >> "$REPORT"
+    echo "**Gerado em:** $(date '+%Y-%m-%d %H:%M:%S')" >> "$REPORT"
+    echo "" >> "$REPORT"
 
-  # Backend — filtra apenas linhas de log reais com nível ERROR/Exception, ignorando SQL do Hibernate
-  local backend_errors
-  backend_errors=$(grep -E "(\] ERROR |\] FATAL |FAILED TO START|APPLICATION FAILED|Could not resolve placeholder|Caused by: [a-z])" "$BACKEND_LOG" 2>/dev/null | grep -v "common frames omitted" | head -30 || true)
+    # Backend
+    local backend_errors
+    backend_errors=$(grep -E "(\] ERROR |\] FATAL |FAILED TO START|APPLICATION FAILED|Caused by: [a-z])" "$BACKEND_LOG" 2>/dev/null | grep -v "common frames omitted" | head -20 || true)
 
-  if [ -n "$backend_errors" ]; then
-    has_errors=true
-    cat >> "$REPORT" << EOF
+    if [ -n "$backend_errors" ]; then
+        has_errors=true
+        cat >> "$REPORT" << 'EOF'
 ## ❌ Backend (API)
 
-\`\`\`
-$backend_errors
-\`\`\`
-
-**Possíveis causas:**
+```
 EOF
-
-    # Análise inteligente
-    if echo "$backend_errors" | grep -q "Could not resolve placeholder"; then
-      echo "- 🔑 **Variável de ambiente ausente.** Verifique o \`.env\`." >> "$REPORT"
-      local missing_var
-      missing_var=$(echo "$backend_errors" | grep -oP "'\K[^']+(?=')" | head -1)
-      [ -n "$missing_var" ] && echo "  - Variável: \`$missing_var\`" >> "$REPORT"
+        echo "$backend_errors" >> "$REPORT"
+        echo '```' >> "$REPORT"
+        echo "" >> "$REPORT"
     fi
 
-    if echo "$backend_errors" | grep -q "circular"; then
-      echo "- 🔄 **Dependência circular.** Use \`@Lazy\` no bean problemático." >> "$REPORT"
-    fi
+    # Dashboard
+    local dashboard_errors
+    dashboard_errors=$(grep -iE "ERROR|error|failed|ENOENT|EACCES" "$DASHBOARD_LOG" 2>/dev/null | grep -v "npm warn" | head -10 || true)
 
-    if echo "$backend_errors" | grep -q "Connection.*refused\|UnknownHostException"; then
-      echo "- 🗄️ **Banco de dados inacessível.** Verifique se o Docker está rodando: \`docker compose ps\`" >> "$REPORT"
-    fi
-
-    if echo "$backend_errors" | grep -q "column.*does not exist\|relation.*does not exist"; then
-      echo "- 📋 **Schema desatualizado.** Execute \`mvn flyway:repair\` ou verifique as migrations." >> "$REPORT"
-    fi
-
-    if echo "$backend_errors" | grep -q "Flyway\|checksum"; then
-      echo "- 🛩️ **Flyway checksum mismatch.** Execute: \`mvn flyway:repair -f backend/pom.xml\`" >> "$REPORT"
-    fi
-
-    if echo "$backend_errors" | grep -q "COMPILATION ERROR\|cannot be applied"; then
-      echo "- 🔨 **Erro de compilação.** Verifique assinaturas de métodos e imports." >> "$REPORT"
-    fi
-
-    echo "" >> "$REPORT"
-  fi
-
-  # Dashboard
-  local dashboard_errors
-  dashboard_errors=$(grep -iE "ERROR|error|failed|ENOENT|EACCES" "$DASHBOARD_LOG" 2>/dev/null | head -10 || true)
-
-  if [ -n "$dashboard_errors" ]; then
-    has_errors=true
-    cat >> "$REPORT" << EOF
+    if [ -n "$dashboard_errors" ]; then
+        has_errors=true
+        cat >> "$REPORT" << 'EOF'
 ## ❌ Dashboard Admin
 
-\`\`\`
-$dashboard_errors
-\`\`\`
-
-**Possíveis causas:**
-- 📦 Rode \`npm install\` em \`dashboard-admin/\`
-- 🔌 Porta 3000 pode estar ocupada
-
+```
 EOF
-  fi
+        echo "$dashboard_errors" >> "$REPORT"
+        echo '```' >> "$REPORT"
+        echo "" >> "$REPORT"
+    fi
 
-  # Store
-  local store_errors
-  store_errors=$(grep -iE "ERROR|error|failed|ENOENT|EACCES" "$STORE_LOG" 2>/dev/null | head -10 || true)
+    # Store
+    local store_errors
+    store_errors=$(grep -iE "ERROR|error|failed|ENOENT|EACCES" "$STORE_LOG" 2>/dev/null | grep -v "npm warn" | head -10 || true)
 
-  if [ -n "$store_errors" ]; then
-    has_errors=true
-    cat >> "$REPORT" << EOF
+    if [ -n "$store_errors" ]; then
+        has_errors=true
+        cat >> "$REPORT" << 'EOF'
 ## ❌ Store (Loja)
 
-\`\`\`
-$store_errors
-\`\`\`
-
-**Possíveis causas:**
-- 📦 Rode \`npm install\` em \`frontend/\`
-- 🔌 Porta 5173 pode estar ocupada
-
+```
 EOF
-  fi
+        echo "$store_errors" >> "$REPORT"
+        echo '```' >> "$REPORT"
+        echo "" >> "$REPORT"
+    fi
 
-  if ! $has_errors; then
-    echo "## ✅ Nenhum erro detectado" >> "$REPORT"
-    echo "" >> "$REPORT"
-    echo "Todos os serviços iniciaram sem erros nos logs." >> "$REPORT"
-  fi
+    if ! $has_errors; then
+        echo "## ✅ Nenhum erro crítico detectado" >> "$REPORT"
+        echo "" >> "$REPORT"
+        echo "Todos os serviços iniciaram sem erros críticos nos logs." >> "$REPORT"
+    fi
 }
 
 generate_report
 
+# Verificar se há erros no relatório
 if grep -q "❌" "$REPORT"; then
-  warn "Erros detectados! Veja: terminal_erro.md"
+    warn "Verifique o relatório de erros!"
 else
-  ok "Nenhum erro detectado."
+    ok "Todos os serviços iniciaram com sucesso!"
 fi
 
-# ── 9. Finalização ──
 echo ""
-log "PRONTO" "Todos os serviços estão rodando em background."
+echo " 📄 Relatório: $REPORT"
+echo " 📁 Logs: .dev-logs/"
 echo ""
-echo "  📄 Relatório de erros: terminal_erro.md"
-echo "  📁 Logs completos:    .dev-logs/"
+echo " 🌐 Acesse:"
+echo "   - Backend:  http://localhost:$PORT_BACKEND"
+echo "   - Dashboard: http://localhost:$PORT_DASHBOARD"
+echo "   - Store:     http://localhost:$PORT_STORE"
 echo ""
-echo "  Para parar tudo:"
-echo "    kill $BACKEND_PID $DASHBOARD_PID $STORE_PID"
-echo "    docker compose down"
+echo " Para parar tudo:"
+echo "   kill $BACKEND_PID $DASHBOARD_PID $STORE_PID"
+echo "   docker compose down"
 echo ""
+
+# Manter processo em segundo plano
+wait

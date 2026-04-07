@@ -97,7 +97,7 @@ class UserSubscriptionServiceDDTTest {
 
             when(subscriptionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            SubscriptionRequest request = new SubscriptionRequest(scenario.planId(), scenario.frequency(), "token", null, new ArrayList<>());
+            SubscriptionRequest request = new SubscriptionRequest(scenario.planId(), scenario.frequency(), "token", null, true, new ArrayList<>());
 
             // Execute
             if (scenario.expectedErrorType() != null) {

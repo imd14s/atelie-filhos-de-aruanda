@@ -4,12 +4,12 @@ import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEnt
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.UUID;
 import java.util.Set;
-import java.util.Collection;
 import java.util.LinkedHashSet;
+import java.util.UUID;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 @Entity
@@ -17,13 +17,15 @@ import com.fasterxml.jackson.annotation.JsonProperty;
     @Index(name = "idx_variants_product", columnList = "product_id"),
     @Index(name = "idx_variants_active", columnList = "active")
 })
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class ProductVariantEntity {
 
     @Id
     private UUID id;
-
-    public ProductVariantEntity() {
-    }
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "product_id", nullable = false)
@@ -94,69 +96,10 @@ public class ProductVariantEntity {
         this.updatedAt = LocalDateTime.now();
     }
 
-    // Explicit getters/setters
-    public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
-
-    public ProductEntity getProduct() { return product; }
-    public void setProduct(ProductEntity product) { this.product = product; }
-
-    public String getSku() { return sku; }
-    public void setSku(String sku) { this.sku = sku; }
-
-    public String getGtin() { return gtin; }
-    public void setGtin(String gtin) { this.gtin = gtin; }
-
-    public BigDecimal getPrice() { return price; }
-    public void setPrice(BigDecimal price) { this.price = price; }
-
-    public BigDecimal getOriginalPrice() { return originalPrice; }
-    public void setOriginalPrice(BigDecimal originalPrice) { this.originalPrice = originalPrice; }
-
-    public Integer getStockQuantity() { return stockQuantity; }
-    public void setStockQuantity(Integer stockQuantity) { this.stockQuantity = stockQuantity; }
-
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
-
-    public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
-
-    public BigDecimal getWeight() { return weight; }
-    public void setWeight(BigDecimal weight) { this.weight = weight; }
-
-    public BigDecimal getHeight() { return height; }
-    public void setHeight(BigDecimal height) { this.height = height; }
-
-    public BigDecimal getWidth() { return width; }
-    public void setWidth(BigDecimal width) { this.width = width; }
-
-    public BigDecimal getLength() { return length; }
-    public void setLength(BigDecimal length) { this.length = length; }
-
-    public String getColor() { return color; }
-    public void setColor(String color) { this.color = color; }
-
-    public String getSize() { return size; }
-    public void setSize(String size) { this.size = size; }
-
-    public Boolean getIsMain() { return isMain; }
-    public void setIsMain(Boolean isMain) { this.isMain = isMain; }
-
-    public Boolean getActive() { return active; }
-    public void setActive(Boolean active) { this.active = active; }
-
-    public Set<com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity> getMedia() { return media; }
-    public void setMedia(Set<com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity> media) { this.media = media; }
-
-    /**
-     * Helper para obter a URL da imagem de capa ou a primeira imagem disponível.
-     */
     @JsonIgnore
     public String getImageUrl() {
         if (media == null || media.isEmpty()) return null;
         
-        // Priorizar o que está marcado como cover (garantindo que não seja vídeo por segurança extra)
         return media.stream()
                 .filter(m -> Boolean.TRUE.equals(m.getIsCover()) && !"VIDEO".equals(m.getType()))
                 .map(m -> m.getUrl())
@@ -169,8 +112,6 @@ public class ProductVariantEntity {
     }
 
     public void setImageUrl(String imageUrl) {
-        // Campo virtual para compatibilidade, não mapeado diretamente no DB 
-        // mas útil para persistência de estado em DTOs e cache.
     }
 
     @JsonIgnore
@@ -182,13 +123,6 @@ public class ProductVariantEntity {
                 .collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new));
     }
 
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
-
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
-    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
-
-    // Constructors
     public ProductVariantEntity(ProductEntity product, String sku, String name, String description,
             BigDecimal price, Integer stockQuantity, BigDecimal weight, BigDecimal height,
             BigDecimal width, BigDecimal length, Boolean active, Boolean isMain) {
@@ -209,7 +143,6 @@ public class ProductVariantEntity {
         this.updatedAt = LocalDateTime.now();
     }
 
-    // Constructor de compatibilidade (8 argumentos) - USADO PELO ProductService
     public ProductVariantEntity(ProductEntity product, String sku, String gtin, BigDecimal price, 
             Integer stockQuantity, String color, String size, boolean active) {
         this(product, sku, (product != null ? product.getName() : null), null, price, stockQuantity, 
@@ -219,24 +152,20 @@ public class ProductVariantEntity {
         this.size = size;
     }
 
-    // Constructor de compatibilidade (7 argumentos) - USADO POR OrderController e InventoryController Tests
     public ProductVariantEntity(ProductEntity product, String sku, String gtin, BigDecimal price, 
             Integer stockQuantity, String color, boolean active) {
         this(product, sku, gtin, price, stockQuantity, color, null, active);
     }
 
-    // Constructor de compatibilidade (7 argumentos) - USADO POR JsonbReproductionTest
     public ProductVariantEntity(ProductEntity product, String sku, String name, String description, 
             BigDecimal price, Integer stockQuantity, boolean isMain) {
         this(product, sku, name, description, price, stockQuantity, 
              BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, true, isMain);
     }
 
-    // Constructor de compatibilidade (7 argumentos) - Variação para tipos específicos (int vs BigDecimal)
     public ProductVariantEntity(ProductEntity product, String sku, String name, String description, 
             int price, String attributes, boolean active) {
         this(product, sku, name, description, BigDecimal.valueOf(price), 0, 
              BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, active, false);
     }
-
 }

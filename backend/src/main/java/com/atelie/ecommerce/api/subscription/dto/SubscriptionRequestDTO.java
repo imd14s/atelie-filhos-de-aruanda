@@ -1,16 +1,34 @@
 package com.atelie.ecommerce.api.subscription.dto;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+
 import java.util.List;
 import java.util.UUID;
 
 public record SubscriptionRequestDTO(
+        @NotNull(message = "Plano é obrigatório")
         UUID planId,
-        String frequency, // WEEKLY, BIWEEKLY, MONTHLY
+        
+        @NotBlank(message = "Frequência é obrigatória")
+        String frequency,
+        
+        @NotBlank(message = "Token do cartão é obrigatório")
         String cardToken,
+        
         UUID shippingAddressId,
+        
+        Boolean useDynamicAddress,
+        
         List<SubscriptionItemRequestDTO> items) {
+    
     public record SubscriptionItemRequestDTO(
+            @NotNull(message = "Produto é obrigatório")
             UUID productId,
+            
+            @NotNull(message = "Quantidade é obrigatória")
+            @Positive(message = "Quantidade deve ser positiva")
             Integer quantity) {
     }
 }

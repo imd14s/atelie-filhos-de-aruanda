@@ -9,6 +9,7 @@ public record SubscriptionRequest(
     String frequency,
     String cardToken,
     UUID shippingAddressId,
+    Boolean useDynamicAddress,
     ArrayList<SubscriptionItem> items
 ) {
     public record SubscriptionItem(
@@ -17,7 +18,7 @@ public record SubscriptionRequest(
     ) {}
 
     public static SubscriptionRequest create(UUID planId, String frequency, String cardToken, 
-        UUID shippingAddressId, ArrayList<SubscriptionItem> items) {
-        return new SubscriptionRequest(planId, frequency, cardToken, shippingAddressId, items);
+        UUID shippingAddressId, Boolean useDynamicAddress, ArrayList<SubscriptionItem> items) {
+        return new SubscriptionRequest(planId, frequency, cardToken, shippingAddressId, useDynamicAddress, items);
     }
 }

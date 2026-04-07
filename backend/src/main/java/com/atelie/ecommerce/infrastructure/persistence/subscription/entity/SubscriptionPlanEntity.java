@@ -22,8 +22,11 @@ public class SubscriptionPlanEntity {
     @Id
     private UUID id;
 
-    @Column(nullable = false)
-    private String type; // FIXED, CUSTOM
+@Column(nullable = false)
+private String type; // FIXED, CUSTOM, CUSTOMIZABLE
+
+@Column(name = "content_type")
+private String contentType = "PRODUCTS_ONLY"; // PRODUCTS_ONLY, COUPONS_ONLY, PRODUCTS_AND_COUPONS
 
     @Column(nullable = false)
     private String name;

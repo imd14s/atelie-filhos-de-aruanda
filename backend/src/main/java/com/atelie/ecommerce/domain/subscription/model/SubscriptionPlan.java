@@ -36,6 +36,8 @@ public class SubscriptionPlan {
 
     @Data
     @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class SubscriptionFrequencyRule {
         private UUID id;
         private String frequency;
@@ -44,9 +46,13 @@ public class SubscriptionPlan {
 
     @Data
     @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class SubscriptionPlanProduct {
-        private String productId;
+        private UUID productId;
+        private UUID variantId;
         private String productName;
+        private BigDecimal price;
         private Integer quantity;
     }
 }

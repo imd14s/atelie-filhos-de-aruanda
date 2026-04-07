@@ -232,4 +232,57 @@ public class MercadoPagoGatewayAdapter implements PaymentGatewayPort {
                 .rawPayload(payload)
                 .build();
     }
+
+    // ========== Assinaturas Recorrentes ==========
+
+    @Override
+    public String createSubscription(Map<String, Object> subscriptionData) {
+        Map<String, Object> request = new HashMap<>();
+        request.put("action", "CREATE_SUBSCRIPTION");
+        request.putAll(subscriptionData);
+
+        ServiceResult result = orchestrator.execute(ServiceType.PAYMENT, request, "PRODUCTION");
+        
+        if (result == null || !result.success()) {
+            throw new RuntimeException("Falha ao criar assinatura no Mercado Pago: " + 
+                (result != null ? result.payload().get("message") : "Resultado nulo"));
+        }
+        
+        Map<String, Object> payload = result.payload();
+        return (String) payload.get("id");
+    }
+
+    @Override
+    public void cancelSubscription(String subscriptionId) {
+        Map<String, Object> request = new HashMap<>();
+        request.put("action", "CANCEL_SUBSCRIPTION");
+        request.put("subscriptionId", subscriptionId);
+
+        orchestrator.execute(ServiceType.PAYMENT, request, "PRODUCTION");
+    }
+
+    @Override
+    public Map<String, Object> getSubscription(String subscriptionId) {
+        Map<String, Object> request = new HashMap<>();
+        request.put("action", "GET_SUBSCRIPTION");
+        request.put("subscriptionId", subscriptionId);
+
+        ServiceResult result = orchestrator.execute(ServiceType.PAYMENT, request, "PRODUCTION");
+        
+        if (result == null || !result.success()) {
+            return Map.of();
+        }
+        return result.payload();
+    }
+
+    @Override
+    public TransactionResult chargeSubscription(String subscriptionId, BigDecimal amount) {
+        Map<String, Object> request = new HashMap<>();
+        request.put("action", "CHARGE_SUBSCRIPTION");
+        request.put("subscriptionId", subscriptionId);
+        request.put("amount", amount);
+
+        ServiceResult result = orchestrator.execute(ServiceType.PAYMENT, request, "PRODUCTION");
+        return mapToTransactionResult(result);
+    }
 }

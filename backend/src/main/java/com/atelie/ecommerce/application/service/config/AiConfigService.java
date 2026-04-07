@@ -53,4 +53,9 @@ public class AiConfigService {
                 .map(AiConfig::getApiKey)
                 .orElse(null);
     }
+
+    @Transactional
+    public AiConfig saveConfig(AiConfig config) {
+        return aiConfigGateway.save(config);
+    }
 }
