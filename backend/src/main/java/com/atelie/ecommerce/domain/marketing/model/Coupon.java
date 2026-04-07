@@ -30,6 +30,8 @@ public class Coupon {
     private LocalDateTime updatedAt;
     @Builder.Default
     private List<UUID> validProductIds = new ArrayList<>();
+    private Boolean isPublic;
+    private Boolean requiresSubscription;
 
     public enum CouponType {
         PERCENTAGE, FIXED

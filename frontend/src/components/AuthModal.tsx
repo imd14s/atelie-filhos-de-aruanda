@@ -1,6 +1,6 @@
 import React, { useState, FormEvent, ChangeEvent } from "react";
 import { X, Mail, Lock, User, Key, Eye, EyeOff, Loader2 } from "lucide-react";
-import { useGoogleLogin, TokenResponse } from "@react-oauth/google";
+import { useGoogleLogin, CredentialResponse } from "@react-oauth/google";
 import { authService } from "../services/authService";
 import { VITE_GOOGLE_CLIENT_ID } from "../config/env";
 import Button from "./ui/Button";
@@ -8,15 +8,17 @@ import { Input } from "./ui/Input";
 import { useToast } from "../context/ToastContext";
 
 interface GoogleLoginButtonProps {
-    onSuccess: (tokenResponse: TokenResponse) => void;
+    onSuccess: (credentialResponse: CredentialResponse) => void;
     onError: (error: unknown) => void;
     disabled: boolean;
 }
 
-// Componente separado para usar o hook useGoogleLogin com segurança.
 const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({ onSuccess, onError, disabled }) => {
     const googleLogin = useGoogleLogin({
-        onSuccess,
+        onSuccess: (tokenResponse) => {
+            const credential = tokenResponse.access_token;
+            onSuccess({ credential } as CredentialResponse);
+        },
         onError,
     });
 
@@ -78,14 +80,15 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
     if (!isOpen) return null;
 
-    const handleGoogleSuccess = async (tokenResponse: TokenResponse) => {
+    const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
         setLoading(true);
         try {
-            const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-                headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
-            });
-            const userInfo = await res.json();
-            await authService.googleLoginWithUserInfo(userInfo, tokenResponse.access_token);
+            const idToken = credentialResponse.credential;
+            if (!idToken) {
+                addToast("Falha ao obter credencial do Google.", "error");
+                return;
+            }
+            await authService.googleLoginWithIdToken(idToken);
             addToast("Login realizado com sucesso!", "success");
             onClose();
             window.location.reload();

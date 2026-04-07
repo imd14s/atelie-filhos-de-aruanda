@@ -67,3 +67,63 @@ Identifique a área de atuação e leia o respectivo mapa:
 - **Arquivo:** `spec/backend/product-service.md`
 - **Domínio:** Catalog
 - **Descrição:** Serviço de gestão de produtos, variantes, imagens e estoque
+
+### 📦 Cart Controller (Carrinho)
+- **Arquivo:** `spec/backend/cart-controller.md`
+- **Domínio:** Cart
+- **Descrição:** API REST para gestão do carrinho de compras
+
+### 🏷️ Coupon Controller (Cupons)
+- **Arquivo:** `spec/backend/coupon-controller.md`
+- **Domínio:** Marketing
+- **Descrição:** API REST para validação e listagem de cupons de desconto
+
+### 📧 Newsletter Controller (Newsletter)
+- **Arquivo:** `spec/backend/newsletter-controller.md`
+- **Domínio:** Marketing
+- **Descrição:** API REST para gestão de assinantes de newsletter
+
+### ⭐ Review Controller (Avaliações)
+- **Arquivo:** `spec/backend/review-controller.md`
+- **Domínio:** Catalog
+- **Descrição:** API REST para gestão de avaliações de produtos
+
+### 📂 Category Controller (Categorias)
+- **Arquivo:** `spec/backend/category-controller.md`
+- **Domínio:** Catalog
+- **Descrição:** API REST para gestão de categorias de produtos
+
+### 📝 Blog Controller (Blog)
+- **Arquivo:** `spec/backend/blog-controller.md`
+- **Domínio:** Content
+- **Descrição:** API REST pública para artigos do blog
+
+### 📅 Subscription Plan Controller (Planos)
+- **Arquivo:** `spec/backend/subscription-plan-controller.md`
+- **Domínio:** Subscription
+- **Descrição:** API REST para gestão de planos de assinatura
+
+### 👤 User Subscription Controller (Assinaturas)
+- **Arquivo:** `spec/backend/user-subscription-controller.md`
+- **Domínio:** Subscription
+- **Descrição:** API REST para gestão de assinaturas do usuário
+
+### ❤️ Product Favorite Controller (Favoritos)
+- **Arquivo:** `spec/backend/product-favorite-controller.md`
+- **Domínio:** Marketing
+- **Descrição:** API REST para gestão de produtos favoritos
+
+### ❓ Product Question Controller (Perguntas)
+- **Arquivo:** `spec/backend/product-question-controller.md`
+- **Domínio:** Marketing
+- **Descrição:** API REST para gestão de perguntas sobre produtos
+
+### 🛒 Abandoned Cart Controller (Carrinho Abandonado)
+- **Arquivo:** `spec/backend/abandoned-cart-controller.md`
+- **Domínio:** Marketing
+- **Descrição:** API REST para configuração de recuperação de carrinhos
+
+### 📣 Email Campaign Controller (Campanhas)
+- **Arquivo:** `spec/backend/email-campaign-controller.md`
+- **Domínio:** Marketing
+- **Descrição:** API REST para gestão de campanhas de e-mail marketing

@@ -54,13 +54,11 @@ public class AuthController {
             @Valid @RequestBody GoogleLoginRequest request,
             @RequestHeader(value = "X-App-ID", defaultValue = "store") String appId,
             HttpServletResponse response) {
-        LoginResponse loginResponse = authService.googleLogin(
-                request.getEmail(),
-                request.getName(),
-                request.getPicture(),
-                request.getGoogleId(),
-                appId
-        );
+        String idToken = request.getIdToken();
+        if (idToken == null || idToken.isBlank()) {
+            throw new IllegalArgumentException("Google ID token is required.");
+        }
+        LoginResponse loginResponse = authService.googleLogin(idToken, appId);
         cookieHelper.addTokenCookie(response, loginResponse.getToken(), appId);
         return ResponseEntity.ok(loginResponse);
     }

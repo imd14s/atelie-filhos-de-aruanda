@@ -24,7 +24,7 @@ import org.springframework.data.web.PageableDefault;
 @RestController
 @RequestMapping("/api/marketing/campaigns")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
+@PreAuthorize("hasRole('ADMIN') or hasRole('EMPLOYEE')")
 public class EmailCampaignController {
 
     private final EmailCampaignService campaignService;

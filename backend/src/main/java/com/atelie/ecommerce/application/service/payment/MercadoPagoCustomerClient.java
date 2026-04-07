@@ -1,13 +1,13 @@
 package com.atelie.ecommerce.application.service.payment;
 
-import com.atelie.ecommerce.api.payment.dto.CardResponse;
-import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
+import com.atelie.ecommerce.domain.payment.model.SavedCard;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -27,18 +27,24 @@ public class MercadoPagoCustomerClient {
     private final RestClient restClient;
     private final Environment env;
     private final UserRepository userRepository;
-    private final ServiceProviderConfigGateway configGateway;
     private final ObjectMapper objectMapper;
+
+    @Value("${app.mercadopago.mode:sandbox}")
+    private String mode;
+
+    @Value("${app.mercadopago.sandbox.access-token:}")
+    private String sandboxAccessToken;
+
+    @Value("${app.mercadopago.production.access-token:}")
+    private String productionAccessToken;
 
     public MercadoPagoCustomerClient(
             Environment env,
             UserRepository userRepository,
-            ServiceProviderConfigGateway configGateway,
             ObjectMapper objectMapper,
             RestClient.Builder restClientBuilder) {
         this.env = env;
         this.userRepository = userRepository;
-        this.configGateway = configGateway;
         this.objectMapper = objectMapper;
 
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
@@ -118,71 +124,71 @@ public class MercadoPagoCustomerClient {
         return null;
     }
 
-    public List<CardResponse> listCards(String customerId) {
+public List<SavedCard> listCards(String customerId) {
         if (customerId == null || customerId.isBlank()) return Collections.emptyList();
         String accessToken = getAccessToken();
         if (accessToken == null) return Collections.emptyList();
- 
+
         try {
-            JsonNode response = getRestClient().get()
-                    .uri(getBaseUrl() + "/v1/customers/" + customerId + "/cards")
-                    .headers(h -> h.setBearerAuth(accessToken))
-                    .retrieve()
-                    .body(JsonNode.class);
-            
-            if (response != null && response.isArray()) {
-                List<CardResponse> cards = new ArrayList<>();
-                for (JsonNode node : response) {
-                    cards.add(mapToCardResponse(node));
+                JsonNode response = getRestClient().get()
+                        .uri(getBaseUrl() + "/v1/customers/" + customerId + "/cards")
+                        .headers(h -> h.setBearerAuth(accessToken))
+                        .retrieve()
+                        .body(JsonNode.class);
+
+                if (response != null && response.isArray()) {
+                        List<SavedCard> cards = new ArrayList<>();
+                        for (JsonNode node : response) {
+                                cards.add(mapToSavedCard(node));
+                        }
+                        return cards;
                 }
-                return cards;
-            }
         } catch (Exception e) {
-            log.error("[MpCustomer] Erro ao listar cartoes: {}", e.getMessage());
+                log.error("[MpCustomer] Erro ao listar cartoes: {}", e.getMessage());
         }
         return Collections.emptyList();
     }
  
-    public CardResponse saveCard(String customerId, String cardToken) {
+public SavedCard saveCard(String customerId, String cardToken) {
         String accessToken = getAccessToken();
-        if (accessToken == null) return CardResponse.builder().error(true).message("CONFIG_MISSING").build();
- 
+        if (accessToken == null) return SavedCard.builder().error(true).message("CONFIG_MISSING").build();
+
         try {
-            JsonNode response = getRestClient().post()
-                    .uri(getBaseUrl() + "/v1/customers/" + customerId + "/cards")
-                    .headers(h -> h.setBearerAuth(accessToken))
-                    .body(Map.of("token", cardToken))
-                    .retrieve()
-                    .body(JsonNode.class);
-            
-            return mapToCardResponse(response);
+                JsonNode response = getRestClient().post()
+                        .uri(getBaseUrl() + "/v1/customers/" + customerId + "/cards")
+                        .headers(h -> h.setBearerAuth(accessToken))
+                        .body(Map.of("token", cardToken))
+                        .retrieve()
+                        .body(JsonNode.class);
+
+                return mapToSavedCard(response);
         } catch (RestClientResponseException e) {
-            String responseBody = e.getResponseBodyAsString();
-            log.error("[MpCustomer] Erro Mercado Pago (SaveCard): {} - {}", e.getStatusCode(), responseBody);
-            try {
-                JsonNode errorNode = objectMapper.readTree(responseBody);
-                String message = "O Mercado Pago não pôde validar este cartão. Verifique os dados.";
-                
-                if (errorNode.has("cause") && errorNode.get("cause").isArray() && errorNode.get("cause").size() > 0) {
-                    message = errorNode.get("cause").get(0).path("description").asText(message);
+                String responseBody = e.getResponseBodyAsString();
+                log.error("[MpCustomer] Erro Mercado Pago (SaveCard): {} - {}", e.getStatusCode(), responseBody);
+                try {
+                        JsonNode errorNode = objectMapper.readTree(responseBody);
+                        String message = "O Mercado Pago não pôde validar este cartão. Verifique os dados.";
+
+                        if (errorNode.has("cause") && errorNode.get("cause").isArray() && errorNode.get("cause").size() > 0) {
+                                message = errorNode.get("cause").get(0).path("description").asText(message);
+                        }
+
+                        return SavedCard.builder()
+                                .error(true)
+                                .message(message)
+                                .build();
+                } catch (Exception ex) {
+                        return SavedCard.builder().error(true).message("Erro na comunicação com o provedor de pagamento.").build();
                 }
-                
-                return CardResponse.builder()
-                        .error(true)
-                        .message(message)
-                        .build();
-            } catch (Exception ex) {
-                return CardResponse.builder().error(true).message("Erro na comunicação com o provedor de pagamento.").build();
-            }
         } catch (Exception e) {
-            log.error("[MpCustomer] Erro ao salvar cartao: {}", e.getMessage());
-            return CardResponse.builder().error(true).message(e.getMessage()).build();
+                log.error("[MpCustomer] Erro ao salvar cartao: {}", e.getMessage());
+                return SavedCard.builder().error(true).message(e.getMessage()).build();
         }
     }
 
-    private CardResponse mapToCardResponse(JsonNode node) {
+    private SavedCard mapToSavedCard(JsonNode node) {
         if (node == null || node.isMissingNode()) return null;
-        return CardResponse.builder()
+        return SavedCard.builder()
                 .id(node.path("id").asText())
                 .lastFourDigits(node.path("last_four_digits").asText())
                 .issuerName(node.path("issuer").path("name").asText())
@@ -252,39 +258,17 @@ public class MercadoPagoCustomerClient {
     }
 
     private String getAccessToken() {
-        try {
-            Optional<String> configJson = configGateway.findConfigJson("MERCADO_PAGO", "PRODUCTION");
-            if (configJson.isPresent()) {
-                JsonNode root = objectMapper.readTree(configJson.get());
-                
-                // 1. Detecta o modo (sandbox ou production) do toggle do Dashboard
-                String mode = root.path("mode").asText("production").toLowerCase();
-                
-                // 2. Seleciona as credenciais baseadas no ambiente
-                JsonNode credentials;
-                if ("sandbox".equals(mode)) {
-                    credentials = root.path("test_credentials");
-                } else {
-                    credentials = root.path("production_credentials");
-                }
+        String activeToken = "sandbox".equalsIgnoreCase(mode) 
+            ? sandboxAccessToken 
+            : productionAccessToken;
 
-                // 3. Fallback para chaves legado se as novas pastas estiverem vazias
-                if (credentials.isMissingNode() || credentials.path("accessToken").isMissingNode() || credentials.path("accessToken").asText().isBlank()) {
-                    credentials = root.path("credentials");
-                }
-
-                String token = credentials.path("accessToken").asText(null);
-                if (token != null && !token.isBlank()) {
-                    String masked = token.length() > 10 ? token.substring(0, 10) + "..." : "***";
-                    log.info("[MP-CONFIG] Usando credenciais de {}. Token: {}", mode.toUpperCase(), masked);
-                    return token;
-                }
-                
-                log.warn("[MP-CONFIG] Nenhum Access Token configurado para o modo {}", mode);
-            }
-        } catch (Exception e) {
-            log.error("[MP-CONFIG] Erro ao carregar chaves do Mercado Pago do banco", e);
+        if (activeToken != null && !activeToken.isBlank()) {
+            String masked = activeToken.length() > 10 ? activeToken.substring(0, 10) + "..." : "***";
+            log.info("[MP-CONFIG] Usando credenciais de {}. Token: {}", mode.toUpperCase(), masked);
+            return activeToken;
         }
+
+        log.warn("[MP-CONFIG] Nenhum Access Token configurado para o modo {}", mode);
         return null;
     }
 

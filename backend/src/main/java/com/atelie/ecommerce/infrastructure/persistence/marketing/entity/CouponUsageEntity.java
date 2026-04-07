@@ -24,7 +24,7 @@ public class CouponUsageEntity {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    @Column(name = "order_id", nullable = false)
+    @Column(name = "order_id")
     private UUID orderId;
 
     @Column(name = "used_at", nullable = false)

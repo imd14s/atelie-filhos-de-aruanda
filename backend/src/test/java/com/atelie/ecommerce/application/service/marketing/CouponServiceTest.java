@@ -3,8 +3,10 @@ package com.atelie.ecommerce.application.service.marketing;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
 import com.atelie.ecommerce.domain.marketing.gateway.CouponGateway;
+import com.atelie.ecommerce.domain.marketing.gateway.CouponUserUsageGateway;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
+import com.atelie.ecommerce.domain.subscription.service.SubscriptionValidationService;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,6 +39,12 @@ class CouponServiceTest {
 
     @Mock
     private ProductVariantRepository variantRepository;
+
+    @Mock
+    private CouponUserUsageGateway couponUserUsageGateway;
+
+    @Mock
+    private SubscriptionValidationService subscriptionValidationService;
 
     @InjectMocks
     private CouponService couponService;
@@ -80,6 +88,11 @@ class CouponServiceTest {
             BigDecimal cartTotal,
             List<String> cartProductIds,
             UUID currentUserId,
+            Boolean isPublic,
+            Boolean requiresSubscription,
+            Integer usageLimitPerUser,
+            Integer userUsageCount,
+            boolean hasActiveSubscription,
             boolean expectedValid,
             String expectedMessage,
             String expectedErrorType,
@@ -97,6 +110,9 @@ class CouponServiceTest {
         coupon.setMinPurchaseValue(testCase.minPurchase);
         coupon.setOwnerId(testCase.ownerId);
         coupon.setValidProductIds(testCase.validProductIds);
+        coupon.setIsPublic(testCase.isPublic);
+        coupon.setRequiresSubscription(testCase.requiresSubscription);
+        coupon.setUsageLimitPerUser(testCase.usageLimitPerUser);
 
         when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
 
@@ -113,6 +129,16 @@ class CouponServiceTest {
             }
         }
 
+        if (testCase.usageLimitPerUser != null && testCase.usageLimitPerUser > 0) {
+            when(couponUserUsageGateway.getUsageCount(any(), eq(testCase.currentUserId)))
+                .thenReturn(testCase.userUsageCount != null ? testCase.userUsageCount : 0);
+        }
+
+        if (Boolean.TRUE.equals(testCase.requiresSubscription)) {
+            when(subscriptionValidationService.hasActiveSubscription(testCase.currentUserId))
+                .thenReturn(testCase.hasActiveSubscription);
+        }
+
         CouponValidationResult result = couponService.validate(CODE, testCase.currentUserId, testCase.cartTotal, testCase.cartProductIds);
  
         assertEquals(testCase.expectedValid, result.valid(), testCase.description);
@@ -127,14 +153,22 @@ class CouponServiceTest {
         UUID prodB = UUID.randomUUID();
 
         return Stream.of(
-                Arguments.of(new ValidateTestCase("Válido - Sem restrições", null, null, null, null, null, null, BigDecimal.valueOf(100), null, USER_ID, true, null, null, "LOW")),
-                Arguments.of(new ValidateTestCase("Erro - Expirado", LocalDateTime.now().minusDays(1), null, null, null, null, null, BigDecimal.valueOf(100), null, USER_ID, false, "Este cupom expirou.", "EXPIRED", "MEDIUM")),
-                Arguments.of(new ValidateTestCase("Erro - Limite de uso", null, 5, 5, null, null, null, BigDecimal.valueOf(100), null, USER_ID, false, "Este cupom atingiu o limite de uso.", "USAGE_LIMIT_REACHED", "MEDIUM")),
-                Arguments.of(new ValidateTestCase("Erro - Valor mínimo", null, null, null, BigDecimal.valueOf(200), null, null, BigDecimal.valueOf(100), null, USER_ID, false, "Valor mínimo para este cupom: R$ 200", "MIN_PURCHASE_NOT_MET", "LOW")),
-                Arguments.of(new ValidateTestCase("Erro - Dono diferente", null, null, null, null, otherUser, null, BigDecimal.valueOf(100), null, USER_ID, false, "Este cupom não está disponível para você.", "OWNER_MISMATCH", "MEDIUM")),
-                Arguments.of(new ValidateTestCase("Erro - Produtos específicos (carrinho vazio)", null, null, null, null, null, List.of(prodA), BigDecimal.valueOf(100), null, USER_ID, false, "Este cupom é válido apenas para produtos específicos.", "PRODUCT_RESTRICTION", "LOW")),
-                Arguments.of(new ValidateTestCase("Erro - Produto não permitido (inclui ID inválido)", null, null, null, null, null, List.of(prodA), BigDecimal.valueOf(100), List.of(prodB.toString(), "invalid-uuid"), USER_ID, false, "Este cupom não é válido para os produtos no seu carrinho.", "PRODUCT_NOT_ALLOWED", "MEDIUM")),
-                Arguments.of(new ValidateTestCase("Sucesso - Produto permitido", null, null, null, null, null, List.of(prodA), BigDecimal.valueOf(100), List.of(prodA.toString()), USER_ID, true, null, null, "LOW"))
+                Arguments.of(new ValidateTestCase("Válido - Sem restrições", null, null, null, null, null, null, BigDecimal.valueOf(100), null, USER_ID, null, null, null, null, false, true, null, null, "LOW")),
+                Arguments.of(new ValidateTestCase("Erro - Expirado", LocalDateTime.now().minusDays(1), null, null, null, null, null, BigDecimal.valueOf(100), null, USER_ID, null, null, null, null, false, false, "Este cupom expirou.", "EXPIRED", "MEDIUM")),
+                Arguments.of(new ValidateTestCase("Erro - Limite de uso", null, 5, 5, null, null, null, BigDecimal.valueOf(100), null, USER_ID, null, null, null, null, false, false, "Este cupom atingiu o limite de uso.", "USAGE_LIMIT_REACHED", "MEDIUM")),
+                Arguments.of(new ValidateTestCase("Erro - Valor mínimo", null, null, null, BigDecimal.valueOf(200), null, null, BigDecimal.valueOf(100), null, USER_ID, null, null, null, null, false, false, "Valor mínimo para este cupom: R$ 200", "MIN_PURCHASE_NOT_MET", "LOW")),
+                Arguments.of(new ValidateTestCase("Erro - Dono diferente (isPublic=false)", null, null, null, null, otherUser, null, BigDecimal.valueOf(100), null, USER_ID, false, null, null, null, false, false, "Este cupom é exclusivo.", "OWNER_MISMATCH", "MEDIUM")),
+                Arguments.of(new ValidateTestCase("Erro - Produtos específicos (carrinho vazio)", null, null, null, null, null, List.of(prodA), BigDecimal.valueOf(100), null, USER_ID, null, null, null, null, false, false, "Este cupom é válido apenas para produtos específicos.", "PRODUCT_RESTRICTION", "LOW")),
+                Arguments.of(new ValidateTestCase("Erro - Produto não permitido (inclui ID inválido)", null, null, null, null, null, List.of(prodA), BigDecimal.valueOf(100), List.of(prodB.toString(), "invalid-uuid"), USER_ID, null, null, null, null, false, false, "Este cupom não é válido para os produtos no seu carrinho.", "PRODUCT_NOT_ALLOWED", "MEDIUM")),
+                Arguments.of(new ValidateTestCase("Sucesso - Produto permitido", null, null, null, null, null, List.of(prodA), BigDecimal.valueOf(100), List.of(prodA.toString()), USER_ID, null, null, null, null, false, true, null, null, "LOW")),
+                Arguments.of(new ValidateTestCase("Erro - Cupom exclusivo (não é owner)", null, null, null, null, otherUser, null, BigDecimal.valueOf(100), null, USER_ID, false, null, null, null, false, false, "Este cupom é exclusivo.", "EXCLUSIVE_COUPON", "MEDIUM")),
+                Arguments.of(new ValidateTestCase("Sucesso - Cupom público (isPublic=true)", null, null, null, null, otherUser, null, BigDecimal.valueOf(100), null, USER_ID, true, null, null, null, false, true, null, null, "LOW")),
+                Arguments.of(new ValidateTestCase("Erro - Requer assinatura (sem assinatura)", null, null, null, null, null, null, BigDecimal.valueOf(100), null, USER_ID, null, true, null, null, false, false, "Este cupom requer assinatura ativa.", "SUBSCRIPTION_REQUIRED", "MEDIUM")),
+                Arguments.of(new ValidateTestCase("Sucesso - Requer assinatura (com assinatura)", null, null, null, null, null, null, BigDecimal.valueOf(100), null, USER_ID, null, true, null, null, true, true, null, null, "LOW")),
+                Arguments.of(new ValidateTestCase("Erro - Limite por usuário atingido", null, null, null, null, null, null, BigDecimal.valueOf(100), null, USER_ID, null, null, 2, 2, false, false, "Você atingiu o limite de uso deste cupom.", "USER_USAGE_LIMIT_REACHED", "MEDIUM")),
+                Arguments.of(new ValidateTestCase("Sucesso - Limite por usuário não atingido", null, null, null, null, null, null, BigDecimal.valueOf(100), null, USER_ID, null, null, 3, 1, false, true, null, null, "LOW")),
+                Arguments.of(new ValidateTestCase("Sucesso - isPublic=true + requiresSubscription=true + assinatura", null, null, null, null, otherUser, null, BigDecimal.valueOf(100), null, USER_ID, true, true, null, null, true, true, null, null, "LOW")),
+                Arguments.of(new ValidateTestCase("Erro - isPublic=true + requiresSubscription=true + sem assinatura", null, null, null, null, otherUser, null, BigDecimal.valueOf(100), null, USER_ID, true, true, null, null, false, false, "Este cupom requer assinatura ativa.", "SUBSCRIPTION_REQUIRED", "MEDIUM"))
         );
     }
 
@@ -231,11 +265,11 @@ class CouponServiceTest {
         coupon.setUsedCount(null);
         when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
 
-        couponService.incrementUsage(CODE);
+        couponService.incrementUsage(CODE, USER_ID);
         assertEquals(1, coupon.getUsedCount());
 
         coupon.setUsedCount(null);
-        couponService.decrementUsage(CODE); // usedCount == null -> no change
+        couponService.decrementUsage(CODE, USER_ID);
         assertNull(coupon.getUsedCount());
     }
 
@@ -246,7 +280,7 @@ class CouponServiceTest {
         coupon.setUsedCount(5);
         when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
 
-        couponService.decrementUsage(CODE);
+        couponService.decrementUsage(CODE, USER_ID);
 
         assertEquals(4, coupon.getUsedCount());
         verify(couponGateway).save(coupon);
@@ -259,7 +293,7 @@ class CouponServiceTest {
         coupon.setUsedCount(0);
         when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
 
-        couponService.decrementUsage(CODE);
+        couponService.decrementUsage(CODE, USER_ID);
         assertEquals(0, coupon.getUsedCount());
         verify(couponGateway, never()).save(any());
     }
@@ -276,5 +310,37 @@ class CouponServiceTest {
 
         assertEquals(10, result.getUsedCount());
         assertFalse(result.getActive());
+    }
+
+    @Test
+    @DisplayName("incrementUsage - Com usuário e uso por usuário")
+    void incrementUsage_WithUser() {
+        Coupon coupon = new Coupon();
+        coupon.setUsedCount(5);
+        coupon.setUsageLimitPerUser(3);
+        when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+        when(couponGateway.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        couponService.incrementUsage(CODE, USER_ID);
+
+        assertEquals(6, coupon.getUsedCount());
+        verify(couponUserUsageGateway).incrementUsage(coupon.getId(), USER_ID);
+        verify(couponGateway).save(coupon);
+    }
+
+    @Test
+    @DisplayName("decrementUsage - Com usuário e uso por usuário")
+    void decrementUsage_WithUser() {
+        Coupon coupon = new Coupon();
+        coupon.setUsedCount(5);
+        coupon.setUsageLimitPerUser(3);
+        when(couponGateway.findByCode(CODE)).thenReturn(Optional.of(coupon));
+        when(couponGateway.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        couponService.decrementUsage(CODE, USER_ID);
+
+        assertEquals(4, coupon.getUsedCount());
+        verify(couponUserUsageGateway).decrementUsage(coupon.getId(), USER_ID);
+        verify(couponGateway).save(coupon);
     }
 }

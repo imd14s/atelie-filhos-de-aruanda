@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.infrastructure.payment;
 
-import com.atelie.ecommerce.api.payment.dto.CardResponse;
+import com.atelie.ecommerce.domain.payment.model.SavedCard;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient;
 import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
 import com.atelie.ecommerce.domain.payment.model.PaymentRequest.PaymentItem;
@@ -352,7 +352,7 @@ class MercadoPagoGatewayAdapterDDTTest {
         @Test
         @DisplayName("[CF] T19: Salvar cartão com sucesso")
         void saveCard_Success() {
-            CardResponse response = CardResponse.builder()
+            SavedCard response = SavedCard.builder()
                     .id("card_123")
                     .lastFourDigits("1234")
                     .paymentMethodId("visa")
@@ -369,13 +369,13 @@ class MercadoPagoGatewayAdapterDDTTest {
         @Test
         @DisplayName("[CF] T20: Listar cartões do cliente")
         void listCards_Success() {
-            CardResponse card1 = CardResponse.builder()
+            SavedCard card1 = SavedCard.builder()
                     .id("card_1")
                     .lastFourDigits("1234")
                     .paymentMethodId("visa")
                     .build();
 
-            CardResponse card2 = CardResponse.builder()
+            SavedCard card2 = SavedCard.builder()
                     .id("card_2")
                     .lastFourDigits("5678")
                     .paymentMethodId("mastercard")

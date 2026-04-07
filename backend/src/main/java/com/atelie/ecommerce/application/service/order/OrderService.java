@@ -5,6 +5,7 @@ import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.exception.PaymentProcessingException;
 import com.atelie.ecommerce.domain.order.dto.CreateOrderRequest;
 import com.atelie.ecommerce.api.shipping.dto.ShippingOptionResponse;
+import com.atelie.ecommerce.domain.shipping.model.ShippingOptionVO;
 import com.atelie.ecommerce.application.service.shipping.ShippingService;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.audit.AuditService;
@@ -172,25 +173,20 @@ public class OrderService {
         if (request.shippingZipCode() != null && !request.shippingZipCode().isBlank()) {
             try {
                 var shippingItems = request.items().stream()
-                        .map(i -> {
-                            var item = new com.atelie.ecommerce.api.shipping.dto.ShippingQuoteRequest.ShippingItem();
-                            item.setProductId(i.productId());
-                            item.setQuantity(i.quantity());
-                            return item;
-                        }).collect(Collectors.toList());
- 
+                        .map(i -> (Object) i)
+                        .collect(java.util.stream.Collectors.toList());
+  
                 var quoteResponse = shippingService.quote(request.shippingZipCode(), totalOrder, request.shippingProvider(), shippingItems);
                 
-                if (quoteResponse != null && quoteResponse.getOptions() != null) {
-                    // Tenta encontrar o serviço exato pelo ID ou Provider
-                    recalculatedShippingCost = quoteResponse.getOptions().stream()
+                if (quoteResponse != null && quoteResponse.options() != null && !quoteResponse.options().isEmpty()) {
+                    recalculatedShippingCost = quoteResponse.options().stream()
                             .filter(opt -> {
-                                String optId = opt.getId();
+                                String optId = opt.id();
                                 return optId != null && optId.equals(request.shippingServiceId());
                             })
-                            .map(ShippingOptionResponse::getPrice)
+                            .map(ShippingOptionVO::price)
                             .findFirst()
-                            .orElse(quoteResponse.getShippingCost() != null ? quoteResponse.getShippingCost() : BigDecimal.ZERO);
+                            .orElse(quoteResponse.shippingCost() != null ? quoteResponse.shippingCost() : BigDecimal.ZERO);
                 }
             } catch (Exception e) {
                 log.error("Erro ao re-calcular frete para pedido. Usando valor do request como fallback (PERIGO), ou zero.", e);
@@ -288,7 +284,8 @@ public class OrderService {
         orderRepository.save(order);
   
         if (order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
-            couponService.incrementUsage(order.getCouponCode());
+            UUID userId = order.getUserId() != null ? UUID.fromString(order.getUserId()) : null;
+            couponService.incrementUsage(order.getCouponCode(), userId);
         }
   
         auditService.log(

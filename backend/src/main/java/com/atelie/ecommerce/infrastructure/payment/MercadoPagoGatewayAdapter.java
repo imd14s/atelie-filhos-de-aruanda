@@ -1,6 +1,5 @@
 package com.atelie.ecommerce.infrastructure.payment;
 
-import com.atelie.ecommerce.api.payment.dto.CardResponse;
 import com.atelie.ecommerce.infrastructure.serviceengine.ServiceOrchestrator;
 import com.atelie.ecommerce.infrastructure.serviceengine.ServiceResult;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient;
@@ -37,14 +36,12 @@ public class MercadoPagoGatewayAdapter implements PaymentGatewayPort {
 
     @Override
     public SavedCard saveCard(String customerId, String cardToken) {
-        return mapToSavedCard(client.saveCard(customerId, cardToken));
+        return client.saveCard(customerId, cardToken);
     }
 
     @Override
     public List<SavedCard> listCards(String customerId) {
-        return client.listCards(customerId).stream()
-                .map(this::mapToSavedCard)
-                .collect(Collectors.toList());
+        return client.listCards(customerId);
     }
 
     @Override
@@ -233,21 +230,6 @@ public class MercadoPagoGatewayAdapter implements PaymentGatewayPort {
                 .error(!result.success())
                 .errorMessage((String) payload.get("message"))
                 .rawPayload(payload)
-                .build();
-    }
-
-    private SavedCard mapToSavedCard(CardResponse response) {
-        if (response == null) return null;
-        return SavedCard.builder()
-                .id(response.getId())
-                .lastFourDigits(response.getLastFourDigits())
-                .issuerName(response.getIssuerName())
-                .paymentMethodId(response.getPaymentMethodId())
-                .thumbnail(response.getThumbnail())
-                .expirationMonth(response.getExpirationMonth())
-                .expirationYear(response.getExpirationYear())
-                .error(response.isError())
-                .message(response.getMessage())
                 .build();
     }
 }

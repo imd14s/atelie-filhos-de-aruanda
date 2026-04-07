@@ -8,11 +8,15 @@ public record CouponResponseDTO(
     UUID id,
     String code,
     String description,
-    String discountType, // PERCENTAGE, FIXED
+    String discountType,
     BigDecimal discountValue,
     BigDecimal minPurchaseAmount,
+    LocalDateTime validFrom,
     LocalDateTime expiresAt,
     boolean active,
     Integer usageLimit,
-    Integer usageCount
+    Integer usageCount,
+    Integer usageLimitPerUser,
+    Boolean isPublic,
+    Boolean requiresSubscription
 ) {}

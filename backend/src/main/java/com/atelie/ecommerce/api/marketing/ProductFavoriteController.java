@@ -69,7 +69,16 @@ public class ProductFavoriteController {
  
     @GetMapping("/ranking")
     public ResponseEntity<List<FavoriteRankingDTO>> getRanking() {
-        return ResponseEntity.ok(favoriteService.getRanking());
+        List<FavoriteRankingDTO> ranking = favoriteService.getRanking().stream()
+                .map(pf -> new FavoriteRankingDTO(
+                        pf.getProductId(),
+                        pf.getProductName(),
+                        pf.getProductImage(),
+                        pf.getProductPrice(),
+                        0L
+                ))
+                .toList();
+        return ResponseEntity.ok(ranking);
     }
  
     private FavoriteResponseDTO toResponseDTO(ProductFavorite domain) {

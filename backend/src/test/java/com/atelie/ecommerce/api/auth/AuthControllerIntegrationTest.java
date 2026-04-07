@@ -89,17 +89,17 @@ if (expectedStatus == 200) {
         );
     }
 
-    @DisplayName("DDT: Google Login - Integração")
+    @DisplayName("DDT: Google Login - Integração com idToken")
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideGoogleLoginScenarios")
-    void googleLogin_DDT(String scenario, String token, int expectedStatus) throws Exception {
+    void googleLogin_DDT(String scenario, String idToken, int expectedStatus) throws Exception {
         GoogleLoginRequest request = new GoogleLoginRequest();
-        request.setAccessToken(token);
+        request.setIdToken(idToken);
 
-if (expectedStatus == 200) {
-                given(authService.googleLogin(anyString(), anyString(), anyString(), anyString(), anyString())).willReturn(new LoginResponse("mock-token"));
-        } else {
-                given(authService.googleLogin(anyString(), anyString(), anyString(), anyString(), anyString())).willThrow(new BusinessException("Google Auth Failed"));
+        if (expectedStatus == 200) {
+                given(authService.googleLogin(anyString(), anyString())).willReturn(new LoginResponse("mock-token"));
+        } else if (expectedStatus == 422) {
+                given(authService.googleLogin(anyString(), anyString())).willThrow(new IllegalArgumentException("Invalid Google ID token."));
         }
 
         mockMvc.perform(post("/api/auth/sessions/google")
@@ -117,9 +117,9 @@ if (expectedStatus == 200) {
 
     private static Stream<Arguments> provideGoogleLoginScenarios() {
         return Stream.of(
-            Arguments.of("[CF] Sucesso Google", "valid-token", 200),
+            Arguments.of("[CF] Sucesso Google", "valid-id-token", 200),
             Arguments.of("[FE] Token Inválido", "invalid-token", 422),
-            Arguments.of("[BC] Token Vazio", "", 422)
+            Arguments.of("[BC] Token Vazio", "", 400)
         );
     }
 

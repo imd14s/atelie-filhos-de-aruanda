@@ -4,6 +4,7 @@ import com.atelie.ecommerce.infrastructure.serviceengine.ServiceDriver;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
@@ -24,6 +25,15 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
 
     private final RestClient restClient;
     private final Environment env;
+
+    @Value("${app.mercadopago.mode:sandbox}")
+    private String mode;
+
+    @Value("${app.mercadopago.sandbox.access-token:}")
+    private String sandboxAccessToken;
+
+    @Value("${app.mercadopago.production.access-token:}")
+    private String productionAccessToken;
 
     public MercadoPagoPaymentDriver(Environment env, RestClient.Builder restClientBuilder) {
         this.env = env;
@@ -513,33 +523,21 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
     }
 
     private String getAccessToken(Map<String, Object> config) {
-        // 1. Detecta o modo (sandbox ou production) do toggle do Dashboard
-        String mode = (String) config.getOrDefault("mode", "production");
-        mode = mode.toLowerCase();
+        String currentMode = (config != null && config.containsKey("mode")) 
+            ? (String) config.get("mode") 
+            : mode;
         
-        // 2. Seleciona as credenciais baseadas no ambiente
-        Map<String, Object> credentials;
-        if ("sandbox".equals(mode)) {
-            credentials = (Map<String, Object>) config.get("test_credentials");
-        } else {
-            credentials = (Map<String, Object>) config.get("production_credentials");
+        String activeToken = "sandbox".equalsIgnoreCase(currentMode) 
+            ? sandboxAccessToken 
+            : productionAccessToken;
+
+        if (activeToken != null && !activeToken.isBlank()) {
+            String masked = activeToken.length() > 10 ? activeToken.substring(0, 10) + "..." : "***";
+            log.info("[MP-DRIVER] Usando credenciais de {}. Token: {}", currentMode.toUpperCase(), masked);
+            return activeToken;
         }
 
-        // 3. Fallback para chaves legado se as novas pastas estiverem vazias ou nulas
-        if (credentials == null || !credentials.containsKey("accessToken") || credentials.get("accessToken") == null || ((String)credentials.get("accessToken")).isBlank()) {
-            credentials = (Map<String, Object>) config.get("credentials");
-        }
-
-        if (credentials != null && credentials.containsKey("accessToken")) {
-            String token = (String) credentials.get("accessToken");
-            if (token != null && !token.isBlank()) {
-                String masked = token.length() > 10 ? token.substring(0, 10) + "..." : "***";
-                log.info("[MP-DRIVER] Usando credenciais de {}. Token: {}", mode.toUpperCase(), masked);
-                return token;
-            }
-        }
-
-        log.warn("[MP-DRIVER] Nenhum Access Token configurado para o modo {}", mode);
+        log.warn("[MP-DRIVER] Nenhum Access Token configurado para o modo {}", currentMode);
         return null;
     }
 

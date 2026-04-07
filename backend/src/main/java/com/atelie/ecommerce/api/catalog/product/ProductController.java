@@ -2,7 +2,7 @@ package com.atelie.ecommerce.api.catalog.product;
 
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.domain.catalog.model.Product;
-import com.atelie.ecommerce.api.catalog.product.dto.ProductImageResponse;
+import com.atelie.ecommerce.domain.catalog.model.ProductImageResponse;
 import com.atelie.ecommerce.api.catalog.product.dto.ProductCreateRequest;
 import com.atelie.ecommerce.api.catalog.product.dto.ProductUpdateRequest;
 import com.atelie.ecommerce.api.catalog.product.dto.ProductResponse;

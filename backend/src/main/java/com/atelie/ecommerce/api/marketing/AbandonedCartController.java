@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/marketing/abandoned-carts")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
+@PreAuthorize("hasRole('ADMIN') or hasRole('EMPLOYEE')")
 public class AbandonedCartController {
 
     private final AbandonedCartService abandonedCartService;

@@ -93,56 +93,79 @@ public class Product {
 
 ```
 1. Receive Product + MultipartFile[]
-   ↓
-2. Upload images to Cloudinary → cidMap
-   ↓
-3. Create ProductEntity with UUID
-   ↓
-4. Map Domain → Entity (mapToEntity)
-   ↓
-5. Set Category (if provided)
-   ↓
-6. Process Variants (clear, add new)
-   ↓
-7. Validate SKU (duplicates)
-   ↓
-8. Sync Media (images)
-   ↓
-9. Save → ProductEntity
-   ↓
-10. Publish ProductSavedEvent(isNew=true)
-   ↓
-11. Return persistenceMapper.toDomain(saved)
+↓
+2. Create ProductEntity with UUID
+↓
+3. Map Domain → Entity (mapToEntity)
+↓
+4. Set Category (if provided)
+↓
+5. Process Variants (clear, add new)
+↓
+6. Validate SKU (duplicates)
+↓
+7. Sync Media (estrutura inicial)
+↓
+8. Save → ProductEntity (transação banco)
+↓
+9. Publish ProductSavedEvent(isNew=true)
+↓
+10. Upload images to Cloudinary (se houver imagens) → cidMap
+↓
+11. sanitizeAndMapEntityImages (processa media com URLs do Cloudinary)
+↓
+12. Save → ProductEntity (apenas se houve upload de imagens)
+↓
+13. Return persistenceMapper.toDomain(saved)
 ```
+
+> **Importante:** O upload para o Cloudinary (passo 10) ocorre **após** o salvamento inicial do produto no banco de dados (passo 8). Isso garante que:
+> - Validações de SKU e regras de negócio são verificadas antes de qualquer upload
+> - Não há lixo no Cloudinary se validações falharem
+> - A transação do banco é atômica (produto válido)
+> - Servidor externo (Cloudinary) é acionado apenas após garantia de consistência
+> - O processamento de mídia (sanitizeAndMapEntityImages) ocorre sempre, mesmo sem upload
 
 ## 7. Regras de Negócio
 
 | Regra | Descrição |
 |-------|-----------|
-| **SKU** | Obrigatório, não pode duplicar |
+| **SKU** | Gerado automaticamente se não fornecido (formato: `SKU-{uuid-prefix}-{index}`). Não pode duplicar se fornecido manualmente |
 | **GTIN** | EAN-13 gerado automaticamente se não fornecido |
 | **Imagem Capa** | `isCover=true` apenas uma por variante |
 | **Estoque** | Movimento IN/OUT registrado no InventoryService |
 | **Cache** | `@CacheEvict(value="products")` no save/update |
 | **Slug** | Gerado automaticamente a partir do nome |
+| **Nome** | Obrigatório. Usado para gerar slug e SKU automático |
+| **Variantes** | Se nenhuma variante informada, cria variante padrão com preço 0 |
 
 ## 8. Testes e Garantia de Qualidade
 
 ### Testes Unitários
 - **Cenário:** Criar produto com SKU duplicado
-  - Given: Product com SKU existente
-  - When: saveProduct() chamado
-  - Then: Lança DuplicateResourceException
+- Given: Product com SKU existente
+- When: saveProduct() chamado
+- Then: Lança DuplicateResourceException
 
 - **Cenário:** Upload de imagem inválida
-  - Given: MultipartFile vazio
-  - When: uploadImage() chamado
-  - Then: Lança IllegalArgumentException
+- Given: MultipartFile vazio
+- When: uploadImage() chamado
+- Then: Lança IllegalArgumentException
 
 - **Cenário:** Toggle product ativo
-  - Given: Produto ativo
-  - When: toggleProductActive() chamado
-  - Then: Produto становится inativo
+- Given: Produto ativo
+- When: toggleProductActive() chamado
+- Then: Produto становится inativo
+
+- **Cenário:** Criação de produto sem imagens
+- Given: Product válido sem imagens
+- When: saveProduct() chamado
+- Then: Produto salvo sem upload para Cloudinary
+
+- **Cenário:** Criação de produto com imagens
+- Given: Product válido com MultipartFile[]
+- When: saveProduct() chamado
+- Then: 1) Produto salvo no banco, 2) Upload para Cloudinary realizado, 3) URLs atualizadas
 
 ### Testes de Integração
 - `ProductServiceDDTTest` - Data-driven tests
@@ -151,18 +174,20 @@ public class Product {
 ### Problemas Conhecidos (Auditoria)
 - **Refatoração CA:** ProductImageResponse movido para domain.catalog.model
 - **Violação CA:** import `api.catalog.product.dto.ProductImageResponse` encontrado - corrigido
+- **Fluxo de Upload:** Upload de imagens movido para pós-transação para evitar lixo no Cloudinary em caso de falha de validação
 
 ## 9. Credenciais e Variáveis de Ambiente
 ```env
-# Cloudinary
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
+# Cloudinary (formato completo: cloudinary://api_key:api_secret@cloud_name)
+# A API extrai automaticamente: cloud_name, api_key, api_secret a partir de CLOUDINARY_URL
+CLOUDINARY_URL=cloudinary://1234567890abcdef:abcdef1234567890@mycloudname
 CLOUDINARY_FOLDER=products
 
 # Cache
 SPRING_CACHE_TYPE=simple
 ```
+
+> **Nota:** O projeto utiliza apenas a variável `CLOUDINARY_URL` que contém todas as credenciais concatenadas. A biblioteca Cloudinary extrai automaticamente os valores de `cloud_name`, `api_key` e `api_secret` a partir dessa URL.
 
 ---
 

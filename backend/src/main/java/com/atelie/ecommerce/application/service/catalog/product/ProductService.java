@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.application.service.catalog.product;
 
-import com.atelie.ecommerce.api.catalog.product.dto.ProductImageResponse;
+import com.atelie.ecommerce.domain.catalog.model.ProductImageResponse;
 import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.catalog.event.ProductSavedEvent;
@@ -57,80 +57,88 @@ public class ProductService {
                 .orElseThrow(() -> new NotFoundException("Product not found with id: " + id));
     }
 
-    @CacheEvict(value = "products", allEntries = true)
-    @Transactional
-    public Product saveProduct(Product product, MultipartFile[] images) {
-        Map<String, String> cidMap = uploadAndMapImages(images);
+@CacheEvict(value = "products", allEntries = true)
+@Transactional
+public Product saveProduct(Product product, MultipartFile[] images) {
+log.info("Iniciando criação de produto: {}", product.getName());
 
-        ProductEntity entity = new ProductEntity();
-        entity.setId(UUID.randomUUID());
-        entity.setCreatedAt(LocalDateTime.now());
-        
-        mapToEntity(product, entity);
+ProductEntity entity = new ProductEntity();
+entity.setId(UUID.randomUUID());
+entity.setCreatedAt(LocalDateTime.now());
 
-        if (product.getCategoryId() != null) {
-            CategoryEntity category = categoryGateway.findById(product.getCategoryId())
-                    .map(c -> {
-                        CategoryEntity ce = new CategoryEntity();
-                        ce.setId(c.getId());
-                        ce.setName(c.getName());
-                        return ce;
-                    })
-                    .orElseThrow(() -> new NotFoundException("Categoria não encontrada: " + product.getCategoryId()));
-            entity.setCategory(category);
-        }
+mapToEntity(product, entity);
 
-        if (product.getVariants() != null && !product.getVariants().isEmpty()) {
-            entity.getVariants().clear();
-            
-            Map<UUID, ProductVariantEntity> domainIdToEntityMap = new HashMap<>();
-            List<ProductVariantEntity> variantEntities = new ArrayList<>();
+if (product.getCategoryId() != null) {
+CategoryEntity category = categoryGateway.findById(product.getCategoryId())
+.map(c -> {
+CategoryEntity ce = new CategoryEntity();
+ce.setId(c.getId());
+ce.setName(c.getName());
+return ce;
+})
+.orElseThrow(() -> new NotFoundException("Categoria não encontrada: " + product.getCategoryId()));
+entity.setCategory(category);
+}
 
-            for (var vDto : product.getVariants()) {
-                ProductVariantEntity ve = new ProductVariantEntity();
-                mapVariantToEntity(vDto, ve, entity, product);
-                ve.setProduct(entity);
-                if (vDto.getId() != null) domainIdToEntityMap.put(vDto.getId(), ve);
-                variantEntities.add(ve);
-            }
+if (product.getVariants() != null && !product.getVariants().isEmpty()) {
+entity.getVariants().clear();
 
-            UUID explicitParentId = product.getParentVariantId();
-            boolean foundMain = false;
+Map<UUID, ProductVariantEntity> domainIdToEntityMap = new HashMap<>();
+List<ProductVariantEntity> variantEntities = new ArrayList<>();
 
-            if (explicitParentId != null && domainIdToEntityMap.containsKey(explicitParentId)) {
-                domainIdToEntityMap.get(explicitParentId).setIsMain(true);
-                foundMain = true;
-            }
+for (var vDto : product.getVariants()) {
+ProductVariantEntity ve = new ProductVariantEntity();
+mapVariantToEntity(vDto, ve, entity, product);
+ve.setProduct(entity);
+if (vDto.getId() != null) domainIdToEntityMap.put(vDto.getId(), ve);
+variantEntities.add(ve);
+}
 
-            if (!foundMain) {
-                for (var ve : variantEntities) {
-                    if (Boolean.TRUE.equals(ve.getIsMain())) {
-                        foundMain = true;
-                        break;
-                    }
-                }
-            }
+UUID explicitParentId = product.getParentVariantId();
+boolean foundMain = false;
 
-            if (!foundMain && !variantEntities.isEmpty()) {
-                variantEntities.get(0).setIsMain(true);
-            }
+if (explicitParentId != null && domainIdToEntityMap.containsKey(explicitParentId)) {
+domainIdToEntityMap.get(explicitParentId).setIsMain(true);
+foundMain = true;
+}
 
-            entity.getVariants().addAll(variantEntities);
-        }
+if (!foundMain) {
+for (var ve : variantEntities) {
+if (Boolean.TRUE.equals(ve.getIsMain())) {
+foundMain = true;
+break;
+}
+}
+}
 
-        List<ProductVariantEntity> finalVariants = new ArrayList<>(entity.getVariants());
-        prepareVariants(entity, finalVariants, true, product);
-        validateVariantsSku(entity, finalVariants);
-        validateVariantsSkuAgainstDatabase(finalVariants, null);
+if (!foundMain && !variantEntities.isEmpty()) {
+variantEntities.get(0).setIsMain(true);
+}
 
-        sanitizeAndMapEntityImages(entity, finalVariants, product, cidMap);
-        syncImagesFromVariants(entity);
+entity.getVariants().addAll(variantEntities);
+}
 
-        ProductEntity saved = productGateway.save(entity);
-        eventPublisher.publishEvent(new ProductSavedEvent(saved.getId(), true));
+List<ProductVariantEntity> finalVariants = new ArrayList<>(entity.getVariants());
+prepareVariants(entity, finalVariants, true, product);
+validateVariantsSku(entity, finalVariants);
+validateVariantsSkuAgainstDatabase(finalVariants, null);
 
-        return persistenceMapper.toDomain(saved);
-    }
+syncImagesFromVariants(entity);
+
+ProductEntity saved = productGateway.save(entity);
+log.info("Produto salvo no banco com ID: {}", saved.getId());
+
+eventPublisher.publishEvent(new ProductSavedEvent(saved.getId(), true));
+
+Map<String, String> cidMap = (images != null && images.length > 0) ? uploadAndMapImages(images) : new HashMap<>();
+sanitizeAndMapEntityImages(saved, saved.getVariants() != null ? new ArrayList<>(saved.getVariants()) : null, product, cidMap);
+if (images != null && images.length > 0) {
+saved = productGateway.save(saved);
+log.info("Imagens processadas e produto atualizado com sucesso");
+}
+
+return persistenceMapper.toDomain(saved);
+}
 
     @CacheEvict(value = "products", allEntries = true)
     @Transactional

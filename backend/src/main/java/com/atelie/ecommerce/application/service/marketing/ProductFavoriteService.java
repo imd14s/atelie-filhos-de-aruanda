@@ -1,8 +1,7 @@
 package com.atelie.ecommerce.application.service.marketing;
 
-import com.atelie.ecommerce.api.marketing.dto.FavoriteRankingDTO;
-import com.atelie.ecommerce.domain.marketing.gateway.ProductFavoriteGateway;
 import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
+import com.atelie.ecommerce.domain.marketing.gateway.ProductFavoriteGateway;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,16 +35,8 @@ public class ProductFavoriteService {
     }
 
     @Transactional(readOnly = true)
-    public List<FavoriteRankingDTO> getRanking() {
-        return favoriteGateway.findRanking().stream()
-            .map(pf -> new FavoriteRankingDTO(
-                pf.getProductId(),
-                pf.getProductName(),
-                pf.getProductImage(),
-                pf.getProductPrice(),
-                0L
-            ))
-            .toList();
+    public List<ProductFavorite> getRanking() {
+        return favoriteGateway.findRanking();
     }
 
     @Transactional

@@ -20,8 +20,12 @@ public class CouponMapper {
                 .value(request.getValue())
                 .minPurchaseValue(request.getMinPurchaseValue())
                 .usageLimit(request.getMaxUsage())
+                .usageLimitPerUser(request.getUsageLimitPerUser())
                 .endDate(request.getExpiresAt())
                 .active(request.isActive())
+                .isPublic(request.getIsPublic())
+                .requiresSubscription(request.getRequiresSubscription())
+                .validProductIds(request.getValidProductIds())
                 .build();
     }
 
@@ -30,14 +34,18 @@ public class CouponMapper {
         return new CouponResponseDTO(
             coupon.getId(),
             coupon.getCode(),
-            null, // description - add to entity if needed
+            null,
             coupon.getType() != null ? coupon.getType().name() : "FIXED",
             coupon.getValue(),
             coupon.getMinPurchaseValue(),
+            coupon.getStartDate(),
             coupon.getEndDate(),
             Boolean.TRUE.equals(coupon.getActive()),
             coupon.getUsageLimit(),
-            coupon.getUsedCount() != null ? coupon.getUsedCount() : 0
+            coupon.getUsedCount() != null ? coupon.getUsedCount() : 0,
+            coupon.getUsageLimitPerUser(),
+            coupon.getIsPublic(),
+            coupon.getRequiresSubscription()
         );
     }
 

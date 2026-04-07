@@ -29,13 +29,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.atelie.ecommerce.api.analytics.dto.AnalyticsEventRequest;
-import com.atelie.ecommerce.api.analytics.dto.CustomerProfileResponse;
-import com.atelie.ecommerce.api.analytics.dto.DashboardMetricsResponse;
-import com.atelie.ecommerce.api.analytics.dto.DemographicMetricsResponse;
-import com.atelie.ecommerce.api.analytics.dto.FunnelMetricsResponse;
-import com.atelie.ecommerce.api.analytics.dto.PerformanceMetricsResponse;
-import com.atelie.ecommerce.api.analytics.dto.ProductPerformanceResponse;
-import com.atelie.ecommerce.api.analytics.dto.RetentionMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.CustomerProfileResponse;
+import com.atelie.ecommerce.domain.analytics.model.DashboardMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.DemographicMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.FunnelMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.PerformanceMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.ProductPerformanceResponse;
+import com.atelie.ecommerce.domain.analytics.model.RetentionMetricsResponse;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
@@ -132,8 +132,8 @@ class AnalyticsServiceTest {
         PerformanceMetricsResponse response = analyticsService.getPerformanceMetrics();
 
         assertNotNull(response);
-        assertEquals(100, response.totalRequests());
-        assertEquals(15.0, response.errorRate().doubleValue());
+        assertEquals(100, response.visits());
+        assertEquals(15.0, response.bounceRate().doubleValue());
     }
 
     @Test
@@ -152,12 +152,12 @@ class AnalyticsServiceTest {
         assertNotNull(response);
         
         assertEquals(1L, response.devices().stream()
-                .filter(m -> "Mobile".equals(m.name()))
-                .findFirst().orElseThrow().count());
+                .filter(m -> "Mobile".equals(m.label()))
+                .findFirst().orElseThrow().value());
 
         assertEquals(1L, response.states().stream()
-                .filter(m -> "SP".equals(m.name()))
-                .findFirst().orElseThrow().count());
+                .filter(m -> "SP".equals(m.label()))
+                .findFirst().orElseThrow().value());
     }
 
     @Test
@@ -203,8 +203,8 @@ class AnalyticsServiceTest {
         RetentionMetricsResponse response = analyticsService.getRetentionMetrics();
 
         assertNotNull(response);
-        assertEquals(20.0, response.returningRate().doubleValue());
-        assertEquals(100.0, response.lifetimeValue().doubleValue());
+        assertEquals(20.0, response.retentionRate().doubleValue());
+        assertEquals(100.0, response.customerLifetimeValue().doubleValue());
     }
 
     @Test

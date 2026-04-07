@@ -207,8 +207,8 @@ backend/src/main/java/com/atelie/ecommerce/
 | Regra | Descrição |
 |-------|-----------|
 | **JWT** | Token Bearer em cookie HttpOnly |
-| **X-App-ID** | Header para区分 ambiente (store/admin) |
-| **Roles** | CUSTOMER, ADMIN, STAFF |
+| **X-App-ID** | Header para ambiente (store/admin) |
+| **Roles** | CUSTOMER, ADMIN, EMPLOYEE |
 | **Senha** | BCrypt hash |
 | **Google OAuth** | Validação via Google API |
 
@@ -236,16 +236,67 @@ backend/src/main/java/com/atelie/ecommerce/
 - `verify_DDT` - Data-driven test para verificação
 
 ## 8. Credenciais e Variáveis de Ambiente
-```env
-# JWT
-JWT_SECRET=your_jwt_secret_key_min_256_chars
-JWT_EXPIRATION=86400000
 
-# Google OAuth
-GOOGLE_CLIENT_ID=client-id-google
-GOOGLE_CLIENT_SECRET=client-secret-google
-GOOGLE_REDIRECT_URI=https://seudominio.com/oauth/callback
+### Variáveis de Ambiente (JWT)
+```env
+# JWT Configuration (Spring: app.security.jwt.*)
+app.security.jwt.secret=${JWT_SECRET:***REMOVED***}
+app.security.jwt.expiration-ms=${JWT_EXPIRATION_MS:86400000}
+app.security.jwt.roles-claim=${JWT_ROLES_CLAIM:roles}
 ```
+
+> **Nota:** As variáveis reais usam o prefixo `app.security.jwt.secret`, não `JWT_SECRET`.
+
+### Google OAuth - ✅ SEGURANÇA IMPLEMENTADA
+
+**STATUS ATUAL:** A vulnerabilidade crítica foi **corrigida**. O backend agora valida o `idToken` com a Google API antes de confiar nos dados.
+
+**Fluxo Seguro (Implementado):**
+1. Frontend → Google OAuth (no navegador) → Recebe `idToken`
+2. Frontend → Backend `{ idToken: "Google JWT" }`
+3. Backend → Google API (valida token via `GoogleIdTokenVerifier`)
+4. Backend → Extrai dados do payload validado (`GoogleUserInfo`)
+5. Backend → Cria/atualiza usuário com dados validados
+
+**Implementação (AuthService.java):**
+```java
+public LoginResponse googleLogin(String idTokenString, String appId) {
+    // 1. Validar token com Google API
+    GoogleUserInfo googleUser = googleAuthService.validateIdToken(idTokenString);
+    
+    // 2. Extrair dados do payload validado
+    String email = googleUser.email();
+    String googleId = googleUser.googleId();
+    
+    // 3. Criar/atualizar usuário com dados validados
+}
+```
+
+**Componentes Criados:**
+- `GoogleAuthService` — Valida `idToken` usando `GoogleIdTokenVerifier` (Google API Client)
+- `GoogleUserInfo` — Record com dados extraídos do payload validado
+- Configuração: `app.security.google.client-id` via `GOOGLE_CLIENT_ID` env var
+
+**Dependência Adicionada:**
+```xml
+<dependency>
+  <groupId>com.google.api-client</groupId>
+  <artifactId>google-api-client</artifactId>
+  <version>2.2.0</version>
+</dependency>
+```
+
+**Status:** 🟢 **RESOLVIDO** — Validação backend implementada.
+
+### Credenciais no Banco de Dados (Tabela `users`)
+
+| Coluna | Tipo | Descrição | Segurança |
+|--------|------|-----------|-----------|
+| `password` | VARCHAR(255) | Hash BCrypt | ✅ Criptografado |
+| `google_id` | VARCHAR(255) | ID Google vinculado | ⚠️ Texto plano |
+| `verification_token` | VARCHAR(255) | Token verificação email | ⚠️ Texto plano |
+| `reset_password_token` | VARCHAR(255) | Token reset senha | ⚠️ Texto plano |
+| `reset_password_expires_at` | TIMESTAMP | Expiração token | - |
 
 ---
 

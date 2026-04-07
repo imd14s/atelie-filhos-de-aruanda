@@ -226,18 +226,18 @@ if (scenario.expectedException() != null) {
         lenient().when(tokenProvider.generateToken(any())).thenReturn("google-jwt");
 
 if (scenario.expectedException() != null) {
-                assertThrows(scenario.expectedException(), () -> authService.googleLogin(scenario.email(), scenario.name(), scenario.picture(), null, scenario.appId()));
+                assertThrows(scenario.expectedException(), () -> authService.googleLogin(scenario.email(), scenario.appId()));
         } else {
                 if (scenario.appId().equals("dashboard") && scenario.existingUser() != null && scenario.existingUser().getRole() == Role.CUSTOMER) {
-                        assertThrows(AccessDeniedException.class, () -> authService.googleLogin(scenario.email(), scenario.name(), scenario.picture(), null, scenario.appId()));
-                        return;
-                }
-                if (scenario.appId().equals("store") && scenario.existingUser() != null && scenario.existingUser().getRole() == Role.ADMIN) {
-                        assertThrows(AccessDeniedException.class, () -> authService.googleLogin(scenario.email(), scenario.name(), scenario.picture(), null, scenario.appId()));
+assertThrows(AccessDeniedException.class, () -> authService.googleLogin(scenario.email(), scenario.appId()));
+return;
+}
+if (scenario.appId().equals("store") && scenario.existingUser() != null && scenario.existingUser().getRole() == Role.ADMIN) {
+assertThrows(AccessDeniedException.class, () -> authService.googleLogin(scenario.email(), scenario.appId()));
                         return;
                 }
 
-                LoginResponse response = authService.googleLogin(scenario.email(), scenario.name(), scenario.picture(), null, scenario.appId());
+                LoginResponse response = authService.googleLogin(scenario.email(), scenario.appId());
             assertNotNull(response);
             if (scenario.expectedName() != null) {
                 assertEquals(scenario.expectedName(), response.getName());

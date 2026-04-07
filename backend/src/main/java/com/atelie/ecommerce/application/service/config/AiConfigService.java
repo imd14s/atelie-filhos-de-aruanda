@@ -4,6 +4,7 @@ import com.atelie.ecommerce.domain.config.gateway.AiConfigGateway;
 import com.atelie.ecommerce.domain.config.model.AiConfig;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +19,9 @@ public class AiConfigService {
 
     private final AiConfigGateway aiConfigGateway;
 
+    @Value("${app.ai.gemini-api-key:}")
+    private String geminiApiKey;
+
     @Transactional(readOnly = true)
     public List<AiConfig> getAllConfigs() {
         return aiConfigGateway.findAll();
@@ -30,28 +34,23 @@ public class AiConfigService {
 
     @Transactional(readOnly = true)
     public AiConfig getGeminiConfig() {
+        if (geminiApiKey != null && !geminiApiKey.isBlank()) {
+            return AiConfig.builder()
+                    .nomeIa("Gemini")
+                    .apiKey(geminiApiKey)
+                    .build();
+        }
         return aiConfigGateway.findByNomeIa("Gemini")
                 .orElseThrow(() -> new NotFoundException(
-                        "Configuração do Gemini não encontrada. Configure no painel primeiro."));
+                        "Configuração do Gemini não encontrada. Configure no painel primeiro ou defina app.ai.gemini-api-key."));
     }
 
-    @Transactional
-    public AiConfig saveConfig(AiConfig config) {
-        if (config.getId() == null) {
-            config.setId(UUID.randomUUID());
-            config.setCreatedAt(LocalDateTime.now());
+    public String getGeminiApiKey() {
+        if (geminiApiKey != null && !geminiApiKey.isBlank()) {
+            return geminiApiKey;
         }
-
-        Optional<AiConfig> existing = aiConfigGateway.findByNomeIa(config.getNomeIa());
-        if (existing.isPresent() && !existing.get().getId().equals(config.getId())) {
-            AiConfig toUpdate = existing.get();
-            toUpdate.setApiKey(config.getApiKey());
-            toUpdate.setPrePrompt(config.getPrePrompt());
-            toUpdate.setUpdatedAt(LocalDateTime.now());
-            return aiConfigGateway.save(toUpdate);
-        }
-
-        config.setUpdatedAt(LocalDateTime.now());
-        return aiConfigGateway.save(config);
+        return aiConfigGateway.findByNomeIa("Gemini")
+                .map(AiConfig::getApiKey)
+                .orElse(null);
     }
 }

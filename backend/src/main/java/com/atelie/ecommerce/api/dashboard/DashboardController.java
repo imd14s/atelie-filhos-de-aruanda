@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.dashboard;
 
 import com.atelie.ecommerce.api.dashboard.dto.AutomationStatusResponse;
-import com.atelie.ecommerce.api.dashboard.dto.DashboardSummaryResponse;
+import com.atelie.ecommerce.domain.dashboard.model.DashboardSummaryResponse;
 import com.atelie.ecommerce.application.service.dashboard.DashboardService;
 import com.atelie.ecommerce.application.service.integration.N8nService;
 import lombok.RequiredArgsConstructor;

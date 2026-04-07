@@ -3,7 +3,7 @@ package com.atelie.ecommerce.api.checkout;
 import com.atelie.ecommerce.api.checkout.dto.CheckoutItemRequest;
 import com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest;
 import com.atelie.ecommerce.api.checkout.dto.CheckoutShippingRequest;
-import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
+import com.atelie.ecommerce.domain.payment.model.PaymentResponse;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient;
 import com.atelie.ecommerce.application.service.payment.PaymentService;

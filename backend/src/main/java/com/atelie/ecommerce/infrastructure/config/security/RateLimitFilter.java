@@ -93,11 +93,14 @@ public class RateLimitFilter implements Filter {
         if ("POST".equals(method) && path.startsWith("/api/newsletter")) {
             return new RateConfig("newsletter", 5, Duration.ofMinutes(1));
         }
-        if ("POST".equals(method) && path.startsWith("/api/checkout")) {
-            return new RateConfig("checkout", 20, Duration.ofMinutes(1));
-        }
-        return null;
+if ("POST".equals(method) && path.startsWith("/api/checkout")) {
+        return new RateConfig("checkout", 20, Duration.ofMinutes(1));
     }
+    if ("POST".equals(method) && path.startsWith("/api/catalog/reviews")) {
+        return new RateConfig("review", 10, Duration.ofMinutes(1));
+    }
+    return null;
+}
 
     private Bucket createBucket(RateConfig config) {
         Bandwidth limit = Bandwidth.classic(config.capacity, Refill.greedy(config.capacity, config.duration));

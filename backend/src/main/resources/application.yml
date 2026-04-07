@@ -53,8 +53,8 @@ spring:
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:587}
-    username: ${MAIL_USERNAME:user}
-    password: ${MAIL_PASSWORD:pass}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
     properties:
       mail:
         smtp:
@@ -72,25 +72,59 @@ server:
       max: 200
       min-spare: 20
 
-# --- SEGURANÇA (JWT) ---
+# --- CONFIGURAÇÕES DO APP ---
 app:
-  frontend-url: ${FRONTEND_URL}
+  frontend-url: ${FRONTEND_URL:}
+  
+  # --- SEGURANÇA (JWT) ---
   security:
     jwt:
-      secret: ${JWT_SECRET:***REMOVED***}
+      secret: ${JWT_SECRET:}
       expiration-ms: ${JWT_EXPIRATION_MS:86400000}
       roles-claim: ${JWT_ROLES_CLAIM:roles}
+    google:
+      client-id: ${GOOGLE_CLIENT_ID:}
+      
+  # --- UPLOADS ---
   upload:
     allowed-mime-types: ${ALLOWED_IMAGE_MIME:image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime}
     max-size-mb: ${MAX_UPLOAD_MB:50}
 
-# Em produção, estas variáveis DEVEM ser providas pelo Ambiente (Docker/K8s).
+  # --- CRIPTOGRAFIA (Dados Sensíveis) ---
+  encryption:
+    key: ${ENCRYPTION_KEY:}
+    salt: ${ENCRYPTION_SALT:5c0744940b5c369b}
 
-# --- MEDIA / UPLOADS ---
-# --- INTEGRAÇÕES ---
+  # --- MERCADO PAGO (5 variáveis) ---
+  mercadopago:
+    mode: ${MERCADOPAGO_MODE:sandbox}
+    sandbox:
+      access-token: ${MERCADOPAGO_SANDBOX_ACCESS_TOKEN:}
+      public-key: ${MERCADOPAGO_SANDBOX_PUBLIC_KEY:}
+    production:
+      access-token: ${MERCADOPAGO_PRODUCTION_ACCESS_TOKEN:}
+      public-key: ${MERCADOPAGO_PRODUCTION_PUBLIC_KEY:}
+    webhook-secret: ${MERCADOPAGO_WEBHOOK_SECRET:}
+
+  # --- MELHOR ENVIO (Shipping) ---
+  melhorenvio:
+    api-key: ${MELHORENVIO_API_KEY:}
+    mode: ${MELHORENVIO_MODE:sandbox}
+    automation-enabled: ${MELHOR_ENVIO_AUTOMATION_ENABLED:false}
+    seller-name: ${MELHOR_ENVIO_SELLER_NAME:Ateliê Filhos de Aruanda}
+    seller-email: ${MELHOR_ENVIO_SELLER_EMAIL:contato@ateliefilhosdearuanda.com.br}
+    seller-cep: ${MELHOR_ENVIO_SELLER_CEP:01001-000}
+
+  # --- IA (Gemini/OpenAI) ---
+  ai:
+    gemini-api-key: ${GEMINI_API_KEY:}
+
+  # --- FISCAL (NF-e) ---
+  fiscal:
+    api-key: ${FISCAL_API_KEY:}
+    api-url: ${FISCAL_API_URL:}
 
 # --- SWAGGER / OpenAPI ---
-# Em produção, definir SWAGGER_ENABLED=false via ENV.
 springdoc:
   api-docs:
     path: /v3/api-docs
@@ -99,7 +133,6 @@ springdoc:
     enabled: ${SPRING_DOC_ENABLED:false}
     tags-sorter: alpha
     operations-sorter: alpha
-
 
 # --- LOGGING ---
 logging:

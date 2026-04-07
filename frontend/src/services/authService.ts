@@ -41,17 +41,13 @@ export const authService = {
     },
 
     /**
-     * Login com Google — usa access_token do @react-oauth/google.
-     * O frontend já buscou o userInfo do Google e envia ao backend.
+     * Login com Google — usa idToken (OIDC) validado pelo backend.
+     * O backend valida o token com a Google API antes de confiar nos dados.
      */
-    googleLoginWithUserInfo: async (userInfo: { email: string; name: string; picture: string; sub: string; }, accessToken: string): Promise<User> => {
+    googleLoginWithIdToken: async (idToken: string): Promise<User> => {
         try {
-            const response = await api.post('/auth/google', {
-                email: userInfo.email,
-                name: userInfo.name,
-                picture: userInfo.picture,
-                googleId: userInfo.sub,
-                accessToken,
+            const response = await api.post('/auth/sessions/google', {
+                idToken,
             });
 
             if (response.data) {

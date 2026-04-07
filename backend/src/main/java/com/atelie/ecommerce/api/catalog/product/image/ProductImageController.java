@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.catalog.product.image;
 
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
-import com.atelie.ecommerce.api.catalog.product.dto.ProductImageResponse;
+import com.atelie.ecommerce.domain.catalog.model.ProductImageResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;

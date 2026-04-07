@@ -67,6 +67,12 @@ public class CouponEntity {
     @Builder.Default
     private List<UUID> validProductIds = new ArrayList<>();
 
+    @Column(name = "is_public")
+    private Boolean isPublic;
+
+    @Column(name = "requires_subscription")
+    private Boolean requiresSubscription;
+
     @PrePersist
     protected void onCreate() {
         if (createdAt == null)

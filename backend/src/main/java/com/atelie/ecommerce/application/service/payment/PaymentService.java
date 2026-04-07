@@ -1,13 +1,13 @@
 package com.atelie.ecommerce.application.service.payment;
 
-import com.atelie.ecommerce.api.payment.dto.PaymentMetadata;
-import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
 import java.util.Map;
 import com.atelie.ecommerce.application.service.payment.dto.CreatePixPaymentRequest;
 import com.atelie.ecommerce.domain.payment.model.SavedCard;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
+import com.atelie.ecommerce.domain.payment.model.PaymentResponse;
+import com.atelie.ecommerce.domain.payment.model.PaymentMetadata;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;
 import com.atelie.ecommerce.domain.payment.model.TransactionSearchResult;
 import com.atelie.ecommerce.domain.payment.port.PaymentGatewayPort;

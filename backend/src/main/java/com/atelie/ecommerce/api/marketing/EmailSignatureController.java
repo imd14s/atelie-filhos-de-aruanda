@@ -21,7 +21,7 @@ import org.springframework.data.web.PageableDefault;
  */
 @RestController
 @RequestMapping("/api/marketing/signatures")
-@PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
+@PreAuthorize("hasRole('ADMIN') or hasRole('EMPLOYEE')")
 public class EmailSignatureController {
 
     private final EmailSignatureService service;

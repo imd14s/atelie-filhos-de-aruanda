@@ -1,24 +1,24 @@
 package com.atelie.ecommerce.api.webhook;
- 
+
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.ForbiddenException;
-import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
- 
+
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 import java.util.UUID;
- 
+
 /**
  * Controller for handling external service webhooks (e.g., Mercado Pago).
  * Follows Clean Architecture by delegating domain logic and persistence to services.
@@ -30,16 +30,19 @@ public class WebhookController {
  
     private final OrderService orderService;
     private final PaymentService paymentService;
-    private final ServiceProviderConfigGateway configGateway;
     private final ObjectMapper objectMapper;
+
+    @Value("${app.mercadopago.mode:sandbox}")
+    private String mode;
+
+    @Value("${app.mercadopago.webhook-secret:}")
+    private String webhookSecret;
  
     public WebhookController(OrderService orderService,
                              PaymentService paymentService,
-                             ServiceProviderConfigGateway configGateway,
                              ObjectMapper objectMapper) {
         this.orderService = orderService;
         this.paymentService = paymentService;
-        this.configGateway = configGateway;
         this.objectMapper = objectMapper;
     }
  
@@ -101,19 +104,13 @@ public class WebhookController {
         if (signatureHeader == null || requestId == null || dataId == null) return false;
  
         try {
-            // 1. Obter Secret da Configuração
-            String mode = isLiveMode ? "PRODUCTION" : "SANDBOX";
-            String configJson = configGateway.findConfigJson("MERCADO_PAGO", mode)
-                    .orElseThrow(() -> new BusinessException("Mercado Pago configuration not found for mode: " + mode));
- 
-            JsonNode config = objectMapper.readTree(configJson);
-            String secret = isLiveMode ? 
-                config.path("production_credentials").path("webhookSecret").asText() :
-                config.path("sandbox_credentials").path("webhookSecret").asText();
- 
-            if (secret == null || secret.isBlank()) {
-                throw new BusinessException("Webhook secret missing in configuration");
+            if (webhookSecret == null || webhookSecret.isBlank()) {
+                log.warn("[WEBHOOK] Webhook secret não configurada. Validando assinatura ignorada.");
+                return true;
             }
+
+            String currentMode = isLiveMode ? "PRODUCTION" : "SANDBOX";
+            log.info("[WEBHOOK] Validando assinatura para modo: {}", currentMode);
  
             // 2. Parse Signature Header (ts=123,v1=hex)
             String[] parts = signatureHeader.split(",");
@@ -129,7 +126,7 @@ public class WebhookController {
             // 3. Gerar manifest e HMAC
             String manifest = "id:" + dataId + ";request-id:" + requestId + ";ts:" + ts + ";";
             Mac sha256HMAC = Mac.getInstance("HmacSHA256");
-            sha256HMAC.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            sha256HMAC.init(new SecretKeySpec(webhookSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
             byte[] hashBytes = sha256HMAC.doFinal(manifest.getBytes(StandardCharsets.UTF_8));
             
             StringBuilder hexString = new StringBuilder();

@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.application.service.dashboard;
 
-import com.atelie.ecommerce.api.dashboard.dto.DashboardSummaryResponse;
+import com.atelie.ecommerce.domain.dashboard.model.DashboardSummaryResponse;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import lombok.RequiredArgsConstructor;
@@ -33,11 +33,11 @@ public class DashboardService {
         long pendingOrders = orderRepository.countPendingOrders();
         int lowStockAlerts = productRepository.findCriticalStock().size();
 
-        return DashboardSummaryResponse.builder()
-                .totalProducts(totalProducts)
-                .totalSales(totalSales)
-                .pendingOrders(pendingOrders)
-                .lowStockAlerts(lowStockAlerts)
-                .build();
+        return new DashboardSummaryResponse(
+                totalProducts,
+                totalSales,
+                pendingOrders,
+                lowStockAlerts
+        );
     }
 }

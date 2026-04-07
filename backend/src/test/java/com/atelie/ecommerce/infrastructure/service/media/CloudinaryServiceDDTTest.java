@@ -139,7 +139,7 @@ class CloudinaryServiceDDTTest {
     }
 
     // ========================================================================
-    // SEÇÃO 3: Utilitário (CF)
+    // SEÇÃO 3: Extração de publicId (CF)
     // ========================================================================
     @Nested
     @DisplayName("Extração de publicId")
@@ -153,6 +153,53 @@ class CloudinaryServiceDDTTest {
         }
     }
 
+    // ========================================================================
+    // SEÇÃO 4: Transformação WebP (DDT)
+    // ========================================================================
+    @Nested
+    @DisplayName("Transformação WebP para compressão")
+    class TransformToWebPTests {
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("provideTransformWebPScenarios")
+        @DisplayName("[{0}] {1}")
+        void transformToWebP_Scenarios(WebPTransformScenario scenario) {
+            String result = serviceConfigured.transformToWebP(scenario.inputUrl());
+
+            if (scenario.isValid()) {
+                assertTrue(result.contains("f_webp"), "Deveria conter transformação WebP");
+                assertTrue(result.contains("q_80"), "Deveria conter qualidade 80%");
+            } else {
+                assertEquals(scenario.expectedUrl(), result, "URL deve permanecer inalterada");
+            }
+        }
+
+        static Stream<WebPTransformScenario> provideTransformWebPScenarios() {
+            return Stream.of(
+                new WebPTransformScenario("CF", "URL Cloudinary imagem padrão", true,
+                    "https://res.cloudinary.com/demo/image/upload/v12345/sample.jpg",
+                    "https://res.cloudinary.com/demo/image/upload/f_webp,q_80/v12345/sample.jpg"),
+                new WebPTransformScenario("CF", "URL Cloudinary com pasta", true,
+                    "https://res.cloudinary.com/demo/image/upload/v12345/products/image.jpg",
+                    "https://res.cloudinary.com/demo/image/upload/f_webp,q_80/v12345/products/image.jpg"),
+                new WebPTransformScenario("BC", "URL null", false,
+                    null,
+                    null),
+                new WebPTransformScenario("BC", "URL não Cloudinary", false,
+                    "https://other-cdn.com/image.jpg",
+                    "https://other-cdn.com/image.jpg"),
+                new WebPTransformScenario("BC", "URL Cloudinary vídeo", false,
+                    "https://res.cloudinary.com/demo/video/upload/v12345/video.mp4",
+                    "https://res.cloudinary.com/demo/video/upload/v12345/video.mp4"),
+                new WebPTransformScenario("SI", "URL já em WebP", false,
+                    "https://res.cloudinary.com/demo/image/upload/f_webp,q_80/v12345/sample.jpg",
+                    "https://res.cloudinary.com/demo/image/upload/f_webp,q_80/v12345/sample.jpg"),
+                new WebPTransformScenario("SI", "URL com versão different", true,
+                    "https://res.cloudinary.com/demo/image/upload/v99999/photo.png",
+                    "https://res.cloudinary.com/demo/image/upload/f_webp,q_80/v99999/photo.png")
+            );
+        }
+    }
+
     // ------------------------------------------------------------------------
     // Helper records
     // ------------------------------------------------------------------------
@@ -162,7 +209,9 @@ class CloudinaryServiceDDTTest {
                          Map<String, Object> mockResult, IOException mockException,
                          boolean expectException, String expectedUrl) {}
 
-    record DeleteScenario(String description, Service service, String publicId, String resourceType,
-                         Map<String, Object> mockResult, IOException mockException,
-                         String expectedResult) {}
+record DeleteScenario(String description, Service service, String publicId, String resourceType,
+Map<String, Object> mockResult, IOException mockException, String expectedResult) {}
+
+record WebPTransformScenario(String category, String description, boolean isValid,
+String inputUrl, String expectedUrl) {}
 }

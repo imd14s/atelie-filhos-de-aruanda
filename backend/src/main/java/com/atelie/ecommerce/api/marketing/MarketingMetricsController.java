@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.api.marketing.dto.MarketingMetricsResponse;
+import com.atelie.ecommerce.domain.marketing.model.MarketingMetricsVO;
 import com.atelie.ecommerce.application.service.marketing.MarketingMetricsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -16,7 +16,7 @@ public class MarketingMetricsController {
     private final MarketingMetricsService metricsService;
 
     @GetMapping
-    public ResponseEntity<MarketingMetricsResponse> getMetrics() {
+    public ResponseEntity<MarketingMetricsVO> getMetrics() {
         return ResponseEntity.ok(metricsService.getMetrics());
     }
 }

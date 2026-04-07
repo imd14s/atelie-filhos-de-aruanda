@@ -8,6 +8,8 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
 
 /**
  * DTO para criação e atualização de cupons.
@@ -30,7 +32,15 @@ public class CouponRequestDTO {
     
     private Integer maxUsage;
     
+    private Integer usageLimitPerUser;
+    
     private LocalDateTime expiresAt;
     
     private boolean active = true;
+    
+    private Boolean isPublic;
+    
+    private Boolean requiresSubscription;
+    
+    private List<UUID> validProductIds;
 }

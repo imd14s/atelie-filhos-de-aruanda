@@ -23,7 +23,7 @@ import org.springframework.data.web.PageableDefault;
 @RestController
 @RequestMapping("/api/marketing/email-templates")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN') or hasRole('STAFF')")
+@PreAuthorize("hasRole('ADMIN') or hasRole('EMPLOYEE')")
 public class EmailTemplateController {
 
     private final EmailTemplateService templateService;

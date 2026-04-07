@@ -3,9 +3,9 @@ package com.atelie.ecommerce.application.service.config;
 import com.atelie.ecommerce.application.service.config.dto.AnalyticsConfigResponse;
 import com.atelie.ecommerce.application.service.config.dto.MercadoPagoConfigResponse;
 import com.atelie.ecommerce.domain.config.SystemConfig;
-import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -13,14 +13,20 @@ import java.util.List;
 @Service
 public class PublicConfigService {
 
-    private final ServiceProviderConfigGateway configGateway;
     private final SystemConfigService systemConfigService;
     private final ObjectMapper objectMapper;
 
-    public PublicConfigService(ServiceProviderConfigGateway configGateway,
-                               SystemConfigService systemConfigService,
+    @Value("${app.mercadopago.mode:sandbox}")
+    private String mode;
+
+    @Value("${app.mercadopago.sandbox.public-key:}")
+    private String sandboxPublicKey;
+
+    @Value("${app.mercadopago.production.public-key:}")
+    private String productionPublicKey;
+
+    public PublicConfigService(SystemConfigService systemConfigService,
                                ObjectMapper objectMapper) {
-        this.configGateway = configGateway;
         this.systemConfigService = systemConfigService;
         this.objectMapper = objectMapper;
     }
@@ -62,17 +68,11 @@ public class PublicConfigService {
     }
 
     public MercadoPagoConfigResponse getMercadoPagoPublicKey() {
-        return configGateway.findConfigJson("mercadopago", "production")
-                .map(json -> {
-                    try {
-                        JsonNode node = objectMapper.readTree(json);
-                        boolean disabled = node.has("disabled") && node.get("disabled").asBoolean();
-                        String publicKey = node.has("public_key") ? node.get("public_key").asText() : null;
-                        return new MercadoPagoConfigResponse(disabled, publicKey);
-                    } catch (Exception e) {
-                        return new MercadoPagoConfigResponse(true, null);
-                    }
-                })
-                .orElse(new MercadoPagoConfigResponse(true, null));
+        String activePublicKey = "sandbox".equalsIgnoreCase(mode) 
+            ? sandboxPublicKey 
+            : productionPublicKey;
+        
+        boolean disabled = (activePublicKey == null || activePublicKey.isBlank());
+        return new MercadoPagoConfigResponse(disabled, disabled ? null : activePublicKey);
     }
 }

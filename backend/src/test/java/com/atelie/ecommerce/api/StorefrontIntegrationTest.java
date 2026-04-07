@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api;
 
 import com.atelie.ecommerce.api.shipping.dto.ShippingQuoteRequest;
-import com.atelie.ecommerce.api.shipping.dto.ShippingQuoteResponse;
+import com.atelie.ecommerce.domain.shipping.model.ShippingQuoteVO;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -49,13 +49,13 @@ public class StorefrontIntegrationTest {
         request.setSubtotal(new BigDecimal("100.00"));
 
         // Mock legitimate response
-        ShippingQuoteResponse mockResponse = ShippingQuoteResponse.builder()
-                .provider("TestProvider")
-                .eligible(true)
-                .freeShippingApplied(false)
-                .shippingCost(BigDecimal.TEN)
-                .freeShippingThreshold(BigDecimal.valueOf(100))
-                .build();
+        ShippingQuoteVO mockResponse = new ShippingQuoteVO(
+                "TestProvider",
+                true,
+                false,
+                BigDecimal.TEN,
+                BigDecimal.valueOf(100),
+                new java.util.ArrayList<>());
 
         Mockito.when(shippingService.quote(Mockito.anyString(), Mockito.any(), Mockito.any(), Mockito.any()))
                 .thenReturn(mockResponse);

@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.application.service.checkout;
 
-import com.atelie.ecommerce.api.payment.dto.PaymentMetadata;
-import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
+import com.atelie.ecommerce.domain.payment.model.PaymentMetadata;
+import com.atelie.ecommerce.domain.payment.model.PaymentResponse;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;

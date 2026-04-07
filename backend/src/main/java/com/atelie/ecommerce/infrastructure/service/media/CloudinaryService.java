@@ -75,4 +75,40 @@ public class CloudinaryService {
         String fileName = parts[parts.length - 1];
         return fileName.split("\\.")[0];
     }
+
+    public String transformToWebP(String url) {
+        if (url == null || !url.contains("res.cloudinary.com")) {
+            return url;
+        }
+
+        String lowerUrl = url.toLowerCase();
+
+        if (lowerUrl.contains("/video/")) {
+            log.debug("Transformação WebP ignorada para vídeos: {}", url);
+            return url;
+        }
+
+        if (lowerUrl.contains("f_webp")) {
+            log.debug("URL já está em WebP: {}", url);
+            return url;
+        }
+
+        int uploadIndex = lowerUrl.indexOf("/image/upload");
+        if (uploadIndex == -1) {
+            uploadIndex = lowerUrl.indexOf("/video/upload");
+        }
+
+        if (uploadIndex == -1) {
+            log.warn("URL do Cloudinary não reconhecida para transformação: {}", url);
+            return url;
+        }
+
+        String baseUrl = url.substring(0, uploadIndex + 14);
+        String restOfUrl = url.substring(uploadIndex + 14);
+
+        String transformedUrl = baseUrl + "/f_webp,q_80" + restOfUrl;
+
+        log.debug("URL transformada para WebP: {} -> {}", url, transformedUrl);
+        return transformedUrl;
+    }
 }

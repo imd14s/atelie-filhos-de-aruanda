@@ -1,16 +1,16 @@
 package com.atelie.ecommerce.application.service.analytics;
 
-import com.atelie.ecommerce.api.analytics.dto.CustomerCartItem;
-import com.atelie.ecommerce.api.analytics.dto.CustomerFavoriteItem;
-import com.atelie.ecommerce.api.analytics.dto.DemographicMetricsResponse;
-import com.atelie.ecommerce.api.analytics.dto.MetricEntry;
+import com.atelie.ecommerce.domain.analytics.model.CustomerCartItem;
+import com.atelie.ecommerce.domain.analytics.model.CustomerFavoriteItem;
+import com.atelie.ecommerce.domain.analytics.model.DemographicMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.MetricEntry;
+import com.atelie.ecommerce.domain.analytics.model.DashboardMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.FunnelMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.ProductPerformanceResponse;
+import com.atelie.ecommerce.domain.analytics.model.PerformanceMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.RetentionMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.CustomerProfileResponse;
 import com.atelie.ecommerce.api.analytics.dto.AnalyticsEventMetadata;
-import com.atelie.ecommerce.api.analytics.dto.DashboardMetricsResponse;
-import com.atelie.ecommerce.api.analytics.dto.FunnelMetricsResponse;
-import com.atelie.ecommerce.api.analytics.dto.ProductPerformanceResponse;
-import com.atelie.ecommerce.api.analytics.dto.PerformanceMetricsResponse;
-import com.atelie.ecommerce.api.analytics.dto.RetentionMetricsResponse;
-import com.atelie.ecommerce.api.analytics.dto.CustomerProfileResponse;
 import java.util.ArrayList;
 import java.util.HashMap;
 import com.atelie.ecommerce.domain.order.model.Order;
@@ -198,11 +198,10 @@ public class AnalyticsService {
         }
 
         return new RetentionMetricsResponse(
-                averageTicket,
-                totalRevenue,
                 totalCustomers,
                 returningCustomers,
                 returningRate,
+                averageTicket,
                 lifetimeValue);
     }
 
@@ -339,9 +338,9 @@ public class AnalyticsService {
         long uptimeSec = uptimeMs / 1000;
 
         return new PerformanceMetricsResponse(
+                "30d",
                 totalRequests,
-                errors4xx,
-                errors5xx,
+                totalRequests,
                 errorRate,
                 BigDecimal.valueOf(avgMs).setScale(2, RoundingMode.HALF_UP),
                 uptimeSec);
@@ -368,24 +367,23 @@ public class AnalyticsService {
                             .multiply(BigDecimal.valueOf(100))
                     : BigDecimal.ZERO;
 
-            long fullScreensCount = events.stream()
-                    .filter(e -> "FULLSCREEN".equals(e.getEventType()) && e.getProduct() != null && product.getId().equals(e.getProduct().getId()))
-                    .count();
-
-            // Score simples: Views (1pt) + CartAdd (5pt) + FullScreen (3pt) + Purchase (10pt)
-            BigDecimal interestScore = BigDecimal.valueOf(views * 1 + cartAdds * 5 + fullScreensCount * 3 + purchases * 10);
+            BigDecimal revenue = product.getPrice() != null 
+                    ? product.getPrice().multiply(BigDecimal.valueOf(purchases))
+                    : BigDecimal.ZERO;
+            
+            BigDecimal conversionRate = views > 0
+                    ? BigDecimal.valueOf(purchases)
+                            .divide(BigDecimal.valueOf(views), 4, RoundingMode.HALF_UP)
+                            .multiply(BigDecimal.valueOf(100))
+                    : BigDecimal.ZERO;
 
             return new ProductPerformanceResponse(
-                    product.getId(),
                     product.getName(),
-                    product.getPrice(),
-                    product.getFirstImageUrl(),
                     views,
-                    cartAdds,
                     purchases,
-                    abandonmentRate.setScale(2, RoundingMode.HALF_UP),
-                    interestScore);
-        }).sorted(Comparator.comparing(ProductPerformanceResponse::interestScore).reversed())
+                    revenue,
+                    conversionRate.setScale(2, RoundingMode.HALF_UP));
+        }).sorted(Comparator.comparing(ProductPerformanceResponse::revenue).reversed())
                 .limit(20)
                 .collect(Collectors.toList());
     }
@@ -432,18 +430,18 @@ public class AnalyticsService {
                 loggedUsers,
                 totalUsers - loggedUsers,
                 toMetricList(devices),
-                toMetricList(locations), // Locations is mapped to states (per the logic above)
-                new ArrayList<>(), // cities (vazio por enquanto)
-                toMetricList(devices), // devices
-                new ArrayList<>(), // browsers (vazio por enquanto)
+                toMetricList(locations),
+                new ArrayList<>(),
+                toMetricList(devices),
+                new ArrayList<>(),
                 toMetricList(ageGroups),
                 toMetricList(genderGroups));
     }
 
-    private List<MetricEntry> toMetricList(Map<String, Long> map) {
+    private List<DemographicMetricsResponse.MetricEntry> toMetricList(Map<String, Long> map) {
         return map.entrySet().stream()
-                .map(e -> new MetricEntry(e.getKey(), e.getValue()))
-                .sorted(Comparator.comparing(MetricEntry::count).reversed())
+                .map(e -> new DemographicMetricsResponse.MetricEntry(e.getKey(), e.getValue()))
+                .sorted((a, b) -> Long.compare(b.value(), a.value()))
                 .collect(Collectors.toList());
     }
 

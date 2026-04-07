@@ -89,10 +89,10 @@ public class CheckoutDDTTest {
                 .discount(BigDecimal.ZERO)
                 .build();
 
-        com.atelie.ecommerce.api.payment.dto.PaymentResponse mockPayment = 
-            new com.atelie.ecommerce.api.payment.dto.PaymentResponse(
+        com.atelie.ecommerce.domain.payment.model.PaymentResponse mockPayment = 
+            new com.atelie.ecommerce.domain.payment.model.PaymentResponse(
                 expectedPaymentStatus, "MERCADOPAGO", new BigDecimal("100.00"), false, 
-                new com.atelie.ecommerce.api.payment.dto.PaymentMetadata(
+                new com.atelie.ecommerce.domain.payment.model.PaymentMetadata(
                     method.equals("pix") ? "qr_pix" : null, null, expectedPaymentStatus, null, null, null)
             );
 

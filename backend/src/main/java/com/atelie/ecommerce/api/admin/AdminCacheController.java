@@ -2,7 +2,6 @@ package com.atelie.ecommerce.api.admin;
 
 import com.atelie.ecommerce.api.common.dto.CacheStatusResponse;
 import com.atelie.ecommerce.domain.common.event.EntityChangedEvent;
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -12,11 +11,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/admin/cache")
-@RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminCacheController {
 
-    private final ApplicationEventPublisher eventPublisher;
+private final ApplicationEventPublisher eventPublisher;
+
+public AdminCacheController(ApplicationEventPublisher eventPublisher) {
+this.eventPublisher = eventPublisher;
+}
 
     @PostMapping("/refresh")
     public ResponseEntity<CacheStatusResponse> refreshAll() {

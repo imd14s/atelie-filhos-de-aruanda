@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.application.service.order;
  
 import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
-import com.atelie.ecommerce.api.shipping.dto.ShippingQuoteResponse;
+import com.atelie.ecommerce.domain.shipping.model.ShippingQuoteVO;
 import com.atelie.ecommerce.application.service.audit.AuditService;
 import com.atelie.ecommerce.application.service.fiscal.InvoiceService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
@@ -103,12 +103,13 @@ class OrderServiceTest {
         
         // Mock ShippingService.quote
         when(shippingService.quote(anyString(), any(BigDecimal.class), anyString(), anyList()))
-                .thenReturn(ShippingQuoteResponse.builder()
-                        .provider("Loggi")
-                        .eligible(true)
-                        .freeShippingApplied(false)
-                        .shippingCost(BigDecimal.TEN)
-                        .build());
+                .thenReturn(new ShippingQuoteVO(
+                        "Loggi",
+                        true,
+                        false,
+                        BigDecimal.TEN,
+                        null,
+                        new java.util.ArrayList<>()));
   
         Order result = orderService.createOrder(domainRequest, null);
   
@@ -158,12 +159,13 @@ class OrderServiceTest {
             when(variantRepository.save(any(ProductVariant.class))).thenAnswer(i -> i.getArguments()[0]);
             
             when(shippingService.quote(anyString(), any(BigDecimal.class), anyString(), anyList()))
-                    .thenReturn(ShippingQuoteResponse.builder()
-                            .provider("Loggi")
-                            .eligible(true)
-                            .freeShippingApplied(false)
-                            .shippingCost(shippingCost)
-                            .build());
+                    .thenReturn(new ShippingQuoteVO(
+                            "Loggi",
+                            true,
+                            false,
+                            shippingCost,
+                            null,
+                            new java.util.ArrayList<>()));
 
             Order result = orderService.createOrder(domainRequest, null);
 

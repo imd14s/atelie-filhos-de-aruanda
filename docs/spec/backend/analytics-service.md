@@ -133,11 +133,22 @@ backend/src/main/java/com/atelie/ecommerce/
 - **Violação CA:** 13 imports de API encontrados - corrigidos
 
 ## 7. Credenciais e Variáveis de Ambiente
-```env
-# Prometheus (se enabled)
-MANAGEMENT_PROMETHEUS_ENABLED=true
-MANAGEMENT_METRICS_EXPORT_PROMETHEUS_ENABLED=true
-```
+
+> **Nota:** O AnalyticsService não requer credenciais. Os dados são extraídos diretamente do banco de dados através dos repositórios JPA.
+
+### Fontes de Dados
+| Repositório | Dados acessados |
+|--------------|------------------|
+| `JpaOrderRepository` | Pedidos, itens, status |
+| `JpaProductRepository` | Produtos, variantes |
+| `JpaUserRepository` | Usuários, perfis |
+| `JpaAnalyticsEventRepository` | Eventos de analytics |
+| `JpaCartRepository` | Carrinhos |
+| `JpaProductViewHistoryRepository` | Histórico de visualizações |
+| `JpaProductFavoriteRepository` | Favoritos |
+
+### Métricas Internas
+O `MeterRegistry` é utilizado apenas para coletar métricas internas de performance do serviço (contadores, timers), sem necessidade de credenciais externas.
 
 ---
 

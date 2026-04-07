@@ -10,11 +10,13 @@ import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.Role;
 import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.domain.auth.dto.GoogleUserInfo;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.ConflictException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
 import com.atelie.ecommerce.infrastructure.security.TokenProvider;
+import com.atelie.ecommerce.infrastructure.service.GoogleAuthService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -68,6 +70,8 @@ class AuthServiceTest {
     private AuditService auditService;
     @Mock
     private CommunicationService communicationService;
+    @Mock
+    private GoogleAuthService googleAuthService;
 
     @InjectMocks
     private AuthService authService;
@@ -245,6 +249,38 @@ class AuthServiceTest {
         return Stream.of(
             Arguments.of("CF-SucessoAdmin", "emp@test.com", Role.ADMIN, null),
             Arguments.of("SA-CustomerNegado", "emp@test.com", Role.CUSTOMER, AccessDeniedException.class)
+        );
+    }
+
+    @DisplayName("DDT: Google Login - Validação de Segurança com idToken")
+    @ParameterizedTest(name = "{0}: googleLogin deve resultar em {1}")
+    @MethodSource("provideGoogleLoginTestCases")
+    void googleLogin_DDT(String scenario, String idToken, Class<? extends Throwable> expectedException) {
+        if (expectedException == null) {
+            GoogleUserInfo googleUser = new GoogleUserInfo("google-123", "user@gmail.com", "João Silva", "https://picture.url", true);
+            when(googleAuthService.validateIdToken(idToken)).thenReturn(googleUser);
+            when(userRepository.findByEmail("user@gmail.com")).thenReturn(Optional.empty());
+            when(passwordEncoder.encode(anyString())).thenReturn("encoded");
+            when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+            when(tokenProvider.generateToken(any())).thenReturn("mock-jwt-token");
+        } else if (expectedException == IllegalArgumentException.class) {
+            when(googleAuthService.validateIdToken(idToken)).thenThrow(new IllegalArgumentException("Invalid Google ID token."));
+        }
+
+        if (expectedException != null) {
+            assertThrows(expectedException, () -> authService.googleLogin(idToken, "store"));
+        } else {
+            LoginResponse response = authService.googleLogin(idToken, "store");
+            assertNotNull(response);
+            assertEquals("mock-jwt-token", response.getToken());
+            verify(googleAuthService).validateIdToken(idToken);
+        }
+    }
+
+    private static Stream<Arguments> provideGoogleLoginTestCases() {
+        return Stream.of(
+            Arguments.of("CF-Sucesso", "valid-id-token", null),
+            Arguments.of("FE-TokenInvalido", "invalid-token", IllegalArgumentException.class)
         );
     }
 }

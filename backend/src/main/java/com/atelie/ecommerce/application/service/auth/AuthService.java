@@ -5,10 +5,12 @@ import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.auth.model.Role;
+import com.atelie.ecommerce.domain.auth.dto.GoogleUserInfo;
 import com.atelie.ecommerce.infrastructure.security.TokenProvider;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
+import com.atelie.ecommerce.infrastructure.service.GoogleAuthService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -33,6 +35,7 @@ public class AuthService {
     private final JpaEmailQueueRepository emailQueueRepository;
     private final CommunicationService communicationService;
     private final com.atelie.ecommerce.application.service.audit.AuditService auditService;
+    private final GoogleAuthService googleAuthService;
 
     public AuthService(AuthenticationManager authenticationManager,
             TokenProvider tokenProvider,
@@ -40,7 +43,8 @@ public class AuthService {
             UserRepository userRepository,
             JpaEmailQueueRepository emailQueueRepository,
             com.atelie.ecommerce.application.service.audit.AuditService auditService,
-            CommunicationService communicationService) {
+            CommunicationService communicationService,
+            GoogleAuthService googleAuthService) {
         this.authenticationManager = authenticationManager;
         this.tokenProvider = tokenProvider;
         this.passwordEncoder = passwordEncoder;
@@ -48,6 +52,7 @@ public class AuthService {
         this.emailQueueRepository = emailQueueRepository;
         this.auditService = auditService;
         this.communicationService = communicationService;
+        this.googleAuthService = googleAuthService;
     }
 
 public com.atelie.ecommerce.api.auth.dto.LoginResponse login(String email, String password, String appId) {
@@ -205,15 +210,15 @@ public com.atelie.ecommerce.api.auth.dto.LoginResponse login(String email, Strin
     }
 
 @Transactional
-    public com.atelie.ecommerce.api.auth.dto.LoginResponse googleLogin(String email, String name, String picture, String googleId, String appId) {
-        log.info("[AuthService] Google Login received for app {}: email={}", appId, email);
+    public com.atelie.ecommerce.api.auth.dto.LoginResponse googleLogin(String idTokenString, String appId) {
+        GoogleUserInfo googleUser = googleAuthService.validateIdToken(idTokenString);
 
-        if (email == null || email.isBlank()) {
-                throw new IllegalArgumentException("Google email not provided.");
-        }
+        log.info("[AuthService] Google Login received for app {}: email={} (validated)", appId, googleUser.email());
 
-        final String resolvedEmail = email;
-        final String resolvedName = name != null ? name : "Usuário Google";
+        final String resolvedEmail = googleUser.email();
+        final String resolvedName = googleUser.name() != null ? googleUser.name() : "Usuário Google";
+        final String resolvedPicture = googleUser.picture();
+        final String resolvedGoogleId = googleUser.googleId();
 
         User user = userRepository.findByEmail(resolvedEmail).orElseGet(() -> {
                 log.info("[AuthService] Creating new user via Google: {} (CUSTOMER)", resolvedEmail);
@@ -233,9 +238,12 @@ public com.atelie.ecommerce.api.auth.dto.LoginResponse login(String email, Strin
 
         boolean changed = false;
         if (resolvedName != null && !resolvedName.equals(user.getName())) { user.setName(resolvedName); changed = true; }
-        // Só atualiza a foto via Google se o usuário ainda não tiver uma foto definida
-        if (picture != null && (user.getPhotoUrl() == null || user.getPhotoUrl().isBlank())) {
-                user.setPhotoUrl(picture);
+        if (resolvedPicture != null && (user.getPhotoUrl() == null || user.getPhotoUrl().isBlank())) {
+                user.setPhotoUrl(resolvedPicture);
+                changed = true;
+        }
+        if (resolvedGoogleId != null && (user.getGoogleId() == null || !resolvedGoogleId.equals(user.getGoogleId()))) {
+                user.setGoogleId(resolvedGoogleId);
                 changed = true;
         }
 
@@ -253,6 +261,7 @@ public com.atelie.ecommerce.api.auth.dto.LoginResponse login(String email, Strin
                 .role(user.getRole().name())
                 .emailVerified(user.getEmailVerified())
                 .photoUrl(user.getPhotoUrl())
+                .googleId(user.getGoogleId())
                 .subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))
                 .cellphone(user.getCellphone())
                 .document(user.getDocument())

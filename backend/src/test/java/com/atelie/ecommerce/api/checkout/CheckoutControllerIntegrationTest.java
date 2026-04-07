@@ -3,7 +3,7 @@ package com.atelie.ecommerce.api.checkout;
 import com.atelie.ecommerce.api.checkout.dto.CheckoutItemRequest;
 import com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest;
 import com.atelie.ecommerce.api.checkout.dto.CheckoutShippingRequest;
-import com.atelie.ecommerce.api.payment.dto.PaymentResponse;
+import com.atelie.ecommerce.domain.payment.model.PaymentResponse;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
@@ -80,7 +80,7 @@ class CheckoutControllerIntegrationTest {
 
         PaymentResponse mockPayment = new PaymentResponse(
                 "pending", "MERCADOPAGO", new BigDecimal("100.00"), false, 
-                new com.atelie.ecommerce.api.payment.dto.PaymentMetadata("000201...", null, "pending", null, null, null)
+                new com.atelie.ecommerce.domain.payment.model.PaymentMetadata("000201...", null, "pending", null, null, new com.atelie.ecommerce.domain.payment.model.PaymentMetadata.CardMetadata(null, null, null, null, null))
         );
 
         when(mpCustomerClient.getOrCreateCustomerId(any(UUID.class))).thenReturn("cust_123");
@@ -123,7 +123,7 @@ class CheckoutControllerIntegrationTest {
 
         PaymentResponse mockPayment = new PaymentResponse(
                 "approved", "MERCADOPAGO", new BigDecimal("100.00"), false, 
-                new com.atelie.ecommerce.api.payment.dto.PaymentMetadata(null, null, "approved", null, null, null)
+                new com.atelie.ecommerce.domain.payment.model.PaymentMetadata(null, null, "approved", null, null, new com.atelie.ecommerce.domain.payment.model.PaymentMetadata.CardMetadata(null, null, null, null, null))
         );
 
         when(mpCustomerClient.getOrCreateCustomerId(any(UUID.class))).thenReturn("cust_123");

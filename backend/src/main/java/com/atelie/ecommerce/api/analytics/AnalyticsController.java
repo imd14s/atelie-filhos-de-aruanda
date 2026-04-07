@@ -1,12 +1,12 @@
 package com.atelie.ecommerce.api.analytics;
 
-import com.atelie.ecommerce.api.analytics.dto.CustomerProfileResponse;
-import com.atelie.ecommerce.api.analytics.dto.DashboardMetricsResponse;
-import com.atelie.ecommerce.api.analytics.dto.FunnelMetricsResponse;
-import com.atelie.ecommerce.api.analytics.dto.DemographicMetricsResponse;
-import com.atelie.ecommerce.api.analytics.dto.ProductPerformanceResponse;
-import com.atelie.ecommerce.api.analytics.dto.PerformanceMetricsResponse;
-import com.atelie.ecommerce.api.analytics.dto.RetentionMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.CustomerProfileResponse;
+import com.atelie.ecommerce.domain.analytics.model.DashboardMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.FunnelMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.DemographicMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.ProductPerformanceResponse;
+import com.atelie.ecommerce.domain.analytics.model.PerformanceMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.RetentionMetricsResponse;
 import com.atelie.ecommerce.application.service.analytics.AnalyticsService;
 import java.util.List;
 import jakarta.validation.Valid;

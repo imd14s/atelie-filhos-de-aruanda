@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.application.service.payment;
 
-import com.atelie.ecommerce.api.payment.dto.CardResponse;
+import com.atelie.ecommerce.domain.payment.model.SavedCard;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.auth.UserRepository;
@@ -105,7 +105,7 @@ class MercadoPagoCustomerClientTest {
         when(getUriSpec.retrieve()).thenReturn(responseSpec);
         when(responseSpec.body(JsonNode.class)).thenReturn(cardsRes);
 
-        List<CardResponse> cards = client.listCards("c123");
+        List<SavedCard> cards = client.listCards("c123");
         assertFalse(cards.isEmpty());
         assertEquals("card1", cards.get(0).getId());
     }
@@ -122,7 +122,7 @@ class MercadoPagoCustomerClientTest {
         when(postUriSpec.retrieve()).thenReturn(responseSpec);
         when(responseSpec.body(JsonNode.class)).thenReturn(cardRes);
 
-        CardResponse res = client.saveCard("c123", "tok");
+        SavedCard res = client.saveCard("c123", "tok");
         assertEquals("new_card", res.getId());
     }
 }

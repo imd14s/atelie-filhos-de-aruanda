@@ -2,8 +2,8 @@ package com.atelie.ecommerce.application.service.shipping;
 
 import com.atelie.ecommerce.infrastructure.serviceengine.ServiceOrchestrator;
 import com.atelie.ecommerce.infrastructure.serviceengine.ServiceResult;
-import com.atelie.ecommerce.api.shipping.dto.ShippingOptionResponse;
-import com.atelie.ecommerce.api.shipping.dto.ShippingQuoteResponse;
+import com.atelie.ecommerce.domain.shipping.model.ShippingOptionVO;
+import com.atelie.ecommerce.domain.shipping.model.ShippingQuoteVO;
 import com.atelie.ecommerce.domain.service.model.ServiceProvider;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
@@ -20,18 +20,18 @@ import java.util.Map;
 @Service
 public class ShippingService {
 
-    private static final Logger log = LoggerFactory.getLogger(ShippingService.class);
+private static final Logger log = LoggerFactory.getLogger(ShippingService.class);
 
-    private final ServiceOrchestrator orchestrator;
-    private final ServiceProviderGateway providerGateway;
+private final ServiceOrchestrator orchestrator;
+private final ServiceProviderGateway providerGateway;
 
-    public ShippingService(ServiceOrchestrator orchestrator, ServiceProviderGateway providerGateway) {
-        this.orchestrator = orchestrator;
-        this.providerGateway = providerGateway;
-    }
+public ShippingService(ServiceOrchestrator orchestrator, ServiceProviderGateway providerGateway) {
+this.orchestrator = orchestrator;
+this.providerGateway = providerGateway;
+}
 
-    public ShippingQuoteResponse quote(String rawCep, BigDecimal subtotal, String forcedProvider,
-            List<com.atelie.ecommerce.api.shipping.dto.ShippingQuoteRequest.ShippingItem> items) {
+public ShippingQuoteVO quote(String rawCep, BigDecimal subtotal, String forcedProvider,
+List<Object> items) {
 
         String cep = rawCep.replaceAll("\\D", "");
         Map<String, Object> request = new HashMap<>();
@@ -47,7 +47,7 @@ public class ShippingService {
         log.info("[DEBUG] Provedores de frete habilitados encontrados: {}", 
                 providers.stream().map(ServiceProvider::getCode).collect(java.util.stream.Collectors.toList()));
         
-        List<ShippingOptionResponse> allOptions = new ArrayList<>();
+        List<ShippingOptionVO> allOptions = new ArrayList<>();
 
         String mainProviderName = "Nenhum disponível";
         boolean anyEligible = false;
@@ -75,26 +75,26 @@ public class ShippingService {
                         List<Map<String, Object>> driverOptions = (List<Map<String, Object>>) payload.get("options");
                         log.info("[DEBUG] Driver {} retornou {} opções de frete.", p.getCode(), driverOptions.size());
                         for (Map<String, Object> opt : driverOptions) {
-                            allOptions.add(ShippingOptionResponse.builder()
-                                    .id(opt.get("id") != null ? opt.get("id").toString() : (String) opt.get("name"))
-                                    .name((String) opt.get("name"))
-                                    .price(toBigDecimal(opt.get("price")))
-                                    .deliveryTime((Integer) opt.get("delivery_time"))
-                                    .freeShipping((Boolean) opt.getOrDefault("free_shipping", false))
-                                    .providerCode(p.getCode())
-                                    .build());
+                            allOptions.add(new ShippingOptionVO(
+                                    opt.get("id") != null ? opt.get("id").toString() : (String) opt.get("name"),
+                                    (String) opt.get("name"),
+                                    toBigDecimal(opt.get("price")),
+                                    (Integer) opt.get("delivery_time"),
+                                    (Boolean) opt.getOrDefault("free_shipping", false),
+                                    p.getCode()
+                            ));
                         }
                     } else {
                         // Opção única (ex: J3 Flex)
                         log.info("[DEBUG] Driver {} retornou opção única: {}", p.getCode(), payload.get("cost"));
-                        allOptions.add(ShippingOptionResponse.builder()
-                                .id(p.getCode())
-                                .name((String) payload.getOrDefault("provider", p.getName()))
-                                .price(toBigDecimal(payload.get("cost")))
-                                .deliveryTime((Integer) payload.get("delivery_time"))
-                                .freeShipping((Boolean) payload.getOrDefault("free_shipping", false))
-                                .providerCode(p.getCode())
-                                .build());
+                        allOptions.add(new ShippingOptionVO(
+                                p.getCode(),
+                                (String) payload.getOrDefault("provider", p.getName()),
+                                toBigDecimal(payload.get("cost")),
+                                (Integer) payload.get("delivery_time"),
+                                (Boolean) payload.getOrDefault("free_shipping", false),
+                                p.getCode()
+                        ));
                     }
                 }
             } else {
@@ -103,31 +103,33 @@ public class ShippingService {
         }
 
         if (allOptions.isEmpty() && providers.isEmpty()) {
-            return ShippingQuoteResponse.builder()
-                    .provider("CONFIG_MISSING")
-                    .eligible(false)
-                    .freeShippingApplied(false)
-                    .shippingCost(BigDecimal.ZERO)
-                    .freeShippingThreshold(BigDecimal.ZERO)
-                    .build();
+            return new ShippingQuoteVO(
+                    "CONFIG_MISSING",
+                    false,
+                    false,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    new ArrayList<>()
+            );
         }
 
         if (!allOptions.isEmpty()) {
             // Ordenar por preço
-            allOptions.sort((a, b) -> a.getPrice().compareTo(b.getPrice()));
+            allOptions.sort((a, b) -> a.price().compareTo(b.price()));
 
-            ShippingOptionResponse first = allOptions.get(0);
-            mainProviderName = first.getName();
-            bestCost = first.getPrice();
+            ShippingOptionVO first = allOptions.get(0);
+            mainProviderName = first.name();
+            bestCost = first.price();
         }
 
-        return ShippingQuoteResponse.builder()
-                .provider(mainProviderName)
-                .eligible(anyEligible)
-                .freeShippingApplied(false)
-                .shippingCost(bestCost)
-                .options(allOptions)
-                .build();
+        return new ShippingQuoteVO(
+                mainProviderName,
+                anyEligible,
+                false,
+                bestCost,
+                null,
+                allOptions
+        );
     }
 
     private BigDecimal toBigDecimal(Object val) {

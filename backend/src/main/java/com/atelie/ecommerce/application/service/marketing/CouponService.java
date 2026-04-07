@@ -2,8 +2,10 @@ package com.atelie.ecommerce.application.service.marketing;
 
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
 import com.atelie.ecommerce.domain.marketing.gateway.CouponGateway;
+import com.atelie.ecommerce.domain.marketing.gateway.CouponUserUsageGateway;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
+import com.atelie.ecommerce.domain.subscription.service.SubscriptionValidationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -22,6 +24,8 @@ public class CouponService {
 
     private final CouponGateway couponGateway;
     private final ProductVariantRepository variantRepository;
+    private final CouponUserUsageGateway couponUserUsageGateway;
+    private final SubscriptionValidationService subscriptionValidationService;
 
     @Transactional(readOnly = true)
     public org.springframework.data.domain.Page<Coupon> getAll(org.springframework.data.domain.Pageable pageable) {
@@ -38,6 +42,9 @@ public class CouponService {
         }
         if (coupon.getActive() == null) {
             coupon.setActive(true);
+        }
+        if (coupon.getIsPublic() == null) {
+            coupon.setIsPublic(true);
         }
         return couponGateway.save(coupon);
     }
@@ -66,6 +73,8 @@ public class CouponService {
             existing.setOwnerId(details.getOwnerId());
             existing.setActive(details.getActive());
             existing.setValidProductIds(details.getValidProductIds());
+            existing.setIsPublic(details.getIsPublic());
+            existing.setRequiresSubscription(details.getRequiresSubscription());
             return couponGateway.save(existing);
         }).orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Cupom não encontrado."));
     }
@@ -111,12 +120,30 @@ public class CouponService {
             return CouponValidationResult.invalid("Valor mínimo para este cupom: R$ " + coupon.getMinPurchaseValue());
         }
 
-        // 4. Ownership
-        if (coupon.getOwnerId() != null && !userId.equals(coupon.getOwnerId())) {
-            return CouponValidationResult.invalid("Este cupom não está disponível para você.");
+        // 4. Public vs Exclusive (isPublic)
+        if (Boolean.FALSE.equals(coupon.getIsPublic())) {
+            if (coupon.getOwnerId() == null || !userId.equals(coupon.getOwnerId())) {
+                return CouponValidationResult.invalid("Este cupom é exclusivo.");
+            }
         }
 
-        // 5. Product Restrictions
+        // 5. Subscription requirement
+        if (Boolean.TRUE.equals(coupon.getRequiresSubscription())) {
+            boolean hasActiveSubscription = subscriptionValidationService.hasActiveSubscription(userId);
+            if (!hasActiveSubscription) {
+                return CouponValidationResult.invalid("Este cupom requer assinatura ativa.");
+            }
+        }
+
+        // 6. Per-user usage limit
+        if (coupon.getUsageLimitPerUser() != null && coupon.getUsageLimitPerUser() > 0) {
+            int userUsageCount = couponUserUsageGateway.getUsageCount(coupon.getId(), userId);
+            if (userUsageCount >= coupon.getUsageLimitPerUser()) {
+                return CouponValidationResult.invalid("Você atingiu o limite de uso deste cupom.");
+            }
+        }
+
+        // 7. Product Restrictions
         List<UUID> validIds = coupon.getValidProductIds();
         if (validIds != null && !validIds.isEmpty()) {
             if (cartProductIds == null || cartProductIds.isEmpty()) {
@@ -156,19 +183,27 @@ public class CouponService {
     }
 
     @Transactional
-    public void incrementUsage(String code) {
+    public void incrementUsage(String code, UUID userId) {
         couponGateway.findByCode(code).ifPresent(coupon -> {
             coupon.setUsedCount((coupon.getUsedCount() != null ? coupon.getUsedCount() : 0) + 1);
             couponGateway.save(coupon);
+            
+            if (userId != null) {
+                couponUserUsageGateway.incrementUsage(coupon.getId(), userId);
+            }
         });
     }
 
     @Transactional
-    public void decrementUsage(String code) {
+    public void decrementUsage(String code, UUID userId) {
         couponGateway.findByCode(code).ifPresent(coupon -> {
             if (coupon.getUsedCount() != null && coupon.getUsedCount() > 0) {
                 coupon.setUsedCount(coupon.getUsedCount() - 1);
                 couponGateway.save(coupon);
+            }
+            
+            if (userId != null) {
+                couponUserUsageGateway.decrementUsage(coupon.getId(), userId);
             }
         });
     }
