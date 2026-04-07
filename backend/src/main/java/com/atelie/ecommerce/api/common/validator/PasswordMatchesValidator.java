@@ -8,6 +8,9 @@ import java.lang.reflect.Field;
 /**
  * Validador que verifica se password e confirmPassword são iguais
  */
+import org.springframework.stereotype.Component;
+
+@Component
 public class PasswordMatchesValidator implements ConstraintValidator<PasswordMatches, Object> {
 
     private String passwordField;

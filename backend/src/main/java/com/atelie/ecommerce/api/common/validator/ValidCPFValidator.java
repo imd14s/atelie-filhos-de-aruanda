@@ -2,7 +2,9 @@ package com.atelie.ecommerce.api.common.validator;
 
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
+import org.springframework.stereotype.Component;
 
+@Component
 public class ValidCPFValidator implements ConstraintValidator<ValidCPF, String> {
 
     @Override

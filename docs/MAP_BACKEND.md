@@ -88,7 +88,26 @@ O backend atua como um hub para serviços externos, encapsulados na camada `infr
 
 ---
 
-## 🚀 6. Guia do Desenvolvedor
+## ⚙️ 6. Gestão de Configurações e Ambiente
+
+O projeto utiliza uma estratégia híbrida para garantir segurança e facilidade de manutenção em múltiplos ambientes.
+
+### 🔒 Fontes de Configuração
+1.  **`.env` (Exclusivo para Segredos)**: Contém apenas credenciais sensíveis, chaves de API e segredos de criptografia. Nunca deve ser enviado ao repositório.
+2.  **`application.yml` (Configurações e Defaults)**: Contém parâmetros de comportamento do sistema e metadados de infraestrutura (Portas, URLs internas, Mime-Types, etc.).
+
+### 🌍 Suporte a Múltiplos Ambientes (Profiles)
+Utilizamos **Spring Profiles** dentro do `application.yml` para diferenciar ambientes:
+
+- **Local (Padrão)**: Configurado para rodar com o banco de dados via Docker/Localhost (`jdbc:postgresql://localhost:5432/atelie_db`).
+- **Produção (`prod`)**: Configurado com as URLs e endpoints reais da infraestrutura de produção.
+
+> [!IMPORTANT]
+> **Regra de Ouro**: Se o dado é uma **Credencial** (ex: `DB_PASSWORD`), ele vai no `.env`. Se é uma **Configuração** (ex: `DB_PORT`), ele deve ser fixado (hardcoded) no perfil correspondente dentro do `application.yml`.
+
+---
+
+## 🚀 7. Guia do Desenvolvedor
 
 ### Adicionando uma Nova Funcionalidade
 1. **Domain**: Crie o modelo e a porta (interface) se houver integração externa.

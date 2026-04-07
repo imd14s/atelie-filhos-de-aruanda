@@ -3,6 +3,9 @@ package com.atelie.ecommerce.api.common.validator;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
+import org.springframework.stereotype.Component;
+
+@Component
 public class ValidCEPValidator implements ConstraintValidator<ValidCEP, String> {
 
     private static final String CEP_REGEX = "^\\d{5}-?\\d{3}$";

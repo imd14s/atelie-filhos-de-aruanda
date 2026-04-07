@@ -1,10 +1,11 @@
-spring:
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
   application:
     name: ecommerce-api
   datasource:
-    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:atelie_db}}
-    username: ${DB_USER:atelie_user}
-    password: ${DB_PASSWORD:***REMOVED***}
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 10
@@ -23,14 +24,14 @@ spring:
         default_batch_fetch_size: 50
         order_inserts: true
         order_updates: true
-        generate_statistics: ${HIBERNATE_STATS:false}
+        generate_statistics: false
         jdbc:
           batch_size: 50
           time_zone: America/Sao_Paulo
   servlet:
     multipart:
-      max-file-size: ${MAX_UPLOAD_MB:50}MB
-      max-request-size: ${MAX_UPLOAD_MB:50}MB
+      max-file-size: 50MB
+      max-request-size: 50MB
   jackson:
     serialization:
       fail-on-empty-beans: false
@@ -49,12 +50,12 @@ spring:
     enabled: true
     validate-on-migrate: false
     placeholders:
-      PGCRYPTO_EXTENSION: ${PGCRYPTO_EXTENSION:CREATE EXTENSION IF NOT EXISTS pgcrypto;}
+      PGCRYPTO_EXTENSION: "CREATE EXTENSION IF NOT EXISTS pgcrypto;"
   mail:
-    host: ${MAIL_HOST:localhost}
-    port: ${MAIL_PORT:587}
-    username: ${MAIL_USERNAME:}
-    password: ${MAIL_PASSWORD:}
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
     properties:
       mail:
         smtp:
@@ -63,10 +64,10 @@ spring:
             enable: false
 
 cloudinary:
-  url: ${CLOUDINARY_URL:}
+  url: ${CLOUDINARY_URL}
 
 server:
-  port: ${PORT:8000}
+  port: 8000
   tomcat:
     threads:
       max: 200
@@ -74,55 +75,55 @@ server:
 
 # --- CONFIGURAÇÕES DO APP ---
 app:
-  frontend-url: ${FRONTEND_URL:}
+  frontend-url: http://localhost:3000
   
   # --- SEGURANÇA (JWT) ---
   security:
     jwt:
-      secret: ${JWT_SECRET:}
-      expiration-ms: ${JWT_EXPIRATION_MS:86400000}
-      roles-claim: ${JWT_ROLES_CLAIM:roles}
+      secret: ${JWT_SECRET}
+      expiration-ms: 86400000
+      roles-claim: roles
     google:
-      client-id: ${GOOGLE_CLIENT_ID:}
+      client-id: ${GOOGLE_CLIENT_ID}
       
   # --- UPLOADS ---
   upload:
-    allowed-mime-types: ${ALLOWED_IMAGE_MIME:image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime}
-    max-size-mb: ${MAX_UPLOAD_MB:50}
+    allowed-mime-types: image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime
+    max-size-mb: 50
 
   # --- CRIPTOGRAFIA (Dados Sensíveis) ---
   encryption:
-    key: ${ENCRYPTION_KEY:}
-    salt: ${ENCRYPTION_SALT:5c0744940b5c369b}
+    key: ${ENCRYPTION_KEY}
+    salt: "5c0744940b5c369b"
 
   # --- MERCADO PAGO (5 variáveis) ---
   mercadopago:
-    mode: ${MERCADOPAGO_MODE:sandbox}
+    mode: ${MERCADOPAGO_MODE}
     sandbox:
-      access-token: ${MERCADOPAGO_SANDBOX_ACCESS_TOKEN:}
-      public-key: ${MERCADOPAGO_SANDBOX_PUBLIC_KEY:}
+      access-token: ${MERCADOPAGO_SANDBOX_ACCESS_TOKEN}
+      public-key: ${MERCADOPAGO_SANDBOX_PUBLIC_KEY}
     production:
-      access-token: ${MERCADOPAGO_PRODUCTION_ACCESS_TOKEN:}
-      public-key: ${MERCADOPAGO_PRODUCTION_PUBLIC_KEY:}
-    webhook-secret: ${MERCADOPAGO_WEBHOOK_SECRET:}
+      access-token: ${MERCADOPAGO_PRODUCTION_ACCESS_TOKEN}
+      public-key: ${MERCADOPAGO_PRODUCTION_PUBLIC_KEY}
+    webhook-secret: ${MERCADOPAGO_WEBHOOK_SECRET}
 
   # --- MELHOR ENVIO (Shipping) ---
   melhorenvio:
-    api-key: ${MELHORENVIO_API_KEY:}
-    mode: ${MELHORENVIO_MODE:sandbox}
-    automation-enabled: ${MELHOR_ENVIO_AUTOMATION_ENABLED:false}
-    seller-name: ${MELHOR_ENVIO_SELLER_NAME:Ateliê Filhos de Aruanda}
-    seller-email: ${MELHOR_ENVIO_SELLER_EMAIL:contato@ateliefilhosdearuanda.com.br}
-    seller-cep: ${MELHOR_ENVIO_SELLER_CEP:01001-000}
+    api-key: ${MELHORENVIO_API_KEY}
+    mode: sandbox
+    automation-enabled: false
+    seller-name: "Ateliê Filhos de Aruanda"
+    seller-email: "contato@ateliefilhosdearuanda.com.br"
+    seller-cep: "01001-000"
 
   # --- IA (Gemini/OpenAI) ---
   ai:
-    gemini-api-key: ${GEMINI_API_KEY:}
+    gemini-api-key: ${GEMINI_API_KEY}
 
   # --- FISCAL (NF-e) ---
   fiscal:
-    api-key: ${FISCAL_API_KEY:}
-    api-url: ${FISCAL_API_URL:}
+    api-key: ${FISCAL_API_KEY}
+    api-url: ${FISCAL_API_URL}
 
 # --- SWAGGER / OpenAPI ---
 springdoc:
@@ -130,7 +131,7 @@ springdoc:
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
-    enabled: ${SPRING_DOC_ENABLED:false}
+    enabled: false
     tags-sorter: alpha
     operations-sorter: alpha
 
@@ -138,7 +139,7 @@ springdoc:
 logging:
   level:
     root: WARN
-    com.atelie.ecommerce: ${LOG_LEVEL:INFO}
+    com.atelie.ecommerce: INFO
     org.springframework.security: WARN
     org.hibernate.SQL: WARN
   pattern:
@@ -152,3 +153,39 @@ management:
   endpoint:
     health:
       show-details: never
+
+---
+# --- PERFIL LOCAL ---
+spring:
+  config:
+    activate:
+      on-profile: local
+  datasource:
+    url: jdbc:postgresql://localhost:5432/atelie_db
+
+app:
+  mercadopago:
+    mode: sandbox
+
+---
+# --- PERFIL PRODUÇÃO ---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: jdbc:postgresql://db.producao.com:5432/atelie_prod
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+server:
+  port: 8080
+
+app:
+  frontend-url: https://ateliefilhosdearuanda.com.br
+  mercadopago:
+    mode: production
+  springdoc:
+    swagger-ui:
+      enabled: false

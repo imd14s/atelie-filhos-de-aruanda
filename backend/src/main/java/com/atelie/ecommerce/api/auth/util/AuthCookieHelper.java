@@ -16,7 +16,7 @@ public class AuthCookieHelper {
 
     private final String activeProfile;
 
-    public AuthCookieHelper(@Value("${spring.profiles.active:dev}") String activeProfile) {
+    public AuthCookieHelper(@Value("${spring.profiles.active}") String activeProfile) {
         this.activeProfile = activeProfile;
     }
 

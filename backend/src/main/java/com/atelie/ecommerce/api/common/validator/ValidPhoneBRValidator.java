@@ -3,6 +3,9 @@ package com.atelie.ecommerce.api.common.validator;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
+import org.springframework.stereotype.Component;
+
+@Component
 public class ValidPhoneBRValidator implements ConstraintValidator<ValidPhoneBR, String> {
 
 	private static final String PHONE_REGEX = "^(\\+55\\s?)?(\\(\\d{2}\\)\\s?)?\\d{4,5}[-\\s]?\\d{4}$";

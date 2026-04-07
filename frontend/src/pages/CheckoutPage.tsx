@@ -48,7 +48,14 @@ const validateDocumentBackend = async (document: string, documentType: 'CPF' | '
 // Máscaras visuais
 const maskCEP = (val: string) => val.replace(/\D/g, '').replace(/^(\d{5})(\d)/, '$1-$2').substring(0, 9);
 const maskCPF = (val: string) => val.replace(/\D/g, '').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2').substring(0, 14);
-const maskCNPJ = (val: string) => val.replace(/\D/g, '').replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2').substring(0, 18);
+const maskCNPJ = (val: string) => {
+    const clean = val.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+    if (clean.length <= 2) return clean;
+    if (clean.length <= 5) return clean.replace(/^([0-9A-Z]{2})/, '$1.');
+    if (clean.length <= 8) return clean.replace(/^([0-9A-Z]{2})([0-9A-Z]{3})/, '$1.$2.');
+    if (clean.length <= 12) return clean.replace(/^([0-9A-Z]{2})([0-9A-Z]{3})([0-9A-Z]{3})/, '$1.$2.$3/');
+    return clean.replace(/^([0-9A-Z]{2})([0-9A-Z]{3})([0-9A-Z]{3})([0-9A-Z]{4})([0-9]{0,2})/, '$1.$2.$3/$4-$5').substring(0, 18);
+};
 const maskPhone = (val: string) => {
     val = val.replace(/\D/g, '');
     if (val.length <= 10) {

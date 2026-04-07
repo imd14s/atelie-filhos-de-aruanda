@@ -7,6 +7,9 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.Set;
 
+import org.springframework.stereotype.Component;
+
+@Component
 public class ValidMediaUrlValidator implements ConstraintValidator<ValidMediaUrl, String> {
 
     private static final Set<String> ALLOWED_DOMAINS = Set.of(

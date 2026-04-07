@@ -46,7 +46,10 @@ const UserEditModal: React.FC<UserEditModalProps> = ({ user, onClose, onSuccess 
             const dataToSubmit = {
                 ...formData,
                 cellphone: formData.cellphone.replace(/\D/g, ''),
-                document: formData.document.replace(/\D/g, '')
+                // CNPJ 2026 pode ter letras, remover apenas formatação
+                document: formData.documentType === 'CNPJ' 
+                    ? formData.document.replace(/[^0-9A-Za-z]/g, '').toUpperCase() 
+                    : formData.document.replace(/\D/g, '')
             };
             await api.patch('/users/profile', dataToSubmit);
             authService.updateUserLocal(dataToSubmit);

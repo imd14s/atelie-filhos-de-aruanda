@@ -20,10 +20,10 @@ public class AdminBootstrap implements CommandLineRunner {
 
     private final UserApplicationService userApplicationService;
 
-    @Value("${ADMIN_EMAIL:}")
+    @Value("${ADMIN_EMAIL}")
     private String adminEmail;
 
-    @Value("${ADMIN_PASSWORD:}")
+    @Value("${ADMIN_PASSWORD}")
     private String adminPassword;
 
     @Override

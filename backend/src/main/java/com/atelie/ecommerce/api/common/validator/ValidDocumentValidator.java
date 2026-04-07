@@ -2,7 +2,9 @@ package com.atelie.ecommerce.api.common.validator;
 
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
+import org.springframework.stereotype.Component;
 
+@Component
 public class ValidDocumentValidator implements ConstraintValidator<ValidDocument, String> {
 
     private ValidDocument.DocumentType type;
@@ -18,12 +20,13 @@ public class ValidDocumentValidator implements ConstraintValidator<ValidDocument
             return true;
         }
 
-        String cleanDocument = document.replaceAll("\\D", "");
-
         if (type == ValidDocument.DocumentType.CPF) {
-            return validateCPF(cleanDocument);
+            String cleanCPF = document.replaceAll("\\D", "");
+            return validateCPF(cleanCPF);
         } else if (type == ValidDocument.DocumentType.CNPJ) {
-            return validateCNPJ(cleanDocument);
+            // Novo CNPJ Alfanumérico (2026): permite letras na Raiz e Estabelecimento.
+            String cleanCNPJ = document.replaceAll("[^0-9A-Za-z]", "").toUpperCase();
+            return validateCNPJ(cleanCNPJ);
         }
 
         return false;
@@ -71,6 +74,11 @@ public class ValidDocumentValidator implements ConstraintValidator<ValidDocument
             return false;
         }
 
+        // DV deve ser numérico
+        if (!Character.isDigit(cnpj.charAt(12)) || !Character.isDigit(cnpj.charAt(13))) {
+            return false;
+        }
+
         if (isSequential(cnpj)) {
             return false;
         }
@@ -81,7 +89,7 @@ public class ValidDocumentValidator implements ConstraintValidator<ValidDocument
 
             int sum = 0;
             for (int i = 0; i < 12; i++) {
-                sum += Character.getNumericValue(cnpj.charAt(i)) * weightsFirst[i];
+                sum += getCNPJNumericValue(cnpj.charAt(i)) * weightsFirst[i];
             }
             int remainder = sum % 11;
             int firstCheckDigit = remainder < 2 ? 0 : 11 - remainder;
@@ -92,19 +100,31 @@ public class ValidDocumentValidator implements ConstraintValidator<ValidDocument
 
             sum = 0;
             for (int i = 0; i < 13; i++) {
-                sum += Character.getNumericValue(cnpj.charAt(i)) * weightsSecond[i];
+                sum += getCNPJNumericValue(cnpj.charAt(i)) * weightsSecond[i];
             }
             remainder = sum % 11;
             int secondCheckDigit = remainder < 2 ? 0 : 11 - remainder;
 
             return Character.getNumericValue(cnpj.charAt(13)) == secondCheckDigit;
-        } catch (NumberFormatException e) {
+        } catch (Exception e) {
             return false;
         }
     }
 
+    private int getCNPJNumericValue(char c) {
+        if (Character.isDigit(c)) {
+            return c - '0';
+        }
+        // Regra Alfanumérica 2026: ASCII - 48
+        return (int) c - 48;
+    }
+
     private boolean isSequential(String document) {
-        String firstDigit = String.valueOf(document.charAt(0));
-        return document.chars().allMatch(c -> c == firstDigit.charAt(0));
+        // Para CNPJ alfanumérico, sequencial não faz muito sentido, mas mantemos para numéricos puros
+        if (document.matches("\\d+")) {
+            String firstDigit = String.valueOf(document.charAt(0));
+            return document.chars().allMatch(c -> c == firstDigit.charAt(0));
+        }
+        return false;
     }
 }

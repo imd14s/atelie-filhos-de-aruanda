@@ -26,13 +26,13 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
     private final RestClient restClient;
     private final Environment env;
 
-    @Value("${app.mercadopago.mode:sandbox}")
+    @Value("${app.mercadopago.mode}")
     private String mode;
 
-    @Value("${app.mercadopago.sandbox.access-token:}")
+    @Value("${app.mercadopago.sandbox.access-token}")
     private String sandboxAccessToken;
 
-    @Value("${app.mercadopago.production.access-token:}")
+    @Value("${app.mercadopago.production.access-token}")
     private String productionAccessToken;
 
     public MercadoPagoPaymentDriver(Environment env, RestClient.Builder restClientBuilder) {
@@ -542,6 +542,6 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
     }
 
     private String getBaseUrl() {
-        return env.getProperty("MP_API_URL", "https://api.mercadopago.com");
+        return env.getRequiredProperty("MP_API_URL");
     }
 }

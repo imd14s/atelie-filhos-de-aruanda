@@ -3,6 +3,9 @@ package com.atelie.ecommerce.api.common.validator;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
+import org.springframework.stereotype.Component;
+
+@Component
 public class ValidPasswordValidator implements ConstraintValidator<ValidPassword, String> {
 
     private int minLength;

@@ -12,6 +12,9 @@ export const formatCPF = (value: string) => {
 };
 
 export const formatCNPJ = (value: string) => {
-    const numbers = value.replace(/\D/g, '');
-    return numbers.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5').substring(0, 18);
+    // Novo CNPJ 2026 permite letras (Alfanumérico)
+    const clean = value.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+    return clean
+        .replace(/^([0-9A-Z]{2})([0-9A-Z]{3})([0-9A-Z]{3})([0-9A-Z]{4})([0-9A-Z]{2})/, '$1.$2.$3/$4-$5')
+        .substring(0, 18);
 };

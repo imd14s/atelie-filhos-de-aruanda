@@ -20,7 +20,7 @@ public class GoogleAuthService {
     private final String clientId;
 
     public GoogleAuthService(
-            @Value("${app.security.google.client-id:}") String clientId) {
+            @Value("${app.security.google.client-id}") String clientId) {
         this.clientId = clientId;
         NetHttpTransport transport = new NetHttpTransport();
         JsonFactory jsonFactory = GsonFactory.getDefaultInstance();

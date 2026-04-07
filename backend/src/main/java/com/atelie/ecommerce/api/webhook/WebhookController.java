@@ -32,10 +32,10 @@ public class WebhookController {
     private final PaymentService paymentService;
     private final ObjectMapper objectMapper;
 
-    @Value("${app.mercadopago.mode:sandbox}")
+    @Value("${app.mercadopago.mode}")
     private String mode;
 
-    @Value("${app.mercadopago.webhook-secret:}")
+    @Value("${app.mercadopago.webhook-secret}")
     private String webhookSecret;
  
     public WebhookController(OrderService orderService,

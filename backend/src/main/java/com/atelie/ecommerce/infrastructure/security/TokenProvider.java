@@ -28,7 +28,7 @@ public class TokenProvider {
     private long expirationMs;
 
     // ENV: JWT_ROLES_CLAIM (default "roles")
-    @Value("${app.security.jwt.roles-claim:roles}")
+    @Value("${app.security.jwt.roles-claim}")
     private String rolesClaim;
 
     private Key key;
