@@ -8,15 +8,14 @@ jest.mock('./config/env', () => ({
     VITE_MERCADO_PAGO_PUBLIC_KEY: 'mock-mp-key'
 }));
 
-globalThis.TextEncoder = TextEncoder;
-globalThis.TextDecoder = TextDecoder as any;
+globalThis.TextDecoder = TextDecoder as unknown as typeof globalThis.TextDecoder;
 
 // Mock Lucide Icons
 jest.mock('lucide-react', () => {
     const React = require('react');
     return new Proxy({}, {
-        get: (target, prop) => {
-            return (props: any) => React.createElement('svg', { 'data-testid': `icon-${prop.toString()}`, ...props });
+        get: (_target, prop) => {
+            return (props: Record<string, unknown>) => React.createElement('svg', { 'data-testid': `icon-${prop.toString()}`, ...props });
         }
     });
 });
@@ -25,13 +24,13 @@ jest.mock('lucide-react', () => {
 jest.mock('framer-motion', () => {
     const React = require('react');
     const motion = new Proxy({}, {
-        get: (target, prop) => {
-            return (props: any) => React.createElement(prop.toString(), { ...props });
+        get: (_target, prop) => {
+            return (props: Record<string, unknown>) => React.createElement(prop.toString(), { ...props });
         }
     });
     return {
         motion,
-        AnimatePresence: ({ children }: any) => children,
+        AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
         useAnimation: () => ({ start: jest.fn(), stop: jest.fn() }),
         useInView: () => [null, true],
     };

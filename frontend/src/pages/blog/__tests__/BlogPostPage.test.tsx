@@ -16,7 +16,7 @@ jest.mock('../../../services/authService', () => ({
 
 // Mock ProductCard to simplify tests and focus on logic
 jest.mock('../../../components/ProductCard', () => {
-  return function MockProductCard({ product }: any) {
+  return function MockProductCard({ product }: { product: { name: string; price: number } }) {
     return <div data-testid="product-card">{product.name} - {product.price}</div>;
   };
 });

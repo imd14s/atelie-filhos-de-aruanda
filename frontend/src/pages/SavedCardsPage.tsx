@@ -105,14 +105,14 @@ const SavedCardsPage: React.FC = () => {
                                         } else {
                                             throw new Error('empty_token');
                                         }
-                                    } catch (err: any) {
+                                    } catch (err: unknown) {
                                         console.error('[SavedCardsPage] Erro ao salvar cartão:', err);
                                         addToast(translateMPError(err), 'error');
                                     } finally {
                                         setSaving(false);
                                     }
                                 },
-                                onError: (errors: any[]) => {
+                                onError: (errors: unknown[]) => {
                                     console.error('[SavedCardsPage] Erros no cardForm:', errors);
                                     addToast(mapCardFormErrors(errors), 'error');
                                     setSaving(false);

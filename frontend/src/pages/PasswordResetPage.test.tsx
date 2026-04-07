@@ -17,7 +17,7 @@ jest.mock('../services/authService', () => ({
 }));
 
 jest.mock('../context/FavoritesContext', () => ({
-    FavoritesProvider: ({ children }: any) => <>{children}</>,
+    FavoritesProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
     useFavorites: jest.fn(() => ({
         favorites: [],
         addFavorite: jest.fn(),

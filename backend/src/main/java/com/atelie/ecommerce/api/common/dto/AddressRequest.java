@@ -3,40 +3,38 @@ package com.atelie.ecommerce.api.common.dto;
 import com.atelie.ecommerce.api.common.validator.ValidCEP;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 
-@Data
+/**
+ * DTO para requisições de endereço, agora como Record para garantir imutabilidade e 
+ * conformidade com a arquitetura moderna do projeto.
+ */
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
-public class AddressRequest {
-
+public record AddressRequest(
     @NotBlank(message = "{address.street.required}")
-    private String street;
+    String street,
 
     @NotBlank(message = "{address.number.required}")
-    private String number;
+    String number,
 
-    private String complement;
+    String complement,
 
     @NotBlank(message = "{address.neighborhood.required}")
-    private String neighborhood;
+    String neighborhood,
 
     @NotBlank(message = "{address.city.required}")
-    private String city;
+    String city,
 
     @NotBlank(message = "{address.state.required}")
     @Size(min = 2, max = 2, message = "{address.state.size}")
-    private String state;
+    String state,
 
     @NotBlank(message = "{address.zipCode.required}")
     @ValidCEP
-    private String zipCode;
+    String zipCode,
 
-    private String label;
+    String label,
 
-    private Boolean isDefault;
+    Boolean isDefault
+) {
 }

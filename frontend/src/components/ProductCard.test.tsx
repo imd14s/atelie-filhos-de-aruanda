@@ -13,7 +13,7 @@ jest.mock('../services/cartService', () => ({
 }));
 
 jest.mock('../context/FavoritesContext', () => ({
-    FavoritesProvider: ({ children }: any) => <>{children}</>,
+    FavoritesProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
     useFavorites: jest.fn(() => ({
         favorites: [],
         addFavorite: jest.fn(),
@@ -26,12 +26,12 @@ jest.mock('../context/FavoritesContext', () => ({
 
 jest.mock('../context/ToastContext', () => ({
     __esModule: true,
-    ToastProvider: ({ children }: any) => <>{children}</>,
+    ToastProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
     useToast: jest.fn(() => ({ addToast: jest.fn(), removeToast: jest.fn() }))
 }));
 
 jest.mock('../context/PaymentContext', () => ({
-    PaymentProvider: ({ children }: any) => <>{children}</>,
+    PaymentProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
     usePayment: jest.fn(() => ({
         paymentMethod: null,
         setPaymentMethod: jest.fn(),

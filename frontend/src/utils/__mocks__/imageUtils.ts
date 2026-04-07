@@ -9,7 +9,7 @@ export const getFirstImageFromList = (images: string[] | undefined): string => {
     return images[0];
 };
 
-export const resolveMainMedia = (product: any, variant?: any): string => {
+export const resolveMainMedia = (product: { images?: string[] } | null | undefined, variant?: { images?: string[]; media?: string[] } | null): string => {
     if (variant && variant.images && variant.images.length > 0) {
         return variant.images[0];
     }

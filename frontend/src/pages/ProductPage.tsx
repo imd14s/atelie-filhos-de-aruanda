@@ -301,9 +301,8 @@ const ProductPage: React.FC = () => {
                 if (user?.id) {
                     try {
                         const savedCards = await authService.cards.get() as Card[];
-                        if (savedCards && savedCards.length > 0 && (savedCards[0] as any).first_six_digits) {
-                            bin = (savedCards[0] as any).first_six_digits;
-                            // console.log(`[ProductPage] Usando BIN do cartão salvo: ${bin}`);
+                        if (savedCards && savedCards.length > 0 && savedCards[0].first_six_digits) {
+                            bin = savedCards[0].first_six_digits;
                         }
                     } catch (cardError) {
                         // Silencioso: Fallback já está definido

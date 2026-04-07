@@ -22,13 +22,13 @@ jest.mock('../services/orderService', () => ({
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
   useOutletContext: jest.fn(),
-  Link: ({ children, to }: any) => <a href={to}>{children}</a>,
+  Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
 }));
 
 // Mock ProductCard para simplificar asserções
 jest.mock('../components/ProductCard', () => ({
   __esModule: true,
-  default: ({ product }: { product: any }) => (
+  default: ({ product }: { product: Product }) => (
     <div data-testid="product-card">
       <span data-testid="product-name">{product.name}</span>
       <span data-testid="product-id">{product.id}</span>
@@ -40,7 +40,7 @@ jest.mock('../components/ProductCard', () => ({
 interface TestCase {
   description: string;
   user: User | null;
-  apiResponse: any[]; // Formato REAL da API agora
+  apiResponse: { productId: string; product?: Partial<Product> }[]; // Formato REAL da API agora
   expectedCount: number;
   expectedNames: string[];
   shouldShowEmptyState: boolean;
@@ -111,7 +111,7 @@ describe('HistoryPage - High Fidelity DDT', () => {
   });
 
   it('deve limpar o histórico ao clicar no botão de limpar', async () => {
-    const user = { id: 'u1', name: 'User 1' } as any;
+    const user = { id: 'u1', name: 'User 1' } as unknown as User;
     const apiResponse = [{ productId: 'p1', product: { id: 'p1', name: 'P1' } }];
     
     (useOutletContext as jest.Mock).mockReturnValue({ user });

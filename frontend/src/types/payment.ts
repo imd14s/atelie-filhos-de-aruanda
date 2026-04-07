@@ -2,13 +2,24 @@ export interface Card {
     id: string;
     payment_method?: {
         id: string;
+        payment_type_id?: string;
+        thumbnail?: string;
     };
+    first_six_digits?: string;
     last_four_digits?: string;
     cardholder?: {
         name: string;
+        identification?: {
+            type: string;
+            number: string;
+        };
     };
     expiration_month?: number;
     expiration_year?: number;
+    issuer?: {
+        id: string;
+        name: string;
+    };
 }
 
 export interface PaymentInfo {

@@ -2,17 +2,18 @@
  * Utility para debounce de funções assíncronas
  * Útil para validações em tempo real que dependem de API
  */
-export function debounceAsync<T extends (...args: any[]) => Promise<any>>(
-  func: T,
+export function debounceAsync<Args extends any[], Return>(
+  func: (...args: Args) => Promise<Return>,
   wait: number
-): (...args: Parameters<T>) => Promise<ReturnType<T>> {
+): (...args: Args) => Promise<Return> {
   let timeout: NodeJS.Timeout | null = null;
-  let lastResolve: ((value: ReturnType<T>) => void) | null = null;
+  let lastResolve: ((value: Return | PromiseLike<Return>) => void) | null = null;
   
-  return (...args: Parameters<T>): Promise<ReturnType<T>> => {
+  return (...args: Args): Promise<Return> => {
     return new Promise((resolve) => {
       if (lastResolve) {
-        lastResolve(undefined as any);
+        // Resolve a promessa anterior com undefined casted para o tipo (geralmente ignorado no debouncing)
+        lastResolve(undefined as unknown as Return);
       }
       lastResolve = resolve;
       
@@ -44,7 +45,9 @@ export class ValidationDebounce {
       }
       
       this.timeouts.set(key, setTimeout(() => {
-        validationFn();
+        validationFn().catch(err => {
+          console.error("[ValidationDebounce] Error in validation function:", err);
+        });
         this.timeouts.delete(key);
       }, delay));
     };
