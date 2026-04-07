@@ -1,0 +1,23 @@
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: jdbc:postgresql://localhost:5432/atelie_test_db
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+  flyway:
+    enabled: false # Usualmente desativado em testes DDT se usar ddl-auto
+
+app:
+  mercadopago:
+    mode: sandbox
+  melhorenvio:
+    mode: sandbox
+
+logging:
+  level:
+    root: ERROR
+    com.atelie.ecommerce: WARN

@@ -1,9 +1,10 @@
+spring:
   profiles:
-    active: ${SPRING_PROFILES_ACTIVE:local}
+    active: ${SPRING_PROFILES_ACTIVE}
   application:
     name: ecommerce-api
   datasource:
-    url: ${DB_URL}
+    # Dados sensíveis (Segredos) via .env
     username: ${DB_USER}
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
@@ -16,8 +17,6 @@
       leak-detection-threshold: 10000
   jpa:
     open-in-view: false
-    hibernate:
-      ddl-auto: none
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
@@ -59,10 +58,11 @@
     properties:
       mail:
         smtp:
-          auth: false
+          auth: true
           starttls:
-            enable: false
+            enable: true
 
+# --- INTEGRAÇÕES EXTERNAS (Mapeamento de Segredos) ---
 cloudinary:
   url: ${CLOUDINARY_URL}
 
@@ -73,11 +73,7 @@ server:
       max: 200
       min-spare: 20
 
-# --- CONFIGURAÇÕES DO APP ---
 app:
-  frontend-url: http://localhost:3000
-  
-  # --- SEGURANÇA (JWT) ---
   security:
     jwt:
       secret: ${JWT_SECRET}
@@ -85,18 +81,29 @@ app:
       roles-claim: roles
     google:
       client-id: ${GOOGLE_CLIENT_ID}
+    cors:
+      allowed-origins: ${CORS_ALLOWED_ORIGINS}
+    admin:
+      email: ${ADMIN_EMAIL}
+      password: ${ADMIN_PASSWORD}
       
-  # --- UPLOADS ---
-  upload:
+  urls:
+    frontend: ${FRONTEND_URL}
+    api: ${BACKEND_URL}
     allowed-mime-types: image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime
     max-size-mb: 50
 
-  # --- CRIPTOGRAFIA (Dados Sensíveis) ---
   encryption:
     key: ${ENCRYPTION_KEY}
     salt: "5c0744940b5c369b"
 
-  # --- MERCADO PAGO (5 variáveis) ---
+  ai:
+    gemini-api-key: ${GEMINI_API_KEY}
+
+  fiscal:
+    api-key: ${FISCAL_API_KEY}
+    api-url: https://api.focusnfe.com.br
+
   mercadopago:
     mode: ${MERCADOPAGO_MODE}
     sandbox:
@@ -107,41 +114,26 @@ app:
       public-key: ${MERCADOPAGO_PRODUCTION_PUBLIC_KEY}
     webhook-secret: ${MERCADOPAGO_WEBHOOK_SECRET}
 
-  # --- MELHOR ENVIO (Shipping) ---
+# Mercado Pago API URL (Required by Driver)
+MP_API_URL: ${MP_API_URL:https://api.mercadopago.com}
+
   melhorenvio:
     api-key: ${MELHORENVIO_API_KEY}
-    mode: sandbox
-    automation-enabled: false
     seller-name: "Ateliê Filhos de Aruanda"
-    seller-email: "contato@ateliefilhosdearuanda.com.br"
-    seller-cep: "01001-000"
+    seller-email: "mundodearuanda@gmail.com"
+    seller-cep: "03613-130"
 
-  # --- IA (Gemini/OpenAI) ---
-  ai:
-    gemini-api-key: ${GEMINI_API_KEY}
-
-  # --- FISCAL (NF-e) ---
-  fiscal:
-    api-key: ${FISCAL_API_KEY}
-    api-url: ${FISCAL_API_URL}
-
-# --- SWAGGER / OpenAPI ---
 springdoc:
   api-docs:
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
-    enabled: false
-    tags-sorter: alpha
-    operations-sorter: alpha
+    enabled: ${SPRING_DOC_ENABLED:false}
 
-# --- LOGGING ---
 logging:
   level:
     root: WARN
     com.atelie.ecommerce: INFO
-    org.springframework.security: WARN
-    org.hibernate.SQL: WARN
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
 
@@ -153,39 +145,3 @@ management:
   endpoint:
     health:
       show-details: never
-
----
-# --- PERFIL LOCAL ---
-spring:
-  config:
-    activate:
-      on-profile: local
-  datasource:
-    url: jdbc:postgresql://localhost:5432/atelie_db
-
-app:
-  mercadopago:
-    mode: sandbox
-
----
-# --- PERFIL PRODUÇÃO ---
-spring:
-  config:
-    activate:
-      on-profile: prod
-  datasource:
-    url: jdbc:postgresql://db.producao.com:5432/atelie_prod
-  jpa:
-    hibernate:
-      ddl-auto: validate
-
-server:
-  port: 8080
-
-app:
-  frontend-url: https://ateliefilhosdearuanda.com.br
-  mercadopago:
-    mode: production
-  springdoc:
-    swagger-ui:
-      enabled: false

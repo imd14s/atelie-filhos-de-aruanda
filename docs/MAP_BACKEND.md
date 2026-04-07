@@ -90,20 +90,41 @@ O backend atua como um hub para serviços externos, encapsulados na camada `infr
 
 ## ⚙️ 6. Gestão de Configurações e Ambiente
 
-O projeto utiliza uma estratégia híbrida para garantir segurança e facilidade de manutenção em múltiplos ambientes.
+O projeto utiliza o sistema de **Spring Profiles** multi-arquivo para garantir a separação total entre ambientes e a proteção de dados sensíveis.
 
-### 🔒 Fontes de Configuração
-1.  **`.env` (Exclusivo para Segredos)**: Contém apenas credenciais sensíveis, chaves de API e segredos de criptografia. Nunca deve ser enviado ao repositório.
-2.  **`application.yml` (Configurações e Defaults)**: Contém parâmetros de comportamento do sistema e metadados de infraestrutura (Portas, URLs internas, Mime-Types, etc.).
+#### 📁 Estrutura de Arquivos
 
-### 🌍 Suporte a Múltiplos Ambientes (Profiles)
-Utilizamos **Spring Profiles** dentro do `application.yml` para diferenciar ambientes:
+1. **[`application.yml`](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/backend/src/main/resources/application.yml)**:
+   - **Base Comum**: Contém configurações que não variam (ex: Jackson, Mail Host, Cloudinary URL mapping).
+   - **Mapeador de Segredos**: Faz a ponte entre as variáveis do `${.env}` e as propriedades do Spring.
+   - **Default**: Assume o perfil `dev` se nenhum outro for especificado.
 
-- **Local (Padrão)**: Configurado para rodar com o banco de dados via Docker/Localhost (`jdbc:postgresql://localhost:5432/atelie_db`).
-- **Produção (`prod`)**: Configurado com as URLs e endpoints reais da infraestrutura de produção.
+2. **[`application-dev.yml`](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/backend/src/main/resources/application-dev.yml)**:
+   - Focado em produtividade local.
+   - Banco: `localhost`.
+   - APIs: Modo `sandbox`.
 
-> [!IMPORTANT]
-> **Regra de Ouro**: Se o dado é uma **Credencial** (ex: `DB_PASSWORD`), ele vai no `.env`. Se é uma **Configuração** (ex: `DB_PORT`), ele deve ser fixado (hardcoded) no perfil correspondente dentro do `application.yml`.
+3. **[`application-test.yml`](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/backend/src/main/resources/application-test.yml)**:
+   - Usado exclusivamente para a suíte de testes (DDT).
+   - Banco: Base de dados separada ou em memória (dependendo da spec).
+   - Hibernate: `ddl-auto: create-drop`.
+
+4. **[`application-prod.yml`](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/backend/src/main/resources/application-prod.yml)**:
+   - Focado em segurança e performance.
+   - Banco: Placeholder para JDBC de produção.
+   - APIs: Modo `production`.
+   - Segurança: Swagger desabilitado e validação estrita de schema.
+
+---
+
+### A "Regra de Ouro" das Configurações
+1. **Credenciais no `.env`**: Usuários, Senhas, Tokens e Segredos.
+2. **Configurações nos `.yml`**: Hosts, Portas, Timeouts, Modos (Sandbox/Prod).
+
+#### 🔄 Troca de Perfil na Prática
+- **Terminal (Variável de Ambiente)**: `export SPRING_PROFILES_ACTIVE=prod`
+- **Comando Java CLI**: `java -jar app.jar --spring.profiles.active=prod`
+- **IDE (VM Options)**: `-Dspring.profiles.active=dev`
 
 ---
 

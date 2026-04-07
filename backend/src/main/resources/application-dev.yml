@@ -1,0 +1,19 @@
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: jdbc:postgresql://localhost:5432/atelie_db
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+app:
+  mercadopago:
+    mode: sandbox
+  melhorenvio:
+    mode: sandbox
+
+logging:
+  level:
+    com.atelie.ecommerce: DEBUG

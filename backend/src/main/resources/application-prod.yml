@@ -1,0 +1,22 @@
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: ${DB_URL}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+server:
+  port: 8080
+
+app:
+  mercadopago:
+    mode: production
+  melhorenvio:
+    mode: production
+
+springdoc:
+  swagger-ui:
+    enabled: ${SPRING_DOC_ENABLED:false}
