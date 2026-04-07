@@ -25,7 +25,7 @@ public class CheckoutController {
     @PostMapping
     @Operation(summary = "Processar checkout unificado (Pedido + Pagamento)")
     public ResponseEntity<CheckoutResponse> processOrder(
-            @Valid @RequestBody com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest request,
+            @Valid @RequestBody CheckoutProcessRequest request,
             @AuthenticationPrincipal UserPrincipal principal) {
         
         var items = new java.util.ArrayList<com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest.CheckoutItem>();

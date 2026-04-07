@@ -18,7 +18,7 @@ import Button from '../components/ui/Button';
 import Spinner from '../components/ui/Spinner';
 import PaymentMethodsModal from '../components/PaymentMethodsModal';
 import { useToast } from '../context/ToastContext';
-import { Product, Variant, Review } from '../types';
+import { Product, Variant, Review, InstallmentOption, Card } from '../types';
 
 const ProductPage: React.FC = () => {
     const { id } = useParams<{ id: string }>();
@@ -40,7 +40,7 @@ const ProductPage: React.FC = () => {
     const [mainMedia, setMainMedia] = useState<string | null>(null);
     const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
     const [currentVariant, setCurrentVariant] = useState<Variant | null>(null);
-    const [installments, setInstallments] = useState<any[]>([]);
+    const [installments, setInstallments] = useState<InstallmentOption[]>([]);
     const [loadingInstallments, setLoadingInstallments] = useState(false);
 
     // Cálculos dinâmicos de parcelamento
@@ -51,7 +51,7 @@ const ProductPage: React.FC = () => {
         const payerCosts = installments;
 
         // Tenta encontrar 12x (padrão do Ateliê) ou o maior número de parcelas disponível
-        const target = payerCosts.find((p: any) => p.installments === 12);
+        const target = payerCosts.find((p: InstallmentOption) => p.installments === 12);
         if (target) return target;
 
         return payerCosts[payerCosts.length - 1];
@@ -300,9 +300,9 @@ const ProductPage: React.FC = () => {
                 // Tenta buscar o BIN do primeiro cartão salvo do usuário se estiver logado
                 if (user?.id) {
                     try {
-                        const savedCards = await authService.cards.get() as any[];
-                        if (savedCards && savedCards.length > 0 && savedCards[0].first_six_digits) {
-                            bin = savedCards[0].first_six_digits;
+                        const savedCards = await authService.cards.get() as Card[];
+                        if (savedCards && savedCards.length > 0 && (savedCards[0] as any).first_six_digits) {
+                            bin = (savedCards[0] as any).first_six_digits;
                             // console.log(`[ProductPage] Usando BIN do cartão salvo: ${bin}`);
                         }
                     } catch (cardError) {

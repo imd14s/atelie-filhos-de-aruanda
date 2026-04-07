@@ -2,9 +2,11 @@
  * Traduz códigos de erro do Mercado Pago para mensagens amigáveis ao usuário.
  * Segue a regra de não exibir mensagens diretas da API (MAP_FRONTEND / MAP_DASHBOARD).
  */
-export const translateMPError = (error: any): string => {
+export const translateMPError = (error: unknown): string => {
   // Se for uma string (código direto ou mensagem)
-  const code = typeof error === 'string' ? error : (error?.code || error?.cause?.[0]?.code || error?.id);
+  const err = error as { code?: string; cause?: { code: string }[]; id?: string };
+  const rawCode = typeof error === 'string' ? error : (err?.code || err?.cause?.[0]?.code || err?.id);
+  const code = (rawCode || 'default') as string;
 
   const errorMap: Record<string, string> = {
     // Erros de Cartão / Tokenização
@@ -55,13 +57,13 @@ export const translateMPError = (error: any): string => {
 /**
  * Mapeia erros de validação do formulário (CardForm)
  */
-export const mapCardFormErrors = (errors: any[]): string => {
+export const mapCardFormErrors = (errors: unknown[]): string => {
   if (!errors || errors.length === 0) return '';
   
   // No CardForm v2, os erros podem vir em formatos variados dependendo do field
   // Tentamos pegar o primeiro erro relevante
-  const firstError = errors[0];
-  const fieldName = firstError.field || '';
+  const firstError = errors[0] as { field?: string };
+  const fieldName = (firstError && firstError.field) || '';
   
   const fieldMap: Record<string, string> = {
     'cardNumber': 'Número do cartão',

@@ -138,4 +138,8 @@ public class JpaUserRepositoryAdapter implements UserRepository {
         entity.setVerificationSentAt(user.getVerificationSentAt());
         return entity;
     }
+
+    public UserEntity findByIdAsEntity(UUID id) {
+        return jpaUserRepository.findById(id).orElse(null);
+    }
 }

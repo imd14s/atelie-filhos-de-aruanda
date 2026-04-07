@@ -376,8 +376,8 @@ export const DashboardHome = () => {
                                                     <td className="px-6 py-4 text-center text-sm text-gray-600">{fmtNum(p.views)}</td>
                                                     <td className="px-6 py-4 text-center text-sm text-gray-600">{fmtNum(p.cartAdds)}</td>
                                                     <td className="px-6 py-4 text-center">
-                                                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${p.abandonmentRate > 70 ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
-                                                            {p.abandonmentRate.toFixed(1)}%
+                                                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${(p.abandonmentRate ?? 0) > 70 ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
+                                                            {(p.abandonmentRate ?? 0).toFixed(1)}%
                                                         </span>
                                                     </td>
                                                     <td className="px-6 py-4 text-right">
@@ -428,7 +428,7 @@ export const DashboardHome = () => {
                                             <div>
                                                 <p className="text-[10px] text-gray-400 uppercase font-bold mb-2">Gênero</p>
                                                 <div className="space-y-2">
-                                                    {Object.entries(demographics.genderGroups).map(([gender, count]) => (
+                                                    {demographics.genderGroups && Object.entries(demographics.genderGroups).map(([gender, count]) => (
                                                         <div key={gender} className="flex flex-col gap-1">
                                                             <div className="flex justify-between text-[11px]">
                                                                 <span className="text-gray-600">{gender}</span>
@@ -454,7 +454,7 @@ export const DashboardHome = () => {
                                             <div>
                                                 <p className="text-[10px] text-gray-400 uppercase font-bold mb-2">Faixa Etária</p>
                                                 <div className="grid grid-cols-2 gap-2">
-                                                    {Object.entries(demographics.ageGroups).sort().map(([age, count]) => (
+                                                    {demographics.ageGroups && Object.entries(demographics.ageGroups).sort().map(([age, count]) => (
                                                         <div key={age} className="p-2 bg-gray-50 rounded-lg border border-gray-100">
                                                             <p className="text-[9px] text-gray-500 font-medium">{age}</p>
                                                             <p className="text-xs font-bold text-gray-800">{fmtNum(count)} u.</p>
@@ -468,7 +468,7 @@ export const DashboardHome = () => {
                                         <div>
                                             <p className="text-[10px] text-gray-400 uppercase font-bold mb-2">Dispositivos</p>
                                             <div className="space-y-2">
-                                                {Object.entries(demographics.devices).slice(0, 3).map(([device, count]) => (
+                                                {demographics.devices && Object.entries(demographics.devices).slice(0, 3).map(([device, count]) => (
                                                     <div key={device} className="flex justify-between items-center text-xs">
                                                         <span className="text-gray-600 capitalize">{device}</span>
                                                         <span className="font-semibold text-gray-800">{fmtNum(count as number)}</span>
@@ -481,7 +481,7 @@ export const DashboardHome = () => {
                                         <div>
                                             <p className="text-[10px] text-gray-400 uppercase font-bold mb-2">Localização (UF)</p>
                                             <div className="flex flex-wrap gap-1.5">
-                                                {Object.entries(demographics.locations).slice(0, 8).map(([loc, count]) => (
+                                                {demographics.locations && Object.entries(demographics.locations).slice(0, 8).map(([loc, count]) => (
                                                     <span key={loc} className="text-[9px] bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded border border-indigo-100 font-bold">
                                                         {loc}: {count as number}
                                                     </span>
@@ -712,7 +712,7 @@ export const DashboardHome = () => {
                                         </span>
                                     </div>
                                     <div className="flex-1 overflow-y-auto max-h-[400px]">
-                                        {customer.currentCart.length > 0 ? (
+                                        {customer.currentCart && customer.currentCart.length > 0 ? (
                                             <div className="divide-y divide-gray-50">
                                                 {customer.currentCart.map((item, idx) => (
                                                     <div key={idx} className="p-4 flex items-center gap-4 hover:bg-gray-50 transition-colors">
@@ -846,7 +846,7 @@ export const DashboardHome = () => {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {customer?.recentOrders.map((order) => (
+                                            {customer?.recentOrders && customer.recentOrders.map((order) => (
                                                 <tr 
                                                     key={order.id} 
                                                     className="border-b border-gray-50 hover:bg-gray-100/80 cursor-pointer transition-colors"

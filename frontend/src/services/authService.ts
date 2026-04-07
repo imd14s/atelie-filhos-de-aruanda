@@ -235,7 +235,14 @@ export const authService = {
                 });
                 // O backend retorna FavoriteResponseDTO (achatado)
                 // Mapeamos para um objeto compatível com Product
-                return (response.data || []).map((f: any) => {
+                interface FavoriteDTO {
+                    productId: string;
+                    productName: string;
+                    productPrice: number;
+                    productImage?: string;
+                    product?: Product;
+                }
+                return (response.data || []).map((f: FavoriteDTO) => {
                     const p = f.product;
                     if (!p) {
                         return {
@@ -251,7 +258,7 @@ export const authService = {
                             variants: []
                         };
                     }
-                    return {
+                    const product: Product = {
                         id: p.id || f.productId,
                         name: p.title || p.name || f.productName,
                         price: p.price || f.productPrice,
@@ -259,11 +266,13 @@ export const authService = {
                         slug: p.slug || '',
                         description: p.description || '',
                         stockQuantity: p.stockQuantity ?? 0,
+                        categoryId: p.categoryId || null,
                         averageRating: p.averageRating || 0,
                         totalReviews: p.totalReviews || 0,
                         variants: p.variants || [],
                         parentVariantId: p.parentVariantId
                     };
+                    return product;
                 });
             } catch (e) {
                 console.error("[authService] Erro ao buscar favoritos da API", e);

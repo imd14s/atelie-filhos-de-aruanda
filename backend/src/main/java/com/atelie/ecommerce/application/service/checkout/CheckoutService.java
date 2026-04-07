@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
+import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -35,6 +36,7 @@ public class CheckoutService {
     private final OrderService orderService;
     private final PaymentService paymentService;
     private final UserProfileService userProfileService;
+    private final CheckoutValidationService validationService;
 
     private static final Pattern XSS_PATTERN = Pattern.compile(
         "<[^>]*>|script|javascript|onerror|onload|onclick",
@@ -62,6 +64,30 @@ public class CheckoutService {
         validateCheckoutInput(request);
         
         UUID authenticatedUserId = principal != null ? UUID.fromString(principal.getId()) : null;
+        
+        // Validações de negócio (Fase 6)
+        validationService.validateProductsExistAndActive(request.items());
+        validationService.validateCartLimits(request.items());
+        validationService.validateStock(request.items());
+        
+        // Validar cupom se informado
+        if (request.couponCode() != null && !request.couponCode().isBlank()) {
+            List<String> productIds = request.items().stream()
+                    .map(item -> item.productId() != null ? item.productId().toString() : null)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toList());
+            
+            var couponValidation = validationService.validateCoupon(
+                    request.couponCode(),
+                    authenticatedUserId,
+                    request.discount() != null ? request.discount() : BigDecimal.ZERO,
+                    productIds
+            );
+            
+            if (!couponValidation.valid()) {
+                throw new IllegalArgumentException(couponValidation.message());
+            }
+        }
 
         // 1. Preparar itens do pedido
         List<CreateOrderRequest.OrderItem> items = request.items().stream()

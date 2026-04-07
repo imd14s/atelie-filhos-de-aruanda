@@ -29,6 +29,10 @@ public class User {
     private String googleId;
     private String mpCustomerId;
     private LocalDateTime verificationSentAt;
+    
+    // Campos para controle de tentativas de código de verificação (Fase 2)
+    private Integer verificationCodeAttempts;
+    private LocalDateTime verificationCodeLockedUntil;
 
     private String cellphone;
     private String document;      // Novo Campo

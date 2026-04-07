@@ -24,6 +24,10 @@ interface BackendVariant {
   media?: BackendMedia[];
   color?: string;
   size?: string;
+  weight?: number;
+  height?: number;
+  width?: number;
+  length?: number;
 }
 
 interface BackendProduct {
@@ -106,6 +110,10 @@ export const ProductService = {
         stock: v.stockQuantity !== undefined ? v.stockQuantity : (v.stock || 0),
         color: v.color || '',
         size: v.size || '',
+        weight: v.weight || 0,
+        height: v.height || 0,
+        width: v.width || 0,
+        length: v.length || 0,
         media: (v.media || (v.images || []).map((url: string, index: number) => {
           const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
           const isMain = vImageUrl ? url === vImageUrl : (index === 0 && !isVideo);

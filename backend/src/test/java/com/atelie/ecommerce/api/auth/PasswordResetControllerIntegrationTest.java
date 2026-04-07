@@ -56,7 +56,7 @@ class PasswordResetControllerIntegrationTest {
 
     @Test
     void resetPassword_ValidToken_ShouldReturnOk() throws Exception {
-        ResetPasswordCommitRequest request = new ResetPasswordCommitRequest("valid-token", "new-password123");
+        ResetPasswordCommitRequest request = new ResetPasswordCommitRequest("valid-token", "new-password123", "new-password123");
         doNothing().when(passwordResetService).resetPassword(anyString(), anyString());
 
         mockMvc.perform(post("/api/auth/password-reset/confirm")
@@ -67,7 +67,7 @@ class PasswordResetControllerIntegrationTest {
 
     @Test
     void resetPassword_InvalidToken_ShouldReturnBadRequest() throws Exception {
-        ResetPasswordCommitRequest request = new ResetPasswordCommitRequest("invalid-token", "new-password123");
+        ResetPasswordCommitRequest request = new ResetPasswordCommitRequest("invalid-token", "new-password123", "new-password123");
         doThrow(new IllegalArgumentException("Token inválido ou expirado."))
                 .when(passwordResetService).resetPassword(anyString(), anyString());
 

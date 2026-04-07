@@ -23,7 +23,7 @@ public class SubscriptionCustomizationEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
-    private com.atelie.ecommerce.domain.auth.model.User user;
+    private com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity user;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "template_id", nullable = false)

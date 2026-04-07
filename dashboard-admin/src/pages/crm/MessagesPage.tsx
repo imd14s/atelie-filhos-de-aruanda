@@ -182,7 +182,7 @@ const MessagesPage: React.FC = () => {
                 <div className="w-1/3 border-r border-gray-200 bg-white overflow-y-auto">
                     {loading ? (
                         <div className="flex justify-center p-10"><Spinner size={32} /></div>
-                    ) : (activeTab === 'messages' ? messages : reviews).length === 0 ? (
+                    ) : ((activeTab === 'messages' ? messages : reviews) || []).length === 0 ? (
                         <div className="p-10 text-center text-gray-400">
                             {activeTab === 'messages' ? <Mail className="mx-auto mb-2 opacity-20" size={48} /> : <Star className="mx-auto mb-2 opacity-20" size={48} />}
                             <p>Nenhuma {activeTab === 'messages' ? 'mensagem' : 'avaliação'} encontrada nesta categoria.</p>

@@ -21,7 +21,7 @@ export interface PaymentInfo {
         qr_code_base64?: string;
         external_id?: string;
         status_detail?: string;
-        [key: string]: any;
+        [key: string]: unknown;
     };
 }
 
@@ -38,4 +38,24 @@ export interface MercadoPagoConfig {
     maxInstallments: number;
     interestFree: number;
     pixDiscountPercent: number;
+}
+
+export interface InstallmentOption {
+    installments: number;
+    installment_amount: number;
+    total_amount: number;
+    recommended_message: string;
+    installment_rate?: number;
+}
+
+export interface PaymentInstallmentsResponse {
+    payment_method_id: string;
+    payment_type_id: string;
+    issuer: {
+        id: string;
+        name: string;
+    };
+    processing_mode: string;
+    merchant_account_id?: string;
+    payer_costs: InstallmentOption[];
 }

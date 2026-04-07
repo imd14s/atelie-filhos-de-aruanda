@@ -38,7 +38,7 @@ class PublicConfigServiceDDTTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        service = new PublicConfigService(configGateway, systemConfigService, objectMapper);
+        service = new PublicConfigService(systemConfigService, objectMapper);
     }
 
     @ParameterizedTest(name = "{0}")

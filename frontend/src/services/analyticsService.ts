@@ -12,7 +12,7 @@ export interface AnalyticsEventRequest {
     country?: string;
     state?: string;
     city?: string;
-    metadata?: Record<string, any>;
+    metadata?: Record<string, unknown>;
 }
 
 const VIEW_COOLDOWN = 1000; // 1 segundo
@@ -29,7 +29,7 @@ const analyticsService = {
                 
                 // Enriquece o metadata com dados demográficos se o usuário estiver logado
                 event.metadata = {
-                    ...event.metadata,
+                    ...(event.metadata || {}),
                     gender: user.gender,
                     age: user.birthDate ? 
                         Math.floor((new Date().getTime() - new Date(user.birthDate).getTime()) / 3.15576e+10) : 
@@ -47,7 +47,7 @@ const analyticsService = {
         }
     },
 
-    trackView: (productId: string, metadata?: Record<string, any>) => {
+    trackView: (productId: string, metadata?: Record<string, unknown>) => {
         const now = Date.now();
         
         // Deduplicação básica: ignora visualizações idênticas em menos de 1 segundo
@@ -66,11 +66,11 @@ const analyticsService = {
         });
     },
 
-    trackCartAdd: (productId: string, quantity: number, metadata?: Record<string, any>) => {
+    trackCartAdd: (productId: string, quantity: number, metadata?: Record<string, unknown>) => {
         return analyticsService.trackEvent({
             eventType: 'CART_ADD',
             productId,
-            metadata: { ...metadata, quantity }
+            metadata: { ...(metadata || {}), quantity }
         });
     }
 };

@@ -43,6 +43,24 @@ public class AuthController {
         return ResponseEntity.ok(new VerificationResponse(msg));
     }
 
+    /**
+     * Endpoint de validação de código de verificação (Fase 2)
+     * - Expira em 5 minutos
+     * - Máximo 3 tentativas
+     * - Bloqueio temporário após exceder tentativas
+     */
+    @PostMapping("/validate-code")
+    public ResponseEntity<VerifyCodeResponse> validateCode(@Valid @RequestBody VerifyCodeRequest request) {
+        VerifyCodeResponse response = authService.validateVerificationCode(
+                request.getEmail(), request.getCode());
+        
+        if (response.isValid()) {
+            return ResponseEntity.ok(response);
+        } else {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+    }
+
     @PostMapping("/verification-codes/resend")
     public ResponseEntity<Void> resendVerification(@RequestParam String email) {
         authService.resendVerificationCode(email);

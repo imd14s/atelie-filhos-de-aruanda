@@ -10,7 +10,7 @@ import { trackBeginCheckout, trackPurchase } from '../utils/gtag';
 import { getUTM } from '../utils/utm';
 import SEO from '../components/SEO';
 import { useMercadoPago } from '../hooks/useMercadoPago';
-import { User, Address, Card, Coupon, ShippingOption, CartItem, Order, CreateOrderData, CheckoutResponse } from '../types';
+import { User, Address, Card, Coupon, ShippingOption, CartItem, Order, CreateOrderData, CheckoutResponse, InstallmentOption } from '../types';
 import PixPaymentDisplay from '../components/checkout/PixPaymentDisplay';
 import { translateMPError, mapCardFormErrors } from '../utils/paymentUtils';
 import { useToast } from '../context/ToastContext';
@@ -35,51 +35,14 @@ interface CheckoutFormData {
     labelEndereco?: string;
 }
 
-// Helpers de validação
-const validateCPF = (cpf: string) => {
-    cpf = cpf.replace(/\D/g, '');
-    if (cpf.length !== 11) return false;
-    if (/^(\d)\1+$/.test(cpf)) return false;
-    let sum = 0;
-    let remainder;
-    for (let i = 1; i <= 9; i++) sum = sum + parseInt(cpf.substring(i - 1, i)) * (11 - i);
-    remainder = (sum * 10) % 11;
-    if ((remainder === 10) || (remainder === 11)) remainder = 0;
-    if (remainder !== parseInt(cpf.substring(9, 10))) return false;
-    sum = 0;
-    for (let i = 1; i <= 10; i++) sum = sum + parseInt(cpf.substring(i - 1, i)) * (12 - i);
-    remainder = (sum * 10) % 11;
-    if ((remainder === 10) || (remainder === 11)) remainder = 0;
-    if (remainder !== parseInt(cpf.substring(10, 11))) return false;
-    return true;
-};
-
-const validateCNPJ = (cnpj: string) => {
-    cnpj = cnpj.replace(/\D/g, '');
-    if (cnpj.length !== 14) return false;
-    if (/^(\d)\1+$/.test(cnpj)) return false;
-    let length = cnpj.length - 2;
-    let numbers = cnpj.substring(0, length);
-    let digits = cnpj.substring(length);
-    let sum = 0;
-    let pos = length - 7;
-    for (let i = length; i >= 1; i--) {
-        sum += parseInt(numbers.charAt(length - i)) * pos--;
-        if (pos < 2) pos = 9;
+// Validação de documento via backend (Fase 7)
+const validateDocumentBackend = async (document: string, documentType: 'CPF' | 'CNPJ'): Promise<string | null> => {
+    try {
+        await orderService.validateDocument(document, documentType);
+        return null; // Válido
+    } catch (err: unknown) {
+        return err instanceof Error ? err.message : `${documentType} inválido`;
     }
-    let result = sum % 11 < 2 ? 0 : 11 - (sum % 11);
-    if (result !== parseInt(digits.charAt(0))) return false;
-    length = length + 1;
-    numbers = cnpj.substring(0, length);
-    sum = 0;
-    pos = length - 7;
-    for (let i = length; i >= 1; i--) {
-        sum += parseInt(numbers.charAt(length - i)) * pos--;
-        if (pos < 2) pos = 9;
-    }
-    result = sum % 11 < 2 ? 0 : 11 - (sum % 11);
-    if (result !== parseInt(digits.charAt(1))) return false;
-    return true;
 };
 
 // Máscaras visuais
@@ -158,7 +121,7 @@ const CheckoutPage: React.FC = () => {
     const [cvv, setCvv] = useState<string>('');
 
     // Novos estados para parcelamento dinâmico
-    const [installmentOptions, setInstallmentOptions] = useState<any[]>([]);
+    const [installmentOptions, setInstallmentOptions] = useState<InstallmentOption[]>([]);
     const [selectedInstallments, setSelectedInstallments] = useState<number>(1);
     const [fetchingInstallments, setFetchingInstallments] = useState<boolean>(false);
 
@@ -399,7 +362,7 @@ const CheckoutPage: React.FC = () => {
                                 pendingOrderRef.current = null;
                             }
                         },
-                        onError: (errors: any[]) => {
+                        onError: (errors: unknown[]) => {
                             console.error('[Checkout] Erros no cardForm:', errors);
                             const friendlyMessage = mapCardFormErrors(errors);
                             if (friendlyMessage) {
@@ -633,24 +596,12 @@ const CheckoutPage: React.FC = () => {
             const finalVal = val.substring(0, maxLength);
             setFormData(prev => ({ ...prev, [name]: finalVal }));
 
-            if (finalVal.length === maxLength) {
-                const isValid = formData.tipoDocumento === 'CPF' ? validateCPF(finalVal) : validateCNPJ(finalVal);
-                if (!isValid) {
-                    setFormErrors(prev => ({ ...prev, documento: `${formData.tipoDocumento} inválido` }));
-                } else {
-                    setFormErrors(prev => {
-                        const newErrors = { ...prev };
-                        delete newErrors.documento;
-                        return newErrors;
-                    });
-                }
-            } else {
-                setFormErrors(prev => {
-                    const newErrors = { ...prev };
-                    delete newErrors.documento;
-                    return newErrors;
-                });
-            }
+            // Validação local removida - dependência total do backend no submit ou via validateDocumentBackend
+            setFormErrors(prev => {
+                const newErrors = { ...prev };
+                delete newErrors.documento;
+                return newErrors;
+            });
             return;
         }
 
@@ -677,11 +628,21 @@ const CheckoutPage: React.FC = () => {
         return val;
     };
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setLoading(true);
-        try {
-            const userId = user.id || user.googleId;
+const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+        const userId = user.id || user.googleId;
+        
+        // Validação de documento com o backend (Fase 7)
+        if (formData.documento) {
+            try {
+                await orderService.validateDocument(formData.documento, formData.tipoDocumento);
+            } catch (err: unknown) {
+                const error = err as { response?: { data?: { message?: string } } };
+                throw new Error(error.response?.data?.message || `${formData.tipoDocumento} inválido`);
+            }
+        }
             
             // 1. Salvar ou Atualizar endereço se solicitado (agenda de endereços)
             if ((formData.saveAddress || isEditingAddress) && isAddingNewAddress && userId) {
@@ -1489,7 +1450,7 @@ const CheckoutPage: React.FC = () => {
                                                 style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 24 24\' stroke=\'currentColor\'%3E%3Cpath stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M19 9l-7 7-7-7\' /%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 1rem center', backgroundSize: '1rem' }}
                                             >
                                                 {installmentOptions.length > 0 ? (
-                                                    installmentOptions.map((opt) => (
+                                                    (installmentOptions as InstallmentOption[]).map((opt) => (
                                                         <option key={opt.installments} value={opt.installments}>
                                                             {opt.recommended_message}
                                                         </option>

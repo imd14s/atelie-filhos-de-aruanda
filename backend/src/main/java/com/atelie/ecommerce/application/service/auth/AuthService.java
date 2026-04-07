@@ -191,14 +191,14 @@ public com.atelie.ecommerce.api.auth.dto.LoginResponse login(String email, Strin
                 emailContext);
     }
 
-@Transactional
+    @Transactional
     public String verifyCustomer(String email, String code) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException(
                         "Usuário não encontrado."));
 
         if (!code.equals(user.getVerificationCode())) {
-                throw new IllegalArgumentException("Código inválido.");
+            throw new IllegalArgumentException("Código inválido.");
         }
 
         user.setEmailVerified(true);
@@ -207,6 +207,85 @@ public com.atelie.ecommerce.api.auth.dto.LoginResponse login(String email, Strin
         userRepository.save(user);
 
         return "Conta verificada com sucesso.";
+    }
+
+    /**
+     * Valida código de verificação com regras de negócio (Fase 2):
+     * - Expira em 5 minutos
+     * - Máximo 3 tentativas
+     * - Bloqueio temporário após exceder tentativas
+     */
+    @Transactional
+    public com.atelie.ecommerce.api.auth.dto.VerifyCodeResponse validateVerificationCode(
+            String email, String code) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException(
+                        "Usuário não encontrado."));
+
+        // Verificar se está bloqueado temporariamente
+        if (user.getVerificationCodeLockedUntil() != null
+                && user.getVerificationCodeLockedUntil().isAfter(LocalDateTime.now())) {
+            return new com.atelie.ecommerce.api.auth.dto.VerifyCodeResponse(
+                    false,
+                    "Muitas tentativas. Aguarde até " + user.getVerificationCodeLockedUntil()
+                            + " para tentar novamente.",
+                    null);
+        }
+
+        // Verificar expiração (5 minutos)
+        if (user.getVerificationSentAt() != null
+                && user.getVerificationSentAt().plusMinutes(5).isBefore(LocalDateTime.now())) {
+            return new com.atelie.ecommerce.api.auth.dto.VerifyCodeResponse(
+                    false,
+                    "Código expirado. Solicite um novo código.",
+                    null);
+        }
+
+        // Validar código
+        if (!code.equals(user.getVerificationCode())) {
+            // Incrementar tentativas
+            int attempts = user.getVerificationCodeAttempts() != null
+                    ? user.getVerificationCodeAttempts()
+                    : 0;
+            attempts++;
+            user.setVerificationCodeAttempts(attempts);
+
+            // Bloquear após 3 tentativas
+            if (attempts >= 3) {
+                user.setVerificationCodeLockedUntil(LocalDateTime.now().plusMinutes(15));
+                user.setVerificationCodeAttempts(0);
+                userRepository.save(user);
+                return new com.atelie.ecommerce.api.auth.dto.VerifyCodeResponse(
+                        false,
+                        "Muitas tentativas incorretas. Sua conta foi bloqueada por 15 minutos.",
+                        null);
+            }
+
+            userRepository.save(user);
+            return new com.atelie.ecommerce.api.auth.dto.VerifyCodeResponse(
+                    false,
+                    "Código inválido. Tentativas restantes: " + (3 - attempts),
+                    null);
+        }
+
+        // Código válido - verificar usuário
+        user.setEmailVerified(true);
+        user.setActive(true);
+        user.setVerificationCode(null);
+        user.setVerificationCodeAttempts(0);
+        user.setVerificationCodeLockedUntil(null);
+        userRepository.save(user);
+
+        // Gerar token de acesso
+        String token = tokenProvider.generateToken(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                        email, null));
+
+        return new com.atelie.ecommerce.api.auth.dto.VerifyCodeResponse(
+                true,
+                "Código verificado com sucesso.",
+                token);
     }
 
 @Transactional

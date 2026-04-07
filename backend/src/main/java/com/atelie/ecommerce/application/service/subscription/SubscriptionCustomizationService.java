@@ -7,6 +7,8 @@ import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionCustomizationEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanTemplateEntity;
@@ -30,6 +32,7 @@ public class SubscriptionCustomizationService {
     private final JpaSubscriptionPlanTemplateRepository templateRepository;
     private final JpaSubscriptionCustomizationRepository customizationRepository;
     private final JpaSubscriptionPlanRepository planRepository;
+    private final JpaUserRepository jpaUserRepository;
     private final UserRepository userRepository;
     private final SubscriptionPriceCalculator priceCalculator;
 
@@ -52,11 +55,14 @@ public class SubscriptionCustomizationService {
 
         validateCustomization(request, template);
 
-        var user = userRepository.findById(userId)
+        userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado"));
+
+        UserEntity userEntity = jpaUserRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado"));
 
         SubscriptionCustomizationEntity customization = new SubscriptionCustomizationEntity();
-        customization.setUser(user);
+        customization.setUser(userEntity);
         customization.setTemplate(template);
         customization.setPlan(plan);
         customization.setFrequency(request.getFrequency());
@@ -141,11 +147,11 @@ public class SubscriptionCustomizationService {
 
         validateCustomization(request, template);
 
-        com.atelie.ecommerce.domain.auth.model.User user = new com.atelie.ecommerce.domain.auth.model.User();
-        user.setId(userId);
+        UserEntity userEntity = jpaUserRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado"));
 
         SubscriptionCustomizationEntity customization = new SubscriptionCustomizationEntity();
-        customization.setUser(user);
+        customization.setUser(userEntity);
         customization.setTemplate(template);
         customization.setPlan(plan);
         customization.setFrequency(request.getFrequency());

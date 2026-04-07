@@ -1,7 +1,8 @@
 package com.atelie.ecommerce.api.auth.dto;
 
+import com.atelie.ecommerce.api.common.validator.PasswordMatches;
+import com.atelie.ecommerce.api.common.validator.ValidPassword;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -9,11 +10,15 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@PasswordMatches(message = "As senhas não coincidem")
 public class ResetPasswordCommitRequest {
     @NotBlank(message = "Token é obrigatório.")
     private String token;
 
-    @NotBlank(message = "Nova senha é obrigatória.")
-    @Size(min = 6, message = "A senha deve ter pelo menos 6 caracteres.")
+    @NotBlank(message = "{auth.password.new.required}")
+    @ValidPassword(minLength = 6, requireDigit = true)
     private String newPassword;
+
+    @NotBlank(message = "{auth.password.confirm.required}")
+    private String confirmPassword;
 }

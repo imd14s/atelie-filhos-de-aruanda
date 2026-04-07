@@ -1,5 +1,5 @@
 import api from './api';
-import { CreateOrderData, ShippingOption, CartItem, Order, Product, MercadoPagoConfig, CheckoutResponse } from '../types';
+import { CreateOrderData, ShippingOption, CartItem, Order, Product, MercadoPagoConfig, CheckoutResponse, PaymentInstallmentsResponse } from '../types';
 import { TENANT_HEADER } from './productService';
 
 /**
@@ -163,16 +163,26 @@ export const orderService = {
                 console.error("[orderService] Erro ao salvar histórico na API", e);
             }
         },
-        clear: async (): Promise<void> => {
-            try {
-                await api.delete('/history/my', {
-                    headers: TENANT_HEADER
-                });
-            } catch (e) {
-                console.error("[orderService] Erro ao limpar histórico na API", e);
-            }
-        }
+  clear: async (): Promise<void> => {
+    try {
+      await api.delete('/history/my', {
+        headers: TENANT_HEADER
+      });
+    } catch (e) {
+      console.error("[orderService] Erro ao limpar histórico na API", e);
     }
+  }
+},
+  validateDocument: async (document: string, documentType: 'CPF' | 'CNPJ'): Promise<void> => {
+  try {
+    await api.post('/documents/validate', { document, documentType }, {
+      headers: TENANT_HEADER
+    });
+  } catch (error: unknown) {
+    const err = error as { response?: { data?: { message?: string } } };
+    throw new Error(err.response?.data?.message || 'Documento inválido');
+  }
+}
 };
 
 export const configService = {
@@ -188,7 +198,7 @@ export const configService = {
         }
     },
 
-    getInstallments: async (amount: number, bin?: string, paymentMethodId?: string): Promise<any> => {
+    getInstallments: async (amount: number, bin?: string, paymentMethodId?: string): Promise<PaymentInstallmentsResponse[] | null> => {
         try {
             const response = await api.get(`/config/public/mercado-pago/installments`, {
                 params: { amount, bin, paymentMethodId },

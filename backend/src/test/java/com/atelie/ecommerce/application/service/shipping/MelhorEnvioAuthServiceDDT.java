@@ -38,7 +38,7 @@ public class MelhorEnvioAuthServiceDDT {
         providerRepoMock = mock(JpaServiceProviderRepository.class);
         objectMapper = new ObjectMapper(); 
 
-        service = new MelhorEnvioAuthService(clientMock, configRepoMock, providerRepoMock, objectMapper);
+        service = new MelhorEnvioAuthService(clientMock);
     }
 
     record MelhorEnvioAuthScenario(

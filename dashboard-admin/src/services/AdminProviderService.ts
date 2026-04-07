@@ -1,10 +1,16 @@
 import { api } from '../api/axios';
 import type { AdminServiceProvider, ProviderConfig } from '../types/store-settings';
 
+interface PageResponse<T> {
+    content: T[];
+}
+
 export const AdminProviderService = {
     listProviders: async (): Promise<AdminServiceProvider[]> => {
-        const { data } = await api.get<AdminServiceProvider[]>('/admin/providers');
-        return data;
+        const { data } = await api.get<PageResponse<AdminServiceProvider>>('/admin/providers', {
+            params: { size: 1000 }
+        });
+        return data.content || [];
     },
 
     toggleProvider: async (id: string, enabled: boolean) => {

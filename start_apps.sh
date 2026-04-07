@@ -56,18 +56,17 @@ kill_port $PORT_DASHBOARD
 kill_port $PORT_STORE
 kill_port 5432  # PostgreSQL
 
-# 2. Carregar .env
-log "ENV" "Carregando variáveis de ambiente..."
+# 2. Definir variáveis padrão (sem依赖 de arquivo .env na raiz)
+log "ENV" "Definindo variáveis de ambiente..."
 
-# Carregar .env do backend
-if [ -f "$ROOT_DIR/backend/.env" ]; then
-    set -a
-    source "$ROOT_DIR/backend/.env"
-    set +a
-    ok "Variáveis do backend carregadas"
-else
-    warn "Arquivo backend/.env não encontrado, usando padrões"
-fi
+DB_USER=${DB_USER:-atelie_user}
+DB_PASSWORD=${DB_PASSWORD:-***REMOVED***}
+DB_NAME=${DB_NAME:-atelie_db}
+DB_PORT=${DB_PORT:-5432}
+SERVER_PORT=${SERVER_PORT:-8000}
+TZ=${TZ:-America/Sao_Paulo}
+
+ok "Variáveis definidas (DB: $DB_USER@$DB_NAME)"
 
 # 3. Docker DB (PostgreSQL)
 log "DOCKER" "Subindo PostgreSQL na porta 5432..."
@@ -111,7 +110,7 @@ DB_NAME=${DB_NAME:-atelie_db}
 DB_USER=${DB_USER:-atelie_user}
 DB_PASSWORD=${DB_PASSWORD:-***REMOVED***}
 SERVER_PORT=$PORT_BACKEND
-JWT_SECRET=${JWT_SECRET:-MySuperSecretKeyForDevEnvironment_MustBeLongAndBase64}
+JWT_SECRET=${JWT_SECRET:-MySuperSecretKeyForDevEnvironment_MustBeLongAndBase64SecureKey123456789}
 JWT_EXPIRATION_MS=86400000
 GOOGLE_CLIENT_ID=***REMOVED***
 ENCRYPTION_KEY=***REMOVED***
@@ -127,13 +126,14 @@ EOF
 fi
 
 (cd "$ROOT_DIR/backend" && \
+    set -a && source .env.local && set +a && \
     SERVER_PORT=$PORT_BACKEND \
     DB_HOST=localhost \
     DB_PORT=5432 \
     DB_NAME=${DB_NAME:-atelie_db} \
     DB_USER=${DB_USER:-atelie_user} \
     DB_PASSWORD=${DB_PASSWORD:-***REMOVED***} \
-    mvn spring-boot:run -DskipTests 2>&1) > "$BACKEND_LOG" 2>&1 &
+    mvn clean spring-boot:run -DskipTests -Dmaven.test.skip=true 2>&1) > "$BACKEND_LOG" 2>&1 &
 BACKEND_PID=$!
 
 # 5. Dashboard Admin (React)

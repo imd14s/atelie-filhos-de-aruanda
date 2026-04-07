@@ -27,6 +27,11 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     }, []);
 
     const loadTenants = useCallback(async () => {
+        const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+        if (!token) {
+            setIsLoading(false);
+            return;
+        }
         try {
             const data = await TenantService.getAll();
             setTenants(data);

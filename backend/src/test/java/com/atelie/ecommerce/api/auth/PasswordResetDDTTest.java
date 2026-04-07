@@ -100,7 +100,7 @@ public class PasswordResetDDTTest {
     @ParameterizedTest(name = "{index} - {0}")
     @MethodSource("confirmScenarios")
     void confirmReset_DDT(ConfirmScenario scenario) throws Exception {
-        ResetPasswordCommitRequest request = new ResetPasswordCommitRequest(scenario.token(), scenario.newPassword());
+        ResetPasswordCommitRequest request = new ResetPasswordCommitRequest(scenario.token(), scenario.newPassword(), scenario.newPassword());
         
         if (scenario.serviceException() != null) {
             doThrow(scenario.serviceException()).when(passwordResetService).resetPassword(anyString(), anyString());

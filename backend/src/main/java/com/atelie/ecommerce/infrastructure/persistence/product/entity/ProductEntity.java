@@ -52,7 +52,7 @@ public class ProductEntity {
     @JoinTable(
         name = "product_marketplaces",
         joinColumns = @JoinColumn(name = "product_id"),
-        inverseJoinColumns = @JoinColumn(name = "marketplace_id")
+        inverseJoinColumns = @JoinColumn(name = "provider_id")
     )
     @Builder.Default
     private Set<ServiceProviderEntity> marketplaces = new HashSet<>();

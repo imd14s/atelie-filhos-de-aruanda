@@ -1,22 +1,47 @@
 package com.atelie.ecommerce.api.checkout.dto;
 
+import com.atelie.ecommerce.api.common.validator.ValidDocumentDynamically;
+import com.atelie.ecommerce.api.common.validator.ValidPhoneBR;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.util.List;
 
+@ValidDocumentDynamically(message = "{checkout.document.invalid}")
 public record CheckoutProcessRequest(
-    @NotBlank(message = "Nome do cliente é obrigatório") String customerName,
-    @NotBlank(message = "Email do cliente é obrigatório") @Email(message = "Email inválido") String customerEmail,
+    @NotBlank(message = "{checkout.name.required}")
+    @Size(min = 2, max = 100, message = "{checkout.name.size}")
+    String customerName,
+
+    @NotBlank(message = "{checkout.email.required}")
+    @Email(message = "{checkout.email.invalid}")
+    String customerEmail,
+
+    @NotBlank(message = "{checkout.payment.required}")
     String paymentMethod,
+
     String paymentMethodId,
     String paymentToken,
     String cardId,
+
+    @NotBlank(message = "{checkout.document.required}")
     String customerDocument,
+
+    @NotBlank(message = "{checkout.documentType.required}")
     String customerDocumentType,
-    @Min(value = 1, message = "Mínimo 1 parcela") @Max(value = 12, message = "Máximo 12 parcelas") Integer installments,
-    @NotNull(message = "O pedido deve conter itens") @Size(min = 1, message = "O pedido deve conter ao menos 1 item") List<@Valid CheckoutItemRequest> items,
-    @Valid CheckoutShippingRequest shipping,
+
+    @Min(value = 1, message = "{checkout.installments.min}")
+    @Max(value = 12, message = "{checkout.installments.max}")
+    Integer installments,
+
+    @NotNull(message = "{checkout.items.required}")
+    @Size(min = 1, message = "{checkout.items.min}")
+    List<@Valid CheckoutItemRequest> items,
+
+    @Valid
+    @NotNull(message = "{checkout.shipping.required}")
+    CheckoutShippingRequest shipping,
+
     String couponCode,
     BigDecimal discount,
     Boolean saveCard,
@@ -25,7 +50,11 @@ public record CheckoutProcessRequest(
     String utm_medium,
     String utm_campaign,
     String deviceId,
+
+    @NotBlank(message = "{checkout.phone.required}")
+    @ValidPhoneBR(message = "{checkout.phone.invalid}")
     String customerPhone,
+
     String securityCode
 ) {
     public CheckoutProcessRequest {

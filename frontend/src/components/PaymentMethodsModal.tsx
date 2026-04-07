@@ -1,19 +1,12 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, CreditCard, QrCode, Receipt, ShieldCheck, CheckCircle2 } from 'lucide-react';
-
-interface PayerCost {
-  installments: number;
-  installment_rate: number;
-  installment_amount: number;
-  total_amount: number;
-  recommended_message: string;
-}
+import { X, CreditCard, QrCode, ShieldCheck } from 'lucide-react';
+import { InstallmentOption } from '../types';
 
 interface PaymentMethodsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  installments: any[];
+  installments: InstallmentOption[];
   isLoading: boolean;
   pixDiscount?: number;
 }
@@ -26,7 +19,7 @@ const PaymentMethodsModal: React.FC<PaymentMethodsModalProps> = ({
   pixDiscount = 0
 }) => {
   // Extrai as opções de parcelamento do primeiro método de pagamento retornado (geralmente o principal)
-  const payerCosts: PayerCost[] = React.useMemo(() => {
+  const payerCosts: InstallmentOption[] = React.useMemo(() => {
     if (!installments || installments.length === 0) return [];
     // ProductPage.tsx já passa o array de payer_costs diretamente
     return installments;
@@ -134,8 +127,6 @@ const PaymentMethodsModal: React.FC<PaymentMethodsModalProps> = ({
                 </div>
               </div>
             </section>
-
-
 
             {/* Selo de Segurança */}
             <div className="flex items-center justify-center gap-2 border-t border-gray-100 pt-6 text-gray-400">

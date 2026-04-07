@@ -1,25 +1,33 @@
 package com.atelie.ecommerce.api.auth.dto;
 
+import com.atelie.ecommerce.api.common.validator.ValidPassword;
+import com.atelie.ecommerce.api.common.validator.ValidPhoneBR;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
+
+import java.time.LocalDate;
 
 @Data
 public class RegisterRequest {
 
-    @NotBlank
+    @NotBlank(message = "{auth.name.required}")
+    @Size(min = 2, max = 100, message = "{auth.name.size}")
     private String name;
 
-    @NotBlank
-    @Email
+    @NotBlank(message = "{auth.email.required}")
+    @Email(message = "{auth.email.invalid}")
     private String email;
 
-    @NotBlank
+    @NotBlank(message = "{auth.password.required}")
+    @ValidPassword(minLength = 6, requireDigit = true)
     private String password;
 
+    @ValidPhoneBR
     private String cellphone;
 
-    private java.time.LocalDate birthDate;
+    private LocalDate birthDate;
     private String gender;
 
     /**

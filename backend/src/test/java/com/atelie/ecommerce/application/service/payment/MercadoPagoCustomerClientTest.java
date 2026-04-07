@@ -62,7 +62,7 @@ class MercadoPagoCustomerClientTest {
         when(restClientBuilder.requestFactory(any())).thenReturn(restClientBuilder);
         when(restClientBuilder.build()).thenReturn(restClient);
 
-        client = new MercadoPagoCustomerClient(env, userRepository, configGateway, objectMapper, restClientBuilder);
+        client = new MercadoPagoCustomerClient(env, userRepository, objectMapper, restClientBuilder);
 
         user = User.builder()
                 .id(UUID.randomUUID())

@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/subscription-plans")
+@RequestMapping("/api/subscription-customizations")
 @PreAuthorize("isAuthenticated()")
 public class SubscriptionCustomizationController {
 

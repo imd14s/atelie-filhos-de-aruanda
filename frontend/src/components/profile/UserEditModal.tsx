@@ -51,8 +51,9 @@ const UserEditModal: React.FC<UserEditModalProps> = ({ user, onClose, onSuccess 
             await api.patch('/users/profile', dataToSubmit);
             authService.updateUserLocal(dataToSubmit);
             onSuccess(dataToSubmit);
-        } catch (err: any) {
-            setError(err.response?.data?.message || 'Erro ao atualizar perfil.');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            setError(error.response?.data?.message || 'Erro ao atualizar perfil.');
         } finally {
             setLoading(false);
         }

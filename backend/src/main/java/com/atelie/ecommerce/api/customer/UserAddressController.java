@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.api.customer;
 
 import com.atelie.ecommerce.api.customer.dto.UserAddressRequest;
+import com.atelie.ecommerce.api.common.dto.AddressRequest;
 import com.atelie.ecommerce.api.customer.dto.UserAddressResponse;
 import com.atelie.ecommerce.application.service.customer.UserAddressService;
 import com.atelie.ecommerce.domain.customer.model.UserAddress;
@@ -71,5 +72,12 @@ public class UserAddressController {
         return ResponseEntity.noContent().build();
     }
 
+    // Validation endpoint for address data without persisting
+    @PostMapping("/validate")
+    public ResponseEntity<Void> validateAddress(@Valid @RequestBody AddressRequest request) {
+        // Bean Validation will automatically validate fields based on annotations.
+        // If validation fails, GlobalExceptionHandler will translate to appropriate error response.
+        return ResponseEntity.ok().build();
+    }
 
 }

@@ -1,11 +1,16 @@
 import { api } from '../api/axios';
 import type { Category } from '../types/category';
 
+interface PageResponse<T> {
+    content: T[];
+}
+
 export const CategoryService = {
     getAll: async (): Promise<Category[]> => {
-        // Correct endpoint based on CategoryController mapping
-        const { data } = await api.get<Category[]>('/categories');
-        return data;
+        const { data } = await api.get<PageResponse<Category>>('/categories', {
+            params: { size: 1000 }
+        });
+        return data.content || [];
     },
 
     create: async (payload: { name: string; active: boolean }): Promise<Category> => {
