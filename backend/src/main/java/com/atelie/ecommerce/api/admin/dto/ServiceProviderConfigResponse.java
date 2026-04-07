@@ -15,7 +15,6 @@ public class ServiceProviderConfigResponse {
     private boolean active;
     private String providerCode;
     private LocalDateTime updatedAt;
-    private String secretsRef;
     private String configJson;
     private boolean hasConfiguration;
 }

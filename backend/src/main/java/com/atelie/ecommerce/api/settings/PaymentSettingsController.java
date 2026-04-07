@@ -7,7 +7,6 @@ import com.atelie.ecommerce.api.settings.dto.PaymentProviderRequest;
 import com.atelie.ecommerce.api.settings.dto.PaymentProviderResponse;
 import com.atelie.ecommerce.application.service.settings.PaymentSettingsService;
 import com.atelie.ecommerce.domain.payment.model.InstallmentConfig;
-import com.atelie.ecommerce.domain.payment.model.PaymentConfig;
 import com.atelie.ecommerce.domain.payment.model.PaymentProvider;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -55,12 +54,6 @@ public class PaymentSettingsController {
         
         PaymentProvider domain = PaymentProvider.builder()
                 .name(request.name())
-                .config(new PaymentConfig(
-                        request.config().publicKey(),
-                        request.config().accessToken(),
-                        request.config().webhookSecret(),
-                        request.config().sandbox()
-                ))
                 .installments(new InstallmentConfig(
                         request.installments().enabled(),
                         request.installments().maxInstallments(),
@@ -93,17 +86,6 @@ public class PaymentSettingsController {
      * Converte o PaymentProvider para DTO mascarando campos sensíveis e garantindo tipagem.
      */
     private PaymentProviderResponse toResponse(PaymentProvider provider) {
-        PaymentConfig masked = paymentService.maskConfig(provider.getConfig());
-        
-        PaymentConfigResponse configDto = null;
-        if (masked != null) {
-            configDto = new PaymentConfigResponse(
-                masked.publicKey(),
-                masked.accessToken(),
-                masked.webhookSecret(),
-                masked.sandbox()
-            );
-        }
  
         InstallmentConfigResponse instDto = null;
         if (provider.getInstallments() != null) {
@@ -121,7 +103,6 @@ public class PaymentSettingsController {
                 .name(provider.getName())
                 .enabled(provider.isEnabled())
                 .installments(instDto)
-                .config(configDto)
                 .createdAt(provider.getCreatedAt())
                 .updatedAt(provider.getUpdatedAt())
                 .build();

@@ -1,12 +1,12 @@
 package com.atelie.ecommerce.application.service.fiscal;
 
+import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.application.service.fiscal.strategy.AbstractFiscalStrategy;
 import com.atelie.ecommerce.application.service.fiscal.strategy.BlingFiscalStrategy;
 import com.atelie.ecommerce.application.service.fiscal.strategy.ENotasFiscalStrategy;
 import com.atelie.ecommerce.application.service.fiscal.strategy.TinyFiscalStrategy;
 import com.atelie.ecommerce.domain.fiscal.model.FiscalProvider;
 import com.atelie.ecommerce.infrastructure.persistence.fiscal.JpaFiscalIntegrationRepository;
-import com.atelie.ecommerce.infrastructure.persistence.fiscal.entity.FiscalIntegrationEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
@@ -18,10 +18,12 @@ import java.util.Optional;
 public class FiscalProviderFactory {
 
     private final JpaFiscalIntegrationRepository repository;
+    private final DynamicConfigService configService;
     private final Map<String, AbstractFiscalStrategy> strategies = new HashMap<>();
 
-    public FiscalProviderFactory(JpaFiscalIntegrationRepository repository, RestTemplate restTemplate) {
+    public FiscalProviderFactory(JpaFiscalIntegrationRepository repository, RestTemplate restTemplate, DynamicConfigService configService) {
         this.repository = repository;
+        this.configService = configService;
 
         // Registrar as estratégias disponíveis
         strategies.put("bling", new BlingFiscalStrategy(restTemplate));
@@ -34,7 +36,8 @@ public class FiscalProviderFactory {
                 .map(entity -> {
                     AbstractFiscalStrategy strategy = strategies.get(entity.getProviderName().toLowerCase());
                     if (strategy != null) {
-                        strategy.setCredentials(entity.getApiKey(), entity.getApiUrl());
+                        String apiKey = configService.getString("app.fiscal." + entity.getProviderName().toLowerCase() + ".api-key");
+                        strategy.setCredentials(apiKey, entity.getApiUrl());
                     }
                     return strategy;
                 });

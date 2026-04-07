@@ -8,7 +8,6 @@ public record ServiceProviderConfigRequest(
         @NotNull(message = "Provider ID is required") UUID providerId,
         @NotBlank(message = "Environment is required") String environment,
         String providerCode,
-        String secretsRef,
         @NotBlank(message = "Config JSON is required") String configJson
 ) {
 }

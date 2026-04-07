@@ -14,7 +14,6 @@ public class ServiceProviderConfig {
     private Integer version;
     private boolean active;
     private String providerCode;
-    private String secretsRef;
     private String configJson;
     private LocalDateTime updatedAt;
 }

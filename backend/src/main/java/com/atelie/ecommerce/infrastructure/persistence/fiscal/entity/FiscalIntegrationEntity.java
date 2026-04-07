@@ -23,9 +23,6 @@ public class FiscalIntegrationEntity {
     @Column(name = "provider_name", nullable = false, unique = true)
     private String providerName;
 
-    @Column(name = "api_key", nullable = false)
-    private String apiKey;
-
     @Column(name = "api_url")
     private String apiUrl;
 

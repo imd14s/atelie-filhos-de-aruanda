@@ -129,7 +129,6 @@ public class JpaServiceProviderConfigGateway implements ServiceProviderConfigGat
         entity.setVersion(config.getVersion());
         entity.setActive(config.isActive());
         entity.setProviderCode(config.getProviderCode());
-        entity.setSecretsRef(config.getSecretsRef());
         entity.setConfigJson(config.getConfigJson());
         entity.setUpdatedAt(config.getUpdatedAt());
 
@@ -145,7 +144,6 @@ public class JpaServiceProviderConfigGateway implements ServiceProviderConfigGat
                 .version(entity.getVersion())
                 .active(entity.isActive())
                 .providerCode(entity.getProviderCode())
-                .secretsRef(entity.getSecretsRef())
                 .configJson(entity.getConfigJson())
                 .updatedAt(entity.getUpdatedAt())
                 .build();

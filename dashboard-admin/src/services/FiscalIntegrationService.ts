@@ -3,7 +3,6 @@ import { api } from '../api/axios';
 export interface FiscalIntegration {
     id?: string;
     providerName: string;
-    apiKey: string;
     apiUrl?: string;
     settings?: Record<string, unknown>;
     active: boolean;

@@ -50,7 +50,6 @@ class JpaFiscalIntegrationGatewayDDTTest {
         entity.setId(integrationId);
         entity.setProviderName(providerName);
         entity.setApiUrl("https://api." + providerName.toLowerCase() + ".com.br");
-        entity.setApiKey("api-key-" + providerName.toLowerCase());
         entity.setActive(active);
         entity.setCreatedAt(Instant.now());
         entity.setUpdatedAt(Instant.now());

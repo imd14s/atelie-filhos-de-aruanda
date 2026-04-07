@@ -8,7 +8,6 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Optional;
 import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
 
@@ -42,7 +41,6 @@ public class AdminProviderConfigController {
                 request.providerId(),
                 request.environment(),
                 request.providerCode(),
-                request.secretsRef(),
                 request.configJson()
         );
 
@@ -59,7 +57,6 @@ public class AdminProviderConfigController {
                 .active(config.isActive())
                 .providerCode(config.getProviderCode())
                 .updatedAt(config.getUpdatedAt())
-                .secretsRef(config.getSecretsRef())
                 .configJson(config.getConfigJson())
                 .hasConfiguration(config.getConfigJson() != null && !config.getConfigJson().isBlank())
                 .build();

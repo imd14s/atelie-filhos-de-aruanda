@@ -42,7 +42,6 @@ public class AiConfigController {
         AiConfig domain = AiConfig.builder()
                 .id(request.getId())
                 .nomeIa(request.getNomeIa())
-                .apiKey(request.getApiKey())
                 .prePrompt(request.getPrePrompt())
                 .build();
         AiConfig saved = aiConfigService.saveConfig(domain);
@@ -57,7 +56,6 @@ public class AiConfigController {
                 .prePrompt(domain.getPrePrompt())
                 .createdAt(domain.getCreatedAt())
                 .updatedAt(domain.getUpdatedAt())
-                .hasApiKey(domain.getApiKey() != null && !domain.getApiKey().isBlank())
                 .build();
     }
 }

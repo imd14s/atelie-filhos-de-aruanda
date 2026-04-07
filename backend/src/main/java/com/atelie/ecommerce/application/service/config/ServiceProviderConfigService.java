@@ -28,14 +28,13 @@ public class ServiceProviderConfigService {
     }
 
     @Transactional
-    public ServiceProviderConfig upsert(UUID providerId, String environment, String providerCode, String secretsRef, String configJson) {
+    public ServiceProviderConfig upsert(UUID providerId, String environment, String providerCode, String configJson) {
         Optional<ServiceProviderConfig> current = gateway.findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, environment);
 
         ServiceProviderConfig config = ServiceProviderConfig.builder()
                 .providerId(providerId)
                 .environment(environment)
                 .providerCode(providerCode)
-                .secretsRef(secretsRef)
                 .configJson(configJson)
                 .version(current.map(c -> c.getVersion() + 1).orElse(1))
                 .updatedAt(LocalDateTime.now())

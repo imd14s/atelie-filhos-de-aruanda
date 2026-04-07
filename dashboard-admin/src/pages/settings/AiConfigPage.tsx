@@ -4,7 +4,6 @@ import { api } from '../../api/axios';
 
 interface AiConfigFormData {
     nomeIa: string;
-    apiKey: string;
     prePrompt: string;
 }
 
@@ -15,7 +14,6 @@ export function AiConfigPage() {
 
     const [formData, setFormData] = useState<AiConfigFormData>({
         nomeIa: 'Gemini',
-        apiKey: '',
         prePrompt: 'Gere um título otimizado e uma descrição atrativa para o seguinte produto. Retorne apenas JSON com as chaves "title" e "description".'
     });
 
@@ -31,7 +29,6 @@ export function AiConfigPage() {
                 setFormData(prev => ({
                     ...prev,
                     nomeIa: geminiConfig.nomeIa,
-                    apiKey: geminiConfig.apiKey,
                     prePrompt: geminiConfig.prePrompt || prev.prePrompt
                 }));
             }
@@ -118,28 +115,6 @@ export function AiConfigPage() {
                             </p>
                         </div>
 
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
-                                API Key <span className="text-red-500">*</span>
-                            </label>
-                            <div className="relative">
-                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                    <Zap className="h-5 w-5 text-gray-400" />
-                                </div>
-                                <input
-                                    type="password"
-                                    name="apiKey"
-                                    value={formData.apiKey}
-                                    onChange={handleChange}
-                                    required
-                                    placeholder="AIzaSyB..."
-                                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
-                                />
-                            </div>
-                            <p className="mt-1 text-xs text-gray-500">
-                                Obtenha sua chave no Google AI Studio.
-                            </p>
-                        </div>
 
                         <div className="md:col-span-2">
                             <label className="block text-sm font-medium text-gray-700 mb-1">

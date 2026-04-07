@@ -40,8 +40,10 @@ public class EmailService {
         JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
         mailSender.setHost(config.getMailHost());
         mailSender.setPort(config.getMailPort());
-        mailSender.setUsername(config.getMailUsername());
-        mailSender.setPassword(config.getMailPassword());
+        
+        // Credenciais sensíveis agora vêm do ambiente (.env / System Property)
+        mailSender.setUsername(configService.get("spring.mail.username", config.getMailUsername()));
+        mailSender.setPassword(configService.get("spring.mail.password", ""));
 
         Properties props = mailSender.getJavaMailProperties();
         props.put("mail.transport.protocol", "smtp");

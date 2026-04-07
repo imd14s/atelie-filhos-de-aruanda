@@ -4,7 +4,6 @@ import com.atelie.ecommerce.application.service.config.AiConfigService;
 import com.atelie.ecommerce.domain.config.model.AiConfig;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.media.MediaGateway;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -41,9 +40,8 @@ class GeminiIntegrationServiceDDTTest {
     void setUp() {
     }
 
-    private AiConfig createConfig(String apiKey, String prePrompt) {
+    private AiConfig createConfig(String prePrompt) {
         return AiConfig.builder()
-                .apiKey(apiKey)
                 .prePrompt(prePrompt)
                 .build();
     }
@@ -60,8 +58,9 @@ class GeminiIntegrationServiceDDTTest {
         @MethodSource("provideProductInfoScenarios")
         @DisplayName("[CF] {0}")
         void generateProductInfo_Scenarios(ProductInfoScenario scenario) {
-            AiConfig config = createConfig(scenario.apiKey(), scenario.prePrompt());
+            AiConfig config = createConfig(scenario.prePrompt());
             when(aiConfigService.getGeminiConfig()).thenReturn(config);
+            when(aiConfigService.getGeminiApiKey()).thenReturn(scenario.apiKey());
 
             if (scenario.imageBytes() != null) {
                 when(mediaGateway.getContent(anyLong())).thenReturn(scenario.imageBytes());
@@ -129,8 +128,9 @@ class GeminiIntegrationServiceDDTTest {
         @MethodSource("provideModerationScenarios")
         @DisplayName("[CF] {0}")
         void moderateReview_Scenarios(ModerationScenario scenario) {
-            AiConfig config = createConfig(scenario.apiKey(), "Prompt moderação");
+            AiConfig config = createConfig("Prompt moderação");
             when(aiConfigService.getGeminiConfig()).thenReturn(config);
+            when(aiConfigService.getGeminiApiKey()).thenReturn(scenario.apiKey());
 
             if (scenario.expectedError() != null) {
                 assertThrows(scenario.expectedError(), () ->
@@ -197,7 +197,8 @@ class GeminiIntegrationServiceDDTTest {
         @Test
         @DisplayName("[BC] T17: API key nula lança BusinessException")
         void generateProductInfo_NullApiKey_ShouldThrow() {
-            when(aiConfigService.getGeminiConfig()).thenReturn(createConfig(null, "Prompt"));
+            when(aiConfigService.getGeminiConfig()).thenReturn(createConfig("Prompt"));
+            when(aiConfigService.getGeminiApiKey()).thenReturn(null);
 
             assertThrows(BusinessException.class, () ->
                     service.generateProductInfo("Teste", null));
@@ -206,7 +207,8 @@ class GeminiIntegrationServiceDDTTest {
         @Test
         @DisplayName("[BC] T18: API key vazia lança BusinessException")
         void generateProductInfo_EmptyApiKey_ShouldThrow() {
-            when(aiConfigService.getGeminiConfig()).thenReturn(createConfig("   ", "Prompt"));
+            when(aiConfigService.getGeminiConfig()).thenReturn(createConfig("Prompt"));
+            when(aiConfigService.getGeminiApiKey()).thenReturn("   ");
 
             assertThrows(BusinessException.class, () ->
                     service.generateProductInfo("Teste", null));
@@ -215,7 +217,7 @@ class GeminiIntegrationServiceDDTTest {
         @Test
         @DisplayName("[BC] T19: PrePrompt nulo usa valor default")
         void generateProductInfo_NullPrePrompt_ShouldUseDefault() {
-            when(aiConfigService.getGeminiConfig()).thenReturn(createConfig("test-key", null));
+            when(aiConfigService.getGeminiConfig()).thenReturn(createConfig(null));
 
             assertDoesNotThrow(() -> {
                 try {
@@ -229,7 +231,7 @@ class GeminiIntegrationServiceDDTTest {
         @Test
         @DisplayName("[BC] T20: Moderation com API key nula lança BusinessException")
         void moderateReview_NullApiKey_ShouldThrow() {
-            when(aiConfigService.getGeminiConfig()).thenReturn(createConfig(null, "Prompt"));
+            when(aiConfigService.getGeminiConfig()).thenReturn(createConfig("Prompt"));
 
             assertThrows(BusinessException.class, () ->
                     service.moderateReview("Teste", null));
@@ -247,7 +249,7 @@ class GeminiIntegrationServiceDDTTest {
         @Test
         @DisplayName("[CF] T21: getMimeTypeFromUrl - PNG")
         void getMimeType_PngUrl() {
-            when(aiConfigService.getGeminiConfig()).thenReturn(createConfig("test-key", "Prompt"));
+            when(aiConfigService.getGeminiConfig()).thenReturn(createConfig("Prompt"));
             when(mediaGateway.getContent(anyLong())).thenReturn(new byte[]{1, 2, 3});
 
             assertDoesNotThrow(() -> {
@@ -265,7 +267,7 @@ class GeminiIntegrationServiceDDTTest {
         @Test
         @DisplayName("[CF] T22: getMimeTypeFromUrl - WebP")
         void getMimeType_WebpUrl() {
-            when(aiConfigService.getGeminiConfig()).thenReturn(createConfig("test-key", "Prompt"));
+            when(aiConfigService.getGeminiConfig()).thenReturn(createConfig("Prompt"));
             when(mediaGateway.getContent(anyLong())).thenReturn(new byte[]{1, 2, 3});
 
             assertDoesNotThrow(() -> {
@@ -283,7 +285,7 @@ class GeminiIntegrationServiceDDTTest {
         @Test
         @DisplayName("[CF] T23: getMimeTypeFromUrl - Default JPEG")
         void getMimeType_DefaultJpeg() {
-            when(aiConfigService.getGeminiConfig()).thenReturn(createConfig("test-key", "Prompt"));
+            when(aiConfigService.getGeminiConfig()).thenReturn(createConfig("Prompt"));
             when(mediaGateway.getContent(anyLong())).thenReturn(new byte[]{1, 2, 3});
 
             assertDoesNotThrow(() -> {
@@ -301,7 +303,7 @@ class GeminiIntegrationServiceDDTTest {
         @Test
         @DisplayName("[FE] T24: Moderation com lista de mídia nula")
         void moderateReview_NullMediaList() {
-            when(aiConfigService.getGeminiConfig()).thenReturn(createConfig("test-key", "Prompt"));
+            when(aiConfigService.getGeminiConfig()).thenReturn(createConfig("Prompt"));
 
             Map<String, Object> result = service.moderateReview("Teste", null);
 

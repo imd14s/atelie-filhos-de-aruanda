@@ -24,8 +24,6 @@ public class ServiceProviderConfigEntity {
     @Column(name = "environment", nullable = false, length = 20)
     private String environment;
 
-    @Column(name = "secrets_ref", length = 200)
-    private String secretsRef;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "config_json", nullable = false)
@@ -68,13 +66,6 @@ public class ServiceProviderConfigEntity {
         this.environment = environment;
     }
 
-    public String getSecretsRef() {
-        return secretsRef;
-    }
-
-    public void setSecretsRef(String secretsRef) {
-        this.secretsRef = secretsRef;
-    }
 
     public String getConfigJson() {
         return configJson;

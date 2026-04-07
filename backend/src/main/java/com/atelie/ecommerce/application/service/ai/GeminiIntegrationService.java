@@ -37,7 +37,7 @@ public class GeminiIntegrationService {
     public Map<String, String> generateProductInfo(String title, String imageUrl) {
         AiConfig geminiConfig = aiConfigService.getGeminiConfig();
 
-        String key = geminiConfig.getApiKey();
+        String key = aiConfigService.getGeminiApiKey();
         if (key == null || key.isBlank()) {
             throw new BusinessException("Chave da API do Gemini não configurada.");
         }
@@ -136,8 +136,7 @@ public class GeminiIntegrationService {
     }
 
     public Map<String, Object> moderateReview(String comment, List<Map<String, String>> media) {
-        AiConfig geminiConfig = aiConfigService.getGeminiConfig();
-        String key = geminiConfig.getApiKey();
+        String key = aiConfigService.getGeminiApiKey();
         if (key == null || key.isBlank()) {
             throw new BusinessException("Chave da API do Gemini não configurada.");
         }

@@ -8,10 +8,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -37,7 +35,6 @@ public class AiConfigService {
         if (geminiApiKey != null && !geminiApiKey.isBlank()) {
             return AiConfig.builder()
                     .nomeIa("Gemini")
-                    .apiKey(geminiApiKey)
                     .build();
         }
         return aiConfigGateway.findByNomeIa("Gemini")
@@ -46,12 +43,7 @@ public class AiConfigService {
     }
 
     public String getGeminiApiKey() {
-        if (geminiApiKey != null && !geminiApiKey.isBlank()) {
-            return geminiApiKey;
-        }
-        return aiConfigGateway.findByNomeIa("Gemini")
-                .map(AiConfig::getApiKey)
-                .orElse(null);
+        return (geminiApiKey != null && !geminiApiKey.isBlank()) ? geminiApiKey : null;
     }
 
     @Transactional

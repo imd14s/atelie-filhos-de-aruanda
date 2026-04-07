@@ -11,9 +11,6 @@ public record PaymentProviderRequest(
     @NotBlank(message = "O nome do provedor é obrigatória")
     String name,
     
-    @NotNull(message = "A configuração do provedor é obrigatória")
-    PaymentConfigRequest config,
-    
     @NotNull(message = "A configuração de parcelamento é obrigatória")
     InstallmentConfigRequest installments
 ) {}

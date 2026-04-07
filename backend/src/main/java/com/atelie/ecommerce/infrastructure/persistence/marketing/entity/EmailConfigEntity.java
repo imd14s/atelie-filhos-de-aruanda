@@ -26,9 +26,6 @@ public class EmailConfigEntity {
     @Column(name = "mail_username")
     private String mailUsername;
 
-    @Column(name = "mail_password")
-    private String mailPassword;
-
     @Column(name = "mail_sender_address", nullable = false)
     private String mailSenderAddress;
 

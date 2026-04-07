@@ -17,8 +17,6 @@ public class AiConfigEntity {
     @Column(name = "nome_ia", nullable = false)
     private String nomeIa;
 
-    @Column(name = "api_key", nullable = false)
-    private String apiKey;
 
     @Column(name = "pre_prompt", columnDefinition = "TEXT")
     private String prePrompt;
@@ -48,13 +46,6 @@ public class AiConfigEntity {
         this.nomeIa = nomeIa;
     }
 
-    public String getApiKey() {
-        return apiKey;
-    }
-
-    public void setApiKey(String apiKey) {
-        this.apiKey = apiKey;
-    }
 
     public String getPrePrompt() {
         return prePrompt;

@@ -16,7 +16,6 @@ public class PaymentProvider {
     private UUID id;
     private String name;
     private boolean enabled;
-    private PaymentConfig config;
     private InstallmentConfig installments;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

@@ -25,9 +25,6 @@ public class PaymentProviderEntity {
 
     private Boolean enabled;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(columnDefinition = "jsonb")
-    private Map<String, Object> config;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
@@ -63,13 +60,6 @@ public class PaymentProviderEntity {
         this.enabled = enabled;
     }
 
-    public Map<String, Object> getConfig() {
-        return config;
-    }
-
-    public void setConfig(Map<String, Object> config) {
-        this.config = config;
-    }
 
     public Map<String, Object> getInstallments() {
         return installments;

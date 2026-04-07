@@ -14,5 +14,4 @@ public class AiConfigResponse {
     private String prePrompt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-    private boolean hasApiKey;
 }

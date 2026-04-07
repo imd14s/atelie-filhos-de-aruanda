@@ -21,8 +21,5 @@ public class AiConfigRequest {
     @NotBlank(message = "O nome da IA é obrigatório")
     private String nomeIa;
     
-    @NotBlank(message = "A chave de API é obrigatória")
-    private String apiKey;
-    
     private String prePrompt;
 }

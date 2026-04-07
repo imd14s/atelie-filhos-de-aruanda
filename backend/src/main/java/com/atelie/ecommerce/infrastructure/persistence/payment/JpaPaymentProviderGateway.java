@@ -2,7 +2,6 @@ package com.atelie.ecommerce.infrastructure.persistence.payment;
 
 import com.atelie.ecommerce.domain.payment.PaymentProviderGateway;
 import com.atelie.ecommerce.domain.payment.model.PaymentProvider;
-import com.atelie.ecommerce.domain.payment.model.PaymentConfig;
 import com.atelie.ecommerce.domain.payment.model.InstallmentConfig;
 import com.atelie.ecommerce.infrastructure.persistence.payment.entity.PaymentProviderEntity;
 import lombok.RequiredArgsConstructor;
@@ -42,15 +41,6 @@ public class JpaPaymentProviderGateway implements PaymentProviderGateway {
         if (provider.getName() != null) entity.setName(provider.getName());
         entity.setEnabled(provider.isEnabled());
         
-        // Conversão Domain Record -> Entity Map (JSONB)
-        if (provider.getConfig() != null) {
-            java.util.Map<String, Object> configMap = new java.util.HashMap<>();
-            configMap.put("publicKey", provider.getConfig().publicKey());
-            configMap.put("accessToken", provider.getConfig().accessToken());
-            configMap.put("webhookSecret", provider.getConfig().webhookSecret());
-            configMap.put("sandbox", provider.getConfig().sandbox());
-            entity.setConfig(configMap);
-        }
 
         if (provider.getInstallments() != null) {
             java.util.Map<String, Object> instMap = new java.util.HashMap<>();
@@ -66,16 +56,6 @@ public class JpaPaymentProviderGateway implements PaymentProviderGateway {
     }
 
     private PaymentProvider toDomain(PaymentProviderEntity entity) {
-        java.util.Map<String, Object> configMap = entity.getConfig();
-        PaymentConfig config = null;
-        if (configMap != null) {
-            config = new PaymentConfig(
-                (String) configMap.get("publicKey"),
-                (String) configMap.get("accessToken"),
-                (String) configMap.get("webhookSecret"),
-                configMap.get("sandbox") != null && (Boolean) configMap.get("sandbox")
-            );
-        }
 
         java.util.Map<String, Object> instMap = entity.getInstallments();
         InstallmentConfig installments = null;
@@ -93,7 +73,6 @@ public class JpaPaymentProviderGateway implements PaymentProviderGateway {
                 .id(entity.getId())
                 .name(entity.getName())
                 .enabled(entity.getEnabled() != null && entity.getEnabled())
-                .config(config)
                 .installments(installments)
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())

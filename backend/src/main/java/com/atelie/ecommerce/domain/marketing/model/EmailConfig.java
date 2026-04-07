@@ -13,7 +13,6 @@ public class EmailConfig {
     private String mailHost;
     private Integer mailPort;
     private String mailUsername;
-    private String mailPassword;
     private String mailSenderAddress;
     private String mailSenderName;
     private LocalDateTime updatedAt;

@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { Shield, MapPin, Truck, Plus, Trash2, Info } from 'lucide-react';
 
 export interface MelhorEnvioConfigData {
-    token?: string;
     zipCode?: string;
     allowedCarriers?: string[];
     rules?: Record<string, unknown>;
@@ -34,7 +33,6 @@ const CARRIER_CATALOG = [
 const UF_LIST = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
 
 export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) {
-    const [token, setToken] = useState(config.token || '');
     const [zipCode, setZipCode] = useState(config.zipCode || '');
     const [autoGenerateLabel, setAutoGenerateLabel] = useState(config.autoGenerateLabel || false);
     const [allowedCarriers, setAllowedCarriers] = useState<string[]>(config.allowedCarriers || []);
@@ -71,13 +69,12 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
         });
 
         onChange({
-            token,
             zipCode,
             autoGenerateLabel,
             allowedCarriers,
             rules: rulesObj
         });
-    }, [token, zipCode, autoGenerateLabel, allowedCarriers, rules, onChange]);
+    }, [zipCode, autoGenerateLabel, allowedCarriers, rules, onChange]);
 
     const handleCarrierToggle = (id: string) => {
         setAllowedCarriers(prev =>
@@ -127,16 +124,6 @@ export function MelhorEnvioConfig({ config, onChange }: MelhorEnvioConfigProps) 
                 </div>
 
                 <div className="grid md:grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Token de API</label>
-                        <input
-                            type="password"
-                            value={token}
-                            onChange={(e) => setToken(e.target.value)}
-                            className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
-                            placeholder="Insira seu Token do Melhor Envio"
-                        />
-                    </div>
                     <div className="space-y-1">
                         <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">CEP de Origem</label>
                         <div className="relative">

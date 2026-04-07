@@ -1,11 +1,7 @@
 package com.atelie.ecommerce.api.settings;
 
 import com.atelie.ecommerce.api.settings.dto.InstallmentConfigRequest;
-import com.atelie.ecommerce.api.settings.dto.PaymentConfigRequest;
 import com.atelie.ecommerce.api.settings.dto.PaymentProviderRequest;
-import com.atelie.ecommerce.api.settings.dto.ToggleStatusRequest;
-import com.atelie.ecommerce.domain.payment.model.PaymentConfig;
-import com.atelie.ecommerce.domain.payment.model.PaymentProvider;
 import com.atelie.ecommerce.infrastructure.persistence.payment.JpaPaymentProviderRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -18,9 +14,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.math.BigDecimal;
 import java.util.Collections;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -63,14 +57,12 @@ public class PaymentSettingsControllerTest {
         initial.setId(id);
         initial.setName("Initial Payment");
         initial.setEnabled(false);
-        initial.setConfig(Map.of("publicKey", "OLD_PK"));
 
         when(repository.findById(id)).thenReturn(Optional.of(initial));
         when(repository.save(any(com.atelie.ecommerce.infrastructure.persistence.payment.entity.PaymentProviderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         PaymentProviderRequest request = new PaymentProviderRequest(
             "Mercado Pago",
-            new PaymentConfigRequest("PK-123", "AT-123", "WS-123", true),
             new InstallmentConfigRequest(true, 12, 0, java.math.BigDecimal.TEN, java.math.BigDecimal.ZERO)
         );
 
@@ -87,8 +79,6 @@ public class PaymentSettingsControllerTest {
     void toggle_ShouldToggleStatus() throws Exception {
         UUID id = UUID.randomUUID();
         com.atelie.ecommerce.infrastructure.persistence.payment.entity.PaymentProviderEntity initial = new com.atelie.ecommerce.infrastructure.persistence.payment.entity.PaymentProviderEntity();
-        initial.setId(id);
-        initial.setName("Test");
         initial.setEnabled(false);
 
         when(repository.findById(id)).thenReturn(Optional.of(initial));

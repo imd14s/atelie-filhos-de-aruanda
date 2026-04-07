@@ -19,7 +19,6 @@ import java.util.UUID;
 public class AiConfig {
     private UUID id;
     private String nomeIa;
-    private String apiKey;
     private String prePrompt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
