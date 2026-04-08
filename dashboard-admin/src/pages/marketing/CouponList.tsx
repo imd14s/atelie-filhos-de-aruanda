@@ -37,10 +37,23 @@ export function CouponList() {
     };
 
     const handleSave = async (dto: CreateCouponDTO) => {
+        const payload = {
+            code: dto.code,
+            type: dto.type as 'PERCENTAGE' | 'FIXED',
+            value: dto.value,
+            minPurchaseValue: dto.minPurchaseValue,
+            maxUsage: dto.maxUsage,
+            usageLimitPerUser: dto.usageLimitPerUser,
+            expiresAt: dto.expiresAt,
+            active: dto.active,
+            isPublic: dto.isPublic,
+            requiresSubscription: dto.requiresSubscription,
+            validProductIds: dto.validProductIds
+        };
         if (selectedCoupon) {
-            await MarketingService.updateCoupon(selectedCoupon.id, dto);
+            await MarketingService.updateCoupon(selectedCoupon.id, payload);
         } else {
-            await MarketingService.createCoupon(dto);
+            await MarketingService.createCoupon(payload);
         }
         await loadCoupons();
     };
@@ -111,10 +124,10 @@ export function CouponList() {
                                     <tr key={coupon.id} className="hover:bg-gray-50 transition">
                                         <td className="p-4 font-mono font-bold text-indigo-700">{coupon.code}</td>
                                         <td className="p-4 text-gray-700">
-                                            {coupon.type === 'PERCENTAGE' ? `${coupon.value}%` : `R$ ${coupon.value.toFixed(2)}`}
+                                            {coupon.discountType === 'PERCENTAGE' ? `${coupon.discountValue}%` : `R$ ${coupon.discountValue.toFixed(2)}`}
                                         </td>
                                         <td className="p-4 text-sm text-gray-500">
-                                            {coupon.usedCount} {coupon.usageLimit ? `/ ${coupon.usageLimit}` : ''}
+                                            {coupon.usageCount} {coupon.usageLimit ? `/ ${coupon.usageLimit}` : ''}
                                         </td>
                                         <td className="p-4">
                                             <button onClick={() => handleToggle(coupon.id, coupon.active)} className="text-indigo-600">

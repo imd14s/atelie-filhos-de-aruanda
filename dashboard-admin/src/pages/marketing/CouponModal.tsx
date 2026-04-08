@@ -34,8 +34,17 @@ export function CouponModal({ isOpen, onClose, onSave, initialData }: CouponModa
             ProductService.getAll({ size: 1000 }).then(res => setProducts(res.content)).catch(console.error);
             if (initialData) {
                 setFormData({
-                    ...initialData,
-                    validProductIds: initialData.validProductIds || []
+                    code: initialData.code || '',
+                    type: initialData.type || 'PERCENTAGE',
+                    value: initialData.value || 0,
+                    usageLimit: initialData.maxUsage || 100,
+                    usageLimitPerUser: initialData.usageLimitPerUser || 1,
+                    minPurchaseValue: initialData.minPurchaseValue || 0,
+                    validProductIds: initialData.validProductIds || [],
+                    expiresAt: initialData.expiresAt,
+                    active: initialData.active,
+                    isPublic: initialData.isPublic,
+                    requiresSubscription: initialData.requiresSubscription
                 });
             } else {
                 setFormData({

@@ -112,7 +112,7 @@ const loadCampaigns = async () => {
     const handleStartCampaign = async (id: string) => {
         if (!confirm('Deseja realmente iniciar o envio desta campanha?')) return;
         try {
-            await api.post(`/marketing/campaigns/${id}/start`);
+            await api.patch(`/marketing/campaigns/${id}/status`, { action: 'START' });
             addToast('Campanha iniciada com sucesso!', 'success');
             loadCampaigns();
         } catch (error) {
@@ -124,7 +124,7 @@ const loadCampaigns = async () => {
     const handleCancelCampaign = async (id: string) => {
         if (!confirm('Tem certeza? Isso irá parar o envio para os destinatários restantes.')) return;
         try {
-            await api.post(`/marketing/campaigns/${id}/cancel`);
+            await api.patch(`/marketing/campaigns/${id}/status`, { action: 'CANCEL' });
             addToast('Campanha cancelada.', 'success');
             loadCampaigns();
         } catch (error) {

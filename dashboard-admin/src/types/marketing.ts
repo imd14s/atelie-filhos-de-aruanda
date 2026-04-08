@@ -1,17 +1,19 @@
 export interface Coupon {
     id: string;
     code: string;
-    type: 'PERCENTAGE' | 'FIXED';
-    value: number;
-    usedCount: number;
+    description?: string;
+    discountType: 'PERCENTAGE' | 'FIXED';
+    discountValue: number;
+    usageCount: number;
     usageLimit: number;
     usageLimitPerUser: number;
-    minPurchaseValue: number;
-    ownerId?: string;
+    minPurchaseAmount: number;
     active: boolean;
+    validFrom?: string;
+    expiresAt?: string;
+    isPublic?: boolean;
+    requiresSubscription?: boolean;
     validProductIds?: string[];
-    startDate?: string;
-    endDate?: string;
 }
 
 export interface AbandonedCartTrigger {
@@ -26,4 +28,16 @@ export interface AbandonedCartSettings {
     triggers?: AbandonedCartTrigger[];
 }
 
-export type CreateCouponDTO = Omit<Coupon, 'id' | 'usedCount' | 'active'> & { active?: boolean };
+export interface CreateCouponDTO {
+    code: string;
+    type: 'PERCENTAGE' | 'FIXED';
+    value: number;
+    minPurchaseValue?: number;
+    maxUsage?: number;
+    usageLimitPerUser?: number;
+    expiresAt?: string;
+    active?: boolean;
+    isPublic?: boolean;
+    requiresSubscription?: boolean;
+    validProductIds?: string[];
+}

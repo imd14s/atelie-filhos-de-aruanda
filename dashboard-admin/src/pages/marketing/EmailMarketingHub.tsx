@@ -385,28 +385,29 @@ export default function EmailMarketingHub() {
 
 
     // --- Logic: Analytics ---
-    const loadAnalytics = useCallback(async (showLoading = true) => {
-        if (showLoading) setLoadingAnalytics(true);
-        try {
-            const [metricsRes, queueRes] = await Promise.all([
-                api.get('/marketing/metrics'),
-                api.get('/marketing/email-queue')
-            ]);
-            const rawMetrics = metricsRes.data;
-            setMetrics({
-                totalSent: rawMetrics.emailsSent || 0,
-                failed: queueRes.data.content.filter((e: EmailQueued) => e.status === 'FAILED').length,
-                pending: queueRes.data.content.filter((e: EmailQueued) => e.status === 'PENDING').length,
-                verifiedUsers: rawMetrics.verifiedUsers || 0,
-                totalNewsletter: rawMetrics.totalNewsletter || 0
-            });
-            setQueue(queueRes.data.content.reverse());
-        } catch (error) {
-            console.error('Error loading analytics:', error);
-        } finally {
-            setLoadingAnalytics(false);
-        }
-    }, []);
+const loadAnalytics = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoadingAnalytics(true);
+    try {
+      const [metricsRes, queueRes] = await Promise.all([
+        api.get('/marketing/metrics'),
+        api.get<{ content: EmailQueued[] }>('/marketing/email-queue')
+      ]);
+      const rawMetrics = metricsRes.data;
+      const queueContent = queueRes.data.content || [];
+      setMetrics({
+        totalSent: rawMetrics.emailsSent || 0,
+        failed: queueContent.filter((e: EmailQueued) => e.status === 'FAILED').length,
+        pending: queueContent.filter((e: EmailQueued) => e.status === 'PENDING').length,
+        verifiedUsers: rawMetrics.verifiedUsers || 0,
+        totalNewsletter: rawMetrics.totalNewsletter || 0
+      });
+      setQueue(queueContent.reverse());
+    } catch (error) {
+      console.error('Error loading analytics:', error);
+    } finally {
+      setLoadingAnalytics(false);
+    }
+  }, []);
 
     const handleRetryEmail = async (id: string) => {
         try {
@@ -437,38 +438,45 @@ export default function EmailMarketingHub() {
         }
     };
 
-    // --- Logic: Design (Templates) ---
-    const loadDesignData = useCallback(async () => {
-        try {
-            const [templatesRes, signaturesRes] = await Promise.all([
-                api.get('/marketing/email-templates'),
-                api.get('/marketing/signatures')
-            ]);
+// --- Logic: Design (Templates) ---
+  const loadDesignData = useCallback(async () => {
+    try {
+      const [templatesRes, signaturesRes] = await Promise.all([
+        api.get<{ content: EmailTemplate[] }>('/marketing/email-templates'),
+        api.get<{ content: Signature[] }>('/marketing/signatures')
+      ]);
 
-            // Normalizar templates para evitar warnings de valor null em inputs controlados
-            const normalizedTemplates = templatesRes.data.content.map((t: Partial<EmailTemplate>) => ({
-                ...t,
-                name: t.name || '',
-                subject: t.subject || '',
-                content: t.content || '',
-                automationType: t.automationType || ''
-            }));
+const templatesContent = templatesRes.data.content || [];
+    const signaturesContent = signaturesRes.data.content || [];
 
-            // Normalizar assinaturas
-            const normalizedSignatures = signaturesRes.data.content.map((s: Partial<Signature>) => ({
-                ...s,
-                ownerName: s.ownerName || '',
-                role: s.role || '',
-                storeName: s.storeName || '',
-                whatsapp: s.whatsapp || '',
-                email: s.email || '',
-                storeUrl: s.storeUrl || '',
-                logoUrl: s.logoUrl || '',
-                motto: s.motto || ''
-            }));
+    // Normalizar templates para evitar warnings de valor null em inputs controlados
+    const normalizedTemplates: EmailTemplate[] = templatesContent.map((t: Partial<EmailTemplate>) => ({
+      id: t.id!,
+      name: t.name || '',
+      subject: t.subject || '',
+      content: t.content || '',
+      automationType: t.automationType || '',
+      slug: t.slug || '',
+      signatureId: t.signatureId || null,
+      active: t.active ?? true
+    }));
 
-            setTemplates(normalizedTemplates);
-            setSignatures(normalizedSignatures);
+    // Normalizar assinaturas
+    const normalizedSignatures: Signature[] = signaturesContent.map((s: Partial<Signature>) => ({
+      id: s.id!,
+      name: s.name || '',
+      ownerName: s.ownerName || '',
+      role: s.role || '',
+      storeName: s.storeName || '',
+      whatsapp: s.whatsapp || '',
+      email: s.email || '',
+      storeUrl: s.storeUrl || '',
+      logoUrl: s.logoUrl || '',
+      motto: s.motto || ''
+    }));
+
+    setTemplates(normalizedTemplates);
+    setSignatures(normalizedSignatures);
 
             if (normalizedSignatures.length > 0 && !selectedSignatureId) {
                 // handleSelectSignature is defined below, so we need to move its definition up or use it carefully
@@ -543,22 +551,27 @@ export default function EmailMarketingHub() {
     };
 
     // --- Logic: Campaigns ---
-    const loadCampaigns = useCallback(async () => {
-        try {
-            const res = await api.get('/marketing/campaigns');
-            // Normalizar campanhas para garantir que estados controlados não recebam null
-            const normalizedCampaigns = res.data.content.map((c: Partial<EmailCampaign>) => ({
-                ...c,
-                name: c.name || '',
-                subject: c.subject || '',
-                content: c.content || '',
-                audience: c.audience || ''
-            }));
-            setCampaigns(normalizedCampaigns);
-        } catch (error) {
-            console.error('Error loading campaigns:', error);
-        }
-    }, []);
+const loadCampaigns = useCallback(async () => {
+    try {
+      const res = await api.get<{ content: EmailCampaign[] }>('/marketing/campaigns');
+      const campaignsContent = res.data.content || [];
+      // Normalizar campanhas para garantir que estados controlados não recebam null
+      const normalizedCampaigns: EmailCampaign[] = campaignsContent.map((c: Partial<EmailCampaign>) => ({
+        id: c.id!,
+        name: c.name || '',
+        subject: c.subject || '',
+        content: c.content || '',
+        audience: c.audience || '',
+        status: c.status ?? 'PENDING',
+        signatureId: c.signatureId || null,
+        totalRecipients: c.totalRecipients || 0,
+        sentCount: c.sentCount || 0
+      }));
+      setCampaigns(normalizedCampaigns);
+    } catch (error) {
+      console.error('Error loading campaigns:', error);
+    }
+  }, []);
 
     const handleCreateCampaign = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -594,7 +607,7 @@ export default function EmailMarketingHub() {
     const handleCancelCampaign = async (id: string) => {
         if (!confirm('Deseja interromper o envio desta campanha?')) return;
         try {
-            await api.post(`/marketing/campaigns/${id}/cancel`);
+            await api.patch(`/marketing/campaigns/${id}/status`, { action: 'CANCEL' });
             loadCampaigns();
             alert('Envio interrompido.');
         } catch (error) {
@@ -606,7 +619,7 @@ export default function EmailMarketingHub() {
     const handleStartCampaign = async (id: string) => {
         if (!confirm('Deseja enviar esta campanha agora? Essa ação disparará os emails imediatamente para todos os contatos do público alvo selecionado.')) return;
         try {
-            await api.post(`/marketing/campaigns/${id}/start`);
+            await api.patch(`/marketing/campaigns/${id}/status`, { action: 'START' });
             loadCampaigns();
             alert('Campanha iniciada com sucesso! Você pode acompanhar o progresso na aba "Monitoramento".');
         } catch (error) {
