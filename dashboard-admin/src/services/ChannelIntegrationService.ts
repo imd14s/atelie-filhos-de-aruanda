@@ -33,10 +33,10 @@ export const ChannelIntegrationService = {
         await api.delete(`/admin/providers/${id}`);
     },
 
-    async getAvailableProviders() {
-        const response = await api.get('/admin/providers');
-        return response.data;
-    },
+async getAvailableProviders() {
+    const response = await api.get('/admin/providers');
+    return Array.isArray(response.data) ? response.data : response.data?.data ?? [];
+  },
 
     async syncProducts(provider: string) {
         const response = await api.post(`/integrations/${provider}/sync`);

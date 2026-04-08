@@ -3,10 +3,10 @@ package com.atelie.ecommerce.domain.analytics.model;
 import java.math.BigDecimal;
 
 public record PerformanceMetricsResponse(
-        String period,
-        long visits,
-        long uniqueVisitors,
-        BigDecimal bounceRate,
-        BigDecimal avgSessionDuration,
-        long pageViews
+        long totalRequests,
+        long errorCount4xx,
+        long errorCount5xx,
+        BigDecimal errorRate,
+        BigDecimal avgResponseTimeMs,
+        long uptime
 ) {}

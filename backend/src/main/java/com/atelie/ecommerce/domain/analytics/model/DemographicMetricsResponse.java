@@ -1,17 +1,15 @@
 package com.atelie.ecommerce.domain.analytics.model;
 
 import java.util.List;
+import java.util.Map;
 
 public record DemographicMetricsResponse(
         long loggedUsers,
         long guestUsers,
-        List<MetricEntry> countries,
-        List<MetricEntry> states,
-        List<MetricEntry> cities,
-        List<MetricEntry> devices,
-        List<MetricEntry> browsers,
-        List<MetricEntry> ageGroups,
-        List<MetricEntry> genderGroups
+        Map<String, Long> devices,
+        Map<String, Long> locations,
+        Map<String, Long> ageGroups,
+        Map<String, Long> genderGroups
 ) {
     public record MetricEntry(String label, long value) {}
 }

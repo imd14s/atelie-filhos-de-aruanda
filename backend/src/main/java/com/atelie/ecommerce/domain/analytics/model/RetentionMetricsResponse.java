@@ -3,9 +3,10 @@ package com.atelie.ecommerce.domain.analytics.model;
 import java.math.BigDecimal;
 
 public record RetentionMetricsResponse(
-        long newUsers,
-        long returningUsers,
-        BigDecimal retentionRate,
-        BigDecimal avgOrdersPerUser,
-        BigDecimal customerLifetimeValue
+        BigDecimal totalRevenue,
+        BigDecimal averageTicket,
+        long totalCustomers,
+        long returningCustomers,
+        BigDecimal returningRate,
+        BigDecimal lifetimeValue
 ) {}

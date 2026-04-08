@@ -33,8 +33,8 @@ export interface FunnelMetrics {
 
 // Saúde Financeira e Retenção
 export interface RetentionMetrics {
-    averageTicket: number;
     totalRevenue: number;
+    averageTicket: number;
     totalCustomers: number;
     returningCustomers: number;
     returningRate: number;

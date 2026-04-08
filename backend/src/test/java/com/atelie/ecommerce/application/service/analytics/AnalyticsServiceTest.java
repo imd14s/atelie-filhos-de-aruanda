@@ -132,8 +132,8 @@ class AnalyticsServiceTest {
         PerformanceMetricsResponse response = analyticsService.getPerformanceMetrics();
 
         assertNotNull(response);
-        assertEquals(100, response.visits());
-        assertEquals(15.0, response.bounceRate().doubleValue());
+        assertEquals(100, response.totalRequests());
+        assertEquals(15.0, response.errorRate().doubleValue());
     }
 
     @Test
@@ -151,13 +151,9 @@ class AnalyticsServiceTest {
 
         assertNotNull(response);
         
-        assertEquals(1L, response.devices().stream()
-                .filter(m -> "Mobile".equals(m.label()))
-                .findFirst().orElseThrow().value());
+        assertEquals(1L, response.devices().getOrDefault("Mobile", 0L));
 
-        assertEquals(1L, response.states().stream()
-                .filter(m -> "SP".equals(m.label()))
-                .findFirst().orElseThrow().value());
+        assertEquals(1L, response.locations().getOrDefault("SP", 0L));
     }
 
     @Test
@@ -203,8 +199,8 @@ class AnalyticsServiceTest {
         RetentionMetricsResponse response = analyticsService.getRetentionMetrics();
 
         assertNotNull(response);
-        assertEquals(20.0, response.retentionRate().doubleValue());
-        assertEquals(100.0, response.customerLifetimeValue().doubleValue());
+        assertEquals(20.0, response.returningRate().doubleValue());
+        assertEquals(100.0, response.lifetimeValue().doubleValue());
     }
 
     @Test

@@ -198,10 +198,11 @@ public class AnalyticsService {
         }
 
         return new RetentionMetricsResponse(
+                totalRevenue,
+                averageTicket,
                 totalCustomers,
                 returningCustomers,
                 returningRate,
-                averageTicket,
                 lifetimeValue);
     }
 
@@ -338,13 +339,15 @@ public class AnalyticsService {
         long uptimeSec = uptimeMs / 1000;
 
         return new PerformanceMetricsResponse(
-                "30d",
                 totalRequests,
-                totalRequests,
+                errors4xx,
+                errors5xx,
                 errorRate,
                 BigDecimal.valueOf(avgMs).setScale(2, RoundingMode.HALF_UP),
                 uptimeSec);
     }
+
+    // ==================== PRODUCT PERFORMANCE ====================
 
     public List<ProductPerformanceResponse> getProductPerformanceMetrics(String period) {
         LocalDateTime start = getStartDate(period);
@@ -367,23 +370,19 @@ public class AnalyticsService {
                             .multiply(BigDecimal.valueOf(100))
                     : BigDecimal.ZERO;
 
-            BigDecimal revenue = product.getPrice() != null 
-                    ? product.getPrice().multiply(BigDecimal.valueOf(purchases))
-                    : BigDecimal.ZERO;
-            
-            BigDecimal conversionRate = views > 0
-                    ? BigDecimal.valueOf(purchases)
-                            .divide(BigDecimal.valueOf(views), 4, RoundingMode.HALF_UP)
-                            .multiply(BigDecimal.valueOf(100))
-                    : BigDecimal.ZERO;
+            BigDecimal interestScore = BigDecimal.valueOf(views * 1.0 + cartAdds * 3.0 + purchases * 5.0);
 
             return new ProductPerformanceResponse(
+                    product.getId().toString(),
                     product.getName(),
+                    product.getPrice() != null ? product.getPrice() : BigDecimal.ZERO,
+                    product.getFirstImageUrl(),
                     views,
+                    cartAdds,
                     purchases,
-                    revenue,
-                    conversionRate.setScale(2, RoundingMode.HALF_UP));
-        }).sorted(Comparator.comparing(ProductPerformanceResponse::revenue).reversed())
+                    abandonmentRate.setScale(2, RoundingMode.HALF_UP),
+                    interestScore.setScale(2, RoundingMode.HALF_UP));
+        }).sorted(Comparator.comparing(ProductPerformanceResponse::interestScore).reversed())
                 .limit(20)
                 .collect(Collectors.toList());
     }
@@ -429,20 +428,10 @@ public class AnalyticsService {
         return new DemographicMetricsResponse(
                 loggedUsers,
                 totalUsers - loggedUsers,
-                toMetricList(devices),
-                toMetricList(locations),
-                new ArrayList<>(),
-                toMetricList(devices),
-                new ArrayList<>(),
-                toMetricList(ageGroups),
-                toMetricList(genderGroups));
-    }
-
-    private List<DemographicMetricsResponse.MetricEntry> toMetricList(Map<String, Long> map) {
-        return map.entrySet().stream()
-                .map(e -> new DemographicMetricsResponse.MetricEntry(e.getKey(), e.getValue()))
-                .sorted((a, b) -> Long.compare(b.value(), a.value()))
-                .collect(Collectors.toList());
+                devices,
+                locations,
+                ageGroups,
+                genderGroups);
     }
 
     private List<AnalyticsEventEntity> eventsInLast30Days() {

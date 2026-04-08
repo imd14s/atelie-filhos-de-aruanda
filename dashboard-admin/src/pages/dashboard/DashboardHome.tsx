@@ -135,8 +135,8 @@ export const DashboardHome = () => {
         }
     }, [searchQuery]);
 
-    const fmt = (value: number) =>
-        new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+const fmt = (value: number | undefined | null) =>
+    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value ?? 0);
 
     const handleOrderClick = useCallback(async (orderId: string) => {
         try {
@@ -152,8 +152,8 @@ export const DashboardHome = () => {
         }
     }, []);
 
-    const fmtNum = (value: number) =>
-        new Intl.NumberFormat('pt-BR').format(value);
+const fmtNum = (value: number | undefined | null) =>
+    new Intl.NumberFormat('pt-BR').format(value ?? 0);
 
     // ==================== SKELETON ====================
     if (loading || !metrics) {
@@ -275,9 +275,10 @@ export const DashboardHome = () => {
                                     </h3>
                                     <div className="text-xs text-gray-400">Últimos {period}</div>
                                 </div>
-                                <div className="h-[300px]">
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <AreaChart data={metrics.salesByDate}>
+<div className="h-[300px] min-h-[200px]">
+  {metrics.salesByDate?.length > 0 ? (
+  <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={200}>
+  <AreaChart data={metrics.salesByDate}>
                                             <defs>
                                                 <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
                                                     <stop offset="5%" stopColor="#6366f1" stopOpacity={0.1}/>
@@ -309,12 +310,17 @@ export const DashboardHome = () => {
                                                 strokeWidth={3}
                                                 fillOpacity={1} 
                                                 fill="url(#colorSales)" 
-                                                animationDuration={1500}
-                                            />
-                                        </AreaChart>
-                                    </ResponsiveContainer>
-                                </div>
-                            </div>
+animationDuration={1500}
+  />
+</AreaChart>
+</ResponsiveContainer>
+  ) : (
+    <div className="h-full flex items-center justify-center text-gray-400 text-sm">
+      Sem dados de receita no período
+    </div>
+  )}
+</div>
+</div>
 
                             {/* Matriz de Engajamento */}
                             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -347,15 +353,16 @@ export const DashboardHome = () => {
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-gray-50">
-                                            {productPerformance.map((p) => (
-                                                <tr key={p.id} className="hover:bg-gray-50/50 transition-colors group">
+{productPerformance.map((p, idx) => (
+              <tr key={p.id || idx} className="hover:bg-gray-50/50 transition-colors group">
                                                     <td className="px-6 py-4">
                                                         <div className="flex items-center gap-3">
-                                                            <img 
-                                                                src={p.photoUrl || '/placeholder-product.png'} 
-                                                                alt={p.name} 
-                                                                className="w-10 h-10 rounded-lg object-cover border border-gray-100" 
-                                                            />
+<img
+                  src={p.photoUrl || '/placeholder-product.png'}
+                  alt={p.name}
+                  className="w-10 h-10 rounded-lg object-cover border border-gray-100"
+                  onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder-product.png'; }}
+                />
                                                             <div>
                                                                 <p className="text-sm font-semibold text-gray-800 truncate max-w-[200px]">{p.name}</p>
                                                                 <p className="text-[10px] text-gray-400">{fmt(p.price)}</p>
@@ -534,12 +541,12 @@ export const DashboardHome = () => {
                                         { label: 'Carrinhos', value: funnel.cartsCreated, color: 'bg-amber-500' },
                                         { label: 'Pedidos', value: funnel.ordersCreated, color: 'bg-blue-500' },
                                         { label: 'Pagos', value: funnel.ordersPaid, color: 'bg-green-500' },
-                                    ].map((step, index) => {
-                                        const maxValue = Math.max(funnel.productViews, 1);
-                                        const width = Math.max((step.value / maxValue) * 100, 5);
-                                        return (
-                                            <div key={index} className="flex items-center gap-4">
-                                                <span className="text-sm text-gray-500 w-28 text-right">{step.label}</span>
+].map((step) => {
+  const maxValue = Math.max(funnel.productViews, 1);
+  const width = Math.max((step.value / maxValue) * 100, 5);
+  return (
+    <div key={step.label} className="flex items-center gap-4">
+      <span className="text-sm text-gray-500 w-28 text-right">{step.label}</span>
                                                 <div className="flex-1 bg-gray-100 rounded-full h-8 overflow-hidden">
                                                     <div
                                                         className={`${step.color} h-full rounded-full flex items-center justify-end pr-3 transition-all duration-500`}
@@ -717,9 +724,9 @@ export const DashboardHome = () => {
                                                 {customer.currentCart.map((item, idx) => (
                                                     <div key={idx} className="p-4 flex items-center gap-4 hover:bg-gray-50 transition-colors">
                                                         <div className="w-12 h-12 rounded-lg bg-gray-100 flex-shrink-0 overflow-hidden border border-gray-100">
-                                                            {item.imageUrl ? (
-                                                                <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
-                                                            ) : (
+{item.imageUrl ? (
+                  <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                ) : (
                                                                 <div className="w-full h-full flex items-center justify-center text-gray-300">
                                                                     <Package size={20} />
                                                                 </div>
@@ -764,9 +771,9 @@ export const DashboardHome = () => {
                                                 {customer.favoritedItems.map((item) => (
                                                     <div key={item.productId} className="bg-white p-4 flex items-center gap-3 hover:bg-gray-50 transition-colors">
                                                         <div className="w-10 h-10 rounded bg-gray-50 flex-shrink-0 overflow-hidden border border-gray-100">
-                                                            {item.imageUrl ? (
-                                                                <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
-                                                            ) : (
+{item.imageUrl ? (
+                  <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                ) : (
                                                                 <div className="w-full h-full flex items-center justify-center text-gray-300">
                                                                     <Package size={16} />
                                                                 </div>
