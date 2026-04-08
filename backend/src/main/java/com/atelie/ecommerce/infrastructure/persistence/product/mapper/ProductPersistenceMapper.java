@@ -28,6 +28,7 @@ public interface ProductPersistenceMapper {
     @Mapping(target = "media", source = "media", qualifiedByName = "mapMediaToDomain")
     @Mapping(target = "discountPercentage", ignore = true)
     @Mapping(target = "marketplaces", source = "marketplaces", qualifiedByName = "mapMarketplacesToIds")
+    @Mapping(target = "lastNotifiedPrice", source = "lastNotifiedPrice")
     Product toDomain(ProductEntity entity);
 
     @Mapping(target = "category", ignore = true)

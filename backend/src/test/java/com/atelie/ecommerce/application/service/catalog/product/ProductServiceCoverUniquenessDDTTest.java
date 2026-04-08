@@ -178,15 +178,18 @@ class ProductServiceCoverUniquenessDDTTest {
     @Test
     @DisplayName("UC03: Update product - changing cover should keep only one cover per variant")
     void updateProduct_ChangingCover_ShouldMaintainOnlyOneCoverPerVariant() {
-        ProductEntity existingEntity = new ProductEntity();
-        existingEntity.setId(UUID.randomUUID());
-        existingEntity.setName("Existing Product");
+        ProductEntity existingEntity = ProductEntity.builder()
+                .id(UUID.randomUUID())
+                .name("Existing Product")
+                .build();
         
-        ProductVariantEntity variantEntity = new ProductVariantEntity();
-        variantEntity.setId(UUID.randomUUID());
-        variantEntity.setName("Test Variant");
-        variantEntity.setSku("SKU-UPDATE");
-        variantEntity.setPrice(new BigDecimal("100.00"));
+        UUID variantId = UUID.randomUUID();
+        ProductVariantEntity variantEntity = ProductVariantEntity.builder()
+                .id(variantId)
+                .name("Test Variant")
+                .sku("SKU-UPDATE")
+                .price(new BigDecimal("100.00"))
+                .build();
         
         ProductMediaEntity media1 = ProductMediaEntity.builder()
                 .url("old-cover.jpg")
@@ -202,8 +205,16 @@ class ProductServiceCoverUniquenessDDTTest {
                 .variant(variantEntity)
                 .build();
         
-        variantEntity.setMedia(new LinkedHashSet<>(Set.of(media1, media2)));
-        existingEntity.setParentVariantId(variantEntity.getId());
+        Set<ProductMediaEntity> mediaSet = new LinkedHashSet<>();
+        mediaSet.add(media1);
+        mediaSet.add(media2);
+        variantEntity.setMedia(mediaSet);
+        
+        existingEntity.setParentVariantId(variantId);
+        existingEntity.setVariants(new ArrayList<>());
+        existingEntity.getVariants().add(variantEntity);
+        
+        lenient().when(entityManager.find(any(), any())).thenReturn(existingEntity);
         
         when(productGateway.findByIdWithLock(existingEntity.getId()))
             .thenReturn(Optional.of(existingEntity));

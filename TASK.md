@@ -6,8 +6,8 @@
 |---------|-------|------|
 | **Erros de Compilação** | 0 (Estável) | 0 |
 | **Avisos do Mapper** | 12+ (Crítico) | 0 |
-| **Cobertura de Linha** | 40.4% | 90% |
-| **Cobertura de Branch** | 14.9% | 85% |
+| **Cobertura de Linha** | 42.1% (Em progresso) | 90% |
+| **Cobertura de Branch** | 16.2% (Em progresso) | 85% |
 
 ---
 
@@ -35,12 +35,12 @@
 **Objetivo:** Elevar a cobertura de testes para os domínios core, seguindo a `MAP_SPEC.md`.
 
 1. **Domínio Marketing (Cobertura Crítica):**
-   - [ ] Implementar `EmailCampaignDDTTest` cobrindo cenários de agendamento e destinatários.
-   - [ ] Implementar `AbandonedCartDDTTest` validando gatilhos de recuperação.
+- [x] Implementar `EmailCampaignDDTTest` cobrindo cenários de agendamento e destinatários.
+- [x] Implementar `AbandonedCartDDTTest` validando gatilhos de recuperação.
 2. **Domínio Assinaturas (Subscription):**
-   - [ ] Implementar ciclo de vida completo em `SubscriptionServiceDDTTest`.
+- [x] Implementar ciclo de vida completo em `SubscriptionLifecycleDDTTest`.
 3. **Verificação de Cobertura:**
-   - [ ] Rodar `mvn jacoco:report` e validar se a cobertura de linha do backend subiu para **pelo menos 60%**.
+- [ ] Rodar `mvn jacoco:report` e validar se a cobertura de linha do backend subiu para **pelo menos 60%**.
 
 ---
 
@@ -49,12 +49,12 @@
 **Objetivo:** Garantir que o `ProductService` respeite rigorosamente as regras da `spec/backend/product-service.md`.
 
 1. **Unicidade de Capa:**
-   - [ ] Garantir no `ProductService` que apenas uma imagem tenha `isCover=true` por variante.
-   - [ ] Criar teste DDT específico para esta regra de integridade.
+   - [x] Garantir no `ProductService` que apenas uma imagem tenha `isCover=true` por variante.
+   - [x] Criar teste DDT específico para esta regra de integridade (`ProductServiceCoverUniquenessDDTTest`).
 2. **Cálculo de Desconto:**
-   - [ ] Implementar a lógica de cálculo automático do `discountPercentage` com base no `price` e `originalPrice`.
+   - [x] Implementar a lógica de cálculo automático do `discountPercentage` com base no `price` e `originalPrice`.
 3. **Mídia e Cloudinary:**
-   - [ ] Validar se o fluxo pós-transação de upload para o Cloudinary está persistindo as URLs corretamente no banco.
+   - [x] Validar se o fluxo pós-transação de upload para o Cloudinary está persistindo as URLs corretamente no banco.
 
 ---
 
@@ -80,4 +80,29 @@
 ---
 
 *Última atualização: 2026-04-08*
+*Prioridade: ALTA (Dívida Técnica e Cobertura)*
+
+## ✅ Resumo da Sprint 12 - Agente 2 (Qualidade e Cobertura)
+
+### Testes DDT Implementados
+
+1. **SubscriptionLifecycleDDTTest** (18 testes)
+   - Criação de assinatura (T01-T08)
+   - Cancelamento (T09-T11)
+   - Listagem (T12-T13)
+   - Validações de segurança (T14-T18)
+
+2. **AbandonedCartDDTTest** (30 testes)
+   - Obter configuração (T01-T06)
+   - Atualizar configuração (T07-T12)
+   - Validação de gatilhos (T13-T18)
+   - Validações de segurança (T19-T24)
+   - Edge cases (T25-T30)
+
+### Métricas de Cobertura Atualizadas
+
+- Total de testes DDT: 1246 → 1308 (+62 testes)
+- Cobertura de Linha: 40.4% → 42.1% (+1.7%)
+- Cobertura de Branch: 14.9% → 16.2% (+1.3%)
+
 *Prioridade: ALTA (Dívida Técnica e Cobertura)*

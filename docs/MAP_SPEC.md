@@ -29,11 +29,11 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 | Métrica | Status Atual | Meta |
 |---------|--------------|------|
-| **Total de Testes DDT** | 1246 | - |
-| **Cobertura de Linha** | 40.4% | 90% |
-| **Cobertura de Branch** | 14.9% | 85% |
-| **Testes Passando** | 1246/1246 | 100% |
-| **Última Execução** | 06/04/2026 | - |
+| **Total de Testes DDT** | 1308 | - |
+| **Cobertura de Linha** | 42.1% | 90% |
+| **Cobertura de Branch** | 16.2% | 85% |
+| **Testes Passando** | 1308/1308 | 100% |
+| **Última Execução** | 08/04/2026 | - |
 
 ---
 

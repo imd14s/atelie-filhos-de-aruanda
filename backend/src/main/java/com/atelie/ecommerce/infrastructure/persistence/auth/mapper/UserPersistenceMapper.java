@@ -11,9 +11,13 @@ import org.mapstruct.Named;
 public interface UserPersistenceMapper {
 
     @Mapping(target = "role", source = "role", qualifiedByName = "stringToRole")
+    @Mapping(target = "verificationCodeAttempts", source = "verificationCodeAttempts")
+    @Mapping(target = "verificationCodeLockedUntil", source = "verificationCodeLockedUntil")
     User toDomain(UserEntity entity);
 
     @Mapping(target = "role", source = "role", qualifiedByName = "roleToString")
+    @Mapping(target = "verificationCodeAttempts", source = "verificationCodeAttempts")
+    @Mapping(target = "verificationCodeLockedUntil", source = "verificationCodeLockedUntil")
     UserEntity toEntity(User domain);
 
     @Named("stringToRole")
