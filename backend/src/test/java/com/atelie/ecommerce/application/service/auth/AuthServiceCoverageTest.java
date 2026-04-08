@@ -20,6 +20,8 @@ import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.audit.model.AuditAction;
 import com.atelie.ecommerce.domain.audit.model.AuditResource;
 import com.atelie.ecommerce.application.service.audit.AuditService;
+import com.atelie.ecommerce.domain.auth.dto.GoogleUserInfo;
+import com.atelie.ecommerce.infrastructure.service.GoogleAuthService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -63,6 +65,7 @@ class AuthServiceCoverageTest {
     @Mock private CommunicationService communicationService;
     @Mock private AuditService auditService;
     @Mock private SecurityContext securityContext;
+    @Mock private GoogleAuthService googleAuthService;
 
     @InjectMocks
     private AuthService authService;
@@ -223,6 +226,20 @@ if (scenario.expectedException() != null) {
         }
 
         when(passwordEncoder.encode(anyString())).thenReturn("encoded");
+        
+        if (scenario.email() != null && !scenario.email().isBlank()) {
+            GoogleUserInfo googleInfo = new GoogleUserInfo(
+                "google-id-123",
+                scenario.email(),
+                scenario.name(),
+                scenario.picture(),
+                true
+            );
+            when(googleAuthService.validateIdToken(anyString())).thenReturn(googleInfo);
+        } else {
+            when(googleAuthService.validateIdToken(any())).thenThrow(new IllegalArgumentException("Invalid token"));
+        }
+
         lenient().when(tokenProvider.generateToken(any())).thenReturn("google-jwt");
 
 if (scenario.expectedException() != null) {

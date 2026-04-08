@@ -261,7 +261,11 @@ class AuthServiceTest {
             when(googleAuthService.validateIdToken(idToken)).thenReturn(googleUser);
             when(userRepository.findByEmail("user@gmail.com")).thenReturn(Optional.empty());
             when(passwordEncoder.encode(anyString())).thenReturn("encoded");
-            when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+            when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+                User u = invocation.getArgument(0);
+                if (u.getId() == null) u.setId(UUID.randomUUID());
+                return u;
+            });
             when(tokenProvider.generateToken(any())).thenReturn("mock-jwt-token");
         } else if (expectedException == IllegalArgumentException.class) {
             when(googleAuthService.validateIdToken(idToken)).thenThrow(new IllegalArgumentException("Invalid Google ID token."));
