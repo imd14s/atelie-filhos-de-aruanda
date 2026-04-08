@@ -222,7 +222,7 @@ export const ProductService = {
   uploadImage: async (file: File): Promise<{ url: string, id: string }> => {
     const formData = new FormData();
     formData.append('file', file);
-    const { data } = await api.post<{ url: string, id: string }>('/products/upload-image', formData, {
+    const { data } = await api.post<{ url: string, id: string }>('/products/images', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
     return data;

@@ -287,6 +287,28 @@ public class GlobalExceptionHandler {
         }
 
         /**
+         * Trata erros de armazenamento de mídia (Cloudinary, S3, etc).
+         * Retorna 503 Service Unavailable.
+         */
+        @ExceptionHandler(MediaStorageException.class)
+        public ResponseEntity<ErrorResponse> handleMediaStorageException(
+                        MediaStorageException ex,
+                        HttpServletRequest request) {
+
+                log.error("Erro no armazenamento de mídia: {}", ex.getMessage(), ex);
+
+                ErrorResponse response = new ErrorResponse(
+                                "about:blank",
+                                "Erro no Upload",
+                                HttpStatus.SERVICE_UNAVAILABLE.value(),
+                                ex.getMessage(),
+                                request.getRequestURI());
+
+                error5xxCounter.increment();
+                return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(response);
+        }
+
+        /**
          * Trata IllegalStateException como erro de validação de negócio.
          * Retorna 400 Bad Request.
          */

@@ -19,22 +19,19 @@ export const OrderService = {
     },
 
     cancel: async (id: string, reason: string) => {
-        // Backend expects raw string body for reason or nothing
-        return await api.put(`/orders/${id}/cancel`, reason, {
-            headers: { 'Content-Type': 'text/plain' }
-        });
+        return await api.patch(`/orders/${id}/status`, { status: 'CANCELED', reason });
     },
 
     ship: async (id: string) => {
-        return await api.put(`/orders/${id}/ship`);
+        return await api.patch(`/orders/${id}/status`, { status: 'SHIPPED' });
     },
 
     approve: async (id: string) => {
-        return await api.put(`/orders/${id}/approve`);
+        return await api.patch(`/orders/${id}/status`, { status: 'PAID' });
     },
 
     delivered: async (id: string) => {
-        return await api.put(`/orders/${id}/delivered`);
+        return await api.patch(`/orders/${id}/status`, { status: 'DELIVERED' });
     },
     
     createReverseLogistics: async (id: string, serviceId: number = 1) => {
@@ -44,7 +41,7 @@ export const OrderService = {
     },
 
     refund: async (id: string): Promise<{ message: string; refundId: string }> => {
-        const { data } = await api.post<{ message: string; refundId: string }>(`/orders/${id}/refund`);
+        const { data } = await api.post<{ message: string; refundId: string }>(`/admin/orders/${id}/refunds`);
         return data;
     }
 };

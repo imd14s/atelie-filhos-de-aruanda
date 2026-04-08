@@ -595,7 +595,7 @@ export function ProductForm() {
       
       try {
         if (id) {
-          await ProductService.updateJson(id, payload);
+          await ProductService.update(id, payload);
           addToast('Produto atualizado com sucesso!', 'success');
         } else {
           await ProductService.createJson(payload);

@@ -150,7 +150,7 @@ describe('Product Integration Flow [HARMONIZED]', () => {
 
         // CREATE
         await screen.findByText(/Novo Produto/i);
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'Original' } });
+        fireEvent.change(screen.getByLabelText(/Título/i), { target: { value: 'Original' } });
         fireEvent.change(screen.getByTestId('variant-description'), { target: { value: 'Desc Original' } });
         fireEvent.change(screen.getByTestId('category-select'), { target: { value: '1' } });
         fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '500' } });
@@ -176,7 +176,7 @@ describe('Product Integration Flow [HARMONIZED]', () => {
         // EDIT & ADD 2ND VAR
         fireEvent.click(screen.getByTitle(/Editar Produto/i));
         await screen.findByText(/Editar Produto/i, {}, { timeout: 30000 });
-        fireEvent.change(screen.getByLabelText(/Título da Variante/i), { target: { value: 'Segunda' } });
+        fireEvent.change(screen.getByLabelText(/Título/i), { target: { value: 'Segunda' } });
         fireEvent.change(screen.getByTestId('variant-description'), { target: { value: 'Desc Segunda' } });
         fireEvent.change(screen.getByLabelText(/Por \(R\$\)/i), { target: { value: '250' } });
         fireEvent.click(screen.getByText(/Add Mock Image/i));

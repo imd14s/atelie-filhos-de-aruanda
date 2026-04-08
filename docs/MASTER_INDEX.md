@@ -4,17 +4,18 @@
 Este é o ponto de entrada único e a bússola para o desenvolvimento deste software. Toda e qualquer alteração deve respeitar os mapas de contexto definidos abaixo.
 
 ## 🛑 Regras de Engajamento
-1. **Zero Suposição:** Consulte os mapas específicos antes de propor mudanças estruturais.
-2. **Modularidade:** Cada área (Frontend, Dashboard, Backend) é autossuficiente em sua documentação.
-3. **Padrão PT-BR:** Toda comunicação e documentação deve ser em Português do Brasil.
-4. **Build Guard:** Respeite rigorosamente o script `pre-push.sh` e as validações de arquitetura.
-11. **Padrão RESTful:** Toda API deve seguir as normas RESTful (POST para criação, PUT para atualização total, PATCH para parcial).
-12. **DTOs Obrigatórios:** Toda entrada e saída da camada `api` deve usar DTOs específicos. O **MapStruct** é a ferramenta padrão para conversão.
-13. **Integridade de Mídia:** O sistema garante atomicidade e unicidade de capa (isCover) por variante via flush manual no ProductService.
-14. **Arquitetura Protegida:** O **ArchUnit** valida as camadas e impede o vazamento de classes de infraestrutura na API.
+1. **Hierarquia de Verdade:** Respeite a ordem: Banco de Dados → Testes Backend → Backend → Testes Frontend → Frontend. Veja [HIERARQUIA_PROJETO.md](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs/HIERARQUIA_PROJETO.md).
+2. **Zero Suposição:** Consulte os mapas específicos antes de propor mudanças estruturais.
+3. **Modularidade:** Cada área (Frontend, Dashboard, Backend) é autossuficiente em sua documentação.
+4. **Padrão PT-BR:** Toda comunicação e documentação deve ser em Português do Brasil.
+5. **Build Guard:** Respeite rigorosamente o script `pre-push.sh` e as validações de arquitetura.
+6. **Padrão RESTful:** Toda API deve seguir as normas RESTful (POST para criação, PUT para atualização total, PATCH para parcial).
+7. **DTOs Obrigatórios:** Toda entrada e saída da camada `api` deve usar DTOs específicos. O **MapStruct** é a ferramenta padrão para conversão.
+8. **Integridade de Mídia:** O sistema garante atomicidade e unicidade de capa (isCover) por variante via flush manual no ProductService.
+9. **Arquitetura Protegida:** O **ArchUnit** valida as camadas e impede o vazamento de classes de infraestrutura na API.
 
 ## 🗺️ Mapas de Contexto
-Identifique a área de atuação e leia o respectivo mapa:
+Identifique a área de atuação e leia o respective mapa:
 
 - [⚙️ Backend (Java / Spring Boot)](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs/MAP_BACKEND.md)
   - Lógica central, Clean Architecture, APIs e Banco de Dados.
@@ -24,6 +25,8 @@ Identifique a área de atuação e leia o respectivo mapa:
   - Painel de gestão, RBAC e métricas.
 - [🗄️ Database Schema](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs/MAP_SCHEMA.md)
   - Dicionário de dados e relacionamentos.
+- [🏛️ Hierarquia do Projeto](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs/HIERARQUIA_PROJETO.md)
+  - Fonte de verdade: Banco de Dados → Testes Backend → Backend → Testes Frontend → Frontend
 - [🛡️ Quality Assurance (MAP_SPEC.md)](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs/MAP_SPEC.md)
   - Estratégia de testes DDT e catálogo microscópico por domínio.
 
