@@ -18,8 +18,41 @@ import java.util.stream.Collectors;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class ProductEntity {
+
+    @Builder
+    public ProductEntity(UUID id, Boolean active, Boolean alertEnabled, CategoryEntity category,
+                         UUID parentVariantId, List<ProductVariantEntity> variants,
+                         Set<ProductMediaEntity> media, Set<ServiceProviderEntity> marketplaces,
+                         LocalDateTime createdAt, LocalDateTime updatedAt, BigDecimal lastNotifiedPrice,
+                         String name, String description, BigDecimal price, BigDecimal originalPrice,
+                         BigDecimal weight, BigDecimal height, BigDecimal width, BigDecimal length,
+                         Integer stockQuantity) {
+        this.id = id;
+        this.active = active != null ? active : false;
+        this.alertEnabled = alertEnabled != null ? alertEnabled : false;
+        this.category = category;
+        this.parentVariantId = parentVariantId;
+        this.variants = variants != null ? variants : new ArrayList<>();
+        if (this.variants == null) this.variants = new ArrayList<>();
+        this.media = media != null ? media : new HashSet<>();
+        if (this.media == null) this.media = new HashSet<>();
+        this.marketplaces = marketplaces != null ? marketplaces : new HashSet<>();
+        if (this.marketplaces == null) this.marketplaces = new HashSet<>();
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+        this.lastNotifiedPrice = lastNotifiedPrice;
+
+        if (name != null) setName(name);
+        if (description != null) setDescription(description);
+        if (price != null) setPrice(price);
+        if (originalPrice != null) setOriginalPrice(originalPrice);
+        if (weight != null) setWeight(weight);
+        if (height != null) setHeight(height);
+        if (width != null) setWidth(width);
+        if (length != null) setLength(length);
+        if (stockQuantity != null) setStockQuantity(stockQuantity);
+    }
 
     @Id
     private UUID id;
@@ -39,12 +72,10 @@ public class ProductEntity {
     private UUID parentVariantId;
 
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    @Builder.Default
     @BatchSize(size = 20)
     private List<ProductVariantEntity> variants = new ArrayList<>();
 
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    @Builder.Default
     @BatchSize(size = 20)
     private Set<ProductMediaEntity> media = new HashSet<>();
 
@@ -54,7 +85,6 @@ public class ProductEntity {
         joinColumns = @JoinColumn(name = "product_id"),
         inverseJoinColumns = @JoinColumn(name = "provider_id")
     )
-    @Builder.Default
     private Set<ServiceProviderEntity> marketplaces = new HashSet<>();
 
     @Column(name = "created_at")

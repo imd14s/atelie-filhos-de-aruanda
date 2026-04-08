@@ -175,6 +175,7 @@ public class Product {
 - **Refatoração CA:** ProductImageResponse movido para domain.catalog.model
 - **Violação CA:** import `api.catalog.product.dto.ProductImageResponse` encontrado - corrigido
 - **Fluxo de Upload:** Upload de imagens movido para pós-transação para evitar lixo no Cloudinary em caso de falha de validação
+- **Lombok Fix:** Substituido `@Builder` de classe por construtor explícito com `@Builder` em `ProductEntity` para suportar campos delegados (`name`, `description`, `price`, etc.) que são automaticamente propagados para a variante principal via `ensureMainVariant()`
 
 ## 9. Credenciais e Variáveis de Ambiente
 ```env
