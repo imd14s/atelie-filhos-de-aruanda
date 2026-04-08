@@ -19,17 +19,17 @@ export function SubscribersPage() {
         loadSubscribers();
     }, []);
 
-    const loadSubscribers = async () => {
-        setIsLoading(true);
-        try {
-            const response = await api.get('/newsletter/subscribers');
-            setSubscribers(response.data);
-        } catch (error) {
-            console.error('Erro ao buscar inscritos', error);
-        } finally {
-            setIsLoading(false);
-        }
-    };
+const loadSubscribers = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get<{ content: Subscriber[] }>('/newsletter/subscribers');
+      setSubscribers(response.data.content || []);
+    } catch (error) {
+      console.error('Erro ao buscar inscritos', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
     const handleDelete = async (id: string) => {
         if (!confirm('Tem certeza que deseja remover este inscrito?')) return;

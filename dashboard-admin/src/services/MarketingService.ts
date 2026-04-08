@@ -1,11 +1,15 @@
 import { api } from '../api/axios';
 import type { Coupon, CreateCouponDTO, AbandonedCartSettings } from '../types/marketing';
 
+interface PageResponse<T> {
+  content: T[];
+}
+
 export const MarketingService = {
   // Coupons - Endpoint correto: /api/admin/marketing/coupons
   getCoupons: async (): Promise<Coupon[]> => {
-    const { data } = await api.get<Coupon[]>('/admin/marketing/coupons');
-    return data;
+    const { data } = await api.get<PageResponse<Coupon>>('/admin/marketing/coupons');
+    return data.content || [];
   },
 
   createCoupon: async (coupon: CreateCouponDTO) => {

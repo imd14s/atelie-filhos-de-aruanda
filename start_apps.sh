@@ -141,13 +141,13 @@ log "DASHBOARD" "Iniciando na porta $PORT_DASHBOARD..."
 
 # Verificar se precisa instalar dependências
 if [ ! -d "$ROOT_DIR/dashboard-admin/node_modules" ]; then
-    log "DASHBOARD" "Instalando dependências..."
-    cd "$ROOT_DIR/dashboard-admin" && npm install
+	log "DASHBOARD" "Instalando dependências..."
+	cd "$ROOT_DIR/dashboard-admin" && npm install
 fi
 
+# Usar .env existente (VITE_API_URL deve ser http://localhost:8000 sem /api)
 (cd "$ROOT_DIR/dashboard-admin" && \
-    VITE_API_URL="http://localhost:$PORT_BACKEND/api" \
-    npm run dev -- --port $PORT_DASHBOARD) > "$DASHBOARD_LOG" 2>&1 &
+	npm run dev -- --port $PORT_DASHBOARD) > "$DASHBOARD_LOG" 2>&1 &
 DASHBOARD_PID=$!
 
 # 6. Store (Frontend - Loja)
@@ -155,13 +155,13 @@ log "STORE" "Iniciando na porta $PORT_STORE..."
 
 # Verificar se precisa instalar dependências
 if [ ! -d "$ROOT_DIR/frontend/node_modules" ]; then
-    log "STORE" "Instalando dependências..."
-    cd "$ROOT_DIR/frontend" && npm install
+	log "STORE" "Instalando dependências..."
+	cd "$ROOT_DIR/frontend" && npm install
 fi
 
+# Usar .env existente (VITE_API_URL deve ser http://localhost:8000 sem /api)
 (cd "$ROOT_DIR/frontend" && \
-    VITE_API_URL="http://localhost:$PORT_BACKEND/api" \
-    npm run dev -- --port $PORT_STORE) > "$STORE_LOG" 2>&1 &
+	npm run dev -- --port $PORT_STORE) > "$STORE_LOG" 2>&1 &
 STORE_PID=$!
 
 # 7. Aguardar e validar serviços

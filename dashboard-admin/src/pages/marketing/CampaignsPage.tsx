@@ -46,28 +46,29 @@ export function CampaignsPage() {
         return () => clearInterval(interval);
     }, []);
 
-    const loadCampaigns = async () => {
-        try {
-            const { data } = await api.get('/marketing/campaigns');
-            setCampaigns(data);
-        } catch (error) {
-            console.error('Erro ao carregar campanhas', error);
-        } finally {
-            setIsLoading(false);
-        }
-    };
+const loadCampaigns = async () => {
+    try {
+      const { data } = await api.get<{ content: EmailCampaign[] }>('/marketing/campaigns');
+      setCampaigns(data.content || []);
+    } catch (error) {
+      console.error('Erro ao carregar campanhas', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-    const loadSignatures = async () => {
-        try {
-            const { data } = await api.get('/marketing/signatures');
-            setSignatures(data);
-            if (data.length > 0) {
-                setNewCampaign((prev) => ({ ...prev, signatureId: data[0].id }));
-            }
-        } catch (error) {
-            console.error('Erro ao carregar assinaturas', error);
-        }
-    };
+  const loadSignatures = async () => {
+    try {
+      const { data } = await api.get<{ content: Signature[] }>('/marketing/signatures');
+      const content = data.content || [];
+      setSignatures(content);
+      if (content.length > 0) {
+        setNewCampaign((prev) => ({ ...prev, signatureId: content[0].id }));
+      }
+    } catch (error) {
+      console.error('Erro ao carregar assinaturas', error);
+    }
+  };
 
     const handleCreateCampaign = async (e: React.FormEvent) => {
         e.preventDefault();

@@ -73,7 +73,7 @@ export const BlogService = {
     // Categories
     getCategories: async (): Promise<BlogCategory[]> => {
         const response = await api.get('/admin/blog/categories');
-        return response.data;
+        return response.data.content;
     },
 
     createCategory: async (data: BlogCategoryRequest): Promise<BlogCategory> => {
@@ -93,7 +93,7 @@ export const BlogService = {
     // Posts
     getPosts: async (): Promise<BlogPost[]> => {
         const response = await api.get('/admin/blog/posts');
-        return response.data;
+        return response.data.content;
     },
 
     createPost: async (data: BlogPostRequest): Promise<BlogPost> => {
@@ -113,7 +113,7 @@ export const BlogService = {
     // Comments
     getComments: async (status?: string): Promise<BlogComment[]> => {
         const response = await api.get('/admin/blog/comments', { params: { status } });
-        return response.data;
+        return response.data.content;
     },
 
     updateCommentStatus: async (id: string, status: 'PENDING' | 'APPROVED' | 'REJECTED'): Promise<BlogComment> => {

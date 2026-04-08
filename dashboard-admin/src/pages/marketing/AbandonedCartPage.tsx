@@ -28,21 +28,21 @@ export function AbandonedCartPage() {
         loadData();
     }, []);
 
-    const loadData = async () => {
-        try {
-            setLoading(true);
-            const [settingsData, signaturesData] = await Promise.all([
-                MarketingService.getAbandonedCartSettings(),
-                api.get('/marketing/signatures').then(res => res.data)
-            ]);
-            setSettings(settingsData);
-            setSignatures(signaturesData);
-        } catch (err) {
-            console.error(err);
-        } finally {
-            setLoading(false);
-        }
-    };
+const loadData = async () => {
+    try {
+      setLoading(true);
+      const [settingsData, signaturesData] = await Promise.all([
+        MarketingService.getAbandonedCartSettings(),
+        api.get<{ content: Signature[] }>('/marketing/signatures').then(res => res.data.content || [])
+      ]);
+      setSettings(settingsData);
+      setSignatures(signaturesData);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
     const handleSave = async () => {
         if (!settings) return;

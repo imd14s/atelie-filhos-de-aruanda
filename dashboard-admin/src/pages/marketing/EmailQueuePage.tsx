@@ -20,41 +20,41 @@ export default function EmailQueuePage() {
     const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState<string>('ALL');
 
-    const fetchQueue = async () => {
-        try {
-            const response = await api.get('/marketing/email-queue');
-            setEmails(response.data);
-        } catch (error) {
-            console.error('Error fetching email queue:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
+const fetchQueue = async () => {
+    try {
+      const response = await api.get<{ content: EmailQueued[] }>('/marketing/email-queue');
+      setEmails(response.data.content || []);
+    } catch (error) {
+      console.error('Error fetching email queue:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    useEffect(() => {
-        fetchQueue();
-        const interval = setInterval(fetchQueue, 30000); // Atualiza a cada 30s
-        return () => clearInterval(interval);
-    }, []);
+  useEffect(() => {
+    fetchQueue();
+    const interval = setInterval(fetchQueue, 30000); // Atualiza a cada 30s
+    return () => clearInterval(interval);
+  }, []);
 
-    const handleRetry = async (id: string) => {
-        try {
-            await api.post(`/marketing/email-queue/${id}/retry`);
-            fetchQueue();
-        } catch (error) {
-            console.error('Error retrying email:', error);
-        }
-    };
+  const handleRetry = async (id: string) => {
+    try {
+      await api.post(`/marketing/email-queue/${id}/retries`);
+      fetchQueue();
+    } catch (error) {
+      console.error('Error retrying email:', error);
+    }
+  };
 
-    const handleRetryAllFailed = async () => {
-        if (!confirm('Deseja colocar todos os e-mails que falharam de volta na fila?')) return;
-        try {
-            await api.post('/marketing/email-queue/retry-failed');
-            fetchQueue();
-        } catch (error) {
-            console.error('Error retrying all failed emails:', error);
-        }
-    };
+  const handleRetryAllFailed = async () => {
+    if (!confirm('Deseja colocar todos os e-mails que falharam de volta na fila?')) return;
+    try {
+      await api.post('/marketing/email-queue/retries');
+      fetchQueue();
+    } catch (error) {
+      console.error('Error retrying all failed emails:', error);
+    }
+  };
 
     const handleDelete = async (id: string) => {
         if (!confirm('Tem certeza que deseja remover este e-mail da fila?')) return;

@@ -395,12 +395,12 @@ export default function EmailMarketingHub() {
             const rawMetrics = metricsRes.data;
             setMetrics({
                 totalSent: rawMetrics.emailsSent || 0,
-                failed: queueRes.data.filter((e: EmailQueued) => e.status === 'FAILED').length,
-                pending: queueRes.data.filter((e: EmailQueued) => e.status === 'PENDING').length,
+                failed: queueRes.data.content.filter((e: EmailQueued) => e.status === 'FAILED').length,
+                pending: queueRes.data.content.filter((e: EmailQueued) => e.status === 'PENDING').length,
                 verifiedUsers: rawMetrics.verifiedUsers || 0,
                 totalNewsletter: rawMetrics.totalNewsletter || 0
             });
-            setQueue(queueRes.data.reverse());
+            setQueue(queueRes.data.content.reverse());
         } catch (error) {
             console.error('Error loading analytics:', error);
         } finally {
@@ -410,7 +410,7 @@ export default function EmailMarketingHub() {
 
     const handleRetryEmail = async (id: string) => {
         try {
-            await api.post(`/marketing/email-queue/${id}/retry`);
+            await api.post(`/marketing/email-queue/${id}/retries`);
             loadAnalytics(false);
         } catch (error) {
             console.error('Error retrying email:', error);
@@ -446,7 +446,7 @@ export default function EmailMarketingHub() {
             ]);
 
             // Normalizar templates para evitar warnings de valor null em inputs controlados
-            const normalizedTemplates = templatesRes.data.map((t: Partial<EmailTemplate>) => ({
+            const normalizedTemplates = templatesRes.data.content.map((t: Partial<EmailTemplate>) => ({
                 ...t,
                 name: t.name || '',
                 subject: t.subject || '',
@@ -455,7 +455,7 @@ export default function EmailMarketingHub() {
             }));
 
             // Normalizar assinaturas
-            const normalizedSignatures = signaturesRes.data.map((s: Partial<Signature>) => ({
+            const normalizedSignatures = signaturesRes.data.content.map((s: Partial<Signature>) => ({
                 ...s,
                 ownerName: s.ownerName || '',
                 role: s.role || '',
@@ -547,7 +547,7 @@ export default function EmailMarketingHub() {
         try {
             const res = await api.get('/marketing/campaigns');
             // Normalizar campanhas para garantir que estados controlados não recebam null
-            const normalizedCampaigns = res.data.map((c: Partial<EmailCampaign>) => ({
+            const normalizedCampaigns = res.data.content.map((c: Partial<EmailCampaign>) => ({
                 ...c,
                 name: c.name || '',
                 subject: c.subject || '',

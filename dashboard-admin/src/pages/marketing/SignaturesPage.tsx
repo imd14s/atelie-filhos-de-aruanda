@@ -39,21 +39,21 @@ export function SignaturesPage() {
 
 
 
-    const loadSignatures = useCallback(async () => {
-        try {
-            const { data } = await api.get('/marketing/signatures');
-            setSignatures(data);
-            if (data.length > 0 && !selectedId) {
-                // handleSelect(data[0]);
-                setSelectedId(data[0].id || null);
-                setFormData(data[0]);
-            }
-        } catch (error) {
-            console.error('Erro ao carregar assinaturas', error);
-        } finally {
-            setIsLoading(false);
-        }
-    }, [selectedId]);
+const loadSignatures = useCallback(async () => {
+    try {
+      const { data } = await api.get<{ content: Signature[] }>('/marketing/signatures');
+      const content = data.content || [];
+      setSignatures(content);
+      if (content.length > 0 && !selectedId) {
+        setSelectedId(content[0].id || null);
+        setFormData(content[0]);
+      }
+    } catch (error) {
+      console.error('Erro ao carregar assinaturas', error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [selectedId]);
 
     useEffect(() => {
         loadSignatures();

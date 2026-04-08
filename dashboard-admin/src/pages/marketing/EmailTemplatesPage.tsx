@@ -44,20 +44,20 @@ export default function EmailTemplatesPage() {
         loadData();
     }, []);
 
-    const loadData = async () => {
-        try {
-            const [templatesRes, signaturesRes] = await Promise.all([
-                api.get('/marketing/email-templates'),
-                api.get('/marketing/signatures')
-            ]);
-            setTemplates(templatesRes.data);
-            setSignatures(signaturesRes.data);
-        } catch (error) {
-            console.error('Error loading data:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
+const loadData = async () => {
+    try {
+      const [templatesRes, signaturesRes] = await Promise.all([
+        api.get<{ content: EmailTemplate[] }>('/marketing/email-templates'),
+        api.get<{ content: Signature[] }>('/marketing/signatures')
+      ]);
+      setTemplates(templatesRes.data.content || []);
+      setSignatures(signaturesRes.data.content || []);
+    } catch (error) {
+      console.error('Error loading data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
     const handleEdit = (template: EmailTemplate) => {
         setEditingTemplate({ ...template });
