@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.cart;
 
-import com.atelie.ecommerce.api.cart.dto.CartItemSyncRequestDTO;
-import com.atelie.ecommerce.api.cart.dto.CartResponseDTO;
-import com.atelie.ecommerce.api.cart.dto.CartSyncRequest;
+import com.atelie.ecommerce.application.dto.cart.CartItemSyncRequestDTO;
+import com.atelie.ecommerce.application.dto.cart.CartResponseDTO;
+import com.atelie.ecommerce.application.dto.cart.CartSyncRequest;
 import com.atelie.ecommerce.api.cart.mapper.CartMapper;
 import com.atelie.ecommerce.application.service.cart.CartService;
 import com.atelie.ecommerce.domain.cart.model.Cart;

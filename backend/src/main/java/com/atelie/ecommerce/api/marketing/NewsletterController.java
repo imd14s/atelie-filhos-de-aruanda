@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.api.marketing.dto.NewsletterMessageResponse;
-import com.atelie.ecommerce.api.marketing.dto.NewsletterTokenRequest;
+import com.atelie.ecommerce.application.dto.marketing.NewsletterMessageResponse;
+import com.atelie.ecommerce.application.dto.marketing.NewsletterTokenRequest;
 import com.atelie.ecommerce.api.marketing.mapper.NewsletterMapper;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.NewsletterService;
@@ -52,7 +52,7 @@ public class NewsletterController {
 
     @GetMapping("/subscribers")
     @PreAuthorize("hasRole('ADMIN')")
-    public Page<com.atelie.ecommerce.api.marketing.dto.NewsletterSubscriberResponse> getAllSubscribers(Pageable pageable) {
+    public Page<com.atelie.ecommerce.application.dto.marketing.NewsletterSubscriberResponse> getAllSubscribers(Pageable pageable) {
         return newsletterService.getAllSubscribers(pageable).map(newsletterMapper::toResponse);
     }
 

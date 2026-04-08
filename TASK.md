@@ -1,121 +1,83 @@
-# 🔴 TASK.md - Auditoria Completa de Testes E2E
+# 🏗️ TASK.md - Reestruturação e Qualidade do Backend
 
-## 📊 Resumo da Execução
+## 📊 Status Atual (Sprint 12)
 
-| Métrica | Valor |
-|---------|-------|
-| Total Testes | 66 |
-| Executados | 27+ (auth, catalog, orders) |
-| Falhas | ~25+ |
-| Taxa Falha | ~93% |
-
----
-
-## 🚨 PROBLEMAS IDENTIFICADOS (Por Categoria)
-
-### Categoria 1: Testes - Placeholders Incorretos (CRÍTICO)
-
-| Arquivo | Problema | Correção Necessária |
-|---------|----------|---------------------|
-| `auth.spec.ts` | Usa `/E-mail/i` mas placeholder real é "admin@atelie.com" | Usar `getByPlaceholder("admin@atelie.com")` |
-| `auth.spec.ts` | Usa `/Senha/i` mas placeholder real é "••••••" | Usar `getByPlaceholder("••••••")` |
-| `catalog.spec.ts` | Mesmo problema de placeholders | Padronizar com auth.spec.ts |
-| `orders.spec.ts` | Mesmo problema de placeholders | Padronizar com auth.spec.ts |
-
-### Categoria 2: Login não redireciona (CRÍTICO)
-
-| Problema | Causa | Arquivo Afetado |
-|----------|-------|-----------------|
-| Login com credenciais válidas não redireciona | Backend retorna 401 ou não salva token corretamente | `auth.spec.ts:82` |
-
-### Categoria 3: Mensagens de erro não aparecem (ALTO)
-
-| Teste | Problema | Solução |
-|-------|----------|---------|
-| T02 | Esperado "Caminho errado\|Inválido" mas não aparece | Verificar se toast aparece |
-| T03, T04 | Validação frontend não funciona | Implementar validação no LoginPage |
+| Métrica | Valor | Meta |
+|---------|-------|------|
+| **Erros de Compilação** | 0 (Estável) | 0 |
+| **Avisos do Mapper** | 12+ (Crítico) | 0 |
+| **Cobertura de Linha** | 40.4% | 90% |
+| **Cobertura de Branch** | 14.9% | 85% |
 
 ---
 
-## 📋 TAREFAS PARA AGENTES PARALELOS
+## 📋 DIVISÃO DE TAREFAS POR AGENTE (FOCO BACKEND)
 
-### 🔴 AGENTE 1: Corrigir Testes E2E - Placeholders
+### 📂 AGENTE 1: Persistência e Mapeamento (MapStruct & Lombok)
 
-**Arquivos:** `tests-e2e/auth.spec.ts`, `catalog.spec.ts`, `orders.spec.ts`, `configs.spec.ts`, `marketing-content.spec.ts`
+**Objetivo:** Eliminar 100% dos avisos de compilação e garantir integridade de dados entre camadas.
 
-**Descrição:** Corrigir todos os arquivos de teste para usar os placeholders corretos do frontend português.
-
-**Correções específicas:**
-- [ ] `auth.spec.ts` - Linha 66-67: Mudar placeholders para textos reais
-- [ ] `catalog.spec.ts` - Linha 79-80: Mesmo ajuste
-- [ ] `orders.spec.ts` - Linha 79-80: Mesmo ajuste
-- [ ] `configs.spec.ts`: Verificar placeholders
-- [ ] `marketing-content.spec.ts`: Verificar placeholders
-
----
-
-### 🔴 AGENTE 2: Corrigir AuthContext e LoginPage
-
-**Arquivos:** `src/context/AuthContext.tsx`, `src/pages/auth/LoginPage.tsx`, `src/api/axios.ts`
-
-**Descrição:** Corrigir o fluxo de login para que o token seja armazenado corretamente e o redirecionamento funcione.
-
-**Correções específicas:**
-- [ ] Verificar se `/auth/login` retorna token corretamente
-- [ ] Verificar se token é armazenado em cookie/localStorage
-- [ ] Verificar se AuthContext valida o token corretamente
-- [ ] Implementar logout no DashboardLayout
+1. **Correção de Mappers:**
+   - [ ] `UserPersistenceMapper`: Mapear ou ignorar explicitamente `verificationCodeAttempts` e `verificationCodeLockedUntil`.
+   - [ ] `ProductPersistenceMapper`: Mapear explicitamente `discountPercentage`, `marketplaces`, `lastNotifiedPrice`.
+   - [ ] `ProductPersistenceMapper`: Corrigir mapeamento de `media` (Entity -> Domain) para evitar avisos de propriedades não mapeadas.
+2. **Correção de Lombok:**
+   - [ ] Adicionar `@Builder.Default` em listas inicializadas nas entidades:
+     - `SubscriptionPlanEntity`
+     - `SubscriptionEntity`
+     - `ProductVariantEntity`
+3. **Validação:** Rodar `mvn clean compile` e garantir **ZERO WARNINGS** relacionados a mappers.
 
 ---
 
-### 🔴 AGENTE 3: Implementar Validações Frontend
+### 📂 AGENTE 2: Qualidade e Cobertura (DDT - Data Driven Testing)
 
-**Arquivos:** `src/pages/auth/LoginPage.tsx`
+**Objetivo:** Elevar a cobertura de testes para os domínios core, seguindo a `MAP_SPEC.md`.
 
-**Descrição:** Implementar validações de frontend para email/senha vazios conforme esperado pelos testes T03 e T04.
-
-**Correções específicas:**
-- [ ] Adicionar validação: campo email obrigatório
-- [ ] Adicionar validação: campo senha obrigatório
-- [ ] Exibir mensagens de erro conforme esperado pelos testes
-
----
-
-### 🟡 AGENTE 4: Corrigir /api/health Backend
-
-**Arquivo:** `backend/src/main/java/com/atelie/ecommerce/api/health/HealthController.java`
-
-**Descrição:** O endpoint `/api/health` retorna 500 quando não tem Accept header.
-
-**Correção:**
-- [ ] Adicionar fallback ou usar `@GetMapping` com `produces = MediaType.ALL_VALUE`
+1. **Domínio Marketing (Cobertura Crítica):**
+   - [ ] Implementar `EmailCampaignDDTTest` cobrindo cenários de agendamento e destinatários.
+   - [ ] Implementar `AbandonedCartDDTTest` validando gatilhos de recuperação.
+2. **Domínio Assinaturas (Subscription):**
+   - [ ] Implementar ciclo de vida completo em `SubscriptionServiceDDTTest`.
+3. **Verificação de Cobertura:**
+   - [ ] Rodar `mvn jacoco:report` e validar se a cobertura de linha do backend subiu para **pelo menos 60%**.
 
 ---
 
-### 🟢 AGENTE 5: Unit Tests
+### 📂 AGENTE 3: Regras de Negócio de Catálogo (Integridade)
 
-**Arquivos:** `src/**/*.test.tsx`
+**Objetivo:** Garantir que o `ProductService` respeite rigorosamente as regras da `spec/backend/product-service.md`.
 
-**Descrição:** Verificar e atualizar unit tests conforme necessidade.
-
----
-
-## ✅ Checklist Pré-Execução
-
-- [ ] Backend rodando na porta 8000
-- [ ] Dashboard rodando na porta 3000
-- [ ] PostgreSQL rodando na porta 5432
-- [ ] Playwright configurado com webServer
+1. **Unicidade de Capa:**
+   - [ ] Garantir no `ProductService` que apenas uma imagem tenha `isCover=true` por variante.
+   - [ ] Criar teste DDT específico para esta regra de integridade.
+2. **Cálculo de Desconto:**
+   - [ ] Implementar a lógica de cálculo automático do `discountPercentage` com base no `price` e `originalPrice`.
+3. **Mídia e Cloudinary:**
+   - [ ] Validar se o fluxo pós-transação de upload para o Cloudinary está persistindo as URLs corretamente no banco.
 
 ---
 
-## 📝 NOTAS
+### 📂 AGENTE 4: Hardening de Pagamentos e Segurança
 
-1. O playwright.config.ts agora tem `webServer` configurado - isso resolve problema de infraestrutura
-2. Os testes estão bem estruturados (padrão DDT), só precisam de ajustes nos selectors
-3. O maior problema atual é que o login não está salvando o token corretamente
+**Objetivo:** Resolver débitos técnicos de infraestrutura e segurança na camada de pagamento.
+
+1. **Integração Mercado Pago:**
+   - [ ] Adicionar `deviceId` (X-Idempotency-Key / Fingerprint) no `MercadoPagoPaymentDriver` para evitar erros 500/duplicated payments.
+   - [ ] Resolver avisos de métodos depreciados no `PaymentService` (transição para `spring-boot-starter-web` RestClient se aplicável).
+2. **Arquitetura Protegida:**
+   - [ ] Rodar `CleanArchitectureTest` (ArchUnit) e garantir que não há vazamentos da camada de `infrastructure` para a `api`.
 
 ---
 
-*Gerado em: 2026-04-08*
-*Auditoria: Testes E2E Dashboard Admin*
+## ✅ CHECKPOINT GLOBAL
+
+1. [ ] `mvn clean compile` -> 0 Avisos
+2. [ ] `mvn test` -> 100% Pass
+3. [ ] `mvn jacoco:report` -> Cobertura > 60%
+4. [ ] `./pre-push.sh` -> Sucesso Total
+
+---
+
+*Última atualização: 2026-04-08*
+*Prioridade: ALTA (Dívida Técnica e Cobertura)*

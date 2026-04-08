@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.auth;
 
 import com.atelie.ecommerce.application.service.auth.AuthService;
-import com.atelie.ecommerce.api.auth.dto.VerifyCodeRequest;
-import com.atelie.ecommerce.api.auth.dto.VerifyCodeResponse;
+import com.atelie.ecommerce.application.dto.auth.VerifyCodeRequest;
+import com.atelie.ecommerce.application.dto.auth.VerifyCodeResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;

@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.fiscal;
 
 import com.atelie.ecommerce.EcommerceApplication;
-import com.atelie.ecommerce.api.fiscal.dto.FiscalIntegrationRequest;
-import com.atelie.ecommerce.api.fiscal.dto.FiscalIntegrationResponse;
+import com.atelie.ecommerce.application.dto.fiscal.FiscalIntegrationRequest;
+import com.atelie.ecommerce.application.dto.fiscal.FiscalIntegrationResponse;
 import com.atelie.ecommerce.api.fiscal.mapper.FiscalMapper;
 import com.atelie.ecommerce.application.service.fiscal.FiscalIntegrationService;
 import com.atelie.ecommerce.domain.fiscal.FiscalIntegration;

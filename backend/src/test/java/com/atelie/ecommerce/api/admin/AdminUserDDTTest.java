@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.admin;
 
-import com.atelie.ecommerce.api.admin.dto.CreateUserDTO;
+import com.atelie.ecommerce.application.dto.admin.CreateUserDTO;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -67,14 +67,14 @@ public class AdminUserDDTTest {
             Arguments.of(new UserTestScenario("Sucesso: Admin cria outro Admin", "Maria Admin", "maria@admin.com", "admin123", "ADMIN", 201, null)),
             
             // [Fronteiras & Validação]
-            Arguments.of(new UserTestScenario("Fronteira: Nome muito curto", "", "invalid@email.com", "123", "EMPLOYEE", 400, "name")),
-            Arguments.of(new UserTestScenario("Fronteira: Email inválido", "Teste", "not-an-email", "password", "EMPLOYEE", 400, "email")),
+            Arguments.of(new UserTestScenario("Fronteira: Nome muito curto", "", "invalid@email.com", "123", "EMPLOYEE", 422, "name")),
+            Arguments.of(new UserTestScenario("Fronteira: Email inválido", "Teste", "not-an-email", "password", "EMPLOYEE", 422, "email")),
             
             // [Falhas de Domínio / Conflitos]
             Arguments.of(new UserTestScenario("Conflito: Email duplicado", "Duplicado", "joao@atelie.com", "senha123", "EMPLOYEE", 409, "E-mail já cadastrado")),
             
             // [Segurança / Resiliência]
-            Arguments.of(new UserTestScenario("Segurança: Role inexistente", "Role Invalida", "role@test.com", "password", "HACKER", 400, null))
+            Arguments.of(new UserTestScenario("Segurança: Role inexistente", "Role Invalida", "role@test.com", "password", "HACKER", 422, null))
         );
     }
 
@@ -104,7 +104,7 @@ public class AdminUserDDTTest {
                 .andExpect(status().is(scenario.expectedStatus()));
 
         if (scenario.expectedErrorPart() != null) {
-            if (scenario.expectedStatus() == 400 && (scenario.expectedErrorPart().equals("name") || scenario.expectedErrorPart().equals("email"))) {
+            if (scenario.expectedStatus() == 422 && (scenario.expectedErrorPart().equals("name") || scenario.expectedErrorPart().equals("email"))) {
                 result.andExpect(jsonPath("$.errors." + scenario.expectedErrorPart()).exists());
             } else {
                 result.andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString(scenario.expectedErrorPart())));

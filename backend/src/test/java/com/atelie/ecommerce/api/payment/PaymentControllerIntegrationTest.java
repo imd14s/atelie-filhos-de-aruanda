@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.payment;
 
-import com.atelie.ecommerce.api.checkout.dto.CheckoutItemRequest;
-import com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest;
-import com.atelie.ecommerce.api.checkout.dto.CheckoutShippingRequest;
+import com.atelie.ecommerce.application.dto.checkout.CheckoutItemRequest;
+import com.atelie.ecommerce.application.dto.checkout.CheckoutProcessRequest;
+import com.atelie.ecommerce.application.dto.checkout.CheckoutShippingRequest;
 import com.atelie.ecommerce.domain.checkout.dto.CheckoutResult;
 import com.atelie.ecommerce.application.service.checkout.CheckoutService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -57,7 +57,7 @@ public class PaymentControllerIntegrationTest {
         CheckoutProcessRequest request = new CheckoutProcessRequest(
                 "Test User", "test@test.com", "pix", null, null, null, 
                 "12345678909", "CPF", 1, List.of(item), shipping, 
-                null, BigDecimal.ZERO, false, null, null, null, null, null, null, null
+                null, BigDecimal.ZERO, false, null, null, null, null, null, "11999998888", null
         );
         
         CheckoutResult.PaymentInfo paymentInfo = new CheckoutResult.PaymentInfo(

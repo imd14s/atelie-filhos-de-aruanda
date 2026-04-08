@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.customer;
 
-import com.atelie.ecommerce.api.customer.dto.UserAddressRequest;
-import com.atelie.ecommerce.api.common.dto.AddressRequest;
-import com.atelie.ecommerce.api.customer.dto.UserAddressResponse;
+import com.atelie.ecommerce.application.dto.customer.UserAddressRequest;
+import com.atelie.ecommerce.application.dto.common.AddressRequest;
+import com.atelie.ecommerce.application.dto.customer.UserAddressResponse;
 import com.atelie.ecommerce.application.service.customer.UserAddressService;
 import com.atelie.ecommerce.domain.customer.model.UserAddress;
 import com.atelie.ecommerce.api.customer.mapper.UserAddressMapper;

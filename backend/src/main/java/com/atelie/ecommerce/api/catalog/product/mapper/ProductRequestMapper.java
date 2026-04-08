@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.catalog.product.mapper;
 
-import com.atelie.ecommerce.api.catalog.product.dto.ProductCreateRequest;
-import com.atelie.ecommerce.api.catalog.product.dto.ProductUpdateRequest;
+import com.atelie.ecommerce.application.dto.catalog.product.ProductCreateRequest;
+import com.atelie.ecommerce.application.dto.catalog.product.ProductUpdateRequest;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.catalog.model.ProductMedia;

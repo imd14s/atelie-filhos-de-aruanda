@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.dto;
 
-import com.atelie.ecommerce.api.user.dto.UpdateProfileRequest;
+import com.atelie.ecommerce.application.dto.user.UpdateProfileRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;

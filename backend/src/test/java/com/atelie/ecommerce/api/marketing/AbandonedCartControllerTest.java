@@ -49,7 +49,7 @@ public class AbandonedCartControllerTest {
     @Test
     @WithMockUser(username = "admin", roles = { "ADMIN" })
     void update_ShouldSaveConfig() throws Exception {
-        com.atelie.ecommerce.api.marketing.dto.AbandonedCartRequest config = new com.atelie.ecommerce.api.marketing.dto.AbandonedCartRequest(
+        com.atelie.ecommerce.application.dto.marketing.AbandonedCartRequest config = new com.atelie.ecommerce.application.dto.marketing.AbandonedCartRequest(
                 true, 60, "welcome-back"
         );
 

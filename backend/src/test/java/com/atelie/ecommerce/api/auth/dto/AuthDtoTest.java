@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.api.auth.dto;
+package com.atelie.ecommerce.application.dto.auth;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

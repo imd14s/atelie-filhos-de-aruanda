@@ -67,6 +67,12 @@ public class UserEntity {
     @Column(name = "verification_sent_at")
     private LocalDateTime verificationSentAt;
 
+    @Column(name = "verification_code_attempts")
+    private Integer verificationCodeAttempts;
+
+    @Column(name = "verification_code_locked_until")
+    private LocalDateTime verificationCodeLockedUntil;
+
 
 
     @Column(name = "cellphone")
@@ -245,6 +251,22 @@ public class UserEntity {
 
     public void setVerificationSentAt(LocalDateTime verificationSentAt) {
         this.verificationSentAt = verificationSentAt;
+    }
+
+    public Integer getVerificationCodeAttempts() {
+        return verificationCodeAttempts;
+    }
+
+    public void setVerificationCodeAttempts(Integer verificationCodeAttempts) {
+        this.verificationCodeAttempts = verificationCodeAttempts;
+    }
+
+    public LocalDateTime getVerificationCodeLockedUntil() {
+        return verificationCodeLockedUntil;
+    }
+
+    public void setVerificationCodeLockedUntil(LocalDateTime verificationCodeLockedUntil) {
+        this.verificationCodeLockedUntil = verificationCodeLockedUntil;
     }
 
 

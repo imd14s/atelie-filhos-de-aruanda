@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.api.common.validator;
+package com.atelie.ecommerce.application.validator;
 
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;

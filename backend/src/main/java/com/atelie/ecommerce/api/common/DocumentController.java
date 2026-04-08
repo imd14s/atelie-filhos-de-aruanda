@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.common;
 
-import com.atelie.ecommerce.api.common.dto.DocumentValidateRequest;
+import com.atelie.ecommerce.application.dto.common.DocumentValidateRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -31,7 +31,7 @@ public class DocumentController {
         }
         
         if (!isValid) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+            throw new IllegalArgumentException("Documento inválido.");
         }
         
         return ResponseEntity.ok().build();

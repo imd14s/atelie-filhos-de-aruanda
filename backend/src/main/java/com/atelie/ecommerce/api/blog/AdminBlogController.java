@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.blog;
 
-import com.atelie.ecommerce.api.blog.dto.*;
+import com.atelie.ecommerce.application.dto.blog.*;
 import jakarta.validation.Valid;
 import com.atelie.ecommerce.application.service.blog.BlogService;
 import com.atelie.ecommerce.api.blog.mapper.BlogMapper;

@@ -1,0 +1,74 @@
+package com.atelie.ecommerce.application.dto.checkout;
+
+import com.atelie.ecommerce.application.validator.ValidDocumentDynamically;
+import com.atelie.ecommerce.application.validator.ValidPhoneBR;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
+import java.util.List;
+
+@ValidDocumentDynamically(message = "{checkout.document.invalid}")
+public record CheckoutProcessRequest(
+    @NotBlank(message = "{checkout.name.required}")
+    @Size(min = 2, max = 100, message = "{checkout.name.size}")
+    String customerName,
+
+    @NotBlank(message = "{checkout.email.required}")
+    @Email(message = "{checkout.email.invalid}")
+    String customerEmail,
+
+    @NotBlank(message = "{checkout.payment.required}")
+    String paymentMethod,
+
+    String paymentMethodId,
+    String paymentToken,
+    String cardId,
+
+    @NotBlank(message = "{checkout.document.required}")
+    String customerDocument,
+
+    @NotBlank(message = "{checkout.documentType.required}")
+    String customerDocumentType,
+
+    @Min(value = 1, message = "{checkout.installments.min}")
+    @Max(value = 12, message = "{checkout.installments.max}")
+    Integer installments,
+
+    @NotNull(message = "{checkout.items.required}")
+    @Size(min = 1, message = "{checkout.items.min}")
+    List<@Valid CheckoutItemRequest> items,
+
+    @Valid
+    @NotNull(message = "{checkout.shipping.required}")
+    CheckoutShippingRequest shipping,
+
+    String couponCode,
+    BigDecimal discount,
+    Boolean saveCard,
+    String issuerId,
+    String utm_source,
+    String utm_medium,
+    String utm_campaign,
+    String deviceId,
+
+    @NotBlank(message = "{checkout.phone.required}")
+    @ValidPhoneBR(message = "{checkout.phone.invalid}")
+    String customerPhone,
+
+    String securityCode
+) {
+    public CheckoutProcessRequest {
+        if (paymentMethod == null || paymentMethod.isBlank()) {
+            paymentMethod = "pix";
+        }
+        if (installments == null) {
+            installments = 1;
+        }
+        if (discount == null) {
+            discount = BigDecimal.ZERO;
+        }
+        if (saveCard == null) {
+            saveCard = false;
+        }
+    }
+}

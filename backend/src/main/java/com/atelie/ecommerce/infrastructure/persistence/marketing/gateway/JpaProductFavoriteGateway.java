@@ -6,7 +6,7 @@ import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductFavor
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductFavoriteEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
-import com.atelie.ecommerce.api.marketing.dto.FavoriteRankingDTO;
+import com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

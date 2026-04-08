@@ -60,13 +60,16 @@ public class ProductVariantEntity {
     private String size;
 
     @Column(name = "is_main", nullable = false)
+    @Builder.Default
     private Boolean isMain = false;
 
     @Column(nullable = false)
+    @Builder.Default
     private Boolean active = true;
 
     @OneToMany(mappedBy = "variant", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder ASC")
+    @Builder.Default
     private Set<com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity> media = new LinkedHashSet<>();
 
     @Column(name = "created_at", updatable = false)

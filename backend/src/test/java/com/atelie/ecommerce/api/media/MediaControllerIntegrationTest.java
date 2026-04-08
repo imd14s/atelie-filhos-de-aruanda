@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.media;
 
 import com.atelie.ecommerce.application.service.media.MediaApplicationService;
-import com.atelie.ecommerce.api.media.dto.MediaResponse;
+import com.atelie.ecommerce.application.dto.media.MediaResponse;
 import com.atelie.ecommerce.domain.media.model.MediaAsset;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
@@ -83,7 +83,7 @@ class MediaControllerIntegrationTest {
 			return Stream.of(
 				new UploadScenario("T01: Upload JPEG", "img.jpg", "image/jpeg", "data".getBytes(), "images", false, true, null, status().isCreated()),
 				new UploadScenario("T02: Upload PNG", "img.png", "image/png", "data".getBytes(), "images", false, true, null, status().isCreated()),
-				new UploadScenario("T03: Tipo inválido", "bad.exe", "application/octet-stream", "bad".getBytes(), null, false, false, new IllegalArgumentException("Tipo não permitido"), status().isBadRequest())
+				new UploadScenario("T03: Tipo inválido", "bad.exe", "application/octet-stream", "bad".getBytes(), null, false, false, new IllegalArgumentException("Tipo não permitido"), status().isUnprocessableEntity())
 			);
 		}
 

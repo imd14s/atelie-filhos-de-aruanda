@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.admin;
 
-import com.atelie.ecommerce.api.admin.dto.AuditLogResponse;
-import com.atelie.ecommerce.api.admin.dto.PerformedBy;
+import com.atelie.ecommerce.application.dto.admin.AuditLogResponse;
+import com.atelie.ecommerce.application.dto.admin.PerformedBy;
 import com.atelie.ecommerce.domain.audit.model.AuditLog;
 import com.atelie.ecommerce.application.service.audit.AuditService;
 import io.swagger.v3.oas.annotations.Operation;

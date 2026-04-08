@@ -10,7 +10,7 @@ Este é o ponto de entrada único e a bússola para o desenvolvimento deste soft
 4. **Padrão PT-BR:** Toda comunicação e documentação deve ser em Português do Brasil.
 5. **Build Guard:** Respeite rigorosamente o script `pre-push.sh` e as validações de arquitetura.
 6. **Padrão RESTful:** Toda API deve seguir as normas RESTful (POST para criação, PUT para atualização total, PATCH para parcial).
-7. **DTOs Obrigatórios:** Toda entrada e saída da camada `api` deve usar DTOs específicos. O **MapStruct** é a ferramenta padrão para conversão.
+7. **DTOs Obrigatórios:** Toda entrada e saída da camada `api` deve usar DTOs específicos localizados em `com.atelie.ecommerce.application.dto.*`. Isso garante que as camadas internas (`application`, `infrastructure`) possam referenciá-los sem violar as regras de dependência do Clean Architecture. O **MapStruct** é a ferramenta padrão para conversão.
 8. **Integridade de Mídia:** O sistema garante atomicidade e unicidade de capa (isCover) por variante via flush manual no ProductService.
 9. **Arquitetura Protegida:** O **ArchUnit** valida as camadas e impede o vazamento de classes de infraestrutura na API.
 

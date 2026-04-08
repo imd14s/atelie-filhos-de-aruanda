@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.api.marketing.dto.ProductQuestionRequest;
-import com.atelie.ecommerce.api.marketing.dto.ProductQuestionResponse;
+import com.atelie.ecommerce.application.dto.marketing.ProductQuestionRequest;
+import com.atelie.ecommerce.application.dto.marketing.ProductQuestionResponse;
 import com.atelie.ecommerce.api.marketing.mapper.ProductQuestionMapper;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.ProductQuestionService;

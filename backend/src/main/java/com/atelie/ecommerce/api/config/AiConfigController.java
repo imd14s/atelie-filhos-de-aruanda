@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.config;
 
-import com.atelie.ecommerce.api.config.dto.AiConfigRequest;
-import com.atelie.ecommerce.api.config.dto.AiConfigResponse;
+import com.atelie.ecommerce.application.dto.config.AiConfigRequest;
+import com.atelie.ecommerce.application.dto.config.AiConfigResponse;
 import com.atelie.ecommerce.application.service.config.AiConfigService;
 import com.atelie.ecommerce.domain.config.model.AiConfig;
 import jakarta.validation.Valid;

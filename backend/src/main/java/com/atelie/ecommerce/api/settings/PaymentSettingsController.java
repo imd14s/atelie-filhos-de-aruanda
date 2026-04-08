@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.api.settings;
  
-import com.atelie.ecommerce.api.common.dto.StatusUpdateRequest;
-import com.atelie.ecommerce.api.settings.dto.InstallmentConfigResponse;
-import com.atelie.ecommerce.api.settings.dto.PaymentConfigResponse;
-import com.atelie.ecommerce.api.settings.dto.PaymentProviderRequest;
-import com.atelie.ecommerce.api.settings.dto.PaymentProviderResponse;
+import com.atelie.ecommerce.application.dto.common.StatusUpdateRequest;
+import com.atelie.ecommerce.application.dto.settings.InstallmentConfigResponse;
+import com.atelie.ecommerce.application.dto.settings.PaymentConfigResponse;
+import com.atelie.ecommerce.application.dto.settings.PaymentProviderRequest;
+import com.atelie.ecommerce.application.dto.settings.PaymentProviderResponse;
 import com.atelie.ecommerce.application.service.settings.PaymentSettingsService;
 import com.atelie.ecommerce.domain.payment.model.InstallmentConfig;
 import com.atelie.ecommerce.domain.payment.model.PaymentProvider;

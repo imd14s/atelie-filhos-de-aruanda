@@ -4,7 +4,7 @@ import com.atelie.ecommerce.domain.exception.ForbiddenException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.exception.PaymentProcessingException;
 import com.atelie.ecommerce.domain.order.dto.CreateOrderRequest;
-import com.atelie.ecommerce.api.shipping.dto.ShippingOptionResponse;
+import com.atelie.ecommerce.application.dto.shipping.ShippingOptionResponse;
 import com.atelie.ecommerce.domain.shipping.model.ShippingOptionVO;
 import com.atelie.ecommerce.application.service.shipping.ShippingService;
 import com.atelie.ecommerce.application.security.UserPrincipal;

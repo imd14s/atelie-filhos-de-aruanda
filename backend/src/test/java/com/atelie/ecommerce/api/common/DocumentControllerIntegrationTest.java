@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.common;
 
-import com.atelie.ecommerce.api.common.dto.DocumentValidateRequest;
+import com.atelie.ecommerce.application.dto.common.DocumentValidateRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -46,7 +46,7 @@ class DocumentControllerIntegrationTest {
         mockMvc.perform(post("/api/documents/validate")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -70,7 +70,7 @@ class DocumentControllerIntegrationTest {
         mockMvc.perform(post("/api/documents/validate")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -82,7 +82,7 @@ class DocumentControllerIntegrationTest {
         mockMvc.perform(post("/api/documents/validate")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.message").value("Tipo de documento inválido. Use CPF ou CNPJ."));
     }
 
@@ -95,6 +95,6 @@ class DocumentControllerIntegrationTest {
         mockMvc.perform(post("/api/documents/validate")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 }

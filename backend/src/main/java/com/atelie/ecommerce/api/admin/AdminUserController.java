@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.admin;
 
-import com.atelie.ecommerce.api.admin.dto.AdminUserResponse;
-import com.atelie.ecommerce.api.admin.dto.AdminUserUpdateRequest;
-import com.atelie.ecommerce.api.admin.dto.CreateUserDTO;
+import com.atelie.ecommerce.application.dto.admin.AdminUserResponse;
+import com.atelie.ecommerce.application.dto.admin.AdminUserUpdateRequest;
+import com.atelie.ecommerce.application.dto.admin.CreateUserDTO;
 import com.atelie.ecommerce.api.admin.mapper.AdminUserResponseMapper;
 import com.atelie.ecommerce.application.service.admin.AdminUserService;
 import com.atelie.ecommerce.application.security.UserPrincipal;

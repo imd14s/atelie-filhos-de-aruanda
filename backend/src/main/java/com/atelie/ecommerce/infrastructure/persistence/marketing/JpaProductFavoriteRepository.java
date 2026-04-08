@@ -5,7 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.stereotype.Repository;
-import com.atelie.ecommerce.api.marketing.dto.FavoriteRankingDTO;
+import com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,7 +19,7 @@ public interface JpaProductFavoriteRepository
 
         void deleteByUserId(UUID userId);
 
-        @Query("SELECT new com.atelie.ecommerce.api.marketing.dto.FavoriteRankingDTO(" +
+        @Query("SELECT new com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO(" +
                         "p.id, v.name, '', v.price, COUNT(f)) " +
                         "FROM ProductFavoriteEntity f " +
                         "JOIN f.product p " +

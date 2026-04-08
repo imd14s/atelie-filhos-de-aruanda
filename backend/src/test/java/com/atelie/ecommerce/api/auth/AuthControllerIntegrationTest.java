@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.api.auth;
 
-import com.atelie.ecommerce.api.auth.dto.GoogleLoginRequest;
-import com.atelie.ecommerce.api.auth.dto.LoginRequest;
-import com.atelie.ecommerce.api.auth.dto.LoginResponse;
-import com.atelie.ecommerce.api.auth.dto.RegisterRequest;
-import com.atelie.ecommerce.api.auth.dto.VerifyRequest;
+import com.atelie.ecommerce.application.dto.auth.GoogleLoginRequest;
+import com.atelie.ecommerce.application.dto.auth.LoginRequest;
+import com.atelie.ecommerce.application.dto.auth.LoginResponse;
+import com.atelie.ecommerce.application.dto.auth.RegisterRequest;
+import com.atelie.ecommerce.application.dto.auth.VerifyRequest;
 import com.atelie.ecommerce.application.service.auth.AuthService;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -83,9 +83,9 @@ if (expectedStatus == 200) {
         return Stream.of(
             Arguments.of("CF-Sucesso", new LoginRequest("test@test.com", "pass123"), 200, "LOW"),
             Arguments.of("FE-Invalido", new LoginRequest("test@test.com", "wrong"), 401, "MEDIUM"),
-            Arguments.of("BC-EmailVazio", new LoginRequest("", "pass123"), 400, "HIGH"),
-            Arguments.of("BC-SenhaVazia", new LoginRequest("test@test.com", ""), 400, "HIGH"),
-            Arguments.of("BC-EmailMalformado", new LoginRequest("notanemail", "pass123"), 400, "HIGH")
+            Arguments.of("BC-EmailVazio", new LoginRequest("", "pass123"), 422, "HIGH"),
+            Arguments.of("BC-SenhaVazia", new LoginRequest("test@test.com", ""), 422, "HIGH"),
+            Arguments.of("BC-EmailMalformado", new LoginRequest("notanemail", "pass123"), 422, "HIGH")
         );
     }
 
@@ -119,7 +119,7 @@ if (expectedStatus == 200) {
         return Stream.of(
             Arguments.of("[CF] Sucesso Google", "valid-id-token", 200),
             Arguments.of("[FE] Token Inválido", "invalid-token", 422),
-            Arguments.of("[BC] Token Vazio", "", 400)
+            Arguments.of("[BC] Token Vazio", "", 422)
         );
     }
 
@@ -143,8 +143,8 @@ if (expectedStatus == 200) {
     private static Stream<Arguments> provideRegisterScenarios() {
         return Stream.of(
             Arguments.of("[CF] Registro Sucesso", "Valid User", "valid@test.com", "pass123", 201, true),
-            Arguments.of("[BC] Email Malformado", "User", "invalid-email", "pass123", 400, true),
-            Arguments.of("[BC] Nome Vazio", "", "test@test.com", "pass123", 400, true)
+            Arguments.of("[BC] Email Malformado", "User", "invalid-email", "pass123", 422, true),
+            Arguments.of("[BC] Nome Vazio", "", "test@test.com", "pass123", 422, true)
         );
     }
 
@@ -169,7 +169,7 @@ if (expectedStatus == 200) {
         return Stream.of(
             Arguments.of("[CF] Verificação Sucesso", new VerifyRequest("test@test.com", "123456"), 200),
             Arguments.of("[FE] Código Inválido", new VerifyRequest("test@test.com", "wrong"), 422),
-            Arguments.of("[BC] Email Vazio", new VerifyRequest("", "123456"), 400)
+            Arguments.of("[BC] Email Vazio", new VerifyRequest("", "123456"), 422)
         );
     }
 }

@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.application.service.order;
 
-import com.atelie.ecommerce.api.order.dto.OrderReverseLabelResponse;
+import com.atelie.ecommerce.application.dto.order.OrderReverseLabelResponse;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;

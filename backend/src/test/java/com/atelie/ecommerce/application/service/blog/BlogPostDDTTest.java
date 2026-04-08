@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.application.service.blog;
 
-import com.atelie.ecommerce.api.blog.dto.BlogPostRequest;
+import com.atelie.ecommerce.application.dto.blog.BlogPostRequest;
 import com.atelie.ecommerce.domain.blog.model.BlogCategory;
 import com.atelie.ecommerce.domain.blog.model.BlogPost;
 import com.atelie.ecommerce.domain.blog.repository.BlogRepository;

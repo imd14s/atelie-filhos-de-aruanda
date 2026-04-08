@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.api.marketing.dto.CouponResponseDTO;
-import com.atelie.ecommerce.api.marketing.dto.CouponValidationRequest;
-import com.atelie.ecommerce.api.marketing.dto.CouponValidationResponse;
+import com.atelie.ecommerce.application.dto.marketing.CouponResponseDTO;
+import com.atelie.ecommerce.application.dto.marketing.CouponValidationRequest;
+import com.atelie.ecommerce.application.dto.marketing.CouponValidationResponse;
 import com.atelie.ecommerce.api.marketing.mapper.CouponMapper;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.CouponService;

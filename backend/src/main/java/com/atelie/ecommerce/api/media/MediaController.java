@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.media;
 
-import com.atelie.ecommerce.api.media.dto.MediaResponse;
+import com.atelie.ecommerce.application.dto.media.MediaResponse;
 import com.atelie.ecommerce.application.service.media.MediaApplicationService;
 import com.atelie.ecommerce.domain.media.model.MediaAsset;
 import io.swagger.v3.oas.annotations.Operation;

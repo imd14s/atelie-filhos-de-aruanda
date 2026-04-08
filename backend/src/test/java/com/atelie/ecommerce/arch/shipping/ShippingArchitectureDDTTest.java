@@ -19,7 +19,7 @@ class ShippingArchitectureDDTTest {
     void applicationShippingShouldNotImportApiDtos() {
         ArchRule rule = noClasses()
             .that().resideInAPackage("com.atelie.ecommerce.application.service.shipping..")
-            .should().dependOnClassesThat().resideInAPackage("com.atelie.ecommerce.api.shipping.dto..");
+            .should().dependOnClassesThat().resideInAPackage("com.atelie.ecommerce.application.dto.shipping..");
         
         rule.check(classes);
     }
@@ -29,7 +29,7 @@ class ShippingArchitectureDDTTest {
     void applicationOrderShouldNotImportApiShippingDtos() {
         ArchRule rule = noClasses()
             .that().resideInAPackage("com.atelie.ecommerce.application.service.order..")
-            .should().dependOnClassesThat().resideInAPackage("com.atelie.ecommerce.api.shipping.dto..");
+            .should().dependOnClassesThat().resideInAPackage("com.atelie.ecommerce.application.dto.shipping..");
         
         rule.check(classes);
     }

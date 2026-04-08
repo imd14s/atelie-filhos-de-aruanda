@@ -6,7 +6,7 @@ import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.infrastructure.serviceengine.ServiceOrchestrator;
 import com.atelie.ecommerce.infrastructure.serviceengine.ServiceResult;
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
-import com.atelie.ecommerce.api.order.dto.OrderReverseLabelResponse;
+import com.atelie.ecommerce.application.dto.order.OrderReverseLabelResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.params.ParameterizedTest;

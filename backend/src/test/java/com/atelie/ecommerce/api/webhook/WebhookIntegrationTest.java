@@ -19,7 +19,10 @@ import java.util.Map;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+    "app.mercadopago.webhook-secret=test_secret_123",
+    "app.mercadopago.mode=production"
+})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 public class WebhookIntegrationTest {
@@ -30,8 +33,6 @@ public class WebhookIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
-    private com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway configGateway;
 
     @MockBean
     private com.atelie.ecommerce.application.service.order.OrderService orderService;
@@ -42,8 +43,6 @@ public class WebhookIntegrationTest {
     @Test
     void mercadoPagoWebhook_ShouldProcessOrIgnore() throws Exception {
         String webhookSecret = "test_secret_123";
-        java.util.Optional<String> mockJson = java.util.Optional.of("{\"mode\":\"production\",\"production_credentials\":{\"webhookSecret\":\"" + webhookSecret + "\"}}");
-        org.mockito.Mockito.when(configGateway.findConfigJson("MERCADO_PAGO", "PRODUCTION")).thenReturn(mockJson);
 
         Map<String, Object> payload = Map.of(
                 "action", "payment.created",
@@ -80,10 +79,6 @@ public class WebhookIntegrationTest {
 
     @Test
     void mercadoPagoWebhook_ShouldReject_WithoutSignature() throws Exception {
-        String webhookSecret = "test_secret_123";
-        java.util.Optional<String> mockJson = java.util.Optional.of("{\"mode\":\"production\",\"production_credentials\":{\"webhookSecret\":\"" + webhookSecret + "\"}}");
-        org.mockito.Mockito.when(configGateway.findConfigJson("MERCADO_PAGO", "PRODUCTION")).thenReturn(mockJson);
-
         Map<String, Object> payload = Map.of(
                 "action", "payment.created",
                 "data", Map.of("id", "123456"));

@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.catalog.product;
 
-import com.atelie.ecommerce.api.catalog.product.dto.CreateVariantRequest;
-import com.atelie.ecommerce.api.catalog.product.dto.ProductVariantResponse;
+import com.atelie.ecommerce.application.dto.catalog.product.CreateVariantRequest;
+import com.atelie.ecommerce.application.dto.catalog.product.ProductVariantResponse;
 import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
 import com.atelie.ecommerce.application.service.catalog.product.ProductVariantService;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;

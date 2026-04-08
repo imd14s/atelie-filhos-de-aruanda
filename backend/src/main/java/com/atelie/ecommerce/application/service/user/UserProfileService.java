@@ -62,7 +62,7 @@ public class UserProfileService {
     }
 
     @Transactional
-    public UserProfile updateProfile(UUID userId, com.atelie.ecommerce.api.user.dto.UpdateProfileRequest request) {
+    public UserProfile updateProfile(UUID userId, com.atelie.ecommerce.application.dto.user.UpdateProfileRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 

@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.auth;
 
-import com.atelie.ecommerce.api.auth.dto.LoginRequest;
+import com.atelie.ecommerce.application.dto.auth.LoginRequest;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -94,7 +94,7 @@ public class RoleRulesIntegrationTest {
     @ParameterizedTest(name = "{0}: Role {1} criando usuário espera {2}")
     @MethodSource("provideAdminActionScenarios")
     void adminActions_DDT(String scenario, String role, String emailToCreate, int expectedStatus) throws Exception {
-        com.atelie.ecommerce.api.admin.dto.CreateUserDTO request = new com.atelie.ecommerce.api.admin.dto.CreateUserDTO();
+        com.atelie.ecommerce.application.dto.admin.CreateUserDTO request = new com.atelie.ecommerce.application.dto.admin.CreateUserDTO();
         request.setName("New User");
         request.setEmail(emailToCreate);
         request.setPassword("pass123");

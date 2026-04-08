@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.shipping;
 
-import com.atelie.ecommerce.api.shipping.dto.ShippingQuoteRequest;
+import com.atelie.ecommerce.application.dto.shipping.ShippingQuoteRequest;
 import com.atelie.ecommerce.domain.service.model.ServiceProvider;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
 import com.atelie.ecommerce.infrastructure.serviceengine.ServiceOrchestrator;

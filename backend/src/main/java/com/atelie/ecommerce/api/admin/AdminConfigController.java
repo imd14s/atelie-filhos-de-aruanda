@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.admin;
  
-import com.atelie.ecommerce.api.admin.dto.SystemConfigRequestDTO;
-import com.atelie.ecommerce.api.admin.dto.SystemConfigResponse;
+import com.atelie.ecommerce.application.dto.admin.SystemConfigRequestDTO;
+import com.atelie.ecommerce.application.dto.admin.SystemConfigResponse;
 import com.atelie.ecommerce.application.service.config.SystemConfigService;
 import com.atelie.ecommerce.domain.common.event.EntityChangedEvent;
 import com.atelie.ecommerce.domain.config.SystemConfig;

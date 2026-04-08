@@ -69,6 +69,6 @@ public class EmailCampaignControllerIntegrationTest {
                 .content("{\"action\":\"INVALID\"}")
                 .contentType(MediaType.APPLICATION_JSON)
                 .with(csrf()))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 }

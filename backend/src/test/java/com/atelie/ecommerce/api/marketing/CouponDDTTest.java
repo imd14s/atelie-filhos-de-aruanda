@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.api.marketing.dto.CouponValidationRequest;
+import com.atelie.ecommerce.application.dto.marketing.CouponValidationRequest;
 import com.atelie.ecommerce.application.service.marketing.CouponService;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 import com.fasterxml.jackson.databind.ObjectMapper;

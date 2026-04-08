@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.payment;
 
-import com.atelie.ecommerce.api.payment.dto.SaveCardRequest;
+import com.atelie.ecommerce.application.dto.payment.SaveCardRequest;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient;
 import com.atelie.ecommerce.application.service.user.UserService;
 import com.atelie.ecommerce.domain.auth.model.User;

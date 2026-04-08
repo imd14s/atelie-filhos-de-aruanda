@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.admin;
 
-import com.atelie.ecommerce.api.admin.dto.ReviewReplyRequest;
-import com.atelie.ecommerce.api.catalog.dto.ReviewResponse;
+import com.atelie.ecommerce.application.dto.admin.ReviewReplyRequest;
+import com.atelie.ecommerce.application.dto.catalog.ReviewResponse;
 import com.atelie.ecommerce.api.catalog.mapper.ReviewMapper;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.application.service.review.ReviewService;

@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.common.exception;
 
-import com.atelie.ecommerce.api.common.dto.ErrorResponse;
+import com.atelie.ecommerce.application.dto.common.ErrorResponse;
 import com.atelie.ecommerce.domain.exception.*;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -57,13 +57,13 @@ public class GlobalExceptionHandler {
                 ErrorResponse response = new ErrorResponse(
                                 "about:blank",
                                 "Validação Falhou",
-                                HttpStatus.BAD_REQUEST.value(),
+                                HttpStatus.UNPROCESSABLE_ENTITY.value(),
                                 "Um ou mais campos possuem valores inválidos",
                                 request.getRequestURI(),
                                 errors);
 
                 error4xxCounter.increment();
-                return ResponseEntity.badRequest().body(response);
+                return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(response);
         }
 
         /**
@@ -248,7 +248,7 @@ public class GlobalExceptionHandler {
 
         /**
          * Trata argumentos inválidos (IllegalArgumentException).
-         * Retorna 400 Bad Request.
+         * Retorna 422 Unprocessable Entity para erros de semântica de negócio.
          */
         @ExceptionHandler(IllegalArgumentException.class)
         public ResponseEntity<ErrorResponse> handleIllegalArgument(
@@ -257,13 +257,13 @@ public class GlobalExceptionHandler {
 
                 ErrorResponse response = new ErrorResponse(
                                 "about:blank",
-                                "Requisição Inválida",
-                                HttpStatus.BAD_REQUEST.value(),
+                                "Argumento Inválido",
+                                HttpStatus.UNPROCESSABLE_ENTITY.value(),
                                 ex.getMessage(),
                                 request.getRequestURI());
 
                 error4xxCounter.increment();
-                return ResponseEntity.badRequest().body(response);
+                return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(response);
         }
 
         /**
@@ -310,7 +310,7 @@ public class GlobalExceptionHandler {
 
         /**
          * Trata IllegalStateException como erro de validação de negócio.
-         * Retorna 400 Bad Request.
+         * Retorna 422 Unprocessable Entity.
          */
         @ExceptionHandler(IllegalStateException.class)
         public ResponseEntity<ErrorResponse> handleIllegalStateException(
@@ -320,12 +320,12 @@ public class GlobalExceptionHandler {
                 ErrorResponse response = new ErrorResponse(
                                 "about:blank",
                                 "Erro de Processamento",
-                                HttpStatus.BAD_REQUEST.value(),
+                                HttpStatus.UNPROCESSABLE_ENTITY.value(),
                                 ex.getMessage(),
                                 request.getRequestURI());
 
                 error4xxCounter.increment();
-                return ResponseEntity.badRequest().body(response);
+                return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(response);
         }
 
         /**

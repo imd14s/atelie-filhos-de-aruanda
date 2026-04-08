@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.inventory;
 
-import com.atelie.ecommerce.api.inventory.dto.InventoryAdjustmentRequest;
+import com.atelie.ecommerce.application.dto.inventory.InventoryAdjustmentRequest;
 import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.infrastructure.persistence.inventory.jpa.JpaInventoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;

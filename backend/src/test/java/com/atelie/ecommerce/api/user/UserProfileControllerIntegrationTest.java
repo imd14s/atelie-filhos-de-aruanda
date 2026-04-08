@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.user;
 
-import com.atelie.ecommerce.api.user.dto.ChangePasswordRequest;
+import com.atelie.ecommerce.application.dto.user.ChangePasswordRequest;
 import com.atelie.ecommerce.application.service.user.UserDeletionService;
 import com.atelie.ecommerce.application.service.user.UserProfileService;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;

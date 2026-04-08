@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.catalog.review;
 
-import com.atelie.ecommerce.api.catalog.dto.ReviewCreateRequest;
-import com.atelie.ecommerce.api.catalog.dto.ReviewMediaRequest;
+import com.atelie.ecommerce.application.dto.catalog.ReviewCreateRequest;
+import com.atelie.ecommerce.application.dto.catalog.ReviewMediaRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;

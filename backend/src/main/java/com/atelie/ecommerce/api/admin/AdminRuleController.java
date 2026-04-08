@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.admin;
 
-import com.atelie.ecommerce.api.admin.dto.ServiceRoutingRuleRequest;
-import com.atelie.ecommerce.api.admin.dto.ServiceRoutingRuleResponse;
+import com.atelie.ecommerce.application.dto.admin.ServiceRoutingRuleRequest;
+import com.atelie.ecommerce.application.dto.admin.ServiceRoutingRuleResponse;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.application.service.config.ServiceRoutingRuleService;

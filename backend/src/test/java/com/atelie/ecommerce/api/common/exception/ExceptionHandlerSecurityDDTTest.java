@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.common.exception;
 
-import com.atelie.ecommerce.api.common.dto.ErrorResponse;
+import com.atelie.ecommerce.application.dto.common.ErrorResponse;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -102,10 +102,12 @@ class ExceptionHandlerSecurityDDTTest {
         request.setRequestURI(scenario.uri);
 
         ResponseEntity<ErrorResponse> response;
-        if (scenario.exception instanceof NotFoundException) {
-            response = handler.handleNotFound((NotFoundException) scenario.exception, request);
+        if (scenario.exception instanceof NotFoundException nf) {
+            response = handler.handleNotFound(nf, request);
+        } else if (scenario.exception instanceof BusinessException be) {
+            response = handler.handleBusinessException(be, request);
         } else {
-            response = handler.handleBusinessException((BusinessException) scenario.exception, request);
+            throw new IllegalArgumentException("Unknown exception type in scenario");
         }
 
         assertEquals(scenario.expectedStatus, response.getStatusCode());

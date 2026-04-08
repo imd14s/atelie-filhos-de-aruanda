@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.checkout;
 
-import com.atelie.ecommerce.api.checkout.dto.CheckoutItemRequest;
-import com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest;
-import com.atelie.ecommerce.api.checkout.dto.CheckoutShippingRequest;
+import com.atelie.ecommerce.application.dto.checkout.CheckoutItemRequest;
+import com.atelie.ecommerce.application.dto.checkout.CheckoutProcessRequest;
+import com.atelie.ecommerce.application.dto.checkout.CheckoutShippingRequest;
 import com.atelie.ecommerce.domain.payment.model.PaymentResponse;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient;
@@ -122,7 +122,7 @@ public class CheckoutSecurityDDTTest {
         mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -133,7 +133,7 @@ public class CheckoutSecurityDDTTest {
         mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -144,7 +144,7 @@ public class CheckoutSecurityDDTTest {
         mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -155,7 +155,7 @@ public class CheckoutSecurityDDTTest {
         mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -166,7 +166,7 @@ public class CheckoutSecurityDDTTest {
         mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     // ============== Testes de Segurança - Injeção (SI) ==============
@@ -179,7 +179,7 @@ public class CheckoutSecurityDDTTest {
         mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -190,7 +190,7 @@ public class CheckoutSecurityDDTTest {
         mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -201,7 +201,7 @@ public class CheckoutSecurityDDTTest {
         mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -212,7 +212,7 @@ public class CheckoutSecurityDDTTest {
         mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     // ============== Testes de Boundary (BC) ==============
@@ -246,7 +246,7 @@ public class CheckoutSecurityDDTTest {
         mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -257,7 +257,7 @@ public class CheckoutSecurityDDTTest {
         mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -268,7 +268,7 @@ public class CheckoutSecurityDDTTest {
         mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -279,7 +279,7 @@ public class CheckoutSecurityDDTTest {
         mockMvc.perform(post("/api/checkout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     // ============== Testes de Segurança - Access Control (SA) ==============
@@ -321,7 +321,7 @@ public class CheckoutSecurityDDTTest {
                 null, "12345678909", "CPF", 1,
                 List.of(item), shipping,
                 null, BigDecimal.ZERO, false,
-                null, null, null, null, null, null, null
+                null, null, null, null, null, "11999998888", null
         );
     }
 
@@ -337,7 +337,7 @@ public class CheckoutSecurityDDTTest {
                 null, "12345678909", "CPF", 1,
                 List.of(item), shipping,
                 null, BigDecimal.ZERO, false,
-                null, null, null, null, null, null, null
+                null, null, null, null, null, "11999998888", null
         );
     }
 
@@ -353,7 +353,7 @@ public class CheckoutSecurityDDTTest {
                 null, "12345678909", "CPF", 1,
                 List.of(item), shipping,
                 null, price, false,
-                null, null, null, null, null, null, null
+                null, null, null, null, null, "11999998888", null
         );
     }
 }

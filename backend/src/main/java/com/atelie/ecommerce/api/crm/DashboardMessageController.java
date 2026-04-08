@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.crm;
 
-import com.atelie.ecommerce.api.crm.dto.MessageReplyRequest;
-import com.atelie.ecommerce.api.crm.dto.MessageResponse;
+import com.atelie.ecommerce.application.dto.crm.MessageReplyRequest;
+import com.atelie.ecommerce.application.dto.crm.MessageResponse;
 import com.atelie.ecommerce.application.service.crm.CustomerMessageService;
 import com.atelie.ecommerce.domain.crm.model.CustomerMessage;
 import jakarta.validation.Valid;

@@ -28,7 +28,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.atelie.ecommerce.api.analytics.dto.AnalyticsEventRequest;
+import com.atelie.ecommerce.application.dto.analytics.AnalyticsEventRequest;
 import com.atelie.ecommerce.domain.analytics.model.CustomerProfileResponse;
 import com.atelie.ecommerce.domain.analytics.model.DashboardMetricsResponse;
 import com.atelie.ecommerce.domain.analytics.model.DemographicMetricsResponse;
@@ -85,8 +85,8 @@ class AnalyticsServiceTest {
 
     @Test
     void recordEvent_ShouldSaveEvent() {
-        com.atelie.ecommerce.api.analytics.dto.AnalyticsEventMetadata metadata = 
-            new com.atelie.ecommerce.api.analytics.dto.AnalyticsEventMetadata(
+        com.atelie.ecommerce.application.dto.analytics.AnalyticsEventMetadata metadata = 
+            new com.atelie.ecommerce.application.dto.analytics.AnalyticsEventMetadata(
                 "/test", null, "test-label", BigDecimal.valueOf(1.0), "test-category"
             );
 

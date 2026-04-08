@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.api.auth.dto.LoginRequest;
-import com.atelie.ecommerce.api.auth.dto.LoginResponse;
+import com.atelie.ecommerce.application.dto.auth.LoginRequest;
+import com.atelie.ecommerce.application.dto.auth.LoginResponse;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;

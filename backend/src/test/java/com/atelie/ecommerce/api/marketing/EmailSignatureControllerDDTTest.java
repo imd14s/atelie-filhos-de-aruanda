@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.api.marketing.dto.EmailSignatureRequest;
+import com.atelie.ecommerce.application.dto.marketing.EmailSignatureRequest;
 import com.atelie.ecommerce.application.service.marketing.EmailSignatureService;
 import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailSignatureEntity;

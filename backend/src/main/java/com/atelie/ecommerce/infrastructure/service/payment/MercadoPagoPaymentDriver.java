@@ -17,7 +17,7 @@ import java.math.RoundingMode;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import com.atelie.ecommerce.api.checkout.dto.CheckoutShippingRequest;
+import com.atelie.ecommerce.application.dto.checkout.CheckoutShippingRequest;
 
 @Component
 public class MercadoPagoPaymentDriver implements ServiceDriver {

@@ -2,9 +2,9 @@ package com.atelie.ecommerce.api.subscription;
 
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.subscription.SubscriptionCustomizationService;
-import com.atelie.ecommerce.api.subscription.dto.SubscriptionCustomizationRequest;
-import com.atelie.ecommerce.api.subscription.dto.SubscriptionCustomizationResponse;
-import com.atelie.ecommerce.api.subscription.dto.SubscriptionCustomizationCalculateResponse;
+import com.atelie.ecommerce.application.dto.subscription.SubscriptionCustomizationRequest;
+import com.atelie.ecommerce.application.dto.subscription.SubscriptionCustomizationResponse;
+import com.atelie.ecommerce.application.dto.subscription.SubscriptionCustomizationCalculateResponse;
 import com.atelie.ecommerce.domain.exception.ForbiddenException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionCustomizationEntity;

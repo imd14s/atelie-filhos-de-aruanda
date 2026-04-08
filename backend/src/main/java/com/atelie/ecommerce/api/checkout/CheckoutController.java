@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.checkout;
 
-import com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest;
-import com.atelie.ecommerce.api.checkout.dto.CheckoutResponse;
+import com.atelie.ecommerce.application.dto.checkout.CheckoutProcessRequest;
+import com.atelie.ecommerce.application.dto.checkout.CheckoutResponse;
 import com.atelie.ecommerce.application.service.checkout.CheckoutService;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.domain.checkout.dto.CheckoutResult;
@@ -57,16 +57,16 @@ public class CheckoutController {
         
         CheckoutResult result = checkoutService.processCheckout(domainRequest, principal);
         
-        com.atelie.ecommerce.api.payment.dto.PaymentResponse paymentResponse = null;
+        com.atelie.ecommerce.application.dto.payment.PaymentResponse paymentResponse = null;
         if (result.payment() != null) {
             var p = result.payment();
             var cardMeta = p.cardLastDigits() != null 
-                ? new com.atelie.ecommerce.api.payment.dto.PaymentMetadata.CardMetadata(null, p.cardLastDigits(), null, null, null) 
+                ? new com.atelie.ecommerce.application.dto.payment.PaymentMetadata.CardMetadata(null, p.cardLastDigits(), null, null, null) 
                 : null;
-            var metadata = new com.atelie.ecommerce.api.payment.dto.PaymentMetadata(
+            var metadata = new com.atelie.ecommerce.application.dto.payment.PaymentMetadata(
                 p.qrCode(), p.qrCodeUrl(), null, p.externalId(), null, cardMeta
             );
-            paymentResponse = new com.atelie.ecommerce.api.payment.dto.PaymentResponse(
+            paymentResponse = new com.atelie.ecommerce.application.dto.payment.PaymentResponse(
                 p.status(), p.provider(), null, false, metadata
             );
         }

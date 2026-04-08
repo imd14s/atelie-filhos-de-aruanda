@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.admin;
 
-import com.atelie.ecommerce.api.admin.dto.AdminOrderSummaryResponse;
+import com.atelie.ecommerce.application.dto.admin.AdminOrderSummaryResponse;
 import com.atelie.ecommerce.api.admin.mapper.AdminOrderMapper;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.security.UserPrincipal;

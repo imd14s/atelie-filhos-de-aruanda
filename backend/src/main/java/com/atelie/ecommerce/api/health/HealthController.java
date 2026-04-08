@@ -16,8 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class HealthController {
 
-    private static final MediaType TEXT_PLAIN_UTF8 =
-            MediaType.parseMediaType("text/plain;charset=UTF-8");
 
     private final HealthService healthService;
 
@@ -30,11 +28,11 @@ public class HealthController {
      *
      * @return status textual (ex.: "OK")
      */
-@GetMapping(value = "/api/health", produces = {MediaType.ALL_VALUE, "text/plain;charset=UTF-8"})
-public ResponseEntity<String> apiHealth() {
-    return ResponseEntity.ok()
-        .contentType(TEXT_PLAIN_UTF8)
-        .body(healthService.getStatus());
-}
+    @GetMapping(value = "/api/health")
+    public ResponseEntity<String> apiHealth() {
+        return ResponseEntity.ok()
+                .contentType(MediaType.TEXT_PLAIN)
+                .body(healthService.getStatus());
+    }
 
 }

@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.shipping.controller;
 
-import com.atelie.ecommerce.api.shipping.dto.ShippingQuoteRequest;
-import com.atelie.ecommerce.api.shipping.dto.ShippingQuoteResponse;
-import com.atelie.ecommerce.api.shipping.dto.ShippingOptionResponse;
+import com.atelie.ecommerce.application.dto.shipping.ShippingQuoteRequest;
+import com.atelie.ecommerce.application.dto.shipping.ShippingQuoteResponse;
+import com.atelie.ecommerce.application.dto.shipping.ShippingOptionResponse;
 import com.atelie.ecommerce.application.service.shipping.ShippingService;
 import com.atelie.ecommerce.domain.shipping.model.ShippingQuoteVO;
 import com.atelie.ecommerce.domain.shipping.model.ShippingOptionVO;

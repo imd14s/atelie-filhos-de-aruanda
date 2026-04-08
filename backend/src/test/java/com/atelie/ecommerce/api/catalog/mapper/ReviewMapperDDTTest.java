@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.catalog.mapper;
 
-import com.atelie.ecommerce.api.catalog.dto.ReviewResponse;
+import com.atelie.ecommerce.application.dto.catalog.ReviewResponse;
 import com.atelie.ecommerce.domain.catalog.model.Review;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

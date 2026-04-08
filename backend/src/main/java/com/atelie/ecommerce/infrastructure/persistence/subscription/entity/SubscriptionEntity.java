@@ -60,6 +60,7 @@ private LocalDateTime currentPeriodStart;
 @Column(name = "current_period_end")
 private LocalDateTime currentPeriodEnd;
 
+@Builder.Default
 @Column(name = "cancel_at_period_end")
 private Boolean cancelAtPeriodEnd = false;
 
@@ -72,6 +73,7 @@ private String paymentStatus; // PENDING, APPROVED, FAILED
 @Column(name = "mercado_pago_subscription_id")
 private String mercadoPagoSubscriptionId;
 
+@Builder.Default
 @Column(name = "use_dynamic_address")
 private Boolean useDynamicAddress = true;
 

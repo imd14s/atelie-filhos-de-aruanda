@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.catalog.product;
 
 import com.atelie.ecommerce.domain.catalog.model.ProductImageResponse;
-import com.atelie.ecommerce.api.catalog.product.dto.ProductCreateRequest;
+import com.atelie.ecommerce.application.dto.catalog.product.ProductCreateRequest;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
 import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;

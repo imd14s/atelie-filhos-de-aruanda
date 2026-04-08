@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.admin;
 
-import com.atelie.ecommerce.api.admin.dto.ServiceProviderConfigRequest;
-import com.atelie.ecommerce.api.admin.dto.ServiceProviderConfigResponse;
+import com.atelie.ecommerce.application.dto.admin.ServiceProviderConfigRequest;
+import com.atelie.ecommerce.application.dto.admin.ServiceProviderConfigResponse;
 import com.atelie.ecommerce.application.service.config.ServiceProviderConfigService;
 import com.atelie.ecommerce.domain.service.model.ServiceProviderConfig;
 import jakarta.validation.Valid;

@@ -43,6 +43,8 @@ class CheckoutServiceDDTTest {
     private PaymentService paymentService;
     @Mock
     private UserProfileService userProfileService;
+    @Mock
+    private CheckoutValidationService validationService;
 
     @InjectMocks
     private CheckoutService checkoutService;

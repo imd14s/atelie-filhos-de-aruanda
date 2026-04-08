@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.api.marketing.dto.HistoryRequest;
+import com.atelie.ecommerce.application.dto.marketing.HistoryRequest;
 import com.atelie.ecommerce.application.service.marketing.ProductViewHistoryService;
-import com.atelie.ecommerce.api.marketing.dto.ProductViewHistoryResponse;
+import com.atelie.ecommerce.application.dto.marketing.ProductViewHistoryResponse;
 import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import jakarta.validation.Valid;

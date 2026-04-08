@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.marketing.mapper;
 
-import com.atelie.ecommerce.api.marketing.dto.NewsletterSubscriberResponse;
+import com.atelie.ecommerce.application.dto.marketing.NewsletterSubscriberResponse;
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
 import org.springframework.stereotype.Component;
 

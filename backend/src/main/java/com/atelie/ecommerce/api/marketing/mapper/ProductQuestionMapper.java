@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.marketing.mapper;
 
-import com.atelie.ecommerce.api.marketing.dto.ProductQuestionResponse;
+import com.atelie.ecommerce.application.dto.marketing.ProductQuestionResponse;
 import com.atelie.ecommerce.domain.marketing.model.ProductQuestion;
 import org.springframework.stereotype.Component;
 

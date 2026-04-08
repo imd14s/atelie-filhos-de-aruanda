@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.marketing;
  
-import com.atelie.ecommerce.api.marketing.dto.FavoriteRankingDTO;
-import com.atelie.ecommerce.api.marketing.dto.FavoriteRequest;
-import com.atelie.ecommerce.api.marketing.dto.FavoriteResponseDTO;
+import com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO;
+import com.atelie.ecommerce.application.dto.marketing.FavoriteRequest;
+import com.atelie.ecommerce.application.dto.marketing.FavoriteResponseDTO;
 import com.atelie.ecommerce.application.service.marketing.ProductFavoriteService;
 import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
 import com.atelie.ecommerce.application.security.UserPrincipal;

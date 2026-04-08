@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.settings;
 
-import com.atelie.ecommerce.api.settings.dto.InstallmentConfigRequest;
-import com.atelie.ecommerce.api.settings.dto.PaymentProviderRequest;
+import com.atelie.ecommerce.application.dto.settings.InstallmentConfigRequest;
+import com.atelie.ecommerce.application.dto.settings.PaymentProviderRequest;
 import com.atelie.ecommerce.infrastructure.persistence.payment.JpaPaymentProviderRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;

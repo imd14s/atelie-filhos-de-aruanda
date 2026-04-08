@@ -22,8 +22,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.api.subscription.dto.SubscriptionRequestDTO;
-import com.atelie.ecommerce.api.subscription.dto.SubscriptionRequestDTO.SubscriptionItemRequestDTO;
+import com.atelie.ecommerce.application.dto.subscription.SubscriptionRequestDTO;
+import com.atelie.ecommerce.application.dto.subscription.SubscriptionRequestDTO.SubscriptionItemRequestDTO;
 import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionGateway;
 import com.atelie.ecommerce.domain.subscription.model.Subscription;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;

@@ -1,9 +1,9 @@
 package com.atelie.ecommerce.application.service.auth;
 
-import com.atelie.ecommerce.api.auth.dto.LoginRequest;
-import com.atelie.ecommerce.api.auth.dto.LoginResponse;
-import com.atelie.ecommerce.api.auth.dto.RegisterRequest;
-import com.atelie.ecommerce.api.auth.dto.VerifyRequest;
+import com.atelie.ecommerce.application.dto.auth.LoginRequest;
+import com.atelie.ecommerce.application.dto.auth.LoginResponse;
+import com.atelie.ecommerce.application.dto.auth.RegisterRequest;
+import com.atelie.ecommerce.application.dto.auth.VerifyRequest;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.audit.AuditService;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
@@ -221,7 +221,7 @@ class AuthServiceTest {
     @MethodSource("provideCreateEmployeeTestCases")
     void createEmployee_DDT(String scenario, String employeeEmail, Role principalRole, Class<? extends Throwable> expectedException) {
         // Arrange
-        com.atelie.ecommerce.api.admin.dto.CreateUserDTO request = new com.atelie.ecommerce.api.admin.dto.CreateUserDTO();
+        com.atelie.ecommerce.application.dto.admin.CreateUserDTO request = new com.atelie.ecommerce.application.dto.admin.CreateUserDTO();
         request.setName("Novo Func");
         request.setEmail(employeeEmail);
         request.setRole("EMPLOYEE");

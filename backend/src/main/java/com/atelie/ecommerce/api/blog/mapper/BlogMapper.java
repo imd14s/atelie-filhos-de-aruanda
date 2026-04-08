@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.blog.mapper;
 
-import com.atelie.ecommerce.api.blog.dto.*;
+import com.atelie.ecommerce.application.dto.blog.*;
 import com.atelie.ecommerce.domain.blog.model.*;
 import org.springframework.stereotype.Component;
 

@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.marketing;
  
-import com.atelie.ecommerce.api.marketing.dto.EmailQueueResponse;
+import com.atelie.ecommerce.application.dto.marketing.EmailQueueResponse;
 import com.atelie.ecommerce.application.service.marketing.EmailQueueService;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import lombok.RequiredArgsConstructor;

@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.application.service.blog;
 
-import com.atelie.ecommerce.api.blog.dto.BlogCategoryRequest;
+import com.atelie.ecommerce.application.dto.blog.BlogCategoryRequest;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.blog.model.BlogCategory;
 import com.atelie.ecommerce.domain.blog.model.BlogPost;

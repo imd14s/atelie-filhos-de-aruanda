@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.admin;
 
-import com.atelie.ecommerce.api.marketing.dto.CouponRequestDTO;
-import com.atelie.ecommerce.api.marketing.dto.CouponResponseDTO;
-import com.atelie.ecommerce.api.marketing.dto.CouponStatusRequest;
+import com.atelie.ecommerce.application.dto.marketing.CouponRequestDTO;
+import com.atelie.ecommerce.application.dto.marketing.CouponResponseDTO;
+import com.atelie.ecommerce.application.dto.marketing.CouponStatusRequest;
 import com.atelie.ecommerce.api.marketing.mapper.CouponMapper;
 import com.atelie.ecommerce.application.service.marketing.CouponService;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;

@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.catalog.product;
 
 import com.atelie.ecommerce.domain.catalog.model.Product;
-import com.atelie.ecommerce.api.catalog.product.dto.ProductCreateRequest;
+import com.atelie.ecommerce.application.dto.catalog.product.ProductCreateRequest;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;

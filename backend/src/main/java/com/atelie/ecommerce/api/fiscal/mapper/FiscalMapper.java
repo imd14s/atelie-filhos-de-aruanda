@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.fiscal.mapper;
 
-import com.atelie.ecommerce.api.fiscal.dto.FiscalIntegrationRequest;
-import com.atelie.ecommerce.api.fiscal.dto.FiscalIntegrationResponse;
+import com.atelie.ecommerce.application.dto.fiscal.FiscalIntegrationRequest;
+import com.atelie.ecommerce.application.dto.fiscal.FiscalIntegrationResponse;
 import com.atelie.ecommerce.domain.fiscal.FiscalIntegration;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

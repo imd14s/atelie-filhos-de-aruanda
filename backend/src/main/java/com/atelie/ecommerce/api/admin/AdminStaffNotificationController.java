@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.admin;
  
-import com.atelie.ecommerce.api.admin.dto.StaffNotificationConfigRequest;
-import com.atelie.ecommerce.api.admin.dto.StaffNotificationResponseDTO;
-import com.atelie.ecommerce.api.admin.dto.StaffUserResponse;
+import com.atelie.ecommerce.application.dto.admin.StaffNotificationConfigRequest;
+import com.atelie.ecommerce.application.dto.admin.StaffNotificationResponseDTO;
+import com.atelie.ecommerce.application.dto.admin.StaffUserResponse;
 import com.atelie.ecommerce.api.admin.mapper.StaffNotificationMapper;
 import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
 import com.atelie.ecommerce.application.service.user.UserService;

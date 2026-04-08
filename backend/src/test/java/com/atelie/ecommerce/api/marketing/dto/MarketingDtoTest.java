@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.api.marketing.dto;
+package com.atelie.ecommerce.application.dto.marketing;
 
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import org.junit.jupiter.api.DisplayName;

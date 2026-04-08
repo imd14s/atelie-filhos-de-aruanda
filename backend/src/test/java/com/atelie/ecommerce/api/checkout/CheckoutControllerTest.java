@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.checkout;
 
-import com.atelie.ecommerce.api.checkout.dto.CheckoutItemRequest;
-import com.atelie.ecommerce.api.checkout.dto.CheckoutShippingRequest;
+import com.atelie.ecommerce.application.dto.checkout.CheckoutItemRequest;
+import com.atelie.ecommerce.application.dto.checkout.CheckoutShippingRequest;
 import com.atelie.ecommerce.application.service.checkout.CheckoutService;
 import com.atelie.ecommerce.domain.checkout.dto.CheckoutResult;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -51,7 +51,7 @@ class CheckoutControllerTest {
     @ParameterizedTest(name = "{0}: Status={1}")
     @MethodSource("provideCheckoutScenarios")
     @WithMockUser(authorities = "ROLE_CUSTOMER")
-    void processOrder_DDT(String scenario, int expectedStatus, com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest request) throws Exception {
+    void processOrder_DDT(String scenario, int expectedStatus, com.atelie.ecommerce.application.dto.checkout.CheckoutProcessRequest request) throws Exception {
         
         if (expectedStatus == 201) {
             CheckoutResult mockResult = new CheckoutResult(
@@ -70,14 +70,14 @@ class CheckoutControllerTest {
     private static Stream<Arguments> provideCheckoutScenarios() {
         return Stream.of(
             Arguments.of("CF-Sucesso", 201, createValidRequest()),
-            Arguments.of("FE-NomeVazio", 400, createRequestWithNoName()),
-            Arguments.of("FE-ItensVazios", 400, createRequestWithNoItems()),
-            Arguments.of("FE-EmailInvalido", 400, createRequestWithInvalidEmail())
+            Arguments.of("FE-NomeVazio", 422, createRequestWithNoName()),
+            Arguments.of("FE-ItensVazios", 422, createRequestWithNoItems()),
+            Arguments.of("FE-EmailInvalido", 422, createRequestWithInvalidEmail())
         );
     }
 
-    private static com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest createValidRequest() {
-        return new com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest(
+    private static com.atelie.ecommerce.application.dto.checkout.CheckoutProcessRequest createValidRequest() {
+        return new com.atelie.ecommerce.application.dto.checkout.CheckoutProcessRequest(
             "João", "joao@test.com", "pix", "pix_id", "token", "card_id",
             "12345678901", "CPF", 1, 
             List.of(new CheckoutItemRequest(UUID.randomUUID(), null, 1)),
@@ -86,9 +86,9 @@ class CheckoutControllerTest {
         );
     }
 
-    private static com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest createRequestWithNoName() {
+    private static com.atelie.ecommerce.application.dto.checkout.CheckoutProcessRequest createRequestWithNoName() {
         var v = createValidRequest();
-        return new com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest(
+        return new com.atelie.ecommerce.application.dto.checkout.CheckoutProcessRequest(
             "", v.customerEmail(), v.paymentMethod(), v.paymentMethodId(), v.paymentToken(), v.cardId(),
             v.customerDocument(), v.customerDocumentType(), v.installments(), v.items(), v.shipping(),
             v.couponCode(), v.discount(), v.saveCard(), v.issuerId(), v.utm_source(), v.utm_medium(),
@@ -96,9 +96,9 @@ class CheckoutControllerTest {
         );
     }
 
-    private static com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest createRequestWithNoItems() {
+    private static com.atelie.ecommerce.application.dto.checkout.CheckoutProcessRequest createRequestWithNoItems() {
         var v = createValidRequest();
-        return new com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest(
+        return new com.atelie.ecommerce.application.dto.checkout.CheckoutProcessRequest(
             v.customerName(), v.customerEmail(), v.paymentMethod(), v.paymentMethodId(), v.paymentToken(), v.cardId(),
             v.customerDocument(), v.customerDocumentType(), v.installments(), null, v.shipping(),
             v.couponCode(), v.discount(), v.saveCard(), v.issuerId(), v.utm_source(), v.utm_medium(),
@@ -106,9 +106,9 @@ class CheckoutControllerTest {
         );
     }
 
-    private static com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest createRequestWithInvalidEmail() {
+    private static com.atelie.ecommerce.application.dto.checkout.CheckoutProcessRequest createRequestWithInvalidEmail() {
         var v = createValidRequest();
-        return new com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest(
+        return new com.atelie.ecommerce.application.dto.checkout.CheckoutProcessRequest(
             v.customerName(), "email-invalido", v.paymentMethod(), v.paymentMethodId(), v.paymentToken(), v.cardId(),
             v.customerDocument(), v.customerDocumentType(), v.installments(), v.items(), v.shipping(),
             v.couponCode(), v.discount(), v.saveCard(), v.issuerId(), v.utm_source(), v.utm_medium(),

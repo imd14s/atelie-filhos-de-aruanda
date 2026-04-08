@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.subscription;
 
-import com.atelie.ecommerce.api.subscription.dto.SubscriptionRequestDTO;
-import com.atelie.ecommerce.api.subscription.dto.UserSubscriptionResponse;
+import com.atelie.ecommerce.application.dto.subscription.SubscriptionRequestDTO;
+import com.atelie.ecommerce.application.dto.subscription.UserSubscriptionResponse;
 import com.atelie.ecommerce.api.subscription.mapper.UserSubscriptionMapper;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.subscription.UserSubscriptionService;

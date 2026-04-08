@@ -1,0 +1,24 @@
+package com.atelie.ecommerce.application.dto.subscription;
+
+import lombok.Builder;
+import lombok.Data;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
+@Data
+@Builder
+public class UserSubscriptionResponse {
+    private UUID id;
+    private UUID planId;
+    private String planName;
+    private String frequency;
+    private String status;
+    private BigDecimal totalPrice;
+    private LocalDateTime nextBillingAt;
+    private LocalDateTime lastBillingAt;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    private List<UserSubscriptionItemResponse> items;
+}

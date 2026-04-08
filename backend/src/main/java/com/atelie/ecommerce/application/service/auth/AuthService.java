@@ -55,7 +55,7 @@ public class AuthService {
         this.googleAuthService = googleAuthService;
     }
 
-public com.atelie.ecommerce.api.auth.dto.LoginResponse login(String email, String password, String appId) {
+public com.atelie.ecommerce.application.dto.auth.LoginResponse login(String email, String password, String appId) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException(
                         "User not found."));
@@ -85,7 +85,7 @@ public com.atelie.ecommerce.api.auth.dto.LoginResponse login(String email, Strin
                 log.error("Failed to audit login: {}", e.getMessage());
         }
 
-        return com.atelie.ecommerce.api.auth.dto.LoginResponse.builder()
+        return com.atelie.ecommerce.application.dto.auth.LoginResponse.builder()
                 .token(token)
                 .id(user.getId())
                 .name(user.getName())
@@ -216,7 +216,7 @@ public com.atelie.ecommerce.api.auth.dto.LoginResponse login(String email, Strin
      * - Bloqueio temporário após exceder tentativas
      */
     @Transactional
-    public com.atelie.ecommerce.api.auth.dto.VerifyCodeResponse validateVerificationCode(
+    public com.atelie.ecommerce.application.dto.auth.VerifyCodeResponse validateVerificationCode(
             String email, String code) {
 
         User user = userRepository.findByEmail(email)
@@ -226,7 +226,7 @@ public com.atelie.ecommerce.api.auth.dto.LoginResponse login(String email, Strin
         // Verificar se está bloqueado temporariamente
         if (user.getVerificationCodeLockedUntil() != null
                 && user.getVerificationCodeLockedUntil().isAfter(LocalDateTime.now())) {
-            return new com.atelie.ecommerce.api.auth.dto.VerifyCodeResponse(
+            return new com.atelie.ecommerce.application.dto.auth.VerifyCodeResponse(
                     false,
                     "Muitas tentativas. Aguarde até " + user.getVerificationCodeLockedUntil()
                             + " para tentar novamente.",
@@ -236,7 +236,7 @@ public com.atelie.ecommerce.api.auth.dto.LoginResponse login(String email, Strin
         // Verificar expiração (5 minutos)
         if (user.getVerificationSentAt() != null
                 && user.getVerificationSentAt().plusMinutes(5).isBefore(LocalDateTime.now())) {
-            return new com.atelie.ecommerce.api.auth.dto.VerifyCodeResponse(
+            return new com.atelie.ecommerce.application.dto.auth.VerifyCodeResponse(
                     false,
                     "Código expirado. Solicite um novo código.",
                     null);
@@ -256,14 +256,14 @@ public com.atelie.ecommerce.api.auth.dto.LoginResponse login(String email, Strin
                 user.setVerificationCodeLockedUntil(LocalDateTime.now().plusMinutes(15));
                 user.setVerificationCodeAttempts(0);
                 userRepository.save(user);
-                return new com.atelie.ecommerce.api.auth.dto.VerifyCodeResponse(
+                return new com.atelie.ecommerce.application.dto.auth.VerifyCodeResponse(
                         false,
                         "Muitas tentativas incorretas. Sua conta foi bloqueada por 15 minutos.",
                         null);
             }
 
             userRepository.save(user);
-            return new com.atelie.ecommerce.api.auth.dto.VerifyCodeResponse(
+            return new com.atelie.ecommerce.application.dto.auth.VerifyCodeResponse(
                     false,
                     "Código inválido. Tentativas restantes: " + (3 - attempts),
                     null);
@@ -282,14 +282,14 @@ public com.atelie.ecommerce.api.auth.dto.LoginResponse login(String email, Strin
                 new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
                         email, null));
 
-        return new com.atelie.ecommerce.api.auth.dto.VerifyCodeResponse(
+        return new com.atelie.ecommerce.application.dto.auth.VerifyCodeResponse(
                 true,
                 "Código verificado com sucesso.",
                 token);
     }
 
 @Transactional
-    public com.atelie.ecommerce.api.auth.dto.LoginResponse googleLogin(String idTokenString, String appId) {
+    public com.atelie.ecommerce.application.dto.auth.LoginResponse googleLogin(String idTokenString, String appId) {
         GoogleUserInfo googleUser = googleAuthService.validateIdToken(idTokenString);
 
         log.info("[AuthService] Google Login received for app {}: email={} (validated)", appId, googleUser.email());
@@ -332,7 +332,7 @@ public com.atelie.ecommerce.api.auth.dto.LoginResponse login(String email, Strin
         Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
         String token = tokenProvider.generateToken(auth);
 
-        return com.atelie.ecommerce.api.auth.dto.LoginResponse.builder()
+        return com.atelie.ecommerce.application.dto.auth.LoginResponse.builder()
                 .token(token)
                 .id(user.getId())
                 .name(user.getName())
@@ -395,12 +395,12 @@ public com.atelie.ecommerce.api.auth.dto.LoginResponse login(String email, Strin
         }
     }
 
-    public com.atelie.ecommerce.api.auth.dto.LoginResponse getUserProfile(String email) {
+    public com.atelie.ecommerce.application.dto.auth.LoginResponse getUserProfile(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException(
                         "User not found."));
 
-        return com.atelie.ecommerce.api.auth.dto.LoginResponse.builder()
+        return com.atelie.ecommerce.application.dto.auth.LoginResponse.builder()
                 .id(user.getId())
                 .name(user.getName())
                 .email(user.getEmail())

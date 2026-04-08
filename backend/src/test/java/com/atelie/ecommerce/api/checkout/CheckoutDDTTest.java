@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.checkout;
 
-import com.atelie.ecommerce.api.checkout.dto.CheckoutItemRequest;
-import com.atelie.ecommerce.api.checkout.dto.CheckoutProcessRequest;
-import com.atelie.ecommerce.api.checkout.dto.CheckoutShippingRequest;
+import com.atelie.ecommerce.application.dto.checkout.CheckoutItemRequest;
+import com.atelie.ecommerce.application.dto.checkout.CheckoutProcessRequest;
+import com.atelie.ecommerce.application.dto.checkout.CheckoutShippingRequest;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
@@ -77,7 +77,7 @@ public class CheckoutDDTTest {
         CheckoutProcessRequest request = new CheckoutProcessRequest(
                 "João", "joao@test.com", method, type, "token_123", null, 
                 "12345678909", "CPF", 1, List.of(item), shipping, 
-                null, BigDecimal.ZERO, false, null, null, null, null, null, null, null
+                null, BigDecimal.ZERO, false, null, null, null, null, null, "11999998888", null
         );
 
         Order mockOrder = Order.builder()

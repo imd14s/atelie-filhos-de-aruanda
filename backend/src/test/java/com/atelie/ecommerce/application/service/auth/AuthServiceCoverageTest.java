@@ -1,11 +1,11 @@
 package com.atelie.ecommerce.application.service.auth;
 
-import com.atelie.ecommerce.api.auth.dto.GoogleLoginRequest;
-import com.atelie.ecommerce.api.auth.dto.LoginRequest;
-import com.atelie.ecommerce.api.auth.dto.LoginResponse;
-import com.atelie.ecommerce.api.auth.dto.RegisterRequest;
-import com.atelie.ecommerce.api.auth.dto.VerifyRequest;
-import com.atelie.ecommerce.api.admin.dto.CreateUserDTO;
+import com.atelie.ecommerce.application.dto.auth.GoogleLoginRequest;
+import com.atelie.ecommerce.application.dto.auth.LoginRequest;
+import com.atelie.ecommerce.application.dto.auth.LoginResponse;
+import com.atelie.ecommerce.application.dto.auth.RegisterRequest;
+import com.atelie.ecommerce.application.dto.auth.VerifyRequest;
+import com.atelie.ecommerce.application.dto.admin.CreateUserDTO;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.auth.model.Role;

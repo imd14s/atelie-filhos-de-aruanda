@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.api.marketing.dto.CampaignStatusUpdateRequest;
-import com.atelie.ecommerce.api.marketing.dto.EmailCampaignRequest;
-import com.atelie.ecommerce.api.marketing.dto.EmailCampaignResponse;
+import com.atelie.ecommerce.application.dto.marketing.CampaignStatusUpdateRequest;
+import com.atelie.ecommerce.application.dto.marketing.EmailCampaignRequest;
+import com.atelie.ecommerce.application.dto.marketing.EmailCampaignResponse;
 import com.atelie.ecommerce.application.service.marketing.EmailCampaignService;
 import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
 import jakarta.validation.Valid;

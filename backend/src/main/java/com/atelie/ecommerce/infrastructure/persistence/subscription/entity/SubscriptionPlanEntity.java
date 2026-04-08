@@ -25,6 +25,7 @@ public class SubscriptionPlanEntity {
 @Column(nullable = false)
 private String type; // FIXED, CUSTOM, CUSTOMIZABLE
 
+@Builder.Default
 @Column(name = "content_type")
 private String contentType = "PRODUCTS_ONLY"; // PRODUCTS_ONLY, COUPONS_ONLY, PRODUCTS_AND_COUPONS
 

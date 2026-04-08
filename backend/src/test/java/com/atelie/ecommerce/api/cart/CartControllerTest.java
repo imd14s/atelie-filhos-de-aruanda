@@ -85,7 +85,7 @@ class CartControllerTest {
  
         mockMvc.perform(put("/api/cart")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("[{\"id\":\"" + UUID.randomUUID() + "\", \"quantity\":1}]"))
+                .content("{\"items\": [{\"id\":\"" + UUID.randomUUID() + "\", \"quantity\":1}]}"))
                 .andExpect(status().isOk());
     }
  

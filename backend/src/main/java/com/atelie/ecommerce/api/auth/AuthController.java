@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.auth;
 
-import com.atelie.ecommerce.api.auth.dto.*;
+import com.atelie.ecommerce.application.dto.auth.*;
 import com.atelie.ecommerce.api.auth.util.AuthCookieHelper;
 import com.atelie.ecommerce.application.service.auth.AuthService;
 import com.atelie.ecommerce.application.security.UserPrincipal;

@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.api.auth.dto;
+package com.atelie.ecommerce.application.dto.auth;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;

@@ -14,7 +14,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.atelie.ecommerce.api.subscription.dto.SubscriptionPlanRequest;
+import com.atelie.ecommerce.application.dto.subscription.SubscriptionPlanRequest;
 import java.math.BigDecimal;
 import java.util.UUID;
 import java.util.List;

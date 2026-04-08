@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api;
 
-import com.atelie.ecommerce.api.shipping.dto.ShippingQuoteRequest;
+import com.atelie.ecommerce.application.dto.shipping.ShippingQuoteRequest;
 import com.atelie.ecommerce.domain.shipping.model.ShippingQuoteVO;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -73,6 +73,6 @@ public class StorefrontIntegrationTest {
         mockMvc.perform(post("/api/shipping/quotes")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(invalidJson))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 }

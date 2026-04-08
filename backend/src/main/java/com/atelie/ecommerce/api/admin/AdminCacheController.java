@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.admin;
 
-import com.atelie.ecommerce.api.common.dto.CacheStatusResponse;
+import com.atelie.ecommerce.application.dto.common.CacheStatusResponse;
 import com.atelie.ecommerce.domain.common.event.EntityChangedEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.ResponseEntity;

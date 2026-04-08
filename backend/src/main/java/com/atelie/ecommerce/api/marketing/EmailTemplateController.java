@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.api.marketing.dto.EmailTemplateRequest;
-import com.atelie.ecommerce.api.marketing.dto.EmailTemplateResponse;
+import com.atelie.ecommerce.application.dto.marketing.EmailTemplateRequest;
+import com.atelie.ecommerce.application.dto.marketing.EmailTemplateResponse;
 import com.atelie.ecommerce.application.service.marketing.EmailTemplateService;
 import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
 import jakarta.validation.Valid;

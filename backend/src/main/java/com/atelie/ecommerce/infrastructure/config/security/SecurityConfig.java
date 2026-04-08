@@ -79,8 +79,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/config/public/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/media/public/**").permitAll()
 
-                        // Saúde/infra
-                        .requestMatchers("/api/health").permitAll()
+                        // Documentos: validação pública de CPF/CNPJ
+                        .requestMatchers("/api/documents/**").permitAll()
 
                         // Auth: o login e retorno do google devem ser públicos
                         .requestMatchers("/login").permitAll()

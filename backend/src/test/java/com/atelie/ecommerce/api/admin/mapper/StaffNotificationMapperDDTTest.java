@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.admin.mapper;
 
-import com.atelie.ecommerce.api.admin.dto.StaffNotificationResponseDTO;
+import com.atelie.ecommerce.application.dto.admin.StaffNotificationResponseDTO;
 import com.atelie.ecommerce.domain.notification.model.StaffNotificationConfig;
 import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
 import org.junit.jupiter.api.DisplayName;

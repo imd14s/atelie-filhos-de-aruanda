@@ -10,7 +10,7 @@ import com.atelie.ecommerce.domain.analytics.model.ProductPerformanceResponse;
 import com.atelie.ecommerce.domain.analytics.model.PerformanceMetricsResponse;
 import com.atelie.ecommerce.domain.analytics.model.RetentionMetricsResponse;
 import com.atelie.ecommerce.domain.analytics.model.CustomerProfileResponse;
-import com.atelie.ecommerce.api.analytics.dto.AnalyticsEventMetadata;
+import com.atelie.ecommerce.application.dto.analytics.AnalyticsEventMetadata;
 import java.util.ArrayList;
 import java.util.HashMap;
 import com.atelie.ecommerce.domain.order.model.Order;
@@ -458,7 +458,7 @@ public class AnalyticsService {
     // ==================== EVENT RECORDING ====================
 
     @org.springframework.transaction.annotation.Transactional
-    public void recordEvent(com.atelie.ecommerce.api.analytics.dto.AnalyticsEventRequest request) {
+    public void recordEvent(com.atelie.ecommerce.application.dto.analytics.AnalyticsEventRequest request) {
         Map<String, Object> metadataMap = new HashMap<>();
         if (request.metadata() != null) {
             AnalyticsEventMetadata meta = request.metadata();

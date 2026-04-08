@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.admin;
 
-import com.atelie.ecommerce.api.admin.dto.AdminSummaryResponse;
-import com.atelie.ecommerce.api.admin.dto.TenantResponseDTO;
+import com.atelie.ecommerce.application.dto.admin.AdminSummaryResponse;
+import com.atelie.ecommerce.application.dto.admin.TenantResponseDTO;
 import com.atelie.ecommerce.application.service.admin.AdminDashboardService;
 import com.atelie.ecommerce.application.service.admin.dto.AdminSummaryData;
 import lombok.RequiredArgsConstructor;

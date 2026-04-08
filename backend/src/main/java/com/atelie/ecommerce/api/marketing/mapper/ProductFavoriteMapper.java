@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.marketing.mapper;
 
-import com.atelie.ecommerce.api.marketing.dto.FavoriteResponseDTO;
+import com.atelie.ecommerce.application.dto.marketing.FavoriteResponseDTO;
 import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductFavoriteEntity;
 import org.mapstruct.Mapper;

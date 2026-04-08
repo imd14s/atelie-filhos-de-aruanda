@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.domain.exception.UnauthorizedException;
-import com.atelie.ecommerce.api.marketing.dto.ProductSubscriptionResponse;
-import com.atelie.ecommerce.api.marketing.dto.SubscriptionRequest;
+import com.atelie.ecommerce.application.dto.marketing.ProductSubscriptionResponse;
+import com.atelie.ecommerce.application.dto.marketing.SubscriptionRequest;
 import com.atelie.ecommerce.application.service.marketing.ProductSubscriptionService;
 import com.atelie.ecommerce.domain.marketing.model.ProductSubscription;
 import com.atelie.ecommerce.application.security.UserPrincipal;

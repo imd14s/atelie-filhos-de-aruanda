@@ -19,7 +19,7 @@ class FiscalArchitectureDDTTest {
     void fiscalServicesShouldNotImportApiDtos() {
         ArchRule rule = noClasses()
             .that().resideInAPackage("com.atelie.ecommerce.application.service.fiscal..")
-            .should().dependOnClassesThat().resideInAPackage("com.atelie.ecommerce.api..dto..");
+            .should().dependOnClassesThat().resideInAPackage("com.atelie.ecommerce.application.dto...");
         
         rule.check(classes);
     }
@@ -29,7 +29,7 @@ class FiscalArchitectureDDTTest {
     void melhorEnvioAuthShouldNotImportApiDtos() {
         ArchRule rule = noClasses()
             .that().resideInAPackage("com.atelie.ecommerce.application.service.shipping.MelhorEnvioAuthService")
-            .should().dependOnClassesThat().resideInAPackage("com.atelie.ecommerce.api..dto..");
+            .should().dependOnClassesThat().resideInAPackage("com.atelie.ecommerce.application.dto...");
         
         rule.check(classes);
     }
@@ -39,7 +39,7 @@ class FiscalArchitectureDDTTest {
     void fiscalProviderFactoryShouldNotImportApiDtos() {
         ArchRule rule = noClasses()
             .that().resideInAPackage("com.atelie.ecommerce.application.service.fiscal.FiscalProviderFactory")
-            .should().dependOnClassesThat().resideInAPackage("com.atelie.ecommerce.api..dto..");
+            .should().dependOnClassesThat().resideInAPackage("com.atelie.ecommerce.application.dto...");
         
         rule.check(classes);
     }

@@ -55,14 +55,19 @@ class ProductServiceTest {
         lenient().when(persistenceMapper.toDomain(any())).thenAnswer(inv -> {
             ProductEntity entity = inv.getArgument(0);
             if (entity == null) return null;
-            
+
+            List<ProductVariantEntity> variantEntities = new ArrayList<>();
+            if (entity.getVariants() != null) {
+                variantEntities.addAll(entity.getVariants());
+            }
+
             return Product.builder()
                 .id(entity.getId())
                 .name(entity.getName())
                 .price(entity.getPrice())
                 .stockQuantity(entity.calculateTotalStockQuantity())
                 .imageUrl(entity.getImageUrl())
-                .variants(entity.getVariants() != null ? entity.getVariants().stream()
+                .variants(variantEntities.stream()
                     .map(v -> ProductVariant.builder()
                         .id(v.getId())
                         .sku(v.getSku())
@@ -71,7 +76,7 @@ class ProductServiceTest {
                         .stockQuantity(v.getStockQuantity())
                         .isMain(v.getIsMain())
                         .build())
-                    .toList() : List.of())
+                    .toList())
                 .build();
         });
     }
@@ -80,7 +85,6 @@ class ProductServiceTest {
     @ParameterizedTest(name = "{0}: findById({1}) deve resultar em {2}")
     @MethodSource("provideFindByIdTestCases")
     void findById_DDT(String scenario, UUID id, Class<? extends Throwable> expectedException, String expectedName) {
-        // Arrange
         if (expectedException == NotFoundException.class) {
             when(productGateway.findById(id)).thenReturn(Optional.empty());
         } else {
@@ -88,7 +92,6 @@ class ProductServiceTest {
             when(productGateway.findById(id)).thenReturn(Optional.of(product));
         }
 
-        // Act & Assert
         if (expectedException != null) {
             assertThrows(expectedException, () -> productService.findById(id));
         } else {
@@ -110,29 +113,25 @@ class ProductServiceTest {
     @ParameterizedTest(name = "{0}: save({1}) deve resultar em {2}")
     @MethodSource("provideSaveProductTestCases")
     void saveProduct_DDT(String scenario, String productName, List<ProductVariant> variants, Class<? extends Throwable> expectedException) {
-        // Arrange
         Product request = Product.builder()
-                .name(productName)
-                .variants(variants)
-                .build();
+            .name(productName)
+            .variants(variants)
+            .build();
 
         if (expectedException == null) {
             when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> {
                 ProductEntity e = inv.getArgument(0);
-                e.setId(UUID.randomUUID());
                 return e;
             });
         }
 
-        // Act & Assert
         if (expectedException != null) {
             assertThrows(expectedException, () -> productService.saveProduct(request, null));
         } else {
             Product result = productService.saveProduct(request, null);
             assertNotNull(result);
             assertEquals(productName, result.getName());
-            
-            // BC: Herança de Nome
+
             if (variants != null && !variants.isEmpty()) {
                 result.getVariants().forEach(v -> {
                     if (v.getName() == null || v.getName().isBlank()) {
@@ -147,7 +146,7 @@ class ProductServiceTest {
         return Stream.of(
             Arguments.of("CF-Simples", "Produto A", null, null),
             Arguments.of("BC-HerancaNome", "Produto B", List.of(ProductVariant.builder().sku("SKU-B1").build()), null),
-            Arguments.of("BC-MultiplasVariantes", "Produto C", 
+            Arguments.of("BC-MultiplasVariantes", "Produto C",
                 List.of(ProductVariant.builder().sku("SKU-C1").build(), ProductVariant.builder().sku("SKU-C2").build()), null)
         );
     }
@@ -156,40 +155,39 @@ class ProductServiceTest {
     @ParameterizedTest(name = "{0}: update({1}) deve atualizar parentVariantId para {2}")
     @MethodSource("provideUpdateProductTestCases")
     void updateProduct_DDT(String scenario, UUID productId, UUID newParentId, List<ProductVariant> newVariants) {
-        // Arrange
-        ProductEntity existingEntity = new ProductEntity();
-        existingEntity.setId(productId);
-        
-        // Inicializar com as variantes existentes para que o updateVariants encontre os IDs e não gere novos UUIDs
+        ProductEntity existingEntity = ProductEntity.builder()
+            .id(productId)
+            .active(true)
+            .build();
+
         List<ProductVariantEntity> existingVariants = new ArrayList<>();
         if (newVariants != null) {
             for (var v : newVariants) {
                 if (v.getId() != null) {
-                    ProductVariantEntity ve = new ProductVariantEntity();
-                    ve.setId(v.getId());
-                    ve.setSku(v.getSku());
-                    ve.setProduct(existingEntity);
-                    existingVariants.add(ve);
+ProductVariantEntity ve = ProductVariantEntity.builder()
+.id(v.getId())
+.sku(v.getSku())
+.product(existingEntity)
+.media(new HashSet<>())
+.build();
+existingVariants.add(ve);
                 }
             }
         }
         existingEntity.setVariants(existingVariants);
-        
-        // Mocking para o isolamento do teste de atualização
+
         when(productGateway.findByIdWithLock(productId)).thenReturn(Optional.of(existingEntity));
         when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Product updateRequest = Product.builder()
-                .id(productId)
-                .name("Updated Name")
-                .parentVariantId(newParentId)
-                .variants(newVariants)
-                .build();
+            .id(productId)
+            .name("Updated Name")
+            .parentVariantId(newParentId)
+            .variants(newVariants)
+            .build();
 
-        // Act
         productService.updateProduct(productId, updateRequest, null);
 
-        // Assert
         assertEquals(newParentId, existingEntity.getParentVariantId(), "ParentVariantId deveria ter sido atualizado");
     }
 

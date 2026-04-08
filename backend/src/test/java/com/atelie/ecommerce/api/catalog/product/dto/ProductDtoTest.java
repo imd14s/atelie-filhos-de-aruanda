@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.api.catalog.product.dto;
+package com.atelie.ecommerce.application.dto.catalog.product;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

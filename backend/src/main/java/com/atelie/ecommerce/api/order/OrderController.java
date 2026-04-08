@@ -1,9 +1,9 @@
 package com.atelie.ecommerce.api.order;
  
-import com.atelie.ecommerce.api.order.dto.CreateOrderRequest;
-import com.atelie.ecommerce.api.order.dto.OrderResponse;
-import com.atelie.ecommerce.api.order.dto.OrderReverseLabelResponse;
-import com.atelie.ecommerce.api.order.dto.OrderStatusUpdateRequest;
+import com.atelie.ecommerce.application.dto.order.CreateOrderRequest;
+import com.atelie.ecommerce.application.dto.order.OrderResponse;
+import com.atelie.ecommerce.application.dto.order.OrderReverseLabelResponse;
+import com.atelie.ecommerce.application.dto.order.OrderStatusUpdateRequest;
 import com.atelie.ecommerce.api.order.mapper.OrderMapper;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.order.ReverseLogisticsService;

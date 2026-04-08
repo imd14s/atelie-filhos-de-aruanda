@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.catalog.review;
 
-import com.atelie.ecommerce.api.catalog.dto.ReviewCreateRequest;
-import com.atelie.ecommerce.api.catalog.dto.ReviewMediaRequest;
-import com.atelie.ecommerce.api.catalog.dto.ReviewResponse;
+import com.atelie.ecommerce.application.dto.catalog.ReviewCreateRequest;
+import com.atelie.ecommerce.application.dto.catalog.ReviewMediaRequest;
+import com.atelie.ecommerce.application.dto.catalog.ReviewResponse;
 import com.atelie.ecommerce.api.catalog.mapper.ReviewMapper;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;

@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.admin;
 
-import com.atelie.ecommerce.api.admin.dto.ReviewReplyRequest;
+import com.atelie.ecommerce.application.dto.admin.ReviewReplyRequest;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.application.service.review.ReviewService;
 import com.fasterxml.jackson.databind.ObjectMapper;

@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.application.service.order;
  
-import com.atelie.ecommerce.api.order.dto.CreateOrderItemRequest;
+import com.atelie.ecommerce.application.dto.order.CreateOrderItemRequest;
 import com.atelie.ecommerce.domain.shipping.model.ShippingQuoteVO;
 import com.atelie.ecommerce.application.service.audit.AuditService;
 import com.atelie.ecommerce.application.service.fiscal.InvoiceService;

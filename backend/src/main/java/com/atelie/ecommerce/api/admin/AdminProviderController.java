@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.admin;
 
-import com.atelie.ecommerce.api.admin.dto.ServiceProviderRequest;
-import com.atelie.ecommerce.api.admin.dto.ServiceProviderResponse;
+import com.atelie.ecommerce.application.dto.admin.ServiceProviderRequest;
+import com.atelie.ecommerce.application.dto.admin.ServiceProviderResponse;
 import com.atelie.ecommerce.api.admin.mapper.ServiceProviderMapper;
 import com.atelie.ecommerce.application.service.admin.AdminProviderService;
 import com.atelie.ecommerce.domain.service.model.ServiceProvider;
@@ -114,7 +114,7 @@ public class AdminProviderController {
     @Operation(summary = "Alternar estado de ativação do provedor")
     public ResponseEntity<ServiceProviderResponse> patch(
             @PathVariable UUID id, 
-            @Valid @RequestBody com.atelie.ecommerce.api.common.dto.StatusUpdateRequest request) {
+            @Valid @RequestBody com.atelie.ecommerce.application.dto.common.StatusUpdateRequest request) {
         ServiceProvider domain = providerService.toggle(id, request.status());
         return ResponseEntity.ok(mapper.toResponse(domain));
     }

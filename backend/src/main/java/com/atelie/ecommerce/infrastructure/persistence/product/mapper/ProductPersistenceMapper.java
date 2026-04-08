@@ -11,6 +11,10 @@ import org.mapstruct.Mapping;
 import org.mapstruct.Named;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity;
+import java.util.UUID;
+import java.util.Set;
+import java.util.HashSet;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,11 +26,15 @@ public interface ProductPersistenceMapper {
     @Mapping(target = "categoryId", source = "category.id")
     @Mapping(target = "stockQuantity", expression = "java(entity.calculateTotalStockQuantity())")
     @Mapping(target = "media", source = "media", qualifiedByName = "mapMediaToDomain")
+    @Mapping(target = "discountPercentage", ignore = true)
+    @Mapping(target = "marketplaces", source = "marketplaces", qualifiedByName = "mapMarketplacesToIds")
     Product toDomain(ProductEntity entity);
 
     @Mapping(target = "category", ignore = true)
     @Mapping(target = "variants", ignore = true) 
     @Mapping(target = "media", ignore = true)
+    @Mapping(target = "marketplaces", ignore = true)
+    @Mapping(target = "lastNotifiedPrice", ignore = true)
     ProductEntity toEntity(Product product);
 
     @Mapping(target = "productId", source = "product.id")
@@ -34,6 +42,7 @@ public interface ProductPersistenceMapper {
     ProductVariant toDomainVariant(ProductVariantEntity entity);
 
     @Mapping(target = "product", ignore = true)
+    @Mapping(target = "media", ignore = true)
     ProductVariantEntity toEntityVariant(ProductVariant domain);
 
     @Named("mapMediaToDomain")
@@ -53,5 +62,13 @@ public interface ProductPersistenceMapper {
     default Page<ProductVariant> toDomainVariantsPage(Page<ProductVariantEntity> entities) {
         if (entities == null) return Page.empty();
         return entities.map(this::toDomainVariant);
+    }
+
+    @Named("mapMarketplacesToIds")
+    default Set<UUID> mapMarketplacesToIds(Set<ServiceProviderEntity> marketplaces) {
+        if (marketplaces == null) return new HashSet<>();
+        return marketplaces.stream()
+                .map(ServiceProviderEntity::getId)
+                .collect(Collectors.toSet());
     }
 }

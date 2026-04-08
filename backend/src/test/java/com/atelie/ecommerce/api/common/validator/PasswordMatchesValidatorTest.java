@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.api.common.validator;
+package com.atelie.ecommerce.application.validator;
 
 import org.junit.jupiter.api.Test;
 

@@ -1,4 +1,4 @@
-package com.atelie.ecommerce.api.order.dto;
+package com.atelie.ecommerce.application.dto.order;
 
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import org.junit.jupiter.api.DisplayName;

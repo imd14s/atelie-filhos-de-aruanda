@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.admin;
 
-import com.atelie.ecommerce.api.admin.dto.FeatureFlagRequest;
-import com.atelie.ecommerce.api.admin.dto.FeatureFlagResponse;
+import com.atelie.ecommerce.application.dto.admin.FeatureFlagRequest;
+import com.atelie.ecommerce.application.dto.admin.FeatureFlagResponse;
 import com.atelie.ecommerce.application.service.feature.FeatureFlagService;
 import com.atelie.ecommerce.domain.feature.model.FeatureFlag;
 import jakarta.validation.Valid;

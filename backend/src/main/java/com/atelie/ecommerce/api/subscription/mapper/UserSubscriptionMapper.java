@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.subscription.mapper;
 
-import com.atelie.ecommerce.api.subscription.dto.UserSubscriptionResponse;
-import com.atelie.ecommerce.api.subscription.dto.UserSubscriptionItemResponse;
+import com.atelie.ecommerce.application.dto.subscription.UserSubscriptionResponse;
+import com.atelie.ecommerce.application.dto.subscription.UserSubscriptionItemResponse;
 import com.atelie.ecommerce.domain.subscription.model.Subscription;
 import org.mapstruct.Mapper;
 import org.mapstruct.ReportingPolicy;

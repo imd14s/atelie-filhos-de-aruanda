@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.order.mapper;
  
-import com.atelie.ecommerce.api.order.dto.OrderItemResponse;
-import com.atelie.ecommerce.api.order.dto.OrderResponse;
+import com.atelie.ecommerce.application.dto.order.OrderItemResponse;
+import com.atelie.ecommerce.application.dto.order.OrderResponse;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderItem;
 import org.mapstruct.Mapper;

@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.cart.mapper;
 
-import com.atelie.ecommerce.api.cart.dto.CartItemResponseDTO;
-import com.atelie.ecommerce.api.cart.dto.CartResponseDTO;
+import com.atelie.ecommerce.application.dto.cart.CartItemResponseDTO;
+import com.atelie.ecommerce.application.dto.cart.CartResponseDTO;
 import com.atelie.ecommerce.domain.cart.model.Cart;
 import com.atelie.ecommerce.domain.cart.model.CartItem;
 import org.mapstruct.Mapper;
