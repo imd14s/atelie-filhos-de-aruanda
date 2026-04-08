@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@PasswordMatches(message = "As senhas não coincidem")
+@PasswordMatches(message = "As senhas não coincidem", passwordField = "newPassword", confirmPasswordField = "confirmPassword")
 public class ResetPasswordCommitRequest {
     @NotBlank(message = "Token é obrigatório.")
     private String token;

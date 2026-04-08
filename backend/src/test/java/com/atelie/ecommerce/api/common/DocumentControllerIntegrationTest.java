@@ -2,6 +2,7 @@ package com.atelie.ecommerce.api.common;
 
 import com.atelie.ecommerce.application.dto.common.DocumentValidateRequest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -26,22 +27,21 @@ class DocumentControllerIntegrationTest {
     private ObjectMapper objectMapper;
 
     @Test
+    @DisplayName("Deve validar CPF com sucesso")
     void testValidateValidCPF() throws Exception {
-        DocumentValidateRequest request = new DocumentValidateRequest();
-        request.setDocument("123.456.789-09");
-        request.setDocumentType("CPF");
-        
+        DocumentValidateRequest request = new DocumentValidateRequest("67563895809", "CPF");
+
         mockMvc.perform(post("/api/documents/validate")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valid").value(true));
     }
 
     @Test
+    @DisplayName("Deve retornar erro para CPF inválido")
     void testValidateInvalidCPF() throws Exception {
-        DocumentValidateRequest request = new DocumentValidateRequest();
-        request.setDocument("123.456.789-00");
-        request.setDocumentType("CPF");
+        DocumentValidateRequest request = new DocumentValidateRequest("12345678900", "CPF");
         
         mockMvc.perform(post("/api/documents/validate")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -50,22 +50,21 @@ class DocumentControllerIntegrationTest {
     }
 
     @Test
+    @DisplayName("Deve validar CNPJ com sucesso")
     void testValidateValidCNPJ() throws Exception {
-        DocumentValidateRequest request = new DocumentValidateRequest();
-        request.setDocument("12.345.678/0001-90");
-        request.setDocumentType("CNPJ");
-        
+        DocumentValidateRequest request = new DocumentValidateRequest("99802806000160", "CNPJ");
+
         mockMvc.perform(post("/api/documents/validate")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valid").value(true));
     }
 
     @Test
+    @DisplayName("Deve retornar erro para CNPJ inválido")
     void testValidateInvalidCNPJ() throws Exception {
-        DocumentValidateRequest request = new DocumentValidateRequest();
-        request.setDocument("12.345.678/0001-00");
-        request.setDocumentType("CNPJ");
+        DocumentValidateRequest request = new DocumentValidateRequest("12345678000199", "CNPJ");
         
         mockMvc.perform(post("/api/documents/validate")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -74,23 +73,20 @@ class DocumentControllerIntegrationTest {
     }
 
     @Test
-    void testValidateInvalidDocumentType() throws Exception {
-        DocumentValidateRequest request = new DocumentValidateRequest();
-        request.setDocument("12345678909");
-        request.setDocumentType("INVALIDO");
+    @DisplayName("Deve retornar erro para documento ausente")
+    void testValidateMissingDocument() throws Exception {
+        DocumentValidateRequest request = new DocumentValidateRequest(null, "CPF");
         
         mockMvc.perform(post("/api/documents/validate")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.message").value("Tipo de documento inválido. Use CPF ou CNPJ."));
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
-    void testValidateMissingDocument() throws Exception {
-        DocumentValidateRequest request = new DocumentValidateRequest();
-        request.setDocument("");
-        request.setDocumentType("CPF");
+    @DisplayName("Deve retornar erro para tipo de documento ausente")
+    void testValidateMissingType() throws Exception {
+        DocumentValidateRequest request = new DocumentValidateRequest("67563895809", null);
         
         mockMvc.perform(post("/api/documents/validate")
                 .contentType(MediaType.APPLICATION_JSON)

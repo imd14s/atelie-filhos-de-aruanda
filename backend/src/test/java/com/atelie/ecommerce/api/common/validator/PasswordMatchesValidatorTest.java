@@ -12,8 +12,9 @@ class PasswordMatchesValidatorTest {
         PasswordMatches annotation = createMockAnnotation();
         validator.initialize(annotation);
         
+        jakarta.validation.ConstraintValidatorContext context = org.mockito.Mockito.mock(jakarta.validation.ConstraintValidatorContext.class);
         TestDto dto = new TestDto("senha123", "senha123");
-        assertTrue(validator.isValid(dto, null));
+        assertTrue(validator.isValid(dto, context));
     }
 
     @Test
@@ -22,8 +23,15 @@ class PasswordMatchesValidatorTest {
         PasswordMatches annotation = createMockAnnotation();
         validator.initialize(annotation);
         
+        jakarta.validation.ConstraintValidatorContext context = org.mockito.Mockito.mock(jakarta.validation.ConstraintValidatorContext.class);
+        jakarta.validation.ConstraintValidatorContext.ConstraintViolationBuilder builder = org.mockito.Mockito.mock(jakarta.validation.ConstraintValidatorContext.ConstraintViolationBuilder.class);
+        jakarta.validation.ConstraintValidatorContext.ConstraintViolationBuilder.NodeBuilderCustomizableContext nodeBuilder = org.mockito.Mockito.mock(jakarta.validation.ConstraintValidatorContext.ConstraintViolationBuilder.NodeBuilderCustomizableContext.class);
+        
+        org.mockito.Mockito.when(context.buildConstraintViolationWithTemplate(org.mockito.ArgumentMatchers.anyString())).thenReturn(builder);
+        org.mockito.Mockito.when(builder.addPropertyNode(org.mockito.ArgumentMatchers.anyString())).thenReturn(nodeBuilder);
+        
         TestDto dto = new TestDto("senha123", "senha456");
-        assertFalse(validator.isValid(dto, null));
+        assertFalse(validator.isValid(dto, context));
     }
 
     @Test
@@ -32,8 +40,9 @@ class PasswordMatchesValidatorTest {
         PasswordMatches annotation = createMockAnnotation();
         validator.initialize(annotation);
         
+        jakarta.validation.ConstraintValidatorContext context = org.mockito.Mockito.mock(jakarta.validation.ConstraintValidatorContext.class);
         TestDto dto = new TestDto(null, null);
-        assertTrue(validator.isValid(dto, null));
+        assertTrue(validator.isValid(dto, context));
     }
 
     @Test
@@ -42,8 +51,9 @@ class PasswordMatchesValidatorTest {
         PasswordMatches annotation = createMockAnnotation();
         validator.initialize(annotation);
         
+        jakarta.validation.ConstraintValidatorContext context = org.mockito.Mockito.mock(jakarta.validation.ConstraintValidatorContext.class);
         TestDto dto = new TestDto("", "");
-        assertTrue(validator.isValid(dto, null));
+        assertTrue(validator.isValid(dto, context));
     }
 
     private PasswordMatches createMockAnnotation() {

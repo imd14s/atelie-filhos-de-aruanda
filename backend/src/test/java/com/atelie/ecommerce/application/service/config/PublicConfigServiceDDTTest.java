@@ -3,8 +3,6 @@ package com.atelie.ecommerce.application.service.config;
 import com.atelie.ecommerce.application.service.config.dto.AnalyticsConfigResponse;
 import com.atelie.ecommerce.application.service.config.dto.MercadoPagoConfigResponse;
 import com.atelie.ecommerce.domain.config.SystemConfig;
-import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -13,9 +11,9 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -25,9 +23,6 @@ import static org.mockito.Mockito.*;
 class PublicConfigServiceDDTTest {
 
     private PublicConfigService service;
-
-    @Mock
-    private com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway configGateway;
 
     @Mock
     private com.atelie.ecommerce.application.service.config.SystemConfigService systemConfigService;
@@ -44,7 +39,6 @@ class PublicConfigServiceDDTTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideAnalyticsScenarios")
     void getAnalyticsConfig_Scenarios(AnalyticsScenario scenario) {
-        // SOLUÇÃO DEFINITIVA: Usar o método renomeado para evitar colisões de tipos genéricos no Mockito
         when(systemConfigService.getAllCurrentSystemConfigsAsList())
                 .thenReturn(scenario.systemConfigs());
 
@@ -86,62 +80,47 @@ class PublicConfigServiceDDTTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideMPScenarios")
-    void getMercadoPagoPublicKey_Scenarios(MPScenario scenario) throws Exception {
-        when(configGateway.findConfigJson("mercadopago", "production"))
-                .thenReturn(Optional.ofNullable(scenario.rawJson()));
-
-        if (scenario.rawJson() != null) {
-            when(objectMapper.readTree(scenario.rawJson())).thenReturn(scenario.parsedJson());
-        }
+    void getMercadoPagoPublicKey_Scenarios(MPScenario scenario) {
+        // Injetando valores via ReflectionTestUtils (Spring @Value)
+        ReflectionTestUtils.setField(service, "mode", scenario.mode());
+        ReflectionTestUtils.setField(service, "sandboxPublicKey", scenario.sandboxKey());
+        ReflectionTestUtils.setField(service, "productionPublicKey", scenario.productionKey());
 
         MercadoPagoConfigResponse response = service.getMercadoPagoPublicKey();
 
-        assertEquals(scenario.disabled(), response.disabled());
-        assertEquals(scenario.publicKey(), response.publicKey());
+        assertEquals(scenario.expectedDisabled(), response.disabled());
+        assertEquals(scenario.expectedKey(), response.publicKey());
     }
 
     static Stream<Arguments> provideMPScenarios() {
         return Stream.of(
             Arguments.of(new MPScenario(
-                "T04: MP Ativo com Chave Válida",
-                "{\"public_key\": \"PK-123\", \"disabled\": false}",
-                mockJsonNode("PK-123", false),
-                false, "PK-123"
+                "T04: MP Produção Ativo",
+                "production", "SB-OLD", "PK-PROD-123",
+                false, "PK-PROD-123"
             )),
             Arguments.of(new MPScenario(
-                "T05: MP Desabilitado Explicitamente",
-                "{\"public_key\": \"PK-123\", \"disabled\": true}",
-                mockJsonNode("PK-123", true),
-                true, "PK-123"
+                "T05: MP Sandbox Ativo",
+                "sandbox", "PK-SAND-456", "PK-PROD-OLD",
+                false, "PK-SAND-456"
             )),
             Arguments.of(new MPScenario(
-                "T06: MP Sem Configuração (Null)",
-                null, null, true, null
+                "T06: MP Produção mas Chave Vazia (Disabled)",
+                "production", "PK-SAND-456", "  ",
+                true, null
+            )),
+            Arguments.of(new MPScenario(
+                "T07: MP Sandbox mas Chave Nula (Disabled)",
+                "sandbox", null, "PK-PROD-789",
+                true, null
             ))
         );
-    }
-
-    private static JsonNode mockJsonNode(String key, boolean disabled) {
-        JsonNode node = mock(JsonNode.class);
-        JsonNode keyNode = mock(JsonNode.class);
-        JsonNode disabledNode = mock(JsonNode.class);
-
-        when(node.get("public_key")).thenReturn(keyNode);
-        when(keyNode.asText()).thenReturn(key);
-        
-        when(node.has("disabled")).thenReturn(true);
-        when(node.get("disabled")).thenReturn(disabledNode);
-        when(disabledNode.asBoolean()).thenReturn(disabled);
-        
-        when(node.has("public_key")).thenReturn(true);
-        
-        return node;
     }
 
     record AnalyticsScenario(String description, java.util.List<com.atelie.ecommerce.domain.config.SystemConfig> systemConfigs,
                              boolean ga4Enabled, String ga4MeasurementId,
                              boolean adsEnabled, String adsConversionId) {}
 
-    record MPScenario(String description, String rawJson, JsonNode parsedJson,
-                      boolean disabled, String publicKey) {}
+    record MPScenario(String description, String mode, String sandboxKey, String productionKey,
+                      boolean expectedDisabled, String expectedKey) {}
 }

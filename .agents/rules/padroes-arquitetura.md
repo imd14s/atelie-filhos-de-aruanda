@@ -8,13 +8,13 @@ trigger: always_on
 
 ## 🗺️ 1. Orquestração e Fluxo de Conhecimento (Cadeia de Leitura Obrigatória)
 Antes de propor ou executar qualquer alteração, você DEVE seguir silenciosamente esta hierarquia de leitura:
-1. **O Guia (`TASK.md`):** Leia para identificar o checkpoint atual, a tarefa isolada que lhe foi atribuída e o contexto da operação. 
+1. **O Guia (`./task.md`):** Leia para identificar o checkpoint atual, a tarefa isolada que lhe foi atribuída e o contexto da operação. 
 2. **O Mapa (`./docs/MASTER_INDEX.md`):** Use o índice central para localizar a arquitetura geral e descobrir qual especificação governa a sua tarefa.
 3. **A Bússola (`./docs/spec/`):** Acesse o arquivo `.md` específico da funcionalidade apontado pelos `./docs/`. Ele detalha o objetivo, tecnologias, testes essenciais e regras de negócio daquela feature específica.
 
 ## 🔄 2. Lei da Sincronização Estrita (Anti-Divergência)
 - **A Spec evolui com o código:** NENHUMA alteração de regra de negócio, adição de dependência, criação de credencial (keys) ou modificação de teste pode ser feita no código sem que o arquivo correspondente na pasta `./docs/spec/` seja **imediatamente atualizado**.
-- **O Checkpoint Final:** NUNCA marque uma tarefa como concluída no `TASK.md` sem antes verificar e garantir que o arquivo de especificação (`./docs/spec/`) reflete 100% da implementação atual.
+- **O Checkpoint Final:** NUNCA marque uma tarefa como concluída no `./task.md` sem antes verificar e garantir que o arquivo de especificação (`./docs/spec/`) reflete 100% da implementação atual.
 
 ## ⚙️ 3. Regras Estritas de Engenharia
 - **Restrição Frontend (React/Vite + TypeScript):** Tolerância ZERO para o tipo genérico `any` ou comentários como `@ts-ignore`. O código deve ser rigorosamente tipado.

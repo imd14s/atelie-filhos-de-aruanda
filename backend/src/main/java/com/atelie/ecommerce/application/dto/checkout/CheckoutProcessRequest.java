@@ -2,6 +2,7 @@ package com.atelie.ecommerce.application.dto.checkout;
 
 import com.atelie.ecommerce.application.validator.ValidDocumentDynamically;
 import com.atelie.ecommerce.application.validator.ValidPhoneBR;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
@@ -46,8 +47,11 @@ public record CheckoutProcessRequest(
     BigDecimal discount,
     Boolean saveCard,
     String issuerId,
+    @JsonProperty("utm_source")
     String utm_source,
+    @JsonProperty("utm_medium")
     String utm_medium,
+    @JsonProperty("utm_campaign")
     String utm_campaign,
     String deviceId,
 

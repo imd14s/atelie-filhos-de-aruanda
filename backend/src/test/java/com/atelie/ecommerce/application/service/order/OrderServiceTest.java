@@ -92,7 +92,7 @@ class OrderServiceTest {
         var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.create(
                 "STOREFRONT", UUID.randomUUID().toString(), "João", "joao@test.com",
                 List.of(itemReq), "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
-                new BigDecimal("15.00"), "Correios", null, "pix", BigDecimal.ZERO, null,
+                new BigDecimal("15.00"), "PAC", "Correios", "pix", BigDecimal.ZERO, null,
                 null, null, null, null, "12345678909", null, 1
         );
   
@@ -102,14 +102,16 @@ class OrderServiceTest {
         when(variantRepository.save(any(ProductVariant.class))).thenAnswer(i -> i.getArguments()[0]);
         
         // Mock ShippingService.quote
-        when(shippingService.quote(anyString(), any(BigDecimal.class), anyString(), anyList()))
+        when(shippingService.quote(anyString(), any(BigDecimal.class), nullable(String.class), anyList()))
                 .thenReturn(new ShippingQuoteVO(
                         "Loggi",
                         true,
                         false,
                         BigDecimal.TEN,
                         null,
-                        new java.util.ArrayList<>()));
+                        List.of(new com.atelie.ecommerce.domain.shipping.model.ShippingOptionVO(
+                                "PAC", "Loggi PAC", BigDecimal.TEN, 3, false, null
+                        ))));
   
         Order result = orderService.createOrder(domainRequest, null);
   
@@ -148,7 +150,7 @@ class OrderServiceTest {
         var domainRequest = com.atelie.ecommerce.domain.order.dto.CreateOrderRequest.create(
                 "STOREFRONT", UUID.randomUUID().toString(), "João", "joao@test.com",
                 List.of(itemReq), "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
-                shippingCost, "Correios", null, "pix", BigDecimal.ZERO, null,
+                shippingCost, "PAC", "Correios", "pix", BigDecimal.ZERO, null,
                 null, null, null, null, "12345678909", null, 1
         );
 
@@ -158,14 +160,16 @@ class OrderServiceTest {
             when(orderRepository.save(any(Order.class))).thenAnswer(i -> i.getArguments()[0]);
             when(variantRepository.save(any(ProductVariant.class))).thenAnswer(i -> i.getArguments()[0]);
             
-            when(shippingService.quote(anyString(), any(BigDecimal.class), anyString(), anyList()))
+            when(shippingService.quote(anyString(), any(BigDecimal.class), nullable(String.class), anyList()))
                     .thenReturn(new ShippingQuoteVO(
-                            "Loggi",
+                            "Correios",
                             true,
                             false,
                             shippingCost,
                             null,
-                            new java.util.ArrayList<>()));
+                            List.of(new com.atelie.ecommerce.domain.shipping.model.ShippingOptionVO(
+                                    "PAC", "Correios PAC", shippingCost, 3, false, null
+                            ))));
 
             Order result = orderService.createOrder(domainRequest, null);
 

@@ -89,32 +89,32 @@ public class ShippingAutomationService {
                 ));
 
                 // Remetente (Ateliê/Seller)
-                cartPayload.put("from", Map.of(
-                        "name", seller.get("name"),
-                        "email", seller.get("email"),
-                        "phone", seller.getOrDefault("phone", ""),
-                        "document", seller.getOrDefault("document", ""),
-                        "address", seller.getOrDefault("address", ""),
-                        "number", seller.getOrDefault("number", ""),
-                        "district", seller.getOrDefault("district", ""),
-                        "city", seller.getOrDefault("city", ""),
-                        "state_abbr", seller.getOrDefault("state", ""),
-                        "postal_code", seller.get("cep")
-                ));
+                Map<String, Object> from = new HashMap<>();
+                from.put("name", seller.getOrDefault("name", "Ateliê Filhos de Aruanda"));
+                from.put("email", seller.getOrDefault("email", "contato@ateliefilhosdearuanda.com.br"));
+                from.put("phone", seller.getOrDefault("phone", ""));
+                from.put("document", seller.getOrDefault("document", ""));
+                from.put("address", seller.getOrDefault("address", ""));
+                from.put("number", seller.getOrDefault("number", ""));
+                from.put("district", seller.getOrDefault("district", ""));
+                from.put("city", seller.getOrDefault("city", ""));
+                from.put("state_abbr", seller.getOrDefault("state", ""));
+                from.put("postal_code", seller.getOrDefault("cep", "01001-000"));
+                cartPayload.put("from", from);
                 
                 // Destinatário (Cliente)
-                cartPayload.put("to", Map.of(
-                        "name", order.getCustomerName(),
-                        "email", order.getCustomerEmail(),
-                        "phone", order.getUserId(), // Fallback ou campo de telefone se existir
-                        "document", order.getCustomerDocument() != null ? order.getCustomerDocument() : "",
-                        "address", order.getShippingStreet(),
-                        "number", order.getShippingNumber(),
-                        "district", order.getShippingNeighborhood(),
-                        "city", order.getShippingCity(),
-                        "state_abbr", order.getShippingState(),
-                        "postal_code", order.getShippingZipCode()
-                ));
+                Map<String, Object> to = new HashMap<>();
+                to.put("name", order.getCustomerName() != null ? order.getCustomerName() : "");
+                to.put("email", order.getCustomerEmail() != null ? order.getCustomerEmail() : "");
+                to.put("phone", order.getUserId() != null ? order.getUserId().toString() : ""); // ID convertida para String
+                to.put("document", order.getCustomerDocument() != null ? order.getCustomerDocument() : "");
+                to.put("address", order.getShippingStreet() != null ? order.getShippingStreet() : "");
+                to.put("number", order.getShippingNumber() != null ? order.getShippingNumber() : "");
+                to.put("district", order.getShippingNeighborhood() != null ? order.getShippingNeighborhood() : "");
+                to.put("city", order.getShippingCity() != null ? order.getShippingCity() : "");
+                to.put("state_abbr", order.getShippingState() != null ? order.getShippingState() : "");
+                to.put("postal_code", order.getShippingZipCode() != null ? order.getShippingZipCode() : "");
+                cartPayload.put("to", to);
 
                 // Produtos
                 List<Map<String, Object>> products = order.getItems().stream().map(item -> {
@@ -145,16 +145,18 @@ public class ShippingAutomationService {
             }
 
             // 2. Checkout (Compra a etiqueta)
-            Map<String, Object> checkoutPayload = Map.of("orders", List.of(order.getShippingIdExternal()));
-            melhorEnvioClient.checkout(baseUrl, token, checkoutPayload);
-            log.info("Etiqueta comprada para o pedido {}", order.getId());
+            if (order.getShippingIdExternal() != null) {
+                Map<String, Object> checkoutPayload = Map.of("orders", List.of(order.getShippingIdExternal()));
+                melhorEnvioClient.checkout(baseUrl, token, checkoutPayload);
+                log.info("Etiqueta comprada para o pedido {}", order.getId());
 
-            // 2. Gerar Impressão / PDF
-            Map<String, Object> printPayload = Map.of("orders", List.of(order.getShippingIdExternal()));
-            Map<String, Object> printResult = melhorEnvioClient.generatePrint(baseUrl, token, printPayload);
+                // 2. Gerar Impressão / PDF
+                Map<String, Object> printPayload = Map.of("orders", List.of(order.getShippingIdExternal()));
+                Map<String, Object> printResult = melhorEnvioClient.generatePrint(baseUrl, token, printPayload);
 
-            if (printResult.containsKey("url")) {
-                order.setLabelUrlMe((String) printResult.get("url"));
+                if (printResult != null && printResult.containsKey("url")) {
+                    order.setLabelUrlMe((String) printResult.get("url"));
+                }
             }
 
             // 3. Definir expiração conforme política (Default 30 dias)
@@ -164,7 +166,7 @@ public class ShippingAutomationService {
             orderRepository.save(order);
 
         } catch (Exception e) {
-            log.error("Falha na automação de frete para o pedido {}", order.getId(), e);
+            log.error("Falha na automação de frete para o pedido {}: {}", order.getId(), e.getMessage());
         }
     }
 }

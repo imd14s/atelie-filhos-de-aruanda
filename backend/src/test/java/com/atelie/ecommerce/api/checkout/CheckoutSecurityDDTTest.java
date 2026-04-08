@@ -68,6 +68,9 @@ public class CheckoutSecurityDDTTest {
     @MockBean
     private com.atelie.ecommerce.domain.auth.UserRepository userRepository;
 
+    @MockBean
+    private com.atelie.ecommerce.application.service.checkout.CheckoutValidationService checkoutValidationService;
+
     // ============== Testes de Caminho Feliz (CF) ==============
 
     @Test

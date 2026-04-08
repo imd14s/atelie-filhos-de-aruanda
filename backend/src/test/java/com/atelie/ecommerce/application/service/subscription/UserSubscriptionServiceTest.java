@@ -56,6 +56,12 @@ class UserSubscriptionServiceTest {
     private JpaUserAddressRepository addressRepository;
     @Mock
     private SubscriptionGateway subscriptionGateway;
+    @Mock
+    private com.atelie.ecommerce.application.service.shipping.J3FlexCepService j3FlexCepService;
+    @Mock
+    private com.atelie.ecommerce.application.service.payment.PaymentService paymentService;
+    @Mock
+    private com.atelie.ecommerce.application.service.subscription.SubscriptionCouponService couponService;
 
     @InjectMocks
     private UserSubscriptionService service;
@@ -110,6 +116,11 @@ class UserSubscriptionServiceTest {
             when(planRepository.findById(planId)).thenReturn(Optional.of(plan));
 
             if (testCase.frequencyValid) {
+                // Configurar mocks para passar pela validação de pagamento e CEP
+                lenient().when(paymentService.getOrCreateCustomerId(any(UUID.class))).thenReturn("customer-123");
+                lenient().when(paymentService.saveCard(anyString(), anyString())).thenReturn(mock(com.atelie.ecommerce.domain.payment.model.SavedCard.class));
+                lenient().when(j3FlexCepService.isEligible(anyString())).thenReturn(true);
+
                 ProductEntity product = new ProductEntity();
                 product.setId(productId);
                 product.setName("Produto Teste");

@@ -57,6 +57,10 @@ class SubscriptionLifecycleDDTTest {
     private SubscriptionGateway subscriptionGateway;
     @Mock
     private SubscriptionCouponService couponService;
+    @Mock
+    private com.atelie.ecommerce.application.service.payment.PaymentService paymentService;
+    @Mock
+    private com.atelie.ecommerce.application.service.shipping.J3FlexCepService j3FlexCepService;
 
     @InjectMocks
     private UserSubscriptionService service;
@@ -70,6 +74,12 @@ class SubscriptionLifecycleDDTTest {
         userId = UUID.randomUUID();
         planId = UUID.randomUUID();
         subscriptionId = UUID.randomUUID();
+
+        // Configurações padrão de sucesso para serviços externos
+        lenient().when(paymentService.getOrCreateCustomerId(any(UUID.class))).thenReturn("customer-123");
+        lenient().when(paymentService.saveCard(anyString(), anyString())).thenReturn(mock(com.atelie.ecommerce.domain.payment.model.SavedCard.class));
+        lenient().when(j3FlexCepService.isEligible(anyString())).thenReturn(true);
+        lenient().when(subscriptionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
     }
 
     // ========================================================================
@@ -88,7 +98,7 @@ class SubscriptionLifecycleDDTTest {
             setupPlan(scenario.planExists(), scenario.frequencyRules());
 
             SubscriptionRequest request = new SubscriptionRequest(
-                    scenario.planId,
+                    scenario.correctPlanId() ? planId : UUID.randomUUID(),
                     scenario.frequency,
                     "card_token_123",
                     null,
@@ -99,22 +109,33 @@ class SubscriptionLifecycleDDTTest {
             if (scenario.expectedErrorType != null) {
                 assertThrows(scenario.expectedErrorType, () -> service.createSubscription(userId, request));
             } else {
+                SubscriptionEntity entity = new SubscriptionEntity();
+                entity.setId(subscriptionId);
+                entity.setUser(new UserEntity());
+                entity.getUser().setId(userId);
+                entity.setPlan(new SubscriptionPlanEntity());
+                entity.getPlan().setId(planId);
+                entity.getPlan().setName("Teste");
+                entity.setItems(Collections.emptyList());
+                
+                when(subscriptionRepository.save(any())).thenReturn(entity);
+                
                 assertDoesNotThrow(() -> service.createSubscription(userId, request));
             }
         }
 
         static Stream<CreateScenario> provideCreateScenarios() {
             return Stream.of(
-                    new CreateScenario("T01: [CF] Criar assinatura mensal válida", UUID.randomUUID(), "MONTHLY", true, true, List.of("MONTHLY", "WEEKLY"), null),
-                    new CreateScenario("T02: [CF] Criar assinatura semanal", UUID.randomUUID(), "WEEKLY", true, true, List.of("MONTHLY", "WEEKLY"), null),
-                    new CreateScenario("T03: [BC] Frequência inválida para o plano", UUID.randomUUID(), "YEARLY", true, true, List.of("MONTHLY", "WEEKLY"), IllegalArgumentException.class),
-                    new CreateScenario("T04: [BC] Usuário não encontrado", UUID.randomUUID(), "MONTHLY", false, true, List.of("MONTHLY"), NotFoundException.class),
-                    new CreateScenario("T05: [BC] Plano não encontrado", UUID.randomUUID(), "MONTHLY", true, false, List.of("MONTHLY"), NotFoundException.class),
-                    new CreateScenario("T06: [FE] Sem regras de frequência no plano", UUID.randomUUID(), "MONTHLY", true, true, List.of(), IllegalArgumentException.class)
+                    new CreateScenario("T01: [CF] Criar assinatura mensal válida", true, "MONTHLY", true, true, List.of("MONTHLY", "WEEKLY"), null),
+                    new CreateScenario("T02: [CF] Criar assinatura semanal", true, "WEEKLY", true, true, List.of("MONTHLY", "WEEKLY"), null),
+                    new CreateScenario("T03: [BC] Frequência inválida para o plano", true, "YEARLY", true, true, List.of("MONTHLY", "WEEKLY"), IllegalArgumentException.class),
+                    new CreateScenario("T04: [BC] Usuário não encontrado", true, "MONTHLY", false, true, List.of("MONTHLY"), NotFoundException.class),
+                    new CreateScenario("T05: [BC] Plano não encontrado", false, "MONTHLY", true, false, List.of("MONTHLY"), NotFoundException.class),
+                    new CreateScenario("T06: [FE] Sem regras de frequência no plano", true, "MONTHLY", true, true, List.of(), IllegalArgumentException.class)
             );
         }
 
-        record CreateScenario(String description, UUID planId, String frequency,
+        record CreateScenario(String description, boolean correctPlanId, String frequency,
                               boolean userExists, boolean planExists, List<String> frequencyRules,
                               Class<? extends Exception> expectedErrorType) {}
     }
@@ -140,6 +161,8 @@ class SubscriptionLifecycleDDTTest {
                 UserEntity user = new UserEntity();
                 user.setId(userId);
                 subscription.setUser(user);
+                subscription.setPlan(new SubscriptionPlanEntity());
+                subscription.getPlan().setId(UUID.randomUUID());
                 subscription.setStatus("ACTIVE");
 
                 when(subscriptionRepository.findById(subscriptionId)).thenReturn(Optional.of(subscription));
@@ -229,9 +252,10 @@ class SubscriptionLifecycleDDTTest {
         void cancelThenReactivate_ShouldWork() {
             SubscriptionEntity subscription = new SubscriptionEntity();
             subscription.setId(subscriptionId);
-            UserEntity user = new UserEntity();
-            user.setId(userId);
-            subscription.setUser(user);
+            subscription.setUser(new UserEntity());
+            subscription.getUser().setId(userId);
+            subscription.setPlan(new SubscriptionPlanEntity());
+            subscription.getPlan().setId(planId);
             subscription.setStatus("CANCELLED");
 
             when(subscriptionRepository.findById(subscriptionId)).thenReturn(Optional.of(subscription));
@@ -254,7 +278,7 @@ class SubscriptionLifecycleDDTTest {
                     new ArrayList<>()
             );
 
-            assertThrows(IllegalArgumentException.class, () -> service.createSubscription(userId, request));
+            assertThrows(NotFoundException.class, () -> service.createSubscription(userId, request));
         }
 
         @Test
@@ -280,9 +304,10 @@ class SubscriptionLifecycleDDTTest {
         void updateToInvalidStatus_ShouldHandle() {
             SubscriptionEntity subscription = new SubscriptionEntity();
             subscription.setId(subscriptionId);
-            UserEntity user = new UserEntity();
-            user.setId(userId);
-            subscription.setUser(user);
+            subscription.setUser(new UserEntity());
+            subscription.getUser().setId(userId);
+            subscription.setPlan(new SubscriptionPlanEntity());
+            subscription.getPlan().setId(planId);
             subscription.setStatus("ACTIVE");
 
             when(subscriptionRepository.findById(subscriptionId)).thenReturn(Optional.of(subscription));
@@ -312,6 +337,7 @@ class SubscriptionLifecycleDDTTest {
             when(plan.getId()).thenReturn(planId);
             when(plan.getName()).thenReturn("Plano Teste");
             when(plan.getBasePrice()).thenReturn(new BigDecimal("99.90"));
+            when(plan.getIsCouponPack()).thenReturn(false);
 
             List<SubscriptionFrequencyRuleEntity> rules = new ArrayList<>();
             for (String freq : frequencies) {

@@ -19,7 +19,7 @@ class MarketingArchitectureDDTTest {
     void marketingServicesShouldNotImportApiDtos() {
         ArchRule rule = noClasses()
             .that().resideInAPackage("com.atelie.ecommerce.application.service.marketing..")
-            .should().dependOnClassesThat().resideInAPackage("com.atelie.ecommerce.application.dto...");
+            .should().dependOnClassesThat().resideInAPackage("com.atelie.ecommerce.application.dto..");
         
         rule.check(classes);
     }
@@ -28,7 +28,7 @@ class MarketingArchitectureDDTTest {
     @DisplayName("MarketingMetricsService não deve importar MarketingMetricsResponse")
     void marketingMetricsShouldNotImportApiDtos() {
         ArchRule rule = noClasses()
-            .that().resideInAPackage("com.atelie.ecommerce.application.service.marketing.MarketingMetricsService")
+            .that().haveFullyQualifiedName("com.atelie.ecommerce.application.service.marketing.MarketingMetricsService")
             .should().dependOnClassesThat().resideInAPackage("com.atelie.ecommerce.application.dto.marketing..");
         
         rule.check(classes);

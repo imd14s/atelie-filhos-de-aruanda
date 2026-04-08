@@ -9,6 +9,9 @@ import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -28,6 +31,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -40,7 +44,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public class CheckoutDDTTest {
 
     @Autowired
+    private org.springframework.web.context.WebApplicationContext context;
+
+    @Autowired
     private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        // Garantindo que o UserPrincipal esteja disponível para o @AuthenticationPrincipal
+        UUID userId = UUID.randomUUID();
+        com.atelie.ecommerce.application.security.UserPrincipal principal = 
+            com.atelie.ecommerce.application.security.UserPrincipal.create(
+                userId.toString(), "Test", "test@test.com", null, 
+                java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
+        
+        org.springframework.security.core.Authentication auth = 
+            new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                principal, null, principal.getAuthorities());
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(auth);
+    }
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -54,30 +76,51 @@ public class CheckoutDDTTest {
     @MockBean
     private MercadoPagoCustomerClient mpCustomerClient;
 
-    private static Stream<Arguments> provideCheckoutScenarios() {
-        return Stream.of(
-            Arguments.of(
-                "pix", "pix", "pending", HttpStatus.CREATED
+    @MockBean
+    private com.atelie.ecommerce.domain.catalog.gateway.ProductGateway productGateway;
+
+    @MockBean
+    private com.atelie.ecommerce.domain.catalog.gateway.ProductVariantGateway variantGateway;
+
+    @MockBean
+    private com.atelie.ecommerce.application.service.inventory.InventoryService inventoryService;
+
+    @MockBean
+    private com.atelie.ecommerce.application.service.marketing.CouponService couponService;
+
+    @MockBean
+    private com.atelie.ecommerce.application.service.user.UserProfileService userProfileService;
+
+    static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments> provideCheckoutScenarios() {
+        return java.util.stream.Stream.of(
+            org.junit.jupiter.params.provider.Arguments.of(
+                "Joao Pix", "joao.pix@test.com", "pix", "67563895809", "(11) 99999-8888",
+                HttpStatus.CREATED, "pending"
             ),
-            Arguments.of(
-                "card", "visa", "approved", HttpStatus.CREATED
+            org.junit.jupiter.params.provider.Arguments.of(
+                "Maria Card", "maria.card@test.com", "card", "67563895809", "(11) 99999-8888",
+                HttpStatus.CREATED, "approved"
             )
         );
     }
 
-    @ParameterizedTest
-    @MethodSource("provideCheckoutScenarios")
-    void processCheckout_DDT(String method, String type, String expectedPaymentStatus, HttpStatus expectedHttpStatus) throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.MethodSource("provideCheckoutScenarios")
+    @DisplayName("DDT: Deve processar diferentes cenários de checkout")
+    void processCheckout_DDT(String name, String email, String method, String document, String phone, 
+                            HttpStatus expectedHttpStatus, String expectedPaymentStatus) throws Exception {
         UUID productId = UUID.randomUUID();
-        CheckoutItemRequest item = new CheckoutItemRequest(productId, null, 1);
+        List<CheckoutItemRequest> items = List.of(new CheckoutItemRequest(productId, null, 1));
         CheckoutShippingRequest shipping = new CheckoutShippingRequest(
                 "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
                 BigDecimal.ZERO, "Correios"
         );
         CheckoutProcessRequest request = new CheckoutProcessRequest(
-                "João", "joao@test.com", method, type, "token_123", null, 
-                "12345678909", "CPF", 1, List.of(item), shipping, 
-                null, BigDecimal.ZERO, false, null, null, null, null, null, "11999998888", null
+                name, email, method, method.equals("pix") ? "pix" : "visa", 
+                "token_123", "card_123", 
+                document, "CPF", 1, items, shipping, 
+                null, BigDecimal.ZERO, false, "issuer_123", 
+                "google", "cpc", "campaign", "device_123", phone, "123"
         );
 
         Order mockOrder = Order.builder()
@@ -97,6 +140,31 @@ public class CheckoutDDTTest {
             );
 
         when(mpCustomerClient.getOrCreateCustomerId(any(UUID.class))).thenReturn("cust_123");
+        
+        com.atelie.ecommerce.domain.catalog.model.Product mockProduct = 
+            com.atelie.ecommerce.domain.catalog.model.Product.builder()
+                .id(productId)
+                .name("Test Product")
+                .active(true)
+                .price(new BigDecimal("100.00"))
+                .build();
+        when(productGateway.findById(any(UUID.class))).thenReturn(java.util.Optional.of(mockProduct));
+        
+        com.atelie.ecommerce.domain.catalog.model.ProductVariant mockVariant = 
+            com.atelie.ecommerce.domain.catalog.model.ProductVariant.builder()
+                .id(productId)
+                .name("Test Variant")
+                .active(true)
+                .price(new BigDecimal("100.00"))
+                .stockQuantity(100)
+                .build();
+        when(variantGateway.findById(any(UUID.class))).thenReturn(java.util.Optional.of(mockVariant));
+        
+        when(inventoryService.getStock(any(UUID.class))).thenReturn(100);
+        
+        // Mock UserProfileService required by CheckoutService
+        doNothing().when(userProfileService).updateProfileIfMissing(any(), any(), any(), any());
+        
         when(orderService.createOrder(any(), any())).thenReturn(mockOrder);
         when(paymentService.processPayment(any())).thenReturn(mockPayment);
 
@@ -105,5 +173,30 @@ public class CheckoutDDTTest {
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().is(expectedHttpStatus.value()))
                 .andExpect(jsonPath("$.payment.status").value(expectedPaymentStatus));
+    }
+
+    @Test
+    @DisplayName("Deve retornar 409 se houver pedido duplicado (violação de integridade)")
+    void checkout_DuplicateOrderUniqueConstraint_ReturnsConflict() throws Exception {
+        UUID productId = UUID.randomUUID();
+        CheckoutItemRequest item = new CheckoutItemRequest(productId, null, 1);
+        CheckoutShippingRequest shipping = new CheckoutShippingRequest(
+                "Rua A", "123", null, "Centro", "Cidade", "ST", "12345678",
+                BigDecimal.ZERO, "Correios"
+        );
+        CheckoutProcessRequest request = new CheckoutProcessRequest(
+                "João", "joao@test.com", "pix", "pix", null, null, 
+                "19128543087", "CPF", 1, List.of(item), shipping, 
+                null, BigDecimal.ZERO, false, null, null, null, null, null, "(11) 99999-8888", null
+        );
+
+        when(mpCustomerClient.getOrCreateCustomerId(any(UUID.class))).thenReturn("cust_123");
+        when(orderService.createOrder(any(), any()))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException("duplicate key value violates unique constraint"));
+
+        mockMvc.perform(post("/api/checkout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().is4xxClientError());
     }
 }

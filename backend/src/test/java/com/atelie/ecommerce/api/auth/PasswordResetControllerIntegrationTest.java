@@ -51,7 +51,7 @@ class PasswordResetControllerIntegrationTest {
         mockMvc.perform(post("/api/auth/password-reset/requests")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -74,6 +74,6 @@ class PasswordResetControllerIntegrationTest {
         mockMvc.perform(post("/api/auth/password-reset/confirm")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 }

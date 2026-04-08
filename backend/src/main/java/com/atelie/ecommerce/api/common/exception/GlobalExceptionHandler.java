@@ -7,6 +7,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -52,6 +53,8 @@ public class GlobalExceptionHandler {
                         String fieldName = ((FieldError) error).getField();
                         String errorMessage = error.getDefaultMessage();
                         errors.put(fieldName, errorMessage);
+                        log.warn("Erro de validação no campo '{}': {} (Valor rejeitado: {})", 
+                                fieldName, errorMessage, ((FieldError) error).getRejectedValue());
                 });
 
                 ErrorResponse response = new ErrorResponse(
@@ -64,6 +67,28 @@ public class GlobalExceptionHandler {
 
                 error4xxCounter.increment();
                 return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(response);
+        }
+
+        /**
+         * Trata erros de desserialização (JSON inválido, tipos incompatíveis).
+         * Retorna 400 Bad Request.
+         */
+        @ExceptionHandler(HttpMessageNotReadableException.class)
+        public ResponseEntity<ErrorResponse> handleMessageNotReadable(
+                        HttpMessageNotReadableException ex,
+                        HttpServletRequest request) {
+
+                log.warn("Erro de desserialização JSON (400 Bad Request): {}", ex.getMessage());
+
+                ErrorResponse response = new ErrorResponse(
+                                "about:blank",
+                                "Requisição Inválida",
+                                HttpStatus.BAD_REQUEST.value(),
+                                "O formato da requisição é inválido ou contém tipos de dados incompatíveis.",
+                                request.getRequestURI());
+
+                error4xxCounter.increment();
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
 
         /**
@@ -255,6 +280,7 @@ public class GlobalExceptionHandler {
                         IllegalArgumentException ex,
                         HttpServletRequest request) {
 
+                log.warn("Argumento ilegal interceptado (422 Unprocessable): {}", ex.getMessage());
                 ErrorResponse response = new ErrorResponse(
                                 "about:blank",
                                 "Argumento Inválido",

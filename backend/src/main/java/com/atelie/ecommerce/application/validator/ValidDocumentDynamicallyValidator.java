@@ -25,21 +25,24 @@ public class ValidDocumentDynamicallyValidator implements ConstraintValidator<Va
 
         try {
             // Busca dinâmica compatível com Classes (Bean) e Records
-            String documento = getFieldValue(value, "customerDocument", "documento")
+            String documento = getFieldValue(value, "customerDocument", "documento", "document")
                     .map(Object::toString)
                     .orElse(null);
             
-            Object tipoDocumentoRaw = getFieldValue(value, "customerDocumentType", "tipoDocumento")
+            Object tipoDocumentoRaw = getFieldValue(value, "customerDocumentType", "tipoDocumento", "documentType")
                     .orElse(null);
 
             if (documento == null || documento.isBlank()) {
+                System.out.println("[VALIDATOR] Documento NULO ou VAZIO para objeto: " + value.getClass().getSimpleName());
                 return true;
             }
 
             if (tipoDocumentoRaw == null) {
+                System.out.println("[VALIDATOR] TipoDocumento NULO para objeto: " + value.getClass().getSimpleName());
                 return false;
             }
 
+            System.out.println("[VALIDATOR] Doc: " + documento + " | Tipo: " + tipoDocumentoRaw);
             ValidDocument.DocumentType documentType;
             if (tipoDocumentoRaw instanceof ValidDocument.DocumentType) {
                 documentType = (ValidDocument.DocumentType) tipoDocumentoRaw;
@@ -51,13 +54,18 @@ public class ValidDocumentDynamicallyValidator implements ConstraintValidator<Va
             String docOnlyNumbers = documento.replaceAll("[^0-9]", "");
 
             if (documentType == ValidDocument.DocumentType.CPF) {
-                return cpfValidator.isValid(docOnlyNumbers, null);
+                boolean valid = cpfValidator.isValid(docOnlyNumbers, null);
+                System.out.println("[VALIDATOR] Resultado CPF: " + valid);
+                return valid;
             } else if (documentType == ValidDocument.DocumentType.CNPJ) {
-                return cnpjValidator.isValid(docOnlyNumbers, null);
+                boolean valid = cnpjValidator.isValid(docOnlyNumbers, null);
+                System.out.println("[VALIDATOR] Resultado CNPJ: " + valid);
+                return valid;
             }
 
             return true;
         } catch (Exception e) {
+            System.out.println("[VALIDATOR] ERRO: " + e.getMessage());
             return false;
         }
     }
@@ -67,6 +75,23 @@ public class ValidDocumentDynamicallyValidator implements ConstraintValidator<Va
      */
     private Optional<Object> getFieldValue(Object target, String... possibleNames) {
         Class<?> clazz = target.getClass();
+        
+        // Se for um record, podemos tentar acessar os componentes diretamente para maior performance/segurança
+        if (clazz.isRecord()) {
+            for (java.lang.reflect.RecordComponent comp : clazz.getRecordComponents()) {
+                for (String name : possibleNames) {
+                    if (comp.getName().equals(name)) {
+                        try {
+                            return Optional.ofNullable(comp.getAccessor().invoke(target));
+                        } catch (Exception e) {
+                            // Ignora e continua
+                        }
+                    }
+                }
+            }
+        }
+
+        // Fallback para POJOs normais (Beans) ou se a detecção de record falhar
         for (String name : possibleNames) {
             try {
                 // Tenta padrão Record ou método direto

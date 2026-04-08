@@ -67,7 +67,7 @@ public class StorefrontIntegrationTest {
     }
 
     @Test
-    void shippingQuote_InvalidCep_ShouldReturnBadRequest() throws Exception {
+    void shippingQuote_InvalidCep_ShouldReturnUnprocessableEntity() throws Exception {
         String invalidJson = "{\"zipCode\": \"\", \"items\": []}";
 
         mockMvc.perform(post("/api/shipping/quotes")

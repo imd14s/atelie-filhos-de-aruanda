@@ -53,9 +53,9 @@ public class PasswordResetDDTTest {
     private static Stream<Arguments> requestScenarios() {
         return Stream.of(
             Arguments.of(new RequestScenario("Sucesso: Email válido", "user@example.com", HttpStatus.OK)),
-            Arguments.of(new RequestScenario("Erro: Email inválido", "not-an-email", HttpStatus.BAD_REQUEST)),
-            Arguments.of(new RequestScenario("Erro: Email em branco", "", HttpStatus.BAD_REQUEST)),
-            Arguments.of(new RequestScenario("Erro: Email nulo", null, HttpStatus.BAD_REQUEST))
+            Arguments.of(new RequestScenario("Erro: Email inválido", "not-an-email", HttpStatus.UNPROCESSABLE_ENTITY)),
+            Arguments.of(new RequestScenario("Erro: Email em branco", "", HttpStatus.UNPROCESSABLE_ENTITY)),
+            Arguments.of(new RequestScenario("Erro: Email nulo", null, HttpStatus.UNPROCESSABLE_ENTITY))
         );
     }
 
@@ -88,12 +88,12 @@ public class PasswordResetDDTTest {
             Arguments.of(new ConfirmScenario("Sucesso: Dados válidos", "token-valid", "novaSenha123", HttpStatus.NO_CONTENT, null)),
             
             // Validações de DTO
-            Arguments.of(new ConfirmScenario("Erro: Token em branco", "", "senha123", HttpStatus.BAD_REQUEST, null)),
-            Arguments.of(new ConfirmScenario("Erro: Senha muito curta", "token", "123", HttpStatus.BAD_REQUEST, null)),
-            Arguments.of(new ConfirmScenario("Erro: Senha em branco", "token", "", HttpStatus.BAD_REQUEST, null)),
+            Arguments.of(new ConfirmScenario("Erro: Token em branco", "", "senha123", HttpStatus.UNPROCESSABLE_ENTITY, null)),
+            Arguments.of(new ConfirmScenario("Erro: Senha muito curta", "token", "123", HttpStatus.UNPROCESSABLE_ENTITY, null)),
+            Arguments.of(new ConfirmScenario("Erro: Senha em branco", "token", "", HttpStatus.UNPROCESSABLE_ENTITY, null)),
             
             // Erros de Negócio (Service)
-            Arguments.of(new ConfirmScenario("Erro: Token inválido/expirado", "token-inv", "senha123", HttpStatus.BAD_REQUEST, new IllegalArgumentException("Token inválido")))
+            Arguments.of(new ConfirmScenario("Erro: Token inválido/expirado", "token-inv", "senha123", HttpStatus.UNPROCESSABLE_ENTITY, new IllegalArgumentException("Token inválido")))
         );
     }
 

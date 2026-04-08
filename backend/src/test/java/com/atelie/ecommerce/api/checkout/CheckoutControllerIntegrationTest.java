@@ -3,6 +3,7 @@ package com.atelie.ecommerce.api.checkout;
 import com.atelie.ecommerce.application.dto.checkout.CheckoutItemRequest;
 import com.atelie.ecommerce.application.dto.checkout.CheckoutProcessRequest;
 import com.atelie.ecommerce.application.dto.checkout.CheckoutShippingRequest;
+import com.atelie.ecommerce.application.service.checkout.CheckoutValidationService;
 import com.atelie.ecommerce.domain.payment.model.PaymentResponse;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient;
@@ -51,6 +52,9 @@ class CheckoutControllerIntegrationTest {
 
     @MockBean
     private MercadoPagoCustomerClient mpCustomerClient;
+
+    @MockBean
+    private CheckoutValidationService checkoutValidationService;
 
     @Test
     @DisplayName("Deve processar checkout com sucesso para PIX")

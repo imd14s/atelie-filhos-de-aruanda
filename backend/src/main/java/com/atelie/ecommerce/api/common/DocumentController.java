@@ -17,7 +17,7 @@ public class DocumentController {
 
     @PostMapping("/validate")
     @Operation(summary = "Valida um documento (CPF ou CNPJ)")
-    public ResponseEntity<Void> validateDocument(@Valid @RequestBody DocumentValidateRequest request) {
+    public ResponseEntity<java.util.Map<String, Object>> validateDocument(@Valid @RequestBody DocumentValidateRequest request) {
         String document = request.getDocument().replaceAll("\\D", "");
         String type = request.getDocumentType().toUpperCase();
         
@@ -34,7 +34,7 @@ public class DocumentController {
             throw new IllegalArgumentException("Documento inválido.");
         }
         
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(java.util.Map.of("valid", true));
     }
     
     private boolean isValidCPF(String cpf) {

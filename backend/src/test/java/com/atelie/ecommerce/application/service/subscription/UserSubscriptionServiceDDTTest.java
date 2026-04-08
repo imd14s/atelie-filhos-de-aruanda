@@ -47,6 +47,12 @@ class UserSubscriptionServiceDDTTest {
     private JpaUserAddressRepository addressRepository;
     @Mock
     private SubscriptionGateway subscriptionGateway;
+    @Mock
+    private com.atelie.ecommerce.application.service.payment.PaymentService paymentService;
+    @Mock
+    private com.atelie.ecommerce.application.service.shipping.J3FlexCepService j3FlexCepService;
+    @Mock
+    private SubscriptionCouponService couponService;
 
     @InjectMocks
     private UserSubscriptionService service;
@@ -96,6 +102,11 @@ class UserSubscriptionServiceDDTTest {
             }
 
             when(subscriptionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            // Configurações padrão de sucesso
+            lenient().when(paymentService.getOrCreateCustomerId(any(UUID.class))).thenReturn("customer-123");
+            lenient().when(paymentService.saveCard(anyString(), anyString())).thenReturn(mock(com.atelie.ecommerce.domain.payment.model.SavedCard.class));
+            lenient().when(j3FlexCepService.isEligible(anyString())).thenReturn(true);
 
             SubscriptionRequest request = new SubscriptionRequest(scenario.planId(), scenario.frequency(), "token", null, true, new ArrayList<>());
 
