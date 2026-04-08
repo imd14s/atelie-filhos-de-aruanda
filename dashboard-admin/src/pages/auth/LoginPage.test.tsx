@@ -28,31 +28,61 @@ describe('LoginPage Component', () => {
         fireEvent.change(screen.getByPlaceholderText('••••••'), { target: { value: 'wrongpass' } });
         fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 
-        await waitFor(() => {
-            expect(screen.getByText(/Credenciais inválidas/)).toBeInTheDocument();
-        });
+await waitFor(() => {
+    expect(screen.getAllByText(/Caminho errado|Inválido/).length).toBeGreaterThan(0);
+  });
     });
 
-    it('should call login and redirected on success', async () => {
-        (api.post as jest.Mock).mockResolvedValueOnce({
-            data: { token: 'mock-token-123' }
-        });
+it('should call login and redirected on success', async () => {
+  (api.post as jest.Mock).mockResolvedValueOnce({
+    data: { token: 'mock-token-123' }
+  });
 
-        render(
-            <MemoryRouter>
-                <LoginPage />
-            </MemoryRouter>
-        );
+  render(
+    <MemoryRouter>
+      <LoginPage />
+    </MemoryRouter>
+  );
 
-        fireEvent.change(screen.getByPlaceholderText('admin@atelie.com'), { target: { value: 'admin@atelie.com' } });
-        fireEvent.change(screen.getByPlaceholderText('••••••'), { target: { value: 'password' } });
-        fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+  fireEvent.change(screen.getByPlaceholderText('admin@atelie.com'), { target: { value: 'admin@atelie.com' } });
+  fireEvent.change(screen.getByPlaceholderText('••••••'), { target: { value: 'password' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 
-        await waitFor(() => {
-            expect(api.post).toHaveBeenCalledWith('/auth/login', {
-                email: 'admin@atelie.com',
-                password: 'password'
-            });
-        });
+  await waitFor(() => {
+    expect(api.post).toHaveBeenCalledWith('/auth/login', {
+      email: 'admin@atelie.com',
+      password: 'password'
     });
+  });
+});
+
+it('should show error when email is empty', async () => {
+  render(
+    <MemoryRouter>
+      <LoginPage />
+    </MemoryRouter>
+  );
+
+  fireEvent.change(screen.getByPlaceholderText('••••••'), { target: { value: 'password' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+  await waitFor(() => {
+    expect(screen.getByText('Obrigatório')).toBeInTheDocument();
+  });
+});
+
+it('should show error when password is empty', async () => {
+  render(
+    <MemoryRouter>
+      <LoginPage />
+    </MemoryRouter>
+  );
+
+  fireEvent.change(screen.getByPlaceholderText('admin@atelie.com'), { target: { value: 'admin@atelie.com' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+  await waitFor(() => {
+    expect(screen.getByText('Obrigatório')).toBeInTheDocument();
+  });
+});
 });

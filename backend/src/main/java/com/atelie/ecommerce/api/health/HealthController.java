@@ -30,11 +30,11 @@ public class HealthController {
      *
      * @return status textual (ex.: "OK")
      */
-    @GetMapping(value = "/api/health", produces = "text/plain;charset=UTF-8")
-    public ResponseEntity<String> apiHealth() {
-        return ResponseEntity.ok()
-                .contentType(TEXT_PLAIN_UTF8)
-                .body(healthService.getStatus());
-    }
+@GetMapping(value = "/api/health", produces = {MediaType.ALL_VALUE, "text/plain;charset=UTF-8"})
+public ResponseEntity<String> apiHealth() {
+    return ResponseEntity.ok()
+        .contentType(TEXT_PLAIN_UTF8)
+        .body(healthService.getStatus());
+}
 
 }

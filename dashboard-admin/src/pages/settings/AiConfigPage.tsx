@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Save, AlertCircle, Zap } from 'lucide-react';
+import { Save, AlertCircle } from 'lucide-react';
 import { api } from '../../api/axios';
 
 interface AiConfigFormData {

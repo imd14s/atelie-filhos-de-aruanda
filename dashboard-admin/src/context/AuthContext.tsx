@@ -18,9 +18,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const validateToken = async () => {
       try {
-        // Tenta bater num endpoint leve para ver se o token é válido e o back está vivo
-        // Se der erro de rede, ou 401, cai no catch e desloga
-        await api.get('/health');
+        await api.get('/auth/me');
         setIsAuthenticated(true);
       } catch {
         setIsAuthenticated(false);
