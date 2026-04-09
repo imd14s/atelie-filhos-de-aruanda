@@ -24,12 +24,17 @@ describe('OrdersPage Component', () => {
     it('should render orders list correctly', async () => {
         render(<OrdersPage />);
 
-        expect(await screen.findByText('Cliente 1')).toBeInTheDocument();
-        expect(screen.getByText('Cliente 2')).toBeInTheDocument();
+        const cliente1Elements = await screen.findAllByText('Cliente 1');
+        expect(cliente1Elements.length).toBeGreaterThan(0);
+        const cliente2Elements = screen.getAllByText('Cliente 2');
+        expect(cliente2Elements.length).toBeGreaterThan(0);
         // Check for presence of formatted total (ignoring exact locale formatting)
-        expect(screen.getByText(/100,00/)).toBeInTheDocument();
-        expect(screen.getByText('Pago')).toBeInTheDocument();
-        expect(screen.getByText('Pendente')).toBeInTheDocument();
+        const totalElements = screen.getAllByText(/100,00/);
+        expect(totalElements.length).toBeGreaterThan(0);
+        const pagoElements = screen.getAllByText('Pago');
+        expect(pagoElements.length).toBeGreaterThan(0);
+        const pendenteElements = screen.getAllByText('Pendente');
+        expect(pendenteElements.length).toBeGreaterThan(0);
     });
 
     it('should open cancel modal and cancel order', async () => {

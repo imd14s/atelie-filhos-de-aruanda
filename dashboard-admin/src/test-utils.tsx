@@ -99,16 +99,18 @@ jest.mock('./services/AdminProviderService', () => ({
 }));
 
 jest.mock('./services/ProductService', () => ({
-    ProductService: {
-        getAll: jest.fn(() => Promise.resolve([])),
-        getById: jest.fn(),
-        create: jest.fn(),
-        update: jest.fn(),
-        delete: jest.fn(),
-        toggleActive: jest.fn(),
-        toggleAlert: jest.fn(),
-        generateDescription: jest.fn(),
-    }
+  ProductService: {
+    getAll: jest.fn(() => Promise.resolve([])),
+    getById: jest.fn(),
+    create: jest.fn(),
+    createJson: jest.fn(),
+    update: jest.fn(),
+    updateJson: jest.fn(),
+    delete: jest.fn(),
+    toggleActive: jest.fn(),
+    toggleAlert: jest.fn(),
+    generateDescription: jest.fn(),
+  }
 }));
 
 jest.mock('./services/StockAlertService', () => ({

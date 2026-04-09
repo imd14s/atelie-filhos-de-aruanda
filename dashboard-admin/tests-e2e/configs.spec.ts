@@ -76,14 +76,14 @@ const integrationValidationMatrix: readonly IntegrationValidationScenario[] = [
 
 test.describe('Dashboard Phase 5: Critical Configurations - DDT Pattern', () => {
 
-    test.beforeEach(async ({ page }) => {
-        await page.goto('/login');
-        await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com.br');
-        await page.getByPlaceholder("••••••").fill('admin123');
-        await page.getByRole('button', { name: /Entrar/i }).click();
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/login');
+    await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
+    await page.getByPlaceholder("••••••").fill('***REMOVED***');
+    await page.getByRole('button', { name: /Entrar/i }).click();
 
-        await page.goto('/settings/integrations');
-    });
+    await page.goto('/settings/integrations');
+  });
 
     // DDT: Mercado Pago Credentials - Matrix Execution
     for (const scenario of mercadoPagoMatrix) {

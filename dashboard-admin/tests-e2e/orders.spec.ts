@@ -74,14 +74,14 @@ const orderFilterMatrix: readonly OrderFilterScenario[] = [
 
 test.describe('Dashboard Phase 3: Orders Flow - DDT Pattern', () => {
 
-    test.beforeEach(async ({ page }) => {
-        await page.goto('/login');
-        await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com.br');
-        await page.getByPlaceholder("••••••").fill('admin123');
-        await page.getByRole('button', { name: /Entrar/i }).click();
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/login');
+    await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
+    await page.getByPlaceholder("••••••").fill('***REMOVED***');
+    await page.getByRole('button', { name: /Entrar/i }).click();
 
-        await page.goto('/orders');
-    });
+    await page.goto('/orders');
+  });
 
     // DDT: Order Search - Matrix Execution
     for (const scenario of orderSearchMatrix) {

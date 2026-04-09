@@ -15,7 +15,20 @@ jest.mock('../../context/ToastContext', () => ({
 }), { virtual: true });
 
 jest.mock('../../services/CategoryService');
-jest.mock('../../services/ProductService');
+jest.mock('../../services/ProductService', () => {
+  const mockProductService = {
+    getAll: jest.fn(),
+    getById: jest.fn(),
+    create: jest.fn(),
+    createJson: jest.fn(),
+    update: jest.fn(),
+    delete: jest.fn(),
+    toggleActive: jest.fn(),
+    toggleAlert: jest.fn(),
+    generateDescription: jest.fn(),
+  };
+  return { ProductService: mockProductService, ...mockProductService };
+});
 jest.mock('../../services/AdminProviderService');
 
 jest.mock('../../components/products/CreatableCategorySelect', () => ({
@@ -176,18 +189,21 @@ describe('ProductForm Gaps Coverage', () => {
             { id: '1', name: 'Altar', active: true },
             { id: '999', name: 'Nova Categoria Custom', active: true }
         ]);
-        (ProductService.create as jest.Mock).mockResolvedValue({ id: 'p1' });
+(ProductService as any).createJson.mockResolvedValue({ id: 'p1' });
+  if ((ProductService as any).createJson) {
+    (ProductService.createJson as jest.Mock).mockResolvedValue({ id: 'p1' });
+  }
 
-        fireEvent.click(screen.getByText(/Salvar Produto/i));
+  fireEvent.click(screen.getByText(/Salvar Produto/i));
 
-        await waitFor(() => {
-            expect(CategoryService.create).toHaveBeenCalled();
-            expect(CategoryService.getAll).toHaveBeenCalled();
-            // Verify ProductService.create was called with the recovered category ID '999'
-            expect(ProductService.create).toHaveBeenCalledWith(expect.objectContaining({
-                category: '999'
-            }));
-        });
+await waitFor(() => {
+    expect(CategoryService.create).toHaveBeenCalled();
+    expect(CategoryService.getAll).toHaveBeenCalled();
+    // Verify ProductService.createJson was called with the recovered category ID '999'
+    expect((ProductService as any).createJson).toHaveBeenCalledWith(expect.objectContaining({
+      category: '999'
+    }));
+  });
     });
 
     /**
@@ -241,22 +257,23 @@ describe('ProductForm Gaps Coverage', () => {
         fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
         fireEvent.click(screen.getByTestId('save-variant-btn'));
 
-        // Submetemos para ver quem é o pai
-        (ProductService.create as jest.Mock).mockResolvedValue({ id: 'p' });
-        
-        // Remove the 1st variant (parent)
+// Submetemos para ver quem é o pai
+    (ProductService as any).createJson.mockResolvedValue({ id: 'p' });
+    (ProductService.createJson as jest.Mock).mockResolvedValue({ id: 'p' });
+
+    // Remove the 1st variant (parent)
         const removeButtons = screen.getAllByTitle(/Remover/i);
         fireEvent.click(removeButtons[0]);
 
         // Save
         fireEvent.click(screen.getByText(/Salvar Produto/i));
 
-        await waitFor(() => {
-            // Verify that the second variant (now the only one) is marked as isMain/parent
-            const call = (ProductService.create as jest.Mock).mock.calls[0][0];
-            expect(call.variants[0].sku).toBe('SKU-S');
-            expect(call.variants[0].isMain).toBe(true);
-        });
+await waitFor(() => {
+    // Verify that the second variant (now the only one) is marked as isMain/parent
+    const call = ((ProductService as any).createJson as jest.Mock).mock.calls[0][0];
+    expect(call.variants[0].sku).toBe('SKU-S');
+    expect(call.variants[0].isMain).toBe(true);
+  });
     });
 
     /**

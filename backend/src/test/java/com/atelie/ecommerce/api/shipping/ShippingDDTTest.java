@@ -2,6 +2,7 @@ package com.atelie.ecommerce.api.shipping;
 
 import com.atelie.ecommerce.application.dto.shipping.ShippingQuoteRequest;
 import com.atelie.ecommerce.domain.service.model.ServiceProvider;
+import com.atelie.ecommerce.domain.service.model.ServiceType;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
 import com.atelie.ecommerce.infrastructure.serviceengine.ServiceOrchestrator;
 import com.atelie.ecommerce.infrastructure.serviceengine.ServiceResult;
@@ -52,32 +53,38 @@ public class ShippingDDTTest {
 
     private static Stream<Arguments> provideShippingScenarios() {
         return Stream.of(
-            // Scenario 1: Success with one provider
+            // SCEN_SQ_CF_01: Sucesso básico - um provedor
             Arguments.of(
                 "01001000", 
                 new BigDecimal("100.00"), 
-                List.of(ServiceProvider.builder().code("CORREIOS").name("Correios").enabled(true).serviceType(com.atelie.ecommerce.domain.service.model.ServiceType.SHIPPING).build()),
+                List.of(correiosProvider()),
                 new ServiceResult(true, "CORREIOS", Map.of("eligible", true, "cost", 25.50, "delivery_time", 5), null),
                 200,
-                "$.shippingCost", 25.5
+                "$.shippingCost", 25.5,
+                "$.eligible", true,
+                null, null
             ),
-            // Scenario 2: No providers enabled
+            // SCEN_SQ_CF_02: Nenhum provedor habilitado
             Arguments.of(
                 "01001000", 
                 new BigDecimal("100.00"), 
                 List.of(),
                 null,
                 200,
-                "$.provider", "CONFIG_MISSING"
+                "$.provider", "CONFIG_MISSING",
+                "$.eligible", false,
+                null, null
             ),
-            // Scenario 3: Provider returns non-eligible
+            // SCEN_SQ_FE_01: Provedor retorna não elegível
             Arguments.of(
                 "01001000", 
                 new BigDecimal("100.00"), 
-                List.of(ServiceProvider.builder().code("J3FLEX").name("J3 Flex").enabled(true).serviceType(com.atelie.ecommerce.domain.service.model.ServiceType.SHIPPING).build()),
+                List.of(j3FlexProvider()),
                 new ServiceResult(true, "J3FLEX", Map.of("eligible", false), null),
                 200,
-                "$.eligible", false
+                "$.eligible", false,
+                null, null,
+                null, null
             )
         );
     }
@@ -86,7 +93,9 @@ public class ShippingDDTTest {
     @MethodSource("provideShippingScenarios")
     void shippingQuote_DDT(String cep, BigDecimal subtotal, List<ServiceProvider> providers, 
                           ServiceResult orchestratorResult, int expectedStatus, 
-                          String jsonPath, Object expectedValue) throws Exception {
+                          String jsonPath1, Object expectedValue1,
+                          String jsonPath2, Object expectedValue2,
+                          String jsonPath3, Object expectedValue3) throws Exception {
         
         when(providerGateway.findEnabledByTypeOrdered(any())).thenReturn(providers);
         
@@ -100,11 +109,39 @@ public class ShippingDDTTest {
         request.setSubtotal(subtotal);
         request.setItems(List.of());
 
-        mockMvc.perform(post("/api/shipping/quotes")
+        var resultActions = mockMvc.perform(post("/api/shipping/quotes")
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().is(expectedStatus))
-                .andExpect(jsonPath(jsonPath).value(expectedValue));
+                .andExpect(status().is(expectedStatus));
+        
+        if (jsonPath1 != null) {
+            resultActions.andExpect(jsonPath(jsonPath1).value(expectedValue1));
+        }
+        if (jsonPath2 != null) {
+            resultActions.andExpect(jsonPath(jsonPath2).value(expectedValue2));
+        }
+        if (jsonPath3 != null) {
+            resultActions.andExpect(jsonPath(jsonPath3).value(expectedValue3));
+        }
+    }
+    
+    // Helper methods for creating ServiceProvider instances
+    private static ServiceProvider correiosProvider() {
+        var provider = new ServiceProvider();
+        provider.setCode("CORREIOS");
+        provider.setName("Correios");
+        provider.setEnabled(true);
+        provider.setServiceType(ServiceType.SHIPPING);
+        return provider;
+    }
+    
+    private static ServiceProvider j3FlexProvider() {
+        var provider = new ServiceProvider();
+        provider.setCode("J3FLEX");
+        provider.setName("J3 Flex");
+        provider.setEnabled(true);
+        provider.setServiceType(ServiceType.SHIPPING);
+        return provider;
     }
 }

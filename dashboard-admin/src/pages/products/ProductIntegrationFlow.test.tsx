@@ -19,6 +19,7 @@ jest.mock('../../services/ProductService', () => ({
         toggleActive: jest.fn(),
         toggleAlert: jest.fn(),
         generateDescription: jest.fn(),
+    createJson: jest.fn(),
     }
 }));
 
@@ -105,20 +106,23 @@ describe('Product Integration Flow [HARMONIZED]', () => {
             return Promise.resolve({ data: productStore.find(p => p.id === id) });
         });
         
-        (ProductService.create as jest.Mock).mockImplementation((payload) => {
-            console.log('Mock: create payload:', JSON.stringify(payload, null, 2));
-            const parent = payload.variants?.find((v: Record<string, unknown>) => v.id === payload.parentVariantId) || payload.variants?.[0];
-            const newProd = { 
-                ...payload, 
-                id: 'p123',
-                title: parent?.title || payload.title || 'No Title',
-                price: parent?.price || 0,
-                stock: parent?.stock || 0
-            };
-            console.log('Mock: create derived title:', newProd.title);
-            productStore.push(newProd);
-            return Promise.resolve({ data: newProd });
-        });
+const createProductFlowImpl = (payload: any) => {
+    console.log('Mock: create payload:', JSON.stringify(payload, null, 2));
+    const parent = payload.variants?.find((v: Record<string, unknown>) => v.id === payload.parentVariantId) || payload.variants?.[0];
+    const newProd = {
+      ...payload,
+      id: 'p123',
+      title: parent?.title || payload.title || 'No Title',
+      price: parent?.price || 0,
+      stock: parent?.stock || 0
+    };
+    console.log('Mock: create derived title:', newProd.title);
+    productStore.push(newProd);
+    return Promise.resolve({ data: newProd });
+  };
+
+  (ProductService.create as jest.Mock).mockImplementation(createProductFlowImpl);
+  (ProductService.createJson as jest.Mock).mockImplementation(createProductFlowImpl);
         
         (ProductService.update as jest.Mock).mockImplementation((id, payload) => {
             const idx = productStore.findIndex(p => p.id === id);

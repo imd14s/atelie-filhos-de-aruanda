@@ -109,32 +109,35 @@ describe('Product Integration DDT [SHIELDED]', () => {
             return Promise.resolve(found);
         });
         
-        (ProductService.create as jest.Mock).mockImplementation((payload) => {
-            const processedVariants = (payload.variants || []).map((v: TestVariant) => ({
-                ...v,
-                id: v.id || 'uuid-' + Math.random(),
-                stock: v.stockQuantity ?? v.stock ?? 0
-            }));
-            
-            const mainV = processedVariants.find((v: TestVariant) => v.isMain) || processedVariants[0];
-            
-            const newProd = { 
-                ...payload, 
-                id: 'mock-p-' + Math.random(),
-                variants: processedVariants as ProductVariant[],
-                parentVariantId: payload.parentVariantId || (mainV ? (mainV as TestVariant).id : undefined),
-                title: mainV?.title,
-                price: mainV?.price,
-                stock: mainV?.stock ?? 0,
-                active: true,
-                tenantId: payload.tenantId || '1',
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
-            } as Product;
-            
-            productStore.push(newProd);
-            return Promise.resolve(newProd);
-        });
+const createProductDDTImpl = (payload: any) => {
+    const processedVariants = (payload.variants || []).map((v: TestVariant) => ({
+      ...v,
+      id: v.id || 'uuid-' + Math.random(),
+      stock: v.stockQuantity ?? v.stock ?? 0
+    }));
+
+    const mainV = processedVariants.find((v: TestVariant) => v.isMain) || processedVariants[0];
+
+    const newProd = {
+      ...payload,
+      id: 'mock-p-' + Math.random(),
+      variants: processedVariants as ProductVariant[],
+      parentVariantId: payload.parentVariantId || (mainV ? (mainV as TestVariant).id : undefined),
+      title: mainV?.title,
+      price: mainV?.price,
+      stock: mainV?.stock ?? 0,
+      active: true,
+      tenantId: payload.tenantId || '1',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    } as Product;
+
+    productStore.push(newProd);
+    return Promise.resolve(newProd);
+  };
+
+  (ProductService.create as jest.Mock).mockImplementation(createProductDDTImpl);
+  (ProductService.createJson as jest.Mock).mockImplementation(createProductDDTImpl);
         
         (ProductService.update as jest.Mock).mockImplementation((id, payload) => {
             const idx = productStore.findIndex(p => p.id === id);

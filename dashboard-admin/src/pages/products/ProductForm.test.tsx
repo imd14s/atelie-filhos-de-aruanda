@@ -166,22 +166,25 @@ describe('ProductForm Component', () => {
 
     let mockProduct: ReturnType<typeof getBaseMockProduct>;
 
-    beforeEach(() => {
-        jest.clearAllMocks();
-        mockProduct = getBaseMockProduct();
-        
-        window.confirm = jest.fn(() => true); // Default to true
-        window.alert = jest.fn(); // Mock alert to avoid JSDOM errors
-        window.scrollTo = jest.fn(); // Fix JSDOM missing method for scroll
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockProduct = getBaseMockProduct();
 
-        jest.spyOn(CategoryService, 'getAll').mockResolvedValue(mockCategories);
-        jest.spyOn(CategoryService, 'create').mockResolvedValue(mockCategories[0]);
-        jest.spyOn(AdminProviderService, 'listProviders').mockResolvedValue(mockMarketplaces.map(m => ({ ...m, priority: 1, healthEnabled: true } as unknown as AdminServiceProvider)));
-        jest.spyOn(TenantService, 'getAll').mockResolvedValue([{ id: 't1', name: 'Tenant 1', slug: 't1', status: 'ACTIVE', config: { currency: 'BRL', language: 'pt', timezone: 'UTC' } }]);
-        jest.spyOn(ProductService, 'getById').mockImplementation(() => Promise.resolve(mockProduct as unknown as Product));
-        jest.spyOn(ProductService, 'create').mockResolvedValue({ data: {} } as unknown as AxiosResponse);
-        jest.spyOn(ProductService, 'update').mockResolvedValue({ data: {} } as unknown as AxiosResponse);
-    });
+  window.confirm = jest.fn(() => true); // Default to true
+  window.alert = jest.fn(); // Mock alert to avoid JSDOM errors
+  window.scrollTo = jest.fn(); // Fix JSDOM missing method for scroll
+
+  jest.spyOn(CategoryService, 'getAll').mockResolvedValue(mockCategories);
+  jest.spyOn(CategoryService, 'create').mockResolvedValue(mockCategories[0]);
+  jest.spyOn(AdminProviderService, 'listProviders').mockResolvedValue(mockMarketplaces.map(m => ({ ...m, priority: 1, healthEnabled: true } as unknown as AdminServiceProvider)));
+  jest.spyOn(TenantService, 'getAll').mockResolvedValue([{ id: 't1', name: 'Tenant 1', slug: 't1', status: 'ACTIVE', config: { currency: 'BRL', language: 'pt', timezone: 'UTC' } }]);
+  jest.spyOn(ProductService, 'getById').mockImplementation(() => Promise.resolve(mockProduct as unknown as Product));
+  jest.spyOn(ProductService, 'create').mockResolvedValue({ data: {} } as unknown as AxiosResponse);
+  jest.spyOn(ProductService, 'update').mockResolvedValue({ data: {} } as unknown as AxiosResponse);
+  
+  // Manually add createJson mock
+  (ProductService as any).createJson = jest.fn().mockResolvedValue({ data: {} } as unknown as AxiosResponse);
+});
 
     const renderWithRouter = (initialEntries = ['/products/create']) => {
         return render(
@@ -201,45 +204,50 @@ describe('ProductForm Component', () => {
         cleanup();
     });
 
-    it('should allow empty SKU as it is managed by backend', async () => {
-        renderWithRouter(['/products/create']);
-        
-        fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'SKU Test' } });
-        fireEvent.change(screen.getByTestId("variant-description"), { target: { value: 'Descrição SKU Test' } });
-        fireEvent.change(screen.getByTestId('category-input'), { target: { value: '1' } });
-        
-        fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
-        fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
-        fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
-        fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
-        fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '100' } });
+it('should allow empty SKU as it is managed by backend', async () => {
+  renderWithRouter(['/products/create']);
 
-        fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: '' } });
-        fireEvent.click(screen.getByText('Add Mock Image'));
-        await screen.findAllByAltText('Media Preview');
-        
-        fireEvent.click(screen.getByTestId('save-variant-btn'));
+  fireEvent.change(screen.getByTestId('variant-title'), { target: { value: 'SKU Test' } });
+  fireEvent.change(screen.getByTestId("variant-description"), { target: { value: 'Descrição SKU Test' } });
+  fireEvent.change(screen.getByTestId('category-input'), { target: { value: '1' } });
 
-        await waitFor(() => {
-            console.log("Toasts calls:", mockAddToast.mock.calls);
-            const elements = screen.getAllByDisplayValue('SKU Test');
-            expect(elements.length).toBeGreaterThan(0);
-        });
+  fireEvent.change(screen.getByLabelText(/Peso \(g\)/i), { target: { value: '10' } });
+  fireEvent.change(screen.getByLabelText(/Alt\. \(cm\)/i), { target: { value: '10' } });
+  fireEvent.change(screen.getByLabelText(/Larg\. \(cm\)/i), { target: { value: '10' } });
+  fireEvent.change(screen.getByLabelText(/Comp\. \(cm\)/i), { target: { value: '10' } });
+  fireEvent.change(screen.getByLabelText(/Preço de Venda/i), { target: { value: '100' } });
 
-        const saveBtn = await screen.findByText(/Salvar Produto/i);
-        fireEvent.click(saveBtn);
+  fireEvent.change(screen.getByLabelText(/SKU/i), { target: { value: '' } });
+  fireEvent.click(screen.getByText('Add Mock Image'));
+  await screen.findAllByAltText('Media Preview');
 
-        await waitFor(() => {
-            expect(ProductService.create).toHaveBeenCalled();
-            const call = (ProductService.create as jest.Mock).mock.calls[0][0];
-            expect(call.variants[0].sku).toBe('');
-            expect(call.variants[0].id).toBeUndefined(); // New variant has no ID from frontend
-        });
-        
-        await waitFor(() => {
-            expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/sucesso/i), 'success');
-        });
-    });
+  fireEvent.click(screen.getByTestId('save-variant-btn'));
+
+  await waitFor(() => {
+    const elements = screen.getAllByDisplayValue('SKU Test');
+    expect(elements.length).toBeGreaterThan(0);
+  });
+
+  // Debug: Check what buttons are available
+  console.log("Looking for save button...");
+  const allButtons = screen.queryAllByRole('button');
+  console.log("All buttons:", allButtons.map(b => b.textContent).slice(0, 10));
+
+  const saveBtn = await screen.findByText(/Salvar Produto/i);
+  fireEvent.click(saveBtn);
+
+  await waitFor(() => {
+    // ProductForm uses createJson, so check that
+    expect((ProductService as any).createJson).toHaveBeenCalled();
+    const call = ((ProductService as any).createJson as jest.Mock).mock.calls[0][0];
+    expect(call.variants?.[0]?.sku).toBe('');
+    expect(call.variants?.[0]?.id).toBeUndefined(); // New variant has no ID from frontend
+  });
+
+  await waitFor(() => {
+    expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/sucesso/i), 'success');
+  });
+});
 
     it('should render creation form correctly', async () => {
         renderWithRouter();
@@ -330,7 +338,7 @@ describe('ProductForm Component', () => {
         fireEvent.click(saveButton);
 
         await waitFor(() => {
-            expect(ProductService.create).toHaveBeenCalledWith(expect.objectContaining({
+            expect((ProductService as any).createJson).toHaveBeenCalledWith(expect.objectContaining({
                 category: '1',
                 variants: expect.arrayContaining([
                     expect.objectContaining({ title: 'Novo Produto Teste', sku: '' })
@@ -476,7 +484,7 @@ fireEvent.click(screen.getByTestId('save-variant-btn'));
         fireEvent.click(saveButton);
 
         await waitFor(() => {
-            expect(ProductService.create).toHaveBeenCalled();
+            expect((ProductService as any).createJson).toHaveBeenCalled();
         });
         await waitFor(() => {
             expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/sucesso/i), 'success');
@@ -725,7 +733,7 @@ fireEvent.click(screen.getByTestId('save-variant-btn')); // Add first success
         fireEvent.click(screen.getByTestId('save-variant-btn'));
         await waitFor(() => expect(screen.getByText('SKU-V1')).toBeInTheDocument());
 
-        (ProductService.create as jest.Mock).mockResolvedValue({ id: 'p1' });
+        (ProductService as any).createJson.mockResolvedValue({ id: 'p1' });
         
         // Force valid values before saving
         fireEvent.change(screen.getByPlaceholderText(/Ex: Vestido Amarelo Ogum/i), { target: { value: 'Herança Capa VALID' } });
@@ -736,8 +744,8 @@ fireEvent.click(screen.getByTestId('save-variant-btn')); // Add first success
         const saveButton = screen.getByText('Salvar Produto');
         fireEvent.click(saveButton);
         
-        await waitFor(() => expect(ProductService.create).toHaveBeenCalled());
-        const callArgs = (ProductService.create as jest.Mock).mock.calls[0][0];
+        await waitFor(() => expect((ProductService as any).createJson).toHaveBeenCalled());
+        const callArgs = ((ProductService as any).createJson.mock.calls[0][0];
         // Media is now per variant
         const firstVariant = callArgs.variants[0];
         const hasMain = firstVariant.media && firstVariant.media.some((m: MediaItem) => m.isMain);
@@ -873,7 +881,7 @@ fireEvent.click(screen.getByTestId('save-variant-btn'));
         // Wait for variant to be added
         await waitFor(() => expect(screen.getByText('SKU-CONFLITO')).toBeInTheDocument());
 
-        (ProductService.create as jest.Mock).mockRejectedValue({
+        (ProductService as any).createJson.mockRejectedValue({
             response: { status: 409, data: { message: 'sku already exists' } }
         });
         
@@ -905,7 +913,7 @@ fireEvent.click(screen.getByTestId('save-variant-btn'));
         // Wait for variant to be added
         await waitFor(() => expect(screen.getByText('SKU-ERRO')).toBeInTheDocument());
 
-        (ProductService.create as jest.Mock).mockRejectedValue(new Error('Generic failure'));
+        (ProductService as any).createJson.mockRejectedValue(new Error('Generic failure'));
         
         const saveBtn = screen.getByRole('button', { name: /Salvar Produto/i });
         fireEvent.click(saveBtn);
@@ -1039,7 +1047,7 @@ fireEvent.click(screen.getByTestId('save-variant-btn'));
         
         // Should have resolved 409 by finding existing
         await waitFor(() => {
-            expect(ProductService.create).toHaveBeenCalledWith(expect.objectContaining({
+            expect((ProductService as any).createJson).toHaveBeenCalledWith(expect.objectContaining({
                 category: 'cat-existente'
             }));
         });
@@ -1081,7 +1089,7 @@ fireEvent.click(screen.getByTestId('save-variant-btn'));
         fireEvent.click(screen.getByText('Add Mock Image'));
         fireEvent.click(screen.getByTestId('save-variant-btn'));
 
-        (ProductService.create as jest.Mock).mockRejectedValueOnce({
+        (ProductService as any).createJson.mockRejectedValueOnce({
             response: { status: 409, data: { detail: 'slug' } }
         });
 
@@ -1105,7 +1113,7 @@ fireEvent.click(screen.getByTestId('save-variant-btn'));
         fireEvent.click(screen.getByText('Add Mock Image'));
         fireEvent.click(screen.getByTestId('save-variant-btn'));
 
-        (ProductService.create as jest.Mock).mockRejectedValueOnce({
+        (ProductService as any).createJson.mockRejectedValueOnce({
             response: { status: 409, data: { message: 'categoria' } }
         });
 
@@ -1143,7 +1151,7 @@ fireEvent.click(screen.getByTestId('save-variant-btn'));
         fireEvent.click(screen.getByText('Salvar Produto'));
         
         await waitFor(() => {
-            expect(ProductService.create).not.toHaveBeenCalled();
+            expect((ProductService as any).createJson).not.toHaveBeenCalled();
         });
     });
 
@@ -1181,8 +1189,8 @@ fireEvent.click(screen.getByTestId('save-variant-btn'));
         fireEvent.click(screen.getByText('Salvar Produto'));
         
         await waitFor(() => {
-            expect(ProductService.create).toHaveBeenCalled();
-            const payload = (ProductService.create as jest.Mock).mock.calls[0][0];
+            expect((ProductService as any).createJson).toHaveBeenCalled();
+            const payload = ((ProductService as any).createJson.mock.calls[0][0];
             // Only V1 was added to the list, V2 was pending but ignored since it wasn't 'Adicionado'
             expect(payload.variants).toHaveLength(1);
             expect(payload.variants[0].title).toBe('V1');
@@ -1214,7 +1222,7 @@ fireEvent.click(screen.getByTestId('save-variant-btn'));
         fireEvent.click(screen.getByText('Salvar Produto'));
         await waitFor(() => {
             expect(mockAddToast).toHaveBeenCalledWith(expect.stringMatching(/Adicione pelo menos uma variante/i), 'error');
-            expect(ProductService.create).not.toHaveBeenCalled();
+            expect((ProductService as any).createJson).not.toHaveBeenCalled();
         });
     });
 
@@ -1236,7 +1244,7 @@ fireEvent.click(screen.getByTestId('save-variant-btn'));
         fireEvent.click(screen.getByText('Salvar Produto'));
 
         await waitFor(() => {
-            expect(ProductService.create).toHaveBeenCalledWith(expect.objectContaining({
+            expect((ProductService as any).createJson).toHaveBeenCalledWith(expect.objectContaining({
                 variants: expect.arrayContaining([
                     expect.objectContaining({
                         price: 50.5,

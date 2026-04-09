@@ -11,16 +11,17 @@ import type { Product, ProductVariant } from '../../types/product';
 
 // --- MOCKS ---
 jest.mock('../../services/ProductService', () => ({
-    ProductService: {
-        getAll: jest.fn(),
-        getById: jest.fn(),
-        create: jest.fn(),
-        update: jest.fn(),
-        delete: jest.fn(),
-        toggleActive: jest.fn(),
-        toggleAlert: jest.fn(),
-        generateDescription: jest.fn(),
-    }
+  ProductService: {
+    getAll: jest.fn(),
+    getById: jest.fn(),
+    create: jest.fn(),
+    createJson: jest.fn(),
+    update: jest.fn(),
+    delete: jest.fn(),
+    toggleActive: jest.fn(),
+    toggleAlert: jest.fn(),
+    generateDescription: jest.fn(),
+  }
 }));
 
 jest.mock('../../services/CategoryService', () => ({
@@ -88,31 +89,34 @@ describe('Product Integration Flow', () => {
             return Promise.resolve(found);
         });
 
-        (ProductService.create as jest.Mock).mockImplementation((payload) => {
-            const processedVariants = (payload.variants || []).map((v: TestVariant) => ({
-                ...v,
-                id: v.id || 'uuid-' + Math.random(),
-                stock: v.stockQuantity ?? v.stock ?? 0
-            }));
+const createProductImpl = (payload: any) => {
+    const processedVariants = (payload.variants || []).map((v: TestVariant) => ({
+      ...v,
+      id: v.id || 'uuid-' + Math.random(),
+      stock: v.stockQuantity ?? v.stock ?? 0
+    }));
 
-            const mainV = processedVariants.find((v: TestVariant) => v.isMain) || processedVariants[0];
+    const mainV = processedVariants.find((v: TestVariant) => v.isMain) || processedVariants[0];
 
-            const newProd = { 
-                ...payload, 
-                id: 'p-' + Math.random(),
-                variants: processedVariants as ProductVariant[],
-                parentVariantId: payload.parentVariantId || (mainV ? (mainV as TestVariant).id : undefined),
-                title: mainV?.title,
-                price: mainV?.price,
-                stock: mainV?.stock ?? 0,
-                active: payload.active !== undefined ? payload.active : true,
-                tenantId: payload.tenantId || 't1',
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString()
-            } as Product;
-            productStore.push(newProd);
-            return Promise.resolve(newProd);
-        });
+    const newProd = {
+      ...payload,
+      id: 'p-' + Math.random(),
+      variants: processedVariants as ProductVariant[],
+      parentVariantId: payload.parentVariantId || (mainV ? (mainV as TestVariant).id : undefined),
+      title: mainV?.title,
+      price: mainV?.price,
+      stock: mainV?.stock ?? 0,
+      active: payload.active !== undefined ? payload.active : true,
+      tenantId: payload.tenantId || 't1',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    } as Product;
+    productStore.push(newProd);
+    return Promise.resolve(newProd);
+  };
+
+  (ProductService.create as jest.Mock).mockImplementation(createProductImpl);
+  (ProductService.createJson as jest.Mock).mockImplementation(createProductImpl);
 
         (ProductService.update as jest.Mock).mockImplementation((id, payload) => {
             const idx = productStore.findIndex(p => p.id === id);

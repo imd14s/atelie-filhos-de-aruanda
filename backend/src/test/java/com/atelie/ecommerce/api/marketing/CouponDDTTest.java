@@ -26,9 +26,9 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.hamcrest.Matchers.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -47,16 +47,58 @@ public class CouponDDTTest {
 
     private static Stream<Arguments> provideCouponScenarios() {
         return Stream.of(
-            // Scenario 1: Valid coupon
+            // COUP_CF_01: Valid coupon - standard validation (20% discount)
             Arguments.of(
                 "VALEVINTE", new BigDecimal("100.00"), 
                 new CouponValidationResult(true, "Cupom válido.", null, new BigDecimal("20.00")),
                 200, 80.0
             ),
-            // Scenario 2: Invalid coupon
+            // COUP_CF_02: Fixed amount coupon
             Arguments.of(
-                "INVALIDO", new BigDecimal("100.00"), 
-                CouponValidationResult.invalid("Cupom inválido"),
+                "FIXED15", new BigDecimal("50.00"), 
+                new CouponValidationResult(true, "Cupom fixo válido.", null, new BigDecimal("15.00")),
+                200, 35.0
+            ),
+            // COUP_FE_01: Discount > 100% - error
+            Arguments.of(
+                "OVER100", new BigDecimal("50.00"), 
+                CouponValidationResult.invalid("Desconto não pode ser maior que 100%"),
+                200, 50.0
+            ),
+            // COUP_FE_02: Expired date - error
+            Arguments.of(
+                "EXPIRED", new BigDecimal("100.00"), 
+                CouponValidationResult.invalid("Cupom expirado"),
+                200, 100.0
+            ),
+            // COUP_BC_01: Minimum purchase amount not reached
+            Arguments.of(
+                "MIN100", new BigDecimal("80.00"), 
+                CouponValidationResult.invalid("Valor mínimo de compra não atingido"),
+                200, 80.0
+            ),
+            // COUP_BC_02: Usage limit reached
+            Arguments.of(
+                "LIMITED", new BigDecimal("50.00"), 
+                CouponValidationResult.invalid("Limite de uso atingido"),
+                200, 50.0
+            ),
+            // Edge case: Zero total amount
+            Arguments.of(
+                "ZERODISC", new BigDecimal("0.00"), 
+                CouponValidationResult.invalid("Valor total deve ser positivo"),
+                200, 0.0
+            ),
+            // Edge case: Very high total amount
+            Arguments.of(
+                "HIGHVAL", new BigDecimal("999999.99"), 
+                new CouponValidationResult(true, "Cupom válido.", null, new BigDecimal("199999.99")),
+                200, 800000.0
+            ),
+            // COUP_SA_01: Invalid coupon code format
+            Arguments.of(
+                "INV@LID", new BigDecimal("100.00"), 
+                CouponValidationResult.invalid("Código inválido"),
                 200, 100.0
             )
         );
@@ -77,7 +119,7 @@ public class CouponDDTTest {
 
         CouponValidationRequest request = new CouponValidationRequest(code, total, List.of());
 
-        mockMvc.perform(post("/api/catalog/coupons/validations")
+        var resultActions = mockMvc.perform(post("/api/catalog/coupons/validations")
                 .with(user(userPrincipal))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -85,5 +127,12 @@ public class CouponDDTTest {
                 .andExpect(status().is(expectedHttpStatus))
                 .andExpect(jsonPath("$.valid").value(result.valid()))
                 .andExpect(jsonPath("$.finalTotal").value(expectedFinalTotal));
+
+        // Additional assertions based on scenario
+        if (result.valid()) {
+            resultActions.andExpect(jsonPath("$.discountAmount").exists());
+        } else {
+            resultActions.andExpect(jsonPath("$.message").exists());
+        }
     }
 }
