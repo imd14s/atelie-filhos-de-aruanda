@@ -78,19 +78,15 @@ public class AdminUserDDTTest {
         );
     }
 
-    @ParameterizedTest(name = "{index} - {0}")
-    @MethodSource("userCreationScenarios")
-    @WithMockUser(roles = "ADMIN")
-    void createUser_DDT(UserTestScenario scenario) throws Exception {
-        // Setup especial para teste de duplicidade
-        if (scenario.description().contains("duplicado")) {
-            userRepository.save(UserEntity.builder()
-                    .name("Original")
-                    .email(scenario.email())
-                    .password("hash")
-                    .role("EMPLOYEE")
-                    .build());
-        }
+	@ParameterizedTest(name = "{index} - {0}")
+	@MethodSource("userCreationScenarios")
+	@WithMockUser(roles = "ADMIN")
+	void createUser_DDT(UserTestScenario scenario) throws Exception {
+		// Setup especial para teste de duplicidade
+		if (scenario.description().contains("duplicado")) {
+			UserEntity duplicateUser = new UserEntity("Original", scenario.email(), "hash", "EMPLOYEE");
+			userRepository.save(duplicateUser);
+		}
 
         CreateUserDTO request = new CreateUserDTO();
         request.setName(scenario.name());

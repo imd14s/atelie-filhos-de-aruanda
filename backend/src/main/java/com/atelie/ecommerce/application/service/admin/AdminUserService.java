@@ -29,6 +29,22 @@ public class AdminUserService {
         return userRepository.findAll(pageable);
     }
 
+    public Page<User> listByRole(String role, String search, Pageable pageable) {
+        if (role != null && !role.isBlank()) {
+            Role userRole = Role.valueOf(role.toUpperCase());
+            if (search != null && !search.isBlank()) {
+                return userRepository.findByRoleAndNameContainingIgnoreCase(userRole, search, pageable);
+            }
+            return userRepository.findByRole(userRole, pageable);
+        }
+        
+        if (search != null && !search.isBlank()) {
+            return userRepository.findByNameContainingIgnoreCase(search, pageable);
+        }
+        
+        return userRepository.findAll(pageable);
+    }
+
     @Transactional
     public User createEmployee(CreateUserRequest request, UserPrincipal principal) {
         userRepository.findByEmail(request.email()).ifPresent(user -> {

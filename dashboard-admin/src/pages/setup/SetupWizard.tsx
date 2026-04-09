@@ -1,29 +1,34 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, Check, Store, MapPin, CheckCircle } from 'lucide-react';
-
+import { TenantService, type TenantSetupRequest } from '../../services/TenantService';
 
 export function SetupWizard() {
     const navigate = useNavigate();
     const [step, setStep] = useState(1);
-    const [formData, setFormData] = useState({
+    const [loading, setLoading] = useState(false);
+    const [formData, setFormData] = useState<TenantSetupRequest>({
         name: '',
         description: '',
         address: '',
         city: '',
-        phone: '',
-        logo: null as File | null
+        phone: ''
     });
 
     const handleNext = () => setStep(s => s + 1);
     const handleBack = () => setStep(s => s - 1);
 
     const handleSubmit = async () => {
-        // Aqui chamaria o backend para atualizar o Tenant atual
-        // await TenantService.updateCurrent(formData);
-        setTimeout(() => {
-            navigate('/');
-        }, 1500);
+        setLoading(true);
+        try {
+            await TenantService.saveSetup(formData);
+            setTimeout(() => {
+                navigate('/');
+            }, 1500);
+        } catch (error) {
+            console.error('Error saving setup:', error);
+            setLoading(false);
+        }
     };
 
     return (
@@ -150,9 +155,10 @@ export function SetupWizard() {
                     ) : (
                         <button
                             onClick={handleSubmit}
-                            className="bg-green-600 text-white px-8 py-2 rounded-lg flex items-center gap-2 hover:bg-green-700 w-full justify-center"
+                            disabled={loading}
+                            className="bg-green-600 text-white px-8 py-2 rounded-lg flex items-center gap-2 hover:bg-green-700 w-full justify-center disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            Ir para o Dashboard
+                            {loading ? 'Salvando...' : 'Ir para o Dashboard'}
                         </button>
                     )}
                 </div>

@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-class AuthControllerTest {
+class AuthControllerValidateCodeTest {
 
     @Mock
     private AuthService authService;

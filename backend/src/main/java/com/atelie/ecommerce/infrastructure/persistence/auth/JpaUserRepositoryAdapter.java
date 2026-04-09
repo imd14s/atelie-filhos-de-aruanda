@@ -84,6 +84,21 @@ public class JpaUserRepositoryAdapter implements UserRepository {
                 .collect(java.util.stream.Collectors.toList());
     }
 
+	@Override
+	public Page<User> findByRole(Role role, Pageable pageable) {
+		return jpaUserRepository.findByRole(role.name(), pageable).map(this::toDomain);
+	}
+
+	@Override
+	public Page<User> findByRoleAndNameContainingIgnoreCase(Role role, String name, Pageable pageable) {
+		return jpaUserRepository.findByRoleAndNameContainingIgnoreCase(role.name(), name, pageable).map(this::toDomain);
+	}
+
+    @Override
+    public Page<User> findByNameContainingIgnoreCase(String name, Pageable pageable) {
+        return jpaUserRepository.findByNameContainingIgnoreCase(name, pageable).map(this::toDomain);
+    }
+
     private User toDomain(UserEntity entity) {
         if (entity == null) return null;
         return User.builder()

@@ -20,4 +20,8 @@ public interface UserRepository {
     boolean existsById(UUID id);
     void deleteById(UUID id);
     void delete(User user);
+    
+    Page<User> findByRole(com.atelie.ecommerce.domain.auth.model.Role role, Pageable pageable);
+    Page<User> findByRoleAndNameContainingIgnoreCase(com.atelie.ecommerce.domain.auth.model.Role role, String name, Pageable pageable);
+    Page<User> findByNameContainingIgnoreCase(String name, Pageable pageable);
 }

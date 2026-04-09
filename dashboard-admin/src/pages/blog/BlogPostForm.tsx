@@ -390,29 +390,30 @@ export function BlogPostForm() {
 
         {/* YouTube Video URL */}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-gray-100">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Título do Artigo</label>
-            <input
-              type="text"
-              value={formData.title}
-              onChange={e => setFormData({ ...formData, title: e.target.value })}
-              className="w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700"
-              placeholder="Ex: Como usar nossos artesanatos..."
-            />
-            {titleError && <p className="mt-1 text-xs text-red-500 font-medium">{titleError}</p>}
-          </div>
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-gray-100">
+      <div>
+        <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-1">Título do Artigo</label>
+        <input
+          id="title"
+          type="text"
+          value={formData.title}
+          onChange={e => setFormData({ ...formData, title: e.target.value })}
+          className="w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700"
+          placeholder="Ex: Como usar nossos artesanatos..."
+        />
+        {titleError && <p className="mt-1 text-xs text-red-500 font-medium">{titleError}</p>}
+      </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Categoria</label>
-            <CreatableBlogCategorySelect
-              categories={categories}
-              value={formData.categoryId}
-              onChange={handleCategoryChange}
-              error={categoryError}
-            />
-          </div>
-        </div>
+      <div>
+        <label htmlFor="category" className="block text-sm font-medium text-gray-700 mb-1">Categoria</label>
+        <CreatableBlogCategorySelect
+          categories={categories}
+          value={formData.categoryId}
+          onChange={handleCategoryChange}
+          error={categoryError}
+        />
+      </div>
+    </div>
 
         <div className="flex items-center pt-2">
           <input

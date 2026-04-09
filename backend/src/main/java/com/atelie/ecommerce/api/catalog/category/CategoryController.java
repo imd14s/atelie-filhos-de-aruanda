@@ -48,17 +48,16 @@ public class CategoryController {
         return mapToResponse(category);
     }
 
-    @GetMapping
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Listar categorias", description = "Retorna categorias cadastradas com paginação")
+@GetMapping
+  @Operation(summary = "Listar categorias", description = "Retorna categorias cadastradas com paginação")
     @ApiResponse(responseCode = "200", description = "Página de categorias retornada com sucesso")
     public Page<CategoryResponse> list(@PageableDefault(size = 20) Pageable pageable) {
         return service.list(pageable)
                 .map(this::mapToResponse);
     }
 
-    @GetMapping("/{id}")
-    @Operation(summary = "Buscar categoria por ID", description = "Retorna uma categoria específica")
+@GetMapping("/{id}")
+  @Operation(summary = "Buscar categoria por ID", description = "Retorna uma categoria específica (público)")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Categoria encontrada"),
             @ApiResponse(responseCode = "404", description = "Categoria não encontrada")

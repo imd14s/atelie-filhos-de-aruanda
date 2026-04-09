@@ -23,7 +23,7 @@ interface Signature {
     name: string;
 }
 
-export default function EmailTemplatesPage() {
+export function EmailTemplatesPage() {
     const [templates, setTemplates] = useState<EmailTemplate[]>([]);
     const [signatures, setSignatures] = useState<Signature[]>([]);
     const [loading, setLoading] = useState(true);

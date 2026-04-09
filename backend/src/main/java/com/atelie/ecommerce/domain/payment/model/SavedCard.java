@@ -1,7 +1,10 @@
 package com.atelie.ecommerce.domain.payment.model;
 
+import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Getter;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.With;
 
 import java.io.Serializable;
 
@@ -9,18 +12,21 @@ import java.io.Serializable;
  * Modelo de domínio puro para representar um cartão salvo no gateway.
  * Independente de provedores externos (Mercado Pago, Stripe, etc).
  */
-@Getter
+@Data
+@With
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class SavedCard implements Serializable {
-    private final String id;
-    private final String lastFourDigits;
-    private final String issuerName;
-    private final String paymentMethodId;
-    private final String thumbnail;
-    private final Integer expirationMonth;
-    private final Integer expirationYear;
-    
-    // Indica se houve erro no processamento do cartão no gateway
-    private final boolean error;
-    private final String message;
+private String id;
+private String lastFourDigits;
+private String issuerName;
+private String paymentMethodId;
+private String thumbnail;
+private Integer expirationMonth;
+private Integer expirationYear;
+
+// Indica se houve erro no processamento do cartão no gateway
+private boolean error;
+private String message;
 }

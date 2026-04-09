@@ -49,8 +49,11 @@ public class AdminUserController {
     }
 
     @GetMapping
-    public ResponseEntity<Page<AdminUserResponse>> listEmployees(Pageable pageable) {
-        return ResponseEntity.ok(adminUserService.listAll(pageable)
+    public ResponseEntity<Page<AdminUserResponse>> listEmployees(
+            @RequestParam(required = false) String role,
+            @RequestParam(required = false) String search,
+            Pageable pageable) {
+        return ResponseEntity.ok(adminUserService.listByRole(role, search, pageable)
                 .map(userMapper::toResponse));
     }
 

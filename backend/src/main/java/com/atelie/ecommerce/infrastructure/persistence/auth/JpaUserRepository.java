@@ -18,4 +18,10 @@ public interface JpaUserRepository extends JpaRepository<UserEntity, UUID> {
     long countByRole(String role);
 
     long countByRoleAndEmailVerifiedTrue(String role);
+
+    org.springframework.data.domain.Page<UserEntity> findByRole(String role, org.springframework.data.domain.Pageable pageable);
+
+    org.springframework.data.domain.Page<UserEntity> findByRoleAndNameContainingIgnoreCase(String role, String name, org.springframework.data.domain.Pageable pageable);
+
+    org.springframework.data.domain.Page<UserEntity> findByNameContainingIgnoreCase(String name, org.springframework.data.domain.Pageable pageable);
 }

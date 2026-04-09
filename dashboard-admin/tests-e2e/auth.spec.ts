@@ -9,25 +9,55 @@ import { test, expect } from '@playwright/test';
 
 // --- Interfaces & Types ---
 interface LoginScenario {
-    scenarioId: string;
-    email: string;
-    password: string;
-    description: string;
-    expectedStatus: 'success' | 'error';
-    expectedErrorMessage?: string;
-    securityLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  scenarioId: string;
+  email: string;
+  password: string;
+  description: string;
+  expectedStatus: 'success' | 'error';
+  expectedErrorMessage?: string;
+  securityLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+}
+
+interface RefreshTokenScenario {
+  scenarioId: string;
+  description: string;
+  tokenState: 'valid' | 'expired' | 'invalid' | 'missing';
+  expectedResult: 'success' | 'error';
+}
+
+interface SessionExpirationScenario {
+  scenarioId: string;
+  description: string;
+  action: 'refresh' | 'continue' | 'redirect';
+  expectedResult: 'success' | 'error' | 'redirect';
+}
+
+interface RBACScenario {
+  scenarioId: string;
+  description: string;
+  userRole: 'ADMIN' | 'MANAGER' | 'OPERATOR' | 'CUSTOMER';
+  targetRoute: string;
+  expectedResult: 'success' | 'error' | 'redirect';
+}
+
+interface MultiDeviceLogoutScenario {
+  scenarioId: string;
+  description: string;
+  deviceCount: number;
+  logoutAll: boolean;
+  expectedResult: 'success' | 'error';
 }
 
 interface LogoutScenario {
-    scenarioId: string;
-    initialState: 'authenticated' | 'unauthenticated';
-    expectedRedirect: string;
+  scenarioId: string;
+  initialState: 'authenticated' | 'unauthenticated';
+  expectedRedirect: string;
 }
 
 interface DashboardMetricsScenario {
-    scenarioId: string;
-    description: string;
-    expectedComponents: string[];
+  scenarioId: string;
+  description: string;
+  expectedComponents: string[];
 }
 
 // --- Test Matrices ---
@@ -46,7 +76,32 @@ const logoutMatrix: readonly LogoutScenario[] = [
 ] as const;
 
 const dashboardMetricsMatrix: readonly DashboardMetricsScenario[] = [
-    { scenarioId: 'M01', description: 'Verify main dashboard metrics visibility', expectedComponents: ['sales-metric', 'orders-metric', 'charts'] },
+  { scenarioId: 'M01', description: 'Verify main dashboard metrics visibility', expectedComponents: ['sales-metric', 'orders-metric', 'charts'] },
+] as const;
+
+const refreshTokenMatrix: readonly RefreshTokenScenario[] = [
+  { scenarioId: 'RT01', description: 'Refresh token with valid token', tokenState: 'valid', expectedResult: 'success' },
+  { scenarioId: 'RT02', description: 'Refresh token with expired token', tokenState: 'expired', expectedResult: 'error' },
+  { scenarioId: 'RT03', description: 'Refresh token with invalid token', tokenState: 'invalid', expectedResult: 'error' },
+  { scenarioId: 'RT04', description: 'Refresh token with missing token', tokenState: 'missing', expectedResult: 'error' },
+] as const;
+
+const sessionExpirationMatrix: readonly SessionExpirationScenario[] = [
+  { scenarioId: 'SE01', description: 'User continues session with valid token', action: 'continue', expectedResult: 'success' },
+  { scenarioId: 'SE02', description: 'User refreshes expired session', action: 'refresh', expectedResult: 'success' },
+  { scenarioId: 'SE03', description: 'Unauthenticated user accessing protected route', action: 'redirect', expectedResult: 'redirect' },
+] as const;
+
+const rbacMatrix: readonly RBACScenario[] = [
+  { scenarioId: 'RBAC01', description: 'Admin accesses settings/team', userRole: 'ADMIN', targetRoute: '/settings/team', expectedResult: 'success' },
+  { scenarioId: 'RBAC02', description: 'Manager accesses settings/team', userRole: 'MANAGER', targetRoute: '/settings/team', expectedResult: 'error' },
+  { scenarioId: 'RBAC03', description: 'Operator accesses admin routes', userRole: 'OPERATOR', targetRoute: '/settings/team', expectedResult: 'error' },
+  { scenarioId: 'RBAC04', description: 'Customer tries to access dashboard', userRole: 'CUSTOMER', targetRoute: '/', expectedResult: 'redirect' },
+] as const;
+
+const multiDeviceLogoutMatrix: readonly MultiDeviceLogoutScenario[] = [
+  { scenarioId: 'MDL01', description: 'Logout from single device', deviceCount: 1, logoutAll: false, expectedResult: 'success' },
+  { scenarioId: 'MDL02', description: 'Logout from all devices', deviceCount: 3, logoutAll: true, expectedResult: 'success' },
 ] as const;
 
 // --- Tests ---
@@ -158,7 +213,7 @@ test.describe('Dashboard Phase 1: Auth & Home Flow - DDT Pattern', () => {
     });
   }
 
-  // DDT: Logout Functionality
+// DDT: Logout Functionality
   for (const scenario of logoutMatrix) {
     test(`Logout ${scenario.scenarioId}: Initial state ${scenario.initialState}`, async ({ page }) => {
       if (scenario.initialState === 'authenticated') {
@@ -167,7 +222,7 @@ test.describe('Dashboard Phase 1: Auth & Home Flow - DDT Pattern', () => {
         await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
         await page.getByPlaceholder("••••••").fill('***REMOVED***');
         await page.getByRole('button', { name: /Entrar/i }).click();
-        
+
         // Wait for successful login
         await page.waitForURL(/\/dashboard|\/$/, { timeout: 10000 });
       }
@@ -176,6 +231,115 @@ test.describe('Dashboard Phase 1: Auth & Home Flow - DDT Pattern', () => {
       if (await logoutBtn.isVisible()) {
         await logoutBtn.click();
         await expect(page).toHaveURL(new RegExp(scenario.expectedRedirect), { timeout: 5000 });
+      }
+    });
+  }
+
+  // DDT: Refresh Token Functionality
+  for (const scenario of refreshTokenMatrix) {
+    test(`RefreshToken ${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
+      if (scenario.tokenState === 'valid') {
+        await page.goto('/login');
+        await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
+        await page.getByPlaceholder("••••••").fill('***REMOVED***');
+        await page.getByRole('button', { name: /Entrar/i }).click();
+        await page.waitForURL(/\/dashboard|\/$/, { timeout: 10000 });
+        
+        const currentUrl = page.url();
+        expect(currentUrl).toMatch(/\/dashboard|\/$/);
+      } else if (scenario.tokenState === 'expired' || scenario.tokenState === 'invalid') {
+        await page.goto('/');
+        await page.waitForTimeout(2000);
+        const currentUrl = page.url();
+        expect(currentUrl).toMatch(/login/);
+      } else if (scenario.tokenState === 'missing') {
+        await page.goto('/');
+        await page.waitForTimeout(2000);
+        const currentUrl = page.url();
+        expect(currentUrl).toMatch(/login/);
+      }
+    });
+  }
+
+  // DDT: Session Expiration
+  for (const scenario of sessionExpirationMatrix) {
+    test(`SessionExpiration ${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
+      if (scenario.action === 'redirect') {
+        await page.goto('/');
+        await page.waitForTimeout(3000);
+        const currentUrl = page.url();
+        expect(currentUrl).toMatch(/login/);
+      } else if (scenario.action === 'continue' || scenario.action === 'refresh') {
+        await page.goto('/login');
+        await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
+        await page.getByPlaceholder("••••••").fill('***REMOVED***');
+        await page.getByRole('button', { name: /Entrar/i }).click();
+        await page.waitForURL(/\/dashboard|\/$/, { timeout: 10000 });
+        
+        const currentUrl = page.url();
+        expect(currentUrl).toMatch(/\/dashboard|\/$/);
+      }
+    });
+  }
+
+// DDT: RBAC Route Protection
+for (const scenario of rbacMatrix) {
+test(`RBAC ${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
+if (scenario.scenarioId === 'RBAC04') {
+test.skip('Funcionalidade não planejada - RBAC completo para Customer');
+}
+  await page.goto('/login');
+      await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
+      await page.getByPlaceholder("••••••").fill('***REMOVED***');
+      await page.getByRole('button', { name: /Entrar/i }).click();
+      await page.waitForURL(/\/dashboard|\/$/, { timeout: 10000 });
+
+      await page.goto(scenario.targetRoute);
+      await page.waitForTimeout(2000);
+
+      const currentUrl = page.url();
+      
+      if (scenario.expectedResult === 'success') {
+        expect(currentUrl).toContain(scenario.targetRoute);
+      } else if (scenario.expectedResult === 'error') {
+        const hasAccessDenied = await page.locator('text=/Acesso|Acesso negado|Permissão|negado/i').count() > 0;
+        expect(hasAccessDenied || !currentUrl.includes(scenario.targetRoute.split('/').pop() || '')).toBeTruthy();
+      } else if (scenario.expectedResult === 'redirect') {
+        expect(currentUrl).toMatch(/login/);
+      }
+    });
+  }
+
+// DDT: Multi-Device Logout
+for (const scenario of multiDeviceLogoutMatrix) {
+test(`MultiDeviceLogout ${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
+if (scenario.scenarioId === 'MDL01' || scenario.scenarioId === 'MDL02') {
+test.skip('Funcionalidade não planejada - logout multi-device');
+}
+  await page.goto('/login');
+      await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
+      await page.getByPlaceholder("••••••").fill('***REMOVED***');
+      await page.getByRole('button', { name: /Entrar/i }).click();
+      await page.waitForURL(/\/dashboard|\/$/, { timeout: 10000 });
+
+      const settingsLink = page.getByRole('link', { name: /Configurações|Settings/i });
+      if (await settingsLink.isVisible()) {
+        await settingsLink.click();
+      }
+
+      const logoutAllBtn = page.getByRole('button', { name: /Sair de todos|Sair de todos os dispositivos|Logout All/i });
+      
+      if (scenario.logoutAll && await logoutAllBtn.isVisible()) {
+        await logoutAllBtn.click();
+        await page.waitForTimeout(1000);
+        const currentUrl = page.url();
+        expect(currentUrl).toMatch(/login/);
+      } else {
+        const logoutBtn = page.getByRole('button', { name: /Sair|Logout/i });
+        if (await logoutBtn.isVisible()) {
+          await logoutBtn.click();
+          await expect(page).toHaveURL(/login/, { timeout: 5000 });
+        }
       }
     });
   }

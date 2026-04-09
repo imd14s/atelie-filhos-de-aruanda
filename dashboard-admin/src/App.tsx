@@ -26,6 +26,8 @@ import MessagesPage from './pages/crm/MessagesPage';
 import { SubscriptionPlansPage } from './pages/subscriptions/SubscriptionPlansPage';
 import { SubscribersPage } from './pages/marketing/SubscribersPage';
 import EmailMarketingHub from './pages/marketing/EmailMarketingHub';
+import EmailQueuePage from './pages/marketing/EmailQueuePage';
+import { EmailTemplatesPage } from './pages/marketing/EmailTemplatesPage';
 import ProductFavoritesRanking from './pages/marketing/ProductFavoritesRanking';
 import { ClientsPage } from './pages/settings/ClientsPage';
 import { FiscalSettings } from './pages/settings/FiscalSettings';
@@ -61,13 +63,15 @@ function AppRoutes() {
         {/* Pedidos */}
         <Route path="/orders" element={<OrdersPage />} />
 
-        {/* Marketing */}
-        <Route path="/marketing/coupons" element={<CouponList />} />
-        <Route path="/marketing/campaigns" element={<CampaignsPage />} />
-        <Route path="/marketing/abandoned-cart" element={<AbandonedCartPage />} />
-        <Route path="/marketing/email" element={<EmailMarketingHub />} />
-        <Route path="/marketing/favorites" element={<ProductFavoritesRanking />} />
-        <Route path="/marketing/subscribers" element={<SubscribersPage />} />
+  {/* Marketing */}
+  <Route path="/marketing/coupons" element={<CouponList />} />
+  <Route path="/marketing/campaigns" element={<CampaignsPage />} />
+  <Route path="/marketing/abandoned-cart" element={<AbandonedCartPage />} />
+  <Route path="/marketing/email" element={<EmailMarketingHub />} />
+  <Route path="/marketing/email-queue" element={<EmailQueuePage />} />
+  <Route path="/marketing/email-templates" element={<EmailTemplatesPage />} />
+  <Route path="/marketing/favorites" element={<ProductFavoritesRanking />} />
+  <Route path="/marketing/subscribers" element={<SubscribersPage />} />
 
         {/* Blog */}
         <Route path="/blog/categories" element={<BlogCategoriesPage />} />

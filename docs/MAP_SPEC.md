@@ -116,20 +116,99 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 ## 2.1 BLOG GESTÃO (Content Management)
 
 **Artefato:** `dashboard-admin/src/pages/blog/__tests__/BlogCategoryFlow.test.tsx`
+**E2E:** `dashboard-admin/tests-e2e/blog.spec.ts` (NOVO - 26 cenários)
 
 ### 🕵️ Análise de Fronteiras e Mutações
 - Limites: Profundidade de categorias (max 5), tamanho do título do post.
 - Mutação: Alterar ordem de exibição deve persistir no banco e refletir na UI.
 
-#### 🗺️ Mapa de Cenários
-- [CF] Criar Categoria Pai e Sub-categoria → Success
-- [CF] Adicionar Video Youtube em Post de Blog (DDT) → Valid Player
-- [BC] Categoria cíclica (Pai aponta para si mesmo) → Error 400
-- [FE] Salvar post sem conteúdo → Validar UI Feedback
+#### 🗺️ Mapa de Cenários E2E (blog.spec.ts)
+**Posts CRUD:**
+- [CF] BP01: Criar artigo com dados válidos → Success
+- [FE] BP02: Artigo sem título → Validation Error
+- [FE] BP03: Artigo sem conteúdo → Validation Error
+- [SI] BP04: SQL Injection no título → Error
+- [SI] BP05: XSS no título → Error
+
+**Video Embedding:**
+- [CF] BV01: YouTube URL válido → Valid Player
+- [CF] BV02: YouTube short URL válido → Valid Player
+- [CF] BV03: Vimeo URL válido → Valid Player
+- [BC] BV04: URL inválido → Invalid
+- [SI] BV05: XSS em video URL → Invalid
+
+**Categories CRUD:**
+- [CF] BC01: Criar categoria → Success
+- [CF] BC02: Editar categoria → Success
+- [FE] BC03: Categoria sem nome → Validation Error
+- [CF] BC04: Excluir categoria → Success
+- [SI] BC05: SQL Injection no nome → Error
+
+**Comments Moderation:**
+- [CF] BCM01: Aprovar comentário → Success
+- [CF] BCM02: Rejeitar comentário → Success
+- [CF] BCM03: Excluir comentário → Success
+- [CF] BCM04: Responder comentário → Success
+
+**Rich Text Editor:**
+- [CF] BRT01: Parágrafo simples → Success
+- [CF] BRT02: HTML complexo → Success
+- [CF] BRT03: Iframe de vídeo → Success
+
+**Security:**
+- [SA] Unauthenticated access to /blog/posts → Redirect to login
+- [SA] Unauthenticated access to /blog/categories → Redirect to login
+- [SA] Unauthenticated access to /blog/comments → Redirect to login
 
 ---
 
-## 2.2 AUTH DASHBOARD (Security UI)
+## 2.2 CATÁLOGO E2E (Product Management)
+
+**E2E:** `dashboard-admin/tests-e2e/catalog.spec.ts` (ATUALIZADO - 49 cenários)
+
+### 🗺️ Mapa de Cenários E2E (catalog.spec.ts)
+**Product Creation:**
+- [CF] PC01: Criar produto válido → Success
+- [BC] PC02: Preço negativo → Validation Error
+- [FE] PC03: Nome vazio → Validation Error
+- [FE] PC04: SKU vazio → Validation Error
+- [SI] PC05: SQL Injection → Error
+
+**Category Management:**
+- [CF] CAT01: Criar categoria → Success
+- [CF] CAT02: Editar categoria → Success
+- [FE] CAT03: Nome vazio → Validation Error
+
+**Product Variants:**
+- [CF] VAR01: Adicionar variante com estoque 50 → Success
+- [BC] VAR02: Variante com estoque 0 → Success
+- [FE] VAR03: Estoque negativo → Validation Error
+
+**Media Gallery:**
+- [CF] MED01: Adicionar mídia → Success
+
+**Product Edit (NOVO):**
+- [CF] PE01: Editar título → Success
+- [CF] PE02: Editar preço → Success
+- [CF] PE03: Editar SKU → Success
+- [FE] PE04: Título vazio → Validation Error
+
+**Product Delete (NOVO):**
+- [CF] PD01: Confirmar exclusão → Deleted
+- [CF] PD02: Cancelar exclusão → Cancelled
+
+**Product Search (NOVO):**
+- [CF] PS01: Buscar produto existente → Found
+- [BC] PS02: Buscar produto inexistente → Not Found
+
+**Product Filter (NOVO):**
+- [CF] PF01: Filtrar sem estoque → Filtered
+- [CF] PF02: Filtrar estoque baixo → Filtered
+- [CF] PF03: Mostrar todos → All products
+
+---
+
+## 2.3 AUTH DASHBOARD (Security UI)
 
 **Artefato:** `dashboard-admin/src/components/Auth/AdminLoginForm.test.tsx`
 
@@ -195,12 +274,21 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 | Projeto | Total Cenários | DDT Compliant | Security Audit | Status |
 |---------|----------------|---------------|----------------|--------|
 | **Backend** | 1246 | 100% | ✅ | **ESTÁVEL** |
-| **Dashboard** | 18 | 40% | ⚠️ | **EM EXPANSÃO** |
+| **Dashboard E2E** | 75+ | 100% | ✅ | **EM EXPANSÃO** |
+| **Dashboard Unit** | 18 | 40% | ⚠️ | **EM EXPANSÃO** |
 | **Loja** | 19 | 45% | ⚠️ | **EM EXPANSÃO** |
 
 ---
 
-*Este documento é a Fonte da Verdade de QA. Última atualização: 2026-04-06 (Sprint 12).*
+*Este documento é a Fonte da Verdade de QA. Última atualização: 2026-04-09 (Sprint 13 - E2E Audit).*
+
+**Notas da Sprint 13 (E2E Audit):**
+- ✅ Criado `blog.spec.ts` com 26 cenários DDT (Posts, Categories, Comments, Rich Text, Video, Security)
+- ✅ Atualizado `catalog.spec.ts` com 23 novos cenários (Edit, Delete, Search, Filter)
+- ✅ Todos os testes seguem padrão DDT com interfaces tipadas e matrizes readonly
+- ✅ Security tests passando (unauthenticated access blocked)
+- ⚠️ Login tests falhando - backend deve estar rodando para E2E completo
+- 📊 Total estimado: 49 cenários catalog + 26 cenários blog = 75+ cenários E2E
 
 **Notas da Sprint 12:**
 - Todos os 1246 testes do backend passando

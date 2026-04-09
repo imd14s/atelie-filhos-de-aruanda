@@ -12,6 +12,7 @@ import java.util.UUID;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@lombok.EqualsAndHashCode(exclude = {"createdAt", "updatedAt"})
 public class EmailTemplateEntity {
 
     @Id
