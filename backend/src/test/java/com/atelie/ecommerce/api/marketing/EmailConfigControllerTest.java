@@ -2,6 +2,7 @@ package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.application.service.marketing.EmailConfigService;
 import com.atelie.ecommerce.domain.marketing.model.EmailConfig;
+import com.atelie.ecommerce.TestConstants;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -28,6 +29,7 @@ import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 /**
  * DDT Tests for EmailConfigController - Email Configuration Management
@@ -48,9 +50,14 @@ class EmailConfigControllerTest {
     @BeforeEach
     void setUp() {
         adminPrincipal = UserPrincipal.create(
-            "admin-id", "Admin User", "admin@test.com", "img.png",
+            TestConstants.ADMIN_ID, "Admin User", "admin@test.com", "img.png",
             List.of(new SimpleGrantedAuthority("ROLE_ADMIN")), false
         );
+    }
+
+    private void mockAuthentication(UserPrincipal principal) {
+        Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
+        SecurityContextHolder.getContext().setAuthentication(auth);
     }
 
     @Test
@@ -59,7 +66,8 @@ class EmailConfigControllerTest {
         EmailConfig config = new EmailConfig();
         when(emailConfigService.getConfig()).thenReturn(config);
 
-        mockMvc.perform(get("/api/marketing/email-settings"))
+        mockMvc.perform(get("/api/marketing/email-settings")
+                .with(user(adminPrincipal)))
             .andExpect(status().isOk());
 
         verify(emailConfigService, times(1)).getConfig();
@@ -70,7 +78,8 @@ class EmailConfigControllerTest {
     void getConfig_ShouldHandleNullConfig() throws Exception {
         when(emailConfigService.getConfig()).thenReturn(null);
 
-        mockMvc.perform(get("/api/marketing/email-settings"))
+        mockMvc.perform(get("/api/marketing/email-settings")
+                .with(user(adminPrincipal)))
             .andExpect(status().isOk());
 
         verify(emailConfigService, times(1)).getConfig();
@@ -92,6 +101,7 @@ class EmailConfigControllerTest {
         when(emailConfigService.saveConfig(any(EmailConfig.class))).thenReturn(config);
 
         mockMvc.perform(post("/api/marketing/email-settings")
+                .with(user(adminPrincipal))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"smtpHost\":\"" + host + "\",\"smtpPort\":" + port + "}"))
             .andExpect(status().isOk());
@@ -100,13 +110,11 @@ class EmailConfigControllerTest {
     }
 
     @Test
-    @DisplayName("Integration - GET endpoint is public (no auth required)")
-    void getConfig_PublicEndpoint() throws Exception {
+    @DisplayName("Security - GET /api/marketing/email-settings - Should deny unauthenticated access")
+    void getConfig_ShouldDenyUnauthenticatedAccess() throws Exception {
         SecurityContextHolder.clearContext();
 
-        when(emailConfigService.getConfig()).thenReturn(new EmailConfig());
-
         mockMvc.perform(get("/api/marketing/email-settings"))
-            .andExpect(status().isOk());
+            .andExpect(status().isUnauthorized());
     }
 }

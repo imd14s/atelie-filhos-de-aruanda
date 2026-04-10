@@ -4,6 +4,7 @@ import com.atelie.ecommerce.application.dto.marketing.ProductSubscriptionRespons
 import com.atelie.ecommerce.application.dto.marketing.SubscriptionRequest;
 import com.atelie.ecommerce.application.service.marketing.ProductSubscriptionService;
 import com.atelie.ecommerce.domain.marketing.model.ProductSubscription;
+import com.atelie.ecommerce.TestConstants;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -32,6 +33,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 /**
  * DDT Tests for ProductSubscriptionController - Product Subscription Management
@@ -53,12 +55,12 @@ class ProductSubscriptionControllerTest {
     @BeforeEach
     void setUp() {
         customerPrincipal = UserPrincipal.create(
-            "customer-id", "Customer User", "customer@test.com", "img.png",
+            TestConstants.CUSTOMER_ID, "Customer User", "customer@test.com", "img.png",
             List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false
         );
 
         adminPrincipal = UserPrincipal.create(
-            "admin-id", "Admin User", "admin@test.com", "img.png",
+            TestConstants.ADMIN_ID, "Admin User", "admin@test.com", "img.png",
             List.of(new SimpleGrantedAuthority("ROLE_ADMIN")), false
         );
     }
@@ -75,15 +77,14 @@ class ProductSubscriptionControllerTest {
     @Test
     @DisplayName("GET /api/product-subscriptions/my - Should return user subscriptions")
     void getMySubscriptions_ShouldReturnSubscriptions() throws Exception {
-        mockAuthentication(customerPrincipal);
-
         when(subscriptionService.getMySubscriptions(any(UUID.class))).thenReturn(List.of());
 
-        mockMvc.perform(get("/api/product-subscriptions/my"))
+        mockMvc.perform(get("/api/product-subscriptions/my")
+                .with(user(customerPrincipal)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$").isArray());
 
-        verify(subscriptionService, times(1)).getMySubscriptions(any(UUID.class));
+        verify(subscriptionService, times(1)).getMySubscriptions(eq(TestConstants.customerUuid()));
     }
 
     static Stream<Arguments> createSubscriptionScenarios() {
@@ -98,25 +99,25 @@ class ProductSubscriptionControllerTest {
     @MethodSource("createSubscriptionScenarios")
     @DisplayName("POST /api/product-subscriptions - DDT scenarios")
     void createSubscription_ShouldSucceed(String description, int frequencyDays) throws Exception {
-        mockAuthentication(customerPrincipal);
         UUID productId = UUID.randomUUID();
 
         ProductSubscription subscription = mock(ProductSubscription.class);
         when(subscription.getId()).thenReturn(UUID.randomUUID());
         when(subscription.getProductId()).thenReturn(productId);
-        when(subscription.getUserId()).thenReturn(UUID.fromString("customer-id"));
+        when(subscription.getUserId()).thenReturn(TestConstants.customerUuid());
         when(subscription.getFrequencyDays()).thenReturn(frequencyDays);
         when(subscription.getStatus()).thenReturn("ACTIVE");
 
-        when(subscriptionService.createSubscription(any(UUID.class), eq(productId), eq(frequencyDays)))
+        when(subscriptionService.createSubscription(eq(TestConstants.customerUuid()), eq(productId), eq(frequencyDays)))
             .thenReturn(subscription);
 
         mockMvc.perform(post("/api/product-subscriptions")
+                .with(user(customerPrincipal))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"productId\":\"" + productId + "\",\"frequencyDays\":" + frequencyDays + "}"))
             .andExpect(status().isCreated());
 
-        verify(subscriptionService, times(1)).createSubscription(any(UUID.class), eq(productId), eq(frequencyDays));
+        verify(subscriptionService, times(1)).createSubscription(eq(TestConstants.customerUuid()), eq(productId), eq(frequencyDays));
     }
 
     static Stream<Arguments> updateStatusScenarios() {
@@ -131,7 +132,7 @@ class ProductSubscriptionControllerTest {
     @MethodSource("updateStatusScenarios")
     @DisplayName("PATCH /api/product-subscriptions/{id}/status - DDT scenarios")
     void updateStatus_ShouldSucceed(String description, String status, boolean isAdmin) throws Exception {
-        mockAuthentication(isAdmin ? adminPrincipal : customerPrincipal);
+        UserPrincipal principal = isAdmin ? adminPrincipal : customerPrincipal;
         UUID subscriptionId = UUID.randomUUID();
 
         ProductSubscription subscription = mock(ProductSubscription.class);
@@ -142,10 +143,11 @@ class ProductSubscriptionControllerTest {
             .thenReturn(subscription);
 
         mockMvc.perform(patch("/api/product-subscriptions/{id}/status", subscriptionId)
+                .with(user(principal))
                 .param("status", status))
             .andExpect(status().isOk());
 
-        verify(subscriptionService, times(1)).updateStatus(any(UUID.class), eq(subscriptionId), eq(status), any(Boolean.class));
+        verify(subscriptionService, times(1)).updateStatus(eq(isAdmin ? TestConstants.adminUuid() : TestConstants.customerUuid()), eq(subscriptionId), eq(status), any(Boolean.class));
     }
 
     @Test

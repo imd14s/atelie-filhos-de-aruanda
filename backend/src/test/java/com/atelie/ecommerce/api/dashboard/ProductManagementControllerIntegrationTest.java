@@ -4,6 +4,7 @@ import com.atelie.ecommerce.application.dto.catalog.product.ProductResponse;
 import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.domain.catalog.model.Product;
+import com.atelie.ecommerce.TestConstants;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -52,7 +53,7 @@ class ProductManagementControllerIntegrationTest {
     @BeforeEach
     void setUp() {
         testProduct = Product.builder()
-            .id(UUID.randomUUID())
+            .id(TestConstants.productUuid())
             .name("Test Product")
             .description("Test Description")
             .price(BigDecimal.valueOf(99.90))

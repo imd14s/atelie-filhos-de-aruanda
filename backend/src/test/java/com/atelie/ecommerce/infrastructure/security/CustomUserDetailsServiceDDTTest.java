@@ -31,7 +31,7 @@ import static org.mockito.Mockito.*;
 class CustomUserDetailsServiceDDTTest {
 
     @Mock
-    private JpaUserRepository userRepository;
+    private com.atelie.ecommerce.domain.auth.UserRepository userRepository;
 
     /**
      * Matriz de dados DDT para casos de carregamento de usuário.
@@ -54,11 +54,11 @@ class CustomUserDetailsServiceDDTTest {
         CustomUserDetailsService service = new CustomUserDetailsService(userRepository);
 
         if (shouldFind) {
-            UserEntity user = new UserEntity();
+            com.atelie.ecommerce.domain.auth.model.User user = new com.atelie.ecommerce.domain.auth.model.User();
             user.setId(UUID.randomUUID());
             user.setEmail(email);
             user.setPassword("hashed_password");
-            user.setRole("USER");
+            user.setRole(com.atelie.ecommerce.domain.auth.model.Role.CUSTOMER);
             user.setActive(true);
 
             when(userRepository.findByEmail(email)).thenReturn(Optional.of(user));
@@ -67,7 +67,7 @@ class CustomUserDetailsServiceDDTTest {
 
             assertNotNull(result);
             assertEquals(email, result.getUsername());
-            assertTrue(result.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_USER")));
+            assertTrue(result.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_CUSTOMER")));
         } else {
             when(userRepository.findByEmail(email)).thenReturn(Optional.empty());
 
@@ -86,11 +86,11 @@ class CustomUserDetailsServiceDDTTest {
     void securityInvariant_InactiveUsersBlocked(String email) {
         CustomUserDetailsService service = new CustomUserDetailsService(userRepository);
 
-        UserEntity inactiveUser = new UserEntity();
+        com.atelie.ecommerce.domain.auth.model.User inactiveUser = new com.atelie.ecommerce.domain.auth.model.User();
         inactiveUser.setId(UUID.randomUUID());
         inactiveUser.setEmail(email);
         inactiveUser.setPassword("hashed_password");
-        inactiveUser.setRole("USER");
+        inactiveUser.setRole(com.atelie.ecommerce.domain.auth.model.Role.CUSTOMER);
         inactiveUser.setActive(false);
 
         when(userRepository.findByEmail(email)).thenReturn(Optional.of(inactiveUser));

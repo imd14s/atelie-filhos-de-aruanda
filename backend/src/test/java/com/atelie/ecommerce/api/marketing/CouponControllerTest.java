@@ -4,6 +4,7 @@ import com.atelie.ecommerce.application.dto.marketing.CouponResponseDTO;
 import com.atelie.ecommerce.application.dto.marketing.CouponValidationRequest;
 import com.atelie.ecommerce.application.dto.marketing.CouponValidationResponse;
 import com.atelie.ecommerce.api.marketing.mapper.CouponMapper;
+import com.atelie.ecommerce.TestConstants;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.CouponService;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
@@ -38,6 +39,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 /**
  * DDT Tests for CouponController - Coupon Validation and Management
@@ -61,7 +63,7 @@ class CouponControllerTest {
     @BeforeEach
     void setUp() {
         customerPrincipal = UserPrincipal.create(
-            "customer-id", "Customer User", "customer@test.com", "img.png",
+            TestConstants.CUSTOMER_ID, "Customer User", "customer@test.com", "img.png",
             List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false
         );
     }
@@ -78,15 +80,14 @@ class CouponControllerTest {
     @Test
     @DisplayName("GET /api/catalog/coupons/me - Should return user coupons")
     void getMyCoupons_ShouldReturnCoupons() throws Exception {
-        mockAuthentication(customerPrincipal);
-
         when(couponService.getMyCoupons(any(UUID.class), any(Pageable.class)))
-            .thenReturn(new PageImpl<>(List.of()));
+            .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
 
-        mockMvc.perform(get("/api/catalog/coupons/me"))
+        mockMvc.perform(get("/api/catalog/coupons/me")
+                .with(user(customerPrincipal)))
             .andExpect(status().isOk());
 
-        verify(couponService, times(1)).getMyCoupons(any(UUID.class), any(Pageable.class));
+        verify(couponService, times(1)).getMyCoupons(eq(TestConstants.customerUuid()), any(Pageable.class));
     }
 
     static Stream<Arguments> couponValidationScenarios() {
@@ -106,24 +107,23 @@ class CouponControllerTest {
             boolean valid,
             BigDecimal discount
     ) throws Exception {
-        mockAuthentication(customerPrincipal);
-
         CouponValidationResult result = mock(CouponValidationResult.class);
-        when(result.isValid()).thenReturn(valid);
+        when(result.valid()).thenReturn(valid);
         when(result.discountAmount()).thenReturn(discount);
         
         CouponValidationResponse response = new CouponValidationResponse(valid, "Test message", null, discount, BigDecimal.valueOf(100));
         
-        when(couponService.validate(eq(code), any(UUID.class), any(BigDecimal.class), any()))
+        when(couponService.validate(eq(code), eq(TestConstants.customerUuid()), any(BigDecimal.class), any()))
             .thenReturn(result);
         when(couponMapper.toValidationResponse(any(), any(BigDecimal.class))).thenReturn(response);
 
         mockMvc.perform(post("/api/catalog/coupons/validations")
+                .with(user(customerPrincipal))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"code\":\"" + code + "\",\"total\":100.00,\"items\":[]}"))
             .andExpect(status().isOk());
 
-        verify(couponService, times(1)).validate(eq(code), any(UUID.class), any(BigDecimal.class), any());
+        verify(couponService, times(1)).validate(eq(code), eq(TestConstants.customerUuid()), any(BigDecimal.class), any());
     }
 
     @Test
@@ -153,10 +153,8 @@ class CouponControllerTest {
     @Test
     @DisplayName("Integration - Coupon validation with empty items")
     void validateCoupon_ShouldHandleEmptyItems() throws Exception {
-        mockAuthentication(customerPrincipal);
-
         CouponValidationResult result = mock(CouponValidationResult.class);
-        when(result.isValid()).thenReturn(true);
+        when(result.valid()).thenReturn(true);
         when(result.discountAmount()).thenReturn(BigDecimal.TEN);
         
         CouponValidationResponse response = new CouponValidationResponse(true, "Valid coupon", null, BigDecimal.TEN, BigDecimal.valueOf(90));
@@ -165,6 +163,7 @@ class CouponControllerTest {
         when(couponMapper.toValidationResponse(any(), any())).thenReturn(response);
 
         mockMvc.perform(post("/api/catalog/coupons/validations")
+                .with(user(customerPrincipal))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"code\":\"TEST\",\"total\":100.00,\"items\":[]}"))
             .andExpect(status().isOk())

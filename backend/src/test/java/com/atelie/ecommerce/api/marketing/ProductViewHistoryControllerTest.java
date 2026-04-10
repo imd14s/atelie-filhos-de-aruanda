@@ -4,6 +4,7 @@ import com.atelie.ecommerce.application.dto.marketing.HistoryRequest;
 import com.atelie.ecommerce.application.service.marketing.ProductViewHistoryService;
 import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
 import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.TestConstants;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -34,6 +35,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 /**
  * DDT Tests for ProductViewHistoryController - Product View History Management
@@ -58,12 +60,12 @@ class ProductViewHistoryControllerTest {
     @BeforeEach
     void setUp() {
         customerPrincipal = UserPrincipal.create(
-            "customer-id", "Customer User", "customer@test.com", "img.png",
+            TestConstants.CUSTOMER_ID, "Customer User", "customer@test.com", "img.png",
             List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false
         );
 
         adminPrincipal = UserPrincipal.create(
-            "admin-id", "Admin User", "admin@test.com", "img.png",
+            TestConstants.ADMIN_ID, "Admin User", "admin@test.com", "img.png",
             List.of(new SimpleGrantedAuthority("ROLE_ADMIN")), false
         );
     }
@@ -92,37 +94,44 @@ class ProductViewHistoryControllerTest {
     @Test
     @DisplayName("GET /api/history/my - Should return user history")
     void getMyHistory_ShouldReturnHistory() throws Exception {
-        mockAuthentication(customerPrincipal);
+        when(historyService.getFullHistoryByUserId(any(UUID.class), any(Pageable.class)))
+            .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
 
-        mockMvc.perform(get("/api/history/my"))
+        mockMvc.perform(get("/api/history/my")
+                .with(user(customerPrincipal)))
             .andExpect(status().isOk());
 
-        verify(historyService, times(1)).getFullHistoryByUserId(any(UUID.class), any(Pageable.class));
+        verify(historyService, times(1)).getFullHistoryByUserId(eq(TestConstants.customerUuid()), any(Pageable.class));
     }
 
     @Test
     @DisplayName("POST /api/history - Should record view")
     void recordView_ShouldSucceed() throws Exception {
-        mockAuthentication(customerPrincipal);
-        UUID productId = UUID.randomUUID();
+        UUID productId = TestConstants.productUuid();
+        var record = new com.atelie.ecommerce.domain.marketing.ProductViewHistoryRecord(
+            TestConstants.customerUuid(), productId, null, LocalDateTime.now()
+        );
+        
+        when(historyService.recordViewWithProduct(any(UUID.class), any(UUID.class)))
+            .thenReturn(record);
 
         mockMvc.perform(post("/api/history")
+                .with(user(customerPrincipal))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"productId\":\"" + productId + "\"}"))
             .andExpect(status().isCreated());
 
-        verify(historyService, times(1)).recordViewWithProduct(any(UUID.class), eq(productId));
+        verify(historyService, times(1)).recordViewWithProduct(eq(TestConstants.customerUuid()), eq(productId));
     }
 
     @Test
     @DisplayName("DELETE /api/history/my - Should clear history")
     void clearHistory_ShouldSucceed() throws Exception {
-        mockAuthentication(customerPrincipal);
-
-        mockMvc.perform(delete("/api/history/my"))
+        mockMvc.perform(delete("/api/history/my")
+                .with(user(customerPrincipal)))
             .andExpect(status().isNoContent());
 
-        verify(historyService, times(1)).clearHistory(any(UUID.class));
+        verify(historyService, times(1)).clearHistory(eq(TestConstants.customerUuid()));
     }
 
     @Test
@@ -152,9 +161,11 @@ class ProductViewHistoryControllerTest {
     @Test
     @DisplayName("Integration - Admin can also view history")
     void getMyHistory_AdminCanAccess() throws Exception {
-        mockAuthentication(adminPrincipal);
+        when(historyService.getFullHistoryByUserId(any(UUID.class), any(Pageable.class)))
+            .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
 
-        mockMvc.perform(get("/api/history/my"))
+        mockMvc.perform(get("/api/history/my")
+                .with(user(adminPrincipal)))
             .andExpect(status().isOk());
     }
 }

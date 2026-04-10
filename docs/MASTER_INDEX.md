@@ -30,6 +30,9 @@ Identifique a área de atuação e leia o respective mapa:
 - [🛡️ Quality Assurance (MAP_SPEC.md)](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs/MAP_SPEC.md)
   - Estratégia de testes DDT e catálogo microscópico por domínio.
 
+- [Memoria (MEMORIA.md)](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/docs/MEMORIA.md.)
+  - Erros persistentes e aprendizados do projeto.
+
 ## Padrão de Código
   - Todo codigo devem ser escritos em inglês 
   - Usando o padrão camelCase para renomear variáveis e funções.

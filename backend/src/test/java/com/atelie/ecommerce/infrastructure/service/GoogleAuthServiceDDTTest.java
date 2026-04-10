@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.infrastructure.security;
 
+import com.atelie.ecommerce.infrastructure.service.GoogleAuthService;
 import com.atelie.ecommerce.domain.auth.dto.GoogleUserInfo;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
@@ -85,8 +86,8 @@ class GoogleAuthServiceDDTTest {
                 GoogleUserInfo result = googleAuthService.validateIdToken(token);
 
                 assertNotNull(result);
-                assertEquals("user123", result.getGoogleId());
-                assertEquals("test@example.com", result.getEmail());
+                assertEquals("user123", result.googleId());
+                assertEquals("test@example.com", result.email());
             } else {
                 when(verifier.verify(token)).thenReturn(null);
 
@@ -121,7 +122,7 @@ class GoogleAuthServiceDDTTest {
     @ParameterizedTest
     @MethodSource("securityInvariantCases")
     @DisplayName("DDT: Security Invariant - No Token Logging")
-    void securityInvariant_NoTokenLogging(String token) throws IOException {
+    void securityInvariant_NoTokenLogging(String token) throws IOException, java.security.GeneralSecurityException {
         googleAuthService = new GoogleAuthService("test-client-id");
         ReflectionTestUtils.setField(googleAuthService, "verifier", verifier);
         ReflectionTestUtils.setField(googleAuthService, "clientId", "test-client-id");

@@ -180,3 +180,25 @@ cd backend && mvn compile
 # Testar após corrigir testes quebrados
 mvn test -pl backend -Dtest="CategoryServiceDDTTest,GtinGeneratorServiceDDTTest,ReviewServiceDDTTest,ProductImageControllerIntegrationTest,ProductVariantControllerIntegrationTest,ProductManagementControllerIntegrationTest,DashboardControllerIntegrationTest"
 ```
+
+---
+
+## Erros de Compilação de Testes Fixados (Todos os Agentes)
+
+### Erro 1: GoogleAuthServiceDDTTest (Agente 8)
+**Descrição:** Erro de compilação por import incorreto da classe `GoogleAuthService` (buscando no pacote de security em vez de service), métodos setters e getters incorretos para o Record `GoogleUserInfo` (`getGoogleId()` e `getEmail()` em vez de `.googleId()` e `.email()`), e classe não declarando lançamento de `GeneralSecurityException`.
+**Solução:** Ajuste para o pacote correto, adaptação para atributos de Record, e adição de throws faltante no helper method.
+
+### Erro 2: CouponControllerTest (Agente 5)
+**Descrição:** Controlador tentando usar `isValid()` em um `CouponValidationResult` que foi migrado para `Record`, então o método se chama apenas `valid()`.
+**Solução:** Todas as ocorrências do teste foram refeitas usando `.valid()`.
+
+### Erro 3: PaymentSettingsServiceDDTTest (Agente 4 / Agente 7)
+**Descrição:** Teste utilizava construtor antigo ou campos extintos de `PaymentProvider` como `setConfig(PaymentConfig)` (O field `config` foi totalmente removido) e chamava `getEnabled()` (que no Lombok gerou `isEnabled()`).
+**Solução:** Alterado testes de `PaymentSettingsServiceDDTTest` para remover o setter de config antigo não mais suportado e utilizar `isEnabled()`.
+
+### Erro 4: CustomUserDetailsServiceDDTTest (Agente 8)
+**Descrição:** Mockando `JpaUserRepository` em vez de `UserRepository` da camada de domínio, usando `UserEntity` para compor o `Optional` (quando a assinatura requisitava o `User` de domínio), e chamando `.setRole("USER")` que é do tipo enum `Role`.
+**Solução:** Feita a alteração da assinatura do Mock para `com.atelie.ecommerce.domain.auth.UserRepository`, mock instanciando o `User` de domínio correto e setando o ROLE como enum `com.atelie.ecommerce.domain.auth.model.Role.CUSTOMER`.
+
+---

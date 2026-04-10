@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.api.catalog.product.image;
 
 import com.atelie.ecommerce.domain.catalog.model.ProductImageResponse;
+import com.atelie.ecommerce.TestConstants;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -38,7 +39,7 @@ class ProductImageControllerIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        productId = UUID.randomUUID();
+        productId = TestConstants.productUuid();
     }
 
     @Test

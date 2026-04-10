@@ -5,6 +5,7 @@ import com.atelie.ecommerce.application.dto.marketing.ProductQuestionResponse;
 import com.atelie.ecommerce.api.marketing.mapper.ProductQuestionMapper;
 import com.atelie.ecommerce.application.service.marketing.ProductQuestionService;
 import com.atelie.ecommerce.domain.marketing.model.ProductQuestion;
+import com.atelie.ecommerce.TestConstants;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -35,6 +36,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 /**
  * DDT Tests for ProductQuestionController - Product Questions Management
@@ -58,7 +60,7 @@ class ProductQuestionControllerTest {
     @BeforeEach
     void setUp() {
         customerPrincipal = UserPrincipal.create(
-            "customer-id", "Customer User", "customer@test.com", "img.png",
+            TestConstants.CUSTOMER_ID, "Customer User", "customer@test.com", "img.png",
             List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false
         );
     }
@@ -75,26 +77,26 @@ class ProductQuestionControllerTest {
     @Test
     @DisplayName("GET /api/questions - Should return user questions")
     void getMyQuestions_ShouldReturnQuestions() throws Exception {
-        mockAuthentication(customerPrincipal);
-
         when(questionService.findByUserId(any(UUID.class), any(Pageable.class)))
-            .thenReturn(new PageImpl<>(List.of()));
+            .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
 
-        mockMvc.perform(get("/api/questions"))
+        mockMvc.perform(get("/api/questions")
+                .with(user(customerPrincipal)))
             .andExpect(status().isOk());
 
-        verify(questionService, times(1)).findByUserId(any(UUID.class), any(Pageable.class));
+        verify(questionService, times(1)).findByUserId(eq(TestConstants.customerUuid()), any(Pageable.class));
     }
 
     @Test
-    @DisplayName("GET /api/questions/product/{productId} - Should return product questions (public)")
-    void getProductQuestions_ShouldBePublic() throws Exception {
+    @DisplayName("GET /api/questions/product/{productId} - Should return product questions")
+    void getProductQuestions_ShouldSucceed() throws Exception {
         UUID productId = UUID.randomUUID();
 
         when(questionService.findByProductId(eq(productId), any(Pageable.class)))
-            .thenReturn(new PageImpl<>(List.of()));
+            .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
 
-        mockMvc.perform(get("/api/questions/product/{productId}", productId))
+        mockMvc.perform(get("/api/questions/product/{productId}", productId)
+                .with(user(customerPrincipal)))
             .andExpect(status().isOk());
 
         verify(questionService, times(1)).findByProductId(eq(productId), any(Pageable.class));
@@ -112,29 +114,29 @@ class ProductQuestionControllerTest {
     @MethodSource("askQuestionScenarios")
     @DisplayName("POST /api/questions - DDT scenarios")
     void askQuestion_ShouldSucceed(String description, String question) throws Exception {
-        mockAuthentication(customerPrincipal);
         UUID productId = UUID.randomUUID();
 
         ProductQuestion pq = mock(ProductQuestion.class);
         when(pq.getId()).thenReturn(UUID.randomUUID());
         when(pq.getProductId()).thenReturn(productId);
-        when(pq.getUserId()).thenReturn(UUID.fromString("customer-id"));
+        when(pq.getUserId()).thenReturn(TestConstants.customerUuid());
         when(pq.getQuestion()).thenReturn(question);
         when(pq.getCreatedAt()).thenReturn(LocalDateTime.now());
 
         ProductQuestionResponse response = new ProductQuestionResponse(
-            UUID.randomUUID(), productId, UUID.fromString("customer-id"), "Customer", question, null, "PENDING", LocalDateTime.now(), null
+            UUID.randomUUID(), productId, TestConstants.customerUuid(), "Customer", question, null, "PENDING", LocalDateTime.now(), null
         );
 
-        when(questionService.askQuestion(eq(productId), any(UUID.class), eq(question))).thenReturn(pq);
+        when(questionService.askQuestion(eq(productId), eq(TestConstants.customerUuid()), eq(question))).thenReturn(pq);
         when(mapper.toResponse(pq)).thenReturn(response);
 
         mockMvc.perform(post("/api/questions")
+                .with(user(customerPrincipal))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"productId\":\"" + productId + "\",\"question\":\"" + question + "\"}"))
             .andExpect(status().isCreated());
 
-        verify(questionService, times(1)).askQuestion(eq(productId), any(UUID.class), eq(question));
+        verify(questionService, times(1)).askQuestion(eq(productId), eq(TestConstants.customerUuid()), eq(question));
     }
 
     @Test
@@ -162,15 +164,12 @@ class ProductQuestionControllerTest {
     }
 
     @Test
-    @DisplayName("Integration - Product questions endpoint accessible without authentication")
-    void getProductQuestions_NoAuthRequired() throws Exception {
+    @DisplayName("Security - GET /api/questions/product/{productId} - Should deny unauthenticated access")
+    void getProductQuestions_ShouldDenyUnauthenticatedAccess() throws Exception {
         clearAuthentication();
         UUID productId = UUID.randomUUID();
 
-        when(questionService.findByProductId(eq(productId), any(Pageable.class)))
-            .thenReturn(new PageImpl<>(List.of()));
-
         mockMvc.perform(get("/api/questions/product/{productId}", productId))
-            .andExpect(status().isOk());
+            .andExpect(status().isUnauthorized());
     }
 }

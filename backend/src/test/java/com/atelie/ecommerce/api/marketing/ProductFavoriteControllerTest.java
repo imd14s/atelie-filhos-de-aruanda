@@ -5,6 +5,7 @@ import com.atelie.ecommerce.application.dto.marketing.FavoriteRequest;
 import com.atelie.ecommerce.application.dto.marketing.FavoriteResponseDTO;
 import com.atelie.ecommerce.application.service.marketing.ProductFavoriteService;
 import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
+import com.atelie.ecommerce.TestConstants;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -35,6 +36,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 /**
  * DDT Tests for ProductFavoriteController - Product Favorites Management
@@ -55,7 +57,7 @@ class ProductFavoriteControllerTest {
     @BeforeEach
     void setUp() {
         customerPrincipal = UserPrincipal.create(
-            "customer-id", "Customer User", "customer@test.com", "img.png",
+            TestConstants.CUSTOMER_ID, "Customer User", "customer@test.com", "img.png",
             List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false
         );
     }
@@ -72,15 +74,14 @@ class ProductFavoriteControllerTest {
     @Test
     @DisplayName("GET /api/favorites - Should return user favorites")
     void getMyFavorites_ShouldReturnFavorites() throws Exception {
-        mockAuthentication(customerPrincipal);
-
         when(favoriteService.findByUserId(any(UUID.class))).thenReturn(List.of());
 
-        mockMvc.perform(get("/api/favorites"))
+        mockMvc.perform(get("/api/favorites")
+                .with(user(customerPrincipal)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$").isArray());
 
-        verify(favoriteService, times(1)).findByUserId(any(UUID.class));
+        verify(favoriteService, times(1)).findByUserId(eq(TestConstants.customerUuid()));
     }
 
     static Stream<Arguments> toggleFavoriteScenarios() {
@@ -94,24 +95,24 @@ class ProductFavoriteControllerTest {
     @MethodSource("toggleFavoriteScenarios")
     @DisplayName("POST /api/favorites - DDT scenarios")
     void toggleFavorite_ShouldWork(String description, boolean isAdd) throws Exception {
-        mockAuthentication(customerPrincipal);
         UUID productId = UUID.randomUUID();
 
         if (isAdd) {
             ProductFavorite favorite = mock(ProductFavorite.class);
-            when(favorite.getUserId()).thenReturn(UUID.fromString("customer-id"));
+            when(favorite.getUserId()).thenReturn(TestConstants.customerUuid());
             when(favorite.getProductId()).thenReturn(productId);
             when(favorite.getProductName()).thenReturn("Test Product");
             when(favorite.getProductImage()).thenReturn("image.png");
             when(favorite.getProductPrice()).thenReturn(BigDecimal.TEN);
             when(favorite.getCreatedAt()).thenReturn(LocalDateTime.now());
             
-            when(favoriteService.toggleFavorite(any(UUID.class), eq(productId))).thenReturn(favorite);
+            when(favoriteService.toggleFavorite(eq(TestConstants.customerUuid()), eq(productId))).thenReturn(favorite);
         } else {
-            when(favoriteService.toggleFavorite(any(UUID.class), eq(productId))).thenReturn(null);
+            when(favoriteService.toggleFavorite(eq(TestConstants.customerUuid()), eq(productId))).thenReturn(null);
         }
 
         mockMvc.perform(post("/api/favorites")
+                .with(user(customerPrincipal))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"productId\":\"" + productId + "\"}"))
             .andExpect(isAdd ? status().isCreated() : status().isNoContent());
@@ -122,23 +123,24 @@ class ProductFavoriteControllerTest {
     @Test
     @DisplayName("DELETE /api/favorites/{productId} - Should remove favorite")
     void removeFavorite_ShouldSucceed() throws Exception {
-        mockAuthentication(customerPrincipal);
-        UUID productId = UUID.randomUUID();
+        UUID productId = TestConstants.productUuid();
 
-        doNothing().when(favoriteService).removeFavorite(any(UUID.class), eq(productId));
+        doNothing().when(favoriteService).removeFavorite(eq(TestConstants.customerUuid()), eq(productId));
 
-        mockMvc.perform(delete("/api/favorites/{productId}", productId))
+        mockMvc.perform(delete("/api/favorites/{productId}", productId)
+                .with(user(customerPrincipal)))
             .andExpect(status().isNoContent());
 
-        verify(favoriteService, times(1)).removeFavorite(any(UUID.class), eq(productId));
+        verify(favoriteService, times(1)).removeFavorite(eq(TestConstants.customerUuid()), eq(productId));
     }
 
     @Test
-    @DisplayName("GET /api/favorites/ranking - Should return public ranking")
-    void getRanking_ShouldBePublic() throws Exception {
+    @DisplayName("GET /api/favorites/ranking - Should return ranking")
+    void getRanking_ShouldSucceed() throws Exception {
         when(favoriteService.getRanking()).thenReturn(List.of());
 
-        mockMvc.perform(get("/api/favorites/ranking"))
+        mockMvc.perform(get("/api/favorites/ranking")
+                .with(user(customerPrincipal)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$").isArray());
 
@@ -170,13 +172,11 @@ class ProductFavoriteControllerTest {
     }
 
     @Test
-    @DisplayName("Integration - Ranking endpoint accessible without authentication")
-    void getRanking_NoAuthRequired() throws Exception {
+    @DisplayName("Security - GET /api/favorites/ranking - Should deny unauthenticated access")
+    void getRanking_ShouldDenyUnauthenticatedAccess() throws Exception {
         clearAuthentication();
 
-        when(favoriteService.getRanking()).thenReturn(List.of());
-
         mockMvc.perform(get("/api/favorites/ranking"))
-            .andExpect(status().isOk());
+            .andExpect(status().isUnauthorized());
     }
 }

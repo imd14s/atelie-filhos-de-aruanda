@@ -254,7 +254,7 @@ class PaymentSettingsServiceDDTTest {
                 });
                 Optional<PaymentProvider> enabled = paymentSettingsService.toggle(providerId, true);
                 assertTrue(enabled.isPresent());
-                assertTrue(enabled.get().getEnabled());
+                assertTrue(enabled.get().isEnabled());
                 break;
                 
             case "toggle_disable":
@@ -266,7 +266,7 @@ class PaymentSettingsServiceDDTTest {
                 });
                 Optional<PaymentProvider> disabled = paymentSettingsService.toggle(providerId, false);
                 assertTrue(disabled.isPresent());
-                assertFalse(disabled.get().getEnabled());
+                assertFalse(disabled.get().isEnabled());
                 break;
         }
     }
@@ -407,13 +407,13 @@ class PaymentSettingsServiceDDTTest {
                 // Primeira operação
                 Optional<PaymentProvider> firstToggle = paymentSettingsService.toggle(providerId, false);
                 assertTrue(firstToggle.isPresent());
-                assertFalse(firstToggle.get().getEnabled());
+                assertFalse(firstToggle.get().isEnabled());
                 
                 // Segunda operação (mesmo estado)
                 when(paymentGateway.findById(providerId)).thenReturn(Optional.of(firstToggle.get()));
                 Optional<PaymentProvider> secondToggle = paymentSettingsService.toggle(providerId, false);
                 assertTrue(secondToggle.isPresent());
-                assertFalse(secondToggle.get().getEnabled());
+                assertFalse(secondToggle.get().isEnabled());
                 break;
                 
             case "update":
@@ -449,10 +449,6 @@ class PaymentSettingsServiceDDTTest {
         provider.setId(id);
         provider.setName(name);
         provider.setEnabled(enabled);
-        provider.setConfig(new PaymentConfig("pk_" + name.toLowerCase().replace(" ", "_"), 
-                                           "sk_test_" + id.toString().substring(0, 8),
-                                           "hook_" + name.toLowerCase().replace(" ", "_"),
-                                           true));
         return provider;
     }
     
@@ -461,7 +457,6 @@ class PaymentSettingsServiceDDTTest {
         provider.setId(id);
         provider.setName("Provider with Null Config");
         provider.setEnabled(true);
-        provider.setConfig(null);
         return provider;
     }
 }

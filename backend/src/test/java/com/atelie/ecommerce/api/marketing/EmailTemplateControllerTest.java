@@ -4,6 +4,8 @@ import com.atelie.ecommerce.application.dto.marketing.EmailTemplateRequest;
 import com.atelie.ecommerce.application.dto.marketing.EmailTemplateResponse;
 import com.atelie.ecommerce.application.service.marketing.EmailTemplateService;
 import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
+import com.atelie.ecommerce.domain.marketing.model.AutomationType;
+import com.atelie.ecommerce.TestConstants;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -33,6 +35,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 /**
  * DDT Tests for EmailTemplateController - Email Template Management
@@ -55,17 +58,17 @@ class EmailTemplateControllerTest {
     @BeforeEach
     void setUp() {
         adminPrincipal = UserPrincipal.create(
-            "admin-id", "Admin User", "admin@test.com", "img.png",
+            TestConstants.ADMIN_ID, "Admin User", "admin@test.com", "img.png",
             List.of(new SimpleGrantedAuthority("ROLE_ADMIN")), false
         );
 
         employeePrincipal = UserPrincipal.create(
-            "employee-id", "Employee User", "employee@test.com", "img.png",
+            TestConstants.EMPLOYEE_ID, "Employee User", "employee@test.com", "img.png",
             List.of(new SimpleGrantedAuthority("ROLE_EMPLOYEE")), false
         );
 
         customerPrincipal = UserPrincipal.create(
-            "customer-id", "Customer User", "customer@test.com", "img.png",
+            TestConstants.CUSTOMER_ID, "Customer User", "customer@test.com", "img.png",
             List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false
         );
     }
@@ -82,12 +85,11 @@ class EmailTemplateControllerTest {
     @Test
     @DisplayName("GET /api/marketing/email-templates - Should return templates")
     void listAll_ShouldReturnTemplates() throws Exception {
-        mockAuthentication(adminPrincipal);
-
         when(templateService.getAllTemplates(any(Pageable.class)))
-            .thenReturn(new PageImpl<>(List.of()));
+            .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
 
-        mockMvc.perform(get("/api/marketing/email-templates"))
+        mockMvc.perform(get("/api/marketing/email-templates")
+                .with(user(adminPrincipal)))
             .andExpect(status().isOk());
 
         verify(templateService, times(1)).getAllTemplates(any(Pageable.class));
@@ -96,14 +98,14 @@ class EmailTemplateControllerTest {
     @Test
     @DisplayName("GET /api/marketing/email-templates/{id} - Should return template by ID")
     void getById_ShouldReturnTemplate() throws Exception {
-        mockAuthentication(adminPrincipal);
         UUID templateId = UUID.randomUUID();
 
         EmailTemplate template = mock(EmailTemplate.class);
         when(template.getId()).thenReturn(templateId);
         when(templateService.getTemplateById(templateId)).thenReturn(template);
 
-        mockMvc.perform(get("/api/marketing/email-templates/{id}", templateId))
+        mockMvc.perform(get("/api/marketing/email-templates/{id}", templateId)
+                .with(user(adminPrincipal)))
             .andExpect(status().isOk());
 
         verify(templateService, times(1)).getTemplateById(templateId);
@@ -121,15 +123,19 @@ class EmailTemplateControllerTest {
     @MethodSource("createTemplateScenarios")
     @DisplayName("POST /api/marketing/email-templates - DDT scenarios")
     void create_ShouldSucceed(String description, String subject, String content) throws Exception {
-        mockAuthentication(adminPrincipal);
-
         EmailTemplate template = mock(EmailTemplate.class);
         when(template.getId()).thenReturn(UUID.randomUUID());
         when(templateService.saveTemplate(any(EmailTemplate.class))).thenReturn(template);
+        
+        when(template.getName()).thenReturn("Test Name");
+        when(template.getSubject()).thenReturn(subject);
+        when(template.getContent()).thenReturn(content);
+        when(template.getAutomationType()).thenReturn(AutomationType.CAMPAIGN);
 
         mockMvc.perform(post("/api/marketing/email-templates")
+                .with(user(adminPrincipal))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"subject\":\"" + subject + "\",\"content\":\"" + content + "\"}"))
+                .content("{\"name\":\"Test Name\",\"subject\":\"" + subject + "\",\"content\":\"" + content + "\",\"automationType\":\"CAMPAIGN\"}"))
             .andExpect(status().isCreated());
 
         verify(templateService, times(1)).saveTemplate(any(EmailTemplate.class));
@@ -138,7 +144,6 @@ class EmailTemplateControllerTest {
     @Test
     @DisplayName("PUT /api/marketing/email-templates/{id} - Should update template")
     void update_ShouldSucceed() throws Exception {
-        mockAuthentication(adminPrincipal);
         UUID templateId = UUID.randomUUID();
 
         EmailTemplate template = mock(EmailTemplate.class);
@@ -146,8 +151,9 @@ class EmailTemplateControllerTest {
         when(templateService.saveTemplate(any(EmailTemplate.class))).thenReturn(template);
 
         mockMvc.perform(put("/api/marketing/email-templates/{id}", templateId)
+                .with(user(adminPrincipal))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"subject\":\"Updated\",\"content\":\"Updated content\"}"))
+                .content("{\"name\":\"Updated Name\",\"subject\":\"Updated\",\"content\":\"Updated content\",\"automationType\":\"CAMPAIGN\"}"))
             .andExpect(status().isOk());
 
         verify(templateService, times(1)).saveTemplate(any(EmailTemplate.class));
@@ -156,12 +162,12 @@ class EmailTemplateControllerTest {
     @Test
     @DisplayName("DELETE /api/marketing/email-templates/{id} - Should delete template")
     void delete_ShouldSucceed() throws Exception {
-        mockAuthentication(adminPrincipal);
         UUID templateId = UUID.randomUUID();
 
         doNothing().when(templateService).deleteTemplate(templateId);
 
-        mockMvc.perform(delete("/api/marketing/email-templates/{id}", templateId))
+        mockMvc.perform(delete("/api/marketing/email-templates/{id}", templateId)
+                .with(user(adminPrincipal)))
             .andExpect(status().isNoContent());
 
         verify(templateService, times(1)).deleteTemplate(templateId);
@@ -170,9 +176,8 @@ class EmailTemplateControllerTest {
     @Test
     @DisplayName("Security - GET /api/marketing/email-templates - Should deny customer access")
     void listAll_ShouldDenyCustomerAccess() throws Exception {
-        mockAuthentication(customerPrincipal);
-
-        mockMvc.perform(get("/api/marketing/email-templates"))
+        mockMvc.perform(get("/api/marketing/email-templates")
+                .with(user(customerPrincipal)))
             .andExpect(status().isForbidden());
 
         verify(templateService, never()).getAllTemplates(any());
@@ -190,12 +195,11 @@ class EmailTemplateControllerTest {
     @Test
     @DisplayName("Integration - Employee can access templates")
     void listAll_EmployeeCanAccess() throws Exception {
-        mockAuthentication(employeePrincipal);
-
         when(templateService.getAllTemplates(any(Pageable.class)))
-            .thenReturn(new PageImpl<>(List.of()));
+            .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
 
-        mockMvc.perform(get("/api/marketing/email-templates"))
+        mockMvc.perform(get("/api/marketing/email-templates")
+                .with(user(employeePrincipal)))
             .andExpect(status().isOk());
     }
 }

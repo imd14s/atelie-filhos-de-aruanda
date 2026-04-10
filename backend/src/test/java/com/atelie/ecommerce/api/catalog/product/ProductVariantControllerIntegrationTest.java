@@ -5,6 +5,7 @@ import com.atelie.ecommerce.application.dto.catalog.product.ProductVariantRespon
 import com.atelie.ecommerce.application.service.catalog.product.ProductVariantService;
 import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
+import com.atelie.ecommerce.TestConstants;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -54,7 +55,7 @@ class ProductVariantControllerIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        productId = UUID.randomUUID();
+        productId = TestConstants.productUuid();
         validRequest = new CreateVariantRequest(
             "SKU-TEST-001",
             "2123456789012",

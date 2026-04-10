@@ -2,6 +2,13 @@ package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.application.service.marketing.MarketingMetricsService;
 import com.atelie.ecommerce.domain.marketing.model.MarketingMetricsVO;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.TestConstants;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -21,6 +28,7 @@ import java.util.stream.Stream;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 /**
  * DDT Tests for MarketingMetricsController - Marketing Metrics
@@ -36,13 +44,29 @@ class MarketingMetricsControllerTest {
     @MockBean
     private MarketingMetricsService metricsService;
 
+    private UserPrincipal adminPrincipal;
+
+    @BeforeEach
+    void setUp() {
+        adminPrincipal = UserPrincipal.create(
+            TestConstants.ADMIN_ID, "Admin User", "admin@test.com", "img.png",
+            List.of(new SimpleGrantedAuthority("ROLE_ADMIN")), false
+        );
+    }
+
+    private void mockAuthentication(UserPrincipal principal) {
+        Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
+        SecurityContextHolder.getContext().setAuthentication(auth);
+    }
+
     @Test
     @DisplayName("GET /api/marketing/metrics - Should return metrics")
     void getMetrics_ShouldReturnMetrics() throws Exception {
         MarketingMetricsVO metrics = mock(MarketingMetricsVO.class);
         when(metricsService.getMetrics()).thenReturn(metrics);
 
-        mockMvc.perform(get("/api/marketing/metrics"))
+        mockMvc.perform(get("/api/marketing/metrics")
+                .with(user(adminPrincipal)))
             .andExpect(status().isOk());
 
         verify(metricsService, times(1)).getMetrics();
@@ -63,19 +87,19 @@ class MarketingMetricsControllerTest {
         MarketingMetricsVO metrics = mock(MarketingMetricsVO.class);
         when(metricsService.getMetrics()).thenReturn(metrics);
 
-        mockMvc.perform(get("/api/marketing/metrics"))
+        mockMvc.perform(get("/api/marketing/metrics")
+                .with(user(adminPrincipal)))
             .andExpect(status().isOk());
 
         verify(metricsService, times(1)).getMetrics();
     }
 
     @Test
-    @DisplayName("Integration - Metrics endpoint is public")
-    void getMetrics_PublicEndpoint() throws Exception {
-        MarketingMetricsVO metrics = mock(MarketingMetricsVO.class);
-        when(metricsService.getMetrics()).thenReturn(metrics);
+    @DisplayName("Security - GET /api/marketing/metrics - Should deny unauthenticated access")
+    void getMetrics_ShouldDenyUnauthenticatedAccess() throws Exception {
+        SecurityContextHolder.clearContext();
 
         mockMvc.perform(get("/api/marketing/metrics"))
-            .andExpect(status().isOk());
+            .andExpect(status().isUnauthorized());
     }
 }
