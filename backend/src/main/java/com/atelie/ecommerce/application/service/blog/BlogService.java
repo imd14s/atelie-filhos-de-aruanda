@@ -28,6 +28,8 @@ import org.springframework.data.domain.Pageable;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.text.Normalizer;
+import java.util.regex.Pattern;
 
 @Slf4j
 @Service
@@ -145,8 +147,11 @@ public class BlogService {
         blogRepository.findCategoryById(postDetails.getCategoryId())
                 .orElseThrow(() -> new NotFoundException("Categoria não encontrada."));
 
+        String slug = toSlug(postDetails.getTitle());
+        
         BlogPost post = BlogPost.builder()
                 .title(postDetails.getTitle())
+                .slug(slug)
                 .content(postDetails.getContent())
                 .coverImageUrl(postDetails.getCoverImageUrl())
                 .videoUrl(postDetails.getVideoUrl())
@@ -209,6 +214,13 @@ public class BlogService {
     @Transactional(readOnly = true)
     public BlogPostDetail getPostById(UUID id) {
         BlogPost post = blogRepository.findPostById(id)
+                .orElseThrow(() -> new NotFoundException("Artigo não encontrado."));
+        return getPostDetail(post);
+    }
+
+    @Transactional(readOnly = true)
+    public BlogPostDetail getPostBySlug(String slug) {
+        BlogPost post = blogRepository.findPostBySlug(slug)
                 .orElseThrow(() -> new NotFoundException("Artigo não encontrado."));
         return getPostDetail(post);
     }
@@ -364,5 +376,16 @@ public class BlogService {
                 .userPhotoUrl(userPhotoUrl)
                 .postTitle(postTitle)
                 .build();
+    }
+
+    private String toSlug(String input) {
+        if (input == null || input.isBlank()) return "";
+        String normalized = Normalizer.normalize(input, Normalizer.Form.NFD);
+        String slug = normalized.replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
+        slug = slug.toLowerCase();
+        slug = slug.replaceAll("[^a-z0-9\\s-]", "");
+        slug = slug.trim().replaceAll("\\s+", "-");
+        slug = slug.replaceAll("-+", "-");
+        return slug;
     }
 }

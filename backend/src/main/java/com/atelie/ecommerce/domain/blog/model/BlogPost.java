@@ -18,6 +18,7 @@ import java.util.UUID;
 public class BlogPost {
     private UUID id;
     private String title;
+    private String slug; // URL-friendly identifier
 
     private String content; // Rich Text
     private String coverImageUrl; // Cover image URL (uploaded)

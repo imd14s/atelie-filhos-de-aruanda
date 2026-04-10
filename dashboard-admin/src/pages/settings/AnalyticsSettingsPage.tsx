@@ -3,19 +3,19 @@ import { Settings, Save, BarChart3, TrendingUp, AlertCircle, CheckCircle2 } from
 import { api } from '../../api/axios';
 
 interface AnalyticsSettings {
-    ga4Enabled: boolean;
-    ga4MeasurementId: string;
-    adsEnabled: boolean;
-    adsConversionId: string;
+  ga4Enabled: boolean;
+  ga4MeasurementId: string | null;
+  adsEnabled: boolean;
+  adsConversionId: string | null;
 }
 
 export function AnalyticsSettingsPage() {
-    const [settings, setSettings] = useState<AnalyticsSettings>({
-        ga4Enabled: false,
-        ga4MeasurementId: '',
-        adsEnabled: false,
-        adsConversionId: ''
-    });
+const [settings, setSettings] = useState<AnalyticsSettings>({
+  ga4Enabled: false,
+  ga4MeasurementId: null,
+  adsEnabled: false,
+  adsConversionId: null
+});
     
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -36,20 +36,25 @@ export function AnalyticsSettingsPage() {
         }
     };
 
-    const handleSave = async () => {
-        setSaving(true);
-        setSuccessMessage('');
-        try {
-            await api.post('/settings/analytics', settings);
-            setSuccessMessage('Configurações salvas com sucesso!');
-            setTimeout(() => setSuccessMessage(''), 3000);
-        } catch (error) {
-            console.error('Erro ao salvar configurações de analytics', error);
-            alert('Não foi possível salvar as configurações.');
-        } finally {
-            setSaving(false);
-        }
-    };
+const handleSave = async () => {
+    setSaving(true);
+    setSuccessMessage('');
+    try {
+      await Promise.all([
+        api.post('/admin/configs', { configKey: 'GA4_ENABLED', configValue: String(settings.ga4Enabled) }),
+        api.post('/admin/configs', { configKey: 'GA4_MEASUREMENT_ID', configValue: settings.ga4MeasurementId || '' }),
+        api.post('/admin/configs', { configKey: 'ADS_ENABLED', configValue: String(settings.adsEnabled) }),
+        api.post('/admin/configs', { configKey: 'ADS_CONVERSION_ID', configValue: settings.adsConversionId || '' }),
+      ]);
+      setSuccessMessage('Configurações salvas com sucesso!');
+      setTimeout(() => setSuccessMessage(''), 3000);
+    } catch (error) {
+      console.error('Erro ao salvar configurações de analytics', error);
+      alert('Não foi possível salvar as configurações.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
     if (loading) {
         return (
@@ -131,7 +136,7 @@ export function AnalyticsSettingsPage() {
                                 <input
                                     type="text"
                                     placeholder="PV88B2GXXX"
-                                    value={settings.ga4MeasurementId.replace('G-', '')}
+                                    value={(settings.ga4MeasurementId || '').replace('G-', '')}
                                     onChange={(e) => setSettings({ ...settings, ga4MeasurementId: `G-${e.target.value.toUpperCase()}` })}
                                     className="pl-10 w-full p-4 bg-gray-50 border-2 border-gray-100 rounded-2xl focus:border-blue-500 focus:bg-white outline-none transition-all font-medium text-gray-800"
                                 />
@@ -181,7 +186,7 @@ export function AnalyticsSettingsPage() {
                                 <input
                                     type="text"
                                     placeholder="123456789"
-                                    value={settings.adsConversionId.replace('AW-', '')}
+                                    value={(settings.adsConversionId || '').replace('AW-', '')}
                                     onChange={(e) => setSettings({ ...settings, adsConversionId: `AW-${e.target.value.toUpperCase()}` })}
                                     className="pl-12 w-full p-4 bg-gray-50 border-2 border-gray-100 rounded-2xl focus:border-yellow-500 focus:bg-white outline-none transition-all font-medium text-gray-800"
                                 />

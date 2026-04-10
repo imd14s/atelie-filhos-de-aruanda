@@ -31,6 +31,7 @@ public class BlogMapper {
         return BlogPostResponse.builder()
                 .id(post.getId())
                 .title(post.getTitle())
+                .slug(post.getSlug())
                 .content(post.getContent())
                 .coverImageUrl(post.getCoverImageUrl())
                 .videoUrl(post.getVideoUrl())

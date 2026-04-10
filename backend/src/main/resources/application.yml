@@ -76,6 +76,7 @@ server:
       min-spare: 20
 
 app:
+  frontend-url: ${FRONTEND_URL}
   security:
     jwt:
       secret: ${JWT_SECRET}

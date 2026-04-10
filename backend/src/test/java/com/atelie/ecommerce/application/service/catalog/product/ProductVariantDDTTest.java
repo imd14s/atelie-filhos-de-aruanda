@@ -8,6 +8,7 @@ import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
@@ -34,24 +35,27 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 public class ProductVariantDDTTest {
 
-    @Mock private ProductGateway productGateway;
-    @Mock private CategoryGateway categoryGateway;
-    @Mock private JpaServiceProviderRepository providerRepository;
-    @Mock private CloudinaryService cloudinaryService;
-    @Mock private ApplicationEventPublisher eventPublisher;
-    @Mock private InventoryService inventoryService;
-    @Mock private ProductPersistenceMapper persistenceMapper;
-    @Mock private EntityManager entityManager;
-    @Mock private AiContentService aiService;
+@Mock private ProductGateway productGateway;
+@Mock private CategoryGateway categoryGateway;
+@Mock private JpaServiceProviderRepository providerRepository;
+@Mock private CloudinaryService cloudinaryService;
+@Mock private ApplicationEventPublisher eventPublisher;
+@Mock private InventoryService inventoryService;
+@Mock private ProductPersistenceMapper persistenceMapper;
+@Mock private EntityManager entityManager;
+@Mock private AiContentService aiService;
+@Mock private JpaProductVariantRepository variantRepository;
 
-    @InjectMocks
-    private ProductService productService;
+@InjectMocks
+private ProductService productService;
 
     private UUID categoryId;
 
     @BeforeEach
     void setUp() {
         categoryId = UUID.randomUUID();
+        
+        lenient().doNothing().when(variantRepository).resetMainVariant(any());
         
         lenient().when(persistenceMapper.toDomain(any())).thenAnswer(inv -> {
             ProductEntity entity = inv.getArgument(0);
@@ -242,6 +246,9 @@ public class ProductVariantDDTTest {
         existingEntity.setVariants(new ArrayList<>());
         
         when(productGateway.findByIdWithLock(any(UUID.class))).thenReturn(Optional.of(existingEntity));
+        
+        // Mock para findByIdWithLock (usado no update)
+        lenient().when(productGateway.findByIdWithLock(any())).thenReturn(Optional.of(existingEntity));
         
         // Configurar behavior baseado no cenário
         if (scenario.shouldFail()) {

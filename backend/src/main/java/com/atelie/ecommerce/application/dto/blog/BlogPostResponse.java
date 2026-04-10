@@ -16,6 +16,7 @@ import java.util.UUID;
 public class BlogPostResponse {
     private UUID id;
     private String title;
+    private String slug;
     private String content; // Rich Text
     private String coverImageUrl; // Cover image URL
     private String videoUrl; // YouTube

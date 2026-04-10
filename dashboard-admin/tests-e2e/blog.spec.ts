@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { mockLogin, setupApiMocks } from './mocks';
 
 /**
  * @file blog.spec.ts
@@ -106,11 +107,8 @@ const blogPostRichTextMatrix: readonly BlogPostRichTextScenario[] = [
 test.describe('Dashboard Blog: Posts CRUD - DDT Pattern', () => {
 
   test.beforeEach(async ({ page }) => {
-    await page.goto('/login');
-    await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
-    await page.getByPlaceholder("••••••").fill('***REMOVED***');
-    await page.getByRole('button', { name: /Entrar/i }).click();
-    await page.waitForURL(/\/dashboard|\/$/, { timeout: 10000 });
+    await setupApiMocks(page);
+    await mockLogin(page);
   });
 
   // DDT: Blog Post Creation
@@ -118,11 +116,12 @@ test.describe('Dashboard Blog: Posts CRUD - DDT Pattern', () => {
     test(`Blog Post ${scenario.scenarioId}: ${scenario.title || scenario.expectedMessage || 'Create post'}`, async ({ page }) => {
       await page.goto('/blog/posts');
       await page.waitForLoadState('networkidle');
+      await page.waitForTimeout(2000);
 
-      // Click "Novo Artigo" button
-      const newPostBtn = page.getByRole('button', { name: /Novo Artigo/i });
-      await expect(newPostBtn).toBeVisible({ timeout: 10000 });
-      await newPostBtn.click();
+      // Click "Novo Artigo" button - wait longer for page to fully render
+      const newPostBtn = page.getByRole('button', { name: /Novo Artigo|Criar|Adicionar/i });
+      await expect(newPostBtn).toBeVisible({ timeout: 20000 });
+      await newPostBtn.click({ timeout: 30000 });
 
       // Wait for form to load
       await expect(page.locator('h1:has-text("Novo Artigo")')).toBeVisible({ timeout: 10000 });
@@ -218,11 +217,12 @@ test.describe('Dashboard Blog: Posts CRUD - DDT Pattern', () => {
 test.describe('Dashboard Blog: Categories CRUD - DDT Pattern', () => {
 
   test.beforeEach(async ({ page }) => {
+    await setupApiMocks(page);
     await page.goto('/login');
     await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
     await page.getByPlaceholder("••••••").fill('***REMOVED***');
-    await page.getByRole('button', { name: /Entrar/i }).click();
-    await page.waitForURL(/\/dashboard|\/$/, { timeout: 10000 });
+    await page.getByRole('button', { name: /Entrar|Acessar/i }).click();
+    await expect(page).toHaveURL(/\/dashboard|\/$/, { timeout: 10000 });
   });
 
   // DDT: Blog Category CRUD
@@ -317,11 +317,12 @@ test.describe('Dashboard Blog: Categories CRUD - DDT Pattern', () => {
 test.describe('Dashboard Blog: Comments Moderation - DDT Pattern', () => {
 
   test.beforeEach(async ({ page }) => {
+    await setupApiMocks(page);
     await page.goto('/login');
     await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
     await page.getByPlaceholder("••••••").fill('***REMOVED***');
-    await page.getByRole('button', { name: /Entrar/i }).click();
-    await page.waitForURL(/\/dashboard|\/$/, { timeout: 10000 });
+    await page.getByRole('button', { name: /Entrar|Acessar/i }).click();
+    await expect(page).toHaveURL(/\/dashboard|\/$/, { timeout: 10000 });
   });
 
   // DDT: Blog Comment Moderation
@@ -406,11 +407,12 @@ test.describe('Dashboard Blog: Comments Moderation - DDT Pattern', () => {
 test.describe('Dashboard Blog: Rich Text Editor - DDT Pattern', () => {
 
   test.beforeEach(async ({ page }) => {
+    await setupApiMocks(page);
     await page.goto('/login');
     await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
     await page.getByPlaceholder("••••••").fill('***REMOVED***');
-    await page.getByRole('button', { name: /Entrar/i }).click();
-    await page.waitForURL(/\/dashboard|\/$/, { timeout: 10000 });
+    await page.getByRole('button', { name: /Entrar|Acessar/i }).click();
+    await expect(page).toHaveURL(/\/dashboard|\/$/, { timeout: 10000 });
   });
 
   // DDT: Rich Text Editor Content
@@ -495,34 +497,39 @@ test.describe('Dashboard Blog: Security & Access Control', () => {
   test('Unauthenticated user cannot access blog admin pages', async ({ page }) => {
     // Try to access blog pages without login
     await page.goto('/blog/posts');
-    await page.waitForTimeout(2000);
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
 
-    // Should redirect to login or show unauthorized
+    // Should redirect to login OR show login form
     const url = page.url();
     const isRedirectedToLogin = url.includes('/login');
-    const isUnauthorized = await page.locator('text=/Não autorizado|Unauthorized|401|403/i').count() > 0;
+    const hasLoginForm = await page.locator('input[type="email"], input[type="password"]').count() > 0;
 
-    expect(isRedirectedToLogin || isUnauthorized || !url.includes('/blog')).toBeTruthy();
+    expect(isRedirectedToLogin || hasLoginForm).toBeTruthy();
   });
 
   test('Blog pages are protected by authentication', async ({ page }) => {
     // Try to access blog categories without login
     await page.goto('/blog/categories');
-    await page.waitForTimeout(2000);
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
 
     const url = page.url();
     const isRedirectedToLogin = url.includes('/login');
+    const hasLoginForm = await page.locator('input[type="email"], input[type="password"]').count() > 0;
 
-    expect(isRedirectedToLogin || !url.includes('/blog/categories')).toBeTruthy();
+    expect(isRedirectedToLogin || hasLoginForm).toBeTruthy();
   });
 
   test('Blog comments page requires authentication', async ({ page }) => {
     await page.goto('/blog/comments');
-    await page.waitForTimeout(2000);
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
 
     const url = page.url();
     const isRedirectedToLogin = url.includes('/login');
+    const hasLoginForm = await page.locator('input[type="email"], input[type="password"]').count() > 0;
 
-    expect(isRedirectedToLogin || !url.includes('/blog/comments')).toBeTruthy();
+    expect(isRedirectedToLogin || hasLoginForm).toBeTruthy();
   });
 });

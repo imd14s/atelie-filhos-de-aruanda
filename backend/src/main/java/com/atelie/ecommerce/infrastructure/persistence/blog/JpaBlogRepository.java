@@ -35,6 +35,7 @@ public class JpaBlogRepository implements BlogRepository {
         return BlogPost.builder()
                 .id(entity.getId())
                 .title(entity.getTitle())
+                .slug(entity.getSlug())
                 .content(entity.getContent())
                 .coverImageUrl(entity.getCoverImageUrl())
                 .videoUrl(entity.getVideoUrl())
@@ -122,6 +123,7 @@ public class JpaBlogRepository implements BlogRepository {
         }
 
         entity.setTitle(post.getTitle());
+        entity.setSlug(post.getSlug());
         entity.setContent(post.getContent());
         entity.setCoverImageUrl(post.getCoverImageUrl());
         entity.setVideoUrl(post.getVideoUrl());
@@ -141,6 +143,11 @@ public class JpaBlogRepository implements BlogRepository {
     @Override
     public Optional<BlogPost> findPostById(UUID id) {
         return postRepository.findById(id).map(this::mapToDomain);
+    }
+
+    @Override
+    public Optional<BlogPost> findPostBySlug(String slug) {
+        return postRepository.findBySlug(slug).map(this::mapToDomain);
     }
 
     @Override

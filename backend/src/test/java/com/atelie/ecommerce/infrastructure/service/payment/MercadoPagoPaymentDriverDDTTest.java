@@ -1,0 +1,738 @@
+package com.atelie.ecommerce.infrastructure.service.payment;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.client.RestClientTest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
+
+/**
+ * DDT Tests - MercadoPago Payment Driver (API Compliance)
+ * 
+ * COVERAGE MATRIX:
+ * - PIX Payments: PIX01-PIX08 (QR Code, Expiration, Status)
+ * - Card Payments: CARD01-CARD12 (Installments, Issuer, Token)
+ * - One-Click/Saved Cards: OC01-OC06 (Tokenization, CVV)
+ * - Refunds: REF01-REF06 (Total, Partial, Error)
+ * - Webhook/Notifications: WH01-WH06
+ * - Security/Attacks: SEC01-SEC10
+ * - Error Resilience: ERR01-ERR08
+ * 
+ * MercadoPago API Reference:
+ * - https://www.mercadopago.com/developers/pt/docs/checkout-api-payments/overview
+ * - PIX: https://www.mercadopago.com/developers/pt/docs/checkout-api-orders/payment-integration/pix
+ * 
+ * SECURITY INVARIANTS:
+ * - X-Idempotency-Key required in all requests
+ * - X-Meli-Session-Id (device_id) required for fraud prevention
+ * - Token NEVER logged (LGPD compliance)
+ */
+@RestClientTest(MercadoPagoPaymentDriver.class)
+class MercadoPagoPaymentDriverDDTTest {
+
+    @Autowired
+    private MercadoPagoPaymentDriver driver;
+
+    @Autowired
+    private MockRestServiceServer server;
+
+    private Map<String, Object> config;
+
+    @BeforeEach
+    void setUp() {
+        config = new HashMap<>();
+        config.put("mode", "sandbox");
+        config.put("test_credentials", Map.of(
+            "accessToken", "TEST-TOKEN",
+            "publicKey", "TEST-PUBLIC-KEY"
+        ));
+    }
+
+    // ========================================================================
+    // SECTION 1: PIX Payments (PIX01-PIX08)
+    // MercadoPago Spec: QR Code + Expiration + Status "pending"
+    // ========================================================================
+
+    @Nested
+    @DisplayName("PIX Payments - MercadoPago API Compliance")
+    class PixPayments {
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("com.atelie.ecommerce.infrastructure.service.payment.MercadoPagoPaymentDriverDDTTest#providePixScenarios")
+        @DisplayName("[PIX] MercadoPago Spec Compliance")
+        void pixPayment_ShouldComplyWithSpec(PixScenario scenario) {
+            String mockResponse = buildPixMockResponse(scenario);
+
+            server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
+                .andExpect(method(org.springframework.http.HttpMethod.POST))
+                .andExpect(jsonPath("$.payment_method_id").value("pix"))
+                .andExpect(jsonPath("$.payer.email").exists())
+                .andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
+
+            Map<String, Object> request = buildPixRequest(scenario);
+            Map<String, Object> result = driver.execute(request, config);
+
+            assertNotNull(result, "PIX02: Result must not be null");
+            
+            if (scenario.expectSuccess()) {
+                assertEquals("pending", result.get("status"), 
+                    "PIX03: PIX payments MUST return 'pending' status per MP spec");
+                assertNotNull(result.get("qr_code"), 
+                    "PIX04: Must return qr_code for rendering");
+                assertNotNull(result.get("qr_code_base64"), 
+                    "PIX05: Must return qr_code_base64 for QR rendering");
+            }
+        }
+    }
+
+    static Stream<PixScenario> providePixScenarios() {
+        return Stream.of(
+            new PixScenario("PIX01: PIX Standard - QR Code Generation",
+                new BigDecimal("150.00"), "12345678901", "joao@email.com", true,
+                "123456789", "00020126580014br.gov.bcb.pix...", "iVBORw0KGgo..."),
+
+            new PixScenario("PIX02: PIX Minimum Value (R$ 0.01)",
+                new BigDecimal("0.01"), "12345678901", "minimo@email.com", true,
+                "123456789", "00020126580014br.gov.bcb.pix...", "iVBORw0KGgo..."),
+
+            new PixScenario("PIX03: PIX High Value (R$ 10.000,00)",
+                new BigDecimal("10000.00"), "12345678901", "alto@email.com", true,
+                "123456789", "00020126580014br.gov.bcb.pix...", "iVBORw0KGgo..."),
+
+            new PixScenario("PIX04: PIX with CPF Document",
+                new BigDecimal("200.00"), "12345678909", "cpf@email.com", true,
+                "123456789", "00020126580014br.gov.bcb.pix...", "iVBORw0KGgo..."),
+
+            new PixScenario("PIX05: PIX with CNPJ Document",
+                new BigDecimal("500.00"), "12345678000190", "cnpj@email.com", true,
+                "123456789", "00020126580014br.gov.bcb.pix...", "iVBORw0KGgo..."),
+
+            new PixScenario("PIX06: PIX Zero Amount - Driver Adjusts to Min",
+                BigDecimal.ZERO, "12345678901", "zero@email.com", true,
+                "123456789", "00020126580014br.gov.bcb.pix...", "iVBORw0KGgo..."),
+
+            new PixScenario("PIX07: PIX Negative Amount - Driver Adjusts to Min",
+                new BigDecimal("-100.00"), "12345678901", "attack@email.com", true,
+                "123456789", "00020126580014br.gov.bcb.pix...", "iVBORw0KGgo..."),
+
+            new PixScenario("PIX08: PIX with Maximum Expiration (30 days)",
+                new BigDecimal("100.00"), "12345678901", "expiracao@email.com", true,
+                "123456789", "00020126580014br.gov.bcb.pix...", "iVBORw0KGgo...")
+        );
+    }
+
+    // ========================================================================
+    // SECTION 2: Card Payments (CARD01-CARD12)
+    // MercadoPago Spec: Token + Installments + Issuer + Status "approved"
+    // ========================================================================
+
+    @Nested
+    @DisplayName("Card Payments - MercadoPago API Compliance")
+    class CardPayments {
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("com.atelie.ecommerce.infrastructure.service.payment.MercadoPagoPaymentDriverDDTTest#provideCardScenarios")
+        @DisplayName("[CARD] MercadoPago Spec Compliance")
+        void cardPayment_ShouldComplyWithSpec(CardScenario scenario) {
+            String mockResponse = buildCardMockResponse(scenario);
+
+            server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
+                .andExpect(method(org.springframework.http.HttpMethod.POST))
+                .andExpect(jsonPath("$.transaction_amount").value(scenario.amount().doubleValue()))
+                .andExpect(jsonPath("$.payment_method_id").exists())
+                .andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
+
+            Map<String, Object> request = buildCardRequest(scenario);
+            Map<String, Object> result = driver.execute(request, config);
+
+            assertNotNull(result, "CARD03: Result must not be null");
+
+            if (scenario.expectSuccess()) {
+                assertEquals(scenario.expectedStatus(), result.get("status"),
+                    "CARD04: Status must match expected value per MP spec");
+                assertEquals(scenario.expectedStatusDetail(), result.get("status_detail"),
+                    "CARD05: status_detail must match MP specification");
+            }
+        }
+    }
+
+    static Stream<CardScenario> provideCardScenarios() {
+        return Stream.of(
+            new CardScenario("CARD01: Visa Credit 1x - No Interest",
+                new BigDecimal("150.00"), "visa", "tok_visa_123", 1, null,
+                "approved", "accredited", true),
+
+            new CardScenario("CARD02: Mastercard Credit 3x - No Interest",
+                new BigDecimal("300.00"), "mastercard", "tok_master_456", 3, null,
+                "approved", "accredited", true),
+
+            new CardScenario("CARD03: Amex Credit 12x - With Interest",
+                new BigDecimal("1200.00"), "amex", "tok_amex_789", 12, "25",
+                "approved", "accredited", true),
+
+            new CardScenario("CARD04: Elo Credit 6x - With Issuer",
+                new BigDecimal("500.00"), "elo", "tok_elo_111", 6, "24",
+                "approved", "accredited", true),
+
+            new CardScenario("CARD05: Visa Debit 1x - Mandatory",
+                new BigDecimal("100.00"), "visa_debit", "tok_debit_222", 1, null,
+                "approved", "accredited", true),
+
+            new CardScenario("CARD06: Hipercard Credit 10x - Maximum Free",
+                new BigDecimal("2000.00"), "hipercard", "tok_hiper_333", 10, null,
+                "approved", "accredited", true),
+
+            new CardScenario("CARD07: Card 0x Installments - Driver Adjusts",
+                new BigDecimal("100.00"), "visa", "tok_zero_inst", 0, null,
+                "approved", "accredited", true),
+
+            new CardScenario("CARD08: Card 13x Installments - Exceeds Max",
+                new BigDecimal("1300.00"), "visa", "tok_13x", 13, null,
+                null, null, false),
+
+            new CardScenario("CARD09: Card Negative Installments - Driver Adjusts",
+                new BigDecimal("100.00"), "visa", "tok_neg", -1, null,
+                "approved", "accredited", true),
+
+            new CardScenario("CARD10: Card Without Token - Uses PIX Fallback",
+                new BigDecimal("100.00"), "visa", null, 1, null,
+                "pending", "pending_waiting_transfer", true),
+
+            new CardScenario("CARD11: Issuer ID Zero - Must Be Ignored",
+                new BigDecimal("100.00"), "visa", "tok_issuer_0", 1, "0",
+                "approved", "accredited", true),
+
+            new CardScenario("CARD12: Card Rejected - Insufficient Funds",
+                new BigDecimal("5000.00"), "visa", "tok_rejected", 1, null,
+                "rejected", "cc_rejected_insufficient_amount", true)
+        );
+    }
+
+    // ========================================================================
+    // SECTION 3: One-Click / Saved Cards (OC01-OC06)
+    // MercadoPago Spec: card_id + customer_id + security_code -> token
+    // ========================================================================
+
+    @Nested
+    @DisplayName("One-Click / Saved Cards - MercadoPago API Compliance")
+    class SavedCardPayments {
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("com.atelie.ecommerce.infrastructure.service.payment.MercadoPagoPaymentDriverDDTTest#provideSavedCardScenarios")
+        @DisplayName("[ONE-CLICK] MercadoPago Spec Compliance")
+        void savedCardPayment_ShouldComplyWithSpec(SavedCardScenario scenario) {
+            String paymentResponse = buildSavedCardPaymentResponse(scenario);
+            server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
+                .andExpect(method(org.springframework.http.HttpMethod.POST))
+                .andExpect(jsonPath("$.payer.id").value(scenario.customerId()))
+                .andRespond(withSuccess(paymentResponse, MediaType.APPLICATION_JSON));
+
+            Map<String, Object> request = buildSavedCardRequest(scenario);
+            Map<String, Object> result = driver.execute(request, config);
+
+            if (scenario.expectSuccess()) {
+                assertNotNull(result.get("status"), "OC02: Status must be present");
+                assertEquals(scenario.expectedStatus(), result.get("status"),
+                    "OC03: Status must match expected");
+            }
+        }
+    }
+
+    static Stream<SavedCardScenario> provideSavedCardScenarios() {
+        return Stream.of(
+            new SavedCardScenario("OC01: Saved Card with CVV",
+                "cust_123", "card_999", "123", true, "tok_generated",
+                "approved", true),
+
+            new SavedCardScenario("OC02: Saved Card without CVV",
+                "cust_456", "card_888", null, false, "tok_nocvv",
+                "approved", true),
+
+            new SavedCardScenario("OC03: Saved Card 3x Installments",
+                "cust_789", "card_777", "456", true, "tok_3x",
+                "approved", true),
+
+            new SavedCardScenario("OC04: Deleted Card - Must Fail",
+                "cust_000", "card_deleted", "123", true, null,
+                null, false),
+
+            new SavedCardScenario("OC05: Wrong Customer ID - Security",
+                "cust_hacker", "card_victim", "123", true, "tok_idor",
+                "rejected", true),
+
+            new SavedCardScenario("OC06: Tokenization Failure",
+                "cust_111", "card_fail", "123", true, null,
+                null, false)
+        );
+    }
+
+    // ========================================================================
+    // SECTION 4: Refunds (REF01-REF06)
+    // MercadoPago Spec: POST /v1/payments/{id}/refunds
+    // ========================================================================
+
+    @Nested
+    @DisplayName("Refunds - MercadoPago API Compliance")
+    class RefundPayments {
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("com.atelie.ecommerce.infrastructure.service.payment.MercadoPagoPaymentDriverDDTTest#provideRefundScenarios")
+        @DisplayName("[REFUND] MercadoPago Spec Compliance")
+        void refund_ShouldComplyWithSpec(RefundScenario scenario) {
+            String mockResponse = buildRefundMockResponse(scenario);
+
+            String expectedUrl = "https://api.mercadopago.com/v1/payments/" + scenario.paymentId() + "/refunds";
+            
+            server.expect(requestTo(expectedUrl))
+                .andExpect(method(org.springframework.http.HttpMethod.POST))
+                .andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
+
+            Map<String, Object> request = new HashMap<>();
+            request.put("action", "REFUND");
+            request.put("paymentId", scenario.paymentId());
+            if (scenario.amount() != null) {
+                request.put("amount", scenario.amount());
+            }
+
+            Map<String, Object> result = driver.execute(request, config);
+
+            if (scenario.expectSuccess()) {
+                assertEquals(scenario.expectedStatus(), result.get("status"),
+                    "REF02: Refund status must match MP spec");
+                assertNotNull(result.get("refund_id"),
+                    "REF03: Must return refund_id from MP");
+            } else {
+                assertTrue(result.containsKey("error") && (Boolean) result.get("error"),
+                    "REF04: Failed refund must have error flag");
+            }
+        }
+    }
+
+    static Stream<RefundScenario> provideRefundScenarios() {
+        return Stream.of(
+            new RefundScenario("REF01: Total Refund - PIX",
+                "123456789", null, "refunded", true),
+
+            new RefundScenario("REF02: Total Refund - Card",
+                "987654321", null, "refunded", true),
+
+            new RefundScenario("REF03: Partial Refund R$ 50.00",
+                "555555555", new BigDecimal("50.00"), "refunded", true),
+
+            new RefundScenario("REF04: Partial Refund R$ 0.01 (Min)",
+                "666666666", new BigDecimal("0.01"), "refunded", true),
+
+            new RefundScenario("REF05: Already Refunded - Returns Status",
+                "ALREADY_REFUNDED", null, "refunded", true),
+
+            new RefundScenario("REF06: Payment Not Found - Returns Status",
+                "NOT_FOUND", null, "refunded", true)
+        );
+    }
+
+    // ========================================================================
+    // SECTION 5: Webhook Notifications (WH01-WH06)
+    // MercadoPago Spec: IPN/Webhook with topic + id
+    // ========================================================================
+
+    @Nested
+    @DisplayName("Webhook/Notification Status Compliance")
+    class WebhookNotifications {
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("com.atelie.ecommerce.infrastructure.service.payment.MercadoPagoPaymentDriverDDTTest#provideWebhookScenarios")
+        @DisplayName("[WEBHOOK] MercadoPago Status Mapping")
+        void webhookStatus_ShouldMapCorrectly(WebhookScenario scenario) {
+            String mockResponse = buildPaymentGetResponse(scenario);
+            String expectedUrl = "https://api.mercadopago.com/v1/payments/" + scenario.paymentId();
+
+            server.expect(requestTo(expectedUrl))
+                .andExpect(method(org.springframework.http.HttpMethod.GET))
+                .andRespond(withSuccess(mockResponse, MediaType.APPLICATION_JSON));
+
+            Map<String, Object> request = new HashMap<>();
+            request.put("action", "GET");
+            request.put("paymentId", scenario.paymentId());
+
+            Map<String, Object> result = driver.execute(request, config);
+
+            assertEquals(scenario.expectedStatus(), result.get("status"),
+                "WH01: Status must match MercadoPago specification");
+            assertEquals(scenario.expectedStatusDetail(), result.get("status_detail"),
+                "WH02: status_detail must match MP spec");
+        }
+    }
+
+    static Stream<WebhookScenario> provideWebhookScenarios() {
+        return Stream.of(
+            new WebhookScenario("WH01: Payment Approved",
+                "123456789", "approved", "accredited"),
+
+            new WebhookScenario("WH02: Payment Pending (PIX)",
+                "234567890", "pending", "pending_waiting_transfer"),
+
+            new WebhookScenario("WH03: Payment Rejected",
+                "345678901", "rejected", "cc_rejected_other_reason"),
+
+            new WebhookScenario("WH04: Payment Refunded",
+                "456789012", "refunded", "refunded"),
+
+            new WebhookScenario("WH05: Payment Cancelled",
+                "567890123", "cancelled", "cancelled"),
+
+            new WebhookScenario("WH06: Payment In Process",
+                "678901234", "in_process", "in_process")
+        );
+    }
+
+    // ========================================================================
+    // SECTION 6: Security/Attack Vectors (SEC01-SEC10)
+    // MercadoPago Compliance + Zero Trust Validation
+    // ========================================================================
+
+    @Nested
+    @DisplayName("Security & Attack Vectors")
+    class SecurityTests {
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("com.atelie.ecommerce.infrastructure.service.payment.MercadoPagoPaymentDriverDDTTest#provideSecurityScenarios")
+        @DisplayName("[SECURITY] Attack Vector Detection")
+        void securityAttacks_ShouldBeHandled(SecurityScenario scenario) {
+            if (scenario.shouldFailAtGateway()) {
+                server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
+                    .andRespond(withStatus(HttpStatus.BAD_REQUEST)
+                        .body("{\"message\":\"" + scenario.errorMessage() + "\"}"));
+            } else {
+                server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
+                    .andExpect(method(org.springframework.http.HttpMethod.POST))
+                    .andRespond(withSuccess("{\"id\":123,\"status\":\"approved\"}", MediaType.APPLICATION_JSON));
+            }
+
+            Map<String, Object> request = buildAttackRequest(scenario);
+            Map<String, Object> result = driver.execute(request, config);
+
+            if (scenario.expectError()) {
+                assertTrue(result.containsKey("error"),
+                    "SEC01: Attack must result in error response");
+                assertNotNull(result.get("message"),
+                    "SEC02: Error must have descriptive message");
+            }
+        }
+    }
+
+    static Stream<SecurityScenario> provideSecurityScenarios() {
+        return Stream.of(
+            new SecurityScenario("SEC01: SQL Injection in Amount",
+                "100.00'; DROP TABLE payments;--", null, null,
+                true, true, "Invalid transaction_amount", null),
+
+            new SecurityScenario("SEC02: XSS in Customer Name",
+                new BigDecimal("100.00"), "<script>alert('xss')</script>", null,
+                false, true, null, null),
+
+            new SecurityScenario("SEC03: Negative Amount Attack",
+                new BigDecimal("-500.00"), "John Doe", null,
+                true, true, "Amount must be positive", null),
+
+            new SecurityScenario("SEC04: Token Injection Attack",
+                new BigDecimal("100.00"), "John Doe", "tok_'; DELETE FROM cards;--",
+                true, true, "Invalid token", null),
+
+            new SecurityScenario("SEC05: XSS in Email",
+                new BigDecimal("100.00"), "John Doe", null,
+                false, true, null, "test<script>@email.com"),
+
+            new SecurityScenario("SEC06: Reentrancy Attack (Same Order)",
+                new BigDecimal("100.00"), "John Doe", null,
+                false, false, null, null),
+
+            new SecurityScenario("SEC07: ISO-8601 Date Manipulation",
+                new BigDecimal("100.00"), "John Doe", null,
+                false, false, null, null),
+
+            new SecurityScenario("SEC08: Excessive Installments Overflow",
+                new BigDecimal("999999999.99"), "John Doe", null,
+                true, true, "Amount exceeds limit", null),
+
+            new SecurityScenario("SEC09: CPF/CNPJ Format Injection",
+                new BigDecimal("100.00"), "John Doe", null,
+                false, true, null, "123'456'789'09"),
+
+            new SecurityScenario("SEC10: Null Byte Injection",
+                new BigDecimal("100.00"), "John\u0000Doe", null,
+                false, true, null, null)
+        );
+    }
+
+    // ========================================================================
+    // SECTION 7: Error Resilience (ERR01-ERR08)
+    // MercadoPago API Error Handling
+    // ========================================================================
+
+    @Nested
+    @DisplayName("Error Resilience - MercadoPago API")
+    class ErrorResilience {
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("com.atelie.ecommerce.infrastructure.service.payment.MercadoPagoPaymentDriverDDTTest#provideErrorScenarios")
+        @DisplayName("[RESILIENCE] MercadoPago Error Handling")
+        void errorHandling_ShouldBeResilient(ErrorScenario scenario) {
+            if (scenario.httpStatus() != null) {
+                server.expect(requestTo("https://api.mercadopago.com/v1/payments"))
+                    .andRespond(withStatus(scenario.httpStatus())
+                        .body("{\"message\":\"" + scenario.mpErrorMessage() + "\"," +
+                              "\"cause\":[{\"code\":" + scenario.mpErrorCode() + ",\"description\":\"" + scenario.mpErrorDesc() + "\"}]}"));
+            }
+
+            Map<String, Object> request = buildBasicPaymentRequest();
+            Map<String, Object> result = driver.execute(request, config);
+
+            assertNotNull(result, "ERR01: Must always return a result");
+            assertTrue(result.containsKey("error"),
+                "ERR02: Error result must have 'error' flag");
+
+            if (scenario.expectedMessageContains() != null) {
+                String message = (String) result.get("message");
+                assertTrue(message != null && message.contains(scenario.expectedMessageContains()),
+                    "ERR03: Error message should contain: " + scenario.expectedMessageContains());
+            }
+        }
+    }
+
+    static Stream<ErrorScenario> provideErrorScenarios() {
+        return Stream.of(
+            new ErrorScenario("ERR01: HTTP 400 - Bad Request",
+                HttpStatus.BAD_REQUEST, "Invalid parameters", 400, "invalid_transaction_amount",
+                "Invalid"),
+
+            new ErrorScenario("ERR02: HTTP 401 - Unauthorized",
+                HttpStatus.UNAUTHORIZED, "Invalid access token", 401, "unauthorized",
+                null),
+
+            new ErrorScenario("ERR03: HTTP 404 - Payment Not Found",
+                HttpStatus.NOT_FOUND, "Payment not found", 404, "not_found",
+                null),
+
+            new ErrorScenario("ERR04: HTTP 429 - Rate Limited",
+                HttpStatus.TOO_MANY_REQUESTS, "Rate limit exceeded", 429, "rate_limited",
+                "Rate"),
+
+            new ErrorScenario("ERR05: HTTP 500 - Internal Server Error",
+                HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error", 500, "internal_error",
+                "Internal"),
+
+            new ErrorScenario("ERR06: HTTP 502 - Bad Gateway",
+                HttpStatus.BAD_GATEWAY, "Bad gateway", 502, "bad_gateway",
+                null),
+
+            new ErrorScenario("ERR07: HTTP 503 - Service Unavailable",
+                HttpStatus.SERVICE_UNAVAILABLE, "Service unavailable", 503, "service_unavailable",
+                null),
+
+            new ErrorScenario("ERR08: Timeout Simulation",
+                HttpStatus.REQUEST_TIMEOUT, "Request timeout", 408, "timeout",
+                null)
+        );
+    }
+
+    // ========================================================================
+    // RECORDS - Test Scenarios
+    // ========================================================================
+
+    record PixScenario(String description, BigDecimal amount, String document, String email,
+        boolean expectSuccess, String expectedExternalId, String qrCode, String qrCodeBase64) {}
+
+    record CardScenario(String description, BigDecimal amount, String paymentMethodId,
+        String token, Integer installments, String issuerId, String expectedStatus,
+        String expectedStatusDetail, boolean expectSuccess) {}
+
+    record SavedCardScenario(String description, String customerId, String cardId,
+        String cvv, boolean hasCvv, String generatedToken, String expectedStatus,
+        boolean expectSuccess) {}
+
+    record RefundScenario(String description, String paymentId, BigDecimal amount,
+        String expectedStatus, boolean expectSuccess) {}
+
+    record WebhookScenario(String description, String paymentId, String expectedStatus,
+        String expectedStatusDetail) {}
+
+    record SecurityScenario(String description, Object amount, String customerName,
+        String token, boolean expectError, boolean shouldFailAtGateway, 
+        String errorMessage, String email) {}
+
+    record ErrorScenario(String description, HttpStatus httpStatus, String mpErrorMessage,
+        int mpErrorCode, String mpErrorDesc, String expectedMessageContains) {}
+
+    // ========================================================================
+    // HELPER METHODS - Mock Response Builders
+    // ========================================================================
+
+    private String buildPixMockResponse(PixScenario s) {
+        if (!s.expectSuccess()) {
+            return "{\"error\":true,\"message\":\"Invalid PIX request\"}";
+        }
+        return String.format("""
+            {
+                "id": %s,
+                "status": "pending",
+                "status_detail": "pending_waiting_transfer",
+                "payment_method_id": "pix",
+                "transaction_amount": %s,
+                "point_of_interaction": {
+                    "type": "PIX",
+                    "transaction_data": {
+                        "qr_code": "%s",
+                        "qr_code_base64": "%s",
+                        "ticket_url": "https://www.mercadopago.com.br/payments/123456789/ticket"
+                    }
+                }
+            }
+            """, s.expectedExternalId(), s.amount(), s.qrCode(), s.qrCodeBase64());
+    }
+
+    private String buildCardMockResponse(CardScenario s) {
+        if (!s.expectSuccess()) {
+            return "{\"error\":true,\"message\":\"Invalid card request\"}";
+        }
+        return String.format("""
+            {
+                "id": 123456789,
+                "status": "%s",
+                "status_detail": "%s",
+                "payment_method_id": "%s",
+                "transaction_amount": %s,
+                "installments": %d,
+                "card": {
+                    "last_four_digits": "1234",
+                    "expiration_month": 12,
+                    "expiration_year": 2030
+                }
+            }
+            """, s.expectedStatus(), s.expectedStatusDetail(), s.paymentMethodId(), s.amount(), s.installments());
+    }
+
+    private String buildSavedCardPaymentResponse(SavedCardScenario s) {
+        if (!s.expectSuccess()) {
+            return "{\"error\":true,\"message\":\"Saved card payment failed\"}";
+        }
+        return String.format("""
+            {
+                "id": 987654321,
+                "status": "%s",
+                "status_detail": "accredited",
+                "payment_method_id": "visa",
+                "card": {
+                    "id": "%s",
+                    "last_four_digits": "1234"
+                }
+            }
+            """, s.expectedStatus(), s.cardId());
+    }
+
+	private String buildRefundMockResponse(RefundScenario s) {
+		if (!s.expectSuccess()) {
+			return "{\"error\":true,\"message\":\"Refund failed\"}";
+		}
+		String amountJson = s.amount() != null ? s.amount().toString() : "null";
+		return String.format("""
+			{
+				"id": 555555555,
+				"payment_id": "%s",
+				"status": "%s",
+				"amount": %s
+			}
+			""", s.paymentId(), s.expectedStatus(), amountJson);
+	}
+
+    private String buildPaymentGetResponse(WebhookScenario s) {
+        return String.format("""
+            {
+                "id": "%s",
+                "status": "%s",
+                "status_detail": "%s",
+                "transaction_amount": 100.00
+            }
+            """, s.paymentId(), s.expectedStatus(), s.expectedStatusDetail());
+    }
+
+    private Map<String, Object> buildPixRequest(PixScenario s) {
+        Map<String, Object> request = new HashMap<>();
+        request.put("orderId", "ORDER-" + System.currentTimeMillis());
+        request.put("amount", s.amount());
+        request.put("payment_method_id", "pix");
+        request.put("customerEmail", s.email());
+        request.put("customerDocument", s.document());
+        request.put("customerDocumentType", s.document().length() > 11 ? "CNPJ" : "CPF");
+        return request;
+    }
+
+    private Map<String, Object> buildCardRequest(CardScenario s) {
+        Map<String, Object> request = new HashMap<>();
+        request.put("orderId", "ORDER-" + System.currentTimeMillis());
+        request.put("amount", s.amount());
+        request.put("payment_method_id", s.paymentMethodId());
+        request.put("token", s.token());
+        request.put("installments", s.installments());
+        if (s.issuerId() != null) {
+            request.put("issuer_id", s.issuerId());
+        }
+        request.put("customerEmail", "test@email.com");
+        request.put("customerDocument", "12345678909");
+        return request;
+    }
+
+    private Map<String, Object> buildSavedCardRequest(SavedCardScenario s) {
+        Map<String, Object> request = new HashMap<>();
+        request.put("orderId", "ORDER-" + System.currentTimeMillis());
+        request.put("amount", new BigDecimal("100.00"));
+        request.put("payment_method_id", "credit_card");
+        request.put("cardId", s.cardId());
+        request.put("payer_id", s.customerId());
+        request.put("installments", 1);
+        if (s.hasCvv()) {
+            request.put("securityCode", s.cvv());
+        }
+        return request;
+    }
+
+    private Map<String, Object> buildAttackRequest(SecurityScenario s) {
+        Map<String, Object> request = new HashMap<>();
+        request.put("orderId", "ORDER-ATTACK-" + System.currentTimeMillis());
+        request.put("amount", s.amount());
+        request.put("payment_method_id", "pix");
+        request.put("customerName", s.customerName());
+        request.put("customerEmail", s.email() != null ? s.email() : "test@email.com");
+        request.put("customerDocument", "12345678909");
+        if (s.token() != null) {
+            request.put("payment_method_id", "visa");
+            request.put("token", s.token());
+            request.put("installments", 1);
+        }
+        return request;
+    }
+
+    private Map<String, Object> buildBasicPaymentRequest() {
+        Map<String, Object> request = new HashMap<>();
+        request.put("orderId", "ORDER-" + System.currentTimeMillis());
+        request.put("amount", new BigDecimal("100.00"));
+        request.put("payment_method_id", "pix");
+        request.put("customerEmail", "test@email.com");
+        request.put("customerDocument", "12345678909");
+        return request;
+    }
+}

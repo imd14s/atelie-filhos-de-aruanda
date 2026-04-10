@@ -560,38 +560,54 @@ export function ProductForm() {
       const payload = {
         category: finalCategoryId,
         active: true,
-        variants: finalVariants.map(v => {
-          const isTemp = v.id?.startsWith('temp-');
-          const isMain = v.id === rawParentId;
-          
-          const variantMedia = (v.media || []).map(m => ({
-            ...m,
-            url: resolveUrl(m.url),
-            file: undefined // Nunca enviar o File no JSON final
-          }));
+variants: finalVariants.map(v => {
+    const isTemp = v.id?.startsWith('temp-');
+    const isMain = v.id === rawParentId;
 
-          // Resolver a imageUrl da variante caso fosse um blob
-          const resolvedImageUrl = v.imageUrl ? resolveUrl(v.imageUrl) : undefined;
+    const variantMedia = (v.media || []).map(m => ({
+      ...m,
+      url: resolveUrl(m.url),
+      file: undefined
+    }));
 
-          return {
-            ...v,
-            description: v.description?.replace(/&nbsp;/g, ' '), // Limpeza final contra espaços não-quebráveis
-            id: isTemp ? undefined : v.id,
-            isMain: isMain,
-            media: variantMedia,
-            imageUrl: resolvedImageUrl
-          };
-        }),
+    const resolvedImageUrl = v.imageUrl ? resolveUrl(v.imageUrl) : undefined;
+
+    const variantPayload: Record<string, unknown> = {};
+    if (!isTemp) {
+      variantPayload.id = v.id;
+    }
+    variantPayload.sku = v.sku;
+    variantPayload.name = v.name;
+    variantPayload.description = v.description?.replace(/&nbsp;/g, ' ');
+    variantPayload.price = v.price;
+    variantPayload.originalPrice = v.originalPrice;
+    variantPayload.stockQuantity = v.stock;
+    variantPayload.weight = v.weight;
+    variantPayload.height = v.height;
+    variantPayload.width = v.width;
+    variantPayload.length = v.length;
+    variantPayload.color = v.color;
+    variantPayload.size = v.size;
+    variantPayload.active = v.active;
+    variantPayload.isMain = isMain;
+    variantPayload.media = variantMedia;
+    variantPayload.imageUrl = resolvedImageUrl;
+    variantPayload.gtin = v.gtin;
+
+    return variantPayload;
+  }),
         marketplaceIds: selectedMarketplaces,
         parentVariantId: (id && rawParentId && !rawParentId.startsWith('temp-') && finalVariants.some(v => v.id === rawParentId)) ? rawParentId : undefined,
       } as unknown as CreateProductDTO;
 
-      console.log('DEBUG: Preparando payload para salvar produto.');
-      console.log('DEBUG: Variantes no payload:', payload.variants.map(v => ({ 
-        sku: v.sku, 
-        id: v.id || 'NOVA (Criar)', 
-        isMain: v.isMain 
-      })));
+console.log('DEBUG: Preparando payload para salvar produto.');
+  console.log('DEBUG: Variantes no payload:', payload.variants.map(v => ({
+    sku: v.sku,
+    id: v.id || 'NOVA (Criar)',
+    isMain: v.isMain,
+    name: v.name?.substring(0, 30)
+  })));
+  console.log('DEBUG: parentVariantId enviado:', payload.parentVariantId);
       
       try {
         if (id) {

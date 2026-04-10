@@ -71,14 +71,15 @@ public class SecurityConfig {
                         // Documentação (Swagger/OpenAPI)
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
 
-                        // Links públicos e Blog (devem vir SEMPRE antes de regras que exigem autenticação)
-                        .requestMatchers(HttpMethod.GET, "/api/blog/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/categories/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/catalog/reviews/product/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/config/public/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/media/public/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
+		// Links públicos e Blog (devem vir SEMPRE antes de regras que exigem autenticação)
+		.requestMatchers(HttpMethod.GET, "/api/blog/**").permitAll()
+		.requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
+		.requestMatchers(HttpMethod.GET, "/api/categories/**").permitAll()
+		.requestMatchers(HttpMethod.GET, "/api/catalog/reviews/product/**").permitAll()
+		.requestMatchers(HttpMethod.GET, "/api/reviews/product/**").permitAll()
+		.requestMatchers(HttpMethod.GET, "/api/config/public/**").permitAll()
+		.requestMatchers(HttpMethod.GET, "/api/media/public/**").permitAll()
+		.requestMatchers(HttpMethod.GET, "/api/health").permitAll()
 
                         // Documentos: validação pública de CPF/CNPJ
                         .requestMatchers("/api/documents/**").permitAll()
@@ -120,10 +121,11 @@ public class SecurityConfig {
                         .requestMatchers("/api/history/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
                         .requestMatchers("/api/product-subscriptions/**").authenticated() // Granular RBAC em cada método via @PreAuthorize
 
-                        // Marketing e Analytics (Refatorados na Fase 6 - Batch 1)
-                        .requestMatchers("/api/marketing/**").authenticated() // Granular RBAC via @PreAuthorize
-                        .requestMatchers("/api/analytics-settings/**").authenticated() // Granular RBAC via @PreAuthorize
-                        .requestMatchers("/api/abandoned-carts/**").authenticated() // Granular RBAC via @PreAuthorize
+		// Marketing e Analytics (Refatorados na Fase 6 - Batch 1)
+		.requestMatchers(HttpMethod.POST, "/api/analytics/events").permitAll()
+		.requestMatchers("/api/marketing/**").authenticated() // Granular RBAC via @PreAuthorize
+		.requestMatchers("/api/analytics-settings/**").authenticated() // Granular RBAC via @PreAuthorize
+		.requestMatchers("/api/abandoned-carts/**").authenticated() // Granular RBAC via @PreAuthorize
 
                         // Admin: exige ADMIN ou EMPLOYEE
                         .requestMatchers("/api/admin/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_EMPLOYEE")

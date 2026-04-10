@@ -18,7 +18,7 @@ cd backend || exit 1
 
 # 1.1 Compilação
 echo "  📝 Compilando Backend..." | tee -a "$LOG_FILE"
-if ! mvn clean compile -DdependencyCheck.skip=true 2>&1 | tee -a "$LOG_FILE"; then
+if ! mvn clean compile 2>&1 | tee -a "$LOG_FILE"; then
   echo -e "\n❌ Erro na Compilação do Backend! Push cancelado." | tee -a "$LOG_FILE"
   echo "Copie o conteúdo de '$LOG_FILE' e envie para a IA analisar."
   exit 1
@@ -26,7 +26,7 @@ fi
 
 # 1.2 Testes do Backend (segundo a hierarquia: db > tests > backend)
 echo "  🧪 Executando Testes do Backend..." | tee -a "$LOG_FILE"
-if ! mvn test -DdependencyCheck.skip=true 2>&1 | tee -a "$LOG_FILE"; then
+if ! mvn test 2>&1 | tee -a "$LOG_FILE"; then
   echo -e "\n❌ Falha nos Testes do Backend! Push cancelado." | tee -a "$LOG_FILE"
   echo "Copie o conteúdo de '$LOG_FILE' e envie para a IA analisar."
   exit 1

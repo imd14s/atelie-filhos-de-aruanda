@@ -231,7 +231,7 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 | Métrica | Status Atual | Meta |
 |---------|--------------|------|
-| **Total de Testes** | 19 | - |
+| **Total de Testes** | 45 | - |
 | **Cobertura de Linha** | 38.7% | 75% |
 | **Cobertura de Branch** | 28.9% | 65% |
 | **Fluxos Críticos** | 18/52 | 100% |
@@ -295,3 +295,121 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 - Corrigidas falhas de status HTTP (400 vs 422, 403 vs 401)
 - Corrigido schema do banco de dados para profile de teste (H2)
 - Cobertura atual: 40.4% linha / 14.9% branch (abaixo das metas - infraestrutura não coberta)
+---
+
+## 📝 ATUALIZAÇÃO 2026-04-10 - IMPLEMENTAÇÃO E2E AGENTE 4
+
+**Responsável:** Agente 4 (Assinaturas, Blog & Utilitários)
+**Status:** ✅ Tarefa 4.1 Concluída
+**Arquivo:** `frontend/tests-e2e/subscriptions-list.spec.ts`
+
+### Testes Implementados (11 testes)
+
+**Assinaturas - Listagem (7 testes):**
+- [CF] SUB-001: Listar assinaturas ativas ✅
+- [CF] SUB-002: Detalhes da assinatura ✅
+- [CF] SUB-003: Status (ativa/cancelada) ✅
+- [BC] SUB-004: Múltiplos ciclos ✅
+- [BC] SUB-005: Próxima cobrança ✅
+- [FE] SUB-006: Inexistente → 404 ✅
+- [SA] SUB-007: De outro → 403 ✅
+
+**Security Tests (2 testes):**
+- [SI] XSS injection in subscription ID ✅
+- [SD] No sensitive payment data exposed ✅
+
+**Accessibility Tests (2 testes):**
+- [CF] Subscription list is keyboard navigable ✅
+- [CF] Subscription cards have proper ARIA labels ✅
+
+### Próximos Passos
+- [ ] Implementar Tarefa 4.2 - Assinaturas - Checkout (10 testes)
+- [ ] Implementar Tarefa 4.3 - Assinaturas - Gerenciamento (9 testes)
+- [ ] Implementar Tarefa 4.4 - Blog - Posts (12 testes)
+- [ ] Implementar Tarefa 4.5 - Blog - Categorias (5 testes)
+- [ ] Implementar Tarefa 4.6 - Newsletter (9 testes)
+- [ ] Implementar Tarefa 4.7 - Policies (10 testes)
+- [ ] Implementar Tarefa 4.8 - Acessibilidade (10 testes)
+- [ ] Implementar Tarefa 4.9 - SEO & Performance (11 testes)
+
+**Total E2E:** 469 → 480 testes (+11)
+
+---
+
+## 📝 ATUALIZAÇÃO 2026-04-10 - IMPLEMENTAÇÃO E2E AGENTE 2
+
+**Responsável:** Agente 2 (Catálogo & Descoberta)
+**Status:** ✅ Tarefa 2.1 Concluída
+**Arquivo:** `frontend/tests-e2e/home-page.spec.ts`
+
+### Testes Implementados (15 testes)
+
+**Home Page - Funcionalidades (10 testes):**
+- [CF] HOME-001: Carregar featured products ✅
+- [CF] HOME-002: Carregar banner promocional ✅
+- [CF] HOME-003: Navegação por categorias ✅
+- [BC] HOME-004: Produtos em destaque ordenados ✅
+- [BC] HOME-005: Promoções com datas válidas ✅
+- [FE] HOME-006: Sem produtos em destaque → fallback ✅
+- [FI] HOME-007: Timeout API products → skeleton ✅
+- [FI] HOME-008: Erro 500 API → error state ✅
+- [SI] HOME-009: XSS no título do produto ✅
+- [SD] HOME-010: Sem dados sensíveis no HTML ✅
+
+**Accessibility Tests (3 testes):**
+- [CF] Home page has proper heading structure ✅
+- [CF] Home page main elements are keyboard accessible ✅
+- [CF] Home page images have alt attributes ✅
+
+**Performance Tests (2 testes):**
+- [CF] Home page loads within acceptable time ✅
+- [CF] Featured products section renders quickly ✅
+
+### Próximos Passos
+- [ ] Implementar Tarefa 2.2 - Shop/Filtros (15 testes)
+- [ ] Implementar Tarefa 2.3 - Product Detail (17 testes)
+- [ ] Implementar Tarefa 2.4 - Category Page (8 testes)
+- [ ] Implementar Tarefa 2.5 - Search Page (13 testes)
+- [ ] Implementar Tarefa 2.6 - Reviews (11 testes)
+
+**Total E2E:** 454 → 469 testes (+15)
+
+---
+
+## 📝 ATUALIZAÇÃO 2026-04-09 - IMPLEMENTAÇÃO E2E AGENTE 1
+
+**Responsável:** Agente 1 (Autenticação & Perfil)  
+**Status:** ✅ Tarefa 1.1 Concluída  
+**Arquivo:** `frontend/tests-e2e/auth-authentication.spec.ts`
+
+### Testes Implementados (16 testes)
+
+**Autenticação - Login (14 testes):**
+- [CF] AUTH-001: Login com email/senha válidos retorna JWT ✅
+- [CF] AUTH-002: Login com Google OAuth retorna JWT ✅
+- [FE] AUTH-003: Login com senha incorreta → 401 ✅
+- [FE] AUTH-004: Login com email não cadastrado → 401 ✅
+- [FE] AUTH-005: Login com conta bloqueada → 403 ✅
+- [BC] AUTH-006: Login com senha mínima (6 chars) ✅
+- [BC] AUTH-007: Login com senha máxima (128 chars) ✅
+- [CF] AUTH-011: Logout invalida token ✅
+- [CF] AUTH-012: Refresh token funciona ✅
+- [FE] AUTH-013: Token expirado → 401 ✅
+- [SA] AUTH-014: Acesso sem token → 401 ✅
+- [SI] AUTH-008: XSS no campo de email ✅
+- [SI] AUTH-009: SQL Injection no email ✅
+- [SI] AUTH-010: Script injection na senha ✅
+
+**Segurança (2 testes adicionais):**
+- [SD] AUTH-SD-001: No sensitive data in localStorage ✅
+- [SA] AUTH-SA-001: CSRF protection on login ✅
+
+### Próximos Passos
+- [ ] Implementar Tarefa 1.2 - Cadastro (Signup)
+- [ ] Implementar Tarefa 1.3 - Recuperação de Senha
+- [ ] Implementar Tarefa 1.4 - Perfil do Usuário
+- [ ] Implementar Tarefa 1.5 - Endereços
+- [ ] Implementar Tarefa 1.6 - Cartões Salvos
+
+**Total E2E:** 438 → 454 testes (+16)
+

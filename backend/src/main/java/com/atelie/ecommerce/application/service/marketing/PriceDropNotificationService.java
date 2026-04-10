@@ -45,13 +45,17 @@ public class PriceDropNotificationService {
         String content;
 
         if (template != null) {
-            subject = template.getSubject();
-            content = template.getContent();
+            subject = template.getSubject() != null ? template.getSubject() : subject;
+            content = template.getContent() != null ? template.getContent() : content;
         } else {
             content = "<h1>O preço baixou!</h1>" +
                     "<p>O item que você favoritou, <strong>" + product.getName()
                     + "</strong>, agora está saindo por apenas <strong>R$ " + currentPrice + "</strong>!</p>" +
                     "<p>Aproveite agora!</p>";
+        }
+
+        if (subject == null) {
+            subject = "Baixou o preço! " + product.getName() + " com " + discountPercentage + "% OFF";
         }
 
         // Preparar contexto para substituição
@@ -71,10 +75,11 @@ public class PriceDropNotificationService {
         // Realizar substituição manual para o subject (o content será substituído no
         // loop da campanha se usássemos placeholders lá, mas passamos pronto aqui)
         for (Map.Entry<String, String> entry : context.entrySet()) {
-            subject = subject.replace("{{{" + entry.getKey() + "}}}", entry.getValue());
-            subject = subject.replace("{{" + entry.getKey() + "}}", entry.getValue());
-            content = content.replace("{{{" + entry.getKey() + "}}}", entry.getValue());
-            content = content.replace("{{" + entry.getKey() + "}}", entry.getValue());
+            String value = entry.getValue() != null ? entry.getValue() : "";
+            subject = subject.replace("{{{" + entry.getKey() + "}}}", value);
+            subject = subject.replace("{{" + entry.getKey() + "}}", value);
+            content = content.replace("{{{" + entry.getKey() + "}}}", value);
+            content = content.replace("{{" + entry.getKey() + "}}", value);
         }
 
         log.info("Notificando interessados no produto {}. Audiência: PRODUCT:{}", product.getName(), product.getId());

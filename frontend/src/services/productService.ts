@@ -115,10 +115,9 @@ export const productService = {
             if (filters.category) params.append('categoryId', filters.category);
             if (filters.slug) params.append('slug', filters.slug);
             if (filters.sort) params.append('sort', filters.sort);
-            if (filters.search) params.append('q', filters.search);
+if (filters.search) params.append('q', filters.search);
 
-            if (!filters.marketplace) params.append('marketplace', 'LOJA_VIRTUAL');
-            else params.append('marketplace', filters.marketplace);
+  if (filters.marketplace) params.append('marketplace', filters.marketplace);
 
             const response = await api.get('/products', {
                 params,
@@ -166,17 +165,17 @@ export const productService = {
     /**
      * Busca as avaliações de um produto específico.
      */
-    getReviews: async (productId: string): Promise<unknown[]> => {
-        try {
-            const response = await api.get(`/reviews/product/${productId}`, {
-                headers: TENANT_HEADER
-            });
-            return Array.isArray(response.data) ? response.data : [];
-        } catch (error) {
-            console.error(`[productService] Erro ao buscar reviews do produto ${productId}:`, error);
-            return [];
-        }
-    },
+	getReviews: async (productId: string): Promise<unknown[]> => {
+		try {
+			const response = await api.get(`/catalog/reviews/product/${productId}`, {
+				headers: TENANT_HEADER
+			});
+			return Array.isArray(response.data?.content) ? response.data.content : [];
+		} catch (error) {
+			console.error(`[productService] Erro ao buscar reviews do produto ${productId}:`, error);
+			return [];
+		}
+	},
     /**
      * Cria uma nova avaliação para um produto.
      */

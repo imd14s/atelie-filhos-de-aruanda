@@ -71,21 +71,21 @@ export interface BlogCategory {
     },
   
     // Posts
-    getPosts: async (page = 0, size = 10, categorySlug?: string): Promise<PaginatedResponse<BlogPost>> => {
-      const params = new URLSearchParams({
-        page: page.toString(),
-        size: size.toString(),
-      });
-      if (categorySlug) {
-        params.append('category', categorySlug);
-      }
-      
-      const response = await api.get(`/blog/posts?${params.toString()}`);
-      return response.data;
-    },
+  getPosts: async (page = 0, size = 10, categorySlug?: string): Promise<PaginatedResponse<BlogPost>> => {
+    const params = new URLSearchParams({
+      page: page.toString(),
+      size: size.toString(),
+    });
+    if (categorySlug && categorySlug !== 'undefined') {
+      params.append('category', categorySlug);
+    }
+
+    const response = await api.get(`/blog/posts?${params.toString()}`);
+    return response.data;
+  },
   
     getPostBySlug: async (slug: string): Promise<BlogPost> => {
-      const response = await api.get(`/blog/posts/${slug}`);
+      const response = await api.get(`/blog/posts/slug/${slug}`);
       return response.data;
     },
   

@@ -19,6 +19,7 @@ public interface BlogRepository {
     // Artigos (Posts)
     BlogPost savePost(BlogPost post);
     Optional<BlogPost> findPostById(UUID id);
+    Optional<BlogPost> findPostBySlug(String slug);
     Page<BlogPost> findAllPosts(boolean activeOnly, Pageable pageable);
     Page<BlogPost> findPostsByCategory(UUID categoryId, boolean activeOnly, Pageable pageable);
     List<BlogPost> findPostsByCategoryList(UUID categoryId, boolean activeOnly);

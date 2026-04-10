@@ -1,25 +1,47 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
 import { VITE_API_URL } from '../config/env';
 
+const PUBLIC_ENDPOINTS = [
+  '/products',
+  '/categories',
+  '/reviews/product',
+  '/catalog/reviews/product',
+  '/config/public',
+  '/media/public',
+  '/blog',
+  '/health',
+  '/subscription-plans',
+  '/shipping/quotes',
+  '/newsletter',
+  '/contact',
+  '/analytics/events',
+];
+
+const isPublicEndpoint = (url: string): boolean => {
+  return PUBLIC_ENDPOINTS.some(endpoint => url.includes(endpoint));
+};
+
 const api: AxiosInstance = axios.create({
-    baseURL: VITE_API_URL,
-    headers: {
-        'Content-Type': 'application/json',
-        'X-App-ID': 'store',
-    },
-    withCredentials: true,
+  baseURL: `${VITE_API_URL}/api`,
+  headers: {
+    'Content-Type': 'application/json',
+    'X-App-ID': 'store',
+  },
+  withCredentials: true,
 });
 
-// Interceptor para adicionar o token de autenticação em todas as requisições
 api.interceptors.request.use(
-    (config: InternalAxiosRequestConfig) => {
-        const token = localStorage.getItem('token');
-        if (token && config.headers) {
-            config.headers.Authorization = `Bearer ${token}`;
-        }
-        return config;
-    },
-    (error) => Promise.reject(error)
+  (config: InternalAxiosRequestConfig) => {
+    if (isPublicEndpoint(config.url || '')) {
+      return config;
+    }
+    const token = localStorage.getItem('token');
+    if (token && config.headers) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
 );
 
 // Trata erros de resposta globalmente

@@ -93,10 +93,18 @@ public class ProductEntity {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    @Column(name = "last_notified_price")
-    private BigDecimal lastNotifiedPrice;
+@Column(name = "last_notified_price")
+  private BigDecimal lastNotifiedPrice;
 
-    public ProductVariantEntity getMainVariant() {
+  public BigDecimal getLastNotifiedPrice() {
+    return lastNotifiedPrice;
+  }
+
+  public void setLastNotifiedPrice(BigDecimal lastNotifiedPrice) {
+    this.lastNotifiedPrice = lastNotifiedPrice;
+  }
+
+  public ProductVariantEntity getMainVariant() {
         if (parentVariantId != null) {
             return variants.stream()
                     .filter(v -> v.getId().equals(parentVariantId))

@@ -83,10 +83,12 @@ export function StaffNotificationsPage() {
     }
   };
 
-  const filteredUsers = users.filter(u => 
-    u.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    u.email.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+const filteredUsers = users.filter(u => {
+  const userName = u.name || '';
+  const userEmail = u.email || '';
+  const search = searchTerm.toLowerCase();
+  return userName.toLowerCase().includes(search) || userEmail.toLowerCase().includes(search);
+});
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">

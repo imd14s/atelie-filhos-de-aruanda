@@ -19,6 +19,9 @@ public class BlogPostEntity {
     @Column(nullable = false)
     private String title;
 
+    @Column(unique = true, length = 200)
+    private String slug;
+
     @Column(columnDefinition = "TEXT", nullable = false)
     private String content;
 

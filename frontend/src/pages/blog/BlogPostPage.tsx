@@ -63,9 +63,13 @@ export function BlogPostPage() {
   }, [citedProducts]);
 
   const fetchPostData = async () => {
+    if (!slug) {
+      navigate('/blog', { replace: true });
+      return;
+    }
     try {
       setLoading(true);
-      const data = await BlogService.getPostBySlug(slug!);
+      const data = await BlogService.getPostBySlug(slug);
       setPost(data);
 
       const commentsData = await BlogService.getPostComments(data.id);

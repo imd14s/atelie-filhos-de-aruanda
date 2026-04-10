@@ -139,35 +139,35 @@ public class TenantSetupDDTTest {
                 "1".repeat(20),
                 201, null)),
 
-            // [Segurança / Resiliência]
-// Tests de segurança - SQL Injection e XSS são aceitos (dados sanitizados em outra camada)
-// O backend armazena os dados e a sanitização ocorre na exibição/saída
-Arguments.of(new TenantSetupScenario(
-"Segurança: SQL Injection no nome (dados sanitizados na saída)",
-"'; DROP TABLE tenants;--",
-"Descrição",
-"Rua Teste",
-"Cidade",
-"11999999999",
-201, null)),
+		// [Segurança / Resiliência]
+		// Tests de segurança - SQL Injection e XSS devem ser REJEITADOS (422)
+		// O backend retorna 422 Unprocessable Entity para conteúdo malicioso
+		Arguments.of(new TenantSetupScenario(
+			"Segurança: SQL Injection no nome deve ser rejeitado",
+			"\'; DROP TABLE tenants;--",
+			"Descrição",
+			"Rua Teste",
+			"Cidade",
+			"11999999999",
+			422, "name")),
 
-Arguments.of(new TenantSetupScenario(
-"Segurança: XSS no nome (dados sanitizados na saída)",
-"<script>alert(1)</script>",
-"Descrição",
-"Rua Teste",
-"Cidade",
-"11999999999",
-201, null)),
+		Arguments.of(new TenantSetupScenario(
+			"Segurança: XSS no nome deve ser rejeitado",
+			"<script>alert(1)</script>",
+			"Descrição",
+			"Rua Teste",
+			"Cidade",
+			"11999999999",
+			422, "name")),
 
-Arguments.of(new TenantSetupScenario(
-"Segurança: HTML no description (dados sanitizados na saída)",
-"Loja Teste",
-"<img src=x onerror=alert(1)>",
-"Rua Teste",
-"Cidade",
-"11999999999",
-201, null))
+		Arguments.of(new TenantSetupScenario(
+			"Segurança: HTML no description deve ser rejeitado",
+			"Loja Teste",
+			"<img src=x onerror=alert(1)>",
+			"Rua Teste",
+			"Cidade",
+			"11999999999",
+			422, "description"))
         );
     }
 
@@ -190,16 +190,20 @@ Arguments.of(new TenantSetupScenario(
 
         var resultActions = mockMvc.perform(requestBuilder);
 
-        if (scenario.expectedStatus() == 201) {
-            resultActions
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").exists())
-                .andExpect(jsonPath("$.name").value(scenario.name()))
-                .andExpect(jsonPath("$.setupComplete").value(true));
-        } else {
-            resultActions
-                .andExpect(status().is(scenario.expectedStatus()));
-        }
+		if (scenario.expectedStatus() == 201) {
+			resultActions
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.id").exists())
+				.andExpect(jsonPath("$.name").value(scenario.name()))
+				.andExpect(jsonPath("$.setupComplete").value(true));
+		} else if (scenario.expectedStatus() == 422 && scenario.expectedErrorField() != null) {
+			resultActions
+				.andExpect(status().isUnprocessableEntity())
+				.andExpect(jsonPath("$.errors." + scenario.expectedErrorField()).exists());
+		} else {
+			resultActions
+				.andExpect(status().is(scenario.expectedStatus()));
+		}
     }
 
     /**

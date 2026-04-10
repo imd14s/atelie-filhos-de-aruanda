@@ -6,10 +6,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
 public interface SpringBlogPostRepository extends JpaRepository<BlogPostEntity, UUID> {
+    Optional<BlogPostEntity> findBySlug(String slug);
+    
     List<BlogPostEntity> findByActive(boolean active);
     Page<BlogPostEntity> findByActive(boolean active, Pageable pageable);
     

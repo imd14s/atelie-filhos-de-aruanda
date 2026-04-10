@@ -8,11 +8,13 @@ spring:
     hibernate:
       ddl-auto: update
 
-app:
-  mercadopago:
-    mode: sandbox
-  melhorenvio:
-    mode: sandbox
+  app:
+    mercadopago:
+      mode: sandbox
+    melhorenvio:
+      mode: sandbox
+
+  frontend-url: http://localhost:5173
 
 logging:
   level:

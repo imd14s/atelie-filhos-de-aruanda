@@ -2,20 +2,39 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, Check, Store, MapPin, CheckCircle } from 'lucide-react';
 import { TenantService, type TenantSetupRequest } from '../../services/TenantService';
+import { validateStep1, validateStep2 } from '../../utils/validation';
 
 export function SetupWizard() {
-    const navigate = useNavigate();
-    const [step, setStep] = useState(1);
-    const [loading, setLoading] = useState(false);
-    const [formData, setFormData] = useState<TenantSetupRequest>({
-        name: '',
-        description: '',
-        address: '',
-        city: '',
-        phone: ''
-    });
+  const navigate = useNavigate();
+  const [step, setStep] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<{ name?: string; description?: string; address?: string; city?: string; phone?: string }>({});
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [formData, setFormData] = useState<TenantSetupRequest>({
+    name: '',
+    description: '',
+    address: '',
+    city: '',
+    phone: ''
+  });
 
-    const handleNext = () => setStep(s => s + 1);
+  const handleNext = () => {
+    if (step === 1) {
+      setTouched({ name: true, description: true });
+      const stepErrors = validateStep1(formData.name, formData.description || '');
+      setErrors(stepErrors);
+      if (Object.keys(stepErrors).length === 0) {
+        setStep(s => s + 1);
+      }
+    } else if (step === 2) {
+      setTouched({ address: true, city: true, phone: true });
+      const stepErrors = validateStep2(formData.address || '', formData.city, formData.phone || '');
+      setErrors(prev => ({ ...prev, ...stepErrors }));
+      if (Object.keys(stepErrors).length === 0) {
+        setStep(s => s + 1);
+      }
+    }
+  };
     const handleBack = () => setStep(s => s - 1);
 
     const handleSubmit = async () => {
@@ -59,24 +78,62 @@ export function SetupWizard() {
                             <p className="text-gray-500">Comece informando os dados básicos</p>
                         </div>
 
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700">Nome da Loja</label>
-                            <input
-                                className="w-full p-3 border rounded-lg mt-1"
-                                placeholder="Ex: Minha Loja Incrível"
-                                value={formData.name}
-                                onChange={e => setFormData({ ...formData, name: e.target.value })}
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700">Descrição Curta</label>
-                            <textarea
-                                className="w-full p-3 border rounded-lg mt-1"
-                                placeholder="O que você vende?"
-                                value={formData.description}
-                                onChange={e => setFormData({ ...formData, description: e.target.value })}
-                            />
-                        </div>
+<div>
+      <label className="block text-sm font-medium text-gray-700">Nome da Loja</label>
+      <input
+        className={`w-full p-3 border rounded-lg mt-1 ${touched.name && errors.name ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-indigo-500'} focus:ring-2 focus:outline-none`}
+        placeholder="Ex: Minha Loja Incrível"
+        value={formData.name}
+        onChange={e => {
+          setFormData({ ...formData, name: e.target.value });
+          const result = validateStep1(e.target.value, formData.description || '');
+          if (result.name) {
+            setErrors(prev => ({ ...prev, name: result.name }));
+            setTouched(prev => ({ ...prev, name: true }));
+          } else if (errors.name) {
+            setErrors(prev => ({ ...prev, name: undefined }));
+          }
+        }}
+        onBlur={() => {
+          setTouched(prev => ({ ...prev, name: true }));
+          const result = validateStep1(formData.name, formData.description || '');
+          if (result.name) {
+            setErrors(prev => ({ ...prev, name: result.name }));
+          }
+        }}
+      />
+      {touched.name && errors.name && (
+        <p className="text-red-500 text-sm mt-1">{errors.name}</p>
+      )}
+    </div>
+    <div>
+      <label className="block text-sm font-medium text-gray-700">Descrição Curta</label>
+      <textarea
+        className={`w-full p-3 border rounded-lg mt-1 ${touched.description && errors.description ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-indigo-500'} focus:ring-2 focus:outline-none`}
+        placeholder="O que você vende?"
+        value={formData.description}
+        onChange={e => {
+          setFormData({ ...formData, description: e.target.value });
+          const result = validateStep1(formData.name, e.target.value);
+          if (result.description) {
+            setErrors(prev => ({ ...prev, description: result.description }));
+            setTouched(prev => ({ ...prev, description: true }));
+          } else if (errors.description) {
+            setErrors(prev => ({ ...prev, description: undefined }));
+          }
+        }}
+        onBlur={() => {
+          setTouched(prev => ({ ...prev, description: true }));
+          const result = validateStep1(formData.name, formData.description || '');
+          if (result.description) {
+            setErrors(prev => ({ ...prev, description: result.description }));
+          }
+        }}
+      />
+      {touched.description && errors.description && (
+        <p className="text-red-500 text-sm mt-1">{errors.description}</p>
+      )}
+    </div>
                     </div>
                 )}
 
@@ -91,35 +148,80 @@ export function SetupWizard() {
                             <p className="text-gray-500">Isso ajuda no cálculo do frete</p>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="col-span-2">
-                                <label className="block text-sm font-medium text-gray-700">Endereço Completo</label>
-                                <input
-                                    className="w-full p-3 border rounded-lg mt-1"
-                                    placeholder="Rua das Flores, 123"
-                                    value={formData.address}
-                                    onChange={e => setFormData({ ...formData, address: e.target.value })}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700">Cidade</label>
-                                <input
-                                    className="w-full p-3 border rounded-lg mt-1"
-                                    placeholder="São Paulo"
-                                    value={formData.city}
-                                    onChange={e => setFormData({ ...formData, city: e.target.value })}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700">Telefone / WhatsApp</label>
-                                <input
-                                    className="w-full p-3 border rounded-lg mt-1"
-                                    placeholder="(11) 99999-9999"
-                                    value={formData.phone}
-                                    onChange={e => setFormData({ ...formData, phone: e.target.value })}
-                                />
-                            </div>
-                        </div>
+<div className="grid grid-cols-2 gap-4">
+    <div className="col-span-2">
+      <label className="block text-sm font-medium text-gray-700">Endereço Completo</label>
+      <input
+        className={`w-full p-3 border rounded-lg mt-1 ${touched.address && errors.address ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-indigo-500'} focus:ring-2 focus:outline-none`}
+        placeholder="Rua das Flores, 123"
+        value={formData.address}
+        onChange={e => {
+          setFormData({ ...formData, address: e.target.value });
+          if (errors.address) {
+            setErrors(prev => ({ ...prev, address: undefined }));
+          }
+        }}
+        onBlur={() => {
+          setTouched(prev => ({ ...prev, address: true }));
+          const result = validateStep2(formData.address || '', formData.city, formData.phone || '');
+          if (result.address) {
+            setErrors(prev => ({ ...prev, address: result.address }));
+          }
+        }}
+      />
+      {touched.address && errors.address && (
+        <p className="text-red-500 text-sm mt-1">{errors.address}</p>
+      )}
+    </div>
+    <div>
+      <label className="block text-sm font-medium text-gray-700">Cidade</label>
+      <input
+        className={`w-full p-3 border rounded-lg mt-1 ${touched.city && errors.city ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-indigo-500'} focus:ring-2 focus:outline-none`}
+        placeholder="São Paulo"
+        value={formData.city}
+        onChange={e => {
+          setFormData({ ...formData, city: e.target.value });
+          if (errors.city) {
+            setErrors(prev => ({ ...prev, city: undefined }));
+          }
+        }}
+        onBlur={() => {
+          setTouched(prev => ({ ...prev, city: true }));
+          const result = validateStep2(formData.address || '', formData.city, formData.phone || '');
+          if (result.city) {
+            setErrors(prev => ({ ...prev, city: result.city }));
+          }
+        }}
+      />
+      {touched.city && errors.city && (
+        <p className="text-red-500 text-sm mt-1">{errors.city}</p>
+      )}
+    </div>
+    <div>
+      <label className="block text-sm font-medium text-gray-700">Telefone / WhatsApp</label>
+      <input
+        className={`w-full p-3 border rounded-lg mt-1 ${touched.phone && errors.phone ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-indigo-500'} focus:ring-2 focus:outline-none`}
+        placeholder="(11) 99999-9999"
+        value={formData.phone}
+        onChange={e => {
+          setFormData({ ...formData, phone: e.target.value });
+          if (errors.phone) {
+            setErrors(prev => ({ ...prev, phone: undefined }));
+          }
+        }}
+        onBlur={() => {
+          setTouched(prev => ({ ...prev, phone: true }));
+          const result = validateStep2(formData.address || '', formData.city, formData.phone || '');
+          if (result.phone) {
+            setErrors(prev => ({ ...prev, phone: result.phone }));
+          }
+        }}
+      />
+      {touched.phone && errors.phone && (
+        <p className="text-red-500 text-sm mt-1">{errors.phone}</p>
+      )}
+    </div>
+  </div>
                     </div>
                 )}
 
@@ -144,14 +246,14 @@ export function SetupWizard() {
                         </button>
                     ) : <div></div>}
 
-                    {step < 3 ? (
-                        <button
-                            onClick={handleNext}
-                            disabled={!formData.name && step === 1}
-                            className="bg-indigo-600 text-white px-8 py-2 rounded-lg flex items-center gap-2 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            Próximo <ChevronRight size={18} />
-                        </button>
+{step < 3 ? (
+      <button
+        onClick={handleNext}
+        disabled={step === 1 ? !formData.name || !!errors.name || !!errors.description : !formData.city || !!errors.city}
+        className="bg-indigo-600 text-white px-8 py-2 rounded-lg flex items-center gap-2 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        Próximo <ChevronRight size={18} />
+      </button>
                     ) : (
                         <button
                             onClick={handleSubmit}

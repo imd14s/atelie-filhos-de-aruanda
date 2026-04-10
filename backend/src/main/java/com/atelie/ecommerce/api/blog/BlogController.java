@@ -66,6 +66,21 @@ public class BlogController {
                 .collect(Collectors.toList())));
     }
 
+    @GetMapping("/posts/slug/{slug}")
+    @Operation(summary = "Buscar artigo por slug")
+    public ResponseEntity<BlogPostResponse> getPostBySlug(@PathVariable String slug) {
+        var detail = blogService.getPostBySlug(slug);
+        return ResponseEntity.ok(blogMapper.toResponse(detail.post(), detail.products().stream()
+                .map(p -> BlogPostProductDto.builder()
+                        .productId(p.productId())
+                        .position(p.position())
+                        .name(p.name())
+                        .price(p.price())
+                        .imageUrl(p.imageUrl())
+                        .build())
+                .collect(Collectors.toList())));
+    }
+
     @GetMapping("/posts/{postId}/comments")
     @Operation(summary = "Listar comentários aprovados de um artigo")
     public ResponseEntity<Page<BlogCommentResponse>> listComments(
