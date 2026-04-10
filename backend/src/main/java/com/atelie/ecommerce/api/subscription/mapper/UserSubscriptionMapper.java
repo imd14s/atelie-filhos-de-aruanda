@@ -10,10 +10,10 @@ import org.mapstruct.ReportingPolicy;
  * Mapper para conversão entre Domain Model de Assinatura e DTOs de Resposta (CP-1.5).
  * Cumpre a Clean Architecture: Isola a camada de API dos modelos de persistência.
  */
-@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE, builder = @org.mapstruct.Builder(disableBuilder = true))
 public interface UserSubscriptionMapper {
 
-    UserSubscriptionResponse toResponse(Subscription domain);
+	UserSubscriptionResponse toResponse(Subscription domain);
 
-    UserSubscriptionItemResponse toItemResponse(Subscription.SubscriptionItem domain);
+	UserSubscriptionItemResponse toItemResponse(Subscription.SubscriptionItem domain);
 }

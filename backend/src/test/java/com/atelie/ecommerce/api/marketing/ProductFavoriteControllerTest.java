@@ -1,0 +1,182 @@
+package com.atelie.ecommerce.api.marketing;
+
+import com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO;
+import com.atelie.ecommerce.application.dto.marketing.FavoriteRequest;
+import com.atelie.ecommerce.application.dto.marketing.FavoriteResponseDTO;
+import com.atelie.ecommerce.application.service.marketing.ProductFavoriteService;
+import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/**
+ * DDT Tests for ProductFavoriteController - Product Favorites Management
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class ProductFavoriteControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockBean
+    private ProductFavoriteService favoriteService;
+
+    private UserPrincipal customerPrincipal;
+
+    @BeforeEach
+    void setUp() {
+        customerPrincipal = UserPrincipal.create(
+            "customer-id", "Customer User", "customer@test.com", "img.png",
+            List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false
+        );
+    }
+
+    private void mockAuthentication(UserPrincipal principal) {
+        Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
+        SecurityContextHolder.getContext().setAuthentication(auth);
+    }
+
+    private void clearAuthentication() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    @DisplayName("GET /api/favorites - Should return user favorites")
+    void getMyFavorites_ShouldReturnFavorites() throws Exception {
+        mockAuthentication(customerPrincipal);
+
+        when(favoriteService.findByUserId(any(UUID.class))).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/favorites"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$").isArray());
+
+        verify(favoriteService, times(1)).findByUserId(any(UUID.class));
+    }
+
+    static Stream<Arguments> toggleFavoriteScenarios() {
+        return Stream.of(
+            Arguments.of("Happy Path - Add favorite", true),
+            Arguments.of("Happy Path - Remove favorite", false)
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("toggleFavoriteScenarios")
+    @DisplayName("POST /api/favorites - DDT scenarios")
+    void toggleFavorite_ShouldWork(String description, boolean isAdd) throws Exception {
+        mockAuthentication(customerPrincipal);
+        UUID productId = UUID.randomUUID();
+
+        if (isAdd) {
+            ProductFavorite favorite = mock(ProductFavorite.class);
+            when(favorite.getUserId()).thenReturn(UUID.fromString("customer-id"));
+            when(favorite.getProductId()).thenReturn(productId);
+            when(favorite.getProductName()).thenReturn("Test Product");
+            when(favorite.getProductImage()).thenReturn("image.png");
+            when(favorite.getProductPrice()).thenReturn(BigDecimal.TEN);
+            when(favorite.getCreatedAt()).thenReturn(LocalDateTime.now());
+            
+            when(favoriteService.toggleFavorite(any(UUID.class), eq(productId))).thenReturn(favorite);
+        } else {
+            when(favoriteService.toggleFavorite(any(UUID.class), eq(productId))).thenReturn(null);
+        }
+
+        mockMvc.perform(post("/api/favorites")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"productId\":\"" + productId + "\"}"))
+            .andExpect(isAdd ? status().isCreated() : status().isNoContent());
+
+        verify(favoriteService, times(1)).toggleFavorite(any(UUID.class), eq(productId));
+    }
+
+    @Test
+    @DisplayName("DELETE /api/favorites/{productId} - Should remove favorite")
+    void removeFavorite_ShouldSucceed() throws Exception {
+        mockAuthentication(customerPrincipal);
+        UUID productId = UUID.randomUUID();
+
+        doNothing().when(favoriteService).removeFavorite(any(UUID.class), eq(productId));
+
+        mockMvc.perform(delete("/api/favorites/{productId}", productId))
+            .andExpect(status().isNoContent());
+
+        verify(favoriteService, times(1)).removeFavorite(any(UUID.class), eq(productId));
+    }
+
+    @Test
+    @DisplayName("GET /api/favorites/ranking - Should return public ranking")
+    void getRanking_ShouldBePublic() throws Exception {
+        when(favoriteService.getRanking()).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/favorites/ranking"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$").isArray());
+
+        verify(favoriteService, times(1)).getRanking();
+    }
+
+    @Test
+    @DisplayName("Security - GET /api/favorites - Should deny unauthenticated access")
+    void getMyFavorites_ShouldDenyUnauthenticatedAccess() throws Exception {
+        clearAuthentication();
+
+        mockMvc.perform(get("/api/favorites"))
+            .andExpect(status().isUnauthorized());
+
+        verify(favoriteService, never()).findByUserId(any());
+    }
+
+    @Test
+    @DisplayName("Security - POST /api/favorites - Should deny unauthenticated access")
+    void toggleFavorite_ShouldDenyUnauthenticatedAccess() throws Exception {
+        clearAuthentication();
+
+        mockMvc.perform(post("/api/favorites")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"productId\":\"" + UUID.randomUUID() + "\"}"))
+            .andExpect(status().isUnauthorized());
+
+        verify(favoriteService, never()).toggleFavorite(any(), any());
+    }
+
+    @Test
+    @DisplayName("Integration - Ranking endpoint accessible without authentication")
+    void getRanking_NoAuthRequired() throws Exception {
+        clearAuthentication();
+
+        when(favoriteService.getRanking()).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/favorites/ranking"))
+            .andExpect(status().isOk());
+    }
+}

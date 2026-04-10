@@ -42,20 +42,14 @@ public class PriceDropNotificationService {
                         com.atelie.ecommerce.domain.marketing.model.AutomationType.PRODUCT_PRICE_DROP);
 
         String subject = "Baixou o preço! " + product.getName() + " com " + discountPercentage + "% OFF";
-        String content;
+        String content = "<h1>O preço baixou!</h1>" +
+                "<p>O item que você favoritou, <strong>" + product.getName()
+                + "</strong>, agora está saindo por apenas <strong>R$ " + currentPrice + "</strong>!</p>" +
+                "<p>Aproveite agora!</p>";
 
         if (template != null) {
             subject = template.getSubject() != null ? template.getSubject() : subject;
             content = template.getContent() != null ? template.getContent() : content;
-        } else {
-            content = "<h1>O preço baixou!</h1>" +
-                    "<p>O item que você favoritou, <strong>" + product.getName()
-                    + "</strong>, agora está saindo por apenas <strong>R$ " + currentPrice + "</strong>!</p>" +
-                    "<p>Aproveite agora!</p>";
-        }
-
-        if (subject == null) {
-            subject = "Baixou o preço! " + product.getName() + " com " + discountPercentage + "% OFF";
         }
 
         // Preparar contexto para substituição

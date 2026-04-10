@@ -1,0 +1,173 @@
+package com.atelie.ecommerce.api.marketing;
+
+import com.atelie.ecommerce.application.dto.marketing.CouponResponseDTO;
+import com.atelie.ecommerce.application.dto.marketing.CouponValidationRequest;
+import com.atelie.ecommerce.application.dto.marketing.CouponValidationResponse;
+import com.atelie.ecommerce.api.marketing.mapper.CouponMapper;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.marketing.CouponService;
+import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
+import com.atelie.ecommerce.domain.marketing.model.Coupon;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.data.domain.*;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/**
+ * DDT Tests for CouponController - Coupon Validation and Management
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class CouponControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockBean
+    private CouponService couponService;
+
+    @MockBean
+    private CouponMapper couponMapper;
+
+    private UserPrincipal customerPrincipal;
+
+    @BeforeEach
+    void setUp() {
+        customerPrincipal = UserPrincipal.create(
+            "customer-id", "Customer User", "customer@test.com", "img.png",
+            List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false
+        );
+    }
+
+    private void mockAuthentication(UserPrincipal principal) {
+        Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
+        SecurityContextHolder.getContext().setAuthentication(auth);
+    }
+
+    private void clearAuthentication() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    @DisplayName("GET /api/catalog/coupons/me - Should return user coupons")
+    void getMyCoupons_ShouldReturnCoupons() throws Exception {
+        mockAuthentication(customerPrincipal);
+
+        when(couponService.getMyCoupons(any(UUID.class), any(Pageable.class)))
+            .thenReturn(new PageImpl<>(List.of()));
+
+        mockMvc.perform(get("/api/catalog/coupons/me"))
+            .andExpect(status().isOk());
+
+        verify(couponService, times(1)).getMyCoupons(any(UUID.class), any(Pageable.class));
+    }
+
+    static Stream<Arguments> couponValidationScenarios() {
+        return Stream.of(
+            Arguments.of("Happy Path - Valid coupon", "DESCONTO10", true, BigDecimal.valueOf(10.00)),
+            Arguments.of("Edge Case - Invalid coupon", "INVALID", false, BigDecimal.ZERO),
+            Arguments.of("Edge Case - Expired coupon", "EXPIRED20", false, BigDecimal.ZERO)
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("couponValidationScenarios")
+    @DisplayName("POST /api/catalog/coupons/validations - DDT scenarios")
+    void validateCoupon_ShouldReturnCorrectResult(
+            String description,
+            String code,
+            boolean valid,
+            BigDecimal discount
+    ) throws Exception {
+        mockAuthentication(customerPrincipal);
+
+        CouponValidationResult result = mock(CouponValidationResult.class);
+        when(result.isValid()).thenReturn(valid);
+        when(result.discountAmount()).thenReturn(discount);
+        
+        CouponValidationResponse response = new CouponValidationResponse(valid, "Test message", null, discount, BigDecimal.valueOf(100));
+        
+        when(couponService.validate(eq(code), any(UUID.class), any(BigDecimal.class), any()))
+            .thenReturn(result);
+        when(couponMapper.toValidationResponse(any(), any(BigDecimal.class))).thenReturn(response);
+
+        mockMvc.perform(post("/api/catalog/coupons/validations")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"" + code + "\",\"total\":100.00,\"items\":[]}"))
+            .andExpect(status().isOk());
+
+        verify(couponService, times(1)).validate(eq(code), any(UUID.class), any(BigDecimal.class), any());
+    }
+
+    @Test
+    @DisplayName("Security - GET /api/catalog/coupons/me - Should deny unauthenticated access")
+    void getMyCoupons_ShouldDenyUnauthenticatedAccess() throws Exception {
+        clearAuthentication();
+
+        mockMvc.perform(get("/api/catalog/coupons/me"))
+            .andExpect(status().isUnauthorized());
+
+        verify(couponService, never()).getMyCoupons(any(), any());
+    }
+
+    @Test
+    @DisplayName("Security - POST /api/catalog/coupons/validations - Should deny unauthenticated access")
+    void validateCoupon_ShouldDenyUnauthenticatedAccess() throws Exception {
+        clearAuthentication();
+
+        mockMvc.perform(post("/api/catalog/coupons/validations")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"TEST\",\"total\":100.00,\"items\":[]}"))
+            .andExpect(status().isUnauthorized());
+
+        verify(couponService, never()).validate(any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("Integration - Coupon validation with empty items")
+    void validateCoupon_ShouldHandleEmptyItems() throws Exception {
+        mockAuthentication(customerPrincipal);
+
+        CouponValidationResult result = mock(CouponValidationResult.class);
+        when(result.isValid()).thenReturn(true);
+        when(result.discountAmount()).thenReturn(BigDecimal.TEN);
+        
+        CouponValidationResponse response = new CouponValidationResponse(true, "Valid coupon", null, BigDecimal.TEN, BigDecimal.valueOf(90));
+        
+        when(couponService.validate(any(), any(), any(), any())).thenReturn(result);
+        when(couponMapper.toValidationResponse(any(), any())).thenReturn(response);
+
+        mockMvc.perform(post("/api/catalog/coupons/validations")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"TEST\",\"total\":100.00,\"items\":[]}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.valid").value(true));
+    }
+}
