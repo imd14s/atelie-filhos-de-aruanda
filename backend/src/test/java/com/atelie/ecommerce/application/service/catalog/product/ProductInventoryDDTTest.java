@@ -9,6 +9,7 @@ import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
 import com.atelie.ecommerce.application.service.ai.AiContentService;
@@ -41,6 +42,7 @@ class ProductInventoryDDTTest {
     @Mock private ProductPersistenceMapper persistenceMapper;
     @Mock private EntityManager entityManager;
     @Mock private AiContentService aiService;
+    @Mock private JpaProductVariantRepository variantRepository;
 
     @InjectMocks
     private ProductService productService;

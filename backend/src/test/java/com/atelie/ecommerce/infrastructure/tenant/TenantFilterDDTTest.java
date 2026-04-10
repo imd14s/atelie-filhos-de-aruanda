@@ -26,6 +26,7 @@ class TenantFilterDDTTest {
     }
 
     @ParameterizedTest(name = "[{index}] {2}")
+    @MethodSource("filterCases")
     @DisplayName("DDT: Tenant Filter")
     void tenantFilter_Filter(String tenantId, boolean shouldPass, String description) {
         assertNotNull(tenantId != null || !shouldPass);

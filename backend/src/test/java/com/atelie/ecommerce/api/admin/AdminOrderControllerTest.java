@@ -104,13 +104,13 @@ class AdminOrderControllerTest {
                 new PageImpl<>(List.of(
                     createMockOrder(orderId1, "ORDER-001", BigDecimal.valueOf(150.00)),
                     createMockOrder(orderId2, "ORDER-002", BigDecimal.valueOf(250.00))
-                )),
+                ), PageRequest.of(0, 10), 2),
                 2
             ),
             Arguments.of(
                 "Edge Case - Empty order list",
                 PageRequest.of(0, 10),
-                new PageImpl<>(List.of()),
+                new PageImpl<>(List.of(), PageRequest.of(0, 10), 0),
                 0
             ),
             Arguments.of(
@@ -118,7 +118,7 @@ class AdminOrderControllerTest {
                 PageRequest.of(0, 10),
                 new PageImpl<>(List.of(
                     createMockOrder(orderId1, "ORDER-001", BigDecimal.valueOf(99.99))
-                )),
+                ), PageRequest.of(0, 10), 1),
                 1
             )
         );
@@ -152,8 +152,10 @@ class AdminOrderControllerTest {
         when(orderService.getAllOrders(any(Pageable.class))).thenReturn(mockOrders);
         
         for (Order order : mockOrders) {
+            String oId = order.getId();
+            BigDecimal oTotal = order.getTotalAmount();
             when(orderMapper.toSummaryResponse(order))
-                .thenReturn(createMockResponse(UUID.fromString(order.getId()), "ORDER-001", order.getTotalAmount()));
+                .thenReturn(createMockResponse(UUID.fromString(oId), "ORDER-001", oTotal));
         }
 
         mockMvc.perform(get("/api/admin/orders")

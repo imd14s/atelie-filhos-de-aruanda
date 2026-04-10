@@ -26,6 +26,7 @@ class J3FlexDriverDDTTest {
     }
 
     @ParameterizedTest(name = "[{index}] {3}")
+    @MethodSource("shippingCalculationCases")
     @DisplayName("DDT: Shipping Calculation")
     void j3Flex_CalculateShipping(String fromCep, String toCep, double weight, String description) {
         assertNotNull(fromCep);

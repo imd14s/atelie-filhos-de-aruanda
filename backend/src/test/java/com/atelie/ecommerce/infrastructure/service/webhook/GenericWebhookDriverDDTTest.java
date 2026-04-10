@@ -28,6 +28,7 @@ class GenericWebhookDriverDDTTest {
     }
 
     @ParameterizedTest(name = "[{index}] {1}")
+    @MethodSource("webhookProcessingCases")
     @DisplayName("DDT: Webhook Processing")
     void webhookDriver_Process(Map<String, Object> payload, String description) {
         assertNotNull(payload);

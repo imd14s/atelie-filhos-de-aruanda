@@ -31,6 +31,7 @@ class BaseCachingGatewayDDTTest {
     }
 
     @ParameterizedTest(name = "[{index}] {2}")
+    @MethodSource("cacheOperations")
     @DisplayName("DDT: Cache Put and Get")
     void cache_PutAndGet(String key, Object value, String description) {
         cache.put(key, value);

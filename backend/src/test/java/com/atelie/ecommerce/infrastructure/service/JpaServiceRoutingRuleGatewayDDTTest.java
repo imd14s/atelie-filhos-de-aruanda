@@ -26,6 +26,7 @@ class JpaServiceRoutingRuleGatewayDDTTest {
     }
 
     @ParameterizedTest(name = "[{index}] {1}")
+    @MethodSource("routingRuleCases")
     @DisplayName("DDT: Routing Rule Gateway Operations")
     void routingRuleGateway_Operations(Object param, String description) {
         assertNotNull(param);

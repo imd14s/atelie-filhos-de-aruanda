@@ -27,6 +27,7 @@ class OrderAuthorizerDDTTest {
     }
 
     @ParameterizedTest(name = "[{index}] {3}")
+    @MethodSource("authorizationCases")
     @DisplayName("DDT: Order Authorization")
     void orderAuthorizer_Authorize(UUID orderId, String userId, boolean expected, String description) {
         assertNotNull(orderId);

@@ -22,10 +22,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -33,6 +36,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 public class ProductVariantDDTTest {
 
 @Mock private ProductGateway productGateway;
@@ -261,6 +265,14 @@ private ProductService productService;
             when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> {
                 ProductEntity saved = inv.getArgument(0);
                 saved.setId(UUID.randomUUID());
+                // Ensure variants have IDs
+                if (saved.getVariants() != null) {
+                    for (ProductVariantEntity variant : saved.getVariants()) {
+                        if (variant.getId() == null) {
+                            variant.setId(UUID.randomUUID());
+                        }
+                    }
+                }
                 return saved;
             });
         }
@@ -280,9 +292,7 @@ private ProductService productService;
             if (scenario.description().contains("SKU em branco")) {
                 verify(productGateway, atLeastOnce()).save(argThat((ProductEntity entity) -> 
                     entity.getVariants() != null && 
-                    !entity.getVariants().isEmpty() && 
-                    entity.getVariants().get(0).getSku() != null &&
-                    !entity.getVariants().get(0).getSku().trim().isEmpty()
+                    entity.getVariants().stream().anyMatch(v -> v.getSku() != null && !v.getSku().trim().isEmpty())
                 ));
             }
             
@@ -300,8 +310,12 @@ private ProductService productService;
             assertTrue(scenario.shouldFail(), "Cenário não deveria falhar: " + scenario.description() + " - Erro: " + e.getMessage());
             
             if (scenario.expectedErrorPattern() != null) {
-                assertTrue(e.getMessage().toLowerCase().matches(".*" + scenario.expectedErrorPattern().toLowerCase().replace(".*", "") + ".*") ||
-                          e.getClass().getSimpleName().contains("Validation") ||
+                String pattern = ".*" + scenario.expectedErrorPattern().toLowerCase().replace(".*", "") + ".*";
+                String message = e.getMessage().toLowerCase();
+                boolean matches = Pattern.compile(pattern).matcher(message).find();
+                
+                assertTrue(matches || 
+                          e.getClass().getSimpleName().contains("Validation") || 
                           e.getClass().getSimpleName().contains("Illegal"),
                           "Erro não corresponde ao padrão: " + scenario.expectedErrorPattern() + " - Mensagem: " + e.getMessage());
             }

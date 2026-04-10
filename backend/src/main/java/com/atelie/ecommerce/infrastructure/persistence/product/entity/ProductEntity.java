@@ -107,7 +107,7 @@ public class ProductEntity {
   public ProductVariantEntity getMainVariant() {
         if (parentVariantId != null) {
             return variants.stream()
-                    .filter(v -> v.getId().equals(parentVariantId))
+                    .filter(v -> Objects.equals(v.getId(), parentVariantId))
                     .findFirst()
                     .orElse(variants.isEmpty() ? null : variants.get(0));
         }
@@ -122,6 +122,7 @@ public class ProductEntity {
         if (main == null) {
             main = new ProductVariantEntity();
             main.setProduct(this);
+            main.setId(UUID.randomUUID());
             main.setIsMain(true);
             main.setActive(true);
             variants.add(main);

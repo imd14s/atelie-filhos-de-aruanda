@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/configs/ai")
+@org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
 public class AiConfigController {
 
     private final AiConfigService aiConfigService;

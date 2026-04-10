@@ -10,6 +10,8 @@ import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEnt
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
+import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
 import com.atelie.ecommerce.application.service.ai.AiContentService;
 import jakarta.persistence.EntityManager;
@@ -22,6 +24,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.quality.Strictness;
+import org.mockito.junit.jupiter.MockitoSettings;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.*;
@@ -32,6 +36,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class ProductServiceTest {
 
 @Mock private ProductGateway productGateway;
@@ -43,6 +48,7 @@ class ProductServiceTest {
 @Mock private ProductPersistenceMapper persistenceMapper;
 @Mock private EntityManager entityManager;
 @Mock private AiContentService aiService;
+@Mock private JpaProductVariantRepository variantRepository;
 
 @InjectMocks
 private ProductService productService;

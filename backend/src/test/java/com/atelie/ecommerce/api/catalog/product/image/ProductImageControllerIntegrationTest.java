@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -56,11 +57,11 @@ class ProductImageControllerIntegrationTest {
         UUID imageId = UUID.randomUUID();
         ProductImageResponse mockResponse = new ProductImageResponse(imageId, "http://res.cloudinary.com/test.jpg");
 
-        when(productService.uploadImage(any())).thenReturn(mockResponse);
+        when(productService.uploadImage(argThat(f -> f != null && !f.isEmpty()))).thenReturn(mockResponse);
 
         mockMvc.perform(multipart("/api/products/{productId}/image", productId)
-                .file(file)
-                .contentType(MediaType.MULTIPART_FORM_DATA))
+            .file(file)
+            .contentType(MediaType.MULTIPART_FORM_DATA))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(imageId.toString()))
             .andExpect(jsonPath("$.url").value("http://res.cloudinary.com/test.jpg"));
@@ -77,10 +78,12 @@ class ProductImageControllerIntegrationTest {
             new byte[0]
         );
 
+        when(productService.uploadImage(any())).thenThrow(new IllegalArgumentException("Arquivo inválido"));
+
         mockMvc.perform(multipart("/api/products/{productId}/image", productId)
-                .file(file)
-                .contentType(MediaType.MULTIPART_FORM_DATA))
-            .andExpect(status().isBadRequest());
+            .file(file)
+            .contentType(MediaType.MULTIPART_FORM_DATA))
+            .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
@@ -95,8 +98,8 @@ class ProductImageControllerIntegrationTest {
         );
 
         mockMvc.perform(multipart("/api/products/{productId}/image", productId)
-                .file(file)
-                .contentType(MediaType.MULTIPART_FORM_DATA))
+            .file(file)
+            .contentType(MediaType.MULTIPART_FORM_DATA))
             .andExpect(status().isForbidden());
     }
 
@@ -111,8 +114,8 @@ class ProductImageControllerIntegrationTest {
         );
 
         mockMvc.perform(multipart("/api/products/{productId}/image", productId)
-                .file(file)
-                .contentType(MediaType.MULTIPART_FORM_DATA))
+            .file(file)
+            .contentType(MediaType.MULTIPART_FORM_DATA))
             .andExpect(status().isUnauthorized());
     }
 
@@ -127,9 +130,11 @@ class ProductImageControllerIntegrationTest {
             "not an image".getBytes()
         );
 
+        when(productService.uploadImage(any())).thenThrow(new IllegalArgumentException("Tipo de arquivo não permitido"));
+
         mockMvc.perform(multipart("/api/products/{productId}/image", productId)
-                .file(file)
-                .contentType(MediaType.MULTIPART_FORM_DATA))
-            .andExpect(status().isBadRequest());
+            .file(file)
+            .contentType(MediaType.MULTIPART_FORM_DATA))
+            .andExpect(status().isUnprocessableEntity());
     }
 }

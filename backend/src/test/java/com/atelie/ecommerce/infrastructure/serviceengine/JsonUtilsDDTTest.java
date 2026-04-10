@@ -29,14 +29,15 @@ class JsonUtilsDDTTest {
      */
     static Stream<Arguments> serializationCases() {
         return Stream.of(
-            Arguments.of(Map.of("key", "value"), "simple map"),
-            Arguments.of(Map.of("id", 123, "name", "test"), "map with numbers"),
-            Arguments.of(Map.of("nested", Map.of("inner", "value")), "nested map"),
-            Arguments.of(Map.of(), "empty map")
+            Arguments.of("{\"key\":\"value\"}", "simple map"),
+            Arguments.of("{\"id\":123,\"name\":\"test\"}", "map with numbers"),
+            Arguments.of("{\"nested\":{\"inner\":\"value\"}}", "nested map"),
+            Arguments.of("{}", "empty map")
         );
     }
 
     @ParameterizedTest(name = "[{index}] {1}")
+    @MethodSource("serializationCases")
     @DisplayName("DDT: JSON to Map Conversion")
     void toMap_Conversion(String json, String description) {
         Map<String, Object> result = JsonUtils.toMap(json);

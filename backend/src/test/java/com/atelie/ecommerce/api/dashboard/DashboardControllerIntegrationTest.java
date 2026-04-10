@@ -12,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
 
 import java.math.BigDecimal;
 
@@ -35,6 +36,7 @@ class DashboardControllerIntegrationTest {
     private N8nService n8nService;
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("[CF] Get summary should return dashboard metrics")
     void getSummary_ValidRequest_ShouldReturnMetrics() throws Exception {
         DashboardSummaryResponse mockResponse = new DashboardSummaryResponse(
@@ -55,6 +57,7 @@ class DashboardControllerIntegrationTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("[CF] Get summary with zero values should return correctly")
     void getSummary_ZeroValues_ShouldReturnCorrectly() throws Exception {
         DashboardSummaryResponse mockResponse = new DashboardSummaryResponse(
@@ -75,6 +78,7 @@ class DashboardControllerIntegrationTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("[CF] Get automation status when enabled should return true")
     void getAutomationStatus_Enabled_ShouldReturnTrue() throws Exception {
         when(n8nService.isAutomationEnabled()).thenReturn(true);
@@ -85,6 +89,7 @@ class DashboardControllerIntegrationTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("[CF] Get automation status when disabled should return false")
     void getAutomationStatus_Disabled_ShouldReturnFalse() throws Exception {
         when(n8nService.isAutomationEnabled()).thenReturn(false);
@@ -95,6 +100,7 @@ class DashboardControllerIntegrationTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("[BC] Get summary with large values should handle correctly")
     void getSummary_LargeValues_ShouldHandleCorrectly() throws Exception {
         DashboardSummaryResponse mockResponse = new DashboardSummaryResponse(
@@ -125,7 +131,7 @@ class DashboardControllerIntegrationTest {
         when(dashboardService.getSummary()).thenReturn(mockResponse);
 
         mockMvc.perform(get("/api/dashboard/summary"))
-            .andExpect(status().isOk());
+            .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -134,6 +140,6 @@ class DashboardControllerIntegrationTest {
         when(n8nService.isAutomationEnabled()).thenReturn(false);
 
         mockMvc.perform(get("/api/dashboard/automation/status"))
-            .andExpect(status().isOk());
+            .andExpect(status().isUnauthorized());
     }
 }

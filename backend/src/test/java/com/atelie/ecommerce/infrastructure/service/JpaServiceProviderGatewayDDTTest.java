@@ -27,6 +27,7 @@ class JpaServiceProviderGatewayDDTTest {
     }
 
     @ParameterizedTest(name = "[{index}] {1}")
+    @MethodSource("providerGatewayCases")
     @DisplayName("DDT: Provider Gateway Operations")
     void providerGateway_Operations(Object param, String description) {
         assertNotNull(param);

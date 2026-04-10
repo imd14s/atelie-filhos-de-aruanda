@@ -28,6 +28,7 @@ class TenantContextDDTTest {
     }
 
     @ParameterizedTest(name = "[{index}] {1}")
+    @MethodSource("tenantIdCases")
     @DisplayName("DDT: Set and Get Tenant ID")
     void tenantContext_SetAndGet(String tenantId, String description) {
         TenantContext.setTenant(tenantId);

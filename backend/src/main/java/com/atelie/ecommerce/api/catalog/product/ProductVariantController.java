@@ -34,6 +34,7 @@ public class ProductVariantController {
      * @return DTO de resposta da variante criada.
      */
     @PostMapping("/{productId}/variants")
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ProductVariantResponse> create(
             @PathVariable UUID productId,
             @RequestBody @Valid CreateVariantRequest request) {

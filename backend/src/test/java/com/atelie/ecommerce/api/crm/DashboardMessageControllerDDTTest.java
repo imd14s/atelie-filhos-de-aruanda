@@ -146,7 +146,7 @@ class DashboardMessageControllerDDTTest {
         mockMvc.perform(post("/api/admin/messages/msg-id-123/reply")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
 
         verify(messageService, never()).replyToMessage(anyString(), anyString());
     }

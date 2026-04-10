@@ -28,6 +28,7 @@ class DriverRegistryDDTTest {
     }
 
     @ParameterizedTest(name = "[{index}] {2}")
+    @MethodSource("driverRegistrationCases")
     @DisplayName("DDT: Driver Registration")
     void driverRegistry_Registration(String type, String driverName, String description) {
         // Basic test structure - actual implementation would require the DriverRegistry class

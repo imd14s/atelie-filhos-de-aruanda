@@ -214,7 +214,11 @@ class PaymentSettingsServiceDDTTest {
             case "findAll":
                 when(paymentGateway.findAll()).thenReturn((List<PaymentProvider>) input);
                 List<PaymentProvider> result = paymentSettingsService.findAll();
-                assertEquals(expectedResult, result);
+                if (expectedResult instanceof Integer) {
+                    assertEquals((Integer) expectedResult, result.size());
+                } else {
+                    assertEquals(expectedResult, result);
+                }
                 break;
                 
             case "findById":

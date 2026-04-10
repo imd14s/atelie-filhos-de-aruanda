@@ -15,7 +15,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -26,6 +28,7 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -75,16 +78,18 @@ class ProductManagementControllerIntegrationTest {
 
         Page<Product> page = new PageImpl<>(List.of(testProduct), PageRequest.of(0, 10), 1);
 
-        when(productService.findAll(any(PageRequest.class))).thenReturn(page);
-        when(productResponseMapper.toResponse(testProduct)).thenReturn(response);
+        when(productService.findAll(any(Pageable.class))).thenReturn(page);
+        lenient().when(productResponseMapper.toResponse(any())).thenReturn(response);
+        lenient().when(productResponseMapper.toResponse(eq(testProduct))).thenReturn(response);
 
         mockMvc.perform(get("/api/dashboard/products")
                 .param("page", "0")
                 .param("size", "10"))
+            .andDo(print())
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content").isArray())
             .andExpect(jsonPath("$.content").isNotEmpty())
-            .andExpect(jsonPath("$.content[0].name").value("Test Product"));
+            .andExpect(jsonPath("$.content[0].title").value("Test Product"));
     }
 
     @Test
@@ -124,7 +129,7 @@ class ProductManagementControllerIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "CUSTOMER")
     @DisplayName("[SA] Customer cannot toggle alert")
     void toggleAlert_CustomerRole_ShouldFail() throws Exception {
         mockMvc.perform(patch("/api/dashboard/products/{id}/alert", UUID.randomUUID()))
@@ -150,8 +155,8 @@ class ProductManagementControllerIntegrationTest {
 
         Page<Product> page = new PageImpl<>(List.of(testProduct), PageRequest.of(1, 5), 20);
 
-        when(productService.findAll(any(PageRequest.class))).thenReturn(page);
-        when(productResponseMapper.toResponse(testProduct)).thenReturn(response);
+        when(productService.findAll(any(Pageable.class))).thenReturn(page);
+        when(productResponseMapper.toResponse(any())).thenReturn(response);
 
         mockMvc.perform(get("/api/dashboard/products")
                 .param("page", "1")

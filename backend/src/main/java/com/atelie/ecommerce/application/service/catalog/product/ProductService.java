@@ -190,7 +190,7 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
       for (var v : product.getVariants()) {
         // Encontra a entidade correspondente no existing
         var existingVariant = existing.getVariants().stream()
-          .filter(ev -> ev.getId().equals(v.getId()))
+          .filter(ev -> Objects.equals(ev.getId(), v.getId()))
           .findFirst()
           .orElse(null);
         if (existingVariant != null) {
@@ -259,6 +259,12 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
 
         if (domain.getSku() != null && !domain.getSku().isBlank()) {
             entity.setSku(domain.getSku());
+        } else if (entity.getSku() == null || entity.getSku().isBlank()) {
+            // Gera SKU automático se não fornecido
+            String namePart = entityParent != null && entityParent.getName() != null 
+                ? entityParent.getName().substring(0, Math.min(entityParent.getName().length(), 5)).toUpperCase() 
+                : "PROD";
+            entity.setSku("SKU-" + namePart + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
         }
         if (domain.getGtin() != null) {
             entity.setGtin(domain.getGtin());

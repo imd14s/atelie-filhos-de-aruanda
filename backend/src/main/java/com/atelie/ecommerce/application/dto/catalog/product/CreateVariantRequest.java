@@ -10,7 +10,9 @@ public record CreateVariantRequest(
 
         String gtin, // Opcional (gera automático se nulo)
 
-        BigDecimal price, // Opcional
+        @NotNull
+        @PositiveOrZero
+        BigDecimal price,
 
         @PositiveOrZero Integer initialStock,
 

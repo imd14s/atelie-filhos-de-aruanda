@@ -125,10 +125,10 @@ class AdminUserControllerTest {
                 new PageImpl<>(List.of(
                     createMockUserForList(userId1, "User 1", "user1@test.com"),
                     createMockUserForList(userId2, "User 2", "user2@test.com")
-                )), 2),
-            Arguments.of("Edge Case - Empty list", new PageImpl<>(List.of()), 0),
+                ), PageRequest.of(0, 10), 2), 2),
+            Arguments.of("Edge Case - Empty list", new PageImpl<>(List.of(), PageRequest.of(0, 10), 0), 0),
             Arguments.of("Happy Path - Single employee",
-                new PageImpl<>(List.of(createMockUserForList(userId1, "Single User", "single@test.com"))), 1)
+                new PageImpl<>(List.of(createMockUserForList(userId1, "Single User", "single@test.com")), PageRequest.of(0, 10), 1), 1)
         );
     }
 
@@ -146,13 +146,17 @@ class AdminUserControllerTest {
     void listEmployees_ShouldReturnCorrectData(String description, Page<User> mockUsers, int expectedSize) throws Exception {
         mockAuthentication(adminPrincipal);
         
-        when(adminUserService.listByRole(any(), any(), any(Pageable.class))).thenReturn(mockUsers);
+        when(adminUserService.listByRole(nullable(String.class), nullable(String.class), any(Pageable.class))).thenReturn(mockUsers);
         
         for (User user : mockUsers) {
-            when(userMapper.toResponse(user)).thenReturn(createMockResponse(user.getId(), user.getName(), user.getEmail()));
+            UUID uId = user.getId();
+            String uName = user.getName();
+            String uEmail = user.getEmail();
+            when(userMapper.toResponse(user)).thenReturn(createMockResponse(uId, uName, uEmail));
         }
 
         mockMvc.perform(get("/api/admin/users"))
+            .andDo(org.springframework.test.web.servlet.result.MockMvcResultHandlers.print())
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content.length()").value(expectedSize));
 
@@ -221,12 +225,12 @@ class AdminUserControllerTest {
     @DisplayName("Integration - List with role filter")
     void listEmployees_ShouldFilterByRole() throws Exception {
         mockAuthentication(adminPrincipal);
-        when(adminUserService.listByRole(eq("ADMIN"), any(), any(Pageable.class)))
-            .thenReturn(new PageImpl<>(List.of()));
+        when(adminUserService.listByRole(eq("ADMIN"), nullable(String.class), any(Pageable.class)))
+            .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
 
         mockMvc.perform(get("/api/admin/users").param("role", "ADMIN"))
             .andExpect(status().isOk());
 
-        verify(adminUserService, times(1)).listByRole(eq("ADMIN"), any(), any(Pageable.class));
+        verify(adminUserService, times(1)).listByRole(eq("ADMIN"), nullable(String.class), any(Pageable.class));
     }
 }

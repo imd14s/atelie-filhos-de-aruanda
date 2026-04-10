@@ -100,8 +100,6 @@ class SystemConfigServiceDDTTest {
     void upsert_ExistingKey_ShouldUpdateConfig() {
         SystemConfig existingConfig = new SystemConfig("EXISTING_KEY", "OLD_VALUE");
         
-        when(gateway.findByKey("EXISTING_KEY")).thenReturn(Optional.of(existingConfig));
-        doAnswer(invocation -> null).when(gateway).save(any(SystemConfig.class));
 
         systemConfigService.upsert("EXISTING_KEY", "NEW_VALUE");
         

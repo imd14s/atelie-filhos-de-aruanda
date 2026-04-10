@@ -144,7 +144,7 @@ SavedCard savedCard = SavedCard.builder()
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.last4").value("5678"));
+                .andExpect(jsonPath("$.lastFourDigits").value("5678"));
     }
 
     @Test
@@ -182,7 +182,7 @@ SavedCard savedCard = SavedCard.builder()
         mockMvc.perform(post("/api/customer/cards")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test

@@ -100,6 +100,7 @@ public class SecurityConfig {
                         // Proteções específicas
                         .requestMatchers("/api/auth/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/subscription-plans/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/subscription-plans/*/calculate").permitAll()
 
                         // Carrinho: exige ROLE_CUSTOMER
                         .requestMatchers("/api/cart/**").hasAnyAuthority("ROLE_CUSTOMER", "ROLE_ADMIN", "ROLE_EMPLOYEE")
@@ -129,6 +130,11 @@ public class SecurityConfig {
 
                         // Admin: exige ADMIN ou EMPLOYEE
                         .requestMatchers("/api/admin/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_EMPLOYEE")
+                        .requestMatchers("/api/dashboard/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/subscription-plans/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/subscription-plans/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/subscription-plans/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/subscription-plans/**").hasRole("ADMIN")
                         .requestMatchers("/api/inventory/**").hasRole("ADMIN")
 
                         // Demais rotas: autenticado

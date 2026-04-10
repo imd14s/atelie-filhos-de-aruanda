@@ -130,7 +130,7 @@ public class Product {
 
 | Regra | Descrição |
 |-------|-----------|
-| **SKU** | Gerado automaticamente se não fornecido (formato: `SKU-{uuid-prefix}-{index}`). Não pode duplicar se fornecido manualmente |
+| **SKU** | Gerado automaticamente se não fornecido (formato: `SKU-{NAME/PROD}-{UUID-PREFIX}`). Não pode duplicar se fornecido manualmente |
 | **GTIN** | EAN-13 gerado automaticamente se não fornecido |
 | **Imagem Capa** | `isCover=true` apenas uma por variante |
 | **Estoque** | Movimento IN/OUT registrado no InventoryService |

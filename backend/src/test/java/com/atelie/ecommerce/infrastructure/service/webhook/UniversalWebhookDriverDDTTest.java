@@ -28,6 +28,7 @@ class UniversalWebhookDriverDDTTest {
     }
 
     @ParameterizedTest(name = "[{index}] {2}")
+    @MethodSource("universalWebhookCases")
     @DisplayName("DDT: Universal Webhook Processing")
     void universalWebhook_Process(String provider, Map<String, Object> payload, String description) {
         assertNotNull(provider);

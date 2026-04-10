@@ -281,8 +281,11 @@ private UUID productId;
             );
             
             if (scenario.expectedErrorPattern != null) {
+                boolean matches = java.util.regex.Pattern.compile(scenario.expectedErrorPattern, java.util.regex.Pattern.CASE_INSENSITIVE)
+                    .matcher(exception.getMessage())
+                    .find();
                 assertTrue(
-                    exception.getMessage().toLowerCase().matches(scenario.expectedErrorPattern.toLowerCase()) ||
+                    matches ||
                     exception.getClass().getSimpleName().contains("Validation") ||
                     exception.getClass().getSimpleName().contains("Illegal"),
                     "Erro não corresponde ao padrão esperado: " + exception.getMessage()

@@ -27,6 +27,7 @@ class ServiceResultDDTTest {
     }
 
     @ParameterizedTest(name = "[{index}] {4}")
+    @MethodSource("resultCreationCases")
     @DisplayName("DDT: Result Creation")
     void serviceResult_Creation(boolean success, String providerCode, Map<String, Object> payload, String error, String description) {
         ServiceResult result = new ServiceResult(success, providerCode, payload, error);

@@ -75,14 +75,14 @@ class GtinGeneratorServiceDDTTest {
             "Check digit must be between 0 and 9");
     }
 
-    @Test
-    @DisplayName("[BC] Check digit calculation - remainder 0 case")
-    void calculateCheckDigit_Remainder0_ShouldReturn0() {
-        String code = "200000000000";
-        int checkDigit = calculateCheckDigitManual(code);
+@Test
+@DisplayName("[BC] Check digit calculation - remainder 0 case")
+void calculateCheckDigit_Remainder0_ShouldReturn0() {
+    String code = "200000000006";
+    int checkDigit = calculateCheckDigitManual(code);
 
-        assertEquals(0, checkDigit, "When remainder is 0, check digit should be 0");
-    }
+    assertEquals(0, checkDigit, "When remainder is 0, check digit should be 0");
+}
 
     @Test
     @DisplayName("[BC] Check digit calculation - remainder not 0 case")

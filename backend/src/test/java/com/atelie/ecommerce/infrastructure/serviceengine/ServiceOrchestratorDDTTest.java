@@ -26,6 +26,7 @@ class ServiceOrchestratorDDTTest {
     }
 
     @ParameterizedTest(name = "[{index}] {2}")
+    @MethodSource("orchestrationCases")
     @DisplayName("DDT: Service Orchestration")
     void orchestrator_Execute(String serviceType, String operation, String description) {
         assertNotNull(serviceType);

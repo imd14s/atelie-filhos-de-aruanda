@@ -1,11 +1,8 @@
-package com.atelie.ecommerce.infrastructure.security;
+package com.atelie.ecommerce.infrastructure.service;
 
-import com.atelie.ecommerce.infrastructure.service.GoogleAuthService;
 import com.atelie.ecommerce.domain.auth.dto.GoogleUserInfo;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
-import com.google.api.client.json.JsonFactory;
-import com.google.api.client.json.gson.GsonFactory;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -15,21 +12,18 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.io.IOException;
-import java.util.Collections;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 /**
  * DDT: GoogleAuthServiceDDTTest
- * Matriz de dados para validar autenticação Google OAuth.
- * Segue metodologia DDT com análise de fronteiras, segurança e invariantes.
+ * Matriz de dados para validar autenticacao Google OAuth.
+ * Segue metodologia DDT com analise de fronteiras, seguranca e invariantes.
  */
 @ExtendWith(MockitoExtension.class)
-@DisplayName("DDT: GoogleAuthService - Matriz de Autenticação Google")
+@DisplayName("DDT: GoogleAuthService - Matriz de Autenticacao Google")
 class GoogleAuthServiceDDTTest {
 
     @Mock
@@ -38,9 +32,9 @@ class GoogleAuthServiceDDTTest {
     private GoogleAuthService googleAuthService;
 
     /**
-     * Matriz de dados DDT para casos de validação de token.
+     * Matriz de dados DDT para casos de validacao de token.
      */
-    static Stream<Arguments> tokenValidationCases() throws IOException {
+    static Stream<Arguments> tokenValidationCases() {
         return Stream.of(
             Arguments.of("valid_token_12345", true, "valid token", "HIGH"),
             Arguments.of("invalid_token", false, "invalid signature", "HIGH"),
@@ -52,13 +46,14 @@ class GoogleAuthServiceDDTTest {
     }
 
     /**
-     * Matriz de dados para casos de configuração.
+     * Matriz de dados para casos de configuracao.
+     * Testa que o servico valida clientId quando validateIdToken e chamado.
      */
     static Stream<Arguments> configurationCases() {
         return Stream.of(
-            Arguments.of("valid-client-id.apps.googleusercontent.com", "configured"),
-            Arguments.of("", "empty client id"),
-            Arguments.of(null, "null client id")
+            Arguments.of("valid-client-id.apps.googleusercontent.com", true, "configured"),
+            Arguments.of("", false, "empty client id"),
+            Arguments.of(null, false, "null client id")
         );
     }
 
@@ -66,7 +61,6 @@ class GoogleAuthServiceDDTTest {
     @MethodSource("tokenValidationCases")
     @DisplayName("DDT: Token Validation")
     void validateIdToken_TokenValidation(String token, boolean shouldSucceed, String description, String securityLevel) {
-        // Arrange
         googleAuthService = new GoogleAuthService("test-client-id.apps.googleusercontent.com");
         ReflectionTestUtils.setField(googleAuthService, "verifier", verifier);
         ReflectionTestUtils.setField(googleAuthService, "clientId", "test-client-id.apps.googleusercontent.com");
@@ -102,27 +96,32 @@ class GoogleAuthServiceDDTTest {
         }
     }
 
-    @ParameterizedTest(name = "[{index}] {1}")
+    @ParameterizedTest(name = "[{index}] {2}")
     @MethodSource("configurationCases")
     @DisplayName("DDT: Configuration Handling")
-    void validateIdToken_ConfigurationHandling(String clientId, String description) {
-        if (clientId != null && !clientId.isEmpty()) {
+    void validateIdToken_ConfigurationHandling(String clientId, boolean shouldSucceed, String description) {
+        if (shouldSucceed) {
             googleAuthService = new GoogleAuthService(clientId);
+            ReflectionTestUtils.setField(googleAuthService, "verifier", verifier);
             assertNotNull(googleAuthService);
         } else {
+            googleAuthService = new GoogleAuthService(clientId);
+            ReflectionTestUtils.setField(googleAuthService, "verifier", verifier);
+            ReflectionTestUtils.setField(googleAuthService, "clientId", clientId);
+
             assertThrows(IllegalStateException.class, () -> {
-                googleAuthService = new GoogleAuthService(clientId);
+                googleAuthService.validateIdToken("some_token");
             });
         }
     }
 
     /**
-     * Teste de invariante de segurança: Tokens não devem ser logados.
+     * Teste de invariante de seguranca: Tokens nao devem ser logados.
      */
     @ParameterizedTest
     @MethodSource("securityInvariantCases")
     @DisplayName("DDT: Security Invariant - No Token Logging")
-    void securityInvariant_NoTokenLogging(String token) throws IOException, java.security.GeneralSecurityException {
+    void securityInvariant_NoTokenLogging(String token) throws Exception {
         googleAuthService = new GoogleAuthService("test-client-id");
         ReflectionTestUtils.setField(googleAuthService, "verifier", verifier);
         ReflectionTestUtils.setField(googleAuthService, "clientId", "test-client-id");
@@ -131,7 +130,6 @@ class GoogleAuthServiceDDTTest {
             when(verifier.verify(token)).thenReturn(null);
             googleAuthService.validateIdToken(token);
         } catch (IllegalArgumentException | IllegalStateException expected) {
-            // Expected - token should not be logged
         }
     }
 

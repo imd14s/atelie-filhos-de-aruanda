@@ -17,3 +17,6 @@ description:
 # debugs
 - ao se deparar com erro, leia ./docs/MEMORIA.md.
 - sempre que se depara com um erro, bugs, informações que for inportante para evitar erros futuros, relate o erro e a solução no ./docs/MEMORIA.md.
+
+# hierarquia
+- respeite a hierarquia banco de dados > tests backend(API) > backend(API) > tests projetos frontend > projeto frontend. essa é a hierarquia de fonte de verdade.

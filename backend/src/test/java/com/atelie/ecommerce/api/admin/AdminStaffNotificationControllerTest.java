@@ -235,7 +235,7 @@ class AdminStaffNotificationControllerTest {
         
         doNothing().when(staffNotificationService).updateConfigs(eq(userId), any());
 
-        String requestBody = "[{\"eventType\":\"ORDER_CREATED\",\"enabled\":true}]";
+        String requestBody = "[{\"eventType\":\"ORDER_PLACED\",\"enabled\":true}]";
 
         mockMvc.perform(put("/api/admin/staff-notifications/{userId}", userId)
                 .contentType(MediaType.APPLICATION_JSON)

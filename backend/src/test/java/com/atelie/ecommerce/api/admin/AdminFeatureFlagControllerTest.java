@@ -96,12 +96,12 @@ class AdminFeatureFlagControllerTest {
                 new PageImpl<>(List.of(
                     createMockFeatureFlag("FEATURE_NEW_UI", true, "{\"theme\":\"dark\"}"),
                     createMockFeatureFlag("FEATURE_DISCOUNT", false, null)
-                )),
+                ), PageRequest.of(0, 10), 2),
                 2
             ),
             Arguments.of(
                 "Edge Case - Empty feature flag list",
-                new PageImpl<>(List.of()),
+                new PageImpl<>(List.of(), PageRequest.of(0, 10), 0),
                 0
             ),
             Arguments.of(
@@ -109,7 +109,7 @@ class AdminFeatureFlagControllerTest {
                 new PageImpl<>(List.of(
                     createMockFeatureFlag("FEATURE_A", true, null),
                     createMockFeatureFlag("FEATURE_B", false, "{\"reason\":\"testing\"}")
-                )),
+                ), PageRequest.of(0, 10), 2),
                 2
             )
         );
