@@ -185,8 +185,8 @@ public class SubscriptionPlanDDTTest {
             Arguments.of(true, false, 404),
             // SCEN_PR_BC_01: Buscar plano sem regras de frequência
             Arguments.of(true, true, 200),
-            // Edge case: ID inválido - formato UUID inválido retorna 500 (erro de conversão)
-            Arguments.of(true, false, 500)
+            // Edge case: ID inválido - formato UUID inválido retorna 400 (erro de conversão)
+            Arguments.of(true, false, 400)
         );
     }
     

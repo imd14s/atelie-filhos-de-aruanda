@@ -12,6 +12,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
 import lombok.extern.slf4j.Slf4j;
@@ -113,6 +114,31 @@ public class GlobalExceptionHandler {
                                 "Requisição Inválida",
                                 HttpStatus.BAD_REQUEST.value(),
                                 "O formato da requisição é inválido ou contém tipos de dados incompatíveis.",
+                                request.getRequestURI());
+
+                error4xxCounter.increment();
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+
+        /**
+         * Trata erros de conversão de parâmetros (ex: String inválida para UUID).
+         * Retorna 400 Bad Request em vez de 500.
+         */
+        @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+        public ResponseEntity<ErrorResponse> handleTypeMismatch(
+                        MethodArgumentTypeMismatchException ex,
+                        HttpServletRequest request) {
+
+                String message = String.format("O parâmetro '%s' possui um formato inválido: '%s'", 
+                        ex.getName(), ex.getValue());
+                
+                log.warn("Erro de conversão de parâmetro (400 Bad Request): {}", message);
+
+                ErrorResponse response = new ErrorResponse(
+                                "about:blank",
+                                "Parâmetro Inválido",
+                                HttpStatus.BAD_REQUEST.value(),
+                                message,
                                 request.getRequestURI());
 
                 error4xxCounter.increment();

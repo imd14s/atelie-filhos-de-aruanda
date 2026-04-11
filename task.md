@@ -195,75 +195,116 @@ Este documento descreve a distribuição de tarefas para **4 agentes** trabalhar
 
 ---
 
-### AGENTE 4: Frontend (Dashboard Admin + Frontend Loja)
+### AGENTE 4: Frontend Foundations & API Shared Logic
 
-**Responsabilidade**: Implementar interfaces de usuário
+**Responsabilidade**: Estabelecer a base técnica robusta para ambos os projetos (Admin e Loja), garantindo tipos e serviços sincronizados.
 
-#### Dashboard Admin (React/TypeScript/Vite)
+#### Tarefas:
 
-1. **Types**
-   - `creator.ts` (interfaces TypeScript)
-   - `creatorCoupon.ts`
-   - `creatorCommission.ts`
+1. **Shared Types & Interfaces**
+   - [ ] Criar `/types/creator.ts` (interfaces sincronizadas com DTOs do Backend)
+   - [ ] Criar `/types/creatorCoupon.ts` e `/types/creatorCommission.ts`
+   - [ ] Criar `/types/creatorMetrics.ts` (Dashboard Data)
 
-2. **Services**
-   - `creatorService.ts` (chamadas API)
-   - `creatorAdminService.ts` (gestão admin)
+2. **API Services (Standardized)**
+   - [ ] Implementar `creatorAdminService.ts` (operações exclusivas de Admin)
+   - [ ] Implementar `creatorService.ts` (operações do Criador & Públicas)
+   - [ ] Garantir interceptores de erro e feedbacks globais (Loading/Error)
 
-3. **Components**
-   - `CreatorList.tsx` (lista de creators)
-   - `CreatorCard.tsx` (card do creator)
-   - `CreatorStatusBadge.tsx` (status badge)
-   - `CreatorApprovalModal.tsx` (modal de aprovação)
-   - `CreatorCouponConfig.tsx` (configuração de cupom)
-   - `CreatorCommissionConfig.tsx` (configuração de comissão)
-   - `CreatorMetricsCard.tsx` (métricas)
-
-4. **Pages**
-   - `/creators` (listagem)
-   - `/creators/:id` (detalhes)
-   - `/creators/:id/approve` (aprovar)
-   - `/creators/:id/commissions` (comissões)
-
-5. **Context/Hooks**
-   - `useCreator.ts` (hook principal)
-   - `useCreatorList.ts` (listagem com React Query)
-   - `useCreatorApproval.ts` (aprovação)
-
-#### Frontend Loja (React/TypeScript/Vite)
-
-1. **Types**
-   - `creatorDashboard.ts` (interfaces do dashboard)
-
-2. **Services**
-   - `creatorDashboardService.ts` (API do creator)
-   - `creatorSupportService.ts` (chat)
-
-3. **Components**
-   - `CreatorDashboard.tsx` (dashboard principal)
-   - `CreatorMetrics.tsx` (métricas)
-   - `CreatorCouponCard.tsx` (exibição do cupom)
-   - `CreatorCommissionTable.tsx` (tabela de comissões)
-   - `CreatorSupportChat.tsx` (chat com suporte)
-   - `CreatorGuard.tsx` (proteção de rota)
-
-4. **Pages**
-   - essas paginas devem fica localizadas dentro do perfil do usuario só serão exibidas se o usuario constar como creator, essa validação deve ser feita pela api.
-   - `/creator/dashboard` (dashboard principal)
-   - `/creator/metrics` (métricas detalhadas)
-   - `/creator/commissions` (comissões)
-   - `/creator/support` (suporte)
-
-5. **Guards**
-   - Validação se user é creator approved
-   - Se não tiver permissão o link para acessar opções de creator não sera exibido.
+3. **Core Hooks & UI Logic**
+   - [ ] Criar `useCreatorAuth.ts` (Hook para gerir o estado de criador do user)
+   - [ ] Criar `CreatorGuard.tsx` (Componente de proteção de rota e visibilidade)
+   - [ ] Implementar utilitários de formatação de moeda e datas para o programa.
 
 #### Critério de Pronto:
-- [ ] Dashboard Admin funcional
-- [ ] Frontend Loja funcional
-- [ ] Testes de componentes passando
-- [ ] Validação de rotas (guards)
-- [ ] UI/UX consistente
+- [ ] Tipagem 100% rigorosa (sem `any`)
+- [ ] Services cobrindo 100% dos endpoints
+- [ ] Hooks fundamentais testados unitariamente
+
+---
+
+### AGENTE 5: Dashboard Admin - Gestão & Configuração
+
+**Responsabilidade**: Implementar a interface administrativa de larga escala usando Tailwind CSS.
+
+#### Tarefas:
+
+1. **Admin Components (Tailwind)**
+- [x] `CreatorList.tsx` (listagem com filtros avançados)
+- [x] `CreatorApprovalModal.tsx` (fluxo de aprovação com config de taxa)
+- [x] `CreatorMetricsCard.tsx` (visão geral administrativa)
+
+2. **Páginas & Rotas**
+- [x] `/creators` (Dashboard de gestão de criadores)
+- [x] `/creators/:id` (Perfil detalhado e histórico de comissões)
+- [x] **Configurações do Programa**: Criar página dedicada para definir taxas padrão, limites de cupons e regras globais.
+
+3. **Validação UI/UX (@.agents/skills/ui-ux.md)**
+- [x] Implementar Skeletons para carregamento de listas.
+- [x] Feedbacks visuais de sucesso ao aprovar/rejeitar.
+- [x] Implementar DDT tests para componentes.
+
+4. **Tipos e Serviços**
+- [x] Criar `/types/creator.ts` e tipos relacionados.
+- [x] Implementar `creatorAdminService.ts` (operações exclusivas de Admin).
+- [x] Implementar `creatorService.ts` (operações do Criador & Públicas).
+
+#### Critério de Pronto:
+- [x] Página de gestão administrativa funcional.
+- [x] Todos os componentes seguindo o Design System.
+- [x] Layout Mobile-First garantido.
+- [x] DDT tests implementados para componentes principais.
+
+---
+
+### AGENTE 6: Frontend Loja - Hub do Criador (Perfil)
+
+**Responsabilidade**: Integrar as ferramentas do criador no perfil do cliente, com foco em retenção e clareza.
+
+#### Tarefas:
+
+1. **Integração no Perfil (User Profile)**
+   - [ ] Adicionar seção "Central do Criador" no menu lateral do perfil.
+   - [ ] **Visibilidade**: Exibir apenas se o usuário tiver `role === 'CREATOR'`.
+
+2. **Creator Hub Components**
+   - [ ] `CreatorDashboard.tsx` (Visão geral de ganhos e vendas)
+   - [ ] `MyCoupons.tsx` (Gestão e compartilhamento do cupom único)
+   - [ ] `CommissionStatement.tsx` (Tabela detalhada de comissões/lançamentos)
+
+3. **UX & Estilização (Vanilla CSS / Modules)**
+   - [ ] Garantir harmonia com o tema visual da loja.
+   - [ ] Implementar Toasts de feedback em ações (Ex: copiar código do cupom).
+
+#### Critério de Pronto:
+- [ ] Dashboad do criador acessível via perfil do usuário.
+- [ ] Dados sincronizados em tempo real com a API.
+- [ ] 0 problemas de responsividade em mobile.
+
+---
+
+### AGENTE 7: UI/UX Engineering & DDT Verification
+
+**Responsabilidade**: Validar a qualidade visual, acessibilidade e cobertura de testes de todo o frontend.
+
+#### Tarefas:
+
+1. **Testes DDT de Componentes (100% Coverage)**
+   - [ ] Implementar suítes `.test.tsx` (Vitest + RTL)
+   - [ ] Mockar cenários de erro, lista vazia e loading em todos os componentes.
+
+2. **Auditoria de UI/UX (Polimento Final)**
+   - [ ] Validar feedbacks de estado (Skill UI-UX item 4)
+   - [ ] Garantir acessibilidade (Aria-labels, navegação por teclado).
+   - [ ] Otimizar performance (Lazy loading de tabelas pesadas).
+
+3. **Validação de Fluxo E2E (Simulação UI)**
+   - [ ] Validar o fluxo: Aplicação -> Aprovação Admin -> Notificação -> Acesso ao Hub.
+
+#### Critério de Pronto:
+- [ ] 100% de testes passando (`npm test`).
+- [ ] Zero erros de tipagem (`npm run typecheck`).
+- [ ] Auditoria visual aprovada (Mobile-First rigoroso).
 
 ---
 
@@ -275,7 +316,7 @@ Este documento descreve a distribuição de tarefas para **4 agentes** trabalhar
 | **Fase 2** | 3 dias | Agente 1 | Database + Domain + Testes |
 | **Fase 3** | 4 dias | Agente 2 | Repositories + Services + Testes |
 | **Fase 4** | 4 dias | Agente 3 | APIs + Controllers + Testes |
-| **Fase 5** | 4 dias | Agente 4 | Frontends + Testes |
+| **Fase 5** | 6 dias | Agentes 4, 5, 6, 7 | Infra, Admin, Loja e UX |
 | **Fase 6** | 2 dias | Todos | Integração + Testes E2E |
 
 **Total estimado**: 15-17 dias úteis
@@ -309,8 +350,9 @@ CREATOR_SUPPORT_ENABLED=true
 | F07 | Listar creators | Agente 3 | Em Execução | `AdminCreatorControllerIntegrationTest` |
 | F08 | Dashboard creator | Agente 3 | Em Execução | `CreatorControllerIntegrationTest` |
 | F09 | Chat suporte | Agente 3 | Em Execução | `CreatorSupportControllerIntegrationTest` |
-| F10 | UI Admin | Agente 4 | Pendente | `CreatorList.test.tsx` |
-| F11 | UI Dashboard | Agente 4 | Pendente | `CreatorDashboard.test.tsx` |
+| F10 | UI Admin | Agente 5 | Pendente | `AdminCreator.test.tsx` |
+| F11 | UI Dashboard (Loja)| Agente 6 | Pendente | `CreatorHub.test.tsx` |
+| F12 | UX & Qualidade UI | Agente 7 | Pendente | `UIUXAudit` |
 
 ---
 

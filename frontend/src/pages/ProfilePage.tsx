@@ -1,5 +1,5 @@
 import React, { useState, ChangeEvent } from 'react';
-import { User as UserIcon, Shield, CreditCard, ChevronRight, MapPin, Bell, Lock, Gift, Mail, AlertTriangle, X, Loader2, Camera } from 'lucide-react';
+import { User as UserIcon, Shield, CreditCard, ChevronRight, MapPin, Bell, Lock, Gift, Mail, AlertTriangle, X, Loader2, Camera, Sparkles } from 'lucide-react';
 import Cropper, { Area, Point } from 'react-easy-crop';
 import { getCroppedImg } from '../utils/imageUtils';
 import { useOutletContext, useNavigate, Link } from 'react-router-dom';
@@ -10,6 +10,7 @@ import PasswordChangeForm from '../components/profile/PasswordChangeForm';
 import UserEditModal from '../components/profile/UserEditModal';
 import SEO from '../components/SEO';
 import { formatPhone } from '../utils/formatters';
+import { CreatorGuard } from '../components/CreatorGuard';
 
 interface UserContext {
     user: User | null;
@@ -256,20 +257,36 @@ const ProfilePage: React.FC = () => {
                         <ChevronRight className="text-gray-300 group-hover:text-blue-500 transition-colors" />
                     </Link>
 
-                    <Link to="/perfil/enderecos" className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
-                        <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-colors">
-                                <MapPin size={24} />
-                            </div>
-                            <div>
-                                <h3 className="font-bold text-gray-800">Endereços</h3>
-                                <p className="text-sm text-gray-500 mt-1">Locais de entrega das compras</p>
-                            </div>
-                        </div>
-                        <ChevronRight className="text-gray-300 group-hover:text-blue-500 transition-colors" />
-                    </Link>
+<Link to="/perfil/enderecos" className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
+<div className="flex items-center gap-4">
+<div className="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-colors">
+<MapPin size={24} />
+</div>
+<div>
+<h3 className="font-bold text-gray-800">Endereços</h3>
+<p className="text-sm text-gray-500 mt-1">Locais de entrega das compras</p>
+</div>
+</div>
+<ChevronRight className="text-gray-300 group-hover:text-blue-500 transition-colors" />
+</Link>
 
-                </div>
+{/* Central do Criador - Apenas para CREATOR */}
+<CreatorGuard>
+<Link to="/perfil/creator-hub" className="bg-gradient-to-r from-blue-500 to-blue-600 p-6 rounded-lg shadow-md flex items-center justify-between hover:shadow-lg transition-shadow group text-left">
+<div className="flex items-center gap-4">
+<div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center text-white">
+<Sparkles size={24} />
+</div>
+<div>
+<h3 className="font-bold text-white">Central do Criador</h3>
+<p className="text-sm text-blue-100 mt-1">Acompanhe vendas e comissões</p>
+</div>
+</div>
+<ChevronRight className="text-blue-200 group-hover:text-white transition-colors" />
+</Link>
+</CreatorGuard>
+
+</div>
 
                 <div className="mt-12 text-center">
                     <button onClick={() => setModal('cancel')} className="text-sm text-gray-400 hover:text-red-500 transition-colors hover:underline">

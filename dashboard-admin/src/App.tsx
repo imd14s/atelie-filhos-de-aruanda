@@ -38,6 +38,9 @@ import { BlogPostsPage } from './pages/blog/BlogPostsPage';
 import { BlogPostForm } from './pages/blog/BlogPostForm';
 import { BlogCommentsPage } from './pages/blog/BlogCommentsPage';
 import { StaffNotificationsPage } from './pages/settings/StaffNotificationsPage';
+import { CreatorsPage } from './pages/creators/CreatorsPage';
+import { CreatorDetailPage } from './pages/creators/CreatorDetailPage';
+import { CreatorSettingsPage } from './pages/creators/CreatorSettingsPage';
 
 const PrivateRoute = () => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -97,14 +100,19 @@ function AppRoutes() {
         <Route path="/settings/users" element={<ClientsPage />} />
         <Route path="/marketing/staff-notifications" element={<StaffNotificationsPage />} />
 
-        {/* CRM */}
-        <Route path="/messages" element={<MessagesPage />} />
+      {/* CRM */}
+      <Route path="/messages" element={<MessagesPage />} />
 
-        {/* Fallback */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
-  );
+      {/* Creator Program */}
+      <Route path="/creators" element={<CreatorsPage />} />
+      <Route path="/creators/:id" element={<CreatorDetailPage />} />
+      <Route path="/creators/settings" element={<CreatorSettingsPage />} />
+
+      {/* Fallback */}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Route>
+  </Routes>
+);
 }
 
 export default function App() {

@@ -132,6 +132,9 @@ public class AdminCreatorController {
     @GetMapping("/{id}/commissions")
     @Operation(summary = "Listar extrato de comissões de um criador")
     public ResponseEntity<List<CreatorCommissionDTO>> getCommissions(@PathVariable UUID id) {
+        // Garantir que o criador exista (Dispara 404 se não encontrado)
+        creatorService.findById(id);
+        
         List<com.atelie.ecommerce.domain.creator.model.CreatorCommission> commissions = commissionService.findByCreatorId(id);
         return ResponseEntity.ok(commissionMapper.toDTOList(commissions));
     }
@@ -139,6 +142,9 @@ public class AdminCreatorController {
     @GetMapping("/{id}/metrics")
     @Operation(summary = "Obter métricas consolidadas de um criador")
     public ResponseEntity<CreatorMetricsDTO> getMetrics(@PathVariable UUID id) {
+        // Garantir que o criador exista (Dispara 404 se não encontrado)
+        creatorService.findById(id);
+        
         return ResponseEntity.ok(metricsService.getDashboardMetrics(id));
     }
 }

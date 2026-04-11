@@ -5,10 +5,10 @@ import * as Icons from 'lucide-react';
 import clsx from 'clsx';
 
 const {
-  LayoutDashboard, ShoppingBag, Settings, LogOut, Package,
+  LayoutDashboard, ShoppingBag, Settings, LogOut, Package, 
   Zap, Users, Shield, Truck, CreditCard, Ticket, Mail, FileText,
   ChevronDown, ChevronRight, Plus, Tag, Plug, Repeat, Menu, X, Bell,
-  TrendingUp, BookOpen, MessageSquare
+  TrendingUp, BookOpen, MessageSquare, Users2
 } = Icons;
 
 console.log('Icons loaded:', { Bell: !!Bell });
@@ -71,12 +71,17 @@ export function DashboardLayout() {
         { icon: MessageSquare, label: 'Moderação de Comentários', path: '/blog/comments' },
       ]
     },
-    {
-      icon: Repeat,
-      label: 'Assinaturas',
-      path: '/subscriptions'
-    },
-    {
+{
+  icon: Repeat,
+  label: 'Assinaturas',
+  path: '/subscriptions'
+},
+{
+  icon: Users2,
+  label: 'Creator Program',
+  path: '/creators'
+},
+{
       icon: Settings,
       label: 'Configurações',
       children: [
