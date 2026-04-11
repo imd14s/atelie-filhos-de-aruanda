@@ -46,19 +46,11 @@ sequenceDiagram
     B->>DB: Cria Coupon (code: CREATOR_{UUID})
     B->>DB: Define comissão e desconto (max 5%)
     B-->>A: Confirma ativação
-    
-    C->>D: Acessa Dashboard Creator
-    D->>B: Autentica e valida permissão
-    B->>DB: Verifica se é Creator approved
-    B-->>D: Retorna acesso liberado
-    
-    D->>B: Busca métricas e cupom
-    B->>DB: Consulta vendas, comissão, cupons
-    B-->>D: Retorna dados do dashboard
-    
-    C->>S: Envia mensagem (chat)
-    S->>B: Registra mensagem
-    B->>DB: Salva no histórico
+
+    Note over A, B: Novo Fluxo: Cadastro Administrativo
+    A->>B: Cria Usuário + Criador (Dados bancários inclusos)
+    B->>DB: Salva User + Creator (APPROVED)
+    B-->>A: Retorna Dados Completos
 ```
 
 ## Projetos Envolvidos no Monorepo
@@ -112,12 +104,17 @@ pending → approved / rejected / suspended
 - **Período de apuração**: 15 dias (quinzenal)
 - **Waiting period**: 7 dias após entrega (política de devolução)
 - **Exemplo**:
-  - Produto: R$ 100,00
-  - Desconto cupom (5%): R$ 5,00
-  - Valor base: R$ 95,00
   - Comissão (10%): R$ 9,50
 
-### 5. Métricas do Dashboard
+### 5. Dados Bancários e Pagamento
+- **Campos obrigatórios**:
+    - Código do Banco (ex: "001")
+    - Agência e Conta (com dígito)
+    - Tipo de Conta (Corrente/Poupança)
+    - Chave PIX
+- **Frequência**: Pagamento quinzenal conforme métricas aprovadas.
+
+### 6. Métricas do Dashboard
 
 - Total de vendas realizadas via cupom
 - Valor total de comissão acumulada

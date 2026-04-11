@@ -191,6 +191,10 @@ public class CommunicationService {
                 "Recuperação de Acesso",
                 "Olá {{{name}}},<br><br>Recebemos uma solicitação para redefinir a senha da sua conta.<br><br>Clique no link abaixo para escolher uma nova senha:<br><a href=\"{{{reset_link}}}\">Redefinir Minha Senha</a><br><br>Este link é válido por 2 horas.<br><br>Se você não solicitou esta alteração, ignore este e-mail.<br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda"
             );
+            case AFFILIATE_INVITE -> new DefaultTemplate(
+                "Bem-vindo ao Programa de Afiliados!",
+                "Olá {{{name}}},<br><br>Ficamos muito felizes em ter você como parte do nosso time de parceiros do Ateliê Filhos de Aruanda!<br><br>Para começar, você precisa definir uma senha para acessar seu painel exclusivo de afiliado. Clique no link abaixo:<br><br><a href=\"{{{reset_link}}}\" style=\"display: inline-block; padding: 10px 20px; background-color: #4F46E5; color: white; text-decoration: none; border-radius: 8px; font-weight: bold;\">Ativar Minha Conta</a><br><br><i>O seu código de afiliado para cupons é: <b>{{{code}}}</b></i><br><br>Seja bem-vindo(a)!<br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda"
+            );
             case PASSWORD_CHANGE -> new DefaultTemplate(
                 "Segurança: Sua senha foi alterada com sucesso",
                 "Olá {{{name}}},<br><br>Este é um aviso de segurança para informar que a senha da sua conta no Ateliê Filhos de Aruanda foi alterada recentemente.<br><br>Se foi você quem realizou esta alteração, não é necessário tomar nenhuma ação.<br><br><b>Caso você não tenha solicitado esta mudança, entre em contato imediatamente com nosso suporte.</b><br><br>Atenciosamente,<br>Equipe Ateliê Filhos de Aruanda"

@@ -1,18 +1,18 @@
 import { describe, it, expect } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 import { CommissionStatement } from './CommissionStatement';
-import { CreatorCommission } from '../../types/creatorCommission';
+import { AffiliateCommission } from '../../types/affiliateCommission';
 
 // Mock dos formatadores
-jest.mock('../../utils/creatorFormatters', () => ({
+jest.mock('../../utils/affiliateFormatters', () => ({
   formatCurrency: (value: number) => `R$ ${value.toFixed(2)}`,
   formatDate: (date: string) => new Date(date).toLocaleDateString('pt-BR'),
 }));
 
-const mockCommissions: CreatorCommission[] = [
+const mockCommissions: AffiliateCommission[] = [
   {
     id: 'commission-1',
-    creatorId: 'creator-123',
+    affiliateId: 'affiliate-123',
     orderId: 'order-123',
     value: 10.50,
     status: 'PENDING',
@@ -21,7 +21,7 @@ const mockCommissions: CreatorCommission[] = [
   },
   {
     id: 'commission-2',
-    creatorId: 'creator-123',
+    affiliateId: 'affiliate-123',
     orderId: 'order-456',
     value: 25.00,
     status: 'AVAILABLE',
@@ -30,7 +30,7 @@ const mockCommissions: CreatorCommission[] = [
   },
   {
     id: 'commission-3',
-    creatorId: 'creator-123',
+    affiliateId: 'affiliate-123',
     orderId: 'order-789',
     value: 15.75,
     status: 'PAID',
@@ -152,7 +152,7 @@ describe('CommissionStatement', () => {
 
   describe('Status Variations', () => {
     it('should handle CANCELLED status', () => {
-      const cancelledCommissions: CreatorCommission[] = [
+      const cancelledCommissions: AffiliateCommission[] = [
         {
           ...mockCommissions[0],
           status: 'CANCELLED',
@@ -171,7 +171,7 @@ describe('CommissionStatement', () => {
     });
 
     it('should handle unknown status gracefully', () => {
-      const unknownCommissions: CreatorCommission[] = [
+      const unknownCommissions: AffiliateCommission[] = [
         {
           ...mockCommissions[0],
           status: 'UNKNOWN' as any,
@@ -221,7 +221,7 @@ describe('CommissionStatement', () => {
 
   describe('Edge Cases', () => {
     it('should handle large commission values', () => {
-      const largeCommission: CreatorCommission[] = [
+      const largeCommission: AffiliateCommission[] = [
         {
           ...mockCommissions[0],
           value: 999999.99,
@@ -240,7 +240,7 @@ describe('CommissionStatement', () => {
     });
 
     it('should handle zero value commissions', () => {
-      const zeroCommission: CreatorCommission[] = [
+      const zeroCommission: AffiliateCommission[] = [
         {
           ...mockCommissions[0],
           value: 0,

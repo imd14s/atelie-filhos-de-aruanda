@@ -1,5 +1,5 @@
 /**
- * Utilitários de formatação para o Creator Program
+ * Utilitários de formatação para o Affiliate Program
  * Funções para formatar valores monetários e datas
  */
 

@@ -46,11 +46,19 @@ public class NewsletterControllerIntegrationTest {
     @Autowired
     private UserGateway userGateway;
 
+    @Autowired
+    private com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderRepository orderRepository;
+
+    @Autowired
+    private com.atelie.ecommerce.infrastructure.persistence.affiliate.repository.JpaAffiliateRepository affiliateRepository;
+
     @BeforeEach
     void setUp() {
         emailQueueRepository.deleteAll();
         newsletterGateway.deleteAll();
         emailTemplateRepository.deleteAll();
+        orderRepository.deleteAll();
+        affiliateRepository.deleteAll();
         
         // Use userGateway to cleanup or seed
         userGateway.findAll().forEach(userGateway::delete);

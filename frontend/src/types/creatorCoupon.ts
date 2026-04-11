@@ -1,15 +1,15 @@
 /**
- * Creator Coupon Types
- * Sincronizado com CreatorCouponDTO do backend
+ * Affiliate Coupon Types
+ * Sincronizado com AffiliateCouponDTO do backend
  */
 
 /**
- * Dados do cupom do creator
- * Sincronizado com CreatorCouponDTO do backend
+ * Dados do cupom do affiliate
+ * Sincronizado com AffiliateCouponDTO do backend
  */
-export interface CreatorCoupon {
+export interface AffiliateCoupon {
   id: string;
-  creatorId: string;
+  affiliateId: string;
   code: string;
   discountPercentage: number;
   active: boolean;
@@ -21,6 +21,6 @@ export interface CreatorCoupon {
  * Configuração de desconto do cupom
  * Usado para atualizações parciais
  */
-export interface CreatorCouponUpdateRequest {
+export interface AffiliateCouponUpdateRequest {
   discountPercentage: number;
 }

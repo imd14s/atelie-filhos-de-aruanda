@@ -20,6 +20,7 @@ public enum AutomationType {
     BLOG_COMMENT_REPLY("Resposta ao comentário no blog."),
     ADMIN_NEW_CONTACT("Alerta de nova mensagem recebida no formulário de contato."),
     PAYMENT_REJECTED("Notificação de que o pagamento foi rejeitado."),
+    AFFILIATE_INVITE("Convite para ativação de conta de afiliado."),
     STAFF_ORDER_PLACED("Alerta para equipe: Novo pedido realizado."),
     STAFF_ORDER_CANCELLED("Alerta para equipe: Pedido cancelado."),
     STAFF_BLOG_COMMENT("Alerta para equipe: Novo comentário pendente no blog."),

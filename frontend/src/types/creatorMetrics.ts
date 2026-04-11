@@ -1,13 +1,13 @@
 /**
- * Creator Metrics Types
- * Sincronizado com CreatorMetricsDTO do backend
+ * Affiliate Metrics Types
+ * Sincronizado com AffiliateMetricsDTO do backend
  */
 
 /**
- * Métricas do dashboard do creator
- * Sincronizado com CreatorMetricsDTO do backend
+ * Métricas do dashboard do affiliate
+ * Sincronizado com AffiliateMetricsDTO do backend
  */
-export interface CreatorMetrics {
+export interface AffiliateMetrics {
   totalSales: number;
   totalCommissions: number;
   pendingCommissions: number;

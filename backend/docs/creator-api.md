@@ -1,8 +1,8 @@
-# 📋 Creator Program - API Layer Documentation
+# 📋 Affiliate Program - API Layer Documentation
 
 ## Visão Geral
 
-Esta documentação descreve as APIs REST implementadas para o **Creator Program** no backend da aplicação.
+Esta documentação descreve as APIs REST implementadas para o **Affiliate Program** no backend da aplicação.
 
 ---
 
@@ -10,75 +10,75 @@ Esta documentação descreve as APIs REST implementadas para o **Creator Program
 
 ```
 backend/src/main/java/com/atelie/ecommerce/
-├── api/creator/
-│   ├── AdminCreatorController.java      # APIs administrativas
-│   ├── CreatorController.java            # APIs para creators
-│   └── CreatorPublicController.java      # APIs públicas
-├── application/dto/creator/
-│   ├── CreatorDTO.java
-│   ├── CreatorRequest.java
-│   ├── CreatorApprovalRequest.java
-│   ├── CreatorCommissionDTO.java
-│   ├── CreatorMetricsDTO.java
-│   ├── CreatorSupportMessageDTO.java
-│   ├── CreatorCouponDTO.java
-│   ├── CreatorListResponseDTO.java
-│   ├── CreatorSupportMessageRequest.java
-│   ├── CreatorCommissionConfigRequest.java
-│   └── CreatorCouponConfigRequest.java
-└── api/creator/mapper/
-    ├── CreatorMapper.java
-    └── CreatorCommissionMapper.java
+├── api/affiliate/
+│   ├── AdminAffiliateController.java      # APIs administrativas
+│   ├── AffiliateController.java            # APIs para affiliates
+│   └── AffiliatePublicController.java      # APIs públicas
+├── application/dto/affiliate/
+│   ├── AffiliateDTO.java
+│   ├── AffiliateRequest.java
+│   ├── AffiliateApprovalRequest.java
+│   ├── AffiliateCommissionDTO.java
+│   ├── AffiliateMetricsDTO.java
+│   ├── AffiliateSupportMessageDTO.java
+│   ├── AffiliateCouponDTO.java
+│   ├── AffiliateListResponseDTO.java
+│   ├── AffiliateSupportMessageRequest.java
+│   ├── AffiliateCommissionConfigRequest.java
+│   └── AffiliateCouponConfigRequest.java
+└── api/affiliate/mapper/
+    ├── AffiliateMapper.java
+    └── AffiliateCommissionMapper.java
 ```
 
 ---
 
 ## 🔐 Endpoints Implementados
 
-### 1. Admin Creator Controller (`/api/admin/creators`)
+### 1. Admin Affiliate Controller (`/api/admin/affiliates`)
 **RBAC:** `ADMIN`
 
 | Método | Endpoint | Descrição | Request | Response |
 |--------|----------|-----------|---------|----------|
-| `GET` | `/api/admin/creators` | Listar creators com filtros | - | `CreatorListResponseDTO` |
-| `GET` | `/api/admin/creators/{id}` | Detalhes do creator | - | `CreatorDTO` |
-| `POST` | `/api/admin/creators` | Criar creator | `CreatorRequest` | `CreatorDTO` |
-| `PATCH` | `/api/admin/creators/{id}/approve` | Aprovar creator | `CreatorApprovalRequest` | `CreatorDTO` |
-| `PATCH` | `/api/admin/creators/{id}/reject` | Rejeitar creator | - | `void` |
-| `PATCH` | `/api/admin/creators/{id}/suspend` | Suspender creator | - | `void` |
-| `PATCH` | `/api/admin/creators/{id}/reinstate` | Reativar creator | - | `void` |
-| `PUT` | `/api/admin/creators/{id}/commission` | Alterar comissão | `CreatorCommissionConfigRequest` | `void` |
-| `PUT` | `/api/admin/creators/{id}/coupon` | Configurar cupom | `CreatorCouponConfigRequest` | `void` |
-| `GET` | `/api/admin/creators/{id}/commissions` | Extrato de comissões | - | `List<CreatorCommissionDTO>` |
-| `GET` | `/api/admin/creators/{id}/metrics` | Métricas do creator | - | `CreatorMetricsDTO` |
+| `GET` | `/api/admin/affiliates` | Listar affiliates com filtros | - | `AffiliateListResponseDTO` |
+| `GET` | `/api/admin/affiliates/{id}` | Detalhes do affiliate | - | `AffiliateDTO` |
+| `POST` | `/api/admin/affiliates` | Criar affiliate | `AffiliateRequest` | `AffiliateDTO` |
+| `PATCH` | `/api/admin/affiliates/{id}/approve` | Aprovar affiliate | `AffiliateApprovalRequest` | `AffiliateDTO` |
+| `PATCH` | `/api/admin/affiliates/{id}/reject` | Rejeitar affiliate | - | `void` |
+| `PATCH` | `/api/admin/affiliates/{id}/suspend` | Suspender affiliate | - | `void` |
+| `PATCH` | `/api/admin/affiliates/{id}/reinstate` | Reativar affiliate | - | `void` |
+| `PUT` | `/api/admin/affiliates/{id}/commission` | Alterar comissão | `AffiliateCommissionConfigRequest` | `void` |
+| `PUT` | `/api/admin/affiliates/{id}/coupon` | Configurar cupom | `AffiliateCouponConfigRequest` | `void` |
+| `GET` | `/api/admin/affiliates/{id}/commissions` | Extrato de comissões | - | `List<AffiliateCommissionDTO>` |
+| `GET` | `/api/admin/affiliates/{id}/metrics` | Métricas do affiliate | - | `AffiliateMetricsDTO` |
 
-### 2. Creator Controller (`/api/creator`)
-**RBAC:** `CREATOR`
+### 2. Affiliate Controller (`/api/affiliate`)
+**RBAC:** `AFFILIATE`
 
 | Método | Endpoint | Descrição | Request | Response |
 |--------|----------|-----------|---------|----------|
-| `GET` | `/api/creator/dashboard` | Métricas do dashboard | - | `CreatorMetricsDTO` |
-| `GET` | `/api/creator/coupon` | Meus cupons | - | `CreatorCouponDTO` |
-| `GET` | `/api/creator/commissions` | Minhas comissões | - | `List<CreatorCommissionDTO>` |
-| `GET` | `/api/creator/metrics` | Minhas métricas | - | `CreatorMetricsDTO` |
-| `POST` | `/api/creator/support/message` | Enviar mensagem | `CreatorSupportMessageRequest` | `CreatorSupportMessageDTO` |
-| `GET` | `/api/creator/support/messages` | Histórico de mensagens | - | `List<CreatorSupportMessageDTO>` |
+| `GET` | `/api/affiliate/dashboard` | Métricas do dashboard | - | `AffiliateMetricsDTO` |
+| `GET` | `/api/affiliate/coupon` | Meus cupons | - | `AffiliateCouponDTO` |
+| `GET` | `/api/affiliate/commissions` | Minhas comissões | - | `List<AffiliateCommissionDTO>` |
+| `GET` | `/api/affiliate/metrics` | Minhas métricas | - | `AffiliateMetricsDTO` |
+| `POST` | `/api/affiliate/support/message` | Enviar mensagem | `AffiliateSupportMessageRequest` | `AffiliateSupportMessageDTO` |
+| `GET` | `/api/affiliate/support/messages` | Histórico de mensagens | - | `List<AffiliateSupportMessageDTO>` |
 
-### 3. Creator Public Controller (`/api/creator`)
+### 3. Affiliate Public Controller (`/api/affiliate`)
 **RBAC:** `PUBLIC`
 
 | Método | Endpoint | Descrição | Request | Response |
 |--------|----------|-----------|---------|----------|
-| `POST` | `/api/creator/apply` | Solicitar virar creator | `CreatorRequest` | `CreatorDTO` |
-| `GET` | `/api/creator/{code}/validate` | Validar cupom | - | `void` |
+| `POST` | `/api/affiliate/apply` | Solicitar virar affiliate | `AffiliateRequest` | `AffiliateDTO` |
+| `GET` | `/api/affiliate/{code}/validate` | Validar cupom | - | `void` |
 
 ---
 
 ## 📦 DTOs (Data Transfer Objects)
 
-### CreatorDTO
+### AffiliateDTO
 ```java
-public record CreatorDTO(
+public record AffiliateDTO(
     UUID id,
     UUID userId,
     String name,
@@ -93,28 +93,28 @@ public record CreatorDTO(
 )
 ```
 
-### CreatorRequest
+### AffiliateRequest
 ```java
-public record CreatorRequest(
+public record AffiliateRequest(
     UUID userId,
     String name,
     String email
 )
 ```
 
-### CreatorApprovalRequest
+### AffiliateApprovalRequest
 ```java
-public record CreatorApprovalRequest(
-    UUID creatorId,
+public record AffiliateApprovalRequest(
+    UUID affiliateId,
     BigDecimal commissionRate,
     BigDecimal couponDiscountPercentage,
     String couponCode
 )
 ```
 
-### CreatorMetricsDTO
+### AffiliateMetricsDTO
 ```java
-public record CreatorMetricsDTO(
+public record AffiliateMetricsDTO(
     BigDecimal totalSales,
     BigDecimal totalCommissions,
     BigDecimal pendingCommissions,
@@ -130,22 +130,22 @@ public record CreatorMetricsDTO(
 
 ## 🧪 Testes DDT Implementados
 
-### AdminCreatorControllerIntegrationTest
-- ✅ `getAll_ShouldReturnEmptyList_WhenNoCreators`
+### AdminAffiliateControllerIntegrationTest
+- ✅ `getAll_ShouldReturnEmptyList_WhenNoAffiliates`
 - ✅ `getById_ShouldReturn404_WhenNotFound`
-- ✅ `create_ShouldCreateCreator_WhenValidRequest`
+- ✅ `create_ShouldCreateAffiliate_WhenValidRequest`
 - ✅ `create_ShouldReturn400_WhenInvalidRequest`
-- ✅ `approveCreator_ShouldApprove_WhenValid`
-- ✅ `rejectCreator_ShouldReject_WhenValid`
-- ✅ `suspendCreator_ShouldSuspend_WhenValid`
-- ✅ `reinstateCreator_ShouldReinstate_WhenValid`
+- ✅ `approveAffiliate_ShouldApprove_WhenValid`
+- ✅ `rejectAffiliate_ShouldReject_WhenValid`
+- ✅ `suspendAffiliate_ShouldSuspend_WhenValid`
+- ✅ `reinstateAffiliate_ShouldReinstate_WhenValid`
 - ✅ `updateCommission_ShouldUpdate_WhenValid`
 - ✅ `updateCoupon_ShouldUpdate_WhenValid`
 - ✅ `getCommissions_ShouldReturnList`
 - ✅ `getMetrics_ShouldReturnMetrics`
 - ✅ `getAll_ShouldReturn403_WhenNotAdmin`
 
-### AdminCreatorControllerSecurityTest
+### AdminAffiliateControllerSecurityTest
 - ✅ `getAll_ShouldReturn401_WhenAnonymous`
 - ✅ `getById_ShouldReturn403_WhenNotAdmin`
 - ✅ `create_ShouldPreventSqlInjection`
@@ -159,7 +159,7 @@ public record CreatorMetricsDTO(
 
 1. **RBAC (Role-Based Access Control)**
    - `ADMIN`: Acesso total às APIs administrativas
-   - `CREATOR`: Acesso às APIs do creator
+   - `AFFILIATE`: Acesso às APIs do affiliate
    - `PUBLIC`: APIs de solicitação e validação
 
 2. **Validações de Input**
@@ -175,7 +175,7 @@ public record CreatorMetricsDTO(
 
 ---
 
-## 🔄 Fluxo de Status do Creator
+## 🔄 Fluxo de Status do Affiliate
 
 ```
 PENDING → APPROVED (Admin aprova)
@@ -191,30 +191,30 @@ SUSPENDED → APPROVED (Admin reativa)
 ## 📝 Próximos Passos
 
 1. **Implementar Services** (Agente 2)
-   - `CreatorService`
-   - `CreatorCommissionService`
-   - `CreatorMetricsService`
+   - `AffiliateService`
+   - `AffiliateCommissionService`
+   - `AffiliateMetricsService`
 
 2. **Implementar Domain Models** (Agente 1)
-   - `Creator` entity
-   - `CreatorCommission` entity
-   - `CreatorCoupon` entity
-   - `CreatorSupportMessage` entity
+   - `Affiliate` entity
+   - `AffiliateCommission` entity
+   - `AffiliateCoupon` entity
+   - `AffiliateSupportMessage` entity
 
 3. **Implementar Repositories** (Agente 2)
-   - `CreatorRepository`
-   - `CreatorCommissionRepository`
-   - `CreatorCouponRepository`
+   - `AffiliateRepository`
+   - `AffiliateCommissionRepository`
+   - `AffiliateCouponRepository`
 
 4. **Frontend** (Agente 4)
    - Dashboard Admin
-   - Dashboard Creator
+   - Dashboard Affiliate
 
 ---
 
 ## 📚 Documentos Relacionados
 
-- `docs/CREATOR_PROGRAM_PLAN.md` - Plano completo de implementação
+- `docs/AFFILIATE_PROGRAM_PLAN.md` - Plano completo de implementação
 - `.agents/skills/backend-clean-arch-guard/SKILL.md` - Clean Architecture
 - `.agents/skills/data-driven-testing/ddt.md` - Metodologia DDT
 

@@ -1,21 +1,21 @@
 import React, { useState } from 'react';
 import { Copy, Share2, Check, TrendingUp } from 'lucide-react';
-import { CreatorCoupon } from '../../types/creatorCoupon';
-import { formatPercentage } from '../../utils/creatorFormatters';
+import { AffiliateCoupon } from '../../types/affiliateCoupon';
+import { formatPercentage } from '../../utils/affiliateFormatters';
 
 /**
  * Props do componente MyCoupons
  */
 interface MyCouponsProps {
-  coupon: CreatorCoupon | null;
+  coupon: AffiliateCoupon | null;
   loading: boolean;
   error: string | null;
   onShare: () => void;
 }
 
 /**
- * Componente de Gestão de Cupons do Creator
- * Exibe e gerencia o cupom único do criador
+ * Componente de Gestão de Cupons do Affiliate
+ * Exibe e gerencia o cupom único do afiliado
  */
 export const MyCoupons: React.FC<MyCouponsProps> = ({
   coupon,
@@ -77,7 +77,7 @@ export const MyCoupons: React.FC<MyCouponsProps> = ({
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-6">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-bold text-gray-800">Seu Cupom de Criador</h3>
+        <h3 className="text-lg font-bold text-gray-800">Seu Cupom de Afiliado</h3>
         {!coupon.active && (
           <span className="bg-red-100 text-red-800 text-xs px-2 py-1 rounded-full font-medium">
             Inativo

@@ -29,13 +29,13 @@ import com.atelie.ecommerce.domain.order.model.OrderItem;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;
-import com.atelie.ecommerce.application.service.creator.CreatorCommissionService;
-import com.atelie.ecommerce.application.service.creator.CreatorService;
-import com.atelie.ecommerce.domain.creator.repository.CreatorCouponRepository;
-import com.atelie.ecommerce.domain.creator.model.Creator;
-import com.atelie.ecommerce.domain.creator.model.CreatorStatus;
-import com.atelie.ecommerce.domain.creator.model.CreatorCoupon;
-import com.atelie.ecommerce.domain.creator.model.CreatorCommission;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateCommissionService;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
+import com.atelie.ecommerce.domain.affiliate.repository.AffiliateCouponRepository;
+import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
+import com.atelie.ecommerce.domain.affiliate.model.AffiliateStatus;
+import com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon;
+import com.atelie.ecommerce.domain.affiliate.model.AffiliateCommission;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -77,9 +77,9 @@ public class OrderService {
     private final ShippingService shippingService;
     private final SecurityValidator securityValidator;
     
-    private final CreatorCommissionService commissionService;
-    private final CreatorCouponRepository creatorCouponRepository;
-    private final CreatorService creatorService;
+    private final AffiliateCommissionService commissionService;
+    private final AffiliateCouponRepository affiliateCouponRepository;
+    private final AffiliateService affiliateService;
 
     public BigDecimal sumTotalSales() {
         return orderRepository.sumTotalSales();
@@ -323,7 +323,7 @@ public class OrderService {
             
             // Integrar comissão do criador
             try {
-                handleCreatorCommission(order);
+                handleAffiliateCommission(order);
             } catch (Exception e) {
                 log.error("Erro ao processar comissão do criador para o pedido {}", order.getId(), e);
             }
@@ -356,27 +356,27 @@ public class OrderService {
         shippingAutomationService.automateShipping(order);
     }
 
-    private void handleCreatorCommission(Order order) {
+    private void handleAffiliateCommission(Order order) {
         couponService.findByCode(order.getCouponCode()).ifPresent(coupon -> {
-            creatorCouponRepository.findByCouponId(coupon.getId()).ifPresent(creatorCoupon -> {
+            affiliateCouponRepository.findByCouponId(coupon.getId()).ifPresent(affiliateCoupon -> {
                 try {
-                    Creator creator = creatorService.findById(creatorCoupon.getCreatorId());
-                    if (CreatorStatus.APPROVED.equals(creator.getStatus())) {
+                    Affiliate affiliate = affiliateService.findById(affiliateCoupon.getAffiliateId());
+                    if (AffiliateStatus.APPROVED.equals(affiliate.getStatus())) {
                         BigDecimal shipping = order.getShippingCost() != null ? order.getShippingCost() : BigDecimal.ZERO;
                         BigDecimal productSubtotal = order.getTotalAmount().subtract(shipping);
                         
-                        BigDecimal commissionValue = CreatorCommission.calculateCommission(
+                        BigDecimal commissionValue = AffiliateCommission.calculateCommission(
                             productSubtotal, 
-                            creator.getCommissionRate()
+                            affiliate.getCommissionRate()
                         );
                         
                         commissionService.recordCommission(
-                            creator.getId(),
+                            affiliate.getId(),
                             UUID.fromString(order.getId()),
                             commissionValue
                         );
                         log.info("Comissão de R$ {} registrada para o criador {} pelo pedido {}", 
-                            commissionValue, creator.getId(), order.getId());
+                            commissionValue, affiliate.getId(), order.getId());
                     }
                 } catch (Exception e) {
                     log.error("Falha ao registrar comissão para o criador no pedido {}", order.getId(), e);

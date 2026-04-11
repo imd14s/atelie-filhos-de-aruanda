@@ -1,38 +1,38 @@
 import React from 'react';
-import { useIsCreator, useCreatorAuth } from '../hooks/useCreatorAuth';
+import { useIsAffiliate, useAffiliateAuth } from '../hooks/useAffiliateAuth';
 
 /**
- * Props do componente CreatorGuard
+ * Props do componente AffiliateGuard
  */
-interface CreatorGuardProps {
+interface AffiliateGuardProps {
   children: React.ReactNode;
   fallback?: React.ReactNode;
   requireApproval?: boolean;
 }
 
 /**
- * Componente de proteção de rotas e visibilidade para Creator
- * @description Protege componentes que devem ser exibidos apenas para creators
+ * Componente de proteção de rotas e visibilidade para Affiliate
+ * @description Protege componentes que devem ser exibidos apenas para affiliates
  * @param children - Componentes filhos a serem renderizados se a condição for verdadeira
  * @param fallback - Componente a ser renderizado se a condição for falsa (opcional)
- * @param requireApproval - Se true, exige que o creator esteja aprovado (padrão: false)
+ * @param requireApproval - Se true, exige que o affiliate esteja aprovado (padrão: false)
  * @returns Componentes filhos se as condições forem atendidas, null caso contrário
  */
-export const CreatorGuard: React.FC<CreatorGuardProps> = ({
+export const AffiliateGuard: React.FC<AffiliateGuardProps> = ({
   children,
   fallback = null,
   requireApproval = false,
 }) => {
-  const isCreator = useIsCreator();
-  const { isApproved, loading } = useCreatorAuth();
+  const isAffiliate = useIsAffiliate();
+  const { isApproved, loading } = useAffiliateAuth();
 
   // Durante o loading, não renderiza nada para evitar flash
   if (loading) {
     return null;
   }
 
-  // Verifica se é creator
-  if (!isCreator) {
+  // Verifica se é affiliate
+  if (!isAffiliate) {
     return <>{fallback}</>;
   }
 
@@ -45,12 +45,12 @@ export const CreatorGuard: React.FC<CreatorGuardProps> = ({
 };
 
 /**
- * Componente para proteger rotas que exigem creator aprovado
- * @description Wrapper para CreatorGuard com requireApproval=true
+ * Componente para proteger rotas que exigem affiliate aprovado
+ * @description Wrapper para AffiliateGuard com requireApproval=true
  */
-export const ApprovedCreatorGuard: React.FC<{ children: React.ReactNode; fallback?: React.ReactNode }> = ({
+export const ApprovedAffiliateGuard: React.FC<{ children: React.ReactNode; fallback?: React.ReactNode }> = ({
   children,
   fallback = null,
 }) => {
-  return <CreatorGuard requireApproval={true}>{children}</CreatorGuard>;
+  return <AffiliateGuard requireApproval={true}>{children}</AffiliateGuard>;
 };

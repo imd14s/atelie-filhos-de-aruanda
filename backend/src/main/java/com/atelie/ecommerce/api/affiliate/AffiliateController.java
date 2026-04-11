@@ -1,0 +1,88 @@
+package com.atelie.ecommerce.api.affiliate;
+
+import com.atelie.ecommerce.application.dto.affiliate.*;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateCommissionService;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateMetricsService;
+import com.atelie.ecommerce.api.affiliate.mapper.AffiliateMapper;
+import com.atelie.ecommerce.api.affiliate.mapper.AffiliateCommissionMapper;
+import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
+import com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Controller para operações do Affiliate.
+ * Responsável por fornecer dados e ações para o dashboard do próprio affiliate.
+ * Acesso restrito a usuários com role AFFILIATE.
+ */
+@RestController
+@RequestMapping("/api/affiliate")
+@RequiredArgsConstructor
+@Tag(name = "Affiliate Dashboard", description = "Endpoints para o dashboard do criador logado")
+@PreAuthorize("hasRole('AFFILIATE')")
+public class AffiliateController {
+
+    private final AffiliateService affiliateService;
+    private final AffiliateCommissionService commissionService;
+    private final AffiliateMetricsService metricsService;
+    private final AffiliateCouponService affiliateCouponService;
+    private final com.atelie.ecommerce.application.service.marketing.CouponService couponService;
+    private final AffiliateMapper affiliateMapper;
+    private final AffiliateCommissionMapper commissionMapper;
+
+    @GetMapping("/profile")
+    @Operation(summary = "Obter perfil do criador logado")
+    public ResponseEntity<AffiliateDTO> getProfile(@AuthenticationPrincipal UserPrincipal principal) {
+        Affiliate affiliate = affiliateService.findByUserId(UUID.fromString(principal.getId()));
+        return ResponseEntity.ok(affiliateMapper.toDTO(affiliate));
+    }
+
+    @GetMapping("/metrics")
+    @Operation(summary = "Obter métricas consolidadas do dashboard")
+    public ResponseEntity<AffiliateMetricsDTO> getMetrics(@AuthenticationPrincipal UserPrincipal principal) {
+        Affiliate affiliate = affiliateService.findByUserId(UUID.fromString(principal.getId()));
+        return ResponseEntity.ok(metricsService.getDashboardMetrics(affiliate.getId()));
+    }
+
+    @GetMapping("/commissions")
+    @Operation(summary = "Listar extrato de comissões")
+    public ResponseEntity<List<AffiliateCommissionDTO>> getCommissions(@AuthenticationPrincipal UserPrincipal principal) {
+        Affiliate affiliate = affiliateService.findByUserId(UUID.fromString(principal.getId()));
+        var commissions = commissionService.findByAffiliateId(affiliate.getId());
+        return ResponseEntity.ok(commissionMapper.toDTOList(commissions));
+    }
+
+    @GetMapping("/coupon")
+    @Operation(summary = "Obter detalhes do cupom ativo do criador")
+    public ResponseEntity<AffiliateCouponDTO> getCoupon(@AuthenticationPrincipal UserPrincipal principal) {
+        Affiliate affiliate = affiliateService.findByUserId(UUID.fromString(principal.getId()));
+        com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon affiliateCoupon = affiliateCouponService.findByAffiliateId(affiliate.getId());
+        com.atelie.ecommerce.domain.marketing.model.Coupon coupon = couponService.findById(affiliateCoupon.getCouponId())
+                .orElseThrow(() -> new NotFoundException("Cupom de marketing não encontrado."));
+        
+        return ResponseEntity.ok(affiliateMapper.toAffiliateCouponDTO(affiliateCoupon, coupon));
+    }
+
+    @PostMapping("/support/message")
+    @Operation(summary = "Enviar mensagem para o suporte administrativo")
+    public ResponseEntity<Void> sendMessage(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody AffiliateSupportMessageRequest request) {
+        // TODO: Implementar AffiliateSupportMessageService quando necessário
+        // Por ora, apenas registramos a intenção ou salvamos em log
+        return ResponseEntity.accepted().build();
+    }
+}

@@ -78,8 +78,8 @@ export function DashboardLayout() {
 },
 {
   icon: Users2,
-  label: 'Creator Program',
-  path: '/creators'
+  label: 'Affiliate Program',
+  path: '/affiliates'
 },
 {
       icon: Settings,

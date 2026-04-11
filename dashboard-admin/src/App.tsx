@@ -38,9 +38,8 @@ import { BlogPostsPage } from './pages/blog/BlogPostsPage';
 import { BlogPostForm } from './pages/blog/BlogPostForm';
 import { BlogCommentsPage } from './pages/blog/BlogCommentsPage';
 import { StaffNotificationsPage } from './pages/settings/StaffNotificationsPage';
-import { CreatorsPage } from './pages/creators/CreatorsPage';
-import { CreatorDetailPage } from './pages/creators/CreatorDetailPage';
-import { CreatorSettingsPage } from './pages/creators/CreatorSettingsPage';
+import { AffiliatesPage } from './pages/affiliates/AffiliatesPage';
+import { AffiliateDetailPage } from './pages/affiliates/AffiliateDetailPage';
 
 const PrivateRoute = () => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -103,10 +102,9 @@ function AppRoutes() {
       {/* CRM */}
       <Route path="/messages" element={<MessagesPage />} />
 
-      {/* Creator Program */}
-      <Route path="/creators" element={<CreatorsPage />} />
-      <Route path="/creators/:id" element={<CreatorDetailPage />} />
-      <Route path="/creators/settings" element={<CreatorSettingsPage />} />
+      {/* Affiliate Program */}
+      <Route path="/affiliates" element={<AffiliatesPage />} />
+      <Route path="/affiliates/:id" element={<AffiliateDetailPage />} />
 
       {/* Fallback */}
       <Route path="*" element={<Navigate to="/" replace />} />

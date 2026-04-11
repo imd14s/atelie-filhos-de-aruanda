@@ -128,9 +128,9 @@ public class SecurityConfig {
 		.requestMatchers("/api/analytics-settings/**").authenticated()
 		.requestMatchers("/api/abandoned-carts/**").authenticated()
 		
-		// Creator Program
-		.requestMatchers(HttpMethod.POST, "/api/creator/apply").authenticated()
-		.requestMatchers("/api/creator/**").authenticated() // Granular RBAC via @PreAuthorize ('CREATOR')
+		// Affiliate Program
+		.requestMatchers(HttpMethod.POST, "/api/affiliate/apply").authenticated()
+		.requestMatchers("/api/affiliate/**").authenticated() // Granular RBAC via @PreAuthorize ('AFFILIATE')
 
                         // Admin: exige ADMIN ou EMPLOYEE
                         .requestMatchers("/api/admin/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_EMPLOYEE")

@@ -1,26 +1,26 @@
 /**
- * Creator Program Types
- * Sincronizado com os DTOs do backend em com.atelie.ecommerce.application.dto.creator
+ * Affiliate Program Types
+ * Sincronizado com os DTOs do backend em com.atelie.ecommerce.application.dto.affiliate
  */
 
 /**
- * Status do Creator no programa de afiliados
- * @description Define o ciclo de vida do creator no programa
+ * Status do Affiliate no programa de afiliados
+ * @description Define o ciclo de vida do affiliate no programa
  */
-export type CreatorStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
+export type AffiliateStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
 
 /**
- * Dados completos do Creator
- * Sincronizado com CreatorDTO do backend
+ * Dados completos do Affiliate
+ * Sincronizado com AffiliateDTO do backend
  */
-export interface Creator {
+export interface Affiliate {
   id: string;
   userId: string;
   name: string;
   email: string;
   code: string;
   commissionRate: number;
-  status: CreatorStatus;
+  status: AffiliateStatus;
   createdAt: string;
   updatedAt: string;
   approvedAt?: string;
@@ -28,10 +28,10 @@ export interface Creator {
 }
 
 /**
- * Solicitação para se tornar creator
- * Sincronizado com CreatorRequest do backend
+ * Solicitação para se tornar affiliate
+ * Sincronizado com AffiliateRequest do backend
  */
-export interface CreatorRequest {
+export interface AffiliateRequest {
   userId: string;
   name: string;
   email: string;
@@ -39,10 +39,10 @@ export interface CreatorRequest {
 
 /**
  * Configuração de aprovação do admin
- * Sincronizado com CreatorApprovalRequest do backend
+ * Sincronizado com AffiliateApprovalRequest do backend
  */
-export interface CreatorApprovalRequest {
-  creatorId: string;
+export interface AffiliateApprovalRequest {
+  affiliateId: string;
   commissionRate: number;
   couponDiscountPercentage: number;
   couponCode: string;
@@ -50,17 +50,17 @@ export interface CreatorApprovalRequest {
 
 /**
  * Configuração de comissão
- * Sincronizado com CreatorCommissionConfigRequest do backend
+ * Sincronizado com AffiliateCommissionConfigRequest do backend
  */
-export interface CreatorCommissionConfigRequest {
+export interface AffiliateCommissionConfigRequest {
   commissionRate: number;
 }
 
 /**
  * Configuração de cupom
- * Sincronizado com CreatorCouponConfigRequest do backend
+ * Sincronizado com AffiliateCouponConfigRequest do backend
  */
-export interface CreatorCouponConfigRequest {
+export interface AffiliateCouponConfigRequest {
   discountPercentage: number;
   couponCode: string;
   usageLimit: number;
@@ -68,9 +68,9 @@ export interface CreatorCouponConfigRequest {
 
 /**
  * Mensagem de suporte para o admin
- * Sincronizado com CreatorSupportMessageRequest do backend
+ * Sincronizado com AffiliateSupportMessageRequest do backend
  */
-export interface CreatorSupportMessageRequest {
-  creatorId: string;
+export interface AffiliateSupportMessageRequest {
+  affiliateId: string;
   message: string;
 }

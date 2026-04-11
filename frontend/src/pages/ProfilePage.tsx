@@ -10,7 +10,7 @@ import PasswordChangeForm from '../components/profile/PasswordChangeForm';
 import UserEditModal from '../components/profile/UserEditModal';
 import SEO from '../components/SEO';
 import { formatPhone } from '../utils/formatters';
-import { CreatorGuard } from '../components/CreatorGuard';
+import { AffiliateGuard } from '../components/AffiliateGuard';
 
 interface UserContext {
     user: User | null;
@@ -270,21 +270,21 @@ const ProfilePage: React.FC = () => {
 <ChevronRight className="text-gray-300 group-hover:text-blue-500 transition-colors" />
 </Link>
 
-{/* Central do Criador - Apenas para CREATOR */}
-<CreatorGuard>
-<Link to="/perfil/creator-hub" className="bg-gradient-to-r from-blue-500 to-blue-600 p-6 rounded-lg shadow-md flex items-center justify-between hover:shadow-lg transition-shadow group text-left">
+{/* Central do Afiliado - Apenas para AFFILIATE */}
+<AffiliateGuard>
+<Link to="/perfil/affiliate-hub" className="bg-gradient-to-r from-blue-500 to-blue-600 p-6 rounded-lg shadow-md flex items-center justify-between hover:shadow-lg transition-shadow group text-left">
 <div className="flex items-center gap-4">
 <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center text-white">
 <Sparkles size={24} />
 </div>
 <div>
-<h3 className="font-bold text-white">Central do Criador</h3>
+<h3 className="font-bold text-white">Central do Afiliado</h3>
 <p className="text-sm text-blue-100 mt-1">Acompanhe vendas e comissões</p>
 </div>
 </div>
 <ChevronRight className="text-blue-200 group-hover:text-white transition-colors" />
 </Link>
-</CreatorGuard>
+</AffiliateGuard>
 
 </div>
 

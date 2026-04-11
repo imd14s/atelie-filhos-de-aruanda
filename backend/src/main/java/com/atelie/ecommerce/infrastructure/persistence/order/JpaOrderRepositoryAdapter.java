@@ -101,13 +101,13 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
     }
 
     @Override
-    public java.math.BigDecimal sumTotalSalesByCreator(java.util.UUID creatorId) {
-        return jpaRepository.sumTotalSalesByCreator(creatorId);
+    public java.math.BigDecimal sumTotalSalesByAffiliate(java.util.UUID affiliateId) {
+        return jpaRepository.sumTotalSalesByAffiliate(affiliateId);
     }
 
     @Override
-    public Integer countOrdersByCreator(java.util.UUID creatorId) {
-        return jpaRepository.countOrdersByCreator(creatorId);
+    public Integer countOrdersByAffiliate(java.util.UUID affiliateId) {
+        return jpaRepository.countOrdersByAffiliate(affiliateId);
     }
 
     private OrderEntity toEntity(Order order) {

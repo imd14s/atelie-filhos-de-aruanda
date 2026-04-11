@@ -48,8 +48,16 @@ public class RoleRulesIntegrationTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderRepository orderRepository;
+
+    @Autowired
+    private com.atelie.ecommerce.infrastructure.persistence.affiliate.repository.JpaAffiliateRepository affiliateRepository;
+
     @BeforeEach
     void setUp() {
+        orderRepository.deleteAll();
+        affiliateRepository.deleteAll();
         userRepository.deleteAll();
         
         // Setup inicial de usuários para os testes de login

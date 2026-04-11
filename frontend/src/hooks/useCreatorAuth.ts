@@ -1,112 +1,112 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Creator, CreatorStatus } from '../types/creator';
-import { creatorService } from '../services/creatorService';
+import { Affiliate, AffiliateStatus } from '../types/affiliate';
+import { affiliateService } from '../services/affiliateService';
 
 /**
- * Hook para gerenciar o estado de autenticação do creator
- * @description Fornece informações sobre o status do creator e métodos para buscar dados
- * @returns Estado do creator, loading, erro e métodos de refresh
+ * Hook para gerenciar o estado de autenticação do affiliate
+ * @description Fornece informações sobre o status do affiliate e métodos para buscar dados
+ * @returns Estado do affiliate, loading, erro e métodos de refresh
  */
-export const useCreatorAuth = () => {
-  const [creator, setCreator] = useState<Creator | null>(null);
+export const useAffiliateAuth = () => {
+  const [affiliate, setAffiliate] = useState<Affiliate | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
   /**
-   * Busca os dados do creator logado
+   * Busca os dados do affiliate logado
    */
-  const fetchCreator = useCallback(async () => {
+  const fetchAffiliate = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await creatorService.getProfile();
-      setCreator(data);
+      const data = await affiliateService.getProfile();
+      setAffiliate(data);
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Erro ao buscar dados do creator';
+      const errorMessage = err instanceof Error ? err.message : 'Erro ao buscar dados do affiliate';
       setError(errorMessage);
-      setCreator(null);
+      setAffiliate(null);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchCreator();
-  }, [fetchCreator]);
+    fetchAffiliate();
+  }, [fetchAffiliate]);
 
   /**
-   * Verifica se o creator está aprovado
+   * Verifica se o affiliate está aprovado
    */
   const isApproved = useCallback((): boolean => {
-    return creator?.status === 'APPROVED';
-  }, [creator]);
+    return affiliate?.status === 'APPROVED';
+  }, [affiliate]);
 
   /**
-   * Verifica se o creator está pendente
+   * Verifica se o affiliate está pendente
    */
   const isPending = useCallback((): boolean => {
-    return creator?.status === 'PENDING';
-  }, [creator]);
+    return affiliate?.status === 'PENDING';
+  }, [affiliate]);
 
   /**
-   * Verifica se o creator está suspenso
+   * Verifica se o affiliate está suspenso
    */
   const isSuspended = useCallback((): boolean => {
-    return creator?.status === 'SUSPENDED';
-  }, [creator]);
+    return affiliate?.status === 'SUSPENDED';
+  }, [affiliate]);
 
   /**
-   * Verifica se o creator está em qualquer estado ativo (aprovado ou pendente)
+   * Verifica se o affiliate está em qualquer estado ativo (aprovado ou pendente)
    */
   const isActive = useCallback((): boolean => {
-    return creator?.status !== 'REJECTED';
-  }, [creator]);
+    return affiliate?.status !== 'REJECTED';
+  }, [affiliate]);
 
   return {
-    creator,
+    affiliate,
     loading,
     error,
     isApproved: isApproved(),
     isPending: isPending(),
     isSuspended: isSuspended(),
     isActive: isActive(),
-    refresh: fetchCreator,
+    refresh: fetchAffiliate,
   };
 };
 
 /**
- * Hook para verificar se um usuário tem role CREATOR
- * @description Verifica se o usuário possui a role de creator
- * @returns boolean indicando se é creator
+ * Hook para verificar se um usuário tem role AFFILIATE
+ * @description Verifica se o usuário possui a role de affiliate
+ * @returns boolean indicando se é affiliate
  */
-export const useIsCreator = (): boolean => {
-  const [isCreator, setIsCreator] = useState<boolean>(false);
+export const useIsAffiliate = (): boolean => {
+  const [isAffiliate, setIsAffiliate] = useState<boolean>(false);
 
   useEffect(() => {
-    const checkCreatorRole = () => {
+    const checkAffiliateRole = () => {
       const user = localStorage.getItem('user');
       if (user) {
         try {
           const userData = JSON.parse(user);
-          // Verifica se o usuário tem role CREATOR
+          // Verifica se o usuário tem role AFFILIATE
           const roles = userData?.roles || [];
-          const hasCreatorRole = roles.some(
+          const hasAffiliateRole = roles.some(
             (role: string | { name: string }) =>
-              role === 'CREATOR' || (typeof role === 'object' && role.name === 'CREATOR')
+              role === 'AFFILIATE' || (typeof role === 'object' && role.name === 'AFFILIATE')
           );
-          setIsCreator(hasCreatorRole);
+          setIsAffiliate(hasAffiliateRole);
         } catch {
-          setIsCreator(false);
+          setIsAffiliate(false);
         }
       } else {
-        setIsCreator(false);
+        setIsAffiliate(false);
       }
     };
 
-    checkCreatorRole();
+    checkAffiliateRole();
 
     // Adiciona listener para mudanças de autenticação
-    const handleAuthChange = () => checkCreatorRole();
+    const handleAuthChange = () => checkAffiliateRole();
     window.addEventListener('auth-changed', handleAuthChange);
 
     return () => {
@@ -114,17 +114,17 @@ export const useIsCreator = (): boolean => {
     };
   }, []);
 
-  return isCreator;
+  return isAffiliate;
 };
 
 /**
- * Hook para verificar se o creator tem acesso ao dashboard
- * @description Verifica se o creator está aprovado e pode acessar o dashboard
+ * Hook para verificar se o affiliate tem acesso ao dashboard
+ * @description Verifica se o affiliate está aprovado e pode acessar o dashboard
  * @returns boolean indicando se pode acessar o dashboard
  */
-export const useCreatorDashboardAccess = (): boolean => {
-  const { isApproved } = useCreatorAuth();
-  const isCreator = useIsCreator();
+export const useAffiliateDashboardAccess = (): boolean => {
+  const { isApproved } = useAffiliateAuth();
+  const isAffiliate = useIsAffiliate();
 
-  return isCreator && isApproved;
+  return isAffiliate && isApproved;
 };

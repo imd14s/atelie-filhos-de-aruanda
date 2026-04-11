@@ -1,14 +1,14 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
 import { render, screen, waitFor } from '@testing-library/react';
-import { CreatorDashboard } from './CreatorDashboard';
-import { CreatorMetrics } from '../../types/creatorMetrics';
+import { AffiliateDashboard } from './AffiliateDashboard';
+import { AffiliateMetrics } from '../../types/affiliateMetrics';
 
 // Mock do formatCurrency
-jest.mock('../../utils/creatorFormatters', () => ({
+jest.mock('../../utils/affiliateFormatters', () => ({
   formatCurrency: (value: number) => `R$ ${value.toFixed(2)}`,
 }));
 
-const mockMetrics: CreatorMetrics = {
+const mockMetrics: AffiliateMetrics = {
   totalSales: 1000,
   totalCommissions: 100,
   pendingCommissions: 50,
@@ -19,10 +19,10 @@ const mockMetrics: CreatorMetrics = {
   conversionRate: 0.15,
 };
 
-describe('CreatorDashboard', () => {
+describe('AffiliateDashboard', () => {
   describe('Loading State', () => {
     it('should display loading skeleton when loading is true', () => {
-      render(<CreatorDashboard metrics={null} loading={true} error={null} />);
+      render(<AffiliateDashboard metrics={null} loading={true} error={null} />);
 
       expect(screen.getByRole('progressbar')).toBeInTheDocument();
       expect(screen.getByText(/carregando/i)).toBeInTheDocument();
@@ -32,7 +32,7 @@ describe('CreatorDashboard', () => {
   describe('Error State', () => {
     it('should display error message when error is present', () => {
       render(
-        <CreatorDashboard 
+        <AffiliateDashboard 
           metrics={null} 
           loading={false} 
           error="Erro ao carregar métricas" 
@@ -46,7 +46,7 @@ describe('CreatorDashboard', () => {
   describe('Empty State', () => {
     it('should display empty state when no metrics available', () => {
       render(
-        <CreatorDashboard 
+        <AffiliateDashboard 
           metrics={null} 
           loading={false} 
           error={null} 
@@ -60,7 +60,7 @@ describe('CreatorDashboard', () => {
   describe('Success State', () => {
     it('should display all metrics cards when metrics are available', () => {
       render(
-        <CreatorDashboard 
+        <AffiliateDashboard 
           metrics={mockMetrics} 
           loading={false} 
           error={null} 
@@ -82,7 +82,7 @@ describe('CreatorDashboard', () => {
 
     it('should display financial summary cards', () => {
       render(
-        <CreatorDashboard 
+        <AffiliateDashboard 
           metrics={mockMetrics} 
           loading={false} 
           error={null} 
@@ -102,7 +102,7 @@ describe('CreatorDashboard', () => {
   describe('Accessibility', () => {
     it('should have proper ARIA labels', () => {
       render(
-        <CreatorDashboard 
+        <AffiliateDashboard 
           metrics={mockMetrics} 
           loading={false} 
           error={null} 

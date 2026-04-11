@@ -60,6 +60,34 @@ public class PasswordResetService {
     }
 
     @Transactional
+    public void requestAffiliateInvite(String email, String affiliateCode) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
+
+        String token = UUID.randomUUID().toString();
+        user.setResetPasswordToken(token);
+        user.setResetPasswordExpiresAt(LocalDateTime.now().plusHours(48)); // Convite dura mais tempo que reset comum
+        userRepository.save(user);
+
+        String frontendUrl = configService.requireString("app.frontend-url");
+        String resetLink = frontendUrl + "/redefinir-senha?token=" + token;
+
+        try {
+            Map<String, Object> context = new java.util.HashMap<>();
+            context.put("name", user.getName() != null ? user.getName() : "Parceiro");
+            context.put("reset_link", resetLink);
+            context.put("code", affiliateCode);
+
+            communicationService.sendAutomation(
+                    AutomationType.AFFILIATE_INVITE,
+                    email,
+                    context);
+        } catch (Exception e) {
+            log.warn("Falha ao enfileirar e-mail de convite para {}: {}. O token foi salvo.", email, e.getMessage());
+        }
+    }
+
+    @Transactional
     public void resetPassword(String token, String newPassword) {
         User user = userRepository.findByResetPasswordToken(token)
                 .orElseThrow(() -> new IllegalArgumentException("Token inválido ou expirado."));

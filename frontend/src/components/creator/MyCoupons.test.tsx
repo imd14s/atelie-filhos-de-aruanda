@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MyCoupons } from './MyCoupons';
-import { CreatorCoupon } from '../../types/creatorCoupon';
+import { AffiliateCoupon } from '../../types/affiliateCoupon';
 
 // Mock do formatPercentage
-jest.mock('../../utils/creatorFormatters', () => ({
+jest.mock('../../utils/affiliateFormatters', () => ({
   formatPercentage: (value: number) => `${value}%`,
 }));
 
@@ -16,10 +16,10 @@ Object.assign(navigator, {
   },
 });
 
-const mockCoupon: CreatorCoupon = {
+const mockCoupon: AffiliateCoupon = {
   id: 'coupon-123',
-  creatorId: 'creator-123',
-  code: 'CREATOR123',
+  affiliateId: 'affiliate-123',
+  code: 'AFFILIATE123',
   discountPercentage: 5,
   active: true,
   usageCount: 10,
@@ -80,7 +80,7 @@ describe('MyCoupons', () => {
         />
       );
 
-      expect(screen.getByText('CREATOR123')).toBeInTheDocument();
+      expect(screen.getByText('AFFILIATE123')).toBeInTheDocument();
       expect(screen.getByText(/desconto/i)).toBeInTheDocument();
       expect(screen.getByText(/5%/i)).toBeInTheDocument();
       expect(screen.getByText(/ativo/i)).toBeInTheDocument();
@@ -118,7 +118,7 @@ describe('MyCoupons', () => {
       fireEvent.click(copyButton);
 
       await waitFor(() => {
-        expect(mockWriteToClipboard).toHaveBeenCalledWith('CREATOR123');
+        expect(mockWriteToClipboard).toHaveBeenCalledWith('AFFILIATE123');
       });
 
       // Verifica se o ícone de check aparece após copiar

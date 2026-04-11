@@ -42,8 +42,16 @@ public class AdminUserDDTTest {
     @Autowired
     private JpaUserRepository userRepository;
 
+    @Autowired
+    private com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderRepository orderRepository;
+
+    @Autowired
+    private com.atelie.ecommerce.infrastructure.persistence.affiliate.repository.JpaAffiliateRepository affiliateRepository;
+
     @BeforeEach
     void setUp() {
+        orderRepository.deleteAll();
+        affiliateRepository.deleteAll();
         userRepository.deleteAll();
     }
 
@@ -81,11 +89,14 @@ public class AdminUserDDTTest {
 	@ParameterizedTest(name = "{index} - {0}")
 	@MethodSource("userCreationScenarios")
 	@WithMockUser(roles = "ADMIN")
+	@Transactional
 	void createUser_DDT(UserTestScenario scenario) throws Exception {
 		// Setup especial para teste de duplicidade
 		if (scenario.description().contains("duplicado")) {
-			UserEntity duplicateUser = new UserEntity("Original", scenario.email(), "hash", "EMPLOYEE");
+            // Garantir que não existe antes de salvar (devido ao BeforeEach, teoricamente está limpo)
+			UserEntity duplicateUser = new UserEntity("Original", scenario.email(), "$2a$10$7p2B4s...", "EMPLOYEE");
 			userRepository.save(duplicateUser);
+            userRepository.flush(); // Garantir que está no banco para o teste de conflito
 		}
 
         CreateUserDTO request = new CreateUserDTO();
@@ -96,7 +107,8 @@ public class AdminUserDDTTest {
 
         var result = mockMvc.perform(post("/api/admin/users")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
+                .content(objectMapper.writeValueAsString(request))
+                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()))
                 .andExpect(status().is(scenario.expectedStatus()));
 
         if (scenario.expectedErrorPart() != null) {

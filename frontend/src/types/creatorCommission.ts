@@ -1,6 +1,6 @@
 /**
- * Creator Commission Types
- * Sincronizado com CreatorCommissionDTO do backend
+ * Affiliate Commission Types
+ * Sincronizado com AffiliateCommissionDTO do backend
  */
 
 /**
@@ -10,12 +10,12 @@
 export type CommissionStatus = 'PENDING' | 'AVAILABLE' | 'PAID' | 'CANCELLED';
 
 /**
- * Dados de comissão do creator
- * Sincronizado com CreatorCommissionDTO do backend
+ * Dados de comissão do affiliate
+ * Sincronizado com AffiliateCommissionDTO do backend
  */
-export interface CreatorCommission {
+export interface AffiliateCommission {
   id: string;
-  creatorId: string;
+  affiliateId: string;
   orderId: string;
   value: number;
   status: CommissionStatus;
@@ -27,7 +27,7 @@ export interface CreatorCommission {
 /**
  * Resumo de comissões para listagem
  */
-export interface CreatorCommissionSummary {
+export interface AffiliateCommissionSummary {
   id: string;
   orderId: string;
   orderDate: string;

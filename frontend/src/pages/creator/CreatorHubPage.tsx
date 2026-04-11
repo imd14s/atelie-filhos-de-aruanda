@@ -1,27 +1,27 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserCircle, TrendingUp, DollarSign, FileText, Share2, MessageCircle, Loader2, AlertTriangle } from 'lucide-react';
-import { useCreatorAuth } from '../../hooks/useCreatorAuth';
-import { creatorService } from '../../services/creatorService';
-import { CreatorDashboard } from '../../components/creator/CreatorDashboard';
-import { MyCoupons } from '../../components/creator/MyCoupons';
-import { CommissionStatement } from '../../components/creator/CommissionStatement';
-import { CreatorMetrics } from '../../types/creatorMetrics';
-import { CreatorCoupon } from '../../types/creatorCoupon';
-import { CreatorCommission } from '../../types/creatorCommission';
+import { useAffiliateAuth } from '../../hooks/useAffiliateAuth';
+import { affiliateService } from '../../services/affiliateService';
+import { AffiliateDashboard } from '../../components/affiliate/AffiliateDashboard';
+import { MyCoupons } from '../../components/affiliate/MyCoupons';
+import { CommissionStatement } from '../../components/affiliate/CommissionStatement';
+import { AffiliateMetrics } from '../../types/affiliateMetrics';
+import { AffiliateCoupon } from '../../types/affiliateCoupon';
+import { AffiliateCommission } from '../../types/affiliateCommission';
 import SEO from '../../components/SEO';
 
 /**
- * Página do Dashboard do Creator
- * Central do criador no perfil do usuário
+ * Página do Dashboard do Affiliate
+ * Central do afiliado no perfil do usuário
  */
-const CreatorHubPage: React.FC = () => {
+const AffiliateHubPage: React.FC = () => {
   const navigate = useNavigate();
-  const { creator, loading: creatorLoading, error: creatorError, refresh } = useCreatorAuth();
+  const { affiliate, loading: affiliateLoading, error: affiliateError, refresh } = useAffiliateAuth();
   
-  const [metrics, setMetrics] = useState<CreatorMetrics | null>(null);
-  const [coupon, setCoupon] = useState<CreatorCoupon | null>(null);
-  const [commissions, setCommissions] = useState<CreatorCommission[]>([]);
+  const [metrics, setMetrics] = useState<AffiliateMetrics | null>(null);
+  const [coupon, setCoupon] = useState<AffiliateCoupon | null>(null);
+  const [commissions, setCommissions] = useState<AffiliateCommission[]>([]);
   
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -34,12 +34,12 @@ const CreatorHubPage: React.FC = () => {
       
       try {
         // Buscar métricas
-        const metricsData = await creatorService.getMetrics();
+        const metricsData = await affiliateService.getMetrics();
         setMetrics(metricsData);
         
         // Buscar cupom
         try {
-          const couponData = await creatorService.getCoupon();
+          const couponData = await affiliateService.getCoupon();
           setCoupon(couponData);
         } catch (couponErr) {
           console.warn('Erro ao buscar cupom:', couponErr);
@@ -47,10 +47,10 @@ const CreatorHubPage: React.FC = () => {
         }
         
         // Buscar comissões
-        const commissionsData = await creatorService.getCommissions();
+        const commissionsData = await affiliateService.getCommissions();
         setCommissions(commissionsData);
       } catch (err) {
-        console.error('Erro ao buscar dados do creator:', err);
+        console.error('Erro ao buscar dados do affiliate:', err);
         setError('Não foi possível carregar os dados. Tente novamente.');
       } finally {
         setLoading(false);
@@ -58,26 +58,26 @@ const CreatorHubPage: React.FC = () => {
     };
 
     // Apenas fetch se estiver aprovado
-    if (creator?.status === 'APPROVED') {
+    if (affiliate?.status === 'APPROVED') {
       fetchData();
     }
-  }, [creator?.status]);
+  }, [affiliate?.status]);
 
   // Verificar se está aprovado
-  if (!creatorLoading && creator?.status !== 'APPROVED') {
+  if (!affiliateLoading && affiliate?.status !== 'APPROVED') {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-lg shadow-md p-8 max-w-md text-center">
           <AlertTriangle size={48} className="mx-auto text-yellow-500 mb-4" />
           <h2 className="text-2xl font-bold text-gray-800 mb-2">
-            {creator?.status === 'PENDING' 
+            {affiliate?.status === 'PENDING' 
               ? 'Aguardando Aprovação' 
               : 'Acesso Restrito'}
           </h2>
           <p className="text-gray-600 mb-6">
-            {creator?.status === 'PENDING'
-              ? 'Sua solicitação para se tornar creator está sendo analisada. Você receberá um e-mail quando for aprovado.'
-              : 'Você ainda não tem acesso ao dashboard do creator.'}
+            {affiliate?.status === 'PENDING'
+              ? 'Sua solicitação para se tornar affiliate está sendo analisada. Você receberá um e-mail quando for aprovado.'
+              : 'Você ainda não tem acesso ao dashboard do affiliate.'}
           </p>
           <button
             onClick={() => navigate('/perfil')}
@@ -90,7 +90,7 @@ const CreatorHubPage: React.FC = () => {
     );
   }
 
-  if (creatorLoading) {
+  if (affiliateLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="flex items-center gap-2">
@@ -116,8 +116,8 @@ const CreatorHubPage: React.FC = () => {
   return (
     <>
       <SEO 
-        title="Central do Criador | Ateliê Filhos de Aruanda" 
-        description="Acompanhe suas vendas, comissões e gerencie seu cupom de criador." 
+        title="Central do Afiliado | Ateliê Filhos de Aruanda" 
+        description="Acompanhe suas vendas, comissões e gerencie seu cupom de afiliado." 
       />
       
       <div className="min-h-screen bg-gray-50 pb-12">
@@ -129,9 +129,9 @@ const CreatorHubPage: React.FC = () => {
                 <UserCircle size={40} />
               </div>
               <div>
-                <h1 className="text-3xl font-bold">Central do Criador</h1>
+                <h1 className="text-3xl font-bold">Central do Afiliado</h1>
                 <p className="text-blue-100">
-                  {creator?.name} • {creator?.code}
+                  {affiliate?.name} • {affiliate?.code}
                 </p>
               </div>
             </div>
@@ -139,11 +139,11 @@ const CreatorHubPage: React.FC = () => {
             {/* Status Badge */}
             <div className="flex gap-2 mt-4">
               <span className="bg-white/20 px-3 py-1 rounded-full text-sm font-medium">
-                Status: {creator?.status}
+                Status: {affiliate?.status}
               </span>
-              {creator?.commissionRate && (
+              {affiliate?.commissionRate && (
                 <span className="bg-white/20 px-3 py-1 rounded-full text-sm font-medium">
-                  Comissão: {creator.commissionRate}%
+                  Comissão: {affiliate.commissionRate}%
                 </span>
               )}
             </div>
@@ -192,7 +192,7 @@ const CreatorHubPage: React.FC = () => {
           {/* Conteúdo das Tabs */}
           {activeTab === 'dashboard' && (
             <div className="space-y-6">
-              <CreatorDashboard 
+              <AffiliateDashboard 
                 metrics={metrics} 
                 loading={loading} 
                 error={error} 
@@ -225,8 +225,8 @@ const CreatorHubPage: React.FC = () => {
                       Ver Comissões
                     </button>
                     <button
-                      onClick={() => creatorService.sendSupportMessage({
-                        creatorId: creator?.id || '',
+                      onClick={() => affiliateService.sendSupportMessage({
+                        affiliateId: affiliate?.id || '',
                         message: 'Preciso de ajuda com...'
                       }).then(() => alert('Mensagem enviada!')).catch(console.error)}
                       className="w-full bg-purple-50 text-purple-600 py-3 rounded-lg font-bold hover:bg-purple-100 transition-colors flex items-center justify-center gap-2"
@@ -262,4 +262,4 @@ const CreatorHubPage: React.FC = () => {
   );
 };
 
-export default CreatorHubPage;
+export default AffiliateHubPage;

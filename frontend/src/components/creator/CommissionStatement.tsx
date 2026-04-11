@@ -1,19 +1,19 @@
 import React from 'react';
 import { Calendar, DollarSign, Clock, CheckCircle, AlertCircle } from 'lucide-react';
-import { CreatorCommission } from '../../types/creatorCommission';
-import { formatCurrency, formatDate } from '../../utils/creatorFormatters';
+import { AffiliateCommission } from '../../types/affiliateCommission';
+import { formatCurrency, formatDate } from '../../utils/affiliateFormatters';
 
 /**
  * Props do componente CommissionStatement
  */
 interface CommissionStatementProps {
-  commissions: CreatorCommission[];
+  commissions: AffiliateCommission[];
   loading: boolean;
   error: string | null;
 }
 
 /**
- * Componente de Extrato de Comissões do Creator
+ * Componente de Extrato de Comissões do Affiliate
  * Exibe tabela detalhada de comissões/lançamentos
  */
 export const CommissionStatement: React.FC<CommissionStatementProps> = ({

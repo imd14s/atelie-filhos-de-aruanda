@@ -1,4 +1,4 @@
-import { creatorService, creatorPublicService } from './creatorService';
+import { affiliateService, affiliatePublicService } from './affiliateService';
 import api from './api';
 
 // Mock do api
@@ -11,41 +11,41 @@ jest.mock('./api', () => ({
   },
 }));
 
-describe('creatorService', () => {
+describe('affiliateService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
   describe('getProfile', () => {
-    it('should fetch creator profile successfully', async () => {
-      const mockCreator = {
-        id: 'creator-123',
+    it('should fetch affiliate profile successfully', async () => {
+      const mockAffiliate = {
+        id: 'affiliate-123',
         userId: 'user-123',
-        name: 'Test Creator',
-        email: 'creator@test.com',
-        code: 'CREATOR123',
+        name: 'Test Affiliate',
+        email: 'affiliate@test.com',
+        code: 'AFFILIATE123',
         commissionRate: 10.0,
         status: 'APPROVED',
         createdAt: '2024-01-01T00:00:00Z',
         updatedAt: '2024-01-01T00:00:00Z',
       };
-      (api.get as jest.Mock).mockResolvedValueOnce({ data: mockCreator });
+      (api.get as jest.Mock).mockResolvedValueOnce({ data: mockAffiliate });
 
-      const result = await creatorService.getProfile();
+      const result = await affiliateService.getProfile();
 
-      expect(api.get).toHaveBeenCalledWith('/creator/profile', { headers: expect.any(Object) });
-      expect(result).toEqual(mockCreator);
+      expect(api.get).toHaveBeenCalledWith('/affiliate/profile', { headers: expect.any(Object) });
+      expect(result).toEqual(mockAffiliate);
     });
 
     it('should handle error when fetching profile', async () => {
       (api.get as jest.Mock).mockRejectedValueOnce(new Error('API Error'));
 
-      await expect(creatorService.getProfile()).rejects.toThrow('API Error');
+      await expect(affiliateService.getProfile()).rejects.toThrow('API Error');
     });
   });
 
   describe('getMetrics', () => {
-    it('should fetch creator metrics successfully', async () => {
+    it('should fetch affiliate metrics successfully', async () => {
       const mockMetrics = {
         totalSales: 1000,
         totalCommissions: 100,
@@ -58,16 +58,16 @@ describe('creatorService', () => {
       };
       (api.get as jest.Mock).mockResolvedValueOnce({ data: mockMetrics });
 
-      const result = await creatorService.getMetrics();
+      const result = await affiliateService.getMetrics();
 
-      expect(api.get).toHaveBeenCalledWith('/creator/metrics', { headers: expect.any(Object) });
+      expect(api.get).toHaveBeenCalledWith('/affiliate/metrics', { headers: expect.any(Object) });
       expect(result).toEqual(mockMetrics);
     });
 
     it('should handle error when fetching metrics', async () => {
       (api.get as jest.Mock).mockRejectedValueOnce(new Error('API Error'));
 
-      await expect(creatorService.getMetrics()).rejects.toThrow('API Error');
+      await expect(affiliateService.getMetrics()).rejects.toThrow('API Error');
     });
   });
 
@@ -76,7 +76,7 @@ describe('creatorService', () => {
       const mockCommissions = [
         {
           id: 'commission-1',
-          creatorId: 'creator-123',
+          affiliateId: 'affiliate-123',
           orderId: 'order-1',
           value: 10.5,
           status: 'PENDING',
@@ -86,19 +86,19 @@ describe('creatorService', () => {
       ];
       (api.get as jest.Mock).mockResolvedValueOnce({ data: mockCommissions });
 
-      const result = await creatorService.getCommissions();
+      const result = await affiliateService.getCommissions();
 
-      expect(api.get).toHaveBeenCalledWith('/creator/commissions', { headers: expect.any(Object) });
+      expect(api.get).toHaveBeenCalledWith('/affiliate/commissions', { headers: expect.any(Object) });
       expect(result).toEqual(mockCommissions);
     });
   });
 
   describe('getCoupon', () => {
-    it('should fetch creator coupon successfully', async () => {
+    it('should fetch affiliate coupon successfully', async () => {
       const mockCoupon = {
         id: 'coupon-123',
-        creatorId: 'creator-123',
-        code: 'CREATOR123',
+        affiliateId: 'affiliate-123',
+        code: 'AFFILIATE123',
         discountPercentage: 5,
         active: true,
         usageCount: 10,
@@ -106,9 +106,9 @@ describe('creatorService', () => {
       };
       (api.get as jest.Mock).mockResolvedValueOnce({ data: mockCoupon });
 
-      const result = await creatorService.getCoupon();
+      const result = await affiliateService.getCoupon();
 
-      expect(api.get).toHaveBeenCalledWith('/creator/coupon', { headers: expect.any(Object) });
+      expect(api.get).toHaveBeenCalledWith('/affiliate/coupon', { headers: expect.any(Object) });
       expect(result).toEqual(mockCoupon);
     });
   });
@@ -116,52 +116,52 @@ describe('creatorService', () => {
   describe('sendSupportMessage', () => {
     it('should send support message successfully', async () => {
       const mockRequest = {
-        creatorId: 'creator-123',
+        affiliateId: 'affiliate-123',
         message: 'Help with commission',
       };
       (api.post as jest.Mock).mockResolvedValueOnce({ data: null });
 
-      await creatorService.sendSupportMessage(mockRequest);
+      await affiliateService.sendSupportMessage(mockRequest);
 
-      expect(api.post).toHaveBeenCalledWith('/creator/support/message', mockRequest, {
+      expect(api.post).toHaveBeenCalledWith('/affiliate/support/message', mockRequest, {
         headers: expect.any(Object),
       });
     });
   });
 });
 
-describe('creatorPublicService', () => {
+describe('affiliatePublicService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  describe('applyForCreator', () => {
-    it('should apply to become a creator successfully', async () => {
+  describe('applyForAffiliate', () => {
+    it('should apply to become a affiliate successfully', async () => {
       const mockRequest = {
         userId: 'user-123',
-        name: 'Test Creator',
-        email: 'creator@test.com',
+        name: 'Test Affiliate',
+        email: 'affiliate@test.com',
       };
-      const mockCreator = { ...mockRequest, id: 'creator-123', status: 'PENDING' };
-      (api.post as jest.Mock).mockResolvedValueOnce({ data: mockCreator });
+      const mockAffiliate = { ...mockRequest, id: 'affiliate-123', status: 'PENDING' };
+      (api.post as jest.Mock).mockResolvedValueOnce({ data: mockAffiliate });
 
-      const result = await creatorPublicService.applyForCreator(mockRequest);
+      const result = await affiliatePublicService.applyForAffiliate(mockRequest);
 
-      expect(api.post).toHaveBeenCalledWith('/creator/apply', mockRequest, {
+      expect(api.post).toHaveBeenCalledWith('/affiliate/apply', mockRequest, {
         headers: expect.any(Object),
       });
-      expect(result).toEqual(mockCreator);
+      expect(result).toEqual(mockAffiliate);
     });
   });
 
   describe('validateCoupon', () => {
     it('should validate coupon successfully', async () => {
-      const mockResponse = { valid: true, creator: { id: 'creator-123', code: 'CREATOR123' } };
+      const mockResponse = { valid: true, affiliate: { id: 'affiliate-123', code: 'AFFILIATE123' } };
       (api.get as jest.Mock).mockResolvedValueOnce({ data: mockResponse });
 
-      const result = await creatorPublicService.validateCoupon('CREATOR123');
+      const result = await affiliatePublicService.validateCoupon('AFFILIATE123');
 
-      expect(api.get).toHaveBeenCalledWith('/creator/CREATOR123/validate', {
+      expect(api.get).toHaveBeenCalledWith('/affiliate/AFFILIATE123/validate', {
         headers: expect.any(Object),
       });
       expect(result).toEqual(mockResponse);
@@ -170,9 +170,9 @@ describe('creatorPublicService', () => {
     it('should return invalid response on error', async () => {
       (api.get as jest.Mock).mockRejectedValueOnce(new Error('Invalid coupon'));
 
-      const result = await creatorPublicService.validateCoupon('INVALID');
+      const result = await affiliatePublicService.validateCoupon('INVALID');
 
-      expect(result).toEqual({ valid: false, creator: null });
+      expect(result).toEqual({ valid: false, affiliate: null });
     });
   });
 });
