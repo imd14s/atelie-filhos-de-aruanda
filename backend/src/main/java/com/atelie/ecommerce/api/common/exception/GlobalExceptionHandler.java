@@ -70,6 +70,34 @@ public class GlobalExceptionHandler {
         }
 
         /**
+         * Trata ConstraintViolationException do Bean Validation (parâmetros de método @RequestParam/@PathVariable).
+         * Retorna 400 Bad Request.
+         */
+        @ExceptionHandler(jakarta.validation.ConstraintViolationException.class)
+        public ResponseEntity<ErrorResponse> handleConstraintViolation(
+                jakarta.validation.ConstraintViolationException ex,
+                HttpServletRequest request) {
+
+            Map<String, String> errors = new HashMap<>();
+            ex.getConstraintViolations().forEach(violation -> {
+                String propertyPath = violation.getPropertyPath().toString();
+                String message = violation.getMessage();
+                errors.put(propertyPath, message);
+            });
+
+            ErrorResponse response = new ErrorResponse(
+                    "about:blank",
+                    "Requisição Inválida",
+                    HttpStatus.BAD_REQUEST.value(),
+                    "Parâmetros da requisição inválidos: " + errors,
+                    request.getRequestURI(),
+                    errors);
+
+            error4xxCounter.increment();
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+
+        /**
          * Trata erros de desserialização (JSON inválido, tipos incompatíveis).
          * Retorna 400 Bad Request.
          */

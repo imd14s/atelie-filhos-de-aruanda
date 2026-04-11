@@ -71,6 +71,8 @@ class OrderServiceCoverageTest {
         productId = UUID.randomUUID();
         variantId = UUID.randomUUID();
 
+        lenient().doNothing().when(securityValidator).validateField(anyString(), anyString(), anyBoolean(), anyBoolean(), anyBoolean());
+
         product = Product.builder().id(productId).build();
         variant = ProductVariant.builder().id(variantId).price(new BigDecimal("100.00")).stockQuantity(10).build();
     }

@@ -13,6 +13,7 @@ import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariant
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
 import com.atelie.ecommerce.application.service.ai.AiContentService;
+import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -43,12 +44,28 @@ class ProductInventoryDDTTest {
     @Mock private EntityManager entityManager;
     @Mock private AiContentService aiService;
     @Mock private JpaProductVariantRepository variantRepository;
+  @Mock private SecurityValidator securityValidator;
 
-    @InjectMocks
     private ProductService productService;
 
     @BeforeEach
     void setUp() {
+        productService = new ProductService(
+            productGateway,
+            categoryGateway,
+            cloudinaryService,
+            eventPublisher,
+            inventoryService,
+            persistenceMapper,
+            entityManager,
+            aiService,
+            securityValidator,
+            variantRepository
+        );
+
+        lenient().doNothing().when(securityValidator).validateField(anyString(), anyString(), anyBoolean(), anyBoolean(), anyBoolean());
+        lenient().when(securityValidator.sanitizeHtml(anyString())).thenAnswer(inv -> inv.getArgument(0));
+
         lenient().when(persistenceMapper.toDomain(any())).thenAnswer(inv -> {
             ProductEntity entity = inv.getArgument(0);
             if (entity == null) return null;

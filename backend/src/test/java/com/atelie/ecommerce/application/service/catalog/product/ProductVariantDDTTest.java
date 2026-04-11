@@ -13,6 +13,7 @@ import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServicePro
 import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.application.service.ai.AiContentService;
+import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -49,16 +50,32 @@ public class ProductVariantDDTTest {
 @Mock private EntityManager entityManager;
 @Mock private AiContentService aiService;
 @Mock private JpaProductVariantRepository variantRepository;
+  @Mock private SecurityValidator securityValidator;
 
-@InjectMocks
 private ProductService productService;
 
     private UUID categoryId;
 
-    @BeforeEach
+@BeforeEach
     void setUp() {
+        productService = new ProductService(
+            productGateway,
+            categoryGateway,
+            cloudinaryService,
+            eventPublisher,
+            inventoryService,
+            persistenceMapper,
+            entityManager,
+            aiService,
+            securityValidator,
+            variantRepository
+        );
+
         categoryId = UUID.randomUUID();
-        
+
+        lenient().doNothing().when(securityValidator).validateField(anyString(), anyString(), anyBoolean(), anyBoolean(), anyBoolean());
+        lenient().when(securityValidator.sanitizeHtml(anyString())).thenAnswer(inv -> inv.getArgument(0));
+
         lenient().doNothing().when(variantRepository).resetMainVariant(any());
         
         lenient().when(persistenceMapper.toDomain(any())).thenAnswer(inv -> {

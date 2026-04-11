@@ -2,7 +2,12 @@ package com.atelie.ecommerce.api.admin;
 
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.domain.payment.model.TransactionSearchResult;
-import org.junit.jupiter.api.BeforeEach;
+import com.atelie.ecommerce.infrastructure.config.security.SecurityConfig;
+import com.atelie.ecommerce.infrastructure.security.AuthenticationConfig;
+import com.atelie.ecommerce.infrastructure.security.CustomUserDetailsService;
+import com.atelie.ecommerce.infrastructure.security.TokenProvider;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -10,11 +15,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.context.WebApplicationContext;
 
 import java.util.List;
 import java.util.UUID;
@@ -23,7 +30,6 @@ import java.util.stream.Stream;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
-import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -32,24 +38,41 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Garante fluxos de exceção e autorização RBAC conforme Seção 4 do roadmap.
  */
 @WebMvcTest(AdminPaymentController.class)
+@Import({SecurityConfig.class, AuthenticationConfig.class, AdminPaymentControllerIntegrationTest.TestConfig.class})
 class AdminPaymentControllerIntegrationTest {
-    
+
+    @TestConfiguration
+    @EnableMethodSecurity
+    static class TestConfig {
+        @org.springframework.context.annotation.Bean
+        public MeterRegistry meterRegistry() {
+            return new SimpleMeterRegistry();
+        }
+    }
+
     @Autowired
     private MockMvc mockMvc;
     
-    @Autowired
-    private WebApplicationContext context;
-    
     @MockBean
     private PaymentService paymentService;
-    
-    @BeforeEach
-    void setUp() {
-        mockMvc = MockMvcBuilders
-            .webAppContextSetup(context)
-            .apply(springSecurity())
-            .build();
+
+    /**
+     * Resets the PaymentService mock before each test to prevent stubbing
+     * contamination across @Nested test classes sharing the same @MockBean.
+     */
+    @org.junit.jupiter.api.BeforeEach
+    void resetMocks() {
+        org.mockito.Mockito.reset(paymentService);
     }
+
+    @MockBean
+    private TokenProvider tokenProvider;
+
+    @MockBean
+    private CustomUserDetailsService customUserDetailsService;
+
+    @MockBean
+    private PasswordEncoder passwordEncoder;
     
     @Nested
     @DisplayName("RBAC Authorization Tests")

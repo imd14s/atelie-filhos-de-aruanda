@@ -15,6 +15,7 @@ import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProv
 import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.application.service.ai.AiContentService;
+import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import jakarta.persistence.EntityManager;
@@ -54,22 +55,38 @@ class ProductServiceCoverageTest {
     @Mock private EntityManager entityManager;
     @Mock private AiContentService aiService;
     @Mock private JpaProductVariantRepository variantRepository;
+  @Mock private SecurityValidator securityValidator;
 
-    @InjectMocks
     private ProductService productService;
 
     private UUID productId;
     private ProductEntity productEntity;
 
-    @BeforeEach
+@BeforeEach
     void setUp() {
+        productService = new ProductService(
+            productGateway,
+            categoryGateway,
+            cloudinaryService,
+            eventPublisher,
+            inventoryService,
+            persistenceMapper,
+            entityManager,
+            aiService,
+            securityValidator,
+            variantRepository
+        );
+
         productId = UUID.randomUUID();
         productEntity = new ProductEntity();
         productEntity.setId(productId);
         productEntity.setName("Test Product");
         productEntity.setMarketplaces(new HashSet<>());
         productEntity.setVariants(new ArrayList<>());
-        
+
+        lenient().doNothing().when(securityValidator).validateField(anyString(), anyString(), anyBoolean(), anyBoolean(), anyBoolean());
+        lenient().when(securityValidator.sanitizeHtml(anyString())).thenAnswer(inv -> inv.getArgument(0));
+
         lenient().when(persistenceMapper.toDomain(any())).thenAnswer(inv -> {
             ProductEntity e = inv.getArgument(0);
             if (e == null) return null;

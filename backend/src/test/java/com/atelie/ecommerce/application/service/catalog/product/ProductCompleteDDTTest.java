@@ -17,6 +17,7 @@ import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariant
 import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.application.service.ai.AiContentService;
+import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -102,20 +103,36 @@ class ProductCompleteDDTTest {
     @Mock private ProductPersistenceMapper persistenceMapper;
     @Mock private EntityManager entityManager;
     @Mock private AiContentService aiService;
-    @Mock private JpaProductVariantRepository variantRepository;
+@Mock private JpaProductVariantRepository variantRepository;
+  @Mock private SecurityValidator securityValidator;
 
-    @InjectMocks
-    private ProductService productService;
+  private ProductService productService;
 
     private UUID categoryId;
     private final BigDecimal VALID_PRICE = new BigDecimal("99.90");
     private final BigDecimal VALID_DIMENSION = new BigDecimal("10.00");
     private final BigDecimal VALID_WEIGHT = new BigDecimal("0.5");
 
-    @BeforeEach
+@BeforeEach
     void setUp() {
+        productService = new ProductService(
+            productGateway,
+            categoryGateway,
+            cloudinaryService,
+            eventPublisher,
+            inventoryService,
+            persistenceMapper,
+            entityManager,
+            aiService,
+            securityValidator,
+            variantRepository
+        );
+
         categoryId = UUID.randomUUID();
-        
+
+        lenient().doNothing().when(securityValidator).validateField(anyString(), anyString(), anyBoolean(), anyBoolean(), anyBoolean());
+        lenient().when(securityValidator.sanitizeHtml(anyString())).thenAnswer(inv -> inv.getArgument(0));
+
         lenient().when(categoryGateway.findById(any())).thenReturn(Optional.of(
             Category.builder().id(categoryId).name("Test Category").active(true).build()
         ));
@@ -123,8 +140,8 @@ class ProductCompleteDDTTest {
         lenient().when(persistenceMapper.toDomain(any(ProductEntity.class))).thenAnswer(inv -> {
             ProductEntity entity = inv.getArgument(0);
             if (entity == null) return null;
-            
-            List<ProductVariant> variants = entity.getVariants() != null ? 
+
+            List<ProductVariant> variants = entity.getVariants() != null ?
                 entity.getVariants().stream()
                     .map(v -> ProductVariant.builder()
                         .id(v.getId())
@@ -135,7 +152,7 @@ class ProductCompleteDDTTest {
                         .isMain(v.getIsMain())
                         .build())
                     .toList() : List.of();
-            
+
             return Product.builder()
                 .id(entity.getId())
                 .name(entity.getName())
@@ -143,7 +160,7 @@ class ProductCompleteDDTTest {
                 .variants(variants)
                 .build();
         });
-        
+
         lenient().doNothing().when(variantRepository).resetMainVariant(any());
     }
 

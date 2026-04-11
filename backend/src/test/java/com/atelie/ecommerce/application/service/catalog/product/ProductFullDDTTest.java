@@ -15,6 +15,7 @@ import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariant
 import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.application.service.ai.AiContentService;
+import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -64,8 +65,8 @@ class ProductFullDDTTest {
     @Mock private EntityManager entityManager;
     @Mock private AiContentService aiService;
     @Mock private JpaProductVariantRepository variantRepository;
+  @Mock private SecurityValidator securityValidator;
 
-@InjectMocks
 private ProductService productService;
 
 private UUID productId;
@@ -74,10 +75,26 @@ private UUID productId;
     private final BigDecimal VALID_PRICE = new BigDecimal("99.90");
     private final BigDecimal VALID_DIMENSION = new BigDecimal("10.00");
 
-    @BeforeEach
+@BeforeEach
     void setUp() {
+        productService = new ProductService(
+            productGateway,
+            categoryGateway,
+            cloudinaryService,
+            eventPublisher,
+            inventoryService,
+            persistenceMapper,
+            entityManager,
+            aiService,
+            securityValidator,
+            variantRepository
+        );
+
         categoryId = UUID.randomUUID();
-        
+
+        lenient().doNothing().when(securityValidator).validateField(anyString(), anyString(), anyBoolean(), anyBoolean(), anyBoolean());
+        lenient().when(securityValidator.sanitizeHtml(anyString())).thenAnswer(inv -> inv.getArgument(0));
+
         lenient().when(categoryGateway.findById(any())).thenReturn(Optional.of(
             Category.builder().id(categoryId).name("Test Category").active(true).build()
         ));

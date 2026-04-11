@@ -13,7 +13,10 @@ import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServicePro
 import com.atelie.ecommerce.application.service.ai.AiContentService;
 import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
+import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,18 +39,39 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class ProductCreationDDT {
 
-    @Mock private ProductGateway productGateway;
-    @Mock private CategoryGateway categoryGateway;
-    @Mock private JpaServiceProviderRepository providerRepository;
-    @Mock private CloudinaryService cloudinaryService;
-    @Mock private ApplicationEventPublisher eventPublisher;
-    @Mock private InventoryService inventoryService;
-    @Mock private ProductPersistenceMapper persistenceMapper;
-    @Mock private jakarta.persistence.EntityManager entityManager;
-    @Mock private AiContentService aiService;
+ @Mock private ProductGateway productGateway;
+ @Mock private CategoryGateway categoryGateway;
+ @Mock private JpaServiceProviderRepository providerRepository;
+ @Mock private CloudinaryService cloudinaryService;
+ @Mock private ApplicationEventPublisher eventPublisher;
+ @Mock private InventoryService inventoryService;
+ @Mock private ProductPersistenceMapper persistenceMapper;
+ @Mock private jakarta.persistence.EntityManager entityManager;
+ @Mock private AiContentService aiService;
+ @Mock private JpaProductVariantRepository variantRepository;
+ @Mock private SecurityValidator securityValidator;
 
-    @InjectMocks
-    private ProductService productService;
+ private ProductService productService;
+
+ @BeforeEach
+ void setUp() {
+ // Mock do SecurityValidator para evitar NPE
+ lenient().doNothing().when(securityValidator).validateField(anyString(), anyString(), anyBoolean(), anyBoolean(), anyBoolean());
+ lenient().when(securityValidator.sanitizeHtml(anyString())).thenAnswer(inv -> inv.getArgument(0));
+
+ productService = new ProductService(
+ productGateway,
+ categoryGateway,
+ cloudinaryService,
+ eventPublisher,
+ inventoryService,
+ persistenceMapper,
+ entityManager,
+ aiService,
+ securityValidator,
+ variantRepository
+ );
+ }
 
     record ProductTestScenario(
         String id,

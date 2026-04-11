@@ -56,8 +56,8 @@ class OrderServiceTest {
     @Mock private CouponService couponService;
     @Mock private ShippingService shippingService;
     @Mock private StaffNotificationService staffNotificationService;
- 
-    @InjectMocks
+    @Mock private com.atelie.ecommerce.domain.common.validation.SecurityValidator securityValidator;
+
     private OrderService orderService;
  
     private UUID productId;
@@ -67,9 +67,27 @@ class OrderServiceTest {
  
     @BeforeEach
     void setUp() {
+        orderService = new OrderService(
+            orderRepository,
+            userRepository,
+            productRepository,
+            variantRepository,
+            inventoryService,
+            auditService,
+            communicationService,
+            invoiceService,
+            shippingAutomationService,
+            paymentService,
+            couponService,
+            staffNotificationService,
+            shippingService,
+            securityValidator
+        );
         productId = UUID.randomUUID();
         variantId = UUID.randomUUID();
- 
+
+        lenient().doNothing().when(securityValidator).validateField(anyString(), anyString(), anyBoolean(), anyBoolean(), anyBoolean());
+
         product = Product.builder()
                 .id(productId)
                 .name("Produto Teste")
