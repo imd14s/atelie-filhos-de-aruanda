@@ -29,6 +29,13 @@ import com.atelie.ecommerce.domain.order.model.OrderItem;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;
+import com.atelie.ecommerce.application.service.creator.CreatorCommissionService;
+import com.atelie.ecommerce.application.service.creator.CreatorService;
+import com.atelie.ecommerce.domain.creator.repository.CreatorCouponRepository;
+import com.atelie.ecommerce.domain.creator.model.Creator;
+import com.atelie.ecommerce.domain.creator.model.CreatorStatus;
+import com.atelie.ecommerce.domain.creator.model.CreatorCoupon;
+import com.atelie.ecommerce.domain.creator.model.CreatorCommission;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -69,6 +76,10 @@ public class OrderService {
     private final StaffNotificationService staffNotificationService;
     private final ShippingService shippingService;
     private final SecurityValidator securityValidator;
+    
+    private final CreatorCommissionService commissionService;
+    private final CreatorCouponRepository creatorCouponRepository;
+    private final CreatorService creatorService;
 
     public BigDecimal sumTotalSales() {
         return orderRepository.sumTotalSales();
@@ -309,6 +320,13 @@ public class OrderService {
         if (order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
             UUID userId = order.getUserId() != null ? UUID.fromString(order.getUserId()) : null;
             couponService.incrementUsage(order.getCouponCode(), userId);
+            
+            // Integrar comissão do criador
+            try {
+                handleCreatorCommission(order);
+            } catch (Exception e) {
+                log.error("Erro ao processar comissão do criador para o pedido {}", order.getId(), e);
+            }
         }
   
         auditService.log(
@@ -336,6 +354,35 @@ public class OrderService {
   
         invoiceService.emitInvoiceForOrder(UUID.fromString(order.getId()));
         shippingAutomationService.automateShipping(order);
+    }
+
+    private void handleCreatorCommission(Order order) {
+        couponService.findByCode(order.getCouponCode()).ifPresent(coupon -> {
+            creatorCouponRepository.findByCouponId(coupon.getId()).ifPresent(creatorCoupon -> {
+                try {
+                    Creator creator = creatorService.findById(creatorCoupon.getCreatorId());
+                    if (CreatorStatus.APPROVED.equals(creator.getStatus())) {
+                        BigDecimal shipping = order.getShippingCost() != null ? order.getShippingCost() : BigDecimal.ZERO;
+                        BigDecimal productSubtotal = order.getTotalAmount().subtract(shipping);
+                        
+                        BigDecimal commissionValue = CreatorCommission.calculateCommission(
+                            productSubtotal, 
+                            creator.getCommissionRate()
+                        );
+                        
+                        commissionService.recordCommission(
+                            creator.getId(),
+                            UUID.fromString(order.getId()),
+                            commissionValue
+                        );
+                        log.info("Comissão de R$ {} registrada para o criador {} pelo pedido {}", 
+                            commissionValue, creator.getId(), order.getId());
+                    }
+                } catch (Exception e) {
+                    log.error("Falha ao registrar comissão para o criador no pedido {}", order.getId(), e);
+                }
+            });
+        });
     }
  
     @Transactional

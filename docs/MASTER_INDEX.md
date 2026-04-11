@@ -38,8 +38,8 @@ Identifique a área de atuação e leia o respective mapa:
   - Usando o padrão camelCase para renomear variáveis e funções.
   - Nunca deve usar apenas uma letra para renomear, sempre um use nomes descritivos.
    - Sempre comentar cada função explicando o que ela faz oque ela espera e oque ele retorna.
-   - Sempre que for criar um novo elemento nos projetos Frontend Loja e Dashboard Admin leia ./agents/skills/ui-ux/ui-ux.md e siga as regras de ui-ux.
-   - **FLUXO TDD - Testes Primeiro:** Antes de implementar qualquer funcionalidade, leia ./agents/skills/data-driven-testing/ddt.md. Os testes são escritos ANTES da implementação e IRÃO FALHAR até que a lógica seja implementada:
+   - Sempre que for criar um novo elemento nos projetos Frontend Loja e Dashboard Admin leia ./agents/skills/ui-ux.md e siga as regras de ui-ux.
+   - **FLUXO TDD - Testes Primeiro:** Antes de implementar qualquer funcionalidade, leia ./agents/skills/ddt.md. Os testes são escritos ANTES da implementação e IRÃO FALHAR até que a lógica seja implementada:
      1. Escrever teste conforme especificação (MAP_SPEC.md)
      2. Executar o teste → DEVE FALHAR (lógica não implementada)
      3. Implementar a lógica de negócio

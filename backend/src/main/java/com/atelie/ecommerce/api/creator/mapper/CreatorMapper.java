@@ -2,6 +2,7 @@ package com.atelie.ecommerce.api.creator.mapper;
 
 import com.atelie.ecommerce.application.dto.creator.CreatorDTO;
 import com.atelie.ecommerce.application.dto.creator.CreatorRequest;
+import com.atelie.ecommerce.application.dto.creator.CreatorCouponDTO;
 import com.atelie.ecommerce.domain.creator.model.Creator;
 import com.atelie.ecommerce.domain.creator.model.CreatorStatus;
 import org.springframework.stereotype.Component;
@@ -67,5 +68,24 @@ public class CreatorMapper {
         } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+    /**
+     * Converte CreatorCoupon e detalhes do Cupom de Marketing para DTO.
+     * @param creatorCoupon vínculo do criador
+     * @param coupon detalhes do cupom no marketing
+     * @return DTO enriquecido
+     */
+    public CreatorCouponDTO toCreatorCouponDTO(com.atelie.ecommerce.domain.creator.model.CreatorCoupon creatorCoupon, com.atelie.ecommerce.domain.marketing.model.Coupon coupon) {
+        if (creatorCoupon == null || coupon == null) return null;
+        
+        return new CreatorCouponDTO(
+            creatorCoupon.getId(),
+            creatorCoupon.getCreatorId(),
+            coupon.getCode(),
+            creatorCoupon.getDiscountPercentage(),
+            coupon.getActive(),
+            coupon.getUsedCount(),
+            coupon.getUsageLimit()
+        );
     }
 }

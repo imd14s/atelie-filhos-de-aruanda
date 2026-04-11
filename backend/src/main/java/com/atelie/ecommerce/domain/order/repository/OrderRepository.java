@@ -19,6 +19,9 @@ public interface OrderRepository {
     List<Order> findByCreatedAtAfter(OffsetDateTime date);
     List<Order> findOrdersWithExpiredDocuments(OffsetDateTime now);
     
+    java.math.BigDecimal sumTotalSalesByCreator(java.util.UUID creatorId);
+    Integer countOrdersByCreator(java.util.UUID creatorId);
+    
     Order save(Order order);
     void deleteAll();
 }

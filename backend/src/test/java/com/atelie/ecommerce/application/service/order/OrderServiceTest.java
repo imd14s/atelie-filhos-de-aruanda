@@ -57,6 +57,9 @@ class OrderServiceTest {
     @Mock private ShippingService shippingService;
     @Mock private StaffNotificationService staffNotificationService;
     @Mock private com.atelie.ecommerce.domain.common.validation.SecurityValidator securityValidator;
+    @Mock private com.atelie.ecommerce.application.service.creator.CreatorCommissionService creatorCommissionService;
+    @Mock private com.atelie.ecommerce.domain.creator.repository.CreatorCouponRepository creatorCouponRepository;
+    @Mock private com.atelie.ecommerce.application.service.creator.CreatorService creatorService;
 
     private OrderService orderService;
  
@@ -81,7 +84,10 @@ class OrderServiceTest {
             couponService,
             staffNotificationService,
             shippingService,
-            securityValidator
+            securityValidator,
+            creatorCommissionService,
+            creatorCouponRepository,
+            creatorService
         );
         productId = UUID.randomUUID();
         variantId = UUID.randomUUID();

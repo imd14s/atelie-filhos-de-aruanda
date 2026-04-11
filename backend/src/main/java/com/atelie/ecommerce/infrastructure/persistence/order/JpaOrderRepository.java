@@ -73,4 +73,10 @@ public interface JpaOrderRepository extends JpaRepository<OrderEntity, UUID> {
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "items.variant.media", "user" })
     @Query("SELECT DISTINCT o FROM OrderEntity o WHERE o.user.name LIKE %:name% ORDER BY o.createdAt DESC")
     java.util.List<OrderEntity> findDistinctByUserNameContainingOrderByCreatedAtDesc(String name);
+
+    @Query("SELECT SUM(o.totalAmount) FROM OrderEntity o WHERE o.id IN (SELECT cc.orderId FROM CreatorCommissionEntity cc WHERE cc.creatorId = :creatorId)")
+    BigDecimal sumTotalSalesByCreator(UUID creatorId);
+
+    @Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.id IN (SELECT cc.orderId FROM CreatorCommissionEntity cc WHERE cc.creatorId = :creatorId)")
+    Integer countOrdersByCreator(UUID creatorId);
 }

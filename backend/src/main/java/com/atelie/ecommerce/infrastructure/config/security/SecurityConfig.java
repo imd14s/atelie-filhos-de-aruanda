@@ -124,9 +124,13 @@ public class SecurityConfig {
 
 		// Marketing e Analytics (Refatorados na Fase 6 - Batch 1)
 		.requestMatchers(HttpMethod.POST, "/api/analytics/events").permitAll()
-		.requestMatchers("/api/marketing/**").authenticated() // Granular RBAC via @PreAuthorize
-		.requestMatchers("/api/analytics-settings/**").authenticated() // Granular RBAC via @PreAuthorize
-		.requestMatchers("/api/abandoned-carts/**").authenticated() // Granular RBAC via @PreAuthorize
+		.requestMatchers("/api/marketing/**").authenticated()
+		.requestMatchers("/api/analytics-settings/**").authenticated()
+		.requestMatchers("/api/abandoned-carts/**").authenticated()
+		
+		// Creator Program
+		.requestMatchers(HttpMethod.POST, "/api/creator/apply").authenticated()
+		.requestMatchers("/api/creator/**").authenticated() // Granular RBAC via @PreAuthorize ('CREATOR')
 
                         // Admin: exige ADMIN ou EMPLOYEE
                         .requestMatchers("/api/admin/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_EMPLOYEE")

@@ -100,6 +100,16 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
         jpaRepository.deleteAll();
     }
 
+    @Override
+    public java.math.BigDecimal sumTotalSalesByCreator(java.util.UUID creatorId) {
+        return jpaRepository.sumTotalSalesByCreator(creatorId);
+    }
+
+    @Override
+    public Integer countOrdersByCreator(java.util.UUID creatorId) {
+        return jpaRepository.countOrdersByCreator(creatorId);
+    }
+
     private OrderEntity toEntity(Order order) {
         OrderEntity entity = new OrderEntity();
         if (order.getId() != null) {

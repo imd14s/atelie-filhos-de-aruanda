@@ -125,5 +125,5 @@ AtelieFilhosDeAruanda-/
 - **Naming**: camelCase para variáveis e funções
 - **Nomes**: Sempre descritivos (nunca usar apenas uma letra)
 - **Comentários**: Explique cada função (o que faz, o que espera, o que retorna)
-- **UI/UX**: Siga regras em `.agents/skills/ui-ux/ui-ux.md`
-- **Testes**: Siga fluxo TDD em `.agents/skills/data-driven-testing/ddt.md`
+- **UI/UX**: Siga regras em `.agents/skills/ui-ux.md`
+- **Testes**: Siga fluxo TDD em `.agents/skills/ddt.md`

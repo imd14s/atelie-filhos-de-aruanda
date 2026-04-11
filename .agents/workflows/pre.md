@@ -11,7 +11,7 @@ description:
 # workflow de contexto 
  - sempre Leia ./docs/MASTER_INDEX.md
  - Antes de imprementar uma funcionalidade leia ./agents/skills/data-driven-testing.md/ddt.md.
- - Sempre que for criar um novo elemento nos projetos Frontend Loja e Dashboard Admin leia .agents/skills/ui-ux/ui-ux.md.
+ - Sempre que for criar um novo elemento nos projetos Frontend Loja e Dashboard Admin leia .agents/skills/ui-ux.md.
  - mantenha atualizado as docs referente as tasks
 
 # debugs
@@ -23,4 +23,4 @@ description:
 
 # Regras de trabalho
 - Nunca modifique um Test eles são fontes de verdade.
-- Sempre que tiver que mexe em um Test explique para ao usuario porque precisa modificar e aguarde autorização. 
+- Sempre que tiver que mexe em um Test explique para ao usuario porque precisa modificar e aguarde autorização.
