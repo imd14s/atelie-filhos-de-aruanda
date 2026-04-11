@@ -23,6 +23,8 @@ import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jsoup.Jsoup;
+import org.jsoup.safety.Safelist;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
@@ -65,8 +67,9 @@ public class ProductService {
                 .orElseThrow(() -> new NotFoundException("Product not found with id: " + id));
     }
 
-@CacheEvict(value = "products", allEntries = true)
-@Transactional
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+    @CacheEvict(value = "products", allEntries = true)
+    @Transactional
 public Product saveProduct(Product product, MultipartFile[] images) {
 log.info("Iniciando criação de produto: {}", product.getName());
 
@@ -151,6 +154,7 @@ log.info("Imagens processadas e produto atualizado com sucesso");
 return persistenceMapper.toDomain(saved);
 }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
     @CacheEvict(value = "products", allEntries = true)
     @Transactional
     public Product updateProduct(UUID id, Product product, MultipartFile[] images) {
@@ -247,6 +251,7 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
         entity.setParentVariantId(domain.getParentVariantId());
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
     @Transactional
     @CacheEvict(value = "products", allEntries = true)
     public Product patchProduct(UUID id, Map<String, Object> updates) {
@@ -255,8 +260,15 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
 
         updates.forEach((key, value) -> {
             switch (key) {
-                case "name": entity.setName((String) value); break;
-                case "description": entity.setDescription((String) value); break;
+                case "name": 
+                    validateField("Product Name", (String) value, true, true, false);
+                    entity.setName((String) value); 
+                    break;
+                case "description": 
+                    String sanitized = sanitizeHtml((String) value);
+                    validateField("Product Description", sanitized, true, true, false);
+                    entity.setDescription(sanitized); 
+                    break;
                 case "active": entity.setActive((Boolean) value); break;
                 case "alertEnabled": entity.setAlertEnabled((Boolean) value); break;
                 case "price": entity.setPrice(new BigDecimal(value.toString())); break;
@@ -341,9 +353,23 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
     private void validateProductSecurity(Product product) {
         if (product == null) return;
         
-        // Nome e Descrição são os alvos principais de XSS
+        // Nome: Estritamente plain text (XSS Regex ativado)
         validateField("Product Name", product.getName(), true, true, false);
-        validateField("Product Description", product.getDescription(), true, true, false);
+        
+        // Descrição: Permite HTML seguro (sanitizado via Jsoup)
+        // O Jsoup já é nossa defesa contra XSS aqui, então desabilitamos a Regex de XSS para este campo
+        if (product.getDescription() != null) {
+            String sanitized = sanitizeHtml(product.getDescription());
+            // Validamos apenas SQLi no conteúdo sanitizado
+            validateField("Product Description", sanitized, false, true, false);
+            product.setDescription(sanitized);
+        }
+    }
+
+    private String sanitizeHtml(String value) {
+        if (value == null) return null;
+        // Permite um subconjunto seguro de tags (b, i, u, p, br, ul, li, etc)
+        return Jsoup.clean(value, Safelist.basic());
     }
 
     private void validateField(String fieldName, String value, boolean xss, boolean sqli, boolean path) {

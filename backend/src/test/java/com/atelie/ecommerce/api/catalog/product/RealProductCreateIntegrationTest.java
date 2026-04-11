@@ -59,7 +59,7 @@ public class RealProductCreateIntegrationTest {
         // Note: Field names mismatch Backend DTO (name vs title, etc)
         String frontendPayload = """
                 {
-                    "title": "Produto Teste Frontend",
+                    "name": "Produto Teste Frontend",
                     "description": "Descrição do produto enviado pelo front",
                     "price": 120.50,
                     "stock": 50,

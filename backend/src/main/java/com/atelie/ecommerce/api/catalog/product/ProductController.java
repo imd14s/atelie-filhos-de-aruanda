@@ -86,7 +86,7 @@ public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
      * @return Created product.
      */
     @PostMapping(consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
     public ResponseEntity<ProductResponse> create(
             @RequestPart("product") @Valid ProductCreateRequest request,
             @RequestPart(value = "images", required = false) MultipartFile[] images) {
@@ -107,7 +107,7 @@ public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
      * @return Updated product.
      */
     @PutMapping(value = "/{id}", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
     public ResponseEntity<ProductResponse> update(
             @PathVariable UUID id,
             @RequestPart(value = "product") @Valid ProductUpdateRequest request,
@@ -128,14 +128,14 @@ public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
      * @return 204 No Content.
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         productService.deleteProduct(id);
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
     public ResponseEntity<ProductResponse> partialUpdate(
             @PathVariable UUID id,
             @RequestBody Map<String, Object> updates) {
@@ -152,7 +152,7 @@ public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
      * @return 200 OK.
      */
     @PatchMapping("/{id}/active")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
     public ResponseEntity<Void> toggleActive(@PathVariable UUID id) {
         productService.toggleProductActive(id);
         return ResponseEntity.ok().build();
@@ -166,7 +166,7 @@ public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
      * @return 200 OK.
      */
     @PatchMapping("/{id}/alert")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
     public ResponseEntity<Void> toggleAlert(@PathVariable UUID id) {
         productService.toggleAlert(id);
         return ResponseEntity.ok().build();
@@ -179,7 +179,7 @@ public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
      * @return Response containing the URL and temporary image ID.
      */
     @PostMapping("/images")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
     public ResponseEntity<ProductImageResponse> uploadImage(@RequestParam("file") MultipartFile file) {
         return ResponseEntity.status(HttpStatus.CREATED).body(productService.uploadImage(file));
     }

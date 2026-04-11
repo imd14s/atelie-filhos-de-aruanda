@@ -31,28 +31,46 @@ public class ProductSpecification {
                         String escapedToken = SearchNormalizer.escapeLikePattern(token);
                         String searchPattern = "%" + escapedToken + "%";
 
-                        jakarta.persistence.criteria.Expression<String> translateName = cb.function(
+                        jakarta.persistence.criteria.Expression<String> translateVariantName = cb.function(
                                 "translate",
                                 String.class,
                                 cb.lower(variantsJoin.get("name")),
                                 cb.literal(SearchNormalizer.ACCENTED_CHARS),
                                 cb.literal(SearchNormalizer.PLAIN_CHARS)
                         );
-                        Predicate variantNameMatch = cb.like(translateName, searchPattern);
+                        Predicate variantNameMatch = cb.like(translateVariantName, searchPattern);
                         
-                        jakarta.persistence.criteria.Expression<String> translateDesc = cb.function(
+                        jakarta.persistence.criteria.Expression<String> translateProductName = cb.function(
+                                "translate",
+                                String.class,
+                                cb.lower(root.get("name")),
+                                cb.literal(SearchNormalizer.ACCENTED_CHARS),
+                                cb.literal(SearchNormalizer.PLAIN_CHARS)
+                        );
+                        Predicate productNameMatch = cb.like(translateProductName, searchPattern);
+                        
+                        jakarta.persistence.criteria.Expression<String> translateVariantDesc = cb.function(
                                 "translate",
                                 String.class,
                                 cb.lower(variantsJoin.get("description")),
                                 cb.literal(SearchNormalizer.ACCENTED_CHARS),
                                 cb.literal(SearchNormalizer.PLAIN_CHARS)
                         );
-                        Predicate descMatch = cb.like(translateDesc, searchPattern);
+                        Predicate variantDescMatch = cb.like(translateVariantDesc, searchPattern);
+
+                        jakarta.persistence.criteria.Expression<String> translateProductDesc = cb.function(
+                                "translate",
+                                String.class,
+                                cb.lower(root.get("description")),
+                                cb.literal(SearchNormalizer.ACCENTED_CHARS),
+                                cb.literal(SearchNormalizer.PLAIN_CHARS)
+                        );
+                        Predicate productDescMatch = cb.like(translateProductDesc, searchPattern);
                         
                         Predicate skuMatch = cb.like(cb.lower(variantsJoin.get("sku")), searchPattern);
                         
-                        // OR clause for current token in any field (Variant Name OR Description OR SKU)
-                        tokenPredicates.add(cb.or(variantNameMatch, descMatch, skuMatch));
+                        // OR clause for current token in any field
+                        tokenPredicates.add(cb.or(variantNameMatch, productNameMatch, variantDescMatch, productDescMatch, skuMatch));
                     }
                     // AND clause combine all tokens (e.g. "vela" AND "7")
                     predicates.add(cb.and(tokenPredicates.toArray(new Predicate[0])));

@@ -1,39 +1,56 @@
-# 🚀 Mega Operação: Pagamento Blindado & Hardening de Infraestrutura
+# Task: Roadmap para 100% de Cobertura Backend (DDT)
 
-Este plano visa atingir **100% de estabilidade**, **Zero Trust Security** e **cobertura total de testes (DDT)** nos módulos críticos do Ateliê Filhos de Aruanda.
+Este documento detalha as frentes de trabalho necessárias para atingir a cobertura total, priorizando módulos críticos de negócio e segurança.
 
-## 🛠️ Progresso da Operação
+## 📋 Checklist de Operação
 
-### 1. Módulo de Pagamento (Mercado Pago MPC) [CONCLUÍDO]
-- [x] **Hardening do PaymentService**: Implementação de validações Zero Trust para evitar injeções e garantir integridade dos payloads.
-- [x] **Suite DDT (PaymentServiceDDTTest)**: Cobertura total de fluxos (Preferência, Cliente, Busca) com cenários de falha e segurança.
-- [x] **Integração MPC**: Alinhamento com as recomendações de segurança do Mercado Pago.
+- [ ] **Seção 1: Núcleo de Vendas & Checkout (URGENTE)**
+    - [ ] `CheckoutService`: Cobrir 37+ branches de validação de impostos e cupons.
+    - [ ] `OrderService`: Testar 89+ branches de lógica de status e orquestração.
+    - [ ] `ReverseLogisticsService`: Implementar suite DDT (atualmente em 0%).
+    - [ ] `CheckoutValidationService`: Validar 47 branches de integridade do carrinho.
 
-### 2. Módulo de Estoque (Inventory) [CONCLUÍDO]
-- [x] **Hardening do InventoryService**: Proteção contra manipulação de quantidades negativas e injeções em SKUs.
-- [x] **Suite DDT (InventoryServiceDDTTest)**: Validação de movimentações de estoque, reservas e reconciliação.
+- [ ] **Seção 2: Catálogo & Inventário (CONSOLIDAÇÃO)**
+    - [ ] `ProductService`: Adicionar testes para os 100 branches legados restantes.
+    - [ ] `ProductVariantService`: Implementar cobertura de branch (atualmente em 0%).
+    - [ ] `InventoryService`: Validar integrações de baixa de estoque e reserva.
 
-### 3. Módulo de Catálogo (Product Service) [CONCLUÍDO]
-- [x] **Hardening do ProductService**: Implementação de `Zero Trust` em nomes, descrições, GTINs e metadados de variantes.
-- [x] **Suite DDT (ProductServiceDDTTest)**: 13 cenários validados (Criação, Busca, Falhas de Negócio, Security Injection).
-- [x] **Suite DDT (ProductVariantDDTTest)**: Validação modular das regras de negócio de variantes.
-- [x] **Conserto de Infraestrutura**: Ajustes de `findByIdWithLock` e imports de gateways.
+- [ ] **Seção 3: Marketing & Engajamento (AUTOMATIZAÇÃO)**
+    - [ ] `AbandonedCartService`: Implementar testes DDT do zero (0% coverage).
+    - [ ] `EmailQueueJob`: Testar estabilidade do processamento ascríncrono.
+    - [ ] `EmailTemplateService`: Validar renderização de templates dinâmicos.
 
-## 📈 Status de Cobertura (Módulo Catalog)
-- **Branch Coverage (ProductService)**: ~88.5% (Evoluindo para >90% com execução completa da suite).
-- **Test Pass Rate**: 100% nas suites críticas.
+- [ ] **Seção 4: Infraestrutura & API (POLIMENTO)**
+    - [ ] Auditoria de Mappers: Garantir 100% de cobertura nos mappers MapStruct.
+    - [ ] Controllers Auxiliares: Cobrir fluxos de exceção em `AdminPaymentController`, etc.
 
-## 🎯 Próximos Passos (Próximas Fases)
+## 📊 Metas de Cobertura
+- **Módulos Críticos**: 100% Branch Coverage.
+- **Módulos Auxiliares**: >90% Branch Coverage.
+- **Global**: 100% Instruction Coverage.
 
-### Fase 14: Auditoria Final de Cobertura (JaCoCo Full)
-- [ ] Executar build completo com todos os testes integrados para consolidar métricas do JaCoCo.
-- [ ] Identificar e cobrir remanescentes de branches em `updateProduct` (fluxos de imagens e ordenação).
+## 🤖 Orientações Técnicas para Agentes (Contexto de Execução)
 
-### Fase 15: Hardening de Endpoints (Controllers)
-- [ ] Aplicar DDT nos Controllers de Pagamento e Catálogo para garantir que o `@Valid` e o tratamento de exceções (GlobalExceptionHandler) estejam blindados.
+Para garantir a consistência e qualidade, siga estas diretrizes ao executar as tarefas:
 
-### Fase 16: Verificação de Build Guard (pre-push.sh)
-- [ ] Rodar `pre-push.sh` integral para garantir que nenhuma alteração quebrou contratos de frontend ou backend.
+### 1. Padrão DDT (Data-Driven Testing)
+- **Framework**: JUnit 5 com `@ParameterizedTest`.
+- **Provedores**: Utilize classes estáticas que implementam `ArgumentsProvider` para separar os dados do teste da lógica.
+- **Referência Ouro**: Veja [ProductServiceDDTTest.java](file:///home/imdias/workspace/AtelieFilhosDeAruanda-/backend/src/test/java/com/atelie/ecommerce/application/service/catalog/product/ProductServiceDDTTest.java) como modelo de implementação.
 
----
-> ⚠️ **Nota de Engenharia:** Seguimos estritamente o padrão DDT e Zero Trust. O código é a única fonte da verdade, validado por testes exaustivos.
+### 2. Arquitetura e Isolação
+- **Clean Architecture**: Mantenha a separação entre `Service` (Negócio), `Domain` (Entidades) e `Infrastructure` (Persistência/External).
+- **Mocks**: Utilize Mockito (`BDDMockito` style: `given(...).willReturn(...)`) para todas as dependências do serviço.
+- **Banco de Dados**: Testes de Integração de Controller devem usar o profile `test` (H2 em memória).
+
+### 3. Segurança e Validação
+- **RBAC**: Sempre valide as roles `ADMIN`, `EMPLOYEE` e `CUSTOMER` via `@WithMockUser`.
+- **Hardening**: Testes de serviço devem incluir tentativas de injeção (SQLi/XSS) para validar os mecanismos de limpeza.
+- **Status Codes**: Garanta que erros de validação retornem `422 Unprocessable Entity` via `GlobalExceptionHandler`.
+
+### 4. Ciclo de Vida
+1. Leia a Spec correspondente no `docs/spec/`.
+2. Execute o JaCoCo para identificar o gap de branch exato.
+3. Crie o teste que falha (Red).
+4. Implemente a cobertura/refatoração necessária (Green).
+5. Valide no terminal (`mvn test`).

@@ -41,6 +41,8 @@ class ProductSpecificationTest {
         p1.setId(UUID.randomUUID());
         p1.setActive(true);
         p1.setCategory(category);
+        p1.setName("Vela de 7 Dias");
+        p1.setDescription("Descrição da Vela");
         
         ProductVariantEntity v1 = p1.ensureMainVariant();
         v1.setId(UUID.randomUUID());
@@ -54,6 +56,8 @@ class ProductSpecificationTest {
         p2.setId(UUID.randomUUID());
         p2.setActive(true);
         p2.setCategory(category);
+        p2.setName("Tridente de Exú");
+        p2.setDescription("Descrição do Tridente");
 
         ProductVariantEntity v2 = p2.ensureMainVariant();
         v2.setId(UUID.randomUUID());
@@ -67,6 +71,7 @@ class ProductSpecificationTest {
         p3.setId(UUID.randomUUID());
         p3.setActive(false);
         p3.setCategory(category);
+        p3.setName("Incenso Inativo");
 
         ProductVariantEntity v3 = p3.ensureMainVariant();
         v3.setId(UUID.randomUUID());

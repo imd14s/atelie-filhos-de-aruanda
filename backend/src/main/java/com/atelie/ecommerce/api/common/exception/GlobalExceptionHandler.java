@@ -293,6 +293,27 @@ public class GlobalExceptionHandler {
         }
 
         /**
+         * Trata erros de validação de entidade disparados pelo domínio ou serviço.
+         * Retorna 422 Unprocessable Entity.
+         */
+        @ExceptionHandler(InvalidEntityException.class)
+        public ResponseEntity<ErrorResponse> handleInvalidEntity(
+                        InvalidEntityException ex,
+                        HttpServletRequest request) {
+
+                log.warn("Entidade inválida interceptada (422 Unprocessable): {}", ex.getMessage());
+                ErrorResponse response = new ErrorResponse(
+                                "about:blank",
+                                "Entidade Inválida",
+                                HttpStatus.UNPROCESSABLE_ENTITY.value(),
+                                ex.getMessage(),
+                                request.getRequestURI());
+
+                error4xxCounter.increment();
+                return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(response);
+        }
+
+        /**
          * Trata erros de regra de negócio.
          * Retorna 422 Unprocessable Entity.
          */
