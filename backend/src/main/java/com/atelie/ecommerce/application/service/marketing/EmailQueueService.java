@@ -1,8 +1,10 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import com.atelie.ecommerce.domain.marketing.event.EmailCreatedEvent;
 import com.atelie.ecommerce.domain.marketing.gateway.EmailQueueGateway;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +24,7 @@ import org.springframework.data.domain.Pageable;
 public class EmailQueueService {
 
     private final EmailQueueGateway emailQueueGateway;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public Page<EmailQueue> listAll(Pageable pageable) {
@@ -62,7 +65,9 @@ public class EmailQueueService {
 
     @Transactional
     public EmailQueue save(EmailQueue domain) {
-        return emailQueueGateway.save(domain);
+        EmailQueue saved = emailQueueGateway.save(domain);
+        eventPublisher.publishEvent(new EmailCreatedEvent(saved.getId(), saved.getPriority()));
+        return saved;
     }
 
     @Transactional(readOnly = true)

@@ -115,6 +115,7 @@ Requires authenticated user (no body needed)
 | **Opt-in** | Assinatura apenas para usuários autenticados |
 | **Opt-out** | Cancelamento via token sem necessidade de autenticação |
 | **Soft delete** | Cancelamento marca data de unsubscribe sem excluir registro |
+| **Motor de Envio** | Arquitetura Zero-Polling (Envio Instantâneo via Eventos) |
 
 ---
 

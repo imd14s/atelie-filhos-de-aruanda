@@ -71,6 +71,7 @@ Requires ADMIN or STAFF role via `@PreAuthorize("hasRole('ADMIN') or hasRole('ST
 | **Horas após abandono** | Tempo antes de iniciar sequência de e-mails |
 | **Sequência de lembretes** | Intervalos em horas para envio de e-mails |
 | **Template de e-mail** | ID do template de e-mail a ser utilizado |
+| **Motor de Envio** | Arquitetura Zero-Polling (Gatilhos Reativos) |
 
 ---
 

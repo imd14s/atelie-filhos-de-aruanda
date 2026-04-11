@@ -113,6 +113,7 @@ Requires ADMIN or EMPLOYEE role via `@PreAuthorize("hasRole('ADMIN') or hasRole(
 | **Segmentos** | ALL, NEW_CUSTOMERS, INACTIVE, SPECIFIC_LIST |
 | **Agendamento** | Campanhas podem ser agendadas para data futura |
 | **Template** | ID do template de e-mail a ser utilizado |
+| **Motor de Envio** | Arquitetura Zero-Polling (Envio Assíncrono via TaskScheduler) |
 
 ---
 

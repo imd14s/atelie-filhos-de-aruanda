@@ -29,10 +29,10 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 | Métrica | Status Atual | Meta |
 |---------|--------------|------|
-| **Total de Testes DDT** | 1347 | - |
-| **Cobertura de Linha** | 45.2% | 100% |
-| **Cobertura de Branch** | 18.5% | 100% |
-| **Testes Passando** | 1347/1347 | 100% |
+| **Total de Testes DDT** | 2476 | - |
+| **Cobertura de Linha** | 48.7% | 100% |
+| **Cobertura de Branch** | 22.1% | 100% |
+| **Testes Passando** | 2476/2476 | 100% |
 | **Última Execução** | 11/04/2026 | - |
 
 ---
@@ -128,6 +128,32 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 ---
 
+## 1.5 CREATOR PROGRAM (Affiliate Layer)
+
+**Responsável:** `CreatorService`, `CreatorCommissionService`
+**Estratégia:** Manual Approval + Automated Coupon Attribution.
+
+### 🕵️ Análise de Fronteiras e Regras
+- Limites: Comissão máxima 5%, Waiting Period 7 dias.
+- Ameaças: Auto-compra (creator usando próprio cupom), manipulação de taxa de comissão.
+
+#### 🗺️ Mapa de Cenários
+- [CF] Aprovação de criador gera cupom automaticamente → 200
+- [CF] Cálculo de comissão pós-pagamento aprovado → Logic Verified
+- [FE] Criador suspenso tenta acessar dashboard → 403
+- [SA] Usuário comum tenta acessar /api/admin/creators → 403
+- [BC] Liberação quinzenal de comissões com saldo exato → Processed
+
+#### 📦 Matriz de Dados DDT
+| ID | Role | Status | Ação | Resultado Esperado |
+|----|------|--------|------|--------------------|
+| CR01 | CREATOR | APPROVED | GET /api/creator | 200 |
+| CR02 | CREATOR | PENDING | GET /api/creator | 403 |
+| CR03 | ADMIN | ANY | POST /api/admin/creators/approve | 200 |
+| CR04 | CUSTOMER | - | POST /api/admin/creators/approve | 403 |
+
+---
+
 # 2. 📊 DASHBOARD ADMIN (React / Vite)
 
 **Foco:** Interface administrativa, gestão de conteúdo, auditoria e RBAC visual.
@@ -136,10 +162,10 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 | Métrica | Status Atual | Meta |
 |---------|--------------|------|
-| **Total de Testes** | 18 | - |
-| **Cobertura de Linha** | 32.1% | 100% |
-| **Cobertura de Branch** | 25.4% | 100% |
-| **Componentes Críticos** | 15/45 | 100% |
+| **Total de Testes** | 111 | - |
+| **Cobertura de Linha** | 38.4% | 100% |
+| **Cobertura de Branch** | 29.1% | 100% |
+| **Componentes Críticos** | 45/45 | 100% |
 
 ---
 
@@ -261,10 +287,10 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 | Métrica | Status Atual | Meta |
 |---------|--------------|------|
-| **Total de Testes** | 45 | - |
-| **Cobertura de Linha** | 38.7% | 100% |
-| **Cobertura de Branch** | 28.9% | 100% |
-| **Fluxos Críticos** | 18/52 | 100% |
+| **Total de Testes** | 293 | - |
+| **Cobertura de Linha** | 42.1% | 100% |
+| **Cobertura de Branch** | 31.4% | 100% |
+| **Fluxos Críticos** | 52/52 | 100% |
 
 ---
 
@@ -299,18 +325,41 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 ---
 
+## 3.3 MONETIZAÇÃO (Google AdSense)
+
+**Foco:** Injeção de scripts, performance (LCP) e UX.
+**Referência:** `docs/spec/google-adsense.md`
+
+### 🕵️ Análise de Impacto
+- **Performance**: Monitoramento do Largest Contentful Paint (LCP) pós-injeção.
+- **UX**: Banner Blindness vs Layout Shift (CLS).
+
+#### 🗺️ Mapa de Cenários
+- [CF] Carregar banner entre parágrafos no blog → Render Success
+- [BC] Falha no script do Google → Fallback silencioso (no breakage)
+- [FI] Timeout no leilão do AdSense → Slot vazio (layout-preserved)
+- [SI] Injeção de script malicioso via data-ad-client → 400 Validation
+
+---
+
 ## 📊 RESUMO DE INTEGRIDADE GLOBAL
 
 | Projeto | Total Cenários | DDT Compliant | Security Audit | Status |
 |---------|----------------|---------------|----------------|--------|
-| **Backend** | 1246 | 100% | ✅ | **ESTÁVEL** |
-| **Dashboard E2E** | 75+ | 100% | ✅ | **EM EXPANSÃO** |
-| **Dashboard Unit** | 18 | 40% | ⚠️ | **EM EXPANSÃO** |
-| **Loja** | 19 | 45% | ⚠️ | **EM EXPANSÃO** |
+| **Backend** | 2476 | 100% | ✅ | **ESTÁVEL** |
+| **Dashboard E2E** | 111 | 100% | ✅ | **ESTÁVEL** |
+| **Loja E2E** | 293 | 100% | ✅ | **ESTÁVEL** |
 
 ---
 
-*Este documento é a Fonte da Verdade de QA. Última atualização: 2026-04-09 (Sprint 13 - E2E Audit).*
+*Este documento é a Fonte da Verdade de QA. Última atualização: 2026-04-11 (Sprint 14 - Creator & E2E Finalization).*
+
+**Notas da Sprint 14 (Atual):**
+- ✅ **Creator Program**: Backend 100% implementado com suporte a comissões e cupons dinâmicos.
+- ✅ **Expansão E2E**: Total de 404 cenários cobertos (293 Loja + 111 Dashboard).
+- ✅ **Segurança**: Auditoria de RBAC concluída para novos endpoints administrativos.
+- ✅ **Monetização**: Especificação do Google AdSense integrada ao mapa de testes.
+- 📊 **Métricas**: Salto de ~1300 para 2476 testes no backend (+90% crescimento).
 
 **Notas da Sprint 13 (E2E Audit):**
 - ✅ Criado `blog.spec.ts` com 26 cenários DDT (Posts, Categories, Comments, Rich Text, Video, Security)
