@@ -61,11 +61,16 @@ public class ProductMediaIntegrityTest {
     void updateProduct_ChangeCover_ShouldSucceedWithoutConflict() throws Exception {
         // 1. Criar produto com imagem A como capa
         var createReq = new ProductCreateRequest();
+        createReq.setName("Test Product");
+        createReq.setPrice(BigDecimal.TEN);
+        createReq.setWeight(BigDecimal.ONE);
+        createReq.setHeight(BigDecimal.ONE);
+        createReq.setWidth(BigDecimal.ONE);
+        createReq.setLength(BigDecimal.ONE);
         createReq.setCategoryId(category.getId());
         createReq.setActive(true);
-
         var variant = new ProductCreateRequest.VariantRequest();
-        variant.setName("Test Product");
+        variant.setName("Test Product - Main");
         variant.setSku("SKU-123");
         variant.setPrice(BigDecimal.TEN);
         variant.setStock(10);
@@ -95,6 +100,12 @@ public class ProductMediaIntegrityTest {
 
         // 2. Atualizar produto trocando capa para imagem B
         var updateReq = new ProductUpdateRequest();
+        updateReq.setName("Test Product Updated");
+        updateReq.setPrice(BigDecimal.TEN);
+        updateReq.setWeight(BigDecimal.ONE);
+        updateReq.setHeight(BigDecimal.ONE);
+        updateReq.setWidth(BigDecimal.ONE);
+        updateReq.setLength(BigDecimal.ONE);
         updateReq.setCategoryId(category.getId());
         updateReq.setActive(true);
 
@@ -137,10 +148,16 @@ public class ProductMediaIntegrityTest {
     void updateProduct_WithMultipleImagesAndNoCover_ShouldAutoAssignFirstImageAsCover() throws Exception {
         // Setup initial product
         var createReq = new ProductCreateRequest();
+        createReq.setName("Auto Cover Test");
+        createReq.setPrice(BigDecimal.TEN);
+        createReq.setWeight(BigDecimal.ONE);
+        createReq.setHeight(BigDecimal.ONE);
+        createReq.setWidth(BigDecimal.ONE);
+        createReq.setLength(BigDecimal.ONE);
         createReq.setCategoryId(category.getId());
         createReq.setActive(true);
         var v = new ProductCreateRequest.VariantRequest();
-        v.setName("Auto Cover Test");
+        v.setName("Auto Cover Test - Main");
         v.setSku("SKU-AUTO-" + UUID.randomUUID().toString().substring(0, 8));
         v.setPrice(BigDecimal.TEN);
         v.setStock(10);
@@ -160,6 +177,12 @@ public class ProductMediaIntegrityTest {
 
         // Update with 2 images, none marked as cover
         var updateReq = new ProductUpdateRequest();
+        updateReq.setName("Auto Cover Test");
+        updateReq.setPrice(BigDecimal.TEN);
+        updateReq.setWeight(BigDecimal.ONE);
+        updateReq.setHeight(BigDecimal.ONE);
+        updateReq.setWidth(BigDecimal.ONE);
+        updateReq.setLength(BigDecimal.ONE);
         updateReq.setCategoryId(category.getId());
         updateReq.setActive(true);
         var vUpdate = new ProductUpdateRequest.VariantRequest();
@@ -200,6 +223,12 @@ public class ProductMediaIntegrityTest {
     void updateProduct_WithVideoAsFirstMedia_ShouldAssignFirstIMAGEAsCover() throws Exception {
         // Setup initial product
         var createReq = new ProductCreateRequest();
+        createReq.setName("Video Cover Test");
+        createReq.setPrice(BigDecimal.TEN);
+        createReq.setWeight(BigDecimal.ONE);
+        createReq.setHeight(BigDecimal.ONE);
+        createReq.setWidth(BigDecimal.ONE);
+        createReq.setLength(BigDecimal.ONE);
         createReq.setCategoryId(category.getId());
         createReq.setActive(true);
         String dynamicSku = "SKU-VIDEO-" + UUID.randomUUID().toString().substring(0, 8);
@@ -224,6 +253,12 @@ public class ProductMediaIntegrityTest {
 
         // Update with Video first, then Image
         var updateReq = new ProductUpdateRequest();
+        updateReq.setName("Video Cover Test");
+        updateReq.setPrice(BigDecimal.TEN);
+        updateReq.setWeight(BigDecimal.ONE);
+        updateReq.setHeight(BigDecimal.ONE);
+        updateReq.setWidth(BigDecimal.ONE);
+        updateReq.setLength(BigDecimal.ONE);
         updateReq.setCategoryId(category.getId());
         updateReq.setActive(true);
         var vUpdate = new ProductUpdateRequest.VariantRequest();

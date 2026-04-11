@@ -10,6 +10,7 @@ import com.atelie.ecommerce.api.catalog.product.mapper.ProductRequestMapper;
 import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
 import com.atelie.ecommerce.api.catalog.product.hateoas.ProductAssembler;
 
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -131,6 +132,16 @@ public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         productService.deleteProduct(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ProductResponse> partialUpdate(
+            @PathVariable UUID id,
+            @RequestBody Map<String, Object> updates) {
+        log.info("Partial update for product: {}", id);
+        Product updatedProduct = productService.patchProduct(id, updates);
+        return ResponseEntity.ok(responseMapper.toResponse(updatedProduct));
     }
 
     /**

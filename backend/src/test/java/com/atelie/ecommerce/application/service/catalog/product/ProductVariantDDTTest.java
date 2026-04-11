@@ -107,8 +107,19 @@ private ProductService productService;
         String sku,
         BigDecimal price,
         Integer stock,
-        boolean isMain
-    ) {}
+        boolean isMain,
+        String gtin,
+        String color,
+        String size
+    ) {
+        public VariantData(String name, String sku, BigDecimal price, Integer stock, boolean isMain) {
+            this(name, sku, price, stock, isMain, null, null, null);
+        }
+        
+        public VariantData(String name, String sku, BigDecimal price, Integer stock, boolean isMain, String gtin) {
+            this(name, sku, price, stock, isMain, gtin, null, null);
+        }
+    }
 
     static Stream<VariantScenario> productVariantScenarios() {
         return Stream.of(
@@ -230,6 +241,33 @@ private ProductService productService;
                 true,
                 ".*[Ii]nvalid.*|[Pp]ath.*|[Tt]raversal.*",
                 "CRITICAL"
+            ),
+            new VariantScenario(
+                "V13",
+                "[SI] SQL Injection no GTIN",
+                List.of(new VariantData("V1", "SKU-001", new BigDecimal("100.00"), 10, true, "123' OR '1'='1")),
+                1,
+                true,
+                "GTIN.*SQL",
+                "CRITICAL"
+            ),
+            new VariantScenario(
+                "V14",
+                "[SI] XSS na Cor da variante",
+                List.of(new VariantData("V1", "SKU-002", new BigDecimal("100.00"), 10, true, "123456", "<script>alert('color')</script>", "XL")),
+                1,
+                true,
+                "Color.*XSS",
+                "CRITICAL"
+            ),
+            new VariantScenario(
+                "V15",
+                "[SI] SQL Injection no Tamanho",
+                List.of(new VariantData("V1", "SKU-003", new BigDecimal("100.00"), 10, true, "123456", "Vermelho", "XL' OR 1=1 --")),
+                1,
+                true,
+                "Size.*SQL",
+                "CRITICAL"
             )
         );
     }
@@ -310,9 +348,9 @@ private ProductService productService;
             assertTrue(scenario.shouldFail(), "Cenário não deveria falhar: " + scenario.description() + " - Erro: " + e.getMessage());
             
             if (scenario.expectedErrorPattern() != null) {
-                String pattern = ".*" + scenario.expectedErrorPattern().toLowerCase().replace(".*", "") + ".*";
-                String message = e.getMessage().toLowerCase();
-                boolean matches = Pattern.compile(pattern).matcher(message).find();
+                String pattern = scenario.expectedErrorPattern();
+                String message = e.getMessage();
+                boolean matches = Pattern.compile(pattern, Pattern.CASE_INSENSITIVE).matcher(message).find();
                 
                 assertTrue(matches || 
                           e.getClass().getSimpleName().contains("Validation") || 
@@ -333,6 +371,9 @@ private ProductService productService;
                 .price(data.price())
                 .stockQuantity(data.stock())
                 .isMain(data.isMain())
+                .gtin(data.gtin())
+                .color(data.color())
+                .size(data.size())
                 .active(true)
                 .build();
             variants.add(variant);

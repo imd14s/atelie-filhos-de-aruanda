@@ -148,7 +148,7 @@ public class ProductVariantEntity {
 
     public ProductVariantEntity(ProductEntity product, String sku, String gtin, BigDecimal price, 
             Integer stockQuantity, String color, String size, boolean active) {
-        this(product, sku, (product != null ? product.getName() : null), null, price, stockQuantity, 
+        this(product, sku, null, null, price, stockQuantity, 
              BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, active, true);
         this.gtin = gtin;
         this.color = color;

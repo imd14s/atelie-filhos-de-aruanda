@@ -68,13 +68,26 @@ public class ProductControllerIntegrationTest {
 
     private ProductCreateRequest createBaseRequest(String name) {
         ProductCreateRequest request = new ProductCreateRequest();
+        request.setName(name);
+        request.setDescription("Product Description");
+        request.setPrice(new BigDecimal("99.90"));
+        request.setOriginalPrice(new BigDecimal("120.00"));
+        request.setWeight(new BigDecimal("0.5"));
+        request.setHeight(new BigDecimal("10"));
+        request.setWidth(new BigDecimal("15"));
+        request.setLength(new BigDecimal("20"));
         request.setCategoryId(category.getId());
         request.setActive(true);
 
         ProductCreateRequest.VariantRequest variant = new ProductCreateRequest.VariantRequest();
-        variant.setName(name);
-        variant.setDescription("Description");
+        variant.setName(name + " - Main");
+        variant.setDescription("Variant Description");
         variant.setPrice(new BigDecimal("99.90"));
+        variant.setStock(10);
+        variant.setWeight(new BigDecimal("0.5"));
+        variant.setHeight(new BigDecimal("10"));
+        variant.setWidth(new BigDecimal("15"));
+        variant.setLength(new BigDecimal("20"));
         variant.setIsMain(true);
 
         request.setVariants(List.of(variant));
@@ -159,5 +172,27 @@ public class ProductControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(1)))
                 .andExpect(jsonPath("$.content[0].title").value("Category Product"));
+    }
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void patchProduct_ShouldSucceed() throws Exception {
+        UUID productId = UUID.randomUUID();
+        
+        com.atelie.ecommerce.domain.catalog.model.Product mockDomain = com.atelie.ecommerce.domain.catalog.model.Product.builder()
+                .id(productId)
+                .name("Patched Name")
+                .description("Original Description")
+                .build();
+        
+        given(productService.patchProduct(any(), any())).willReturn(mockDomain);
+
+        java.util.Map<String, Object> updates = new java.util.HashMap<>();
+        updates.put("name", "Patched Name");
+
+        mockMvc.perform(patch("/api/products/{id}", productId)
+                .content(objectMapper.writeValueAsString(updates))
+                .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Patched Name"));
     }
 }

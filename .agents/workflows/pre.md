@@ -20,3 +20,7 @@ description:
 
 # hierarquia
 - respeite a hierarquia banco de dados > tests backend(API) > backend(API) > tests projetos frontend > projeto frontend. essa é a hierarquia de fonte de verdade.
+
+# Regras de trabalho
+- Nunca modifique um Test eles são fontes de verdade.
+- Sempre que tiver que mexe em um Test explique para ao usuario porque precisa modificar e aguarde autorização. 

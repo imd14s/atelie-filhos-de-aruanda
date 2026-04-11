@@ -24,14 +24,91 @@ public class CheckoutValidationService {
     private static final int MAX_QUANTITY_PER_ITEM = 99;
     private static final int MAX_ITEMS_IN_CART = 50;
 
-    private static final Set<String> VALID_PAYMENT_METHODS = Set.of(
-        "pix", "credit_card", "debit_card", "boleto", "mercado_pago"
+    private static final java.util.regex.Pattern XSS_PATTERN = java.util.regex.Pattern.compile(
+        "<[^>]*>|script|javascript|onerror|onload|onclick",
+        java.util.regex.Pattern.CASE_INSENSITIVE
+    );
+    
+    private static final java.util.regex.Pattern SQL_INJECTION_PATTERN = java.util.regex.Pattern.compile(
+        "\\b(SELECT|INSERT|UPDATE|DELETE|DROP|UNION|ALTER|CREATE|TRUNCATE)\\b|;|--|\\bxp_\\b|'\\s*or\\s*'",
+        java.util.regex.Pattern.CASE_INSENSITIVE
+    );
+
+    private static final java.util.Set<String> VALID_PAYMENT_METHODS = java.util.Set.of(
+        "pix", "card", "credit_card", "debit_card", "boleto", "mercado_pago"
     );
 
     private final InventoryService inventoryService;
     private final CouponService couponService;
     private final ProductGateway productGateway;
     private final ProductVariantGateway variantGateway;
+
+    public void validateSafeInput(com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest request) {
+        // 1. Validar campos básicos de identidade
+        validateStringSafe("Nome do cliente", request.customerName(), true, true, true);
+        validateStringSafe("Email do cliente", request.customerEmail(), true, true, true);
+        validateStringSafe("Documento do cliente", request.customerDocument(), false, false, true);
+        validateStringSafe("Telefone do cliente", request.customerPhone(), false, true, true);
+
+        // 2. Validar endereço de frete (sanitização total)
+        if (request.shipping() != null) {
+            validateStringSafe("Rua", request.shipping().street(), false, true, true);
+            validateStringSafe("Número", request.shipping().number(), false, true, true);
+            validateStringSafe("Complemento", request.shipping().complement(), false, true, true);
+            validateStringSafe("Bairro", request.shipping().neighborhood(), false, true, true);
+            validateStringSafe("Cidade", request.shipping().city(), false, true, true);
+            validateStringSafe("Estado", request.shipping().state(), false, true, true);
+            validateStringSafe("CEP", request.shipping().zipCode(), false, true, true);
+            
+            if (request.shipping().price() != null && request.shipping().price().compareTo(BigDecimal.ZERO) < 0) {
+                throw new IllegalArgumentException("Preço do frete não pode ser negativo");
+            }
+        }
+
+        // 3. Validar cupons e UTMs
+        validateStringSafe("Código do cupom", request.couponCode(), false, true, true);
+        validateStringSafe("UTM Source", request.utmSource(), false, true, true);
+        validateStringSafe("UTM Medium", request.utmMedium(), false, true, true);
+        validateStringSafe("UTM Campaign", request.utmCampaign(), false, true, true);
+
+        // 4. Validar preços e regras de negócio
+        if (request.discount() != null && request.discount().compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Desconto não pode ser negativo");
+        }
+
+        validatePaymentMethod(request.paymentMethod());
+        
+        if (request.items() == null || request.items().isEmpty()) {
+            throw new IllegalArgumentException("O pedido deve conter itens");
+        }
+    }
+
+    /**
+     * Valida se uma string é segura contra XSS e SQL Injection.
+     * @param fieldName Nome do campo para a mensagem de erro
+     * @param value Valor a ser validado
+     * @param required Se o campo é obrigatório
+     * @param checkXss Se deve checar XSS
+     * @param checkSql Se deve checar SQLi
+     */
+    private void validateStringSafe(String fieldName, String value, boolean required, boolean checkXss, boolean checkSql) {
+        if (value == null || value.isBlank()) {
+            if (required) {
+                throw new IllegalArgumentException(fieldName + " é obrigatório");
+            }
+            return;
+        }
+
+        if (checkXss && XSS_PATTERN.matcher(value).find()) {
+            log.warn("Tentativa de XSS detectada no campo: {}", fieldName);
+            throw new IllegalArgumentException(fieldName + " contém caracteres inválidos (Security Alert)");
+        }
+
+        if (checkSql && SQL_INJECTION_PATTERN.matcher(value).find()) {
+            log.warn("Tentativa de SQL Injection detectada no campo: {}", fieldName);
+            throw new IllegalArgumentException(fieldName + " contém caracteres inválidos (Security Alert)");
+        }
+    }
 
     public void validatePaymentMethod(String paymentMethod) {
         if (paymentMethod == null || paymentMethod.isBlank()) {

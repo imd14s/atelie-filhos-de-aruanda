@@ -268,6 +268,35 @@ class MercadoPagoGatewayAdapterDDTTest {
             assertEquals(0, searchResult.getTotal());
             assertTrue(searchResult.getTransactions().isEmpty());
         }
+
+        @Test
+        @DisplayName("[BC] T14b: Buscar transações com paginação total nula")
+        void searchTransactions_NullTotal() {
+            Map<String, Object> payload = Map.of(
+                "results", List.of(Map.of("id", "123")),
+                "paging", new HashMap<String, Object>() {{ put("total", null); }}
+            );
+            ServiceResult result = new ServiceResult(true, "mercadopago", payload, null);
+            when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), anyString())).thenReturn(result);
+
+            TransactionSearchResult searchResult = adapter.searchTransactions(0, 10);
+
+            assertEquals(1, searchResult.getTotal());
+        }
+
+        @Test
+        @DisplayName("[BC] T14c: Buscar transações com mapa de paginação nulo")
+        void searchTransactions_NullPaging() {
+            Map<String, Object> payload = Map.of(
+                "results", List.of(Map.of("id", "123"))
+            );
+            ServiceResult result = new ServiceResult(true, "mercadopago", payload, null);
+            when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), anyString())).thenReturn(result);
+
+            TransactionSearchResult searchResult = adapter.searchTransactions(0, 10);
+
+            assertEquals(1, searchResult.getTotal());
+        }
     }
 
     // ========================================================================
@@ -439,6 +468,33 @@ class MercadoPagoGatewayAdapterDDTTest {
         }
 
         @Test
+        @DisplayName("[BC] T23b: Buscar pagamento com payload incompleto")
+        void findByExternalId_IncompletePayload() {
+            Map<String, Object> payload = new HashMap<>(); // Tudo nulo
+            ServiceResult result = new ServiceResult(true, "mercadopago", payload, null);
+            when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), anyString())).thenReturn(result);
+
+            TransactionResult txResult = adapter.findByExternalId("MP-EMPTY", true);
+
+            assertNotNull(txResult);
+            assertNull(txResult.getExternalId());
+            assertEquals("pending", txResult.getStatus());
+        }
+
+        @Test
+        @DisplayName("[BC] T23c: Buscar pagamento com payload sem valor")
+        void findByExternalId_NoAmount() {
+            Map<String, Object> payload = Map.of("id", "123", "status", "approved");
+            ServiceResult result = new ServiceResult(true, "mercadopago", payload, null);
+            when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), anyString())).thenReturn(result);
+
+            TransactionResult txResult = adapter.findByExternalId("123", true);
+
+            assertNotNull(txResult);
+            assertNull(txResult.getAmount());
+        }
+
+        @Test
         @DisplayName("[CF] T24: Buscar pagamento por ID externo - sandbox")
         void findByExternalId_Sandbox() {
             Map<String, Object> payload = Map.of(
@@ -475,6 +531,129 @@ class MercadoPagoGatewayAdapterDDTTest {
 
             assertNotNull(txResult);
             assertTrue(txResult.isError());
+        }
+    }
+
+    // ========================================================================
+    // SEÇÃO 7: Assinaturas Recorrentes (T27-T32)
+    // ========================================================================
+
+    @Nested
+    @DisplayName("Gestão de Assinaturas")
+    class SubscriptionManagement {
+
+        @Test
+        @DisplayName("[CF] T27: Criar assinatura com sucesso")
+        void createSubscription_Success() {
+            Map<String, Object> payload = Map.of("id", "sub_123");
+            ServiceResult result = new ServiceResult(true, "mercadopago", payload, null);
+            when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), eq("PRODUCTION"))).thenReturn(result);
+
+            Map<String, Object> data = Map.of("plan_id", "plan_abc", "payer_email", "test@test.com");
+            String subId = adapter.createSubscription(data);
+
+            assertEquals("sub_123", subId);
+            verify(orchestrator).execute(eq(ServiceType.PAYMENT), argThat(req -> 
+                "CREATE_SUBSCRIPTION".equals(req.get("action")) && "plan_abc".equals(req.get("plan_id"))), anyString());
+        }
+
+        @Test
+        @DisplayName("[FE] T28: Criar assinatura com erro no gateway")
+        void createSubscription_GatewayError() {
+            ServiceResult result = new ServiceResult(false, "mercadopago", Map.of("message", "Plan not found"), "Error");
+            when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), anyString())).thenReturn(result);
+
+            assertThrows(RuntimeException.class, () -> adapter.createSubscription(Map.of()));
+        }
+
+        @Test
+        @DisplayName("[CF] T29: Cancelar assinatura")
+        void cancelSubscription_Success() {
+            adapter.cancelSubscription("sub_123");
+            verify(orchestrator).execute(eq(ServiceType.PAYMENT), argThat(req -> 
+                "CANCEL_SUBSCRIPTION".equals(req.get("action")) && "sub_123".equals(req.get("subscriptionId"))), eq("PRODUCTION"));
+        }
+
+        @Test
+        @DisplayName("[CF] T30: Buscar dados de assinatura")
+        void getSubscription_Success() {
+            Map<String, Object> payload = Map.of("id", "sub_123", "status", "authorized");
+            ServiceResult result = new ServiceResult(true, "mercadopago", payload, null);
+            when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), eq("PRODUCTION"))).thenReturn(result);
+
+            Map<String, Object> sub = adapter.getSubscription("sub_123");
+
+            assertEquals("sub_123", sub.get("id"));
+            assertEquals("authorized", sub.get("status"));
+        }
+
+        @Test
+        @DisplayName("[CF] T31: Cobrar parcela de assinatura")
+        void chargeSubscription_Success() {
+            Map<String, Object> payload = Map.of("id", "pay_sub_001", "status", "approved", "transaction_amount", 50.0);
+            ServiceResult result = new ServiceResult(true, "mercadopago", payload, null);
+            when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), eq("PRODUCTION"))).thenReturn(result);
+
+            TransactionResult tx = adapter.chargeSubscription("sub_123", new BigDecimal("50.00"));
+
+            assertNotNull(tx);
+            assertFalse(tx.isError());
+            assertEquals("pay_sub_001", tx.getExternalId());
+            verify(orchestrator).execute(eq(ServiceType.PAYMENT), argThat(req -> 
+                "CHARGE_SUBSCRIPTION".equals(req.get("action")) && "sub_123".equals(req.get("subscriptionId"))), anyString());
+        }
+
+        @Test
+        @DisplayName("[FE] T31: Falha ao carregar assinatura")
+        void getSubscription_Failure() {
+            when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), anyString())).thenReturn(null);
+            Map<String, Object> result = adapter.getSubscription("sub_bad");
+            assertTrue(result.isEmpty());
+        }
+    }
+
+    // ========================================================================
+    // SEÇÃO 8: Miscellaneous (T32-T33)
+    // ========================================================================
+
+    @Nested
+    @DisplayName("Outras Operações")
+    class MiscOperations {
+
+        @Test
+        @DisplayName("[CF] T32: Obter ou criar Customer ID")
+        void getOrCreateCustomerId_Success() {
+            UUID userId = UUID.randomUUID();
+            when(client.getOrCreateCustomerId(userId)).thenReturn("cust_mp_123");
+
+            String customerId = adapter.getOrCreateCustomerId(userId);
+
+            assertEquals("cust_mp_123", customerId);
+            verify(client).getOrCreateCustomerId(userId);
+        }
+
+        @Test
+        @DisplayName("[CF] T33: Buscar por referência externa")
+        void searchByReference_Success() {
+            Map<String, Object> payload = Map.of("id", "PAY-1", "status", "approved", "transaction_amount", 100.0);
+            ServiceResult result = new ServiceResult(true, "mercadopago", payload, null);
+            when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), anyString())).thenReturn(result);
+
+            TransactionResult tx = adapter.searchByReference("REF-1");
+            assertEquals("PAY-1", tx.getExternalId());
+        }
+
+        @Test
+        @DisplayName("[CF] T34: Realizar estorno (Refund)")
+        void refund_Success() {
+            Map<String, Object> payload = Map.of("id", "REF-123", "status", "refunded");
+            ServiceResult result = new ServiceResult(true, "mercadopago", payload, null);
+            when(orchestrator.execute(eq(ServiceType.PAYMENT), anyMap(), anyString())).thenReturn(result);
+
+            TransactionResult tx = adapter.refund("PAY-123", new BigDecimal("50.00"));
+            assertFalse(tx.isError());
+            verify(orchestrator).execute(eq(ServiceType.PAYMENT), argThat(req -> 
+                "REFUND".equals(req.get("action")) && new BigDecimal("50.00").equals(req.get("amount"))), anyString());
         }
     }
 }

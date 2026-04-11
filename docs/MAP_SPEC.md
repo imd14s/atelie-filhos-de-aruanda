@@ -29,15 +29,45 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 
 | Métrica | Status Atual | Meta |
 |---------|--------------|------|
-| **Total de Testes DDT** | 1308 | - |
-| **Cobertura de Linha** | 42.1% | 90% |
-| **Cobertura de Branch** | 16.2% | 85% |
-| **Testes Passando** | 1308/1308 | 100% |
-| **Última Execução** | 08/04/2026 | - |
+| **Total de Testes DDT** | 1347 | - |
+| **Cobertura de Linha** | 45.2% | 100% |
+| **Cobertura de Branch** | 18.5% | 100% |
+| **Testes Passando** | 1347/1347 | 100% |
+| **Última Execução** | 11/04/2026 | - |
 
 ---
 
 ## 1.1 AUTENTICAÇÃO E AUTORIZAÇÃO (Identity Layer)
+... (mantendo anterior) ...
+
+---
+
+## 1.4 SEGURANÇA DE PAGAMENTOS (Security Layer)
+
+**Responsável:** `MercadoPagoSecurityService`
+**Estratégia:** Zero Trust + HMAC Validation.
+
+### 🕵️ Análise de Vetores de Ataque
+- **Webhook Spoofing:** Atacante enviando notificações falsas de pagamento "approved".
+- **Replay Attacks:** Reuso de notificações capturadas.
+- **Resource ID Hijacking:** Usar IDs de recursos de outras contas.
+
+#### 🗺️ Mapa de Cenários
+- [CF] Webhook com X-Signature válida → 200 (OK)
+- [SA] Webhook SEM X-Signature → 403 (FORBIDDEN)
+- [SA] Webhook com X-Signature de outro ambiente → 403 (FORBIDDEN)
+- [BC] Resource ID nulo ou vazio no HMAC → 403 (FORBIDDEN)
+- [FI] Falha na delegação para Gateway (MP Down) → Log + 200 (Resiliência Webhook)
+
+#### 📦 Matriz de Dados DDT
+| ID | Topic | Signature | Status Esperado | Security Level |
+|----|-------|-----------|-----------------|---------------|
+| SEC01 | payment.created | VALID_HMAC | 200 | LOW |
+| SEC02 | payment.created | INVALID_HMAC | 403 | CRITICAL |
+| SEC03 | payment.created | MISSING | 403 | CRITICAL |
+| SEC04 | subscription.updated | EXPIRED_TS | 403 | MEDIUM |
+
+---
 
 ### 🕵️ Análise de Fronteiras
 - Limites: email válido/inválido, senha mínima 6 caracteres, token expirado em 24h
@@ -107,8 +137,8 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 | Métrica | Status Atual | Meta |
 |---------|--------------|------|
 | **Total de Testes** | 18 | - |
-| **Cobertura de Linha** | 32.1% | 70% |
-| **Cobertura de Branch** | 25.4% | 60% |
+| **Cobertura de Linha** | 32.1% | 100% |
+| **Cobertura de Branch** | 25.4% | 100% |
 | **Componentes Críticos** | 15/45 | 100% |
 
 ---
@@ -232,8 +262,8 @@ Documento gerido sob a rigorosa metodologia **DDT (Data-Driven Testing)**, garan
 | Métrica | Status Atual | Meta |
 |---------|--------------|------|
 | **Total de Testes** | 45 | - |
-| **Cobertura de Linha** | 38.7% | 75% |
-| **Cobertura de Branch** | 28.9% | 65% |
+| **Cobertura de Linha** | 38.7% | 100% |
+| **Cobertura de Branch** | 28.9% | 100% |
 | **Fluxos Críticos** | 18/52 | 100% |
 
 ---

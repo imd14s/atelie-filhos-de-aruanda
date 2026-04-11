@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.api.webhook;
 
 import com.atelie.ecommerce.application.service.subscription.SubscriptionRenewalService;
+import com.atelie.ecommerce.application.service.payment.MercadoPagoSecurityService;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,102 +18,117 @@ public class MercadoPagoSubscriptionWebhookController {
 
     private final JpaSubscriptionRepository subscriptionRepository;
     private final SubscriptionRenewalService renewalService;
+    private final MercadoPagoSecurityService securityService;
+    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
 
     @PostMapping("/subscription")
     public ResponseEntity<Map<String, String>> handleSubscriptionWebhook(
-            @RequestBody Map<String, Object> payload,
-            @RequestHeader(value = "X-Signature", required = false) String signature) {
+            @RequestBody String rawPayload,
+            @RequestHeader(value = "x-signature", required = false) String signature,
+            @RequestHeader(value = "x-request-id", required = false) String requestId) {
 
-        String topic = (String) payload.get("topic");
-        String resourceId = (String) payload.get("resource_id");
-
-        log.info("[MercadoPagoWebhook] Recebido webhook tipo={}, resourceId={}", topic, resourceId);
+        log.info("[MercadoPagoWebhook] Recebido webhook de assinatura. RequestId={}", requestId);
 
         try {
+            com.fasterxml.jackson.databind.JsonNode root = objectMapper.readTree(rawPayload);
+            String topic = root.path("action").asText();
+            if (topic.isEmpty()) topic = root.path("topic").asText(); 
+
+            String resourceId = root.path("data").path("id").asText();
+            if (resourceId.isEmpty()) resourceId = root.path("id").asText();
+
+            // 1. Validar Segurança (Zero Trust)
+            if (!securityService.validateSignature(resourceId, requestId, signature)) {
+                log.error("[MercadoPagoWebhook] Assinatura INVÁLIDA para resourceId={}", resourceId);
+                return ResponseEntity.status(403).body(Map.of("error", "Invalid signature"));
+            }
+
+            log.info("[MercadoPagoWebhook] Processando tipo={}, resourceId={}", topic, resourceId);
+
             switch (topic) {
-                case "subscription.created" -> handleSubscriptionCreated(payload);
-                case "subscription.updated" -> handleSubscriptionUpdated(payload);
-                case "subscription.cancelled" -> handleSubscriptionCancelled(payload);
-                case "payment" -> handlePayment(payload);
+                case "subscription.created", "subscription_preapproval.created" -> handleSubscriptionCreated(root);
+                case "subscription.updated", "subscription_preapproval.updated" -> handleSubscriptionUpdated(root);
+                case "subscription.cancelled" -> handleSubscriptionCancelled(root);
+                case "payment" -> handlePayment(root);
                 default -> log.warn("[MercadoPagoWebhook] Topic não tratado: {}", topic);
             }
         } catch (Exception e) {
-            log.error("[MercadoPagoWebhook] Erro ao processar webhook: {}", e.getMessage());
-            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
+            log.error("[MercadoPagoWebhook] Erro ao processar webhook: {}", e.getMessage(), e);
+            return ResponseEntity.ok(Map.of("status", "error_logged")); 
         }
 
         return ResponseEntity.ok(Map.of("status", "received"));
     }
 
-    private void handleSubscriptionCreated(Map<String, Object> payload) {
-        String mpSubscriptionId = (String) payload.get("id");
-        String externalReference = (String) payload.get("external_reference");
+    private void handleSubscriptionCreated(com.fasterxml.jackson.databind.JsonNode payload) {
+        final String mpSubscriptionId = getResourceId(payload);
+        final String externalReference = payload.path("external_reference").asText();
 
-        if (externalReference != null) {
-            subscriptionRepository.findAll().stream()
-                .filter(sub -> sub.getId().toString().equals(externalReference))
-                .findFirst()
-                .ifPresent(sub -> {
+        if (!externalReference.isEmpty()) {
+            try {
+                java.util.UUID subId = java.util.UUID.fromString(externalReference);
+                subscriptionRepository.findById(subId).ifPresent(sub -> {
                     sub.setMercadoPagoSubscriptionId(mpSubscriptionId);
                     sub.setStatus("ACTIVE");
                     subscriptionRepository.save(sub);
-                    log.info("[MercadoPagoWebhook] Assinatura {} vinculada ao MP {}", externalReference, mpSubscriptionId);
+                    log.info("[MercadoPagoWebhook] Assinatura {} vinculada ao MP {}", subId, mpSubscriptionId);
                 });
+            } catch (IllegalArgumentException e) {
+                log.warn("[MercadoPagoWebhook] External reference inválido: {}", externalReference);
+            }
         }
     }
 
-    private void handleSubscriptionUpdated(Map<String, Object> payload) {
-        String mpSubscriptionId = (String) payload.get("id");
-        String status = (String) payload.get("status");
+    private void handleSubscriptionUpdated(com.fasterxml.jackson.databind.JsonNode payload) {
+        final String mpSubscriptionId = getResourceId(payload);
+        final String status = payload.path("status").asText();
 
-        subscriptionRepository.findAll().stream()
-            .filter(sub -> mpSubscriptionId.equals(sub.getMercadoPagoSubscriptionId()))
-            .findFirst()
-            .ifPresent(sub -> {
+        subscriptionRepository.findByMercadoPagoSubscriptionId(mpSubscriptionId).ifPresent(sub -> {
+            sub.setPaymentStatus(mapMpStatus(status));
+            subscriptionRepository.save(sub);
+            log.info("[MercadoPagoWebhook] Assinatura MP {} atualizada para status {}", mpSubscriptionId, status);
+        });
+    }
+
+    private void handleSubscriptionCancelled(com.fasterxml.jackson.databind.JsonNode payload) {
+        final String mpSubscriptionId = getResourceId(payload);
+
+        subscriptionRepository.findByMercadoPagoSubscriptionId(mpSubscriptionId).ifPresent(sub -> {
+            sub.setStatus("CANCELLED");
+            sub.setCancelledAt(java.time.LocalDateTime.now());
+            subscriptionRepository.save(sub);
+            log.info("[MercadoPagoWebhook] Assinatura MP {} cancelada", mpSubscriptionId);
+        });
+    }
+
+    private void handlePayment(com.fasterxml.jackson.databind.JsonNode payload) {
+        final String paymentId = getResourceId(payload);
+        final String status = payload.path("status").asText();
+        final String subscriptionId = payload.path("subscription_id").asText();
+
+        if (!subscriptionId.isEmpty()) {
+            subscriptionRepository.findByMercadoPagoSubscriptionId(subscriptionId).ifPresent(sub -> {
                 sub.setPaymentStatus(mapMpStatus(status));
                 subscriptionRepository.save(sub);
-                log.info("[MercadoPagoWebhook] Assinatura {} atualizada para status {}", mpSubscriptionId, status);
+                log.info("[MercadoPagoWebhook] Pagamento {} para assinatura MP {} - status: {}", 
+                    paymentId, subscriptionId, status);
             });
-    }
-
-    private void handleSubscriptionCancelled(Map<String, Object> payload) {
-        String mpSubscriptionId = (String) payload.get("id");
-
-        subscriptionRepository.findAll().stream()
-            .filter(sub -> mpSubscriptionId.equals(sub.getMercadoPagoSubscriptionId()))
-            .findFirst()
-            .ifPresent(sub -> {
-                sub.setStatus("CANCELLED");
-                sub.setCancelledAt(java.time.LocalDateTime.now());
-                subscriptionRepository.save(sub);
-                log.info("[MercadoPagoWebhook] Assinatura {} cancelada pelo MP", mpSubscriptionId);
-            });
-    }
-
-    private void handlePayment(Map<String, Object> payload) {
-        String paymentId = String.valueOf(payload.get("id"));
-        String status = (String) payload.get("status");
-        String subscriptionId = (String) payload.get("subscription_id");
-
-        if (subscriptionId != null) {
-            subscriptionRepository.findAll().stream()
-                .filter(sub -> subscriptionId.equals(sub.getMercadoPagoSubscriptionId()))
-                .findFirst()
-                .ifPresent(sub -> {
-                    sub.setPaymentStatus(mapMpStatus(status));
-                    subscriptionRepository.save(sub);
-                    log.info("[MercadoPagoWebhook] Pagamento {} para assinatura {} - status: {}", 
-                        paymentId, subscriptionId, status);
-                });
         }
+    }
+
+    private String getResourceId(com.fasterxml.jackson.databind.JsonNode payload) {
+        String id = payload.path("data").path("id").asText();
+        if (id.isEmpty()) id = payload.path("id").asText();
+        return id;
     }
 
     private String mapMpStatus(String mpStatus) {
-        return switch (mpStatus) {
-            case "approved", "active" -> "APPROVED";
-            case "pending", "paused" -> "PENDING";
-            case "cancelled", "deleted" -> "CANCELLED";
-            case "failed" -> "FAILED";
+        if (mpStatus == null) return "PENDING";
+        return switch (mpStatus.toLowerCase()) {
+            case "approved", "active", "authorized" -> "APPROVED";
+            case "pending", "paused", "in_process" -> "PENDING";
+            case "cancelled", "deleted", "cancelled_by_payer" -> "CANCELLED";
+            case "failed", "rejected" -> "FAILED";
             default -> "PENDING";
         };
     }

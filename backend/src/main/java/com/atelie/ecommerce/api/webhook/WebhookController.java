@@ -2,6 +2,7 @@ package com.atelie.ecommerce.api.webhook;
 
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
+import com.atelie.ecommerce.application.service.payment.MercadoPagoSecurityService;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.ForbiddenException;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -30,20 +31,17 @@ public class WebhookController {
  
     private final OrderService orderService;
     private final PaymentService paymentService;
-    private final ObjectMapper objectMapper;
+    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+    private final MercadoPagoSecurityService securityService;
 
-    @Value("${app.mercadopago.mode}")
-    private String mode;
-
-    @Value("${app.mercadopago.webhook-secret}")
-    private String webhookSecret;
- 
     public WebhookController(OrderService orderService,
                              PaymentService paymentService,
-                             ObjectMapper objectMapper) {
+                             ObjectMapper objectMapper,
+                             MercadoPagoSecurityService securityService) {
         this.orderService = orderService;
         this.paymentService = paymentService;
         this.objectMapper = objectMapper;
+        this.securityService = securityService;
     }
  
     /**
@@ -59,7 +57,7 @@ public class WebhookController {
         String dataId = extractDataId(rawPayload);
  
         // Validar assinatura (Security First)
-        if (!validateSignature(dataId, requestId, signatureHeader, isLiveMode)) {
+        if (!securityService.validateSignature(dataId, requestId, signatureHeader)) {
             log.error("Invalid signature for Mercado Pago webhook. dataId: {}, requestId: {}", dataId, requestId);
             throw new ForbiddenException("Invalid webhook signature");
         }
@@ -98,49 +96,6 @@ public class WebhookController {
         }
         
         return ResponseEntity.ok().build();
-    }
- 
-    private boolean validateSignature(String dataId, String requestId, String signatureHeader, boolean isLiveMode) {
-        if (signatureHeader == null || requestId == null || dataId == null) return false;
- 
-        try {
-            if (webhookSecret == null || webhookSecret.isBlank()) {
-                log.error("[WEBHOOK] Webhook secret não configurada. REJEITANDO request para proteção.");
-                return false;
-            }
-
-            String currentMode = isLiveMode ? "PRODUCTION" : "SANDBOX";
-            log.info("[WEBHOOK] Validando assinatura para modo: {}", currentMode);
- 
-            // 2. Parse Signature Header (ts=123,v1=hex)
-            String[] parts = signatureHeader.split(",");
-            String ts = null;
-            String v1 = null;
-            for (String part : parts) {
-                if (part.startsWith("ts=")) ts = part.substring(3);
-                else if (part.startsWith("v1=")) v1 = part.substring(3);
-            }
- 
-            if (ts == null || v1 == null) return false;
- 
-            // 3. Gerar manifest e HMAC
-            String manifest = "id:" + dataId + ";request-id:" + requestId + ";ts:" + ts + ";";
-            Mac sha256HMAC = Mac.getInstance("HmacSHA256");
-            sha256HMAC.init(new SecretKeySpec(webhookSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-            byte[] hashBytes = sha256HMAC.doFinal(manifest.getBytes(StandardCharsets.UTF_8));
-            
-            StringBuilder hexString = new StringBuilder();
-            for (byte b : hashBytes) {
-                String hex = Integer.toHexString(0xff & b);
-                if (hex.length() == 1) hexString.append('0');
-                hexString.append(hex);
-            }
- 
-            return hexString.toString().equalsIgnoreCase(v1);
-  
-        } catch (NoSuchAlgorithmException | InvalidKeyException e) {
-            throw new BusinessException("Security algorithm error during signature validation", e);
-        }
     }
  
     private String extractDataId(String rawPayload) {

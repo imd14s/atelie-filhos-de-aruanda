@@ -45,12 +45,24 @@ class ProductDtoTest {
         UUID categoryId = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
         String json = """
                 {
+                  "name": "Produto Teste",
                   "category": "550e8400-e29b-41d4-a716-446655440000",
                   "active": true,
+                  "price": 100.0,
+                  "weight": 1.0,
+                  "height": 10.0,
+                  "width": 10.0,
+                  "length": 10.0,
                   "variants": [
                     {
                       "title": "Produto Teste",
-                      "sku": "SKU123"
+                      "sku": "SKU123",
+                      "price": 100.0,
+                      "stock": 10,
+                      "weight": 1.0,
+                      "height": 10.0,
+                      "width": 10.0,
+                      "length": 10.0
                     }
                   ]
                 }

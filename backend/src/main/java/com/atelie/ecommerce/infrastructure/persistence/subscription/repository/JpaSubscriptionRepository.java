@@ -4,6 +4,7 @@ import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.Subsc
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -11,4 +12,6 @@ public interface JpaSubscriptionRepository extends JpaRepository<SubscriptionEnt
     List<SubscriptionEntity> findByUserId(UUID userId);
 
     List<SubscriptionEntity> findByStatus(String status);
+
+    Optional<SubscriptionEntity> findByMercadoPagoSubscriptionId(String mpId);
 }

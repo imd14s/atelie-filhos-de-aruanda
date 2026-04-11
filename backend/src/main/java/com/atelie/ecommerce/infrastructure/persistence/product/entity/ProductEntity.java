@@ -42,22 +42,19 @@ public class ProductEntity {
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
         this.lastNotifiedPrice = lastNotifiedPrice;
-
-        if (name != null) setName(name);
-        if (description != null) setDescription(description);
-        if (price != null) setPrice(price);
-        if (originalPrice != null) setOriginalPrice(originalPrice);
-        if (weight != null) setWeight(weight);
-        if (height != null) setHeight(height);
-        if (width != null) setWidth(width);
-        if (length != null) setLength(length);
-        if (stockQuantity != null) setStockQuantity(stockQuantity);
+        this.name = name;
+        this.description = description;
+        this.price = price != null ? price : BigDecimal.ZERO;
+        this.originalPrice = originalPrice;
+        this.weight = weight;
+        this.height = height;
+        this.width = width;
+        this.length = length;
+        this.stockQuantity = stockQuantity != null ? stockQuantity : 0;
     }
 
     @Id
     private UUID id;
-
-
 
     private boolean active;
 
@@ -93,18 +90,29 @@ public class ProductEntity {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-@Column(name = "last_notified_price")
-  private BigDecimal lastNotifiedPrice;
+    @Column(name = "last_notified_price")
+    private BigDecimal lastNotifiedPrice;
 
-  public BigDecimal getLastNotifiedPrice() {
-    return lastNotifiedPrice;
-  }
+    // Persistent fields (Box data)
+    private String name;
 
-  public void setLastNotifiedPrice(BigDecimal lastNotifiedPrice) {
-    this.lastNotifiedPrice = lastNotifiedPrice;
-  }
+    @Column(columnDefinition = "TEXT")
+    private String description;
 
-  public ProductVariantEntity getMainVariant() {
+    private BigDecimal price = BigDecimal.ZERO;
+
+    @Column(name = "original_price")
+    private BigDecimal originalPrice;
+
+    private BigDecimal weight;
+    private BigDecimal height;
+    private BigDecimal width;
+    private BigDecimal length;
+
+    @Column(name = "stock_quantity")
+    private Integer stockQuantity = 0;
+
+    public ProductVariantEntity getMainVariant() {
         if (parentVariantId != null) {
             return variants.stream()
                     .filter(v -> Objects.equals(v.getId(), parentVariantId))
@@ -131,119 +139,29 @@ public class ProductEntity {
     }
 
     @Transient
-    public String getName() {
-        ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getName() : null;
-    }
-
-    public void setName(String name) {
-        ensureMainVariant().setName(name);
-    }
-
-    @Transient
-    public String getDescription() {
-        ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getDescription() : null;
-    }
-
-    public void setDescription(String description) {
-        ensureMainVariant().setDescription(description);
-    }
-
-    @Transient
-    public BigDecimal getPrice() {
-        ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getPrice() : BigDecimal.ZERO;
-    }
-
-    public void setPrice(BigDecimal price) {
-        ensureMainVariant().setPrice(price);
-    }
-
-    @Transient
-    public BigDecimal getOriginalPrice() {
-        ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getOriginalPrice() : null;
-    }
-
-    public void setOriginalPrice(BigDecimal price) {
-        ensureMainVariant().setOriginalPrice(price);
-    }
-
-    @Transient
     public String getImageUrl() {
         return getMainImage();
     }
 
     @Transient
     public String getMainImage() {
+        // First try the main variant's image
         ProductVariantEntity main = getMainVariant();
         if (main != null && main.getImageUrl() != null) return main.getImageUrl();
         
+        // Then try the product's own cover media
         Optional<ProductMediaEntity> cover = media.stream()
                 .filter(m -> Boolean.TRUE.equals(m.getIsCover()))
                 .findFirst();
         if (cover.isPresent()) return cover.get().getUrl();
         
+        // Finally, the first image in the media list
         return media.stream()
                 .filter(m -> "IMAGE".equals(m.getType()))
                 .sorted(Comparator.comparingInt(ProductMediaEntity::getSortOrder))
                 .map(ProductMediaEntity::getUrl)
                 .findFirst()
                 .orElse(null);
-    }
-
-    public void setImageUrl(String imageUrl) {
-        ensureMainVariant().setImageUrl(imageUrl);
-    }
-
-    @Transient
-    public Integer getStockQuantity() {
-        return calculateTotalStockQuantity();
-    }
-
-    public void setStockQuantity(Integer quantity) {
-        ensureMainVariant().setStockQuantity(quantity);
-    }
-
-    @Transient
-    public BigDecimal getWeight() { 
-        ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getWeight() : null;
-    }
-
-    public void setWeight(BigDecimal weight) {
-        ensureMainVariant().setWeight(weight);
-    }
-
-    @Transient
-    public BigDecimal getHeight() {
-        ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getHeight() : null;
-    }
-
-    public void setHeight(BigDecimal height) {
-        ensureMainVariant().setHeight(height);
-    }
-
-    @Transient
-    public BigDecimal getWidth() {
-        ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getWidth() : null;
-    }
-
-    public void setWidth(BigDecimal width) {
-        ensureMainVariant().setWidth(width);
-    }
-
-    @Transient
-    public BigDecimal getLength() {
-        ProductVariantEntity main = getMainVariant();
-        return main != null ? main.getLength() : null;
-    }
-
-    public void setLength(BigDecimal length) {
-        ensureMainVariant().setLength(length);
     }
 
     public Integer calculateTotalStockQuantity() {
@@ -266,7 +184,6 @@ public class ProductEntity {
     public String getFirstImageUrl() {
         return getMainImage();
     }
-
 
     @Transient
     public UUID getCategoryId() {
