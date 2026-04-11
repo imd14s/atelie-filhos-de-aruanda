@@ -47,6 +47,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.Optional;
 import java.util.HashSet;
+import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
  
 @Service
 @RequiredArgsConstructor
@@ -67,6 +68,7 @@ public class OrderService {
     private final CouponService couponService;
     private final StaffNotificationService staffNotificationService;
     private final ShippingService shippingService;
+    private final SecurityValidator securityValidator;
 
     public BigDecimal sumTotalSales() {
         return orderRepository.sumTotalSales();
@@ -82,6 +84,13 @@ public class OrderService {
  
     @Transactional
     public Order createOrder(CreateOrderRequest request, UserPrincipal principal) {
+        // Validações de Segurança (Hardening)
+        securityValidator.validateField("Customer Name", request.customerName(), true, true, false);
+        securityValidator.validateField("Customer Email", request.customerEmail(), false, true, false);
+        securityValidator.validateField("Shipping Street", request.shippingStreet(), true, true, false);
+        securityValidator.validateField("Shipping Neighborhood", request.shippingNeighborhood(), true, true, false);
+        securityValidator.validateField("Shipping City", request.shippingCity(), true, true, false);
+
         String userId = (principal != null) ? principal.getId() : (request.userId() != null ? request.userId().toString() : null);
         
         Order order = Order.builder()
@@ -139,6 +148,10 @@ public class OrderService {
                 } else {
                     throw new IllegalStateException("Produto sem variantes cadastradas.");
                 }
+            }
+
+            if (itemReq.quantity() <= 0) {
+                throw new IllegalArgumentException("Quantidade deve ser positiva.");
             }
 
             if (variant.getStockQuantity() < itemReq.quantity()) {
@@ -266,10 +279,20 @@ public class OrderService {
                 throw new java.lang.SecurityException("Valor pago insuficiente para o pedido " + orderId);
             }
 
+            UserPrincipal systemPrincipal = UserPrincipal.create(
+                    "SYSTEM", "Order System", "system@atelie.com", null,
+                    List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN")),
+                    false
+            );
             this.updatePaymentInfo(orderId, externalPaymentId);
-            this.approveOrder(orderId, null);
+            this.approveOrder(orderId, systemPrincipal);
         } else if ("rejected".equalsIgnoreCase(status) || "cancelled".equalsIgnoreCase(status)) {
-            this.cancelOrder(orderId, "Pagamento " + status, null);
+            UserPrincipal systemPrincipal = UserPrincipal.create(
+                    "SYSTEM", "Order System", "system@atelie.com", null,
+                    List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN")),
+                    false
+            );
+            this.cancelOrder(orderId, "Pagamento " + status, systemPrincipal);
         }
     }
 
@@ -409,6 +432,7 @@ public class OrderService {
                 && !principal.getId().equals(order.getUserId()))) {
             throw new ForbiddenException("Você não tem permissão.");
         }
+
         if (order.getStatus() == OrderStatus.PAID) {
             this.refundOrder(orderId, principal);
         }
@@ -443,19 +467,22 @@ public class OrderService {
     }
  
     @Transactional(readOnly = true)
-    public Page<Order> getUserOrders(UUID userId, String requesterId, boolean isAdmin, Pageable pageable) {
-        if (!isAdmin && (requesterId == null || !userId.toString().equals(requesterId))) {
-            throw new ForbiddenException("Acesso negado.");
+    public Page<Order> getUserOrders(UUID userId, Pageable pageable, UserPrincipal principal) {
+        if (principal == null || (!principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")) 
+                && !principal.getId().equals(userId.toString()))) {
+            throw new ForbiddenException("Você não tem permissão.");
         }
         return orderRepository.findByUserId(userId.toString(), pageable);
     }
  
     @Transactional(readOnly = true)
-    public Order getOrderById(UUID id, String requesterId, boolean isAdmin) {
+    public Order getOrderById(UUID id, UserPrincipal principal) {
         Order order = orderRepository.findById(id.toString())
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
-        if (!isAdmin && (requesterId == null || !requesterId.equals(order.getUserId()))) {
-            throw new ForbiddenException("Acesso negado.");
+        
+        if (principal == null || (!principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")) 
+                && !principal.getId().equals(order.getUserId()))) {
+            throw new ForbiddenException("Você não tem permissão.");
         }
         return order;
     }
@@ -500,7 +527,7 @@ public class OrderService {
                 return orderRepository.save(order);
             }
             
-            throw new PaymentProcessingException("Falha no estorno: " + errorMessage);
+            throw new PaymentProcessingException("Falha ao processar estorno: " + errorMessage);
         }
   
         String refundId = String.valueOf(result.getRawPayload().getOrDefault("refund_id", UUID.randomUUID().toString()));

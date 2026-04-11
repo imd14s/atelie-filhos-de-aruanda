@@ -54,6 +54,7 @@ class OrderServiceCoverageTest {
     @Mock private ShippingAutomationService shippingAutomationService;
     @Mock private com.atelie.ecommerce.application.service.audit.AuditService auditService;
     @Mock private StaffNotificationService staffNotificationService;
+    @Mock private com.atelie.ecommerce.domain.common.validation.SecurityValidator securityValidator;
 
     @InjectMocks
     private OrderService orderService;
@@ -124,15 +125,17 @@ class OrderServiceCoverageTest {
     void getUserOrders_Success() {
         when(orderRepository.findByUserId(eq(userId.toString()), any())).thenReturn(Page.empty());
         
-        Page<Order> result = orderService.getUserOrders(userId, userId.toString(), false, Pageable.unpaged());
+        UserPrincipal principal = UserPrincipal.create(userId.toString(), "User", "u@test.com", null, List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
+        Page<Order> result = orderService.getUserOrders(userId, Pageable.unpaged(), principal);
         assertNotNull(result);
     }
 
     @Test
     @DisplayName("getUserOrders: Acesso negado")
     void getUserOrders_Forbidden() {
+        UserPrincipal other = UserPrincipal.create(UUID.randomUUID().toString(), "Other", "o@test.com", null, List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
         assertThrows(ForbiddenException.class, () -> 
-            orderService.getUserOrders(userId, "OTHER", false, Pageable.unpaged()));
+            orderService.getUserOrders(userId, Pageable.unpaged(), other));
     }
 
     @Test
@@ -141,7 +144,8 @@ class OrderServiceCoverageTest {
         Order order = createMockOrder(OrderStatus.PENDING, "C", "E");
         when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
         
-        Order result = orderService.getOrderById(UUID.fromString(order.getId()), "ANY", true);
+        UserPrincipal admin = UserPrincipal.create(UUID.randomUUID().toString(), "Admin", "admin@test.com", null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN")), false);
+        Order result = orderService.getOrderById(UUID.fromString(order.getId()), admin);
         assertEquals(order.getId(), result.getId());
     }
 
@@ -149,8 +153,9 @@ class OrderServiceCoverageTest {
     @DisplayName("getOrderById: Pedido não encontrado")
     void getOrderById_NotFound() {
         when(orderRepository.findById(anyString())).thenReturn(Optional.empty());
+        UserPrincipal admin = UserPrincipal.create(UUID.randomUUID().toString(), "Admin", "admin@test.com", null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN")), false);
         assertThrows(NotFoundException.class, () -> 
-            orderService.getOrderById(UUID.randomUUID(), "ANY", true));
+            orderService.getOrderById(UUID.randomUUID(), admin));
     }
 
     @Test

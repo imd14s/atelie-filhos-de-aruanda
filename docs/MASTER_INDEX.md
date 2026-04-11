@@ -133,3 +133,11 @@ Identifique a área de atuação e leia o respective mapa:
 - **Arquivo:** `spec/backend/email-campaign-controller.md`
 - **Domínio:** Marketing
 - **Descrição:** API REST para gestão de campanhas de e-mail marketing
+
+### 🎯 Creator Program (Criadores de Conteúdo)
+- **Arquivo:** `spec/creator-program.md`
+- **Domínio:** Creator / Marketing
+- **Descrição:** Programa de afiliados com gestão de creators, cupons únicos e comissões
+- **Backend:** `./backend/docs/creator-domain.md`
+- **Dashboard Admin:** `./dashboard-admin/docs/creator-management.md`
+- **Frontend Loja:** `./frontend/docs/creator-dashboard.md`

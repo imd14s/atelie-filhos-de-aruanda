@@ -10,6 +10,7 @@ import com.atelie.ecommerce.domain.catalog.gateway.ProductGateway;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductMedia;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
+import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import com.atelie.ecommerce.domain.exception.InvalidEntityException;
 import com.atelie.ecommerce.application.service.ai.AiContentService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
@@ -46,10 +47,6 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class ProductService {
 
-    private static final Pattern SQL_PATTERN = Pattern.compile("(\\b(SELECT|INSERT|UPDATE|DELETE|DROP|UNION|ALTER|CREATE|TRUNCATE)\\b)|(\\b(OR|AND)\\b\\s+\\d+\\s*=\\s*\\d+)|(--)|(\\b(WAITFOR|BENCHMARK|SLEEP)\\b)", Pattern.CASE_INSENSITIVE);
-    private static final Pattern XSS_PATTERN = Pattern.compile("(<script|javascript:|on\\w+\\s*=|<iframe|<object|<embed|<link|<meta|<form|<input|<button|<textarea|<select|<option|<table|<tr|<td|<div|<span|<a|<img|<svg|</script>|</iframe>|</object>|</embed>|</link>|</meta>|</form>|</input>|</button>|</textarea>|</select>|</option>|</table>|</tr>|</td>|</div>|</span>|</a>|</img>|</svg>)", Pattern.CASE_INSENSITIVE);
-    private static final Pattern PATH_TRAVERSAL_PATTERN = Pattern.compile("(\\.\\./|\\.\\.\\\\ |%2e%2e%2f|%2e%2e/|\\.\\.%2f|%2e%2e%5c)", Pattern.CASE_INSENSITIVE);
-
     private final ProductGateway productGateway;
     private final CategoryGateway categoryGateway;
     private final CloudinaryService cloudinaryService;
@@ -58,6 +55,7 @@ public class ProductService {
     private final ProductPersistenceMapper persistenceMapper;
     private final EntityManager entityManager;
     private final AiContentService aiService;
+    private final SecurityValidator securityValidator;
     private final JpaProductVariantRepository variantRepository;
 
     private record InventoryMovementRequest(UUID variantId, MovementType type, Integer quantity, String reason, String source) {}
@@ -261,12 +259,12 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
         updates.forEach((key, value) -> {
             switch (key) {
                 case "name": 
-                    validateField("Product Name", (String) value, true, true, false);
+                    securityValidator.validateField("Product Name", (String) value, true, true, false);
                     entity.setName((String) value); 
                     break;
                 case "description": 
-                    String sanitized = sanitizeHtml((String) value);
-                    validateField("Product Description", sanitized, true, true, false);
+                    String sanitized = securityValidator.sanitizeHtml((String) value);
+                    securityValidator.validateField("Product Description", sanitized, true, true, false);
                     entity.setDescription(sanitized); 
                     break;
                 case "active": entity.setActive((Boolean) value); break;
@@ -337,52 +335,22 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
     private void validateVariantSecurity(ProductVariant variant) {
         if (variant == null) return;
         
-        // SKU: Proteção rigorosa contra SQLi e Path Traversal
-        validateField("Variant SKU", variant.getSku(), true, true, true);
-        
-        // Nome e Metadados: Proteção contra XSS e SQLi
-        validateField("Variant Name", variant.getName(), true, true, false);
-        validateField("Variant GTIN", variant.getGtin(), false, true, false);
-        validateField("Variant Color", variant.getColor(), true, true, false);
-        validateField("Variant Size", variant.getSize(), true, true, false);
+        securityValidator.validateField("Variant SKU", variant.getSku(), true, true, true);
+        securityValidator.validateField("Variant Name", variant.getName(), true, true, false);
+        securityValidator.validateField("Variant GTIN", variant.getGtin(), false, true, false);
+        securityValidator.validateField("Variant Color", variant.getColor(), true, true, false);
+        securityValidator.validateField("Variant Size", variant.getSize(), true, true, false);
     }
 
-    /**
-     * Validações de segurança para prevenir XSS e SQL Injection no Product
-     */
     private void validateProductSecurity(Product product) {
         if (product == null) return;
         
-        // Nome: Estritamente plain text (XSS Regex ativado)
-        validateField("Product Name", product.getName(), true, true, false);
+        securityValidator.validateField("Product Name", product.getName(), true, true, false);
         
-        // Descrição: Permite HTML seguro (sanitizado via Jsoup)
-        // O Jsoup já é nossa defesa contra XSS aqui, então desabilitamos a Regex de XSS para este campo
         if (product.getDescription() != null) {
-            String sanitized = sanitizeHtml(product.getDescription());
-            // Validamos apenas SQLi no conteúdo sanitizado
-            validateField("Product Description", sanitized, false, true, false);
+            String sanitized = securityValidator.sanitizeHtml(product.getDescription());
+            securityValidator.validateField("Product Description", sanitized, false, true, false);
             product.setDescription(sanitized);
-        }
-    }
-
-    private String sanitizeHtml(String value) {
-        if (value == null) return null;
-        // Permite um subconjunto seguro de tags (b, i, u, p, br, ul, li, etc)
-        return Jsoup.clean(value, Safelist.basic());
-    }
-
-    private void validateField(String fieldName, String value, boolean xss, boolean sqli, boolean path) {
-        if (value == null || value.isBlank()) return;
-
-        if (sqli && SQL_PATTERN.matcher(value).find()) {
-            throw new InvalidEntityException(fieldName + " contém caracteres inválidos (SQL Injection detectado)");
-        }
-        if (xss && XSS_PATTERN.matcher(value).find()) {
-            throw new InvalidEntityException(fieldName + " contém caracteres inválidos (XSS detectado)");
-        }
-        if (path && PATH_TRAVERSAL_PATTERN.matcher(value).find()) {
-            throw new InvalidEntityException(fieldName + " contém caracteres inválidos (Path Traversal detectado)");
         }
     }
 
@@ -743,6 +711,7 @@ private void validateVariantsSkuAgainstDatabase(List<ProductVariantEntity> varia
         return aiService.generateProductInfo(name, imageUrl);
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
     @Transactional
     public void deleteProduct(UUID id) {
         ProductEntity p = findEntityById(id);

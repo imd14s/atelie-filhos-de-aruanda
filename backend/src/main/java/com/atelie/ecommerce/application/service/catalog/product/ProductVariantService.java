@@ -11,6 +11,7 @@ import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariant
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.domain.inventory.MovementType;
+import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -34,6 +35,7 @@ public class ProductVariantService {
     private final GtinGeneratorService gtinGenerator;
     private final InventoryService inventoryService;
     private final ProductPersistenceMapper persistenceMapper;
+    private final SecurityValidator securityValidator;
 
     /**
      * Cria uma nova variante para um produto existente.
@@ -45,6 +47,12 @@ public class ProductVariantService {
      */
     @Transactional
     public ProductVariant create(UUID productId, CreateVariantRequest request) {
+        // Validações de segurança (Hardening)
+        securityValidator.validateField("Variant SKU", request.sku(), true, true, true);
+        securityValidator.validateField("Variant GTIN", request.gtin(), false, true, false);
+        securityValidator.validateField("Variant Color", request.color(), true, true, false);
+        securityValidator.validateField("Variant Size", request.size(), true, true, false);
+
         ProductEntity product = productRepository.findById(productId)
                 .orElseThrow(() -> new NotFoundException("Produto pai não encontrado"));
 

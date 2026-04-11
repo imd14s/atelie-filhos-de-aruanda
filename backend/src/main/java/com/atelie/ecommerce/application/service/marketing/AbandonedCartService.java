@@ -2,26 +2,28 @@ package com.atelie.ecommerce.application.service.marketing;
 
 import com.atelie.ecommerce.domain.marketing.gateway.AbandonedCartGateway;
 import com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 
 @Service
-@RequiredArgsConstructor
 public class AbandonedCartService {
 
     private final AbandonedCartGateway gateway;
 
+    public AbandonedCartService(AbandonedCartGateway gateway) {
+        this.gateway = gateway;
+    }
+
     @Transactional(readOnly = true)
     public AbandonedCartConfig getConfig() {
-        return gateway.findFirst().orElseGet(() -> 
-            AbandonedCartConfig.builder()
-                    .enabled(false)
-                    .triggers(new ArrayList<>())
-                    .build()
-        );
+        return gateway.findFirst().orElseGet(() -> {
+            AbandonedCartConfig config = new AbandonedCartConfig();
+            config.setEnabled(false);
+            config.setTriggers(new ArrayList<>());
+            return config;
+        });
     }
 
     @Transactional

@@ -20,7 +20,11 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.List;
 import java.util.stream.Stream;
+
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -63,7 +67,8 @@ class OrderOwnershipDDTTest {
         Order testOrder = createTestOrder(orderId, userAId);
         when(orderRepository.findById(anyString())).thenReturn(Optional.of(testOrder));
 
-        Order result = orderService.getOrderById(UUID.fromString(orderId), userAId, false);
+        UserPrincipal principal = UserPrincipal.create(userAId, "User A", "a@test.com", null, List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
+        Order result = orderService.getOrderById(UUID.fromString(orderId), principal);
 
         assertNotNull(result);
         assertEquals(orderId, result.getId());
@@ -75,7 +80,8 @@ class OrderOwnershipDDTTest {
         Order testOrder = createTestOrder(orderId, userAId);
         when(orderRepository.findById(anyString())).thenReturn(Optional.of(testOrder));
 
-        Order result = orderService.getOrderById(UUID.fromString(orderId), UUID.randomUUID().toString(), true);
+        UserPrincipal admin = UserPrincipal.create(UUID.randomUUID().toString(), "Admin", "admin@test.com", null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN")), false);
+        Order result = orderService.getOrderById(UUID.fromString(orderId), admin);
 
         assertNotNull(result);
     }
@@ -86,8 +92,9 @@ class OrderOwnershipDDTTest {
         Order testOrder = createTestOrder(orderId, userAId);
         when(orderRepository.findById(anyString())).thenReturn(Optional.of(testOrder));
 
+        UserPrincipal principalB = UserPrincipal.create(userBId, "User B", "b@test.com", null, List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
         assertThrows(ForbiddenException.class, () -> 
-            orderService.getOrderById(UUID.fromString(orderId), userBId, false)
+            orderService.getOrderById(UUID.fromString(orderId), principalB)
         );
     }
 
@@ -96,8 +103,9 @@ class OrderOwnershipDDTTest {
     void nonExistentOrder_ShouldThrowNotFound() {
         when(orderRepository.findById(anyString())).thenReturn(Optional.empty());
 
+        UserPrincipal principalA = UserPrincipal.create(userAId, "User A", "a@test.com", null, List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")), false);
         assertThrows(NotFoundException.class, () -> 
-            orderService.getOrderById(UUID.fromString(orderId), userAId, false)
+            orderService.getOrderById(UUID.fromString(orderId), principalA)
         );
     }
 
@@ -109,11 +117,27 @@ class OrderOwnershipDDTTest {
         when(orderRepository.findById(anyString())).thenReturn(Optional.of(order));
 
         if (scenario.expectedException != null) {
+            UserPrincipal principal = UserPrincipal.create(
+                scenario.requesterId == null ? "SYSTEM" : scenario.requesterId,
+                "Requester",
+                "req@test.com",
+                null,
+                List.of(new SimpleGrantedAuthority(scenario.isAdmin ? "ROLE_ADMIN" : "ROLE_CUSTOMER")),
+                false
+            );
             assertThrows(scenario.expectedException, () -> 
-                orderService.getOrderById(UUID.fromString(scenario.orderId), scenario.requesterId, scenario.isAdmin)
+                orderService.getOrderById(UUID.fromString(scenario.orderId), principal)
             );
         } else {
-            Order result = orderService.getOrderById(UUID.fromString(scenario.orderId), scenario.requesterId, scenario.isAdmin);
+            UserPrincipal principal = UserPrincipal.create(
+                scenario.requesterId,
+                "Requester",
+                "req@test.com",
+                null,
+                List.of(new SimpleGrantedAuthority(scenario.isAdmin ? "ROLE_ADMIN" : "ROLE_CUSTOMER")),
+                false
+            );
+            Order result = orderService.getOrderById(UUID.fromString(scenario.orderId), principal);
             assertNotNull(result);
         }
     }

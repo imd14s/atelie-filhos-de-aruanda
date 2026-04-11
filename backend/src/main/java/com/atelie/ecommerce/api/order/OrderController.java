@@ -83,14 +83,14 @@ public class OrderController {
             @AuthenticationPrincipal UserPrincipal principal,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         UUID authenticatedUserId = (principal != null) ? UUID.fromString(principal.getId()) : null;
-        return ResponseEntity.ok(orderService.getUserOrders(authenticatedUserId, principal.getId(), false, pageable)
+        return ResponseEntity.ok(orderService.getUserOrders(authenticatedUserId, pageable, principal)
                 .map(orderMapper::toResponse));
     }
  
     @GetMapping("/{id}")
     @PreAuthorize("@orderAuthorizer.canAccess(#id, authentication)")
     public ResponseEntity<OrderResponse> getOrder(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
-        Order order = orderService.getOrderById(id, principal.getId(), false);
+        Order order = orderService.getOrderById(id, principal);
         return ResponseEntity.ok(orderMapper.toResponse(order));
     }
  
