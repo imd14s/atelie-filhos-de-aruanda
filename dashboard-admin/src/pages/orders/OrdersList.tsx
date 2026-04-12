@@ -232,7 +232,9 @@ export function OrdersPage() {
                                         <td className="p-4">
                                             <p className="font-mono text-xs text-indigo-600 font-bold">#{order.id.slice(0, 8)}</p>
                                         </td>
-                                        <td className="p-4 font-medium text-gray-800">{order.customerName}</td>
+                                        <td className="p-4 font-medium text-gray-800 truncate max-w-[150px] lg:max-w-[200px]" title={order.customerName}>
+                                            {order.customerName}
+                                        </td>
                                         <td className="p-4 font-bold text-gray-800">
                                             {formatPrice((order.totalAmount || 0) + (order.shippingCost || 0) - (order.discount || 0))}
                                         </td>

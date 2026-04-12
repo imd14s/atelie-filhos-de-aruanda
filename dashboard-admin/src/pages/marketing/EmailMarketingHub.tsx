@@ -4,7 +4,7 @@ import {
     LayoutDashboard, Mail, PenTool, Settings,
     RefreshCcw, AlertCircle, CheckCircle, Clock,
     Trash2, Save, Plus, X, Edit2, Server,
-    User, Send, Upload, Eye, Info, XCircle, Zap
+    User, Send, Upload, Eye, Info, XCircle, Zap, Lock
 } from 'lucide-react';
 import { api } from '../../api/axios';
 import { RichTextEditor } from '../../components/common/RichTextEditor';
@@ -75,7 +75,6 @@ interface SMTPConfig {
     mailHost: string;
     mailPort: number;
     mailUsername: string;
-    mailPassword?: string;
     mailSenderAddress: string;
     mailSenderName: string;
 }
@@ -94,11 +93,14 @@ const AUTOMATION_TYPES = [
     { id: 'ORDER_CANCELLED', label: 'Pedido Cancelado', icon: '❌' },
     { id: 'PAYMENT_REJECTED', label: 'Pagamento Rejeitado', icon: '💳' },
     { id: 'CRM_REPLY', label: 'Resposta de Suporte', icon: '💬' },
+    { id: 'BLOG_COMMENT_REPLY', label: 'Resposta a Comentário', icon: '✍️' },
+    { id: 'AFFILIATE_INVITE', label: 'Convite p/ Afiliado', icon: '🤝' },
     { id: 'CAMPAIGN', label: 'Campanha Manual', icon: '🚀' },
+    { id: 'ADMIN_NEW_CONTACT', label: 'Novo Contato (Admin)', icon: '📧', isStaff: true },
     { id: 'STAFF_ORDER_PLACED', label: 'Equipe: Novo Pedido', icon: '👥', isStaff: true },
     { id: 'STAFF_ORDER_CANCELLED', label: 'Equipe: Pedido Cancelado', icon: '🚫', isStaff: true },
-    { id: 'STAFF_NEW_BLOG_COMMENT', label: 'Equipe: Novo Comentário', icon: '💬', isStaff: true },
-    { id: 'STAFF_NEW_PRODUCT_REVIEW', label: 'Equipe: Nova Avaliação', icon: '⭐', isStaff: true }
+    { id: 'STAFF_BLOG_COMMENT', label: 'Equipe: Novo Comentário', icon: '💬', isStaff: true },
+    { id: 'STAFF_PRODUCT_REVIEW', label: 'Equipe: Nova Avaliação', icon: '⭐', isStaff: true }
 ];
 
 const DEFAULT_TEMPLATES: Record<string, { subject: string, content: string }> = {
@@ -287,6 +289,52 @@ const DEFAULT_TEMPLATES: Record<string, { subject: string, content: string }> = 
                 </div>
             </div>
         `
+    },
+    BLOG_COMMENT_REPLY: {
+        subject: 'Seu comentário no Blog foi respondido! ✍️',
+        content: `
+            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+                <h2 style="color: #0f2A44;">Olá! Seu comentário recebeu uma resposta.</h2>
+                <p>Ficamos felizes com sua interação em nosso blog. Confira o que responderam:</p>
+                <div style="background: #f7f7f4; padding: 20px; border-radius: 12px; border: 1px solid #eee; margin: 20px 0;">
+                    <p style="font-style: italic; color: #555;">“{{{reply_content}}}”</p>
+                </div>
+                <div style="text-align: center; margin: 30px 0;">
+                    <a href="{{{post_link}}}" style="background: #C9A24D; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold;">VER NO BLOG</a>
+                </div>
+            </div>
+        `
+    },
+    AFFILIATE_INVITE: {
+        subject: 'Convite Especial: Seja um Afiliado do Ateliê! 🤝',
+        content: `
+            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+                <h2 style="color: #0f2A44;">Olá, {{{name}}}!</h2>
+                <p>Você foi convidado para participar do nosso programa de parceiros exclusivos.</p>
+                <p>Como afiliado, você terá acesso a cupons personalizados e comissões especiais em cada venda.</p>
+                <div style="background: #fdfaf3; padding: 20px; border-radius: 12px; border: 1px solid #C9A24D; text-align: center; margin: 30px 0;">
+                    <p>Clique no link abaixo para ativar sua conta e começar agora:</p>
+                    <a href="{{{invite_link}}}" style="background: #0f2A44; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block; margin-top: 10px;">ATIVAR MINHA CONTA</a>
+                </div>
+            </div>
+        `
+    },
+    ADMIN_NEW_CONTACT: {
+        subject: '🔔 Nova Mensagem de Contato: {{{subject}}}',
+        content: `
+            <div style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+                <h2 style="color: #e53e3e;">Nova Mensagem Recebida</h2>
+                <p>Um novo contato foi enviado pelo formulário do site:</p>
+                <div style="background: #f7fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                    <p><strong>Nome:</strong> {{{name}}}</p>
+                    <p><strong>E-mail:</strong> {{{email}}}</p>
+                    <p><strong>Assunto:</strong> {{{subject}}}</p>
+                    <hr style="border: 0; border-top: 1px solid #edf2f7; margin: 15px 0;" />
+                    <p><strong>Mensagem:</strong></p>
+                    <p>{{{message}}}</p>
+                </div>
+            </div>
+        `
     }
 };
 
@@ -364,12 +412,10 @@ export default function EmailMarketingHub() {
         mailHost: '',
         mailPort: 587,
         mailUsername: '',
-        mailPassword: '',
         mailSenderAddress: '',
         mailSenderName: ''
     });
     const [isSavingSMTP, setIsSavingSMTP] = useState(false);
-    const [showPassword, setShowPassword] = useState(false);
 
     // --- Utils ---
     const formatPhone = (value: string) => {
@@ -1697,12 +1743,14 @@ const loadCampaigns = useCallback(async () => {
                                 <label className="block text-xs font-bold text-gray-600 uppercase mb-2">Usuário / API Key</label>
                                 <input className="w-full px-3 py-2 border rounded-xl" value={smtpConfig.mailUsername} onChange={e => setSmtpConfig({ ...smtpConfig, mailUsername: e.target.value })} />
                             </div>
-                            <div>
-                                <label className="block text-xs font-bold text-gray-600 uppercase mb-2">Senha / Token</label>
-                                <div className="relative">
-                                    <input type={showPassword ? "text" : "password"} className="w-full px-3 py-2 border rounded-xl" value={smtpConfig.mailPassword} onChange={e => setSmtpConfig({ ...smtpConfig, mailPassword: e.target.value })} />
-                                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-2.5 text-[9px] font-black text-indigo-500 uppercase">{showPassword ? "Ocultar" : "Mostrar"}</button>
-                                </div>
+                            <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl">
+                                <p className="text-[10px] font-black text-amber-800 uppercase flex items-center gap-1.5 mb-1">
+                                    <Lock size={12} /> Segurança de Credenciais
+                                </p>
+                                <p className="text-[11px] text-amber-700 leading-tight">
+                                    Por medida de segurança, a <b>Senha / Token</b> de conexão não é salva no banco de dados. 
+                                    Configure-a no arquivo <code className="bg-amber-100 px-1 rounded">.env</code> (MAIL_PASSWORD) do servidor.
+                                </p>
                             </div>
                         </div>
                     </div>

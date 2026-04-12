@@ -38,11 +38,14 @@ public class EmailService {
         }
 
         JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
+        
+        // Host, Porta e Usuário vêm do Banco de Dados (Configuração Dinâmica)
         mailSender.setHost(config.getMailHost());
         mailSender.setPort(config.getMailPort());
-        
-        // Credenciais sensíveis agora vêm do ambiente (.env / System Property)
-        mailSender.setUsername(configService.get("spring.mail.username", config.getMailUsername()));
+        mailSender.setUsername(config.getMailUsername());
+
+        // A Senha/Token vem exclusivamente do Ambiente (.env / System Property) por segurança
+        // Não salvamos a senha no banco de dados.
         mailSender.setPassword(configService.get("spring.mail.password", ""));
 
         Properties props = mailSender.getJavaMailProperties();

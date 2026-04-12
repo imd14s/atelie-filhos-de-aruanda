@@ -245,7 +245,9 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                 </div>
                                 <div className="flex flex-col">
                                     <span className="text-[10px] uppercase font-bold text-gray-400">Nome Completo</span>
-                                    <span className="text-sm font-bold text-gray-800">{order.customerName}</span>
+                                    <span className="text-sm font-bold text-gray-800 truncate block w-full max-w-[200px] md:max-w-none" title={order.customerName}>
+                                        {order.customerName}
+                                    </span>
                                 </div>
                             </div>
                             <div className="flex items-center gap-3">
@@ -254,7 +256,9 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                 </div>
                                 <div className="flex flex-col">
                                     <span className="text-[10px] uppercase font-bold text-gray-400">E-mail</span>
-                                    <span className="text-sm font-medium text-gray-700">{order.customerEmail || 'Não informado'}</span>
+                                    <span className="text-sm font-medium text-gray-700 truncate block w-full max-w-[200px] md:max-w-none" title={order.customerEmail || ''}>
+                                        {order.customerEmail || 'Não informado'}
+                                    </span>
                                 </div>
                             </div>
                             <div className="flex items-center gap-3">
@@ -505,7 +509,9 @@ export default function OrderDetailModal({ isOpen, onClose, order }: OrderDetail
                                                         }} 
                                                     />
                                                 )}
-                                                <span className="font-medium text-gray-800">{item.productName || 'Produto sem nome'}</span>
+                                                <span className="font-medium text-gray-800 truncate max-w-[150px] md:max-w-[250px] block" title={item.productName}>
+                                                    {item.productName || 'Produto sem nome'}
+                                                </span>
                                             </div>
                                         </td>
                                         <td className="p-3">
