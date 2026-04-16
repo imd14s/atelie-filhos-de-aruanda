@@ -68,7 +68,7 @@ const Home: React.FC = () => {
             />
             <Hero />
 
-            <section className="bg-white py-24 border-y border-[var(--azul-profundo)]/5">
+            <section data-testid="featured-products-section" className="bg-white py-24 border-y border-[var(--azul-profundo)]/5">
                 <div className="max-w-7xl mx-auto px-4">
                     <h2 className="font-playfair text-4xl text-[var(--azul-profundo)] mb-16 text-center">Destaques do Ateliê</h2>
                     {loading ? (

@@ -205,7 +205,7 @@ const ProfilePage: React.FC = () => {
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <button onClick={() => setModal('info')} className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
+                    <button data-testid="edit-info-button" onClick={() => setModal('info')} className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
                         <div className="flex items-center gap-4">
                             <div className="w-12 h-12 bg-indigo-50 rounded-full flex items-center justify-center text-indigo-500 group-hover:bg-indigo-500 group-hover:text-white transition-colors">
                                 <UserIcon size={24} />
@@ -218,7 +218,7 @@ const ProfilePage: React.FC = () => {
                         <ChevronRight className="text-gray-300 group-hover:text-indigo-500 transition-colors" />
                     </button>
 
-                    <button onClick={() => setModal('security')} className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
+                    <button data-testid="security-settings-button" onClick={() => setModal('security')} className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
                         <div className="flex items-center gap-4">
                             <div className="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-colors">
                                 <Shield size={24} />
@@ -231,7 +231,7 @@ const ProfilePage: React.FC = () => {
                         <ChevronRight className="text-gray-300 group-hover:text-blue-500 transition-colors" />
                     </button>
 
-                    <Link to="/assinaturas" className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
+                    <Link data-testid="subscriptions-link" to="/assinaturas" className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
                         <div className="flex items-center gap-4">
                             <div className="w-12 h-12 bg-yellow-50 rounded-full flex items-center justify-center text-yellow-500 group-hover:bg-yellow-500 group-hover:text-white transition-colors">
                                 <Gift size={24} />
@@ -244,7 +244,7 @@ const ProfilePage: React.FC = () => {
                         <ChevronRight className="text-gray-300 group-hover:text-yellow-500 transition-colors" />
                     </Link>
 
-                    <Link to="/perfil/cartoes" className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
+                    <Link data-testid="payment-methods-link" to="/perfil/cartoes" className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
                         <div className="flex items-center gap-4">
                             <div className="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-colors">
                                 <CreditCard size={24} />
@@ -257,7 +257,7 @@ const ProfilePage: React.FC = () => {
                         <ChevronRight className="text-gray-300 group-hover:text-blue-500 transition-colors" />
                     </Link>
 
-<Link to="/perfil/enderecos" className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
+<Link data-testid="addresses-link" to="/perfil/enderecos" className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
 <div className="flex items-center gap-4">
 <div className="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-colors">
 <MapPin size={24} />
@@ -286,10 +286,22 @@ const ProfilePage: React.FC = () => {
 </Link>
 </AffiliateGuard>
 
+<Link data-testid="orders-link" to="/perfil/compras" className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between hover:shadow-md transition-shadow group text-left">
+    <div className="flex items-center gap-4">
+        <div className="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-colors">
+            <ShoppingBag size={24} />
+        </div>
+        <div>
+            <h3 className="font-bold text-gray-800">Minhas Compras</h3>
+            <p className="text-sm text-gray-500 mt-1">Histórico de pedidos e status</p>
+        </div>
+    </div>
+    <ChevronRight className="text-gray-300 group-hover:text-blue-500 transition-colors" />
+</Link>
 </div>
 
                 <div className="mt-12 text-center">
-                    <button onClick={() => setModal('cancel')} className="text-sm text-gray-400 hover:text-red-500 transition-colors hover:underline">
+                    <button data-testid="cancel-account-button" onClick={() => setModal('cancel')} className="text-sm text-gray-400 hover:text-red-500 transition-colors hover:underline">
                         Deseja cancelar sua conta?
                     </button>
                 </div>

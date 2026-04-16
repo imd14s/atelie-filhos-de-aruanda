@@ -31,11 +31,10 @@ const Header: React.FC = () => {
 
     const handleSearch = (e: FormEvent) => {
         e.preventDefault();
-        if (searchTerm.trim()) {
-            navigate(`/search?q=${encodeURIComponent(searchTerm.trim())}`);
-            setIsMenuOpen(false);
-            setSearchTerm('');
-        }
+        // Permite redirecionar mesmo que vazio para a página de busca lidar com o estado empty
+        navigate(`/search?q=${encodeURIComponent(searchTerm.trim())}`);
+        setIsMenuOpen(false);
+        setSearchTerm('');
     };
 
     const handleLogout = () => {

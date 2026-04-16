@@ -92,7 +92,7 @@ const CategoryPage: React.FC = () => {
                 )}
 
                 <div className="relative z-10 text-center px-4 space-y-4">
-                    <nav aria-label="Breadcrumb" className="mb-4">
+                    <nav data-testid="breadcrumb" aria-label="Breadcrumb" className="mb-4">
                         <ol className="flex items-center justify-center gap-2 text-[var(--dourado-suave)] hover:text-[var(--branco-off-white)] transition-colors">
                             <li>
                                 <Link to="/store" className="font-lato text-[10px] uppercase tracking-widest flex items-center gap-2">
@@ -129,7 +129,7 @@ const CategoryPage: React.FC = () => {
 
                 {/* GRID DE PRODUTOS */}
                 {products.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-16">
+                    <div data-testid="product-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-16">
                         {products.map((product) => (
                             <div key={`${product.id}-${product.parentVariantId || 'base'}`} className="animate-fade-in">
                                 <ProductCard product={product} />

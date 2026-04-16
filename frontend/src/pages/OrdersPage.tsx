@@ -251,6 +251,7 @@ const OrdersPage: React.FC = () => {
                 <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-10 pb-6 border-b border-gray-100">
                     <div className="relative w-full md:w-1/2 lg:w-1/3 group">
                         <input
+                            data-testid="orders-search-input"
                             type="text"
                             placeholder="Buscar por produto..."
                             value={searchTerm}
@@ -298,13 +299,13 @@ const OrdersPage: React.FC = () => {
                                 </div>
 
                                 {dateOrders.map(order => (
-                                    <div key={order.id} className="bg-white rounded-sm shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow">
+                                    <div key={order.id} data-testid="order-card" className="bg-white rounded-sm shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow">
                                         {/* Cabeçalho do Card de Pedido */}
                                         <div className="px-6 py-4 bg-gray-50/50 border-b border-gray-100 flex flex-wrap items-center justify-between gap-4">
                                             <div className="flex items-center gap-4">
                                                 <div className="flex flex-col">
                                                     <span className="text-[10px] uppercase tracking-widest text-gray-400 font-bold">Status</span>
-                                                    <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-sm ${
+                                                    <span data-testid="order-status" className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-sm ${
                                                         order.status === 'DELIVERED' ? 'bg-green-50 text-green-700 border border-green-100' :
                                                         order.status === 'CANCELED' ? 'bg-red-50 text-red-600 border border-red-100' :
                                                         order.status === 'SHIPPED' ? 'bg-indigo-50 text-indigo-600 border border-indigo-100' :
@@ -328,6 +329,7 @@ const OrdersPage: React.FC = () => {
                                             <div className="flex items-center gap-3">
                                                 {order.status === 'SHIPPED' && (
                                                     <button
+                                                        data-testid="confirm-delivery-button"
                                                         onClick={() => setConfirmingDelivery(order)}
                                                         className="px-4 py-2 bg-[var(--azul-profundo)] text-white text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-[#0a1e33] transition-all shadow-md active:scale-95"
                                                     >
@@ -335,6 +337,7 @@ const OrdersPage: React.FC = () => {
                                                     </button>
                                                 )}
                                                 <button
+                                                    data-testid="order-details-link"
                                                     onClick={() => navigate(`/perfil/compras/${order.id}`)}
                                                     className="px-4 py-2 border border-[var(--azul-profundo)]/10 text-[var(--azul-profundo)] text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-gray-50 transition-all flex items-center gap-2"
                                                 >

@@ -99,6 +99,7 @@ const UserEditModal: React.FC<UserEditModalProps> = ({ user, onClose, onSuccess 
                         />
 
                         <Input
+                            data-testid="profile-name-input"
                             label="Nome Completo"
                             name="name"
                             value={formData.name}
@@ -108,6 +109,7 @@ const UserEditModal: React.FC<UserEditModalProps> = ({ user, onClose, onSuccess 
                         />
 
                         <Input
+                            data-testid="profile-phone-input"
                             label="Celular / WhatsApp"
                             name="cellphone"
                             value={formData.cellphone}
@@ -145,6 +147,7 @@ const UserEditModal: React.FC<UserEditModalProps> = ({ user, onClose, onSuccess 
                                 </label>
                             </div>
                             <Input
+                                data-testid="profile-document-input"
                                 name="document"
                                 value={formData.document}
                                 onChange={handleFormChange}
@@ -155,6 +158,7 @@ const UserEditModal: React.FC<UserEditModalProps> = ({ user, onClose, onSuccess 
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <Input
+                                data-testid="profile-birthdate-input"
                                 label="Data de Nascimento"
                                 type="date"
                                 name="birthDate"
@@ -163,6 +167,7 @@ const UserEditModal: React.FC<UserEditModalProps> = ({ user, onClose, onSuccess 
                                 required
                             />
                             <Select
+                                data-testid="profile-gender-select"
                                 label="Gênero"
                                 name="gender"
                                 value={formData.gender}
@@ -188,6 +193,7 @@ const UserEditModal: React.FC<UserEditModalProps> = ({ user, onClose, onSuccess 
 
                         <div className="pt-4">
                             <Button
+                                data-testid="profile-save-button"
                                 type="submit"
                                 isLoading={loading}
                                 className="w-full py-4"

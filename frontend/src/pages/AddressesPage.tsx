@@ -149,6 +149,7 @@ const AddressesPage: React.FC = () => {
                         <p className="text-gray-500 text-sm mt-1">Gerencie os endereços de entrega da sua conta.</p>
                     </div>
                     <button
+                        data-testid="add-address-button"
                         onClick={handleNew}
                         className="flex items-center gap-2 bg-[var(--azul-profundo)] text-white px-5 py-2.5 rounded text-sm font-semibold hover:bg-[#0a1e33] transition-colors"
                     >
@@ -168,23 +169,23 @@ const AddressesPage: React.FC = () => {
                             </button>
                         </div>
                         <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <input name="label" value={formData.label} onChange={handleChange} placeholder="Apelido (ex: Casa, Trabalho)" className="col-span-full border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
-                            <input name="street" value={formData.street} onChange={handleChange} placeholder="Rua / Avenida *" required className="border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
-                            <input name="number" value={formData.number} onChange={handleChange} placeholder="Número *" required className="border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
+                            <input data-testid="address-label-input" name="label" value={formData.label} onChange={handleChange} placeholder="Apelido (ex: Casa, Trabalho)" className="col-span-full border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
+                            <input data-testid="address-street-input" name="street" value={formData.street} onChange={handleChange} placeholder="Rua / Avenida *" required className="border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
+                            <input data-testid="address-number-input" name="number" value={formData.number} onChange={handleChange} placeholder="Número *" required className="border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
                             <input name="complement" value={formData.complement} onChange={handleChange} placeholder="Complemento" className="border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
-                            <input name="neighborhood" value={formData.neighborhood} onChange={handleChange} placeholder="Bairro *" required className="border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
-                            <input name="city" value={formData.city} onChange={handleChange} placeholder="Cidade *" required className="border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
+                            <input data-testid="address-neighborhood-input" name="neighborhood" value={formData.neighborhood} onChange={handleChange} placeholder="Bairro *" required className="border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
+                            <input data-testid="address-city-input" name="city" value={formData.city} onChange={handleChange} placeholder="Cidade *" required className="border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
                             <div className="grid grid-cols-2 gap-4">
-                                <input name="state" value={formData.state} onChange={handleChange} placeholder="UF *" required maxLength={2} className="border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
-                                <input name="zipCode" value={formData.zipCode} onChange={handleChange} placeholder="CEP *" required className="border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
+                                <input data-testid="address-state-input" name="state" value={formData.state} onChange={handleChange} placeholder="UF *" required maxLength={2} className="border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
+                                <input data-testid="address-zipcode-input" name="zipCode" value={formData.zipCode} onChange={handleChange} placeholder="CEP *" required className="border border-gray-300 rounded-md px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
                             </div>
                             <label className="col-span-full flex items-center gap-2 text-sm text-gray-600">
-                                <input type="checkbox" name="isDefault" checked={formData.isDefault} onChange={handleChange} className="accent-blue-600" />
+                                <input data-testid="address-default-checkbox" type="checkbox" name="isDefault" checked={formData.isDefault} onChange={handleChange} className="accent-blue-600" />
                                 Definir como endereço padrão
                             </label>
                             <div className="col-span-full flex justify-end gap-3">
                                 <button type="button" onClick={() => setShowForm(false)} className="px-5 py-2 border border-gray-300 rounded-md text-sm text-gray-600 hover:bg-gray-50">Cancelar</button>
-                                <button type="submit" disabled={saving} className="px-5 py-2 bg-[var(--azul-profundo)] text-white rounded-md text-sm font-semibold hover:bg-[#0a1e33] disabled:opacity-50">
+                                <button data-testid="address-save-button" type="submit" disabled={saving} className="px-5 py-2 bg-[var(--azul-profundo)] text-white rounded-md text-sm font-semibold hover:bg-[#0a1e33] disabled:opacity-50">
                                     {saving ? 'Salvando...' : (editingId ? 'Atualizar' : 'Salvar')}
                                 </button>
                             </div>
@@ -209,7 +210,7 @@ const AddressesPage: React.FC = () => {
                 ) : (
                     <div className="space-y-3">
                         {addresses.map(addr => (
-                            <div key={addr.id} className="bg-white rounded-md shadow-sm border border-gray-200 p-5 flex items-center justify-between hover:shadow-md transition">
+                            <div key={addr.id} data-testid="address-card" className="bg-white rounded-md shadow-sm border border-gray-200 p-5 flex items-center justify-between hover:shadow-md transition">
                                 <div className="flex items-center gap-4">
                                     <div className="w-10 h-10 bg-blue-50 rounded-full flex items-center justify-center text-blue-500">
                                         <MapPin size={20} />
@@ -224,10 +225,10 @@ const AddressesPage: React.FC = () => {
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    <button onClick={() => handleEdit(addr)} className="p-2 text-gray-400 hover:text-blue-500 hover:bg-blue-50 rounded-md transition" title="Editar">
+                                    <button data-testid="edit-address-btn" onClick={() => handleEdit(addr)} className="p-2 text-gray-400 hover:text-blue-500 hover:bg-blue-50 rounded-md transition" title="Editar">
                                         <Pencil size={16} />
                                     </button>
-                                    <button onClick={() => addr.id && handleDelete(addr.id)} className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition" title="Remover">
+                                    <button data-testid="delete-address-btn" onClick={() => addr.id && handleDelete(addr.id)} className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition" title="Remover">
                                         <Trash2 size={16} />
                                     </button>
                                 </div>

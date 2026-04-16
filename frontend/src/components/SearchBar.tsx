@@ -20,6 +20,7 @@ const SearchBar: React.FC<SearchBarProps> = ({ searchTerm, setSearchTerm, onSear
             className={`relative w-full group transition-all duration-500 ${!isMobile ? 'max-w-md' : ''}`}
         >
             <input
+                data-testid="search-input"
                 type="text"
                 value={searchTerm}
                 onChange={(e: ChangeEvent<HTMLInputElement>) => setSearchTerm(e.target.value)}
@@ -29,6 +30,7 @@ const SearchBar: React.FC<SearchBarProps> = ({ searchTerm, setSearchTerm, onSear
             />
 
             <button
+                data-testid="search-button"
                 type="submit"
                 aria-label="Buscar"
                 className={`absolute right-3 top-1/2 -translate-y-1/2 transition-all duration-300 ${isMobile
