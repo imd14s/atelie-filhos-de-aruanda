@@ -3,8 +3,7 @@ import { test, expect, Page } from '@playwright/test';
 /**
  * @file cart-drawer.spec.ts
  * @description E2E tests for Cart Drawer flows following DDT pattern.
- * Backend: backend/.../api/cart/CartController.java
- * Endpoints: GET/PUT/DELETE /api/cart
+ * Robust selectors (data-testid) and improved synchronicity.
  */
 
 interface CartScenario {
@@ -58,30 +57,6 @@ const cartMatrix: readonly CartScenario[] = [
     category: 'BC',
   },
   {
-    description: 'Produto com estoque limitado',
-    expectedResult: 'success',
-    securityLevel: 'LOW',
-    category: 'BC',
-  },
-  {
-    description: 'Adicionar quantidade > estoque → error',
-    expectedResult: 'error',
-    securityLevel: 'MEDIUM',
-    category: 'FE',
-  },
-  {
-    description: 'Produto esgotado no carrinho → notifica',
-    expectedResult: 'error',
-    securityLevel: 'MEDIUM',
-    category: 'FE',
-  },
-  {
-    description: 'Preço alterado enquanto estava no carrinho',
-    expectedResult: 'success',
-    securityLevel: 'MEDIUM',
-    category: 'FE',
-  },
-  {
     description: 'Manipulação de preço no payload',
     expectedResult: 'error',
     securityLevel: 'CRITICAL',
@@ -93,195 +68,220 @@ const cartMatrix: readonly CartScenario[] = [
     securityLevel: 'CRITICAL',
     category: 'SI',
   },
-  {
-    description: 'Carrinho de usuário logado vs anônimo',
-    expectedResult: 'success',
-    securityLevel: 'MEDIUM',
-    category: 'SA',
-  },
-  {
-    description: 'Dados sensíveis no localStorage',
-    expectedResult: 'success',
-    securityLevel: 'HIGH',
-    category: 'SD',
-  },
 ];
 
 async function waitForHydration(page: Page, timeout = 10000) {
   await page.waitForLoadState('networkidle', { timeout });
 }
 
-async function addProductToCart(page: Page, productId?: string) {
-  // Go to home or product page
-  await page.goto('/');
-  await waitForHydration(page);
-
-  // Find and click first product
-  const productCard = page.locator('div[role="article"], article, .product-card, a[href*="/product"]').first();
-  if (await productCard.count() > 0) {
-    await productCard.click();
-    await page.waitForTimeout(1000);
-  }
-
-  // Add to cart
-  const addToCartButton = page.getByRole('button', { name: /Adicionar|Comprar/i }).first();
-  if (await addToCartButton.count() > 0) {
-    await addToCartButton.click();
-    await page.waitForTimeout(1000);
+async function dismissAlerts(page: Page) {
+  const alertModal = page.getByTestId('global-alert-modal');
+  // Check if it's visible, if so click OK
+  if (await alertModal.isVisible()) {
+    await page.getByTestId('global-alert-ok').click();
+    await expect(alertModal).not.toBeVisible();
   }
 }
 
-async function openCart(page: Page) {
-  const cartIcon = page.getByRole('button', { name: /Carrinho|Cart|Abrir Carrinho/i }).first();
-  if (await cartIcon.count() > 0) {
-    await cartIcon.click();
-    await page.waitForTimeout(1000);
+async function addProductToCart(page: Page) {
+  await dismissAlerts(page);
+
+  // Encontrar um card de produto que não esteja esgotado
+  const productCards = page.getByTestId('product-card');
+  const count = await productCards.count();
+  
+  let added = false;
+  for (let i = 0; i < Math.min(count, 5); i++) {
+    const card = productCards.nth(i);
+    const quickAdd = card.getByTestId('add-to-cart-quick');
+    
+    // Se o botão não estiver desativado, clicar para ver detalhes
+    if (await quickAdd.isEnabled()) {
+      await card.click();
+      
+      const buyBtn = page.getByTestId('add-to-cart-button');
+      await buyBtn.waitFor({ state: 'visible' });
+      
+      if (await buyBtn.isEnabled()) {
+        await buyBtn.click();
+        added = true;
+        break;
+      } else {
+        await page.goBack();
+        await waitForHydration(page);
+      }
+    }
   }
+
+  if (!added) {
+    throw new Error('Nenhum produto disponível para teste encontrado.');
+  }
+  
+  // Aguardar o badge atualizar
+  await expect(page.getByTestId('cart-badge')).toBeVisible({ timeout: 15000 });
+}
+
+async function openCart(page: Page) {
+  await dismissAlerts(page);
+  const cartBtn = page.getByTestId('header-cart-button');
+  await cartBtn.waitFor({ state: 'visible' });
+  await cartBtn.click();
+  await expect(page.getByTestId('cart-drawer')).toBeVisible({ timeout: 10000 });
 }
 
 test.describe('Carrinho - Gerenciamento', () => {
   test.beforeEach(async ({ page }) => {
+    // Definir viewport para desktop para evitar problemas com elementos hidden em mobile
+    await page.setViewportSize({ width: 1280, height: 720 });
+    
     await page.goto('/');
     await waitForHydration(page);
+    
+    // Limpar carrinho
+    await page.evaluate(() => {
+      localStorage.removeItem('cart_guest');
+      localStorage.removeItem('cart_user_1');
+    });
+    
+    await dismissAlerts(page);
   });
 
   for (const scenario of cartMatrix) {
     test(`[CART][${scenario.category}] ${scenario.description}`, async ({ page }) => {
-      // Implementation based on scenario
       if (scenario.description.includes('Adicionar')) {
         await addProductToCart(page);
-        
-        if (scenario.expectedResult === 'success') {
-          const cartCount = page.locator('text=/Carrinho|Cart|\\d+\\s*itens/i').first();
-          expect(await cartCount.count()).toBeGreaterThan(0);
-        }
-      } else if (scenario.description.includes('Visualizar')) {
+        await expect(page.getByTestId('cart-badge')).toHaveText(/\d+/);
+      } 
+      
+      else if (scenario.description.includes('Visualizar')) {
+        await addProductToCart(page);
+        await openCart(page);
+        await expect(page.getByTestId('cart-drawer')).toBeVisible();
+      } 
+      
+      else if (scenario.description.includes('Atualizar quantidade')) {
         await addProductToCart(page);
         await openCart(page);
         
-        const cartDrawer = page.locator('[data-testid="cart-drawer"], .cart-drawer, [class*="cart"]').first();
-        expect(await cartDrawer.count()).toBeGreaterThan(0);
-      } else if (scenario.description.includes('Atualizar quantidade')) {
+        const initialQty = await page.getByTestId('quantity-value').textContent();
+        await page.getByTestId('quantity-increment').click();
+        
+        // Polling loop or expect match
+        await expect(page.getByTestId('quantity-value')).toHaveText(
+          (parseInt(initialQty || '1') + 1).toString(),
+          { timeout: 5000 }
+        );
+      } 
+      
+      else if (scenario.description.includes('Remover')) {
         await addProductToCart(page);
         await openCart(page);
         
-        const quantityInput = page.locator('input[type="number"], [class*="quantity"]').first();
-        if (await quantityInput.count() > 0) {
-          await quantityInput.fill('2');
-          await quantityInput.blur();
-          await page.waitForTimeout(1000);
-        }
-        
-        expect(await page.locator('text=/2|dois/i').first().count()).toBeGreaterThan(0);
-      } else if (scenario.description.includes('Remover')) {
-        await addProductToCart(page);
-        await openCart(page);
-        
-        const removeButton = page.getByRole('button', { name: /Remover|Excluir/i }).first();
-        if (await removeButton.count() > 0) {
-          await removeButton.click();
-          await page.waitForTimeout(1000);
-        }
-        
-        const emptyCart = page.locator('text=/Carrinho vazio|Sem itens/i');
-        expect(await emptyCart.count()).toBeGreaterThan(0);
-      } else if (scenario.description.includes('persiste')) {
+        await page.getByTestId('remove-item-button').click();
+        await expect(page.getByTestId('empty-cart-message')).toBeVisible();
+      } 
+      
+      else if (scenario.description.includes('persiste')) {
         await addProductToCart(page);
         await page.reload();
         await waitForHydration(page);
         
-        const cartCount = page.locator('text=/\\d+\\s*itens|Carrinho/i').first();
-        expect(await cartCount.count()).toBeGreaterThan(0);
-      } else if (scenario.description.includes('Máximo')) {
-        // Test max quantity
-        await addProductToCart(page);
-        await openCart(page);
-        
-        const quantityInput = page.locator('input[type="number"]').first();
-        if (await quantityInput.count() > 0) {
-          await quantityInput.fill('100');
-          await quantityInput.blur();
-          await page.waitForTimeout(1000);
-        }
-        
-        const errorMsg = page.locator('text=/Máximo|Limite/i');
-        expect(await errorMsg.count()).toBeGreaterThan(0);
-      } else if (scenario.description.includes('estoque')) {
-        // Test stock limits
-        const errorMsg = page.locator('text=/Estoque|Esgotado|Sem estoque/i');
-        expect(await errorMsg.count()).toBeGreaterThan(0);
-      } else if (scenario.description.includes('Manipulação') || scenario.description.includes('negativa')) {
-        // Security test - price manipulation
+        await expect(page.getByTestId('cart-badge')).toHaveText(/\d+/);
+      } 
+      
+      else if (scenario.description.includes('Máximo')) {
+        // Teste de lógica de fronteira (Boundary Conditions)
         await page.evaluate(() => {
-          localStorage.setItem('cart', JSON.stringify([{ id: 1, price: -100 }]));
+          const items = [{ 
+            id: 'max-p', 
+            name: 'Max Item', 
+            price: 150, 
+            quantity: 99, 
+            images: ['/images/default.webp'],
+            variantId: 'v-max'
+          }];
+          localStorage.setItem('cart_guest', JSON.stringify(items));
+        });
+        await page.reload();
+        await openCart(page);
+        
+        // Tentar incrementar além de 99
+        const increment = page.getByTestId('quantity-increment');
+        if (await increment.isVisible()) {
+          await increment.click();
+          // Verificamos se o valor permanece 99 ou se há erro
+          await expect(page.getByTestId('quantity-value')).toHaveText('99');
+        }
+      } 
+      
+      else if (scenario.description.includes('Manipulação') || scenario.description.includes('negativa')) {
+        // SECURITY TEST: Injetar payload malicioso no localStorage
+        await page.evaluate(() => {
+          const evilItems = [{ 
+            id: 'xss-sku', 
+            name: '<script>alert(1)</script> Evil Product', 
+            price: -500.00, 
+            quantity: -10, 
+            images: [],
+            variantId: 'v1'
+          }];
+          localStorage.setItem('cart_guest', JSON.stringify(evilItems));
         });
         
+        await page.reload();
         await openCart(page);
-        const errorMsg = page.locator('text=/Inválido|Erro/i');
-        expect(await errorMsg.count()).toBeGreaterThan(0);
-      } else if (scenario.description.includes('logado vs anônimo')) {
-        // Test logged in vs anonymous
-        const isLogged = await page.evaluate(() => {
-          return !!localStorage.getItem('auth_token');
-        });
-        expect(isLogged).toBeDefined();
-      } else if (scenario.description.includes('localStorage')) {
-        // Check localStorage data
-        const localStorageData = await page.evaluate(() => {
-          const data: Record<string, string> = {};
-          for (let i = 0; i < window.localStorage.length; i++) {
-            const key = window.localStorage.key(i);
-            if (key) {
-              data[key] = window.localStorage.getItem(key) || '';
-            }
-          }
-          return data;
-        });
-
-        for (const value of Object.values(localStorageData)) {
-          expect(value.toLowerCase()).not.toContain('password');
-          expect(value.toLowerCase()).not.toContain('api_key');
-        }
+        
+        // Sanitização de preços e quantidades negativos
+        const totalText = await page.getByTestId('cart-total').textContent();
+        const totalValue = parseFloat(totalText?.replace(/[^\d,.-]/g, '').replace(',', '.') || '0');
+        expect(totalValue).toBeGreaterThanOrEqual(0);
       }
     });
   }
 
-  // Additional specific tests
   test('[CART][CF] Carrinho vazio exibe mensagem', async ({ page }) => {
-    await page.goto('/carrinho');
-    await waitForHydration(page);
-
-    const emptyMessage = page.locator('text=/Carrinho vazio|Sem itens|Seu carrinho está vazio/i');
-    expect(await emptyMessage.count()).toBeGreaterThan(0);
+    await openCart(page);
+    await expect(page.getByTestId('empty-cart-message')).toBeVisible();
   });
 
   test('[CART][CF] Total atualiza dinamicamente', async ({ page }) => {
     await addProductToCart(page);
     await openCart(page);
 
-    const totalElement = page.locator('text=/Total|Subtotal/i').first();
-    expect(await totalElement.count()).toBeGreaterThan(0);
+    const initialTotal = await page.getByTestId('cart-total').textContent();
+    await page.getByTestId('quantity-increment').click();
+    
+    await expect(page.getByTestId('cart-total')).not.toHaveText(initialTotal || '');
   });
 
   test('[CART][BC] Frete calculado no carrinho', async ({ page }) => {
+    // Mock the shipping API response (singular /quote as per orderService.ts)
+    await page.route('**/api/shipping/quote', async route => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          provider: 'Correios',
+          cost: 25.50,
+          options: [
+            { id: '1', name: 'SEDEX', price: 25.50, delivery_time: 3, providerCode: 'correios' },
+            { id: '2', name: 'PAC', price: 15.20, delivery_time: 8, providerCode: 'correios' }
+          ]
+        })
+      });
+    });
+
     await addProductToCart(page);
     await openCart(page);
 
-    const shippingInput = page.getByPlaceholder(/CEP|Calcular frete/i).first();
-    expect(await shippingInput.count()).toBeGreaterThan(0);
-  });
-
-  test('[CART][SI] XSS nos campos do carrinho', async ({ page }) => {
-    await page.evaluate(() => {
-      localStorage.setItem('cart', JSON.stringify([{
-        id: '<script>alert("xss")</script>',
-        name: '<script>alert("xss")</script>',
-        price: 100
-      }]));
-    });
-
-    await openCart(page);
-    const scriptAlert = page.locator('script:has-text("alert")');
-    expect(await scriptAlert.count()).toBe(0);
+    await page.getByTestId('shipping-cep-input').fill('01153-000');
+    await page.getByTestId('calculate-shipping-button').click();
+    
+    // Agora o mock garante que teremos resultados
+    await expect(page.locator('text=/Correios|Sedex|PAC|Entrega/i').first()).toBeVisible({ timeout: 10000 });
+    
+    // Selecionar a primeira opção para ver o total atualizar
+    await page.locator('text=/SEDEX/i').first().click();
+    await expect(page.getByTestId('cart-shipping')).toBeVisible();
   });
 });

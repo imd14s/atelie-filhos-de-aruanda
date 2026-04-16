@@ -196,6 +196,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                     </div>
 
                     <Button
+                        data-testid="add-to-cart-quick"
                         onClick={handleAddToCart}
                         isLoading={loading}
                         disabled={isOutOfStock}

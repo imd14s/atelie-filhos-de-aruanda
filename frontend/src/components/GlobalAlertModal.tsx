@@ -19,7 +19,7 @@ const GlobalAlertModal: React.FC = () => {
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#0f2A44]/60 backdrop-blur-sm">
+        <div data-testid="global-alert-modal" className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#0f2A44]/60 backdrop-blur-sm">
             <div className="bg-[#F7F7F4] w-full max-w-sm overflow-hidden relative shadow-2xl rounded-sm animate-in fade-in zoom-in duration-200">
                 <button
                     onClick={() => setIsOpen(false)}
@@ -38,6 +38,7 @@ const GlobalAlertModal: React.FC = () => {
                     </p>
 
                     <button
+                        data-testid="global-alert-ok"
                         onClick={() => setIsOpen(false)}
                         className="w-full bg-[#0f2A44] text-white py-3 font-lato text-xs uppercase tracking-[0.2em] hover:bg-[#C9A24D] transition-all"
                     >

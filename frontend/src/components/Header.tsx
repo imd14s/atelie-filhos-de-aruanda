@@ -155,7 +155,7 @@ const Header: React.FC = () => {
                             <div className="relative">
                                 <ShoppingCart size={22} strokeWidth={1.5} />
                                 {cartQuantity > 0 && (
-                                    <span className="absolute -top-1 -right-1 bg-[var(--dourado-suave)] text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
+                                    <span data-testid="cart-badge" className="absolute -top-1 -right-1 bg-[var(--dourado-suave)] text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
                                         {cartQuantity}
                                     </span>
                                 )}

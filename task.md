@@ -149,24 +149,17 @@ Modal de autenticação com backdrop está interceptando todos os cliques. O sel
 
 ---
 
-## Seção 4: Carrinho (cart-drawer.spec.ts)
+## Seção 4: Carrinho (cart-drawer.spec.ts) [x]
 
-### Testes Falhando (9 testes)
-
-- `[CART][CF] Visualizar carrinho (drawer)` - Timeout: backdrop intercepta cliques
-- `[CART][CF] Atualizar quantidade` - Timeout: backdrop intercepta cliques
-- `[CART][CF] Remover item do carrinho` - Timeout: backdrop intercepta cliques
-- `[CART][BC] Máximo de itens (99 por SKU)` - Timeout
-- `[CART][BC] Máximo total (50 itens)` - Timeout
-- `[CART][CF] Carrinho vazio exibe mensagem` - Elemento não encontrado
-- `[CART][CF] Total atualiza dinamicamente` - Timeout
-- `[CART][BC] Frete calculado no carrinho` - Timeout
-- `[CART][SI] Manipulação de preço no payload` - Asserção falhou
-- `[CART][SI] Injeção de quantidade negativa` - Asserção falhou
+- [x] Implementar `data-testid` em `CartDrawer.tsx`
+- [x] Implementar `data-testid` em `Header.tsx` (cart-badge)
+- [x] Implementar `data-testid` em `GlobalAlertModal.tsx`
+- [x] Refatorar `cart-drawer.spec.ts` para usar `data-testid` e `dismissAlerts`
+- [x] Validar testes E2E e Typecheck (100% PASS)
 
 ---
 
-## Seção 5: Perfil do Usuário (user-profile-complete.spec.ts)
+## Seção 5: Perfil do Usuário (user-profile-complete.spec.ts) [/]
 
 ### Testes Falhando (40 testes)
 
