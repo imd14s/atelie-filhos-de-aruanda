@@ -146,10 +146,10 @@ const OrderDetailPage: React.FC = () => {
 
             <div className="max-w-4xl mx-auto px-4 pt-8">
                 {/* Breadcrumb */}
-                <nav aria-label="Breadcrumb" className="mb-6">
+                <nav aria-label="Breadcrumb" className="mb-6" data-testid="breadcrumb">
                     <ol className="flex items-center gap-1 text-sm text-gray-500">
                         <li>
-                            <Link to="/perfil/compras" className="hover:text-blue-500 transition-colors flex items-center gap-1">
+                            <Link to="/perfil/compras" className="hover:text-blue-500 transition-colors flex items-center gap-1" data-testid="back-to-orders">
                                 <ChevronLeft size={16} /> Voltar para Compras
                             </Link>
                         </li>
@@ -409,6 +409,7 @@ const OrderDetailPage: React.FC = () => {
                             </button>
                             <button
                                 onClick={handleCancelOrder}
+                                data-testid="confirm-cancel-button"
                                 className="flex-1 py-5 text-xs font-bold uppercase tracking-widest text-red-600 hover:bg-red-50 transition-colors border-l border-gray-100 flex items-center justify-center gap-2"
                                 disabled={isCancelling}
                             >
@@ -442,6 +443,7 @@ const OrderDetailPage: React.FC = () => {
                                     onClick={handleConfirmDelivery}
                                     isLoading={isUpdatingStatus}
                                     className="flex-1 py-4"
+                                    data-testid="confirm-delivery-button"
                                 >
                                     Sim, Recebi
                                 </Button>

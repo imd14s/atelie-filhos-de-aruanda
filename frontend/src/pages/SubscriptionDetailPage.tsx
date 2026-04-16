@@ -6,31 +6,48 @@ import subscriptionService from '../services/subscriptionService';
 import { authService } from '../services/authService';
 import { SubscriptionPlan } from '../types';
 
+interface ErrorState {
+  type: 'not_found' | 'forbidden' | 'error' | null;
+  message: string;
+}
+
 const SubscriptionDetailPage: React.FC = () => {
-    const { id } = useParams<{ id: string }>();
-    const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
 
-    const [plan, setPlan] = useState<SubscriptionPlan | null>(null);
-    const [loading, setLoading] = useState<boolean>(true);
-    const [selectedFrequency, setSelectedFrequency] = useState<string>('');
+  const [plan, setPlan] = useState<SubscriptionPlan | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [selectedFrequency, setSelectedFrequency] = useState<string>('');
+  const [error, setError] = useState<ErrorState>({ type: null, message: '' });
 
-    useEffect(() => {
-        const loadPlan = async () => {
-            if (!id) return;
-            try {
-                const data = await subscriptionService.getPlan(id);
-                setPlan(data);
-                if (data.frequencyRules && data.frequencyRules.length > 0) {
-                    setSelectedFrequency(data.frequencyRules[0].frequency);
-                }
-            } catch (err) {
-                console.error('Erro ao carregar detalhes do plano:', err);
-            } finally {
-                setLoading(false);
-            }
-        };
-        loadPlan();
-    }, [id]);
+  useEffect(() => {
+    const loadPlan = async () => {
+      if (!id) return;
+      try {
+        const data = await subscriptionService.getPlan(id);
+        setPlan(data);
+        if (data.frequencyRules && data.frequencyRules.length > 0) {
+          setSelectedFrequency(data.frequencyRules[0].frequency);
+        }
+      } catch (err: unknown) {
+        const errorObj = err as { response?: { status?: number; data?: { message?: string } } };
+        const status = errorObj?.response?.status;
+        const serverMessage = errorObj?.response?.data?.message || '';
+        
+        if (status === 404) {
+          setError({ type: 'not_found', message: 'Assinatura não encontrada' });
+        } else if (status === 403) {
+          setError({ type: 'forbidden', message: 'Acesso negado. Você não tem permissão para visualizar esta assinatura.' });
+        } else {
+          setError({ type: 'error', message: 'Erro ao carregar detalhes do plano' });
+        }
+        console.error('Erro ao carregar detalhes do plano:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadPlan();
+  }, [id]);
 
     const handleSubscribeClick = async () => {
         const user = await authService.fetchMe();
@@ -41,22 +58,40 @@ const SubscriptionDetailPage: React.FC = () => {
         navigate(`/assinar/${id}?frequency=${selectedFrequency}`);
     };
 
-    if (loading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-white">
-                <Loader2 className="animate-spin text-[var(--azul-profundo)]" size={40} />
-            </div>
-        );
-    }
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <Loader2 className="animate-spin text-[var(--azul-profundo)]" size={40} />
+      </div>
+    );
+  }
 
-    if (!plan) {
-        return (
-            <div className="min-h-screen flex flex-col items-center justify-center bg-white p-4 text-center">
-                <h1 className="text-2xl font-playfair mb-4">Plano não encontrado</h1>
-                <Link to="/assinaturas" className="text-[var(--dourado-suave)] hover:underline">Voltar para assinaturas</Link>
-            </div>
-        );
-    }
+  if (error.type) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-white p-4 text-center" data-testid="error-state">
+        <h1 className="text-2xl font-playfair mb-4" data-testid="error-message">
+          {error.type === 'not_found' && 'Assinatura não encontrada'}
+          {error.type === 'forbidden' && 'Acesso negado'}
+          {error.type === 'error' && 'Erro ao carregar'}
+        </h1>
+        <p className="text-gray-500 mb-6" data-testid="error-description">
+          {error.message}
+        </p>
+        <Link to="/assinaturas" className="text-[var(--dourado-suave)] hover:underline" data-testid="back-link">
+          Voltar para assinaturas
+        </Link>
+      </div>
+    );
+  }
+
+  if (!plan) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-white p-4 text-center" data-testid="not-found-state">
+        <h1 className="text-2xl font-playfair mb-4" data-testid="not-found-message">Assinatura não encontrada</h1>
+        <Link to="/assinaturas" className="text-[var(--dourado-suave)] hover:underline" data-testid="back-link">Voltar para assinaturas</Link>
+      </div>
+    );
+  }
 
     const frequencyLabel = (freq: string) => {
         const labels: Record<string, string> = { WEEKLY: 'Semanal', BIWEEKLY: 'Quinzenal', MONTHLY: 'Mensal' };
@@ -73,12 +108,13 @@ const SubscriptionDetailPage: React.FC = () => {
 
             <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 lg:py-12">
                 {/* Breadcrumb */}
-                <nav aria-label="Breadcrumb" className="mb-8">
+                <nav aria-label="Breadcrumb" className="mb-8" data-testid="breadcrumb-subs">
                     <ol className="flex items-center gap-2 text-[10px] uppercase tracking-widest text-gray-400">
                         <li>
                             <Link
                                 to="/assinaturas"
                                 className="group flex items-center gap-2 hover:text-[var(--azul-profundo)] transition-all"
+                                data-testid="back-to-plans"
                             >
                                 <ChevronLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
                                 Voltar para planos
@@ -141,16 +177,16 @@ const SubscriptionDetailPage: React.FC = () => {
                                 </p>
                             </div>
 
-                            {/* Price / Base Price Component */}
-                            <div className="py-6 border-y border-gray-100">
-                                <span className="text-xs uppercase tracking-widest text-gray-400 block mb-2">Base do Plano</span>
-                                <div className="flex items-baseline gap-2">
-                                    <span className="text-4xl font-bold text-[var(--azul-profundo)] font-lato">
-                                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(plan.basePrice || plan.price || 0)}
-                                    </span>
-                                    <span className="text-gray-400 text-sm font-lato">/ ciclo de entrega</span>
-                                </div>
-                            </div>
+      {/* Price / Base Price Component */}
+      <div className="py-6 border-y border-gray-100">
+        <span className="text-xs uppercase tracking-widest text-gray-400 block mb-2">Base do Plano</span>
+        <div className="flex items-baseline gap-2">
+          <span className="text-4xl font-bold text-[var(--azul-profundo)] font-lato" data-testid="plan-price">
+            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(plan.basePrice || plan.price || 0)}
+          </span>
+          <span className="text-gray-400 text-sm font-lato">/ ciclo de entrega</span>
+        </div>
+      </div>
 
                             {/* Frequency Selection */}
                             <div className="space-y-4">

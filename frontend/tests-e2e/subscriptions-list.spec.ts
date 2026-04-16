@@ -233,19 +233,20 @@ test.describe('AGENTE 4 - Tarefa 4.1: Assinaturas - Listagem', () => {
         }
       }
 
-      if (scenario.testType === 'detail') {
-        await page.goto(`/assinaturas/${scenario.subscriptionId}`);
-        await waitForHydration(page);
+        if (scenario.testType === 'detail') {
+            await page.goto(`/assinaturas/${scenario.subscriptionId}`);
+            await waitForHydration(page);
 
-        const subscriptionDetails = page.locator('[data-testid="subscription-details"], .subscription-detail');
-        const planTitle = page.locator('h1, h2').filter({ hasText: /Plano|Plan/i });
-        
-        await expect(planTitle.first()).toBeVisible({ timeout: 10000 });
+            const subscriptionDetails = page.locator('[data-testid="subscription-details"], .subscription-detail');
+            const planTitle = page.locator('h1, h2').filter({ hasText: /Plano|Plan/i });
 
-        const priceElement = page.locator('text=/R\\$\\s*[\\d.,]+/');
-        const hasPrice = await priceElement.count();
-        expect(hasPrice).toBeGreaterThan(0);
-      }
+            await expect(planTitle.first()).toBeVisible({ timeout: 10000 });
+
+            const priceElement = page.locator('[data-testid="plan-price"]').or(
+                page.locator('text=/R\\$\\s*[\\d.,]+/')
+            );
+            await expect(priceElement.first()).toBeVisible({ timeout: 10000 });
+        }
 
       if (scenario.testType === 'status') {
         await page.goto('/assinaturas');
@@ -305,33 +306,48 @@ test.describe('AGENTE 4 - Tarefa 4.1: Assinaturas - Listagem', () => {
         }
       }
 
-      if (scenario.testType === 'notFound') {
-        await page.goto(`/assinaturas/${scenario.subscriptionId}`);
-        await waitForHydration(page);
+        if (scenario.testType === 'notFound') {
+            await page.goto(`/assinaturas/${scenario.subscriptionId}`);
+            await waitForHydration(page);
 
-        const errorMessage = page.locator('text=/não encontrada|not found|404|inexistente|Não localizada/i');
-        await expect(errorMessage.first()).toBeVisible({ timeout: 10000 });
+            const errorState = page.locator('[data-testid="error-state"], [data-testid="not-found-state"]');
+            const errorMessage = page.locator('[data-testid="error-message"], [data-testid="not-found-message"]').or(
+                page.locator('text=/não encontrada|não encontrado|not found|404|inexistente|Não localizada/i')
+            );
 
-        const backLink = page.getByRole('link', { name: /Voltar|Minhas Assinaturas/i });
-        if (await backLink.count() > 0) {
-          await expect(backLink.first()).toBeVisible();
+            const hasErrorState = await errorState.count();
+            if (hasErrorState > 0) {
+                await expect(errorState).toBeVisible();
+            }
+            await expect(errorMessage.first()).toBeVisible({ timeout: 10000 });
+
+            const backLink = page.locator('[data-testid="back-link"]').or(
+                page.getByRole('link', { name: /Voltar|Minhas Assinaturas/i })
+            );
+            if (await backLink.count() > 0) {
+                await expect(backLink.first()).toBeVisible();
+            }
         }
-      }
 
-      if (scenario.testType === 'forbidden') {
-        await page.goto(`/assinaturas/${scenario.subscriptionId}`);
-        await waitForHydration(page);
+        if (scenario.testType === 'forbidden') {
+            await page.goto(`/assinaturas/${scenario.subscriptionId}`);
+            await waitForHydration(page);
 
-        const accessDenied = page.locator('text=/Acesso negado|não autorizado|Forbidden|403|permissão/i');
-        const loginRedirect = page.url().includes('/login');
-        
-        const hasAccessDenied = await accessDenied.count();
-        expect(hasAccessDenied > 0 || loginRedirect).toBeTruthy();
+            const errorState = page.locator('[data-testid="error-state"]');
+            const accessDenied = page.locator('[data-testid="error-message"]').or(
+                page.locator('text=/Acesso negado|não autorizado|Forbidden|403|permissão/i')
+            );
+            const loginRedirect = page.url().includes('/login');
 
-        if (hasAccessDenied > 0) {
-          await expect(accessDenied.first()).toBeVisible();
+            const hasErrorState = await errorState.count();
+            if (hasErrorState > 0) {
+                await expect(errorState).toBeVisible();
+                await expect(accessDenied.first()).toBeVisible();
+            } else {
+                const hasAccessDenied = await accessDenied.count();
+                expect(hasAccessDenied > 0 || loginRedirect).toBeTruthy();
+            }
         }
-      }
     });
   }
 });
@@ -364,35 +380,36 @@ test.describe('Security: Subscription List', () => {
     expect(await alertDialog.count()).toBe(0);
   });
 
-  test('[SD][HIGH] No sensitive payment data exposed', async ({ page }) => {
-    await mockAuthState(page, true);
-    
-    await page.route('**/api/subscriptions/**', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          id: 'sub-001',
-          status: 'active',
-          plan: { name: 'Plano Premium', price: 49.90 },
-          paymentMethod: {
-            type: 'credit_card',
-            last4: '1111',
-            brand: 'visa'
-          }
-        })
-      });
+    test('[SD][HIGH] No sensitive payment data exposed', async ({ page }) => {
+        await mockAuthState(page, true);
+
+        await page.route('**/api/subscriptions/**', async (route) => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    id: 'sub-001',
+                    status: 'active',
+                    plan: { name: 'Plano Premium', price: 49.90 },
+                    paymentMethod: {
+                        type: 'credit_card',
+                        last4: '1111',
+                        brand: 'visa'
+                    }
+                })
+            });
+        });
+
+        await page.goto('/assinaturas');
+        await waitForHydration(page);
+
+        const isClean = await checkNoSensitiveData(page);
+        expect(isClean).toBe(true);
+
+        const fullCardNumber = page.locator('text=/\\b\\d{4}[\\s-]?\\d{4}[\\s-]?\\d{4}[\\s-]?\\d{4}\\b/');
+        const cardCount = await fullCardNumber.count();
+        expect(cardCount).toBe(0);
     });
-
-    await page.goto('/assinaturas');
-    await waitForHydration(page);
-
-    const isClean = await checkNoSensitiveData(page);
-    expect(isClean).toBe(true);
-
-    const fullCardNumber = page.locator('text=/\\d{4}.*\\d{4}.*\\d{4}.*\\d{4}/');
-    await expect(fullCardNumber).toHaveCount(0);
-  });
 });
 
 // --- Accessibility Tests ---

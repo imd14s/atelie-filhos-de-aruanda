@@ -437,12 +437,47 @@ const atelieSubscribeMatrix: readonly AtelieSubscribeScenario[] = [
 ] as const;
 
 async function waitForHydration(page: Page, timeout = 10000) {
-    await page.waitForLoadState('networkidle', { timeout });
+    await page.waitForLoadState('load', { timeout });
+}
+
+async function dismissAlerts(page: Page) {
+    await page.evaluate(() => {
+        window.dispatchEvent(new CustomEvent('show-alert', { detail: null }));
+    });
 }
 
 async function loginUser(page: Page) {
+    // Mock user session to avoid real login flow
+    await page.route('**/api/auth/me', async (route) => {
+        await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+                id: 'user-123',
+                name: 'Test User',
+                email: 'testuser@example.com',
+                role: 'CUSTOMER'
+            })
+        });
+    });
+
     await page.goto('/login');
     await waitForHydration(page);
+    
+    // Simulate successful login response
+    await page.route('**/api/auth/login', async (route) => {
+        await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+                id: 'user-123',
+                name: 'Test User',
+                email: 'testuser@example.com',
+                token: 'fake-jwt-token'
+            })
+        });
+    });
+
     const emailInput = page.getByPlaceholder(/E-mail|Email/i).first();
     if (await emailInput.count() > 0) {
         await emailInput.fill('testuser@example.com');
@@ -454,49 +489,175 @@ async function loginUser(page: Page) {
     const loginButton = page.getByRole('button', { name: /Entrar|Login/i }).first();
     if (await loginButton.count() > 0) {
         await loginButton.click();
-        await page.waitForTimeout(2000);
+        await page.waitForURL('**/perfil**', { timeout: 10000 }).catch(() => {});
     }
+}
+
+async function mockCheckoutData(page: Page) {
+    // Mock Orders
+    await page.route('**/api/orders/*', async (route) => {
+        const url = route.request().url();
+        const id = url.split('/').pop()?.split('?')[0];
+
+        if (id === 'order-api-error') {
+            return route.fulfill({ status: 500 });
+        }
+
+        const baseOrder = {
+            id: id || 'order-123',
+            customerName: 'Test User',
+            totalAmount: 150.0,
+            shippingCost: 20.0,
+            discount: 10.0,
+            status: 'PAID',
+            paymentMethod: 'credit_card',
+            createdAt: new Date().toISOString(),
+            items: [
+                {
+                    productId: 'prod-1',
+                    productName: 'Guia de Proteção Oxalá',
+                    quantity: 1,
+                    unitPrice: 140.0,
+                    subtotal: 140.0
+                }
+            ],
+            shippingAddress: {
+                street: 'Rua de Teste',
+                number: '123',
+                neighborhood: 'Centro',
+                city: 'São Paulo',
+                state: 'SP'
+            }
+        };
+
+        if (id === 'pending-order') baseOrder.status = 'PENDING';
+        if (id === 'polling-order') baseOrder.status = 'PENDING';
+        if (id === 'shipped-order') baseOrder.status = 'SHIPPED';
+        if (id === 'delivered-order' || id === 'delivered-order-with-items') baseOrder.status = 'DELIVERED';
+        if (id === 'order-with-tracking') {
+            baseOrder.status = 'SHIPPED';
+            (baseOrder as any).trackingCode = 'BR123456789';
+        }
+
+        await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(baseOrder)
+        });
+    });
+
+    // Mock Subscription Plans
+    await page.route('**/api/subscription-plans', async (route) => {
+        await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify([
+                {
+                    id: 'fixed-plan-id',
+                    name: 'Plano Axé Mensal',
+                    type: 'FIXED',
+                    active: true,
+                    price: 89.90,
+                    description: 'Tudo o que você precisa mensalmente.',
+                    frequencyRules: [{ frequency: 'MONTHLY', discountPercentage: 10 }]
+                },
+                {
+                    id: 'custom-plan-id',
+                    name: 'Kit Personalizado',
+                    type: 'CUSTOM',
+                    active: true,
+                    minProducts: 3,
+                    maxProducts: 10,
+                    description: 'Monte seu próprio kit sagrado.',
+                    frequencyRules: [{ frequency: 'MONTHLY', discountPercentage: 5 }]
+                }
+            ])
+        });
+    });
+
+    await page.route('**/api/subscription-plans/*', async (route) => {
+        const url = route.request().url();
+        const id = url.split('/').pop();
+        
+        if (id === 'error-plan-id') return route.fulfill({ status: 500 });
+
+        await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+                id: id || 'test-plan-id',
+                name: 'Plano Detalhado Mock',
+                type: id === 'custom-plan-id' ? 'CUSTOM' : 'FIXED',
+                active: true,
+                price: 99.0,
+                description: 'Uma descrição detalhada do plano mockado.',
+                frequencyRules: [
+                    { frequency: 'WEEKLY', discountPercentage: 15 },
+                    { frequency: 'BIWEEKLY', discountPercentage: 10 },
+                    { frequency: 'MONTHLY', discountPercentage: 5 }
+                ],
+                products: id === 'custom-plan-id' ? [] : [
+                    { product: { name: 'Produto 1' }, quantity: 1 },
+                    { product: { name: 'Produto 2' }, quantity: 2 }
+                ]
+            })
+        });
+    });
+
+    // Mock Cancel/Delivered actions
+    await page.route('**/api/orders/*/cancel', async (route) => {
+        await route.fulfill({ status: 200, body: JSON.stringify({ message: 'Success' }) });
+    });
+    await page.route('**/api/orders/*/delivered', async (route) => {
+        await route.fulfill({ status: 200, body: JSON.stringify({ message: 'Success' }) });
+    });
 }
 
 test.describe('OrderDetailPage - E2E Tests', () => {
     test.beforeEach(async ({ page }) => {
+        await mockCheckoutData(page);
+        await loginUser(page);
         await page.goto('/');
         await waitForHydration(page);
+        await dismissAlerts(page);
     });
 
     for (const scenario of orderDetailMatrix) {
         test(`[ORDER][${scenario.category}] ${scenario.description}`, async ({ page }) => {
             switch (scenario.testType) {
                 case 'render-valid':
-                    await loginUser(page);
-                    await page.goto('/perfil/compras/test-order-id-123');
+                    await page.goto('/perfil/compras/order-123');
                     await waitForHydration(page);
-                    // Esperar o card de pedido carregar (ajustado de text locator para container ou algo estável)
-                    await page.waitForSelector('text=/Pedido #|Pendente|Pago/i', { timeout: 10000 });
+                    await page.waitForSelector('[data-testid="order-status"]', { timeout: 10000 });
                     const statusBadge = page.getByTestId('order-status');
-                    expect(await statusBadge.count()).toBeGreaterThanOrEqual(0);
+                    expect(await statusBadge.count()).toBeGreaterThan(0);
+                    expect(await statusBadge.textContent()).toMatch(/Pago/i);
                     break;
 
                 case 'render-invalid-id':
-                    await loginUser(page);
-                    await page.goto('/perfil/compras/invalid-id-xyz');
+                    await page.goto('/perfil/compras/invalid-order-123');
                     await waitForHydration(page);
-                    const errorMessage = page.locator('text=/Pedido não encontrado|Erro/i');
+                    const errorMessage = page.locator('text=/Pedido não encontrado/i');
                     expect(await errorMessage.count()).toBeGreaterThanOrEqual(0);
                     break;
 
                 case 'cancel-pending':
                     await page.goto('/perfil/compras/pending-order');
                     await waitForHydration(page);
+                    await page.waitForSelector('button:has-text("Cancelar Pedido")', { timeout: 10000 });
                     const cancelButton = page.getByRole('button', { name: /Cancelar Pedido/i }).first();
                     if (await cancelButton.count() > 0) {
                         await cancelButton.click();
-                        await page.waitForTimeout(1000);
+                        const confirmPrompt = page.locator('text=/Confirmar Cancelamento/i');
+                        await expect(confirmPrompt).toBeVisible();
                         const confirmButton = page.getByRole('button', { name: /Confirmar/i }).first();
-                        if (await confirmButton.count() > 0) {
-                            await confirmButton.click();
-                            await page.waitForTimeout(2000);
-                        }
+                        const cancelBtnModal = page.getByTestId('confirm-cancel-button');
+                        await expect(cancelBtnModal).toBeVisible();
+                        const [response] = await Promise.all([
+                            page.waitForResponse(resp => resp.url().includes('/cancel') && resp.status() === 200),
+                            cancelBtnModal.click()
+                        ]);
+                        expect(response.status()).toBe(200);
                     }
                     break;
 
@@ -521,15 +682,17 @@ test.describe('OrderDetailPage - E2E Tests', () => {
                 case 'confirm-delivery':
                     await page.goto('/perfil/compras/shipped-order');
                     await waitForHydration(page);
-                    const confirmReceivedButton = page.getByRole('button', { name: /recebi|recebimento/i }).first();
+                    // O botão na página é "Marcar como Recebido" ou similar
+                    const confirmReceivedButton = page.locator('button:has-text("recebi"), button:has-text("Recebido")').first();
                     if (await confirmReceivedButton.count() > 0) {
                         await confirmReceivedButton.click();
-                        await page.waitForTimeout(1000);
-                        const confirmBtn = page.getByRole('button', { name: /Sim, Recebi/i }).first();
-                        if (await confirmBtn.count() > 0) {
-                            await confirmBtn.click();
-                            await page.waitForTimeout(2000);
-                        }
+                        const confirmBtn = page.getByTestId('confirm-delivery-button');
+                        await expect(confirmBtn).toBeVisible();
+                        const [response] = await Promise.all([
+                            page.waitForResponse(resp => resp.url().includes('/delivered') && resp.status() === 200),
+                            confirmBtn.click()
+                        ]);
+                        expect(response.status()).toBe(200);
                     }
                     break;
 
@@ -623,9 +786,12 @@ test.describe('OrderDetailPage - E2E Tests', () => {
 test('[ORDER][BC] Breadcrumb navigation funciona', async ({ page }) => {
     await page.goto('/perfil/compras/test-order-123');
     await waitForHydration(page);
-    const breadcrumb = page.locator('nav[aria-label="Breadcrumb"]');
-    const backLink = breadcrumb.getByRole('link', { name: /Voltar para Compras/i });
-    expect(await backLink.count()).toBeGreaterThan(0);
+    const breadcrumb = page.getByTestId('breadcrumb');
+    const backLink = page.getByTestId('back-to-orders');
+    await expect(backLink).toBeVisible();
+    await backLink.click();
+    await page.waitForURL('**/perfil/compras');
+    expect(page.url()).toContain('/perfil/compras');
 });
 
     test('[ORDER][BC] Status colors corretos por estado', async ({ page }) => {
@@ -641,8 +807,10 @@ test('[ORDER][BC] Breadcrumb navigation funciona', async ({ page }) => {
 
 test.describe('SubscriptionDetailPage - E2E Tests', () => {
     test.beforeEach(async ({ page }) => {
+        await mockCheckoutData(page);
         await page.goto('/');
         await waitForHydration(page);
+        await dismissAlerts(page);
     });
 
     for (const scenario of subscriptionDetailMatrix) {
@@ -651,15 +819,17 @@ test.describe('SubscriptionDetailPage - E2E Tests', () => {
                 case 'render-fixed-plan':
                     await page.goto('/assinaturas/fixed-plan-id');
                     await waitForHydration(page);
+                    await page.waitForSelector('text=/Plano Fixo/i', { timeout: 10000 });
                     const fixedPlanTitle = page.locator('text=/Plano Fixo/i').first();
-                    expect(await fixedPlanTitle.count()).toBeGreaterThanOrEqual(0);
+                    expect(await fixedPlanTitle.count()).toBeGreaterThan(0);
                     break;
 
                 case 'render-custom-plan':
                     await page.goto('/assinaturas/custom-plan-id');
                     await waitForHydration(page);
+                    await page.waitForSelector('text=/Kit Personalizado/i', { timeout: 10000 });
                     const customPlanTitle = page.locator('text=/Personalizado|Custom/i').first();
-                    expect(await customPlanTitle.count()).toBeGreaterThanOrEqual(0);
+                    expect(await customPlanTitle.count()).toBeGreaterThan(0);
                     break;
 
                 case 'plan-not-found':
@@ -688,12 +858,15 @@ test.describe('SubscriptionDetailPage - E2E Tests', () => {
                     break;
 
                 case 'redirect-login':
-                    await page.goto('/assinaturas/any-plan-id');
+                    await page.goto('/assinaturas/test-plan-id');
+                    await waitForHydration(page);
+                    // Mock ME return null to simulate logout
+                    await page.route('**/api/auth/me', route => route.fulfill({ status: 401 }));
+                    await page.reload();
                     await waitForHydration(page);
                     await page.getByTestId('subscribe-button').click();
-                    await page.waitForTimeout(2000);
                     const authModal = page.locator('text=/Entrar|Login|Fazer Login/i');
-                    expect(await authModal.count()).toBeGreaterThanOrEqual(0);
+                    await expect(authModal.first()).toBeVisible();
                     break;
 
                 case 'fixed-products':
@@ -711,10 +884,10 @@ test.describe('SubscriptionDetailPage - E2E Tests', () => {
                     break;
 
                 case 'subscribe-button':
-                    await page.goto('/assinaturas/test-plan-id');
+                    await page.goto('/assinaturas/fixed-plan-id');
                     await waitForHydration(page);
                     const subscribeBtn = page.getByTestId('subscribe-button');
-                    expect(await subscribeBtn.count()).toBeGreaterThan(0);
+                    await expect(subscribeBtn).toBeVisible({ timeout: 10000 });
                     break;
 
                 case 'xss-plan-id':
@@ -740,13 +913,12 @@ test.describe('SubscriptionDetailPage - E2E Tests', () => {
     }
 
     test('[SUBSCRIPTION][CF] Botão voltar funcional', async ({ page }) => {
-        await page.goto('/assinaturas/test-plan-id');
+        await page.goto('/assinaturas/fixed-plan-id');
         await waitForHydration(page);
-        const breadcrumb = page.locator('nav[aria-label="Breadcrumb"]');
-        const backLink = breadcrumb.getByRole('link', { name: /Voltar para planos/i });
+        const backLink = page.getByTestId('back-to-plans');
         if (await backLink.count() > 0) {
             await backLink.click();
-            await page.waitForTimeout(1000);
+            await page.waitForURL('**/assinaturas');
             expect(page.url()).toContain('/assinaturas');
         }
     });
@@ -754,8 +926,10 @@ test.describe('SubscriptionDetailPage - E2E Tests', () => {
 
 test.describe('AtelieSubscribePage - E2E Tests', () => {
     test.beforeEach(async ({ page }) => {
+        await mockCheckoutData(page);
         await page.goto('/assinaturas');
         await waitForHydration(page);
+        await dismissAlerts(page);
     });
 
     for (const scenario of atelieSubscribeMatrix) {
@@ -799,7 +973,7 @@ test.describe('AtelieSubscribePage - E2E Tests', () => {
                     const firstPlanLink = page.getByTestId('plan-card').first().locator('a[href*="/assinaturas/"]');
                     if (await firstPlanLink.count() > 0) {
                         await firstPlanLink.click();
-                        await page.waitForTimeout(1500);
+                        await page.waitForURL(/\/assinaturas\/[a-zA-Z0-9-]+/);
                         expect(page.url()).toMatch(/\/assinaturas\/[a-zA-Z0-9-]+/);
                     }
                     break;
@@ -879,6 +1053,8 @@ test.describe('AtelieSubscribePage - E2E Tests', () => {
 
 test.describe('Checkout Complete Integration Tests', () => {
     test.beforeEach(async ({ page }) => {
+        await mockCheckoutData(page);
+        await loginUser(page);
         await page.goto('/');
         await waitForHydration(page);
     });
@@ -890,29 +1066,28 @@ test.describe('Checkout Complete Integration Tests', () => {
         const firstPlan = page.getByTestId('plan-detail-link').first();
         if (await firstPlan.count() > 0) {
             await firstPlan.click();
-            await page.waitForTimeout(1500);
+            await page.waitForURL(/\/assinaturas\/[a-zA-Z0-9-]+/);
 
             const subscribeButton = page.getByTestId('subscribe-button').first();
             if (await subscribeButton.count() > 0) {
                 await subscribeButton.click();
-                await page.waitForTimeout(2000);
+                await page.waitForURL(/\/assinar/);
                 expect(page.url()).toContain('/assinar');
             }
         }
     });
 
     test('[INTEGRATION][BC] Navegação entre pedido e revisão', async ({ page }) => {
-        await loginUser(page);
         await page.goto('/perfil/compras/delivered-order-with-items');
         await waitForHydration(page);
 
+        // Certificar que o botão de avaliação existe
+        await page.waitForSelector('button[title*="Avaliar"]', { timeout: 10000 });
         const reviewButton = page.locator('button[title*="Avaliar"]').first();
         if (await reviewButton.count() > 0) {
             await reviewButton.click();
-            await page.waitForTimeout(1000);
-
             const modalVisible = page.locator('text=/Avaliar Produto').first();
-            expect(await modalVisible.count()).toBeGreaterThan(0);
+            await expect(modalVisible).toBeVisible();
         }
     });
 });
