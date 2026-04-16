@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { realLogin } from './auth-helpers';
 
-test('simple page load', async ({ page }) => {
+test('login and navigate to setup', async ({ page }) => {
   const errors: string[] = [];
 
   page.on('console', msg => {
@@ -13,18 +14,20 @@ test('simple page load', async ({ page }) => {
     errors.push(err.message);
   });
 
-  await page.goto('http://localhost:3000/login', { waitUntil: 'networkidle' });
-  await page.waitForTimeout(3000);
+  await realLogin(page);
+  console.log('Logged in, current URL:', page.url());
 
+  await page.goto('/setup');
+  console.log('After goto setup, URL:', page.url());
+  
+  await page.waitForTimeout(2000);
+  console.log('After wait, URL:', page.url());
+
+  // Check if page rendered
+  const bodyContent = await page.locator('body').innerHTML();
+  console.log('Body length:', bodyContent.length);
+  
   if (errors.length > 0) {
     console.log('Errors found:', errors);
   }
-
-  // Check if React rendered anything
-  const bodyContent = await page.locator('body').innerHTML();
-  console.log('Body content:', bodyContent.substring(0, 500));
-
-  // Try to find the input
-  const inputCount = await page.locator('input').count();
-  console.log('Input count:', inputCount);
 });

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Copy, Share2, Check, TrendingUp } from 'lucide-react';
-import { AffiliateCoupon } from '../../types/affiliateCoupon';
-import { formatPercentage } from '../../utils/affiliateFormatters';
+import { AffiliateCoupon } from '../../types'
+import { formatPercentage } from '../../utils/creatorFormatters';
 
 /**
  * Props do componente MyCoupons

@@ -6,9 +6,11 @@ import { cartService } from '../services/cartService';
 import { useUI } from '../context/UIContext';
 import SearchBar from './SearchBar';
 import NavMenu from './NavMenu';
+import { useIsMobile } from '../hooks/useIsMobile';
 import { User as UserType, Cart } from '../types';
 
 const Header: React.FC = () => {
+    const isMobileViewport = useIsMobile(768);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const { 
         isCartOpen, setIsCartOpen, 
@@ -126,28 +128,30 @@ const Header: React.FC = () => {
 
                                         <Link to="/perfil/assinaturas" className="block px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors border-b border-gray-100">Assinaturas</Link>
 
-                                        <button onClick={handleLogout} className="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors rounded-b-md cursor-pointer">Sair</button>
+                                        <button data-testid="header-logout-button" onClick={handleLogout} className="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors rounded-b-md cursor-pointer">Sair</button>
                                     </div>
                                 </div>
                              ) : (
-                                <button 
-                                    onClick={() => setIsAuthOpen(true)} 
-                                    className="flex items-center gap-2 hover:text-[var(--dourado-suave)] transition-all p-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]"
-                                    aria-label="Entrar ou Cadastrar"
-                                >
-                                    <User size={19} strokeWidth={1.5} />
-                                    <span className="text-[10px] uppercase font-lato tracking-[0.2em]">Entrar</span>
-                                </button>
+<button
+        data-testid="header-login-button"
+        onClick={() => setIsAuthOpen(true)}
+        className="flex items-center gap-2 hover:text-[var(--dourado-suave)] transition-all p-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]"
+        aria-label="Entrar ou Cadastrar"
+      >
+        <User size={19} strokeWidth={1.5} />
+        <span className="text-[10px] uppercase font-lato tracking-[0.2em]">Entrar</span>
+      </button>
                             )}
                         </div>
 
 
 
-                        <button
-                            onClick={() => setIsCartOpen(true)}
-                            aria-label="Abrir Carrinho"
-                            className="relative flex items-center gap-2 text-[var(--azul-profundo)] hover:text-[var(--dourado-suave)] transition-all p-2 -mr-2 md:mr-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]"
-                        >
+<button
+      data-testid="header-cart-button"
+      onClick={() => setIsCartOpen(true)}
+      aria-label="Abrir Carrinho"
+      className="relative flex items-center gap-2 text-[var(--azul-profundo)] hover:text-[var(--dourado-suave)] transition-all p-2 -mr-2 md:mr-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D]"
+    >
                             <div className="relative">
                                 <ShoppingCart size={22} strokeWidth={1.5} />
                                 {cartQuantity > 0 && (
@@ -166,9 +170,11 @@ const Header: React.FC = () => {
                 </div>
             </div>
 
-            <div className="hidden md:block border-t border-[#0f2A44]/5">
-                <NavMenu isMobile={false} />
-            </div>
+            {!isMobileViewport && (
+                <div className="hidden md:block border-t border-[#0f2A44]/5">
+                    <NavMenu isMobile={false} />
+                </div>
+            )}
 
             <div className={`md:hidden fixed inset-0 z-40 bg-[var(--branco-off-white)] pt-24 px-6 transition-transform duration-300 ${isMenuOpen ? 'translate-x-0' : '-translate-x-full'} overflow-y-auto pb-10`}>
                 {user && (
@@ -204,18 +210,18 @@ const Header: React.FC = () => {
                     </div>
                 )}
 
-                <nav aria-label="Menu Mobile">
+                {isMobileViewport && (
                     <NavMenu isMobile={true} closeMenu={() => setIsMenuOpen(false)} />
-                </nav>
+                )}
 
                 <div className="mt-8 pt-8 border-t border-[var(--azul-profundo)]/10">
                     {!user ? (
-                        <button onClick={() => { setIsAuthOpen(true); setIsMenuOpen(false); }} className="w-full py-3 bg-white border border-[var(--azul-profundo)]/10 rounded flex items-center justify-center gap-2 text-[var(--azul-profundo)]">
+                        <button data-testid="header-mobile-login-button" onClick={() => { setIsAuthOpen(true); setIsMenuOpen(false); }} className="w-full py-3 bg-white border border-[var(--azul-profundo)]/10 rounded flex items-center justify-center gap-2 text-[var(--azul-profundo)]">
                             <User size={18} />
                             <span className="text-xs uppercase tracking-widest">Entrar / Cadastrar</span>
                         </button>
                     ) : (
-                        <button onClick={handleLogout} className="w-full py-3 bg-red-50 text-red-800 rounded flex items-center justify-center gap-2 cursor-pointer">
+                        <button data-testid="header-mobile-logout-button" onClick={handleLogout} className="w-full py-3 bg-red-50 text-red-800 rounded flex items-center justify-center gap-2 cursor-pointer">
                             <LogOut size={18} />
                             <span className="text-xs uppercase tracking-widest">Sair</span>
                         </button>

@@ -59,7 +59,7 @@ const CategoryPage: React.FC = () => {
                     Categoria não encontrada
                 </h2>
                 <Link
-                    to="/loja"
+                    to="/store"
                     className="text-[var(--dourado-suave)] font-lato text-xs uppercase tracking-widest border-b border-[var(--dourado-suave)]"
                 >
                     Voltar para a Loja
@@ -93,7 +93,7 @@ const CategoryPage: React.FC = () => {
 
                 <div className="relative z-10 text-center px-4 space-y-4">
                     <Link
-                        to="/loja"
+                        to="/store"
                         className="inline-flex items-center gap-2 text-[var(--dourado-suave)] hover:text-[var(--branco-off-white)] transition-colors mb-4"
                     >
                         <ChevronLeft size={16} />
@@ -138,7 +138,7 @@ const CategoryPage: React.FC = () => {
                         title="Nenhum item disponível"
                         description="Esta categoria ainda não possui produtos cadastrados. Explore outras vertentes abaixo ou volte para a loja."
                         actionLabel="Voltar para a Loja"
-                        onAction={() => navigate('/loja')}
+                        onAction={() => navigate('/store')}
                     />
                 )}
             </section>

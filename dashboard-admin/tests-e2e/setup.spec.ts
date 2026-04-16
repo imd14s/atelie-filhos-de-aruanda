@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
-import { setupApiMocks, setupSetupMocks } from './mocks';
+import { realLogin } from './auth-helpers';
 
 /**
 * @file setup.spec.ts
@@ -105,72 +105,7 @@ async function fillStep2Data(page: any, inputData: { address?: string; city?: st
 test.describe('Dashboard Phase 4: Setup Wizard - DDT Pattern', () => {
 
   test.beforeEach(async ({ page }) => {
-    // Setup API mocks before any tests
-    await page.route('**/api/auth/login*', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          token: 'mock-jwt-token-for-testing',
-          user: {
-            id: 'user-001',
-            email: 'admin@atelie.com',
-            name: 'Admin',
-            role: 'ADMIN'
-          }
-        })
-      });
-    });
-
-    await page.route('**/api/auth/me*', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          id: 'user-001',
-          email: 'admin@atelie.com',
-          name: 'Admin',
-          role: 'ADMIN'
-        })
-      });
-    });
-
-    // Mock Tenant Setup API
-    await page.route('**/api/admin/tenant-setup*', async (route) => {
-      if (route.request().method() === 'POST' || route.request().method() === 'PUT') {
-        await route.fulfill({
-          status: 201,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            id: 'tenant-001',
-            name: 'Loja Teste',
-            setupComplete: true,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-          })
-        });
-        return;
-      }
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          id: 'tenant-001',
-          name: 'Loja Teste',
-          setupComplete: false,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        })
-      });
-    });
-
-    // Login - wait for page to be fully loaded
-    await page.goto('/login', { waitUntil: 'networkidle' });
-    await page.waitForSelector('input[placeholder="admin@atelie.com"]', { timeout: 15000 });
-    await page.fill('input[placeholder="admin@atelie.com"]', 'admin@atelie.com');
-    await page.fill('input[placeholder="••••••"]', '***REMOVED***');
-    await page.click('button[type="submit"]');
-    await page.waitForTimeout(2000);
+    await realLogin(page);
   });
 
 // DDT: Setup Wizard Individual Steps
@@ -178,7 +113,8 @@ for (const scenario of setupWizardMatrix) {
   test(`SetupWizard ${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
     // Navigate to setup after login
     await page.goto('/setup');
-    await page.waitForLoadState('networkidle', { timeout: 10000 });
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(2000);
     
     const nextBtn = page.getByRole('button', { name: /Próximo|Avançar/i });
 
@@ -187,10 +123,17 @@ for (const scenario of setupWizardMatrix) {
         
         if (scenario.expectedResult === 'success') {
           await nextBtn.click();
-          await page.waitForTimeout(500);
-          const step2Header = page.locator('text=/Onde você está|localizado/i');
-          const step2Visible = await step2Header.count() > 0;
-          expect(step2Visible || page.url().includes('step=2') || scenario.inputData.name === '').toBeTruthy();
+          await page.waitForTimeout(1500);
+          
+          // Verify navigation to step 2 - check URL or page content
+          const currentUrl = page.url();
+          const onStep2 = currentUrl.includes('step=2') || currentUrl.includes('step2');
+          
+          // Or check if step 2 content is visible
+          const step2Header = page.locator('text=/Onde você está|localizado|Endereço/i');
+          const step2Content = await step2Header.count() > 0;
+          
+          expect(onStep2 || step2Content || scenario.inputData.name === '').toBeTruthy();
         } else if (scenario.expectedResult === 'validation_error') {
           const isDisabled = await nextBtn.isDisabled();
           expect(isDisabled).toBeTruthy();
@@ -218,7 +161,8 @@ for (const scenario of setupWizardMatrix) {
 for (const scenario of setupFlowMatrix) {
   test(`SetupFlow ${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
     await page.goto('/setup');
-    await page.waitForLoadState('networkidle', { timeout: 10000 });
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForTimeout(2000);
 
     for (const step of scenario.steps) {
       if (step === 1) {

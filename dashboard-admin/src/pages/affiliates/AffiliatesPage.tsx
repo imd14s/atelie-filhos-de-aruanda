@@ -61,7 +61,7 @@ export function AffiliatesPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-testid="affiliates-page">
       {/* Page Header */}
       <div className="flex justify-between items-center">
         <div>
@@ -78,7 +78,7 @@ export function AffiliatesPage() {
       </div>
 
       {/* Metrics Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" data-testid="affiliates-metrics-grid">
         {/* Quick Stats Cards */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
           <div className="flex items-center gap-3 mb-2">

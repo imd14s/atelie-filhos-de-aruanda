@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserCircle, TrendingUp, DollarSign, FileText, Share2, MessageCircle, Loader2, AlertTriangle } from 'lucide-react';
-import { useAffiliateAuth } from '../../hooks/useAffiliateAuth';
-import { affiliateService } from '../../services/affiliateService';
-import { AffiliateDashboard } from '../../components/affiliate/AffiliateDashboard';
-import { MyCoupons } from '../../components/affiliate/MyCoupons';
-import { CommissionStatement } from '../../components/affiliate/CommissionStatement';
-import { AffiliateMetrics } from '../../types/affiliateMetrics';
-import { AffiliateCoupon } from '../../types/affiliateCoupon';
-import { AffiliateCommission } from '../../types/affiliateCommission';
+import { useCreatorAuth } from '../../hooks/useCreatorAuth';
+import { creatorService } from '@/services/creatorService';
+import { CreatorDashboard } from '../../components/creator/CreatorDashboard';
+import { MyCoupons } from '../../components/creator/MyCoupons';
+import { CommissionStatement } from '../../components/creator/CommissionStatement';
+import { AffiliateMetrics } from '@/types'
+import { AffiliateCoupon } from '@/types'
+import { AffiliateCommission } from '@/types'
 import SEO from '../../components/SEO';
 
 /**
@@ -17,7 +17,7 @@ import SEO from '../../components/SEO';
  */
 const AffiliateHubPage: React.FC = () => {
   const navigate = useNavigate();
-  const { affiliate, loading: affiliateLoading, error: affiliateError, refresh } = useAffiliateAuth();
+  const { affiliate, loading: affiliateLoading, error: affiliateError, refresh } = useCreatorAuth();
   
   const [metrics, setMetrics] = useState<AffiliateMetrics | null>(null);
   const [coupon, setCoupon] = useState<AffiliateCoupon | null>(null);
@@ -34,12 +34,12 @@ const AffiliateHubPage: React.FC = () => {
       
       try {
         // Buscar métricas
-        const metricsData = await affiliateService.getMetrics();
+        const metricsData = await creatorService.getMetrics();
         setMetrics(metricsData);
         
         // Buscar cupom
         try {
-          const couponData = await affiliateService.getCoupon();
+          const couponData = await creatorService.getCoupon();
           setCoupon(couponData);
         } catch (couponErr) {
           console.warn('Erro ao buscar cupom:', couponErr);
@@ -47,7 +47,7 @@ const AffiliateHubPage: React.FC = () => {
         }
         
         // Buscar comissões
-        const commissionsData = await affiliateService.getCommissions();
+        const commissionsData = await creatorService.getCommissions();
         setCommissions(commissionsData);
       } catch (err) {
         console.error('Erro ao buscar dados do affiliate:', err);
@@ -192,7 +192,7 @@ const AffiliateHubPage: React.FC = () => {
           {/* Conteúdo das Tabs */}
           {activeTab === 'dashboard' && (
             <div className="space-y-6">
-              <AffiliateDashboard 
+              <CreatorDashboard 
                 metrics={metrics} 
                 loading={loading} 
                 error={error} 
@@ -225,7 +225,7 @@ const AffiliateHubPage: React.FC = () => {
                       Ver Comissões
                     </button>
                     <button
-                      onClick={() => affiliateService.sendSupportMessage({
+                      onClick={() => creatorService.sendSupportMessage({
                         affiliateId: affiliate?.id || '',
                         message: 'Preciso de ajuda com...'
                       }).then(() => alert('Mensagem enviada!')).catch(console.error)}

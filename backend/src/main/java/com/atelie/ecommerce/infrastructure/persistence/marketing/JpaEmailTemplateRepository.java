@@ -10,5 +10,5 @@ import java.util.UUID;
 
 @Repository
 public interface JpaEmailTemplateRepository extends JpaRepository<EmailTemplateEntity, UUID> {
-    Optional<EmailTemplateEntity> findByAutomationTypeAndIsActiveTrue(AutomationType automationType);
+Optional<EmailTemplateEntity> findByAutomationTypeAndActiveIsTrue(AutomationType automationType);
 }

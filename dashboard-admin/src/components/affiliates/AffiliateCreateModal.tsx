@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { X, User, CreditCard, Percent, Hash } from 'lucide-react';
-import type { AffiliateApprovalRequest } from '../../types/affiliate';
+import { X, User, CreditCard, Percent } from 'lucide-react';
 
 interface AffiliateCreateModalProps {
   isOpen: boolean;
@@ -9,34 +8,52 @@ interface AffiliateCreateModalProps {
 }
 
 export function AffiliateCreateModal({ isOpen, onClose, onCreate }: AffiliateCreateModalProps) {
-  const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    document: '',
-    code: '',
-    commissionRate: 10,
-    bankCode: '',
-    bankAgency: '',
-    bankAccount: '',
-    bankAccountType: 'CHECKING',
-    pixKey: '',
-  });
+const [loading, setLoading] = useState(false);
+const [error, setError] = useState('');
+const [formData, setFormData] = useState({
+name: '',
+email: '',
+document: '',
+code: '',
+commissionRate: 10,
+bankCode: '',
+bankAgency: '',
+bankAccount: '',
+bankAccountType: 'CHECKING',
+pixKey: '',
+});
 
-  if (!isOpen) return null;
+if (!isOpen) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      await onCreate(formData);
-      onClose();
-    } catch (error) {
-      console.error('Failed to create affiliate:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+const handleSubmit = async (e: React.FormEvent) => {
+e.preventDefault();
+setError('');
+
+// Validate email format
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+if (!emailRegex.test(formData.email)) {
+setError('Email inválido');
+return;
+}
+
+// Validate code is not empty
+if (!formData.code || formData.code.trim() === '') {
+setError('Código do cupom é obrigatório');
+return;
+}
+
+setLoading(true);
+try {
+await onCreate(formData);
+onClose();
+} catch (error: any) {
+const errorMessage = error?.response?.data?.message || error?.message || 'Erro ao criar afiliado';
+setError(errorMessage);
+console.error('Failed to create affiliate:', error);
+} finally {
+setLoading(false);
+}
+};
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -49,14 +66,20 @@ export function AffiliateCreateModal({ isOpen, onClose, onCreate }: AffiliateCre
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        <div className="flex justify-between items-center p-6 border-b sticky top-0 bg-white z-10">
-          <h2 className="text-xl font-bold text-gray-800">Novo Afiliado</h2>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full transition">
-            <X size={20} />
-          </button>
-        </div>
+<div className="flex justify-between items-center p-6 border-b sticky top-0 bg-white z-10">
+<h2 className="text-xl font-bold text-gray-800">Novo Afiliado</h2>
+<button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full transition">
+<X size={20} />
+</button>
+</div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-8">
+{error && (
+<div className="p-4 bg-red-50 border border-red-200 rounded-lg m-6">
+<p className="text-red-700 text-sm font-medium">{error}</p>
+</div>
+)}
+
+<form onSubmit={handleSubmit} className="p-6 space-y-8">
           {/* Dados Pessoais */}
           <section>
             <div className="flex items-center gap-2 mb-4 text-indigo-600 font-semibold">

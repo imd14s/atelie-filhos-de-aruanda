@@ -46,12 +46,19 @@ public class AffiliateServiceImpl implements AffiliateService {
                 .orElseThrow(() -> new AffiliateNotFoundException("Affiliate not found for user: " + userId));
     }
 
-    @Override
-    public String getDocumentByUserId(UUID userId) {
-        return userRepository.findById(userId)
-                .map(u -> u.getDocument())
-                .orElse(null);
-    }
+@Override
+public String getDocumentByUserId(UUID userId) {
+return userRepository.findById(userId)
+.map(u -> u.getDocument())
+.orElse(null);
+}
+
+@Override
+public String getCellphoneByUserId(UUID userId) {
+return userRepository.findById(userId)
+.map(u -> u.getCellphone())
+.orElse(null);
+}
 
     @Override
     @Transactional

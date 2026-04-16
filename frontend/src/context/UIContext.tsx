@@ -41,15 +41,18 @@ export const UIProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
         const handleCartUpdate = () => refreshCart();
         const handleAuthChange = () => refreshUser();
         const handleOpenAuth = () => setIsAuthOpen(true);
+        const handleCloseAuth = () => setIsAuthOpen(false);
 
         window.addEventListener('cart-updated', handleCartUpdate);
         window.addEventListener('auth-changed', handleAuthChange);
         window.addEventListener('open-auth-modal', handleOpenAuth);
+        window.addEventListener('close-auth-modal', handleCloseAuth);
 
         return () => {
             window.removeEventListener('cart-updated', handleCartUpdate);
             window.removeEventListener('auth-changed', handleAuthChange);
             window.removeEventListener('open-auth-modal', handleOpenAuth);
+            window.removeEventListener('close-auth-modal', handleCloseAuth);
         };
     }, []);
 

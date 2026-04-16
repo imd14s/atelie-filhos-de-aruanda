@@ -51,11 +51,20 @@ public class GlobalExceptionHandler {
 
                 Map<String, String> errors = new HashMap<>();
                 ex.getBindingResult().getAllErrors().forEach(error -> {
-                        String fieldName = ((FieldError) error).getField();
+                        String fieldName = error.getObjectName();
                         String errorMessage = error.getDefaultMessage();
+                        
+                        if (error instanceof FieldError) {
+                                fieldName = ((FieldError) error).getField();
+                                String rejectedValue = String.valueOf(((FieldError) error).getRejectedValue());
+                                log.warn("Erro de validação no campo '{}': {} (Valor rejeitado: {})", 
+                                        fieldName, errorMessage, rejectedValue);
+                        } else {
+                                log.warn("Erro de validação global no objeto '{}': {}", 
+                                        fieldName, errorMessage);
+                        }
+                        
                         errors.put(fieldName, errorMessage);
-                        log.warn("Erro de validação no campo '{}': {} (Valor rejeitado: {})", 
-                                fieldName, errorMessage, ((FieldError) error).getRejectedValue());
                 });
 
                 ErrorResponse response = new ErrorResponse(

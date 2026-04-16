@@ -59,7 +59,7 @@ const UserLayout: React.FC = () => {
                         Minha conta
                     </h2>
 
-                    <nav className="space-y-1">
+                    <div role="navigation" className="space-y-1">
                         {navItems.map((item, idx) => {
                             const isActive = item.exact
                                 ? location.pathname === item.path
@@ -85,7 +85,7 @@ const UserLayout: React.FC = () => {
                                 </Link>
                             );
                         })}
-                    </nav>
+                    </div>
                 </aside>
 
                 {/* Main Content */}

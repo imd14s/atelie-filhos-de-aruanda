@@ -13,6 +13,7 @@ import type { ProductMedia, ProductVariant, CreateProductDTO } from '../../types
 import type { Category } from '../../types/category';
 import type { AdminServiceProvider } from '../../types/store-settings';
 import { AdminProviderService } from '../../services/AdminProviderService';
+import { toPatchPayload } from '../../utils/patchUtils';
 import Spinner from '../../components/ui/Spinner';
 import { useToast } from '../../context/ToastContext';
 import { RichTextEditor } from '../../components/common/RichTextEditor';
@@ -216,7 +217,7 @@ export function ProductForm() {
       color: variant.color || '',
       size: variant.size || '',
       sku: variant.sku || '',
-      originalPrice: variant.originalPrice?.toString() || '',
+      originalPrice: (variant.originalPrice && variant.originalPrice > 0) ? variant.originalPrice.toString() : '',
       price: variant.price?.toString() || '',
       stock: variant.stock?.toString() || '',
       weight: variant.weight?.toString() || '',
@@ -282,7 +283,7 @@ export function ProductForm() {
     }
 
     const finalPrice = Number(variantInput.price) || 0;
-    const finalOriginalPrice = variantInput.originalPrice === '' ? undefined : Number(variantInput.originalPrice);
+    const finalOriginalPrice = variantInput.originalPrice === '' ? 0 : Number(variantInput.originalPrice);
 
     if (finalOriginalPrice && finalPrice >= finalOriginalPrice) {
       addToast("O Preço promocional deve ser menor ou igual ao Preço Original.", "error");
@@ -577,17 +578,17 @@ variants: finalVariants.map(v => {
       variantPayload.id = v.id;
     }
     variantPayload.sku = v.sku;
-    variantPayload.name = v.name;
+    variantPayload.title = v.title;
     variantPayload.description = v.description?.replace(/&nbsp;/g, ' ');
     variantPayload.price = v.price;
-    variantPayload.originalPrice = v.originalPrice;
+    variantPayload.originalPrice = v.originalPrice ?? null;
     variantPayload.stockQuantity = v.stock;
     variantPayload.weight = v.weight;
     variantPayload.height = v.height;
     variantPayload.width = v.width;
     variantPayload.length = v.length;
-    variantPayload.color = v.color;
-    variantPayload.size = v.size;
+    variantPayload.color = v.color || null;
+    variantPayload.size = v.size || null;
     variantPayload.active = v.active;
     variantPayload.isMain = isMain;
     variantPayload.media = variantMedia;
@@ -600,18 +601,13 @@ variants: finalVariants.map(v => {
         parentVariantId: (id && rawParentId && !rawParentId.startsWith('temp-') && finalVariants.some(v => v.id === rawParentId)) ? rawParentId : undefined,
       } as unknown as CreateProductDTO;
 
-console.log('DEBUG: Preparando payload para salvar produto.');
-  console.log('DEBUG: Variantes no payload:', payload.variants.map(v => ({
-    sku: v.sku,
-    id: v.id || 'NOVA (Criar)',
-    isMain: v.isMain,
-    name: v.name?.substring(0, 30)
-  })));
-  console.log('DEBUG: parentVariantId enviado:', payload.parentVariantId);
       
       try {
         if (id) {
-          await ProductService.update(id, payload);
+          // Na edição, usamos PATCH para evitar o envio de campos obrigatórios do PUT que o dashboard não exibe.
+          // O toPatchPayload garante que strings vazias em campos opcionais virem null.
+          const cleanPayload = toPatchPayload(payload, ['originalPrice', 'description', 'color', 'size']);
+          await ProductService.patch(id, cleanPayload);
           addToast('Produto atualizado com sucesso!', 'success');
         } else {
           await ProductService.createJson(payload);

@@ -16,6 +16,13 @@ app:
     mode: sandbox
   melhorenvio:
     mode: sandbox
+  
+  # Local storage for tests (no external dependencies)
+  storage:
+    provider: local
+    local:
+      path: ./test-uploads
+      base-url: http://localhost:8000/local-media
 
 logging:
   level:

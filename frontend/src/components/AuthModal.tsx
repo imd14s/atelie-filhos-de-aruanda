@@ -181,13 +181,14 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
     };
 
     return (
-        <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-[#0f2A44]/60 backdrop-blur-sm">
+        <div data-testid="auth-modal-overlay" className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-[#0f2A44]/60 backdrop-blur-sm">
             <div className="bg-[#F7F7F4] w-full max-w-md overflow-hidden relative shadow-2xl rounded-sm">
-                <button
-                    onClick={handleClose}
-                    aria-label="Fechar modal de autenticação"
-                    className="absolute top-4 right-4 text-[#0f2A44]/40 hover:text-[#0f2A44] transition-colors"
-                >
+<button
+        data-testid="auth-modal-close"
+        onClick={handleClose}
+        aria-label="Fechar modal de autenticação"
+        className="absolute top-4 right-4 text-[#0f2A44]/40 hover:text-[#0f2a44] transition-colors"
+      >
                     <X size={20} aria-hidden="true" />
                 </button>
 
@@ -207,27 +208,29 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                         </p>
                     </div>
 
-                    {/* VIEW: LOGIN */}
-                    {view === "LOGIN" && (
-                        <form onSubmit={handleLogin} className="space-y-5">
-                            <Input
-                                type="email"
-                                required
-                                value={email}
-                                onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
-                                placeholder="E-mail"
-                                icon={<Mail className="text-[#0f2A44]/30" size={16} />}
-                            />
+{/* VIEW: LOGIN */}
+    {view === "LOGIN" && (
+    <form onSubmit={handleLogin} className="space-y-5">
+        <Input
+          data-testid="auth-email-input"
+          type="email"
+          required
+          value={email}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
+          placeholder="E-mail"
+          icon={<Mail className="text-[#0f2A44]/30" size={16} />}
+        />
 
-                            <Input
-                                type="password"
-                                required
-                                value={password}
-                                onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
-                                placeholder="Senha"
-                                icon={<Lock className="text-[#0f2A44]/30" size={16} />}
-                                showPasswordToggle
-                            />
+        <Input
+          data-testid="auth-password-input"
+          type="password"
+          required
+          value={password}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
+          placeholder="Senha"
+          icon={<Lock className="text-[#0f2A44]/30" size={16} />}
+          showPasswordToggle
+        />
 
                             <div className="flex justify-end">
                                 <span onClick={() => { setView("RECOVERY"); setError(null); }} className="text-[11px] text-[#C9A24D] cursor-pointer hover:underline font-lato">Esqueci minha senha</span>
@@ -235,13 +238,14 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
                             {error && <p className="text-red-600 text-[11px] font-lato italic">{error}</p>}
 
-                            <Button
-                                type="submit"
-                                isLoading={loading}
-                                className="w-full py-4"
-                            >
-                                Entrar
-                            </Button>
+<Button
+          data-testid="auth-submit-button"
+          type="submit"
+          isLoading={loading}
+          className="w-full py-4"
+        >
+          Entrar
+        </Button>
 
                             <div className="relative flex py-2 items-center">
                                 <div className="flex-grow border-t border-gray-200"></div>
@@ -270,44 +274,48 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                         </form>
                     )}
 
-                    {/* VIEW: REGISTER */}
-                    {view === "REGISTER" && (
-                        <form onSubmit={handleRegister} className="space-y-5">
-                            <Input
-                                type="text"
-                                required
-                                value={name}
-                                onChange={(e: ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
-                                placeholder="Nome Completo"
-                                icon={<User className="text-[#0f2A44]/30" size={16} />}
-                            />
+{/* VIEW: REGISTER */}
+    {view === "REGISTER" && (
+    <form onSubmit={handleRegister} className="space-y-5">
+        <Input
+          data-testid="auth-name-input"
+          type="text"
+          required
+          value={name}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
+          placeholder="Nome Completo"
+          icon={<User className="text-[#0f2A44]/30" size={16} />}
+        />
 
-                            <Input
-                                type="email"
-                                required
-                                value={email}
-                                onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
-                                placeholder="E-mail"
-                                icon={<Mail className="text-[#0f2A44]/30" size={16} />}
-                            />
+        <Input
+          data-testid="auth-register-email-input"
+          type="email"
+          required
+          value={email}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
+          placeholder="E-mail"
+          icon={<Mail className="text-[#0f2A44]/30" size={16} />}
+        />
 
-                            <Input
-                                type="password"
-                                required
-                                value={password}
-                                onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
-                                placeholder="Senha"
-                                icon={<Lock className="text-[#0f2A44]/30" size={16} />}
-                                showPasswordToggle
-                            />
+        <Input
+          data-testid="auth-register-password-input"
+          type="password"
+          required
+          value={password}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
+          placeholder="Senha"
+          icon={<Lock className="text-[#0f2A44]/30" size={16} />}
+          showPasswordToggle
+        />
 
-                            {error && <p className="text-red-600 text-[11px] font-lato italic">{error}</p>}
+        {error && <p className="text-red-600 text-[11px] font-lato italic">{error}</p>}
 
-                            <button
-                                type="submit"
-                                disabled={loading}
-                                className="w-full bg-[#0f2A44] text-white py-4 font-lato text-xs uppercase tracking-[0.2em] hover:bg-[#C9A24D] transition-all flex items-center justify-center gap-2"
-                            >
+        <button
+          data-testid="auth-register-submit-button"
+          type="submit"
+          disabled={loading}
+          className="w-full bg-[#0f2A44] text-white py-4 font-lato text-xs uppercase tracking-[0.2em] hover:bg-[#C9A24D] transition-all flex items-center justify-center gap-2"
+        >
                                 {loading ? <Loader2 size={16} className="animate-spin" /> : "Criar Conta"}
                             </button>
 

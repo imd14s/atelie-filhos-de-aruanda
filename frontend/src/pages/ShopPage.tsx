@@ -24,14 +24,17 @@ const ShopPage: React.FC = () => {
             setLoading(true);
             try {
                 // Map frontend sort keys to backend Sort format (property,direction)
-                let mappedSort = sortFilter;
-                if (sortFilter === 'newest') mappedSort = 'createdAt,desc';
+                let mappedSort: string | undefined = sortFilter;
+                if (sortFilter === 'newest') mappedSort = undefined; // Deixar default para bater com o mock/home
                 else if (sortFilter === 'price_asc') mappedSort = 'price,asc';
                 else if (sortFilter === 'price_desc') mappedSort = 'price,desc';
 
+                const isUUID = (val: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+
                 const [prodData, catData] = await Promise.all([
                     productService.getProducts({
-                        category: categoryFilter || undefined,
+                        categoryId: (categoryFilter && isUUID(categoryFilter)) ? categoryFilter : undefined,
+                        slug: (categoryFilter && !isUUID(categoryFilter)) ? categoryFilter : undefined,
                         sort: mappedSort
                     }),
                     productService.getCategories()
@@ -94,16 +97,38 @@ const ShopPage: React.FC = () => {
                 <h1 className="font-playfair text-4xl italic">Loja de Axé</h1>
             </div>
 
-            <main className="max-w-7xl mx-auto px-4 mt-8">
-                <div className="flex justify-between items-center mb-6">
-                    <button
-                        onClick={() => setIsFilterOpen(true)}
-                        className="lg:hidden flex items-center gap-2 border border-[var(--azul-profundo)]/10 px-4 py-2 text-[10px] uppercase tracking-widest hover:bg-[var(--azul-profundo)] hover:text-white transition-all shadow-sm"
-                        aria-label="Abrir filtros"
-                    >
-                        Filtros
-                    </button>
-                </div>
+  <main className="max-w-7xl mx-auto px-4 mt-8">
+    <div className="flex justify-between items-center mb-6">
+    <button
+      onClick={() => setIsFilterOpen(true)}
+      className="lg:hidden flex items-center gap-2 border border-[var(--azul-profundo)]/10 px-4 py-2 text-[10px] uppercase tracking-widest hover:bg-[var(--azul-profundo)] hover:text-white transition-all shadow-sm"
+      aria-label="Abrir filtros"
+    >
+      Filtros
+    </button>
+
+    {/* Sort Select */}
+    <div className="ml-auto">
+      <label htmlFor="sort-select" className="sr-only">
+        Ordenar por
+      </label>
+      <select
+        id="sort-select"
+        data-testid="sort-select"
+        value={sortFilter}
+        onChange={(e) => {
+          const params = new URLSearchParams(searchParams);
+          params.set('sort', e.target.value);
+          setSearchParams(params);
+        }}
+        className="w-full bg-transparent border-b border-[#0f2A44]/10 py-2 font-lato text-xs uppercase tracking-widest focus:outline-none focus:border-[#C9A24D]"
+      >
+        <option value="createdAt,desc">Mais recentes</option>
+        <option value="price,asc">Menor preço</option>
+        <option value="price,desc">Maior preço</option>
+      </select>
+    </div>
+    </div>
 
                 {loading ? (
                     <div className="flex justify-center py-20">
@@ -119,7 +144,7 @@ const ShopPage: React.FC = () => {
                     <EmptyState
                         icon={<LayoutGrid size={48} />}
                         title="Nenhum Produto encontrado"
-                        description="Não encontramos itens que correspondam aos seus filtros no momento. Tente buscar por outra categoria ou limpe os filtros."
+                        description="Sem resultados que correspondam aos seus filtros no momento. Tente buscar por outra categoria ou limpe os filtros."
                         actionLabel="Limpar Todos os Filtros"
                         onAction={() => {
                             setSearchParams({});

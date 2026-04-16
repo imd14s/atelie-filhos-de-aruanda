@@ -114,7 +114,7 @@ public class AffiliateProgramSeeder implements CommandLineRunner {
                 .id(UUID.randomUUID())
                 .name("Affiliate User " + index)
                 .email("affiliate" + index + "@test.com")
-                .password("$2a$10$8.UnVuG9HHgffUDAlk8q7OuV6JTPW7zR68O4tS.Y1c/S6/8gXwL/e") // "password"
+                .password("$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZRGdjGj/n3.rsS/lW1pCPBJ3eGVjS") // "123456"
                 .role("CUSTOMER")
                 .active(true)
                 .emailVerified(true)

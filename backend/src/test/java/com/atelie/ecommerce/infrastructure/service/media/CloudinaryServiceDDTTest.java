@@ -112,19 +112,19 @@ class CloudinaryServiceDDTTest {
             if (scenario.mockException != null) {
                 when(uploaderMock.destroy(anyString(), anyMap()))
                         .thenThrow(scenario.mockException);
-            } else if (scenario.mockResult != null) {
-                when(uploaderMock.destroy(anyString(), anyMap()))
-                        .thenReturn(scenario.mockResult);
-            }
-
-            if (scenario.service == Service.CONFIGURED) {
-                String result = serviceConfigured.delete(scenario.publicId, scenario.resourceType);
-                assertEquals(scenario.expectedResult, result);
-            } else {
-                String result = serviceNotConfigured.delete(scenario.publicId, scenario.resourceType);
-                assertEquals("No-Op", result);
-            }
+        } else if (scenario.mockResult != null) {
+            when(uploaderMock.destroy(anyString(), anyMap()))
+                .thenReturn(scenario.mockResult);
         }
+
+        if (scenario.service == Service.CONFIGURED) {
+            String result = serviceConfigured.deleteByPublicId(scenario.publicId, scenario.resourceType);
+            assertEquals(scenario.expectedResult, result);
+        } else {
+            String result = serviceNotConfigured.deleteByPublicId(scenario.publicId, scenario.resourceType);
+            assertEquals("No-Op", result);
+        }
+    }
 
         static Stream<DeleteScenario> provideDeleteScenarios() {
             return Stream.of(

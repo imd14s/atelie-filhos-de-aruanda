@@ -64,8 +64,12 @@ public class PaymentService {
             throw new BusinessException("invalid amount: O valor do pagamento deve ser maior que zero.");
         }
 
-        // Segurança Zero Trust: Validação de montante
-        if (order.getTotalAmount().compareTo(amount) != 0) {
+	// Segurança Zero Trust: Validação de montante
+	BigDecimal expectedAmount = order.getTotalAmount()
+		.add(order.getShippingCost() != null ? order.getShippingCost() : BigDecimal.ZERO)
+		.subtract(order.getDiscount() != null ? order.getDiscount() : BigDecimal.ZERO);
+	
+	if (expectedAmount.compareTo(amount) != 0) {
             throw new ForbiddenException("Divergência de valores no pagamento.");
         }
 

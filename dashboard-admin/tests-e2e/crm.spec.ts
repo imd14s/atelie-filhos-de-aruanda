@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockCustomerMessages, mockProductReviews, setupApiMocks } from './mocks';
+import { realLogin } from './auth-helpers';
 
 /**
  * @file crm.spec.ts
@@ -48,14 +48,26 @@ const customerMessageMatrix: readonly CustomerMessageScenario[] = [
   { scenarioId: 'CM04', name: 'Teste SQL', email: "'; DROP TABLE messages;--", subject: 'SQL Injection', message: 'Tentativa de SQL injection', filterType: 'all', description: 'SQL injection attempt', expectedResult: 'success', securityCheck: false },
 ] as const;
 
-// Review Filter Matrix
-const reviewFilterMatrix: readonly ReviewFilterScenario[] = [
-  { scenarioId: 'RF01', filterType: 'pending', rating: 0, description: 'Filter pending reviews', expectedResult: 'success' },
-  { scenarioId: 'RF02', filterType: 'approved', rating: 0, description: 'Filter approved reviews', expectedResult: 'success' },
-  { scenarioId: 'RF03', filterType: 'all', rating: 0, description: 'View all reviews', expectedResult: 'success' },
-  { scenarioId: 'RF04', filterType: 'pending', rating: 5, description: 'Filter 5-star pending reviews', expectedResult: 'success' },
-  { scenarioId: 'RF05', filterType: 'pending', rating: 1, description: 'Filter 1-star pending reviews', expectedResult: 'success' },
-] as const;
+  // Review Filter Matrix
+  const reviewFilterMatrix: readonly ReviewFilterScenario[] = [
+    { scenarioId: 'RF01', filterType: 'pending', rating: 0, description: 'Filter pending reviews', expectedResult: 'success' },
+    { scenarioId: 'RF02', filterType: 'approved', rating: 0, description: 'Filter approved reviews', expectedResult: 'success' },
+    { scenarioId: 'RF03', filterType: 'all', rating: 0, description: 'View all reviews', expectedResult: 'success' },
+    { scenarioId: 'RF04', filterType: 'pending', rating: 5, description: 'Filter 5-star pending reviews', expectedResult: 'success' },
+    { scenarioId: 'RF05', filterType: 'pending', rating: 1, description: 'Filter 1-star pending reviews', expectedResult: 'success' },
+  ] as const;
+
+  // Helper function to wait for reviews page to load
+  async function waitForReviewsPageLoad(page: any, timeout = 10000): Promise<void> {
+    try {
+      // Wait for the page title to appear
+      const reviewsTitle = page.getByText('Avaliações de Produtos');
+      await reviewsTitle.waitFor({ state: 'visible', timeout });
+    } catch {
+      // If title doesn't appear, check if we're on the right page by URL or other means
+      await page.waitForTimeout(2000);
+    }
+  }
 
 // Message Reply Matrix
 const messageReplyMatrix: readonly MessageReplyScenario[] = [
@@ -74,23 +86,9 @@ const reviewActionMatrix: readonly MessageReplyScenario[] = [
 // --- Tests ---
 
 test.describe('Dashboard Phase 4: CRM - DDT Pattern', () => {
-  
+
   test.beforeEach(async ({ page }) => {
-    // Setup API mocks
-    await setupApiMocks(page);
-    
-    // Login first
-    await page.goto('/login');
-    await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
-    await page.getByPlaceholder("••••••").fill('***REMOVED***');
-    await page.getByRole('button', { name: /Entrar|Acessar/i }).click();
-    
-    // Wait for successful login
-    try {
-      await expect(page).toHaveURL(/\/dashboard|\/$/, { timeout: 10000 });
-    } catch {
-      console.log('Login may have succeeded, continuing...');
-    }
+    await realLogin(page);
   });
 
   // Customer Messages Tests
@@ -208,22 +206,35 @@ test.describe('Dashboard Phase 4: CRM - DDT Pattern', () => {
     for (const scenario of reviewFilterMatrix) {
       test(`${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
         await page.goto('/messages');
-        
+
+        // Wait for page to load
+        await page.waitForLoadState('networkidle');
+        await page.waitForTimeout(1000);
+
         // Switch to Reviews tab
         const reviewsTab = page.getByRole('button', { name: 'Avaliações' });
         if (await reviewsTab.isVisible()) {
           await reviewsTab.click();
+          
+          // Wait for the tab to switch and content to load
           await page.waitForLoadState('networkidle');
-          await page.waitForTimeout(1500);
+          await waitForReviewsPageLoad(page);
+          await page.waitForTimeout(1000);
         }
+
+        // Check if reviews section loaded - verify page title is visible
+        const reviewsTitle = page.getByText('Avaliações de Produtos');
+        const hasTitle = await reviewsTitle.isVisible().catch(() => false);
         
-        // Check if reviews section loaded
-        const pageContent = page.locator('body');
-        const contentText = await pageContent.textContent();
-        
-        // Either show reviews or empty state
-        const hasContent = contentText?.includes('Avaliações') || contentText?.includes('Pendente') || contentText?.includes('Nenhuma');
-        expect(hasContent).toBeTruthy();
+        if (!hasTitle) {
+          // Fallback: check body content
+          const pageContent = page.locator('body');
+          const contentText = await pageContent.textContent();
+          
+          // Either show reviews or empty state
+          const hasContent = contentText?.includes('Avaliações') || contentText?.includes('Pendente') || contentText?.includes('Nenhuma');
+          expect(hasContent || hasTitle).toBeTruthy();
+        }
       });
     }
 

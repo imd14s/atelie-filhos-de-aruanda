@@ -132,9 +132,9 @@ export const authService = {
         window.location.href = '/';
     },
 
-    requestPasswordReset: async (email: string): Promise<void> => {
-        await api.post('/auth/password-reset/request', { email });
-    },
+requestPasswordReset: async (email: string): Promise<void> => {
+    await api.post('/auth/password-reset/requests', { email });
+  },
 
     resetPassword: async (token: string, newPassword: string): Promise<void> => {
         await api.post('/auth/password-reset/reset', { token, newPassword });

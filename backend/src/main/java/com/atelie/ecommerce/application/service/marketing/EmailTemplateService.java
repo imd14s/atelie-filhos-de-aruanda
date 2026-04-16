@@ -33,10 +33,10 @@ public class EmailTemplateService {
                 .orElseThrow(() -> new NoSuchElementException("Template não encontrado."));
     }
 
-    public EmailTemplate getByAutomationType(AutomationType type) {
-        return templateGateway.findByAutomationTypeAndIsActiveTrue(type)
-                .orElse(null);
-    }
+public EmailTemplate getByAutomationType(AutomationType type) {
+return templateGateway.findByAutomationTypeAndActiveIsTrue(type)
+.orElse(null);
+}
 
     @Transactional
     public EmailTemplate saveTemplate(EmailTemplate template) {

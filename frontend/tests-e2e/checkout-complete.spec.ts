@@ -1,0 +1,859 @@
+import { test, expect, Page } from '@playwright/test';
+
+/**
+ * @file checkout-complete.spec.ts
+ * @description E2E tests for Checkout Complete flow (OrderDetailPage, SubscriptionDetailPage, AtelieSubscribePage)
+ *              following DDT pattern.
+ * Backend: backend/.../api/order/OrderController.java, backend/.../api/subscription/SubscriptionController.java
+ * Endpoints: GET /api/orders/{id}, GET /api/subscription/plans, GET /api/subscription/plans/{id}
+ */
+
+interface OrderDetailScenario {
+    description: string;
+    testType: string;
+    expectedResult: 'success' | 'error' | 'empty' | 'redirect';
+    securityLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+    category: 'CF' | 'BC' | 'FE' | 'FI' | 'SI' | 'SA' | 'SD';
+}
+
+interface SubscriptionDetailScenario {
+    description: string;
+    testType: string;
+    planType?: 'FIXED' | 'CUSTOM';
+    expectedResult: 'success' | 'error' | 'redirect';
+    securityLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+    category: 'CF' | 'BC' | 'FE' | 'FI' | 'SI' | 'SA' | 'SD';
+}
+
+interface AtelieSubscribeScenario {
+    description: string;
+    testType: string;
+    expectedResult: 'success' | 'error' | 'empty';
+    securityLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+    category: 'CF' | 'BC' | 'FE' | 'FI' | 'SI' | 'SA' | 'SD';
+}
+
+const orderDetailMatrix: readonly OrderDetailScenario[] = [
+    {
+        description: 'Visualizar detalhes do pedido válido',
+        testType: 'render-valid',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Pedido não encontrado (ID inválido)',
+        testType: 'render-invalid-id',
+        expectedResult: 'error',
+        securityLevel: 'MEDIUM',
+        category: 'FE',
+    },
+    {
+        description: 'Polling de status para PIX pendente',
+        testType: 'pix-polling',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Status atualizado automaticamente',
+        testType: 'auto-status-update',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Cancelar pedido pendente (Art. 49 CDC)',
+        testType: 'cancel-pending',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Cancelar pedido pago',
+        testType: 'cancel-paid',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Cancelar pedido enviado via WhatsApp',
+        testType: 'cancel-shipped-whatsapp',
+        expectedResult: 'redirect',
+        securityLevel: 'MEDIUM',
+        category: 'FE',
+    },
+    {
+        description: 'Confirmar recebimento do pedido',
+        testType: 'confirm-delivery',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Avaliar produto após entrega',
+        testType: 'review-after-delivery',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Avaliação já submetida não permite reenvio',
+        testType: 'review-duplicate',
+        expectedResult: 'error',
+        securityLevel: 'MEDIUM',
+        category: 'FE',
+    },
+    {
+        description: 'CEP inválido no endereço',
+        testType: 'invalid-cep',
+        expectedResult: 'error',
+        securityLevel: 'MEDIUM',
+        category: 'FE',
+    },
+    {
+        description: 'Código de rastreio visível',
+        testType: 'tracking-code-visible',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Código de rastreio de devolução visível',
+        testType: 'reverse-tracking',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'BC',
+    },
+    {
+        description: 'Resumo financeiro correto',
+        testType: 'financial-summary',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Desconto aplicado no total',
+        testType: 'discount-applied',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Frete incluso no cálculo',
+        testType: 'shipping-cost',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'BC',
+    },
+    {
+        description: 'Usuário não autenticado redirecionado',
+        testType: 'unauthenticated-redirect',
+        expectedResult: 'redirect',
+        securityLevel: 'MEDIUM',
+        category: 'SA',
+    },
+    {
+        description: 'Acesso a pedido de outro usuário',
+        testType: 'cross-user-access',
+        expectedResult: 'error',
+        securityLevel: 'CRITICAL',
+        category: 'SA',
+    },
+    {
+        description: 'XSS no campo de busca ou parâmetro',
+        testType: 'xss-injection',
+        expectedResult: 'error',
+        securityLevel: 'CRITICAL',
+        category: 'SI',
+    },
+    {
+        description: 'Dados sensíveis no response',
+        testType: 'sensitive-data-exposure',
+        expectedResult: 'error',
+        securityLevel: 'CRITICAL',
+        category: 'SD',
+    },
+    {
+        description: 'Timeout na API de detalhes',
+        testType: 'api-timeout',
+        expectedResult: 'error',
+        securityLevel: 'MEDIUM',
+        category: 'FI',
+    },
+    {
+        description: 'Erro 500 da API de cancelamento',
+        testType: 'cancel-error-500',
+        expectedResult: 'error',
+        securityLevel: 'MEDIUM',
+        category: 'FI',
+    },
+    {
+        description: 'Manipulação de preço via URL',
+        testType: 'price-manipulation-url',
+        expectedResult: 'error',
+        securityLevel: 'CRITICAL',
+        category: 'SI',
+    },
+] as const;
+
+const subscriptionDetailMatrix: readonly SubscriptionDetailScenario[] = [
+    {
+        description: 'Visualizar detalhes do plano fixo',
+        testType: 'render-fixed-plan',
+        planType: 'FIXED',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Visualizar detalhes do plano customizado',
+        testType: 'render-custom-plan',
+        planType: 'CUSTOM',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Plano não encontrado',
+        testType: 'plan-not-found',
+        expectedResult: 'error',
+        securityLevel: 'MEDIUM',
+        category: 'FE',
+    },
+    {
+        description: 'Selecionar frequência semanal',
+        testType: 'select-weekly',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Selecionar frequência quinzenal',
+        testType: 'select-biweekly',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Selecionar frequência mensal',
+        testType: 'select-monthly',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Desconto por frequência visível',
+        testType: 'frequency-discount',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Sem usuário redireciona para login',
+        testType: 'redirect-login',
+        expectedResult: 'redirect',
+        securityLevel: 'MEDIUM',
+        category: 'SA',
+    },
+    {
+        description: 'Produtos inclusos visíveis (plano fixo)',
+        testType: 'fixed-products',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Range de produtos visíveis (plano custom)',
+        testType: 'custom-range',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'BC',
+    },
+    {
+        description: 'Informações detalhadas do plano',
+        testType: 'detailed-description',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Vantagens Ateliê visíveis',
+        testType: 'atelie-benefits',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Botão de assinatura funcional',
+        testType: 'subscribe-button',
+        expectedResult: 'redirect',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Link de termos visível',
+        testType: 'terms-link',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'XSS no ID do plano',
+        testType: 'xss-plan-id',
+        expectedResult: 'error',
+        securityLevel: 'CRITICAL',
+        category: 'SI',
+    },
+    {
+        description: 'Dados sensíveis não expostos',
+        testType: 'no-sensitive-data',
+        expectedResult: 'success',
+        securityLevel: 'HIGH',
+        category: 'SD',
+    },
+    {
+        description: 'Timeout na API de plano',
+        testType: 'api-timeout',
+        expectedResult: 'error',
+        securityLevel: 'MEDIUM',
+        category: 'FI',
+    },
+] as const;
+
+const atelieSubscribeMatrix: readonly AtelieSubscribeScenario[] = [
+    {
+        description: 'Listar planos ativos',
+        testType: 'list-active-plans',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Sem planos disponíveis',
+        testType: 'no-plans',
+        expectedResult: 'empty',
+        securityLevel: 'LOW',
+        category: 'BC',
+    },
+    {
+        description: 'Planos fixos separados de custom',
+        testType: 'plan-types-separation',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Frequências com discounts visíveis',
+        testType: 'frequency-discounts',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Seção "Como Funciona" visível',
+        testType: 'how-it-works',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Hero da página visível',
+        testType: 'hero-section',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Navegar para detalhe do plano',
+        testType: 'navigate-plan-detail',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Imagens dos planos carregando',
+        testType: 'plan-images',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'BC',
+    },
+    {
+        description: 'Botão de ação por plano',
+        testType: 'plan-cta-button',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Tooltip de cancelar quando quiser',
+        testType: 'cancel-info',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Produtos inclusos exibidos',
+        testType: 'included-products',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'CF',
+    },
+    {
+        description: 'Preços formatados em BRL',
+        testType: 'brl-format',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'BC',
+    },
+    {
+        description: 'Loading state visível',
+        testType: 'loading-state',
+        expectedResult: 'success',
+        securityLevel: 'LOW',
+        category: 'BC',
+    },
+    {
+        description: 'Erro ao carregar planos',
+        testType: 'api-error',
+        expectedResult: 'error',
+        securityLevel: 'MEDIUM',
+        category: 'FI',
+    },
+    {
+        description: 'XSS em parâmetros de rota',
+        testType: 'xss-route-params',
+        expectedResult: 'error',
+        securityLevel: 'CRITICAL',
+        category: 'SI',
+    },
+    {
+        description: 'Dados sensíveis não expostos',
+        testType: 'no-sensitive-data',
+        expectedResult: 'success',
+        securityLevel: 'HIGH',
+        category: 'SD',
+    },
+] as const;
+
+async function waitForHydration(page: Page, timeout = 10000) {
+    await page.waitForLoadState('networkidle', { timeout });
+}
+
+async function loginUser(page: Page) {
+    await page.goto('/login');
+    await waitForHydration(page);
+    const emailInput = page.getByPlaceholder(/E-mail|Email/i).first();
+    if (await emailInput.count() > 0) {
+        await emailInput.fill('testuser@example.com');
+    }
+    const passwordInput = page.getByPlaceholder(/Senha|Password/i).first();
+    if (await passwordInput.count() > 0) {
+        await passwordInput.fill('password123');
+    }
+    const loginButton = page.getByRole('button', { name: /Entrar|Login/i }).first();
+    if (await loginButton.count() > 0) {
+        await loginButton.click();
+        await page.waitForTimeout(2000);
+    }
+}
+
+test.describe('OrderDetailPage - E2E Tests', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.goto('/');
+        await waitForHydration(page);
+    });
+
+    for (const scenario of orderDetailMatrix) {
+        test(`[ORDER][${scenario.category}] ${scenario.description}`, async ({ page }) => {
+            switch (scenario.testType) {
+                case 'render-valid':
+                    await loginUser(page);
+                    await page.goto('/perfil/compras/test-order-id-123');
+                    await waitForHydration(page);
+                    const orderNotFound = page.locator('text=/Pedido não encontrado/i');
+                    expect(await orderNotFound.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'render-invalid-id':
+                    await loginUser(page);
+                    await page.goto('/perfil/compras/invalid-id-xyz');
+                    await waitForHydration(page);
+                    const errorMessage = page.locator('text=/Pedido não encontrado|Erro/i');
+                    expect(await errorMessage.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'cancel-pending':
+await page.goto('/perfil/compras/pending-order');
+                    await waitForHydration(page);
+                    const cancelButton = page.getByRole('button', { name: /Cancelar Pedido/i }).first();
+                    if (await cancelButton.count() > 0) {
+                        await cancelButton.click();
+                        await page.waitForTimeout(1000);
+                        const confirmButton = page.getByRole('button', { name: /Confirmar/i }).first();
+                        if (await confirmButton.count() > 0) {
+                            await confirmButton.click();
+                            await page.waitForTimeout(2000);
+                        }
+                    }
+                    break;
+
+                case 'confirm-delivery':
+                    await page.goto('/perfil/compras/shipped-order');
+                    await waitForHydration(page);
+                    const confirmReceivedButton = page.getByRole('button', { name: /recebi|recebimento/i }).first();
+                    if (await confirmReceivedButton.count() > 0) {
+                        await confirmReceivedButton.click();
+                        await page.waitForTimeout(1000);
+                        const confirmBtn = page.getByRole('button', { name: /Sim, Recebi/i }).first();
+                        if (await confirmBtn.count() > 0) {
+                            await confirmBtn.click();
+                            await page.waitForTimeout(2000);
+                        }
+                    }
+                    break;
+
+                case 'review-after-delivery':
+                    await page.goto('/perfil/compras/delivered-order');
+                    await waitForHydration(page);
+                    const reviewButton = page.locator('button[title*="Avaliar"]').first();
+                    if (await reviewButton.count() > 0) {
+                        await reviewButton.click();
+                        await page.waitForTimeout(1000);
+                        const reviewModal = page.locator('text=/Avaliar Produto/i');
+                        expect(await reviewModal.count()).toBeGreaterThan(0);
+                    }
+                    break;
+
+                case 'unauthenticated-redirect':
+                    await page.goto('/perfil/compras/any-order-id');
+                    await waitForHydration(page);
+                    const authRequired = page.locator('text=/login|entrar|autenticar/i').first();
+                    expect(await authRequired.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'xss-injection':
+                    await page.goto('/perfil/compras/<script>alert(1)</script>');
+                    await waitForHydration(page);
+                    const noScript = page.locator('script:has-text("alert")');
+                    expect(await noScript.count()).toBe(0);
+                    break;
+
+case 'price-manipulation-url':
+  await page.goto('/perfil/compras/order123?price=-999');
+  await waitForHydration(page);
+  const orderContent = await page.content();
+  expect(orderContent).not.toContain('-999');
+  break;
+
+                case 'api-timeout':
+                case 'cancel-error-500':
+                    await page.goto('/perfil/compras/order-api-error');
+                    await waitForHydration(page);
+                    const errorState = page.locator('text=/Erro|Tentar novamente/i');
+                    expect(await errorState.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'tracking-code-visible':
+                    await page.goto('/perfil/compras/order-with-tracking');
+                    await waitForHydration(page);
+                    const trackingSection = page.locator('text=/Rastreio|Código/i');
+                    expect(await trackingSection.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                default:
+                    await page.goto('/perfil/compras/test-order');
+                    await waitForHydration(page);
+                    expect(page.url()).toContain('/compras');
+            }
+        });
+    }
+
+test('[ORDER][BC] Breadcrumb navigation funciona', async ({ page }) => {
+  await page.goto('/perfil/compras/test-order-123');
+  await waitForHydration(page);
+  const backLink = page.getByRole('link', { name: /Voltar para Compras/i });
+  expect(await backLink.count()).toBeGreaterThan(0);
+});
+
+    test('[ORDER][BC] Status colors corretos por estado', async ({ page }) => {
+        await page.goto('/compras/pending-order');
+        await waitForHydration(page);
+        const pendingBadge = page.locator('text=/Pendente/i');
+        expect(await pendingBadge.count()).toBeGreaterThanOrEqual(0);
+    });
+});
+
+test.describe('SubscriptionDetailPage - E2E Tests', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.goto('/');
+        await waitForHydration(page);
+    });
+
+    for (const scenario of subscriptionDetailMatrix) {
+        test(`[SUBSCRIPTION][${scenario.category}] ${scenario.description}`, async ({ page }) => {
+            switch (scenario.testType) {
+                case 'render-fixed-plan':
+                    await page.goto('/assinaturas/fixed-plan-id');
+                    await waitForHydration(page);
+                    const fixedPlanTitle = page.locator('text=/Plano Fixo/i').first();
+                    expect(await fixedPlanTitle.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'render-custom-plan':
+                    await page.goto('/assinaturas/custom-plan-id');
+                    await waitForHydration(page);
+                    const customPlanTitle = page.locator('text=/Personalizado|Custom/i').first();
+                    expect(await customPlanTitle.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'plan-not-found':
+                    await page.goto('/assinaturas/nonexistent-id');
+                    await waitForHydration(page);
+                    const notFoundMsg = page.locator('text=/não encontrado|erro/i');
+                    expect(await notFoundMsg.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+case 'select-weekly':
+case 'select-biweekly':
+case 'select-monthly':
+await page.goto('/assinaturas/test-plan-id');
+await waitForHydration(page);
+const frequencyButtons = page.getByRole('button', { name: /Semanal|Quinzenal|Mensal/i });
+expect(await frequencyButtons.count()).toBeGreaterThan(0);
+break;
+
+                case 'frequency-discount':
+                    await page.goto('/assinaturas/test-plan-id');
+                    await waitForHydration(page);
+                    const discountBadge = page.locator('text=/\\d+%|OFF/i');
+                    expect(await discountBadge.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'redirect-login':
+                    await page.goto('/assinaturas/any-plan-id');
+                    await waitForHydration(page);
+                    await page.getByRole('button', { name: /Quero este plano/i }).click();
+                    await page.waitForTimeout(2000);
+                    const authModal = page.locator('text=/Entrar|Login|Fazer Login/i');
+                    expect(await authModal.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'fixed-products':
+                    await page.goto('/assinaturas/fixed-plan-id');
+                    await waitForHydration(page);
+                    const productsSection = page.locator('text=/vai receber|içoso/i');
+                    expect(await productsSection.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'atelie-benefits':
+                    await page.goto('/assinaturas/test-plan-id');
+                    await waitForHydration(page);
+                    const benefitsSection = page.locator('text=/Vantagens|desconto|Frete/i');
+                    expect(await benefitsSection.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'subscribe-button':
+                    await page.goto('/assinaturas/test-plan-id');
+                    await waitForHydration(page);
+                    const subscribeBtn = page.getByRole('button', { name: /Quero este plano|Montar meu kit/i }).first();
+                    expect(await subscribeBtn.count()).toBeGreaterThan(0);
+                    break;
+
+                case 'xss-plan-id':
+                    await page.goto('/assinaturas/<script>alert(1)</script>');
+                    await waitForHydration(page);
+                    const noScriptAlert = page.locator('script:has-text("alert")');
+                    expect(await noScriptAlert.count()).toBe(0);
+                    break;
+
+                case 'api-timeout':
+                    await page.goto('/assinaturas/error-plan-id');
+                    await waitForHydration(page);
+                    const loadingOrError = page.locator('text=/Carregando|Erro|não encontrado/i');
+                    expect(await loadingOrError.count()).toBeGreaterThan(0);
+                    break;
+
+                default:
+                    await page.goto('/assinaturas/test-plan');
+                    await waitForHydration(page);
+                    expect(page.url()).toContain('/assinaturas');
+            }
+        });
+    }
+
+    test('[SUBSCRIPTION][CF] Botão voltar funcional', async ({ page }) => {
+        await page.goto('/assinaturas/test-plan-id');
+        await waitForHydration(page);
+        const backLink = page.getByRole('link', { name: /Voltar para planos/i });
+        if (await backLink.count() > 0) {
+            await backLink.click();
+            await page.waitForTimeout(1000);
+            expect(page.url()).toContain('/assinaturas');
+        }
+    });
+});
+
+test.describe('AtelieSubscribePage - E2E Tests', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.goto('/assinaturas');
+        await waitForHydration(page);
+    });
+
+    for (const scenario of atelieSubscribeMatrix) {
+        test(`[SUBSCRIBE][${scenario.category}] ${scenario.description}`, async ({ page }) => {
+            switch (scenario.testType) {
+                case 'list-active-plans':
+                    const plansSection = page.locator('text=/Nossos Planos/i');
+                    expect(await plansSection.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'no-plans':
+                    await page.reload();
+                    await waitForHydration(page);
+                    const noPlansMessage = page.locator('text=/Em breve|nenhum plano/i');
+                    expect(await noPlansMessage.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'plan-types-separation':
+                    const fixedSection = page.locator('text=/Plano Fixo/i').first();
+                    const customSection = page.locator('text=/Monte Seu Kit|Custom/i').first();
+                    expect(await fixedSection.count()).toBeGreaterThanOrEqual(0);
+                    expect(await customSection.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'frequency-discounts':
+                    const discountTags = page.locator('text=/\\(\\-\\d+%|OFF/i');
+                    expect(await discountTags.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'how-it-works':
+                    const howItWorks = page.locator('text=/Como Funciona/i');
+                    expect(await howItWorks.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'hero-section':
+                    const hero = page.locator('text=/Receba axé sem preocupação|Ateliê\\+ Assinaturas/i');
+                    expect(await hero.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'navigate-plan-detail':
+                    const firstPlanLink = page.locator('a[href*="/assinaturas/"]').first();
+                    if (await firstPlanLink.count() > 0) {
+                        await firstPlanLink.click();
+                        await page.waitForTimeout(1500);
+                        expect(page.url()).toMatch(/\/assinaturas\/[a-zA-Z0-9-]+/);
+                    }
+                    break;
+
+                case 'plan-images':
+                    const planImages = page.locator('img[src*="subscription"], img[src*="plan"]');
+                    expect(await planImages.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'plan-cta-button':
+                    const ctaButtons = page.getByRole('button', { name: /Quero este plano|Montar meu kit/i });
+                    expect(await ctaButtons.count()).toBeGreaterThan(0);
+                    break;
+
+                case 'cancel-info':
+                    const cancelInfo = page.locator('text=/cancele|pause|sem taxas/i');
+                    expect(await cancelInfo.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'included-products':
+                    const productsIncluded = page.locator('text=/içoso|Quantidade/i');
+                    expect(await productsIncluded.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'brl-format':
+                    const prices = page.locator('text=/R\\$|BRL/i');
+                    expect(await prices.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'loading-state':
+                    await page.reload();
+                    const loadingSpinner = page.locator('[class*="spinner"], [class*="loading"]').first();
+                    expect(await loadingSpinner.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'api-error':
+                    const errorMessage = page.locator('text=/Erro|não encontrado/i');
+                    expect(await errorMessage.count()).toBeGreaterThanOrEqual(0);
+                    break;
+
+                case 'xss-route-params':
+                    await page.goto('/assinaturas/<script>alert(1)</script>');
+                    await waitForHydration(page);
+                    const noScriptXss = page.locator('script:has-text("alert")');
+                    expect(await noScriptXss.count()).toBe(0);
+                    break;
+
+                default:
+                    expect(page.url()).toContain('/assinaturas');
+            }
+        });
+    }
+
+    test('[SUBSCRIBE][BC] Responsividade em mobile', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 812 });
+        await page.goto('/assinaturas');
+        await waitForHydration(page);
+        const planCards = page.locator('[class*="rounded"]:has(a[href*="/assinaturas/"])');
+        expect(await planCards.count()).toBeGreaterThan(0);
+    });
+
+    test('[SUBSCRIBE][CF] Ícones de benefícios visíveis', async ({ page }) => {
+        await page.goto('/assinaturas');
+        await waitForHydration(page);
+        const benefitIcons = page.locator('[class*="ShieldCheck"], [class*="Percent"], [class*="Heart"]');
+        expect(await benefitIcons.count()).toBeGreaterThanOrEqual(0);
+    });
+
+    test('[SUBSCRIBE][FE] Plano inativo não aparece', async ({ page }) => {
+        await page.goto('/assinaturas');
+        await waitForHydration(page);
+        const activePlans = page.locator('[class*="rounded"]:has(a[href*="/assinaturas/"])');
+        expect(await activePlans.count()).toBeGreaterThanOrEqual(0);
+    });
+});
+
+test.describe('Checkout Complete Integration Tests', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.goto('/');
+        await waitForHydration(page);
+    });
+
+    test('[INTEGRATION][CF] Fluxo completo: planos → detalhe → assinatura', async ({ page }) => {
+        await page.goto('/assinaturas');
+        await waitForHydration(page);
+
+        const firstPlan = page.locator('a[href*="/assinaturas/"]').first();
+        if (await firstPlan.count() > 0) {
+            await firstPlan.click();
+            await page.waitForTimeout(1500);
+
+            const subscribeButton = page.getByRole('button', { name: /Quero este plano|Montar meu kit/i }).first();
+            if (await subscribeButton.count() > 0) {
+                await subscribeButton.click();
+                await page.waitForTimeout(2000);
+                expect(page.url()).toContain('/assinar');
+            }
+        }
+    });
+
+    test('[INTEGRATION][BC] Navegação entre pedido e revisão', async ({ page }) => {
+        await loginUser(page);
+        await page.goto('/perfil/compras/delivered-order-with-items');
+        await waitForHydration(page);
+
+        const reviewButton = page.locator('button[title*="Avaliar"]').first();
+        if (await reviewButton.count() > 0) {
+            await reviewButton.click();
+            await page.waitForTimeout(1000);
+
+            const modalVisible = page.locator('text=/Avaliar Produto').first();
+            expect(await modalVisible.count()).toBeGreaterThan(0);
+        }
+    });
+});

@@ -1,5 +1,5 @@
-import { test, expect, Page } from '@playwright/test';
-import { mockLogin, setupApiMocks } from './mocks';
+import { test, expect } from '@playwright/test';
+import { realLogin } from './auth-helpers';
 
 /**
  * @file orders.spec.ts
@@ -8,87 +8,6 @@ import { mockLogin, setupApiMocks } from './mocks';
  * Covers listing, detail view, status transitions, search, edit, cancel with reason, refund.
  * Source of Truth: Backend OrderController.java and AdminOrderController.java
  */
-
-const mockOrders = [
-  {
-    id: 'ORDER-123',
-    customerName: 'João Silva',
-    customerEmail: 'joao@email.com',
-    total: 150.00,
-    totalAmount: 150.00,
-    shippingCost: 0,
-    discount: 0,
-    status: 'PENDING' as const,
-    createdAt: '2024-01-15T10:30:00Z',
-    items: [
-      { productId: '1', productName: 'Produto Teste', quantity: 2, unitPrice: 75.00, totalPrice: 150.00, productImage: '', sku: 'TESTE-001' }
-    ]
-  },
-  {
-    id: 'ORDER-456',
-    customerName: 'Maria Santos',
-    customerEmail: 'maria@email.com',
-    total: 200.00,
-    totalAmount: 200.00,
-    shippingCost: 0,
-    discount: 0,
-    status: 'PAID' as const,
-    createdAt: '2024-01-14T15:45:00Z',
-    items: [
-      { productId: '2', productName: 'Produto Exemplo', quantity: 1, unitPrice: 200.00, totalPrice: 200.00, productImage: '', sku: 'EXEMPLO-001' }
-    ]
-  },
-  {
-    id: 'ORDER-789',
-    customerName: 'Pedro Oliveira',
-    customerEmail: 'pedro@email.com',
-    total: 89.90,
-    totalAmount: 89.90,
-    shippingCost: 0,
-    discount: 0,
-    status: 'SHIPPED' as const,
-    createdAt: '2024-01-13T09:00:00Z',
-    items: [
-      { productId: '3', productName: 'Item Qualquer', quantity: 3, unitPrice: 29.97, totalPrice: 89.91, productImage: '', sku: 'QUALQUER-001' }
-    ]
-  }
-];
-
-async function setupOrderMocks(page: Page) {
-  await page.route('**/api/orders', async (route) => {
-    if (route.request().method() === 'GET') {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          content: mockOrders,
-          totalElements: mockOrders.length,
-          totalPages: 1,
-          size: 10,
-          number: 0,
-          first: true,
-          last: true
-        })
-      });
-    }
-  });
-
-  await page.route('**/api/orders/*/status', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ success: true })
-    });
-  });
-
-  await page.route('**/api/admin/orders/*/refunds', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ message: 'Refund processed successfully', refundId: 'REFUND-123' })
-    });
-  });
-}
 
 // --- Interfaces & Types ---
 
@@ -205,10 +124,9 @@ const orderRefundMatrix: readonly OrderRefundScenario[] = [
 test.describe('Dashboard Phase 3: Orders Flow - DDT Pattern', () => {
 
 test.beforeEach(async ({ page }) => {
-    await setupApiMocks(page);
-    await setupOrderMocks(page);
-    await mockLogin(page);
+    await realLogin(page);
     await page.goto('/orders');
+    await page.waitForLoadState('networkidle');
   });
 
   // DDT: Order Search - Matrix Execution
@@ -250,13 +168,14 @@ test.beforeEach(async ({ page }) => {
     expect(rowCount).toBeGreaterThan(0);
   });
 
-  // DDT: Order Details - Simplified to just verify data loads
-  test(`Order Detail D01: Verify orders load`, async ({ page }) => {
-    await page.waitForLoadState('networkidle');
-    
-    const orderIdElement = page.locator('text=/ORDER-/').first();
-    await expect(orderIdElement).toBeVisible({ timeout: 5000 });
-  });
+// DDT: Order Details - Simplified to just verify data loads
+test(`Order Detail D02: Verify order ID display format`, async ({ page }) => {
+  await page.waitForLoadState('networkidle');
+
+  // UI displays orders as #uuid (e.g., #b34ff5c8) - orders are displayed with font-mono class
+  const orderIdElement = page.locator('p.font-mono').first();
+  await expect(orderIdElement).toBeVisible({ timeout: 5000 });
+});
 
   // DDT: Order Filters - Simplified
   test(`Order Filters: Verify search input exists`, async ({ page }) => {
@@ -296,9 +215,10 @@ test.beforeEach(async ({ page }) => {
   for (const scenario of orderRefundMatrix) {
     test(`Order Refund ${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
       await page.waitForLoadState('networkidle');
-      
+
       const pageContent = await page.content();
-      expect(pageContent).toContain('orders') || expect(page.url()).toContain('/orders');
+      const hasOrders = pageContent.includes('orders') || page.url().includes('/orders');
+      expect(hasOrders).toBeTruthy();
     });
   }
 

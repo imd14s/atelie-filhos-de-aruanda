@@ -3,17 +3,27 @@ package com.atelie.ecommerce.infrastructure.service.media;
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
 import com.atelie.ecommerce.domain.exception.MediaStorageException;
+import com.atelie.ecommerce.domain.media.MediaStorageProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.Map;
 
+/**
+ * Cloudinary storage service for production environments.
+ * 
+ * Activated when app.storage.provider=cloudinary.
+ * 
+ * If CLOUDINARY_URL is not configured, operates in No-Op mode returning placeholder URLs.
+ */
 @Service
 @Slf4j
-public class CloudinaryService {
+@ConditionalOnProperty(name = "app.storage.provider", havingValue = "cloudinary")
+public class CloudinaryService implements MediaStorageProvider {
 
     private final Cloudinary cloudinary;
 
@@ -42,18 +52,18 @@ public class CloudinaryService {
         if (cloudinary == null) {
             log.warn("Tentativa de upload ignorada: Cloudinary não configurado.");
             return "https://via.placeholder.com/150?text=Cloudinary+Not+Configured";
-        }
-        try {
-            Map uploadResult = cloudinary.uploader().upload(bytes, ObjectUtils.emptyMap());
-            return (String) uploadResult.get("secure_url");
-        } catch (IOException e) {
-            log.error("Erro ao fazer upload para Cloudinary: {}", e.getMessage());
-            throw new MediaStorageException("Falha ao fazer upload para Cloudinary", e);
-        }
+    }
+    try {
+        Map uploadResult = cloudinary.uploader().upload(bytes, ObjectUtils.emptyMap());
+        return (String) uploadResult.get("secure_url");
+    } catch (IOException e) {
+        log.error("Erro ao fazer upload para Cloudinary: {}", e.getMessage());
+        throw new MediaStorageException("Falha ao fazer upload para Cloudinary", e);
+    }
     }
 
-
-    public String delete(String publicId, String resourceType) {
+    @Override
+    public String deleteByPublicId(String publicId, String resourceType) {
         if (cloudinary == null) return "No-Op";
         try {
             Map result = cloudinary.uploader().destroy(publicId, ObjectUtils.asMap("resource_type", resourceType != null ? resourceType : "image"));
@@ -64,10 +74,12 @@ public class CloudinaryService {
         }
     }
 
-    public String delete(String publicId) {
-        return delete(publicId, "image");
+    @Override
+    public String deleteByPublicId(String publicId) {
+        return deleteByPublicId(publicId, "image");
     }
 
+    @Override
     public String extractPublicId(String url) {
         // Exemplo:
         // https://res.cloudinary.com/dwkv9hnnk/image/upload/v12345/public_id.jpg

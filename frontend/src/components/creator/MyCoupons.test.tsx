@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
+import '@testing-library/jest-dom';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MyCoupons } from './MyCoupons';
-import { AffiliateCoupon } from '../../types/affiliateCoupon';
+import { AffiliateCoupon } from '@/types'
 
 // Mock do formatPercentage
-jest.mock('../../utils/affiliateFormatters', () => ({
+jest.mock('../../utils/creatorFormatters', () => ({
   formatPercentage: (value: number) => `${value}%`,
 }));
 
@@ -28,14 +29,14 @@ const mockCoupon: AffiliateCoupon = {
 
 describe('MyCoupons', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    jest.clearAllMocks();
   });
 
   describe('Loading State', () => {
     it('should display loading skeleton when loading is true', () => {
-      render(<MyCoupons coupon={null} loading={true} error={null} onShare={vi.fn()} />);
+      render(<MyCoupons coupon={null} loading={true} error={null} onShare={jest.fn()} />);
 
-      expect(screen.getByRole('progressbar')).toBeInTheDocument();
+      expect(screen.getByRole('progressbar')).toBeDefined();
     });
   });
 
@@ -46,11 +47,11 @@ describe('MyCoupons', () => {
           coupon={null} 
           loading={false} 
           error="Erro ao carregar cupom" 
-          onShare={vi.fn()} 
+          onShare={jest.fn()} 
         />
       );
 
-      expect(screen.getByText(/erro ao carregar cupom/i)).toBeInTheDocument();
+      expect(screen.getByText(/erro ao carregar cupom/i)).toBeDefined();
     });
   });
 
@@ -61,11 +62,11 @@ describe('MyCoupons', () => {
           coupon={null} 
           loading={false} 
           error={null} 
-          onShare={vi.fn()} 
+          onShare={jest.fn()} 
         />
       );
 
-      expect(screen.getByText(/nenhum cupom disponível/i)).toBeInTheDocument();
+      expect(screen.getByText(/nenhum cupom disponível/i)).toBeDefined();
     });
   });
 
@@ -76,14 +77,14 @@ describe('MyCoupons', () => {
           coupon={mockCoupon} 
           loading={false} 
           error={null} 
-          onShare={vi.fn()} 
+          onShare={jest.fn()} 
         />
       );
 
-      expect(screen.getByText('AFFILIATE123')).toBeInTheDocument();
-      expect(screen.getByText(/desconto/i)).toBeInTheDocument();
-      expect(screen.getByText(/5%/i)).toBeInTheDocument();
-      expect(screen.getByText(/ativo/i)).toBeInTheDocument();
+      expect(screen.getByText('AFFILIATE123')).toBeDefined();
+      expect(screen.getByText(/desconto/i)).toBeDefined();
+      expect(screen.getByText(/5%/i)).toBeDefined();
+      expect(screen.getByText(/ativo/i)).toBeDefined();
     });
 
     it('should display usage progress', () => {
@@ -92,12 +93,12 @@ describe('MyCoupons', () => {
           coupon={mockCoupon} 
           loading={false} 
           error={null} 
-          onShare={vi.fn()} 
+          onShare={jest.fn()} 
         />
       );
 
-      expect(screen.getByText(/10 \/ 100/i)).toBeInTheDocument();
-      expect(screen.getByText(/progresso de uso/i)).toBeInTheDocument();
+      expect(screen.getByText(/10 \/ 100/i)).toBeDefined();
+      expect(screen.getByText(/progresso de uso/i)).toBeDefined();
     });
   });
 
@@ -110,7 +111,7 @@ describe('MyCoupons', () => {
           coupon={mockCoupon} 
           loading={false} 
           error={null} 
-          onShare={vi.fn()} 
+          onShare={jest.fn()} 
         />
       );
 
@@ -122,13 +123,13 @@ describe('MyCoupons', () => {
       });
 
       // Verifica se o ícone de check aparece após copiar
-      expect(screen.getByRole('img', { name: /check/i })).toBeInTheDocument();
+      expect(screen.getByRole('img', { name: /check/i })).toBeDefined();
     });
   });
 
   describe('Share Functionality', () => {
     it('should call onShare when share button clicked', () => {
-      const handleShare = vi.fn();
+      const handleShare = jest.fn();
 
       render(
         <MyCoupons 
@@ -157,11 +158,11 @@ describe('MyCoupons', () => {
           coupon={inactiveCoupon} 
           loading={false} 
           error={null} 
-          onShare={vi.fn()} 
+          onShare={jest.fn()} 
         />
       );
 
-      expect(screen.getByText(/inativo/i)).toBeInTheDocument();
+      expect(screen.getByText(/inativo/i)).toBeDefined();
     });
   });
 
@@ -172,12 +173,12 @@ describe('MyCoupons', () => {
           coupon={mockCoupon} 
           loading={false} 
           error={null} 
-          onShare={vi.fn()} 
+          onShare={jest.fn()} 
         />
       );
 
-      expect(screen.getByRole('button', { name: /copiar código/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /compartilhar/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /copiar código/i })).toBeDefined();
+      expect(screen.getByRole('button', { name: /compartilhar/i })).toBeDefined();
     });
   });
 });

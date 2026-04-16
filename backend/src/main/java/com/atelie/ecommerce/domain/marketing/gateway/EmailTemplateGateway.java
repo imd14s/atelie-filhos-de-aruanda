@@ -14,7 +14,7 @@ public interface EmailTemplateGateway {
     List<EmailTemplate> findAll();
     Page<EmailTemplate> findAll(Pageable pageable);
     Optional<EmailTemplate> findById(UUID id);
-    Optional<EmailTemplate> findByAutomationTypeAndIsActiveTrue(AutomationType automationType);
+    Optional<EmailTemplate> findByAutomationTypeAndActiveIsTrue(AutomationType automationType);
     EmailTemplate save(EmailTemplate emailTemplate);
     void deleteById(UUID id);
     boolean existsById(UUID id);

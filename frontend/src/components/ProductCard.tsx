@@ -121,36 +121,39 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         currency: 'BRL'
     }).format(originalPrice || 0);
 
-    return (
-        <div
-            onClick={handleContainerClick}
-            className="group relative flex flex-col bg-white overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 rounded-sm border border-gray-100 max-w-[280px] mx-auto w-full cursor-pointer"
-        >
-            {/* Ícone de Favorito */}
-            <button
-                onClick={handleToggleFavorite}
-                disabled={favLoading}
-                aria-label={isFavorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}
-                className={`absolute top-3 right-3 z-10 w-9 h-9 rounded-full flex items-center justify-center bg-white/90 backdrop-blur-sm shadow-sm transition-all duration-300 hover:scale-110 active:scale-95 group/fav ${isFavorite ? 'text-red-500' : 'text-[var(--azul-profundo)]/30 hover:text-red-500'}`}
-                title={isFavorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}
-            >
-                {favLoading ? (
-                    <Spinner size={14} className="text-gray-300" />
-                ) : (
-                    <Heart size={18} className={`${isFavorite ? 'fill-current' : 'transition-colors'}`} />
-                )}
-            </button>
+  return (
+    <div
+      role="article"
+      data-testid="product-card"
+      onClick={handleContainerClick}
+      className="product-card group relative flex flex-col bg-white overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 rounded-sm border border-gray-100 max-w-[280px] mx-auto w-full cursor-pointer"
+    >
+      {/* Ícone de Favorito */}
+      <button
+        onClick={handleToggleFavorite}
+        disabled={favLoading}
+        aria-label={isFavorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}
+        className={`absolute top-3 right-3 z-10 w-9 h-9 rounded-full flex items-center justify-center bg-white/90 backdrop-blur-sm shadow-sm transition-all duration-300 hover:scale-110 active:scale-95 group/fav ${isFavorite ? 'text-red-500' : 'text-[var(--azul-profundo)]/30 hover:text-red-500'}`}
+        title={isFavorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}
+      >
+        {favLoading ? (
+          <Spinner size={14} className="text-gray-300" />
+        ) : (
+          <Heart size={18} className={`${isFavorite ? 'fill-current' : 'transition-colors'}`} />
+        )}
+      </button>
 
-            <div className="relative aspect-square overflow-hidden bg-[var(--branco-off-white)] group-hover:opacity-95 transition-opacity">
-                <img
-                    src={imageUrl}
-                    alt={product.title || product.name || 'Produto'}
-                    loading="lazy"
-                    width={280}
-                    height={280}
-                    onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => { e.currentTarget.src = '/images/default.webp'; }}
-                    className="h-full w-full object-contain object-center transition-transform duration-700 group-hover:scale-110 px-4"
-                />
+      <div className="relative aspect-square overflow-hidden bg-[var(--branco-off-white)] group-hover:opacity-95 transition-opacity">
+        <img
+          data-testid="product-image"
+          src={imageUrl}
+          alt={product.title || product.name || 'Produto'}
+          loading="lazy"
+          width={280}
+          height={280}
+          onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => { e.currentTarget.src = '/images/default.webp'; }}
+          className="h-full w-full object-contain object-center transition-transform duration-700 group-hover:scale-110 px-4"
+        />
                 {isOutOfStock && (
                     <div className="absolute inset-0 bg-white/60 flex items-center justify-center backdrop-blur-[1px]">
                         <span className="bg-[var(--marron-terra)] text-white text-[9px] font-lato font-bold px-4 py-1.5 uppercase tracking-[0.2em] shadow-lg">Esgotado</span>

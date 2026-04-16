@@ -17,34 +17,35 @@ export const CommissionStatus = {
 export type CommissionStatus = typeof CommissionStatus[keyof typeof CommissionStatus];
 
 export interface Affiliate {
-  id: string;
-  userId: string;
-  name: string;
-  email: string;
-  document?: string;
-  status: AffiliateStatus;
-  code: string;
-  commissionRate: number;
-  couponId?: string;
-  couponCode?: string;
-  couponDiscountPercentage?: number;
-  bankCode?: string;
-  bankAgency?: string;
-  bankAccount?: string;
-  bankAccountType?: string;
-  pixKey?: string;
-  totalSales?: number;
-  totalCommission?: number;
-  pendingCommission?: number;
-  availableCommission?: number;
-  appliedAt?: string;
-  approvedAt?: string;
-  rejectedAt?: string;
-  suspendedAt?: string;
-  rejectionReason?: string;
-  suspensionReason?: string;
-  createdAt: string;
-  updatedAt?: string;
+id: string;
+userId: string;
+name: string;
+email: string;
+document?: string;
+cellphone?: string;
+status: AffiliateStatus;
+code: string;
+commissionRate: number;
+couponId?: string;
+couponCode?: string;
+couponDiscountPercentage?: number;
+bankCode?: string;
+bankAgency?: string;
+bankAccount?: string;
+bankAccountType?: string;
+pixKey?: string;
+totalSales?: number;
+totalCommission?: number;
+pendingCommission?: number;
+availableCommission?: number;
+appliedAt?: string;
+approvedAt?: string;
+rejectedAt?: string;
+suspendedAt?: string;
+rejectionReason?: string;
+suspensionReason?: string;
+createdAt: string;
+updatedAt?: string;
 }
 
 export interface AffiliateFilters {

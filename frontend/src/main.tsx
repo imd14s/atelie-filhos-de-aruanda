@@ -20,9 +20,7 @@ const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 // 1. Capturar UTM globalmente antes de renderizar
 captureUTM();
 
-// 2. Inicializar Google Analytics (GA4/Ads) dinamicamente
-import { initDynamicAnalytics } from './utils/gtag';
-initDynamicAnalytics();
+// 2. Google Analytics (GA4/Ads) será inicializado no App.tsx via useEffect
 
 interface WebVitalsMetric {
   name: string;

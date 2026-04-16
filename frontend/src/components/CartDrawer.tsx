@@ -23,6 +23,7 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
     const { addToast } = useToast();
     const [calculateLoading, setCalculateLoading] = useState<boolean>(false);
     const [shippingError, setShippingError] = useState<string | null>(null);
+    const [quantityError, setQuantityError] = useState<string | null>(null);
 
     const subtotal = cartItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
 
@@ -52,7 +53,29 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
     };
 
     const updateQuantity = async (id: string, newQty: number, variantId: string) => {
-        if (newQty < 1) return;
+        if (newQty < 1) {
+            addToast("Quantidade mínima é 1", "error");
+            return;
+        }
+
+        const totalItems = cartItems.reduce((acc, item) => {
+            if (item.id === id && item.variantId === variantId) return acc + newQty;
+            return acc + item.quantity;
+        }, 0);
+
+        if (totalItems > 50) {
+            addToast("Limite máximo de 50 itens no carrinho", "error");
+            setQuantityError("Limite máximo de 50 itens");
+            return;
+        }
+
+        if (newQty > 99) {
+            addToast("Limite máximo de 99 unidades por item", "error");
+            setQuantityError("Máximo 99 por item");
+            return;
+        }
+
+        setQuantityError(null);
         const updatedCart = await cartService.updateQuantity(id, newQty, variantId);
         onUpdateCart({ items: updatedCart });
     };

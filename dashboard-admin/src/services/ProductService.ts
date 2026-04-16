@@ -298,6 +298,10 @@ export const ProductService = {
     return api.post('/products', product);
   },
 
+  patch: async (id: string, updates: Partial<CreateProductDTO>) => {
+    return api.patch(`/products/${id}`, updates);
+  },
+
   toggleActive: async (id: string) => {
     return api.patch(`/products/${id}/active`);
   },

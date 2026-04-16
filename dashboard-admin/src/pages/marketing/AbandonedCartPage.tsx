@@ -207,12 +207,13 @@ const loadData = async () => {
                                             <Mail size={16} className="text-indigo-500" />
                                             Assunto do E-mail
                                         </label>
-                                        <input
-                                            value={trigger.subject ?? ''}
-                                            onChange={(e) => updateTrigger(index, 'subject', e.target.value)}
-                                            className="w-full p-3 bg-white border-2 border-gray-200 rounded-xl text-gray-800 placeholder:text-gray-300 focus:border-indigo-500 outline-none transition"
-                                            placeholder="Ex: Seu carrinho está esperando por você!"
-                                        />
+<input
+  name="subject"
+  value={trigger.subject ?? ''}
+  onChange={(e) => updateTrigger(index, 'subject', e.target.value)}
+  className="w-full p-3 bg-white border-2 border-gray-200 rounded-xl text-gray-800 placeholder:text-gray-300 focus:border-indigo-500 outline-none transition"
+  placeholder="Ex: Seu carrinho está esperando por você!"
+/>
                                         <p className="text-[10px] text-gray-400">Dica: Use emojis para aumentar a taxa de abertura!</p>
                                     </div>
                                 </div>
@@ -277,12 +278,13 @@ const loadData = async () => {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-1">
                             <label className="text-xs font-bold text-gray-500 uppercase tracking-tighter">Assunto do E-mail</label>
-                            <input
-                                value={currentTrigger?.subject || ''}
-                                onChange={(e) => updateTrigger(editingTriggerIndex!, 'subject', e.target.value)}
-                                className="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
-                                placeholder="Assunto cativante..."
-                            />
+<input
+  name="subject"
+  value={currentTrigger?.subject || ''}
+  onChange={(e) => updateTrigger(editingTriggerIndex!, 'subject', e.target.value)}
+  className="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+  placeholder="Assunto cativante..."
+/>
                         </div>
                         <div className="space-y-1">
                             <label className="text-xs font-bold text-gray-500 uppercase tracking-tighter">Assinatura</label>

@@ -313,12 +313,12 @@ class MediaStorageServiceDDTTest {
             when(repo.findById(1L)).thenReturn(Optional.of(entity));
             when(cloudinaryService.extractPublicId("https://cloudinary.com/test.png"))
                     .thenReturn("test");
-            when(cloudinaryService.delete("test", "image")).thenReturn("ok");
+            when(cloudinaryService.deleteByPublicId("test", "image")).thenReturn("ok");
 
             service.delete(1L);
 
             verify(repo).delete(entity);
-            verify(cloudinaryService).delete("test", "image");
+            verify(cloudinaryService).deleteByPublicId("test", "image");
         }
 
         @Test
@@ -332,11 +332,11 @@ class MediaStorageServiceDDTTest {
             when(repo.findById(1L)).thenReturn(Optional.of(entity));
             when(cloudinaryService.extractPublicId("https://cloudinary.com/video.mp4"))
                     .thenReturn("video");
-            when(cloudinaryService.delete("video", "video")).thenReturn("ok");
+            when(cloudinaryService.deleteByPublicId("video", "video")).thenReturn("ok");
 
             service.delete(1L);
 
-            verify(cloudinaryService).delete("video", "video");
+            verify(cloudinaryService).deleteByPublicId("video", "video");
         }
 
         @Test
@@ -358,12 +358,12 @@ class MediaStorageServiceDDTTest {
 
             when(repo.findByStorageKey(url)).thenReturn(Optional.of(entity));
             when(cloudinaryService.extractPublicId(url)).thenReturn("test");
-            when(cloudinaryService.delete("test", "image")).thenReturn("ok");
+            when(cloudinaryService.deleteByPublicId("test", "image")).thenReturn("ok");
 
             service.delete(url);
 
             verify(repo).delete(entity);
-            verify(cloudinaryService).delete("test", "image");
+            verify(cloudinaryService).deleteByPublicId("test", "image");
         }
 
         @Test
@@ -381,7 +381,7 @@ class MediaStorageServiceDDTTest {
             when(repo.findByStorageKey(url)).thenReturn(Optional.empty());
 
             assertDoesNotThrow(() -> service.delete(url));
-            verify(cloudinaryService, never()).delete(anyString(), anyString());
+            verify(cloudinaryService, never()).deleteByPublicId(anyString(), anyString());
         }
     }
 

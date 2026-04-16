@@ -17,53 +17,81 @@ interface GtagItem {
 
 /** Dispara evento genérico do GA4 (ou GAds) */
 function gtagEvent(eventName: string, params: Record<string, unknown>) {
-    if (typeof window !== 'undefined' && window.gtag) {
-        window.gtag('event', eventName, params);
-    }
+  if (typeof window !== 'undefined' && window.gtag) {
+    window.gtag('event', eventName, params);
+  }
 }
 
-/** 
- * Inicializa gtag dinamicamente buscando credenciais da API 
+interface AnalyticsConfig {
+  ga4Enabled: boolean;
+  ga4MeasurementId: string | null;
+  adsEnabled: boolean;
+  adsConversionId: string | null;
+}
+
+interface CachedConfig {
+  config: AnalyticsConfig;
+  timestamp: number;
+}
+
+let cachedConfig: CachedConfig | null = null;
+const CACHE_DURATION = 5 * 60 * 1000;
+
+export function clearAnalyticsCache(): void {
+  cachedConfig = null;
+}
+
+/**
+ * Inicializa gtag dinamicamente buscando credenciais da API
+ * Com cache em memória para evitar requisições repetidas
  */
-export async function initDynamicAnalytics() {
-    try {
-        const { data } = await api.get('/config/public/analytics');
-        
-        if (!data) return;
+export async function initDynamicAnalytics(): Promise<void> {
+  const now = Date.now();
+  
+  if (cachedConfig && (now - cachedConfig.timestamp < CACHE_DURATION)) {
+    return;
+  }
 
-        // Se ambos estiverem desativados ou IDs nulos, skip
-        if (!data.ga4Enabled && !data.adsEnabled) return;
+  try {
+    const { data } = await api.get('/config/public/analytics');
 
-        // Instancia a func base globalmente se nao existir
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){ window.dataLayer.push(arguments); }
-        window.gtag = window.gtag || gtag;
-        window.gtag('js', new Date());
+    if (!data) return;
 
-        // Injeta o script principal do GTM (basta uma vez com qualquer dos IDs, preferencialmente GA4)
-        const primaryId = data.ga4Enabled ? data.ga4MeasurementId : data.adsConversionId;
-        
-        if (primaryId && !document.getElementById('analytics-script')) {
-            const script = document.createElement('script');
-            script.id = 'analytics-script';
-            script.async = true;
-            script.src = `https://www.googletagmanager.com/gtag/js?id=${primaryId}`;
-            document.head.appendChild(script);
-        }
+    cachedConfig = {
+      config: data,
+      timestamp: now,
+    };
 
-        if (data.ga4Enabled && data.ga4MeasurementId) {
-            window.gtag('config', data.ga4MeasurementId);
-            console.log('[Analytics] GA4 Initialized');
-        }
+    if (!data.ga4Enabled && !data.adsEnabled) return;
 
-        if (data.adsEnabled && data.adsConversionId) {
-            window.gtag('config', data.adsConversionId);
-            console.log('[Analytics] Google Ads Initialized');
-        }
-        
-    } catch (error) {
-        console.error('[Analytics] Failed to initialize analytics dynamically', error);
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){ window.dataLayer.push(arguments); }
+    window.gtag = window.gtag || gtag;
+    window.gtag('js', new Date());
+
+    const primaryId = data.ga4Enabled ? data.ga4MeasurementId : data.adsConversionId;
+
+    if (primaryId && !document.getElementById('analytics-script')) {
+      const script = document.createElement('script');
+      script.id = 'analytics-script';
+      script.async = true;
+      script.src = `https://www.googletagmanager.com/gtag/js?id=${primaryId}`;
+      document.head.appendChild(script);
     }
+
+    if (data.ga4Enabled && data.ga4MeasurementId) {
+      window.gtag('config', data.ga4MeasurementId);
+      console.log('[Analytics] GA4 Initialized');
+    }
+
+    if (data.adsEnabled && data.adsConversionId) {
+      window.gtag('config', data.adsConversionId);
+      console.log('[Analytics] Google Ads Initialized');
+    }
+
+  } catch (error) {
+    console.error('[Analytics] Failed to initialize analytics dynamically', error);
+  }
 }
 
 /** Usuário visualizou um produto */

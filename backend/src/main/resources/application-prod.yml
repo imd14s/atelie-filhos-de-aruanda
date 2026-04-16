@@ -16,6 +16,10 @@ app:
     mode: production
   melhorenvio:
     mode: production
+  
+  # Cloudinary storage for production
+  storage:
+    provider: cloudinary
 
 springdoc:
   swagger-ui:

@@ -1,13 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Affiliate, AffiliateStatus } from '../types/affiliate';
-import { affiliateService } from '../services/affiliateService';
+import { Affiliate, AffiliateStatus } from '@/types'
+import { creatorService } from '../services/creatorService';
 
 /**
  * Hook para gerenciar o estado de autenticação do affiliate
  * @description Fornece informações sobre o status do affiliate e métodos para buscar dados
  * @returns Estado do affiliate, loading, erro e métodos de refresh
  */
-export const useAffiliateAuth = () => {
+export const useCreatorAuth = () => {
   const [affiliate, setAffiliate] = useState<Affiliate | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -19,7 +19,7 @@ export const useAffiliateAuth = () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await affiliateService.getProfile();
+      const data = await creatorService.getProfile();
       setAffiliate(data);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Erro ao buscar dados do affiliate';
@@ -79,7 +79,7 @@ export const useAffiliateAuth = () => {
  * @description Verifica se o usuário possui a role de affiliate
  * @returns boolean indicando se é affiliate
  */
-export const useIsAffiliate = (): boolean => {
+export const useIsCreator = (): boolean => {
   const [isAffiliate, setIsAffiliate] = useState<boolean>(false);
 
   useEffect(() => {
@@ -122,9 +122,9 @@ export const useIsAffiliate = (): boolean => {
  * @description Verifica se o affiliate está aprovado e pode acessar o dashboard
  * @returns boolean indicando se pode acessar o dashboard
  */
-export const useAffiliateDashboardAccess = (): boolean => {
-  const { isApproved } = useAffiliateAuth();
-  const isAffiliate = useIsAffiliate();
+export const useCreatorDashboardAccess = (): boolean => {
+  const { isApproved } = useCreatorAuth();
+  const isAffiliate = useIsCreator();
 
   return isAffiliate && isApproved;
 };

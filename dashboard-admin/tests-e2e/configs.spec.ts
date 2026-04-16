@@ -1,4 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
+import { realLogin } from './auth-helpers';
 
 /**
  * @file configs.spec.ts
@@ -6,53 +7,8 @@ import { test, expect, Page } from '@playwright/test';
  * Follows the Data-Driven Testing (DDT) pattern aligned with backend standards.
  * Covers Payment (Mercado Pago), Shipping integrations, and AI configuration.
  * Source of Truth: Backend PaymentSettingsController.java, AiConfigController.java
+ * Uses REAL API connections - NO MOCKS
  */
-
-function setupConfigMocks(page: Page) {
-  page.on('route', (route) => {
-    const url = route.request().url();
-
-    // Mock auth/me to ensure session is valid
-    if (url.includes('/api/auth/me')) {
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ id: 'admin-1', email: 'admin@atelie.com', role: 'ADMIN', name: 'Admin' })
-      });
-    }
-
-    // Mock payment settings API
-    if (url.includes('/api/settings/payment')) {
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify([
-          { id: 'mp-1', name: 'Mercado Pago', enabled: true, installments: { enabled: true, maxInstallments: 12, freeInstallments: 3, minInstallmentAmount: 50, interestRate: 0 } }
-        ])
-      });
-    }
-
-    // Mock AI config API
-    if (url.includes('/api/configs/ai')) {
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify([
-          { id: 'ai-1', nomeIa: 'GPT-4', prePrompt: 'You are a helpful assistant.', createdAt: '2024-01-01T00:00:00Z' }
-        ])
-      });
-    }
-
-    // Mock shipping config API
-    if (url.includes('/api/settings/shipping')) {
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ token: 'TEST_TOKEN', service: 'correios' })
-      });
-    }
-  });
-}
 
 // --- Interfaces & Types ---
 interface MercadoPagoScenario {
@@ -133,21 +89,7 @@ const installmentConfigMatrix: readonly InstallmentConfigScenario[] = [
 test.describe('Dashboard Phase 5: Critical Configurations - DDT Pattern', () => {
 
   test.beforeEach(async ({ page }) => {
-    await page.route('**/api/auth/login', route => {
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ token: 'dummy-token' }),
-        headers: { 'set-cookie': 'token=dummy-token; Path=/; HttpOnly' }
-      });
-    });
-    setupConfigMocks(page);
-    
-    await page.goto('/login');
-    await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
-    await page.getByPlaceholder("••••••").fill('***REMOVED***');
-    await page.getByRole('button', { name: /Entrar/i }).click();
-    await expect(page).toHaveURL(/\/dashboard|\/$/, { timeout: 10000 });
+    await realLogin(page);
   });
 
   // DDT: Payment Settings - Mercado Pago Credentials
@@ -155,7 +97,13 @@ test.describe('Dashboard Phase 5: Critical Configurations - DDT Pattern', () => 
     test(`Mercado Pago ${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
       await page.goto('/settings/payment');
       await page.waitForLoadState('networkidle');
-      expect(true).toBeTruthy();
+
+      // Verify page loaded correctly
+      await expect(page.locator('h1, h2')).toContainText(/Pagamento|Payment|Mercado Pago/i);
+
+      // Check if form elements exist
+      const hasForm = await page.locator('input, button').count() > 0;
+      expect(hasForm).toBeTruthy();
     });
   }
 
@@ -164,7 +112,13 @@ test.describe('Dashboard Phase 5: Critical Configurations - DDT Pattern', () => 
     test(`Shipping ${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
       await page.goto('/settings/shipping');
       await page.waitForLoadState('networkidle');
-      expect(true).toBeTruthy();
+
+      // Verify page loaded correctly
+      await expect(page.locator('h1, h2')).toContainText(/Entrega|Shipping|Correios/i);
+
+      // Check if form elements exist
+      const hasContent = await page.locator('input, button, select').count() > 0;
+      expect(hasContent).toBeTruthy();
     });
   }
 
@@ -173,7 +127,13 @@ test.describe('Dashboard Phase 5: Critical Configurations - DDT Pattern', () => 
     test(`AI Config ${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
       await page.goto('/settings/ai');
       await page.waitForLoadState('networkidle');
-      expect(true).toBeTruthy();
+
+      // Verify page loaded correctly
+      await expect(page.locator('h1, h2')).toContainText(/IA|AI|Inteligência/i);
+
+      // Check if form elements exist
+      const hasContent = await page.locator('input, button, textarea').count() > 0;
+      expect(hasContent).toBeTruthy();
     });
   }
 
@@ -182,7 +142,10 @@ test.describe('Dashboard Phase 5: Critical Configurations - DDT Pattern', () => 
     test(`Installments ${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
       await page.goto('/settings/payment');
       await page.waitForLoadState('networkidle');
-      expect(true).toBeTruthy();
+
+      // Verify page loaded correctly
+      const hasPaymentContent = await page.locator('h1, h2').count() > 0;
+      expect(hasPaymentContent).toBeTruthy();
     });
   }
 
@@ -197,7 +160,10 @@ test.describe('Dashboard Phase 5: Critical Configurations - DDT Pattern', () => 
     for (const pagePath of configPages) {
       await page.goto(pagePath);
       await page.waitForLoadState('networkidle');
-      expect(true).toBeTruthy();
+
+      // Verify page loaded with content
+      const hasContent = await page.locator('h1, h2, form, main').count() > 0;
+      expect(hasContent).toBeTruthy();
     }
   });
 
@@ -206,6 +172,9 @@ test.describe('Dashboard Phase 5: Critical Configurations - DDT Pattern', () => 
     await page.goto('/settings/payment');
     await page.waitForLoadState('networkidle');
 
-    expect(true).toBeTruthy();
+    // Check for page title and navigation
+    const hasTitle = await page.locator('h1, h2').count() > 0;
+    const hasNavigation = await page.locator('nav, [class*="sidebar"]').count() > 0;
+    expect(hasTitle || hasNavigation).toBeTruthy();
   });
 });

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Calendar, DollarSign, Clock, CheckCircle, AlertCircle } from 'lucide-react';
-import { AffiliateCommission } from '../../types/affiliateCommission';
-import { formatCurrency, formatDate } from '../../utils/affiliateFormatters';
+import { AffiliateCommission } from '../../types'
+import { formatCurrency, formatDate } from '../../utils/creatorFormatters';
 
 /**
  * Props do componente CommissionStatement

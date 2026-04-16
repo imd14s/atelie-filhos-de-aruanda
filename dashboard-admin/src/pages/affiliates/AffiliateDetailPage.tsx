@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Copy, TrendingUp, Clock, DollarSign, ShoppingCart, Mail, User, CreditCard, Percent, Save, Edit2, X } from 'lucide-react';
+import { ArrowLeft, Copy, TrendingUp, Mail, User, CreditCard, Percent, Save, Edit2, X } from 'lucide-react';
 import { AffiliateAdminService } from '../../services/affiliateAdminService';
 import type { Affiliate } from '../../types/affiliate';
 import type { CommissionStatement } from '../../types/affiliateCommission';
@@ -9,6 +9,7 @@ import { CommissionStatus } from '../../types/affiliate';
 import Button from '../../components/ui/Button';
 import Skeleton from '../../components/ui/Skeleton';
 import clsx from 'clsx';
+import { formatPhone } from '../../utils/validation';
 
 export function AffiliateDetailPage() {
   const navigate = useNavigate();
@@ -201,16 +202,24 @@ export function AffiliateDetailPage() {
                   <p className="text-gray-800">{affiliate.email}</p>
                 )}
               </div>
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-gray-400 uppercase">CPF/CNPJ</p>
-                {isEditing === 'personal' ? (
-                  <input className="w-full px-3 py-2 border rounded-lg" value={editForm.document} onChange={e => setEditForm({...editForm, document: e.target.value})} />
-                ) : (
-                  <p className="text-gray-800 font-mono">{affiliate.document}</p>
-                )}
-              </div>
-            </div>
-          </div>
+<div className="space-y-1">
+<p className="text-xs font-medium text-gray-400 uppercase">CPF/CNPJ</p>
+{isEditing === 'personal' ? (
+<input className="w-full px-3 py-2 border rounded-lg" value={editForm.document} onChange={e => setEditForm({...editForm, document: e.target.value})} />
+) : (
+<p className="text-gray-800 font-mono">{affiliate.document}</p>
+)}
+</div>
+<div className="space-y-1">
+<p className="text-xs font-medium text-gray-400 uppercase">Telefone</p>
+{isEditing === 'personal' ? (
+<input className="w-full px-3 py-2 border rounded-lg" value={editForm.cellphone || ''} onChange={e => setEditForm({...editForm, cellphone: e.target.value})} />
+) : (
+<p className="text-gray-800">{formatPhone(affiliate.cellphone)}</p>
+)}
+</div>
+</div>
+</div>
 
           {/* Dados Bancários */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">

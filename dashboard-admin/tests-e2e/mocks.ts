@@ -51,7 +51,7 @@ export async function mockLogin(page: Page, additionalMocks?: (page: Page) => Pr
 
   const emailInput = page.getByPlaceholder("admin@atelie.com");
   await emailInput.fill('admin@atelie.com');
-  await page.getByPlaceholder("••••••").fill('***REMOVED***');
+  await page.getByPlaceholder("••••••").fill('123456');
   await page.getByRole('button', { name: /Entrar|Acessar/i }).click();
 
   // Wait for navigation to complete

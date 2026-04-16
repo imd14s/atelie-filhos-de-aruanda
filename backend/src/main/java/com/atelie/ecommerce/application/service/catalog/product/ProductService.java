@@ -12,6 +12,7 @@ import com.atelie.ecommerce.domain.catalog.model.ProductMedia;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import com.atelie.ecommerce.domain.exception.InvalidEntityException;
+import com.atelie.ecommerce.domain.media.MediaStorageProvider;
 import com.atelie.ecommerce.application.service.ai.AiContentService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
@@ -20,7 +21,6 @@ import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEnt
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
-import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,16 +47,16 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class ProductService {
 
-    private final ProductGateway productGateway;
-    private final CategoryGateway categoryGateway;
-    private final CloudinaryService cloudinaryService;
-    private final ApplicationEventPublisher eventPublisher;
-    private final InventoryService inventoryService;
-    private final ProductPersistenceMapper persistenceMapper;
-    private final EntityManager entityManager;
-    private final AiContentService aiService;
-    private final SecurityValidator securityValidator;
-    private final JpaProductVariantRepository variantRepository;
+private final ProductGateway productGateway;
+private final CategoryGateway categoryGateway;
+private final MediaStorageProvider storageProvider;
+private final ApplicationEventPublisher eventPublisher;
+private final InventoryService inventoryService;
+private final ProductPersistenceMapper persistenceMapper;
+private final EntityManager entityManager;
+private final AiContentService aiService;
+private final SecurityValidator securityValidator;
+private final JpaProductVariantRepository variantRepository;
 
     private record InventoryMovementRequest(UUID variantId, MovementType type, Integer quantity, String reason, String source) {}
 
@@ -249,45 +249,90 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
         entity.setParentVariantId(domain.getParentVariantId());
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
-    @Transactional
-    @CacheEvict(value = "products", allEntries = true)
-    public Product patchProduct(UUID id, Map<String, Object> updates) {
-        ProductEntity entity = productGateway.findByIdWithLock(id)
-                .orElseThrow(() -> new NotFoundException("Produto não encontrado: " + id));
+	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+	@Transactional
+	@CacheEvict(value = "products", allEntries = true)
+	public Product patchProduct(UUID id, Map<String, Object> updates) {
+		ProductEntity entity = productGateway.findByIdWithLock(id)
+			.orElseThrow(() -> new NotFoundException("Produto não encontrado: " + id));
 
-        updates.forEach((key, value) -> {
-            switch (key) {
-                case "name": 
-                    securityValidator.validateField("Product Name", (String) value, true, true, false);
-                    entity.setName((String) value); 
-                    break;
-                case "description": 
-                    String sanitized = securityValidator.sanitizeHtml((String) value);
-                    securityValidator.validateField("Product Description", sanitized, true, true, false);
-                    entity.setDescription(sanitized); 
-                    break;
-                case "active": entity.setActive((Boolean) value); break;
-                case "alertEnabled": entity.setAlertEnabled((Boolean) value); break;
-                case "price": entity.setPrice(new BigDecimal(value.toString())); break;
-                case "originalPrice": entity.setOriginalPrice(value != null ? new BigDecimal(value.toString()) : null); break;
-                case "weight": entity.setWeight(value != null ? new BigDecimal(value.toString()) : null); break;
-                case "height": entity.setHeight(value != null ? new BigDecimal(value.toString()) : null); break;
-                case "width": entity.setWidth(value != null ? new BigDecimal(value.toString()) : null); break;
-                case "length": entity.setLength(value != null ? new BigDecimal(value.toString()) : null); break;
-                case "category": 
-                    if (value != null) {
-                        CategoryEntity cat = new CategoryEntity();
-                        cat.setId(UUID.fromString(value.toString()));
-                        entity.setCategory(cat);
-                    }
-                    break;
-            }
-        });
+		List<InventoryMovementRequest> movements = new ArrayList<>();
 
-        ProductEntity saved = productGateway.save(entity);
-        return persistenceMapper.toDomain(saved);
-    }
+		updates.forEach((key, value) -> {
+			switch (key) {
+				case "name":
+					securityValidator.validateField("Product Name", (String) value, true, true, false);
+					entity.setName((String) value);
+					break;
+				case "description":
+					String sanitized = securityValidator.sanitizeHtml((String) value);
+					securityValidator.validateField("Product Description", sanitized, true, true, false);
+					entity.setDescription(sanitized);
+					break;
+				case "active": entity.setActive((Boolean) value); break;
+				case "alertEnabled": entity.setAlertEnabled((Boolean) value); break;
+				case "price": entity.setPrice(new BigDecimal(value.toString())); break;
+				case "originalPrice": entity.setOriginalPrice(value != null ? new BigDecimal(value.toString()) : null); break;
+				case "weight": entity.setWeight(value != null ? new BigDecimal(value.toString()) : null); break;
+				case "height": entity.setHeight(value != null ? new BigDecimal(value.toString()) : null); break;
+				case "width": entity.setWidth(value != null ? new BigDecimal(value.toString()) : null); break;
+				case "length": entity.setLength(value != null ? new BigDecimal(value.toString()) : null); break;
+				case "category":
+					if (value != null) {
+						CategoryEntity cat = new CategoryEntity();
+						cat.setId(UUID.fromString(value.toString()));
+						entity.setCategory(cat);
+					}
+					break;
+				case "variants":
+					if (value instanceof List<?> variantsList) {
+						movements.addAll(patchVariants(entity, variantsList));
+					}
+					break;
+			}
+		});
+
+		ProductEntity saved = productGateway.save(entity);
+
+		for (InventoryMovementRequest req : movements) {
+			inventoryService.addMovement(req.variantId(), req.type(), req.quantity(), req.reason(), req.source());
+		}
+
+		return persistenceMapper.toDomain(saved);
+	}
+
+	private List<InventoryMovementRequest> patchVariants(ProductEntity entity, List<?> variantsList) {
+		List<InventoryMovementRequest> movements = new ArrayList<>();
+		Map<UUID, ProductVariantEntity> existingById = entity.getVariants().stream()
+			.filter(v -> v.getId() != null)
+			.collect(Collectors.toMap(ProductVariantEntity::getId, v -> v, (v1, v2) -> v1));
+
+		for (Object item : variantsList) {
+			if (item instanceof Map<?, ?> variantMap) {
+				UUID variantId = variantMap.get("id") != null ? UUID.fromString(variantMap.get("id").toString()) : null;
+				if (variantId == null) continue;
+
+				ProductVariantEntity variant = existingById.get(variantId);
+				if (variant == null) continue;
+
+				if (variantMap.get("stockQuantity") != null) {
+					int newStock = Integer.parseInt(variantMap.get("stockQuantity").toString());
+					int oldStock = variant.getStockQuantity() != null ? variant.getStockQuantity() : 0;
+					variant.setStockQuantity(newStock);
+					if (oldStock != newStock) {
+						movements.add(new InventoryMovementRequest(
+							variantId,
+							newStock > oldStock ? MovementType.IN : MovementType.OUT,
+							Math.abs(newStock - oldStock),
+							"Ajuste manual via patch",
+							"ProductService"
+						));
+					}
+				}
+			}
+		}
+		return movements;
+	}
 
     private void mapVariantToEntity(ProductVariant domain, ProductVariantEntity entity, ProductEntity entityParent, Product productDto) {
         if (domain == null || entity == null) return;
@@ -357,15 +402,15 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
     private Map<String, String> uploadAndMapImages(MultipartFile[] images) {
         Map<String, String> cidMap = new HashMap<>();
         if (images != null) {
-            for (MultipartFile img : images) {
-                if (!img.isEmpty()) {
-                    String cid = img.getOriginalFilename();
-                    if (cid != null && !cidMap.containsKey(cid)) {
-                        String url = cloudinaryService.upload(img);
-                        cidMap.put(cid, url);
-                    }
+        for (MultipartFile img : images) {
+            if (!img.isEmpty()) {
+                String cid = img.getOriginalFilename();
+                if (cid != null && !cidMap.containsKey(cid)) {
+                    String url = storageProvider.upload(img);
+                    cidMap.put(cid, url);
                 }
             }
+        }
         }
         return cidMap;
     }
@@ -667,7 +712,7 @@ private void validateVariantsSkuAgainstDatabase(List<ProductVariantEntity> varia
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("Arquivo inválido");
         }
-        String url = cloudinaryService.upload(file);
+        String url = storageProvider.upload(file);
         return ProductImageResponse.of(url);
     }
 
@@ -746,15 +791,14 @@ private void validateVariantsSkuAgainstDatabase(List<ProductVariantEntity> varia
     }
 
     private void deleteImageFromCloudinary(String url) {
-        if (url != null && url.contains("res.cloudinary.com")) {
-            try {
-                String publicId = extractPublicId(url);
-                if (publicId != null) {
-                    cloudinaryService.delete(publicId);
-                }
-            } catch (Exception e) {
-                log.error("Erro ao deletar imagem do Cloudinary: {}", url, e);
+        if (url == null) return;
+        try {
+            String publicId = storageProvider.extractPublicId(url);
+            if (publicId != null) {
+                storageProvider.deleteByPublicId(publicId);
             }
+        } catch (Exception e) {
+            log.error("Erro ao deletar imagem do storage: {}", url, e);
         }
     }
 

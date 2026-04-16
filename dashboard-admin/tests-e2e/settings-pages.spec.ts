@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { setupApiMocks } from './mocks';
+import { realLogin } from './auth-helpers';
 
 /**
  * @file settings-pages.spec.ts
  * @description E2E tests for Settings auxiliary pages (Integrations, Stock Alerts, Clients, Audit Log, Fiscal, Analytics).
  * Follows the Data-Driven Testing (DDT) pattern aligned with backend standards.
  * Patterns: Matrizes de cenários, Interfaces tipadas, Documentação estruturada.
+ * Uses REAL API connections - NO MOCKS
  */
 
 // --- Interfaces & Types ---
@@ -115,12 +116,12 @@ const integrationMatrix: readonly IntegrationScenario[] = [
   // [CF] Happy Path
   { scenarioId: 'INT01', description: 'View available integrations', provider: 'all', action: 'view', expectedResult: 'success' },
   { scenarioId: 'INT02', description: 'Connect virtual store channel', provider: 'LOJA_VIRTUAL', action: 'connect', expectedResult: 'success' },
-  
+
   // [BC] Boundary Cases
   { scenarioId: 'INT03', description: 'Configure with empty credentials', provider: 'mercadolivre', action: 'configure', inputData: { appId: '', appSecret: '' }, expectedResult: 'error' },
-  
+
   // [SI] Security
-  { scenarioId: 'INT04', description: 'SQL Injection in App ID field', provider: 'mercadolivre', action: 'configure', inputData: { appId: "'; DROP TABLE integrations;--", appSecret: 'test' }, expectedResult: 'error', expectedResult: 'error' },
+  { scenarioId: 'INT04', description: 'SQL Injection in App ID field', provider: 'mercadolivre', action: 'configure', inputData: { appId: "'; DROP TABLE integrations;--", appSecret: 'test' }, expectedResult: 'error' },
 ] as const;
 
 const stockAlertMatrix: readonly StockAlertScenario[] = [
@@ -175,18 +176,12 @@ const analyticsSettingsMatrix: readonly AnalyticsSettingsScenario[] = [
 ] as const;
 
 // --- Helper Functions ---
+/**
+ * Authenticates as admin user using real API
+ * @param page - Playwright page object
+ */
 async function loginAsAdmin(page: any) {
-  await page.goto('/login');
-  await page.waitForTimeout(500);
-  await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
-  await page.getByPlaceholder("••••••").fill('***REMOVED***');
-  await page.getByRole('button', { name: /Entrar|Acessar/i }).click();
-  
-  try {
-    await page.waitForURL(/\/dashboard|\/$/, { timeout: 10000 });
-  } catch {
-    console.log('Login may have succeeded, continuing...');
-  }
+  await realLogin(page);
 }
 
 const pageRoutes: Record<string, string> = {
@@ -214,7 +209,6 @@ test.describe('Dashboard Phase 4: Settings Auxiliary Pages - DDT Pattern', () =>
   // ==========================================
   test.describe('Integrations Page', () => {
     test.beforeEach(async ({ page }) => {
-      await setupApiMocks(page);
       await loginAsAdmin(page);
       await page.goto('/settings/integrations');
       await page.waitForLoadState('networkidle');
@@ -241,19 +235,19 @@ test.describe('Dashboard Phase 4: Settings Auxiliary Pages - DDT Pattern', () =>
               await page.waitForTimeout(1000);
             }
           }
-        } else if (scenario.action === 'configure') {
-          if (scenario.inputData?.appId !== undefined) {
-            const appIdInput = page.locator('input[placeholder*="App ID"], input[placeholder*="App Key"]').first();
-            if (await appIdInput.isVisible()) {
-              await appIdInput.fill(scenario.inputData.appId);
-            }
-            
-            const appSecretInput = page.locator('input[type="password"]').first();
-            if (await appSecretInput.isVisible()) {
-              await appSecretInput.fill(scenario.inputData.appSecret || '');
-            }
+      } else if (scenario.action === 'configure') {
+        if (scenario.inputData?.appId !== undefined) {
+          const appIdInput = page.locator('input[type="text"]').nth(0);
+          if (await appIdInput.isVisible()) {
+            await appIdInput.fill(scenario.inputData.appId);
+          }
+
+          const appSecretInput = page.locator('input[type="password"]').first();
+          if (await appSecretInput.isVisible()) {
+            await appSecretInput.fill(scenario.inputData.appSecret || '');
           }
         }
+      }
         
         expect(scenario.expectedResult).toBeDefined();
       });
@@ -271,7 +265,6 @@ test.describe('Dashboard Phase 4: Settings Auxiliary Pages - DDT Pattern', () =>
   // ==========================================
   test.describe('Stock Alerts Page', () => {
     test.beforeEach(async ({ page }) => {
-      await setupApiMocks(page);
       await loginAsAdmin(page);
       await page.goto('/settings/stock-alerts');
       await page.waitForLoadState('networkidle');
@@ -313,7 +306,6 @@ test.describe('Dashboard Phase 4: Settings Auxiliary Pages - DDT Pattern', () =>
   // ==========================================
   test.describe('Clients Page', () => {
     test.beforeEach(async ({ page }) => {
-      await setupApiMocks(page);
       await loginAsAdmin(page);
       await page.goto('/settings/users');
       await page.waitForLoadState('networkidle');
@@ -357,7 +349,6 @@ test.describe('Dashboard Phase 4: Settings Auxiliary Pages - DDT Pattern', () =>
   // ==========================================
   test.describe('Audit Log Page', () => {
     test.beforeEach(async ({ page }) => {
-      await setupApiMocks(page);
       await loginAsAdmin(page);
       await page.goto('/settings/audit');
       await page.waitForLoadState('networkidle');
@@ -393,7 +384,6 @@ test.describe('Dashboard Phase 4: Settings Auxiliary Pages - DDT Pattern', () =>
   // ==========================================
   test.describe('Fiscal Settings Page', () => {
     test.beforeEach(async ({ page }) => {
-      await setupApiMocks(page);
       await loginAsAdmin(page);
       await page.goto('/settings/fiscal');
       await page.waitForLoadState('networkidle');
@@ -434,7 +424,6 @@ test.describe('Dashboard Phase 4: Settings Auxiliary Pages - DDT Pattern', () =>
   // ==========================================
   test.describe('Analytics Settings Page', () => {
     test.beforeEach(async ({ page }) => {
-      await setupApiMocks(page);
       await loginAsAdmin(page);
       await page.goto('/settings/analytics');
       await page.waitForLoadState('networkidle');
@@ -467,7 +456,6 @@ test.describe('Dashboard Phase 4: Settings Auxiliary Pages - DDT Pattern', () =>
   // ==========================================
   test.describe('Settings Navigation', () => {
     test.beforeEach(async ({ page }) => {
-      await setupApiMocks(page);
       await loginAsAdmin(page);
     });
 

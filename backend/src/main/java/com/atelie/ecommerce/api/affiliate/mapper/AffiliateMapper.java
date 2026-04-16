@@ -33,48 +33,50 @@ public class AffiliateMapper {
                 .build();
     }
 
-    /**
-     * Converte entidade de domínio para Response DTO sem documento.
-     * @param affiliate entidade do domínio
-     * @return DTO de resposta
-     */
-    public AffiliateDTO toDTO(Affiliate affiliate) {
-        return toDTO(affiliate, null);
-    }
+/**
+ * Converte entidade de domínio para Response DTO sem documento.
+ * @param affiliate entidade do domínio
+ * @return DTO de resposta
+ */
+public AffiliateDTO toDTO(Affiliate affiliate) {
+return toDTO(affiliate, null, null);
+}
 
-    /**
-     * Converte entidade de domínio para Response DTO.
-     * @param affiliate entidade do domínio
-     * @param document CPF/CNPJ do criador (vem do User)
-     * @return DTO de resposta
-     */
-    public AffiliateDTO toDTO(Affiliate affiliate, String document) {
-        if (affiliate == null) return null;
-        
-        return new AffiliateDTO(
-            affiliate.getId(),
-            affiliate.getUserId(),
-            affiliate.getName(),
-            affiliate.getEmail(),
-            document,
-            affiliate.getCode(),
-            affiliate.getCommissionRate(),
-            affiliate.getStatus() != null ? affiliate.getStatus().name() : null,
-            affiliate.getBankCode(),
-            affiliate.getBankAgency(),
-            affiliate.getBankAccount(),
-            affiliate.getBankAccountType(),
-            affiliate.getPixKey(),
-            affiliate.getAppliedAt(),
-            affiliate.getApprovedAt(),
-            affiliate.getRejectedAt(),
-            affiliate.getSuspendedAt(),
-            affiliate.getRejectionReason(),
-            affiliate.getSuspensionReason(),
-            affiliate.getCreatedAt(),
-            affiliate.getUpdatedAt()
-        );
-    }
+/**
+ * Converte entidade de domínio para Response DTO.
+ * @param affiliate entidade do domínio
+ * @param document CPF/CNPJ do criador (vem do User)
+ * @param cellphone Telefone do criador (vem do User)
+ * @return DTO de resposta
+ */
+public AffiliateDTO toDTO(Affiliate affiliate, String document, String cellphone) {
+if (affiliate == null) return null;
+
+return new AffiliateDTO(
+affiliate.getId(),
+affiliate.getUserId(),
+affiliate.getName(),
+affiliate.getEmail(),
+document,
+cellphone != null ? cellphone : null,
+affiliate.getCode(),
+affiliate.getCommissionRate(),
+affiliate.getStatus() != null ? affiliate.getStatus().name() : null,
+affiliate.getBankCode(),
+affiliate.getBankAgency(),
+affiliate.getBankAccount(),
+affiliate.getBankAccountType(),
+affiliate.getPixKey(),
+affiliate.getAppliedAt(),
+affiliate.getApprovedAt(),
+affiliate.getRejectedAt(),
+affiliate.getSuspendedAt(),
+affiliate.getRejectionReason(),
+affiliate.getSuspensionReason(),
+affiliate.getCreatedAt(),
+affiliate.getUpdatedAt()
+);
+}
 
     /**
      * Converte status string para enum AffiliateStatus.

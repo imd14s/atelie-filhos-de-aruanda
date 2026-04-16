@@ -23,4 +23,5 @@ description:
 
 # Regras de trabalho
 - Nunca modifique um Test eles são fontes de verdade.
+- Nunca modifique o projeto Backend sem autorização.
 - Sempre que tiver que mexe em um Test explique para ao usuario porque precisa modificar e aguarde autorização.

@@ -450,6 +450,7 @@ const ProductPage: React.FC = () => {
         return (
             <img
                 ref={isMain ? mainImageRef : null}
+                data-testid={isMain ? "main-image" : undefined}
                 src={getImageUrl(url)}
                 alt={product?.name || "Produto"}
                 width={800}
@@ -743,6 +744,7 @@ const ProductPage: React.FC = () => {
                                                 return (
                                                     <button
                                                         key={variant.id}
+                                                        data-testid="variant-option"
                                                         title={tooltipLabel}
                                                         onClick={() => {
                                                             setCurrentVariant(variant);
@@ -833,6 +835,7 @@ const ProductPage: React.FC = () => {
 
                                 <div className="flex flex-col gap-3">
                                     <Button
+                                        data-testid="buy-now-button"
                                         onClick={() => {
                                             handleAddToCart();
                                             navigate('/checkout');

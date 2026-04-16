@@ -146,7 +146,7 @@ export function AffiliateList({ onApprove, onViewDetails }: AffiliateListProps) 
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-testid="affiliate-list">
       {/* Filters Section */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
         <div className="flex flex-col md:flex-row gap-4">
@@ -256,11 +256,12 @@ export function AffiliateList({ onApprove, onViewDetails }: AffiliateListProps) 
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {affiliates.content.map((affiliate) => (
-                    <tr
-                      key={affiliate.id}
-                      className="hover:bg-gray-50 transition cursor-pointer"
-                      onClick={() => onViewDetails(affiliate)}
-                    >
+              <tr
+                key={affiliate.id}
+                data-testid={`affiliate-row-${affiliate.id}`}
+                className="hover:bg-gray-50 transition cursor-pointer"
+                onClick={() => onViewDetails(affiliate)}
+              >
                       <td className="p-4">
                         <span className="font-mono font-bold text-indigo-700">{affiliate.code}</span>
                       </td>

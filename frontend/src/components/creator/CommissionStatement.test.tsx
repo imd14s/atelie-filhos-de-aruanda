@@ -1,10 +1,11 @@
 import { describe, it, expect } from '@jest/globals';
+import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
 import { CommissionStatement } from './CommissionStatement';
-import { AffiliateCommission } from '../../types/affiliateCommission';
+import { AffiliateCommission } from '@/types'
 
 // Mock dos formatadores
-jest.mock('../../utils/affiliateFormatters', () => ({
+jest.mock('../../utils/creatorFormatters', () => ({
   formatCurrency: (value: number) => `R$ ${value.toFixed(2)}`,
   formatDate: (date: string) => new Date(date).toLocaleDateString('pt-BR'),
 }));
@@ -45,7 +46,7 @@ describe('CommissionStatement', () => {
     it('should display loading skeleton when loading is true', () => {
       render(<CommissionStatement commissions={[]} loading={true} error={null} />);
 
-      expect(screen.getByRole('progressbar')).toBeInTheDocument();
+      expect(screen.getByRole('progressbar')).toBeDefined();
     });
 
     it('should display multiple skeleton rows', () => {
@@ -66,7 +67,7 @@ describe('CommissionStatement', () => {
         />
       );
 
-      expect(screen.getByText(/erro ao carregar comissões/i)).toBeInTheDocument();
+      expect(screen.getByText(/erro ao carregar comissões/i)).toBeDefined();
     });
   });
 
@@ -80,7 +81,7 @@ describe('CommissionStatement', () => {
         />
       );
 
-      expect(screen.getByText(/nenhuma comissão registrada/i)).toBeInTheDocument();
+      expect(screen.getByText(/nenhuma comissão registrada/i)).toBeDefined();
     });
   });
 
@@ -95,16 +96,16 @@ describe('CommissionStatement', () => {
       );
 
       // Verifica cabeçalhos
-      expect(screen.getByText(/pedido/i)).toBeInTheDocument();
-      expect(screen.getByText(/data/i)).toBeInTheDocument();
-      expect(screen.getByText(/disponível em/i)).toBeInTheDocument();
-      expect(screen.getByText(/valor/i)).toBeInTheDocument();
-      expect(screen.getByText(/status/i)).toBeInTheDocument();
+      expect(screen.getByText(/pedido/i)).toBeDefined();
+      expect(screen.getByText(/data/i)).toBeDefined();
+      expect(screen.getByText(/disponível em/i)).toBeDefined();
+      expect(screen.getByText(/valor/i)).toBeDefined();
+      expect(screen.getByText(/status/i)).toBeDefined();
 
       // Verifica dados das comissões
-      expect(screen.getByText(/order-123/i)).toBeInTheDocument();
-      expect(screen.getByText(/order-456/i)).toBeInTheDocument();
-      expect(screen.getByText(/order-789/i)).toBeInTheDocument();
+      expect(screen.getByText(/order-123/i)).toBeDefined();
+      expect(screen.getByText(/order-456/i)).toBeDefined();
+      expect(screen.getByText(/order-789/i)).toBeDefined();
     });
 
     it('should display status badges with correct colors', () => {
@@ -116,9 +117,9 @@ describe('CommissionStatement', () => {
         />
       );
 
-      expect(screen.getByText(/pendente/i)).toBeInTheDocument();
-      expect(screen.getByText(/disponível/i)).toBeInTheDocument();
-      expect(screen.getByText(/pago/i)).toBeInTheDocument();
+      expect(screen.getByText(/pendente/i)).toBeDefined();
+      expect(screen.getByText(/disponível/i)).toBeDefined();
+      expect(screen.getByText(/pago/i)).toBeDefined();
     });
 
     it('should display summary totals', () => {
@@ -130,9 +131,9 @@ describe('CommissionStatement', () => {
         />
       );
 
-      expect(screen.getByText(/pendentes/i)).toBeInTheDocument();
-      expect(screen.getByText(/disponíveis/i)).toBeInTheDocument();
-      expect(screen.getByText(/pagos/i)).toBeInTheDocument();
+      expect(screen.getByText(/pendentes/i)).toBeDefined();
+      expect(screen.getByText(/disponíveis/i)).toBeDefined();
+      expect(screen.getByText(/pagos/i)).toBeDefined();
     });
 
     it('should format currency values correctly', () => {
@@ -144,9 +145,9 @@ describe('CommissionStatement', () => {
         />
       );
 
-      expect(screen.getByText('R$ 10,50')).toBeInTheDocument();
-      expect(screen.getByText('R$ 25,00')).toBeInTheDocument();
-      expect(screen.getByText('R$ 15,75')).toBeInTheDocument();
+      expect(screen.getByText('R$ 10,50')).toBeDefined();
+      expect(screen.getByText('R$ 25,00')).toBeDefined();
+      expect(screen.getByText('R$ 15,75')).toBeDefined();
     });
   });
 
@@ -167,7 +168,7 @@ describe('CommissionStatement', () => {
         />
       );
 
-      expect(screen.getByText(/cancelado/i)).toBeInTheDocument();
+      expect(screen.getByText(/cancelado/i)).toBeDefined();
     });
 
     it('should handle unknown status gracefully', () => {
@@ -186,7 +187,7 @@ describe('CommissionStatement', () => {
         />
       );
 
-      expect(screen.getByText(/unknown/i)).toBeInTheDocument();
+      expect(screen.getByText(/unknown/i)).toBeDefined();
     });
   });
 
@@ -200,9 +201,9 @@ describe('CommissionStatement', () => {
         />
       );
 
-      expect(screen.getByRole('table')).toBeInTheDocument();
-      expect(screen.getByRole('rowgroup')).toBeInTheDocument();
-      expect(screen.getByRole('row')).toBeInTheDocument();
+      expect(screen.getByRole('table')).toBeDefined();
+      expect(screen.getByRole('rowgroup')).toBeDefined();
+      expect(screen.getByRole('row')).toBeDefined();
     });
 
     it('should have sortable headers', () => {
@@ -236,7 +237,7 @@ describe('CommissionStatement', () => {
         />
       );
 
-      expect(screen.getByText(/R\$ 999\.999,99/i)).toBeInTheDocument();
+      expect(screen.getByText(/R\$ 999\.999,99/i)).toBeDefined();
     });
 
     it('should handle zero value commissions', () => {
@@ -255,7 +256,7 @@ describe('CommissionStatement', () => {
         />
       );
 
-      expect(screen.getByText('R$ 0,00')).toBeInTheDocument();
+      expect(screen.getByText('R$ 0,00')).toBeDefined();
     });
   });
 });

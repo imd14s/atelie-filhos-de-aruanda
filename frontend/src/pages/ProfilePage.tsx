@@ -10,7 +10,7 @@ import PasswordChangeForm from '../components/profile/PasswordChangeForm';
 import UserEditModal from '../components/profile/UserEditModal';
 import SEO from '../components/SEO';
 import { formatPhone } from '../utils/formatters';
-import { AffiliateGuard } from '../components/AffiliateGuard';
+import { AffiliateGuard } from '../components/CreatorGuard';
 
 interface UserContext {
     user: User | null;

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockLogin, setupApiMocks } from './mocks';
+import { realLogin } from './auth-helpers';
 
 /**
  * @file blog.spec.ts
@@ -107,8 +107,7 @@ const blogPostRichTextMatrix: readonly BlogPostRichTextScenario[] = [
 test.describe('Dashboard Blog: Posts CRUD - DDT Pattern', () => {
 
   test.beforeEach(async ({ page }) => {
-    await setupApiMocks(page);
-    await mockLogin(page);
+    await realLogin(page);
   });
 
   // DDT: Blog Post Creation
@@ -118,20 +117,16 @@ test.describe('Dashboard Blog: Posts CRUD - DDT Pattern', () => {
       await page.waitForLoadState('networkidle');
       await page.waitForTimeout(2000);
 
-      // Click "Novo Artigo" button - wait longer for page to fully render
       const newPostBtn = page.getByRole('button', { name: /Novo Artigo|Criar|Adicionar/i });
       await expect(newPostBtn).toBeVisible({ timeout: 20000 });
       await newPostBtn.click({ timeout: 30000 });
 
-      // Wait for form to load
       await expect(page.locator('h1:has-text("Novo Artigo")')).toBeVisible({ timeout: 10000 });
 
-      // Fill title
       if (scenario.title) {
         await page.getByLabel(/Título do Artigo/i).fill(scenario.title);
       }
 
-      // Fill content via rich text editor
       if (scenario.content) {
         const contentEditor = page.locator('.ql-editor, [contenteditable="true"]').first();
         if (await contentEditor.isVisible({ timeout: 3000 }).catch(() => false)) {
@@ -139,7 +134,6 @@ test.describe('Dashboard Blog: Posts CRUD - DDT Pattern', () => {
         }
       }
 
-      // Set active checkbox
       const activeCheckbox = page.locator('input#active');
       if (await activeCheckbox.isVisible({ timeout: 2000 }).catch(() => false)) {
         if (scenario.active !== await activeCheckbox.isChecked()) {
@@ -147,12 +141,10 @@ test.describe('Dashboard Blog: Posts CRUD - DDT Pattern', () => {
         }
       }
 
-      // Submit form
       const saveBtn = page.getByRole('button', { name: /Salvar Artigo/i });
       await saveBtn.click();
       await page.waitForTimeout(3000);
 
-      // Check result
       if (scenario.expectedStatus === 'success') {
         const hasSuccess = await page.locator('text=/Sucesso|Salvo|criado/i').count() > 0;
         expect(hasSuccess || page.url().includes('/blog/posts')).toBeTruthy();
@@ -160,13 +152,10 @@ test.describe('Dashboard Blog: Posts CRUD - DDT Pattern', () => {
         const hasError = await page.locator(`text=/${scenario.expectedMessage || 'Obrigatório'}/i`).count() > 0;
         expect(hasError || page.url().includes('/blog/posts/new')).toBeTruthy();
       } else {
-        // Security check - should handle gracefully
-        // Check for validation errors (SQL injection, XSS, etc.)
         const hasValidationError = await page.locator('text=/caracteres|padrões|não permitido|inválido|malicioso/i').count() > 0;
         const hasGenericError = await page.locator('text=/Erro|Error|Falha/i').count() > 0;
         const stayedOnForm = page.url().includes('/blog/posts/new') || page.url().includes('/blog/posts/edit');
-        
-        // Security validation should show error or stay on form (not create the post)
+
         expect(hasValidationError || hasGenericError || stayedOnForm).toBeTruthy();
       }
     });
@@ -185,28 +174,22 @@ test.describe('Dashboard Blog: Posts CRUD - DDT Pattern', () => {
       await expect(page.locator('h1:has-text("Novo Artigo")')).toBeVisible({ timeout: 10000 });
       await page.getByLabel(/Título do Artigo/i).fill(`Video Test ${scenario.scenarioId}`);
 
-      // Try to insert video URL in content
       const contentEditor = page.locator('.ql-editor, [contenteditable="true"]').first();
       if (await contentEditor.isVisible({ timeout: 3000 }).catch(() => false)) {
-        // Check if there's a video embed button in toolbar
         const videoBtn = page.locator('button[title*="video"], button[data-value="video"]').first();
         if (await videoBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
           await videoBtn.click();
-          // Handle video URL input if modal appears
           const videoInput = page.locator('input[placeholder*="URL"], input[placeholder*="video"]').first();
           if (await videoInput.isVisible({ timeout: 2000 }).catch(() => false)) {
             await videoInput.fill(scenario.videoUrl);
             await page.keyboard.press('Enter');
           }
         } else {
-          // Try pasting video URL directly
           await contentEditor.fill(`Video: ${scenario.videoUrl}`);
         }
       }
 
-      // Verify video handling
       if (scenario.expectedStatus === 'valid') {
-        // Content should contain embedded video or processed URL
         const content = await contentEditor.innerHTML().catch(() => '');
         expect(content.includes('iframe') || content.includes('video') || content.length > 0).toBeTruthy();
       }
@@ -217,12 +200,7 @@ test.describe('Dashboard Blog: Posts CRUD - DDT Pattern', () => {
 test.describe('Dashboard Blog: Categories CRUD - DDT Pattern', () => {
 
   test.beforeEach(async ({ page }) => {
-    await setupApiMocks(page);
-    await page.goto('/login');
-    await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
-    await page.getByPlaceholder("••••••").fill('***REMOVED***');
-    await page.getByRole('button', { name: /Entrar|Acessar/i }).click();
-    await expect(page).toHaveURL(/\/dashboard|\/$/, { timeout: 10000 });
+    await realLogin(page);
   });
 
   // DDT: Blog Category CRUD
@@ -317,12 +295,7 @@ test.describe('Dashboard Blog: Categories CRUD - DDT Pattern', () => {
 test.describe('Dashboard Blog: Comments Moderation - DDT Pattern', () => {
 
   test.beforeEach(async ({ page }) => {
-    await setupApiMocks(page);
-    await page.goto('/login');
-    await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
-    await page.getByPlaceholder("••••••").fill('***REMOVED***');
-    await page.getByRole('button', { name: /Entrar|Acessar/i }).click();
-    await expect(page).toHaveURL(/\/dashboard|\/$/, { timeout: 10000 });
+    await realLogin(page);
   });
 
   // DDT: Blog Comment Moderation
@@ -407,12 +380,7 @@ test.describe('Dashboard Blog: Comments Moderation - DDT Pattern', () => {
 test.describe('Dashboard Blog: Rich Text Editor - DDT Pattern', () => {
 
   test.beforeEach(async ({ page }) => {
-    await setupApiMocks(page);
-    await page.goto('/login');
-    await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
-    await page.getByPlaceholder("••••••").fill('***REMOVED***');
-    await page.getByRole('button', { name: /Entrar|Acessar/i }).click();
-    await expect(page).toHaveURL(/\/dashboard|\/$/, { timeout: 10000 });
+    await realLogin(page);
   });
 
   // DDT: Rich Text Editor Content

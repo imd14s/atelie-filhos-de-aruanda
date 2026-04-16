@@ -5,10 +5,10 @@ import * as Icons from 'lucide-react';
 import clsx from 'clsx';
 
 const {
-  LayoutDashboard, ShoppingBag, Settings, LogOut, Package, 
-  Zap, Users, Shield, Truck, CreditCard, Ticket, Mail, FileText,
-  ChevronDown, ChevronRight, Plus, Tag, Plug, Repeat, Menu, X, Bell,
-  TrendingUp, BookOpen, MessageSquare, Users2
+LayoutDashboard, ShoppingBag, Settings, LogOut, Package,
+Zap, Users, Shield, Truck, CreditCard, Ticket, Mail, FileText,
+ChevronDown, ChevronRight, Plus, Tag, Plug, Repeat, Menu, X, Bell,
+TrendingUp, BookOpen, MessageSquare, Users2
 } = Icons;
 
 console.log('Icons loaded:', { Bell: !!Bell });
@@ -28,7 +28,8 @@ export function DashboardLayout() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({
     'Produtos': true,
     'Configurações': true,
-    'Marketing': true
+    'Marketing': true,
+    'Assinaturas': true
   });
 
   const toggleExpand = (label: string) => {
@@ -71,10 +72,13 @@ export function DashboardLayout() {
         { icon: MessageSquare, label: 'Moderação de Comentários', path: '/blog/comments' },
       ]
     },
-{
-  icon: Repeat,
-  label: 'Assinaturas',
-  path: '/subscriptions'
+      {
+icon: Repeat,
+label: 'Assinaturas',
+children: [
+{ icon: Repeat, label: 'Planos', path: '/subscriptions' },
+{ icon: Users, label: 'Clientes Ativos', path: '/subscriptions/active' },
+]
 },
 {
   icon: Users2,

@@ -8,13 +8,23 @@ spring:
     hibernate:
       ddl-auto: update
 
-  app:
-    mercadopago:
-      mode: sandbox
-    melhorenvio:
-      mode: sandbox
+app:
+  mercadopago:
+    mode: sandbox
+  melhorenvio:
+    mode: sandbox
 
   frontend-url: http://localhost:5173
+  
+  # Local storage configuration (no Cloudinary limits/costs)
+  storage:
+    provider: local
+    local:
+      path: ./uploads
+      base-url: http://localhost:8000/local-media
+  
+  max-upload-mb: 50
+  allowed-mime-types: image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime
 
 logging:
   level:

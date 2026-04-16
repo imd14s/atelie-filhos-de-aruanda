@@ -69,16 +69,16 @@ class EmailTemplateRepositoryTest {
     @Test
     @DisplayName("Busca por AutomationType e Ativo")
     void findByAutomationTypeAndIsActiveTrue_Works() {
-        EmailTemplateEntity t1 = EmailTemplateEntity.builder()
-                .name("Order Confirmation")
-                .subject("Confirmed")
-                .content("Content")
-                .automationType(AutomationType.ORDER_CONFIRM)
-                .isActive(true)
-                .build();
+EmailTemplateEntity t1 = EmailTemplateEntity.builder()
+.name("Order Confirmation")
+.subject("Confirmed")
+.content("Content")
+.automationType(AutomationType.ORDER_CONFIRM)
+.active(true)
+.build();
         entityManager.persistAndFlush(t1);
 
-        var found = repository.findByAutomationTypeAndIsActiveTrue(AutomationType.ORDER_CONFIRM);
+        var found = repository.findByAutomationTypeAndActiveIsTrue(AutomationType.ORDER_CONFIRM);
         assertTrue(found.isPresent());
         assertEquals("Order Confirmation", found.get().getName());
     }

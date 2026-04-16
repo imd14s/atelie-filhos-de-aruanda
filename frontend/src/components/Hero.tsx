@@ -1,8 +1,9 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 
 const Hero: React.FC = () => {
+    const navigate = useNavigate();
     return (
         <section className="relative w-full h-[80vh] md:h-[85vh] overflow-hidden bg-[var(--branco-off-white)]">
             {/* Camada de Textura Orgânica */}
@@ -29,21 +30,23 @@ const Hero: React.FC = () => {
                             criadas com o respeito e o axé do Ateliê Filhos de Aruanda.
                         </p>
 
-                        <div className="pt-6 flex flex-col sm:flex-row items-center justify-center md:justify-start gap-4 animate-fade-in-delayed">
-                            <Link
-                                to="/store"
-                                className="w-full sm:w-auto bg-[var(--azul-profundo)] text-[var(--branco-off-white)] px-10 py-4 font-lato text-[11px] uppercase tracking-[0.2em] hover:bg-[var(--dourado-suave)] transition-all duration-500 shadow-xl flex items-center justify-center gap-2 group"
-                            >
-                                Ver Coleção
-                                <ChevronRight size={16} className="group-hover:translate-x-1 transition-transform" />
-                            </Link>
-                            <Link
-                                to="/about"
-                                className="w-full sm:w-auto border border-[var(--azul-profundo)]/20 text-[var(--azul-profundo)] px-10 py-4 font-lato text-[11px] uppercase tracking-[0.2em] hover:bg-[var(--azul-profundo)] hover:text-[var(--branco-off-white)] transition-all duration-500 text-center"
-                            >
-                                Nossa História
-                            </Link>
-                        </div>
+    <div className="pt-6 flex flex-col sm:flex-row items-center justify-center md:justify-start gap-4 animate-fade-in-delayed">
+    <button
+      onClick={() => navigate('/store')}
+      aria-label="Ver coleção completa de produtos"
+      className="w-full sm:w-auto bg-[var(--azul-profundo)] text-[var(--branco-off-white)] px-10 py-4 font-lato text-[11px] uppercase tracking-[0.2em] hover:bg-[var(--dourado-suave)] transition-all duration-500 shadow-xl flex items-center justify-center gap-2 group"
+    >
+      Ver Coleção
+      <ChevronRight size={16} className="group-hover:translate-x-1 transition-transform" />
+    </button>
+    <button
+      onClick={() => navigate('/about')}
+      aria-label="Nossa história"
+      className="w-full sm:w-auto border border-[var(--azul-profundo)]/20 text-[var(--azul-profundo)] px-10 py-4 font-lato text-[11px] uppercase tracking-[0.2em] hover:bg-[var(--azul-profundo)] hover:text-[var(--branco-off-white)] transition-all duration-500 text-center"
+    >
+      Nossa História
+    </button>
+    </div>
                     </div>
                 </div>
 

@@ -163,7 +163,7 @@ test.describe('Dashboard: Subscription Plans - DDT Pattern', () => {
     
     await page.goto('/login');
     await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
-    await page.getByPlaceholder("••••••").fill('***REMOVED***');
+    await page.getByPlaceholder("••••••").fill('123456');
     await page.getByRole('button', { name: /Entrar/i }).click();
     await expect(page).toHaveURL(/\/dashboard|\/$/, { timeout: 10000 });
   });

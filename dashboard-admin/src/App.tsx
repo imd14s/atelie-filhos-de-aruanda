@@ -24,6 +24,7 @@ import { IntegrationsPage } from './pages/settings/IntegrationsPage';
 import { CategoriesPage } from './pages/categories/CategoriesPage';
 import MessagesPage from './pages/crm/MessagesPage';
 import { SubscriptionPlansPage } from './pages/subscriptions/SubscriptionPlansPage';
+import { ActiveSubscriptionsPage } from './pages/subscriptions/ActiveSubscriptionsPage';
 import { SubscribersPage } from './pages/marketing/SubscribersPage';
 import EmailMarketingHub from './pages/marketing/EmailMarketingHub';
 import EmailQueuePage from './pages/marketing/EmailQueuePage';
@@ -82,9 +83,10 @@ function AppRoutes() {
         <Route path="/blog/posts/edit/:id" element={<BlogPostForm />} />
         <Route path="/blog/comments" element={<BlogCommentsPage />} />
 
-        {/* Automações e Assinaturas */}
-        <Route path="/automations" element={<AutomationsPage />} />
-        <Route path="/subscriptions" element={<SubscriptionPlansPage />} />
+      {/* Automações e Assinaturas */}
+      <Route path="/automations" element={<AutomationsPage />} />
+      <Route path="/subscriptions" element={<SubscriptionPlansPage />} />
+      <Route path="/subscriptions/active" element={<ActiveSubscriptionsPage />} />
 
         {/* Configurações */}
         <Route path="/settings/ai" element={<AiConfigPage />} />

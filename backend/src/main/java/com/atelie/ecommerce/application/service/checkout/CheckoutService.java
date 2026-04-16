@@ -137,10 +137,8 @@ public class CheckoutService {
                     request.customerPhone());
         }
 
-        // 5. Processar Pagamento
-        BigDecimal finalTotal = order.getTotalAmount()
-                .add(order.getShippingCost() != null ? order.getShippingCost() : BigDecimal.ZERO)
-                .subtract(order.getDiscount() != null ? order.getDiscount() : BigDecimal.ZERO);
+		// 5. Processar Pagamento
+		BigDecimal finalTotal = order.getFinalTotal();
 
         String mpCustomerId = paymentService.getOrCreateCustomerId(authenticatedUserId);
 

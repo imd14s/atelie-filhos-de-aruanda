@@ -10,14 +10,14 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class EmailTemplate {
-    private UUID id;
-    private String name;
-    private String subject;
-    private String content;
-    private UUID signatureId;
-    private AutomationType automationType;
-    private String automationDescription;
-    private boolean isActive;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+private UUID id;
+private String name;
+private String subject;
+private String content;
+private UUID signatureId;
+private AutomationType automationType;
+private String automationDescription;
+private boolean active;
+private LocalDateTime createdAt;
+private LocalDateTime updatedAt;
 }

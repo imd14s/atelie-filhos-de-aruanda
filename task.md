@@ -1,416 +1,355 @@
-# 📋 Creator Program - Plano de Implementação
+# Auditoria de Testes E2E - Frontend Loja
 
-## Visão Geral do Planejamento
+> Data: 15/04/2026
+> Projeto: Frontend Loja (frontend/)
+> Framework: Playwright
 
-Este documento descreve a distribuição de tarefas para **4 agentes** trabalharem simultaneamente na implementação da funcionalidade Creator Program, seguindo a metodologia **DDT (Data-Driven Testing)** com cobertura de 100%.
+---
+## Objetivo
+- identificar os tests falhos
+- descobrir o motivos das falhas
+    - compar o test com projeto frontend
+    - usar o projeto backend como fonte de verdade
+    - separar falhas de imprementação de logica com falha de estrutura do test.
+- relatar o que o tests faz (oque ele testa)
+- planejar correções ou imprementações assim que usuario aprovar
+- os tests devem esta de acordo com `ddt.md` e novos elementos devem esta de acordo com `ui-ux.md`.
 
-## Metodologia DDT - Regras Fundamentais
+## Resumo Executivo
 
-1. **TDD Primeiro**: Testes são escritos ANTES da implementação
-2. **Testes Falham Inicialmente**: A lógica é implementada após os testes
-3. **Fonte da Verdade**: Se o teste falha, a implementação deve ser corrigida, não o teste
-4. **Cobertura Completa**: Caminhos felizes, edge cases, falhas e ataques de segurança
+| Arquivo de Teste | Total | Passaram | Falharam | Taxa de Falha |
+|------------------|-------|----------|----------|---------------|
+| auth-authentication.spec.ts | 31 | 10 | 21 | 67.7% |
+| catalog-products.spec.ts | 45 | 11 | 34 | 75.6% |
+| checkout-complete.spec.ts | 85 | 70 | 15 | 17.6% |
+| cart-drawer.spec.ts | 19 | 10 | 9 | 47.4% |
+| user-profile-complete.spec.ts | 72 | 32 | 40 | 55.6% |
+| home-page.spec.ts | 15 | 14 | 1 | 6.7% |
+| subscriptions-list.spec.ts | 11 | 8 | 3 | 27.3% |
+| addresses.spec.ts | 11 | 3 | 8 | 72.7% |
+| blog-newsletter.spec.ts | 49 | 22 | 27 | 55.1% |
+| components-critical.spec.ts | 54 | 53 | 1 | 1.9% |
 
 ---
 
-## 🎯 DISTRIBUIÇÃO DE TAREFAS POR AGENTE
+## Seção 1: Autenticação (auth-authentication.spec.ts)
 
-### AGENTE 1: Backend - Database + Domain Layer
+### Testes Falhando (21 testes)
 
-**Responsabilidade**: Criar estrutura de dados e models de domínio
+#### Login Flow - Timeout/Modal Interceptação
+- `[AUTH][CF] Login com email/senha válidos retorna JWT` - Timeout: modal intercepta cliques
+- `[AUTH][FE] Login com senha incorreta → 401` - Timeout: modal intercepta cliques
+- `[AUTH][FE] Login com conta bloqueada → 403` - Timeout: modal intercepta cliques
+- `[AUTH][BC] Login com senha mínima (6 chars)` - Timeout: modal intercepta cliques
+- `[AUTH][BC] Login com senha máxima (128 chars)` - Timeout: modal intercepta cliques
+- `[AUTH][CF] Refresh token funciona` - Timeout: modal intercepta cliques
+- `[AUTH][CF] Logout invalida token` - Timeout: modal intercepta cliques
+- `[AUTH][SI] XSS no campo de email` - Timeout: modal intercepta cliques
+- `[AUTH][SI] SQL Injection no email` - Timeout: modal intercepta cliques
+- `[AUTH][SI] Script injection na senha` - Timeout: modal intercepta cliques
 
-#### Tarefas:
+#### Login Flow - Asserções
+- `[AUTH][SA] Acesso sem token → 401` - Esperava status >= 400, recebeu 200
+- `[AUTH][SA] CSRF protection on login` - CSRF token não encontrado
 
-1. **Banco de Dados** (`V48__create_creator_tables.sql`)
-   - Tabela `creators` (user_id, status, code, commission_rate, datas)
-   - Tabela `creator_coupons` (creator_id, coupon_id, discount_percentage)
-   - Tabela `creator_commissions` (creator_id, order_id, value, status, available_at)
-   - Tabela `creator_support_messages` (creator_id, message, response, status)
-   - Índices e constraints (FK, UK, CHECK)
+#### Signup - Timeout/Modal Interceptação
+- `[AUTH][CF] Cadastro com dados válidos → 201` - Timeout: modal intercepta cliques
+- `[AUTH][FE] Email duplicado → 409` - Timeout: modal intercepta cliques
+- `[AUTH][SI] SQL Injection no email (signup)` - Timeout: modal intercepta cliques
+- `[AUTH][SD] Dados sensíveis não vazam no erro` - Timeout
+- `[AUTH][SA] Token armazenado com flags de segurança` - Falha na asserção
+- `[AUTH][SD] Logout remove todos dados sensíveis` - Falha na asserção
+- `[AUTH][SI] Múltiplas tentativas de login falhas` - Timeout
+- `[AUTH][CF] OAuth com múltiplos provedores disponíveis` - Timeout
+- `[AUTH][SA] Sessão expirada redireciona para login` - Timeout
+- `[AUTH][CF] Múltiplas abas mantêm sessão sincronizada` - Timeout
 
-2. **Domain Models**
-   - `Creator.java` (entity, value objects, status enum)
-   - `CreatorCoupon.java` (entidade do cupom do criador)
-   - `CreatorCommission.java` (entidade de comissão)
-   - `CreatorSupportMessage.java` (entidade de mensagem)
-   - `CreatorStatus.java` (enum: PENDING, APPROVED, REJECTED, SUSPENDED)
-   - `CommissionStatus.java` (enum: PENDING, AVAILABLE, PAID, CANCELLED)
-
-3. **Domain Exceptions**
-   - `CreatorAlreadyExistsException.java`
-   - `CreatorNotFoundException.java`
-   - `CreatorInvalidStatusException.java`
-   - `CommissionCalculationException.java`
-   - `CouponMaxDiscountExceededException.java`
-
-4. **Testes DDT - Domain Layer**
-   - `CreatorDDTTest.java` (validações de domínio)
-   - `CreatorCouponDDTTest.java` (regras de cupom)
-   - `CreatorCommissionDDTTest.java` (cálculos de comissão)
-   - Boundary tests, security tests, error cases
-
-#### Critério de Pronto:
-- [x] Migration criada e aplicada
-- [x] Models de domínio implementados
-- [x] Testes DDT passando (100% coverage)
-- [x] Validações de segurança implementadas
+### Causa Raiz Provável
+Modal de autenticação com backdrop está interceptando todos os cliques. O seletor `getByRole('button', { name: /Entrar|Acessar|Login/i })` está encontrando o botão do header, mas um overlay modal está bloqueando a interação.
 
 ---
 
-### AGENTE 2: Backend - Application + Repository Layer
+## Seção 2: Catálogo de Produtos (catalog-products.spec.ts)
 
-**Responsabilidade**: Implementar regras de negócio e persistência
+### Testes Falhando (34 testes)
 
-#### Tarefas:
+#### Home Page
+- `[Home][CF] Hero section renders correctly with CTA` - Nenhum botão CTA encontrado no hero
+- `[Home][CF] Navigation to categories works` - Strict mode: 5 elementos `<nav>` encontrados
 
-1. **Repository Interfaces**
-   - `CreatorRepository.java` (interface de domínio)
-   - `CreatorCouponRepository.java`
-   - `CreatorCommissionRepository.java`
-   - `CreatorSupportMessageRepository.java`
+#### Shop Page
+- `[Shop][CF] Product listing displays correctly` - Elemento não encontrado
+- `[Shop][CF] Sort by lowest price` - Timeout
+- `[Shop][CF] Sort by highest price` - Timeout
+- `[Shop][CF] Sort by newest` - Timeout
+- `[Shop][FE] Filter with no results` - Elemento não encontrado
 
-2. **Infrastructure Persistence**
-   - `CreatorEntity.java` (JPA entity)
-   - `CreatorCouponEntity.java`
-   - `CreatorCommissionEntity.java`
-   - `CreatorSupportMessageEntity.java`
-   - `JpaCreatorRepository.java`
-   - `JpaCreatorCouponRepository.java`
-   - `JpaCreatorCommissionRepository.java`
-   - `CreatorPersistenceMapper.java` (MapStruct)
+#### Product Page
+- `[Product][CF] Image gallery renders correctly` - Timeout
+- `[Product][CF] Video media plays correctly` - Timeout
+- `[Product][CF] Lightbox opens on image click` - Timeout
+- `[Product][CF] Variant selection updates display` - Timeout
+- `[Product][CF] Price updates on variant change` - Timeout
+- `[Product][CF] Stock updates dynamically` - Timeout
+- `[Product][CF] Add to Cart button works` - Timeout
+- `[Product][CF] Buy Now redirects to checkout` - Timeout
+- `[Product][BC] Discount badge displays % OFF` - Timeout
+- `[Product][BC] PIX discount displays correctly` - Timeout
+- `[Product][CF] Installments display correctly` - Timeout
+- `[Product][FE] Out of stock product blocks purchase` - Timeout
+- `[Product][FE] Out of stock message displays` - Timeout
+- `[Product][BC] Low stock warning displays` - Timeout
+- `[Product][SI] XSS in reviews/comments blocked` - Timeout
+- `[Product][SD] No sensitive data in page source` - Timeout
 
-3. **Application Services**
-   - `CreatorService.java` (service principal)
-     - `applyForCreator()` - Customer solicita virar creator
-     - `approveCreator()` - Admin aprova creator
-     - `rejectCreator()` - Admin rejeita creator
-     - `suspendCreator()` - Admin suspende creator
-     - `updateCommissionRate()` - Admin altera comissão
-     - `getCreatorByUserId()` - Busca creator por user_id
+#### Category Page
+- `[Category][CF] Breadcrumb navigation works` - Elemento não encontrado
+- `[Category][CF] Category products display correctly` - Timeout
+- `[Category][CF] Category header renders` - Timeout
+- `[Category][FE] Non-existent category shows error` - Elemento não encontrado
 
-   - `CreatorCouponService.java`
-     - `generateCouponForCreator()` - Gera cupom único
-     - `updateDiscountPercentage()` - Atualiza desconto (max 5%)
-     - `getCouponByCreatorId()` - Busca cupom do creator
+#### Search Page
+- `[Search][CF] Search with results` - Timeout
+- `[Search][CF] Search with partial term` - Timeout
+- `[Search][BC] Search with accentuation` - Timeout
+- `[Search][BC] Empty search query` - Timeout
 
-   - `CreatorCommissionService.java`
-     - `calculateCommission()` - Calcula comissão de pedido
-     - `recordCommission()` - Grava comissão
-     - `releaseCommissions()` - Libera comissões (após 7 dias)
-     - `getCommissionSummary()` - Resumo de comissões
-
-   - `CreatorMetricsService.java`
-     - `getDashboardMetrics()` - Métricas do dashboard
-     - `getTotalSales()` - Total vendas
-     - `getPendingCommissions()` - Comissões pendentes
-     - `getAvailableCommissions()` - Comissões disponíveis
-
-4. **Testes DDT - Application Layer**
-   - `CreatorServiceDDTTest.java`
-   - `CreatorCouponServiceDDTTest.java`
-   - `CreatorCommissionServiceDDTTest.java`
-   - `CreatorMetricsServiceDDTTest.java`
-
-#### Critério de Pronto:
-- [x] Repositories implementados
-- [/] Services com regras de negócio (CreatorService OK, others pending)
-- [/] Testes DDT passando (Domain OK, Service pending)
-- [ ] Integração com entidade Coupon existente
+#### Security
+- `[SD][CRITICAL] No sensitive data in localStorage/sessionStorage on product page` - Timeout
+- `[SI][CRITICAL] CSRF token presence on add to cart` - Timeout
 
 ---
 
-### AGENTE 3: Backend - API Layer + DTOs
+## Seção 3: Checkout (checkout-complete.spec.ts)
 
-**Responsabilidade**: Implementar APIs REST e controllers
+### Testes Falhando (15 testes)
 
-#### Tarefas:
+#### OrderDetailPage
+- `[ORDER][BC] Breadcrumb navigation funciona` - Elemento não encontrado
+- `[ORDER][SI] Manipulação de preço via URL` - Asserção falhou
 
-1. **DTOs (Application DTO)**
-   - `CreatorDTO.java` (resposta completa)
-   - `CreatorRequest.java` (solicitação de criação)
-   - `CreatorApprovalRequest.java` (aprovação com config)
-   - `CreatorCommissionDTO.java` (dados de comissão)
-   - `CreatorMetricsDTO.java` (métricas do dashboard)
-   - `CreatorSupportMessageDTO.java` (mensagem de suporte)
-   - `CreatorCouponDTO.java` (dados do cupom)
+#### SubscriptionDetailPage
+- `[SUBSCRIPTION][CF] Selecionar frequência semanal` - Elemento não encontrado
+- `[SUBSCRIPTION][CF] Selecionar frequência quinzenal` - Elemento não encontrado
+- `[SUBSCRIPTION][CF] Selecionar frequência mensal` - Elemento não encontrado
+- `[SUBSCRIPTION][CF] Botão de assinatura funcional` - Elemento não encontrado
+- `[SUBSCRIPTION][SA] Sem usuário redireciona para login` - Timeout
 
-2. **Admin Controller** (RBAC: ADMIN)
-   - `AdminCreatorController.java`
-     - `POST /api/admin/creators` - Criar creator (aprovar customer)
-     - `GET /api/admin/creators` - Listar creators (com filtros)
-     - `GET /api/admin/creators/{id}` - Detalhes do creator
-     - `PATCH /api/admin/creators/{id}/approve` - Aprovar creator
-     - `PATCH /api/admin/creators/{id}/reject` - Rejeitar creator
-     - `PATCH /api/admin/creators/{id}/suspend` - Suspender creator
-     - `PATCH /api/admin/creators/{id}/reinstate` - Reativar creator
-     - `PUT /api/admin/creators/{id}/commission` - Alterar comissão
-     - `PUT /api/admin/creators/{id}/coupon` - Configurar cupom
-     - `GET /api/admin/creators/{id}/commissions` - Extrato de comissões
-     - `GET /api/admin/creators/{id}/metrics` - Métricas do creator
-
-3. **Creator Controller** (RBAC: CREATOR)
-   - `CreatorController.java`
-     - `GET /api/creator/dashboard` - Métricas do dashboard
-     - `GET /api/creator/coupon` - Meus cupons
-     - `GET /api/creator/commissions` - Minhas comissões
-     - `GET /api/creator/metrics` - Minhas métricas
-     - `POST /api/creator/support/message` - Enviar mensagem
-     - `GET /api/creator/support/messages` - Histórico de mensagens
-
-4. **Public Controller**
-   - `CreatorPublicController.java`
-     - `POST /api/creator/apply` - Customer solicita virar creator
-     - `GET /api/creator/{code}/validate` - Valida cupom de creator
-
-### [CHECKPOINT 2.2] CAMADA DE APLICAÇÃO (SERVICES)
-- [x] Implementar `CreatorCouponService` (Acesso & Validação)
-- [x] Implementar `CreatorCommissionService` (Cálculo & Registro)
-- [x] Implementar `CreatorMetricsService` (Dashboard & Cache)
-- [x] Integrar `OrderService` com `CreatorCommissionService` (Cálculo no Pagamento)
-- [x] Implementar Testes DDT para todos os Services
-
-### [CHECKPOINT 3] INTEGRAÇÃO API & SEGURANÇA (CONTROLLERS)
-- [x] Implementação de APIs
-    - [x] Finalizar `CreatorController.java` (Dashboard do Criador)
-    - [x] Finalizar `CreatorPublicController.java` (Adesão e Validação)
-    - [x] Implementar `AdminCreatorController.java` (Gestão Admin)
-- [x] Integração e Segurança
-    - [x] Atualizar `SecurityConfig.java` para novas rotas
-    - [x] Integrar cálculo no `OrderService.java`
-- [x] Estabilização e Verificação
-    - [x] Corrigir erros de compilação (Imports, Construtores, Tipos)
-    - [x] Atualizar suíte de testes (DDT) para novas assinaturas
-    - [x] Validar compilação (`mvn clean compile`)
-    - [x] Validar testes (`mvn test`)
-- [x] Finalização
-    - [x] Sincronizar `./docs/spec/creator-program.md`
-    - [x] Gerar `walkthrough.md` com resultados
-
-#### Critério de Pronto:
-- [x] Controllers implementados
-- [x] DTOs criados
-- [x] Mappers configurados
-- [x] Testes de integração passando
-- [x] Validação de segurança (RBAC)
+#### AtelieSubscribePage
+- `[SUBSCRIBE][CF] Botão de ação por plano` - Elemento não encontrado
+- `[SUBSCRIBE][BC] Responsividade em mobile` - Asserção falhou
 
 ---
 
-### AGENTE 4: Frontend Foundations & API Shared Logic
+## Seção 4: Carrinho (cart-drawer.spec.ts)
 
-**Responsabilidade**: Estabelecer a base técnica robusta para ambos os projetos (Admin e Loja), garantindo tipos e serviços sincronizados.
+### Testes Falhando (9 testes)
 
-#### Tarefas:
-
-1. **Shared Types & Interfaces**
-   - [ ] Criar `/types/creator.ts` (interfaces sincronizadas com DTOs do Backend)
-   - [ ] Criar `/types/creatorCoupon.ts` e `/types/creatorCommission.ts`
-   - [ ] Criar `/types/creatorMetrics.ts` (Dashboard Data)
-
-2. **API Services (Standardized)**
-   - [ ] Implementar `creatorAdminService.ts` (operações exclusivas de Admin)
-   - [ ] Implementar `creatorService.ts` (operações do Criador & Públicas)
-   - [ ] Garantir interceptores de erro e feedbacks globais (Loading/Error)
-
-3. **Core Hooks & UI Logic**
-   - [ ] Criar `useCreatorAuth.ts` (Hook para gerir o estado de criador do user)
-   - [ ] Criar `CreatorGuard.tsx` (Componente de proteção de rota e visibilidade)
-   - [ ] Implementar utilitários de formatação de moeda e datas para o programa.
-
-#### Critério de Pronto:
-- [ ] Tipagem 100% rigorosa (sem `any`)
-- [ ] Services cobrindo 100% dos endpoints
-- [ ] Hooks fundamentais testados unitariamente
+- `[CART][CF] Visualizar carrinho (drawer)` - Timeout: backdrop intercepta cliques
+- `[CART][CF] Atualizar quantidade` - Timeout: backdrop intercepta cliques
+- `[CART][CF] Remover item do carrinho` - Timeout: backdrop intercepta cliques
+- `[CART][BC] Máximo de itens (99 por SKU)` - Timeout
+- `[CART][BC] Máximo total (50 itens)` - Timeout
+- `[CART][CF] Carrinho vazio exibe mensagem` - Elemento não encontrado
+- `[CART][CF] Total atualiza dinamicamente` - Timeout
+- `[CART][BC] Frete calculado no carrinho` - Timeout
+- `[CART][SI] Manipulação de preço no payload` - Asserção falhou
+- `[CART][SI] Injeção de quantidade negativa` - Asserção falhou
 
 ---
 
-### AGENTE 5: Dashboard Admin - Gestão & Configuração
+## Seção 5: Perfil do Usuário (user-profile-complete.spec.ts)
 
-**Responsabilidade**: Implementar a interface administrativa de larga escala usando Tailwind CSS.
+### Testes Falhando (40 testes)
 
-#### Tarefas:
+#### Auth Modal
+- `[CF] AUTH-001: Login com sucesso` - Strict mode: 3 botões encontrados
+- `[CF] AUTH-002: Registro com sucesso` - Timeout
+- `[CF] AUTH-003: OAuth Google - redirecionamento` - Timeout
+- `[BC] AUTH-005: Email inválido (sem @)` - Asserção falhou
+- `[BC] AUTH-006: Email inválido (sem domínio)` - Asserção falhou
+- `[BC] AUTH-007: Campo vazio - email obrigatório` - Asserção falhou
+- `[BC] AUTH-008: Campo vazio - senha obrigatória` - Asserção falhou
+- `[FE] AUTH-009: Senha incorreta` - Asserção falhou
+- `[FE] AUTH-010: Email já cadastrado` - Timeout
+- `[FE] AUTH-011: Email não encontrado` - Asserção falhou
+- `[SI] AUTH-012: SQL Injection no email` - Asserção falhou
+- `[SI] AUTH-013: XSS no nome (registro)` - Asserção falhou
+- `[SI] AUTH-014: XSS no email` - Asserção falhou
+- `[FE] AUTH-016: Formulário incompleto` - Asserção falhou
 
-1. **Admin Components (Tailwind)**
-- [x] `CreatorList.tsx` (listagem com filtros avançados)
-- [x] `CreatorApprovalModal.tsx` (fluxo de aprovação com config de taxa)
-- [x] `CreatorMetricsCard.tsx` (visão geral administrativa)
+#### Profile Page
+- `[CF] PROFILE-002: Editar nome com sucesso` - Timeout
+- `[CF] PROFILE-003: Alterar senha com sucesso` - Timeout
+- `[FE] PROFILE-005: Dados inválidos - telefone` - Timeout
+- `[FE] PROFILE-006: Email inválido na edição` - Timeout
+- `[BC] PROFILE-007: Nome vazio` - Timeout
+- `[FE] PROFILE-008: Senha atual incorreta` - Timeout
 
-2. **Páginas & Rotas**
-- [x] `/creators` (Dashboard de gestão de criadores)
-- [x] `/creators/:id` (Perfil detalhado e histórico de comissões)
-- [x] **Configurações do Programa**: Criar página dedicada para definir taxas padrão, limites de cupons e regras globais.
+#### Orders Page
+- `[BC] ORDERS-005: Nenhum pedido encontrado` - Elemento não encontrado
+- `[SA] ORDERS-006: Acesso não autorizado` - Timeout
+- `[FI] ORDERS-007: Timeout no carregamento` - Asserção falhou
 
-3. **Validação UI/UX (@.agents/skills/ui-ux.md)**
-- [x] Implementar Skeletons para carregamento de listas.
-- [x] Feedbacks visuais de sucesso ao aprovar/rejeitar.
-- [x] Implementar DDT tests para componentes.
+#### Order Detail Page
+- `[CF] ORDER-DETAIL-001: Visualizar detalhes do pedido` - Asserção falhou
+- `[BC] ORDER-DETAIL-003: Pedido inexistente` - Timeout
+- `[SA] ORDER-DETAIL-004: Acesso a pedido de outro usuário` - Asserção falhou
+- `[SD] ORDER-DETAIL-005: Vazamento de dados sensíveis` - Timeout
 
-4. **Tipos e Serviços**
-- [x] Criar `/types/creator.ts` e tipos relacionados.
-- [x] Implementar `creatorAdminService.ts` (operações exclusivas de Admin).
-- [x] Implementar `creatorService.ts` (operações do Criador & Públicas).
+#### Addresses Page
+- `[CF] ADDR-002: Adicionar endereço com sucesso` - Asserção falhou
+- `[CF] ADDR-003: Editar endereço existente` - Asserção falhou
+- `[CF] ADDR-004: Excluir endereço` - Asserção falhou
+- `[BC] ADDR-005: CEP inválido (menos de 8 dígitos)` - Asserção falhou
+- `[BC] ADDR-006: CEP inválido (letras)` - Asserção falhou
+- `[FE] ADDR-007: Campos obrigatórios vazios` - Asserção falhou
+- `[SA] ADDR-009: Acesso não autorizado` - Timeout
 
-#### Critério de Pronto:
-- [x] Página de gestão administrativa funcional.
-- [x] Todos os componentes seguindo o Design System.
-- [x] Layout Mobile-First garantido.
-- [x] DDT tests implementados para componentes principais.
+#### Favorites Page
+- `[CF] FAV-001: Adicionar produto aos favoritos` - Timeout
+- `[CF] FAV-003: Adicionar ao carrinho via favoritos` - Timeout
+- `[SA] FAV-005: Acesso não autorizado` - Timeout
 
----
-
-### AGENTE 6: Frontend Loja - Hub do Criador (Perfil)
-
-**Responsabilidade**: Integrar as ferramentas do criador no perfil do cliente, com foco em retenção e clareza.
-
-#### Tarefas:
-
-1. **Integração no Perfil (User Profile)**
-   - [ ] Adicionar seção "Central do Criador" no menu lateral do perfil.
-   - [ ] **Visibilidade**: Exibir apenas se o usuário tiver `role === 'CREATOR'`.
-
-2. **Creator Hub Components**
-   - [ ] `CreatorDashboard.tsx` (Visão geral de ganhos e vendas)
-   - [ ] `MyCoupons.tsx` (Gestão e compartilhamento do cupom único)
-   - [ ] `CommissionStatement.tsx` (Tabela detalhada de comissões/lançamentos)
-
-3. **UX & Estilização (Vanilla CSS / Modules)**
-   - [ ] Garantir harmonia com o tema visual da loja.
-   - [ ] Implementar Toasts de feedback em ações (Ex: copiar código do cupom).
-
-#### Critério de Pronto:
-- [ ] Dashboad do criador acessível via perfil do usuário.
-- [ ] Dados sincronizados em tempo real com a API.
-- [ ] 0 problemas de responsividade em mobile.
-
----
-
-### AGENTE 7: UI/UX Engineering & DDT Verification
-
-**Responsabilidade**: Validar a qualidade visual, acessibilidade e cobertura de testes de todo o frontend.
-
-#### Tarefas:
-
-1. **Testes DDT de Componentes (100% Coverage)**
-   - [ ] Implementar suítes `.test.tsx` (Vitest + RTL)
-   - [ ] Mockar cenários de erro, lista vazia e loading em todos os componentes.
-
-2. **Auditoria de UI/UX (Polimento Final)**
-   - [ ] Validar feedbacks de estado (Skill UI-UX item 4)
-   - [ ] Garantir acessibilidade (Aria-labels, navegação por teclado).
-   - [ ] Otimizar performance (Lazy loading de tabelas pesadas).
-
-3. **Validação de Fluxo E2E (Simulação UI)**
-   - [ ] Validar o fluxo: Aplicação -> Aprovação Admin -> Notificação -> Acesso ao Hub.
-
-#### Critério de Pronto:
-- [ ] 100% de testes passando (`npm test`).
-- [ ] Zero erros de tipagem (`npm run typecheck`).
-- [ ] Auditoria visual aprovada (Mobile-First rigoroso).
+#### Helper Functions
+- `[BC] Network offline during login` - Asserção falhou
+- `[SA] logout helper should clear session` - Timeout
 
 ---
 
-## 📅 CRONOGRAMA SUGERIDO
+## Seção 6: Home Page (home-page.spec.ts)
 
-| Fase | Duração | Agentes | Entregáveis |
-|------|---------|---------|-------------|
-| **Fase 1** | 2 dias | Todos | Documentação + DDT Plans |
-| **Fase 2** | 3 dias | Agente 1 | Database + Domain + Testes |
-| **Fase 3** | 4 dias | Agente 2 | Repositories + Services + Testes |
-| **Fase 4** | 4 dias | Agente 3 | APIs + Controllers + Testes |
-| **Fase 5** | 6 dias | Agentes 4, 5, 6, 7 | Infra, Admin, Loja e UX |
-| **Fase 6** | 2 dias | Todos | Integração + Testes E2E |
+### Testes Falhando (1 teste)
 
-**Total estimado**: 15-17 dias úteis
+- `[CF][LOW] Home page has proper heading structure` - Nenhum elemento `<h1>` encontrado na página
 
 ---
 
-## 🔧 VARIAIS DE AMBIENTE NECESSÁRIAS
+## Seção 7: Assinaturas (subscriptions-list.spec.ts)
 
-```env
-# Creator Program
-CREATOR_COMMISSION_RATE_DEFAULT=10.00
-CREATOR_COUPON_MAX_DISCOUNT=5.00
-CREATOR_PAYMENT_CYCLE_DAYS=15
-CREATOR_WAITING_PERIOD_DAYS=7
-CREATOR_DASHBOARD_ENABLED=true
-CREATOR_SUPPORT_ENABLED=true
-```
+### Testes Falhando (3 testes)
+
+- `[SUB-002][CF] Detalhes da assinatura` - Preço não encontrado na página
+- `[SUB-006][FE] Inexistente → 404` - Mensagem de erro não exibida
+- `[SUB-007][SA] De outro → 403` - Asserção falhou (esperava true, recebeu false)
+- `[SD][HIGH] No sensitive payment data exposed` - Timeout
 
 ---
 
-## 📊 MATRIZ DE RASTREABILIDADE
+## Seção 8: Endereços (addresses.spec.ts)
 
-| ID | Funcionalidade | Agente | Status | Teste DDT |
-|----|----------------|--------|--------|-----------|
-| F01 | Criar creator | Agente 2 | Concluído | `CreatorServiceDDTTest` |
-| F02 | Aprovar creator | Agente 2 | Concluído | `CreatorServiceDDTTest` |
-| F03 | Rejeitar creator | Agente 2 | Concluído | `CreatorServiceDDTTest` |
-| F04 | Suspender creator | Agente 2 | Concluído | `CreatorServiceDDTTest` |
-| F05 | Gerar cupom | Agente 2 | Em Execução | `CreatorCouponServiceDDTTest` |
-| F06 | Calcular comissão | Agente 2 | Em Execução | `CreatorCommissionServiceDDTTest` |
-| F07 | Listar creators | Agente 3 | Em Execução | `AdminCreatorControllerIntegrationTest` |
-| F08 | Dashboard creator | Agente 3 | Em Execução | `CreatorControllerIntegrationTest` |
-| F09 | Chat suporte | Agente 3 | Em Execução | `CreatorSupportControllerIntegrationTest` |
-| F10 | UI Admin | Agente 5 | Pendente | `AdminCreator.test.tsx` |
-| F11 | UI Dashboard (Loja)| Agente 6 | Pendente | `CreatorHub.test.tsx` |
-| F12 | UX & Qualidade UI | Agente 7 | Pendente | `UIUXAudit` |
+### Testes Falhando (8 testes)
+
+- `[ADDR][CF] Criar endereço completo → 201` - Mensagem de sucesso não encontrada
+- `[ADDR][CF] Listar endereços do usuário` - Lista de endereços não encontrada
+- `[ADDR][CF] Atualizar endereço → 200` - Elemento não encontrado
+- `[ADDR][CF] Excluir endereço → 204` - Timeout
+- `[ADDR][CF] Definir endereço padrão → 200` - Timeout
+- `[ADDR][FE] CEP inválido → 400` - Asserção falhou
+- `[ADDR][SA] Acessar endereço de outro usuário → 403` - Timeout
+- `[ADDR][BC] Preenchimento automático via CEP` - Timeout
 
 ---
 
-## ✅ CHECKLIST DE INTEGRAÇÃO
+## Seção 9: Blog e Newsletter (blog-newsletter.spec.ts)
 
-### Pré-Implementação
-- [ ] Ler `@.agents/skills/data-driven-testing/ddt.md`
-- [ ] Ler `@.agents/skills/backend-clean-arch-guard/SKILL.md`
-- [ ] Ler `@.agents/workflows/pre.md`
-- [ ] Consultar `./docs/MASTER_INDEX.md`
+### Testes Falhando (27 testes)
 
-### Durante Implementação
-- [ ] Escrever testes DDT primeiro
-- [ ] Garantir que testes falham inicialmente
-- [ ] Implementar lógica de negócio
-- [ ] Validar 100% coverage
-- [ ] Executar `./pre-push.sh`
+#### Blog List Page
+- `[CF] BLOG-LIST-004: Buscar artigo por termo válido` - Timeout
+- `[BC] BLOG-LIST-005: Buscar artigo sem resultados` - Timeout
+- `[BC] BLOG-LIST-006: Nenhum artigo disponível` - Asserção falhou
+- `[BC] BLOG-LIST-014: Caracteres especiais na busca` - Timeout
+- `[BC] BLOG-LIST-015: Buscar artigo muito longo` - Timeout
 
-### Pós-Implementação
-- [ ] Validar integração entre camadas
-- [ ] Testar fluxos completos (E2E)
-- [ ] Atualizar documentação
-- [ ] Executar todos testes do projeto
+#### Blog Post Page
+- `[CF] BLOG-POST-001: Visualizar artigo completo` - Timeout
+- `[CF] BLOG-POST-002: Compartilhar artigo - Facebook` - Timeout
+- `[CF] BLOG-POST-003: Compartilhar artigo - Twitter` - Timeout
+- `[CF] BLOG-POST-004: Compartilhar artigo - WhatsApp` - Timeout
+- `[BC] BLOG-POST-006: Artigo inexistente (404)` - Timeout
+- `[CF] BLOG-POST-011: Meta tags do artigo corretas` - Timeout
+- `[CF] BLOG-POST-012: Open Graph tags corretas` - Timeout
+- `[CF] BLOG-POST-013: URL canônica correta` - Timeout
 
----
+#### Newsletter Flow
+- `[CF] NEWS-001: Inscrever com sucesso` - Timeout
+- `[CF] NEWS-002: Confirmar inscrição` - Timeout
+- `[CF] NEWS-003: Cancelar inscrição` - Timeout
+- `[FE] NEWS-004: Email já inscrito` - Timeout
+- `[BC] NEWS-005: Email inválido (sem @)` - Timeout
+- `[BC] NEWS-006: Email inválido (sem domínio)` - Timeout
+- `[BC] NEWS-007: Email vazio` - Timeout
+- `[SI] NEWS-008: XSS no campo de email` - Timeout
+- `[SI] NEWS-009: SQL Injection no email` - Timeout
+- `[SD] NEWS-012: Dados sensíveis não no formulário` - Timeout
 
-## 🚨 PONTOS DE ATENÇÃO CRÍTICOS
-
-1. **Segurança**:
-   - Validar RBAC em todas APIs
-   - Prevenir injeção de SQL/NoSQL
-   - Sanitizar inputs
-   - Logs de auditoria
-
-2. **Regras de Negócio**:
-   - Desconto máximo de 5% no cupom
-   - Comissão apenas sobre produto (sem frete)
-   - Waiting period de 7 dias
-   - Pagamento quinzenal
-
-3. **Performance**:
-   - Cache de métricas (5min)
-   - Índices no banco
-   - Lazy loading de relacionamentos
-
-4. **Integridade**:
-   - Transações em operações críticas
-   - Rollback em caso de erro
-   - Validação de constraints
+#### Edge Cases
+- `[BC] Email com espaços extras` - Timeout
+- `[BC] Email com caracteres acentuados` - Timeout
+- `[FI] Network failure during subscription` - Timeout
+- `[SD] No sensitive data in form submission` - Timeout
+- `[FI] Newsletter API timeout` - Timeout
 
 ---
 
-## 📚 DOCUMENTOS RELACIONADOS
+## Seção 10: Componentes Críticos (components-critical.spec.ts)
 
-- `./docs/MASTER_INDEX.md`
-- `./docs/spec/creator-program.md`
-- `./backend/docs/creator-domain.md` (a criar)
-- `./dashboard-admin/docs/creator-management.md` (a criar)
-- `./frontend/docs/creator-dashboard.md` (a criar)
-- `./.agents/skills/data-driven-testing/ddt.md`
-- `./.agents/skills/backend-clean-arch-guard/SKILL.md`
+### Testes Falhando (1 teste)
+
+- `[FOOTER][CF] Informações de contato` - Elemento não encontrado
+
+---
+
+## Padrões de Falha Identificados
+
+### 1. Modal/Backdrop Interceptando Cliques (CRÍTICO)
+- **Arquivos afetados**: auth-authentication.spec.ts, cart-drawer.spec.ts
+- **Problema**: Um modal com backdrop (`fixed inset-0 z-[2000]`) está bloqueando interações com botões
+- **Solução sugerida**: Fechar modais antes dos testes ou usar `force: true` nos cliques
+
+### 2. Elementos Não Encontrados (ALTO)
+- **Arquivos afetados**: catalog-products.spec.ts, addresses.spec.ts, subscriptions-list.spec.ts
+- **Problema**: Seletores estão buscando elementos que não existem no DOM
+- **Solução sugerida**: Revisar seletores e data-testids nos componentes
+
+### 3. Timeout em Operações (ALTO)
+- **Arquivos afetados**: blog-newsletter.spec.ts, user-profile-complete.spec.ts
+- **Problema**: Operações excedem 30s de timeout
+- **Solução sugerida**: Aumentar timeout ou otimizar carregamento
+
+### 4. Strict Mode Violations (MÉDIO)
+- **Arquivos afetados**: catalog-products.spec.ts, user-profile-complete.spec.ts
+- **Problema**: Seletores retornam múltiplos elementos
+- **Solução sugerida**: Usar seletores mais específicos (`.first()`, data-testid)
+
+### 5. Asserções de Segurança Falhando (MÉDIO)
+- **Arquivos afetados**: auth-authentication.spec.ts, cart-drawer.spec.ts
+- **Problema**: Testes de CSRF, XSS e SQL Injection falhando
+- **Solução sugerida**: Verificar implementação de segurança no frontend
+
+---
+
+- [x] Correção de tipos e importações "Affiliate -> Creator" (Build Guard)
+- [/] Estabilização Final do Catálogo (catalog-products.spec.ts)
+    - [ ] Adicionar `data-testid="hero-cta"` no `Hero.tsx`
+    - [ ] Resolver conflitos de `<nav>` no `Breadcrumbs.tsx` (Strict Mode)
+    - [ ] Normalizar slugs e adicionar skeletons na `ShopPage.tsx`
+    - [ ] Reforçar locators na `ProductPage.tsx`
+- [ ] Validação Final E2E
+
+---
+
+## Instruções da Hierarquia
+
+> Conforme [HIERARQUIA_PROJETO.md](docs/HIERARQUIA_PROJETO.md):
+
+1. **Testes são fonte de verdade**: Não modificar os testes sem autorização
+2. **Hierarquia de correção**: Frontend deve refletir o comportamento esperado pelos testes
+3. **Quando um teste falha**: A implementação está errada, não o teste
+4. **Fluxo TDD**: Consultar testes antes de implementar funcionalidades
+
+### Regras de Ouro Aplicáveis:
+- Backend Define o Contrato: Frontend não pode assumir comportamento diferente
+- Testes são Autoridade: Se teste falha, implementação está errada
+- Nunca criar "atalhos" no frontend que contornem a API

@@ -130,10 +130,22 @@ export function validateStep2(address: string, city: string, phone: string): { a
     errors.city = cityResult.message;
   }
 
-  const phoneResult = validatePhone(phone);
-  if (!phoneResult.isValid) {
-    errors.phone = phoneResult.message;
-  }
+const phoneResult = validatePhone(phone);
+if (!phoneResult.isValid) {
+errors.phone = phoneResult.message;
+}
 
-  return errors;
+return errors;
+}
+
+export function formatPhone(cellphone?: string): string {
+if (!cellphone) return '-';
+const clean = cellphone.replace(/\D/g, '');
+if (clean.length === 11) {
+return clean.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3');
+}
+if (clean.length === 10) {
+return clean.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3');
+}
+return cellphone;
 }

@@ -79,7 +79,7 @@ describe('cartService', () => {
 
         const items = await cartService.get();
         
-        expect(api.get).toHaveBeenCalledWith('/cart/user123', expect.anything());
+        expect(api.get).toHaveBeenCalledWith('/cart', expect.anything());
         expect(items).toEqual(remoteItems);
         
         // Should also save to user-specific local storage
@@ -94,7 +94,7 @@ describe('cartService', () => {
         const items: CartItem[] = [{ id: '1', name: 'Item', price: 10, images: [], quantity: 1, variantId: '' }];
         await cartService.save(items);
         
-        expect(api.post).toHaveBeenCalledWith('/cart/user123/sync', items, expect.anything());
+        expect(api.put).toHaveBeenCalledWith('/cart', items, expect.anything());
     });
 
     it('should migrate old image schema (string to array)', async () => {
@@ -135,7 +135,7 @@ describe('cartService', () => {
         await cartService.clear();
         
         expect(localStorage.getItem('cart_user_user123')).toBe(null);
-        expect(api.delete).toHaveBeenCalledWith('/cart/user123', expect.anything());
+        expect(api.delete).toHaveBeenCalledWith('/cart', expect.anything());
     });
 
     it('should migrate guest cart to user cart on migrate()', async () => {
@@ -150,6 +150,6 @@ describe('cartService', () => {
         const storedUser = JSON.parse(localStorage.getItem('cart_user_user123') || '[]');
         expect(storedUser).toEqual(guestItems);
         expect(localStorage.getItem('cart_guest')).toBe(null);
-        expect(api.post).toHaveBeenCalledWith('/cart/user123/sync', guestItems, expect.anything());
+        expect(api.put).toHaveBeenCalledWith('/cart', guestItems, expect.anything());
     });
 });

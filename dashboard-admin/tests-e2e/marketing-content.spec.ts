@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { mockLogin } from './mocks';
 
 /**
  * @file marketing-content.spec.ts
  * @description E2E tests for Marketing and Content management (Phase 4).
  * Follows the Data-Driven Testing (DDT) pattern aligned with backend standards.
  * Covers Coupons, FAQ/Policies, and content management.
+ * Uses REAL API authentication - no mocks
  */
 
 // --- Interfaces & Types ---
@@ -134,71 +134,12 @@ const contentFilterMatrix: readonly ContentFilterScenario[] = [
  */
 test.describe('Dashboard Phase 4: Marketing & Content - DDT Pattern', () => {
 
-  /**
-   * Before each test: authenticate user
-   */
   test.beforeEach(async ({ page }) => {
-    // Mock coupons API - allow all routes to pass through except specific ones
-    await page.route('**/api/admin/marketing/coupons**', async (route) => {
-      const method = route.request().method();
-      const url = route.request().url();
-      
-      // Handle GET request
-      if (method === 'GET') {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            content: [
-              { id: 'coupon-001', code: 'TEST10', type: 'PERCENTAGE', value: 10, maxUsage: 100, usageLimitPerUser: 1, active: true }
-            ],
-            totalElements: 1,
-            totalPages: 1
-          })
-        });
-      } 
-      // Handle POST request (create)
-      else if (method === 'POST') {
-        await route.fulfill({
-          status: 201,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            id: 'coupon-new',
-            code: 'NEWCOUPON',
-            type: 'PERCENTAGE',
-            value: 10,
-            maxUsage: 100,
-            usageLimitPerUser: 1,
-            active: true
-          })
-        });
-      }
-      // Handle PUT/PATCH request (update)
-      else if (method === 'PUT' || method === 'PATCH') {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            id: 'coupon-updated',
-            code: 'UPDATED',
-            type: 'PERCENTAGE',
-            value: 15,
-            active: true
-          })
-        });
-      }
-      // Handle DELETE request
-      else if (method === 'DELETE') {
-        await route.fulfill({
-          status: 204
-        });
-      }
-      else {
-        await route.continue();
-      }
-    });
-
-    await mockLogin(page);
+    await page.goto('/login');
+    await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
+    await page.getByPlaceholder("••••••").fill('123456');
+    await page.getByRole('button', { name: /Entrar/i }).click();
+    await page.waitForURL(/\/dashboard|\//, { timeout: 10000 });
   });
 
   // DDT: Coupon Management - Matrix Execution

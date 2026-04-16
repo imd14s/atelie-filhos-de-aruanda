@@ -6,10 +6,10 @@ import {
   AffiliateCommissionConfigRequest,
   AffiliateCouponConfigRequest,
   AffiliateSupportMessageRequest,
-} from '../types/affiliate';
-import { AffiliateCoupon } from '../types/affiliateCoupon';
-import { AffiliateCommission } from '../types/affiliateCommission';
-import { AffiliateMetrics } from '../types/affiliateMetrics';
+  AffiliateCoupon,
+  AffiliateCommission,
+  AffiliateMetrics
+} from '../types';
 import { TENANT_HEADER } from './productService';
 
 /**
@@ -17,7 +17,7 @@ import { TENANT_HEADER } from './productService';
  * Responsável por gerenciar as operações do dashboard do affiliate
  * Endpoints: /api/affiliate/*
  */
-export const affiliateService = {
+export const creatorService = {
   /**
    * Obtém o perfil do affiliate logado
    * @returns Promise<Affiliate> - Dados completos do affiliate
@@ -27,7 +27,7 @@ export const affiliateService = {
       const response = await api.get('/affiliate/profile', { headers: TENANT_HEADER });
       return response.data;
     } catch (error) {
-      console.error('[affiliateService] Erro ao buscar perfil do affiliate:', error);
+      console.error('[creatorService] Erro ao buscar perfil do affiliate:', error);
       throw error;
     }
   },
@@ -41,7 +41,7 @@ export const affiliateService = {
       const response = await api.get('/affiliate/metrics', { headers: TENANT_HEADER });
       return response.data;
     } catch (error) {
-      console.error('[affiliateService] Erro ao buscar métricas do affiliate:', error);
+      console.error('[creatorService] Erro ao buscar métricas do affiliate:', error);
       throw error;
     }
   },
@@ -55,7 +55,7 @@ export const affiliateService = {
       const response = await api.get('/affiliate/commissions', { headers: TENANT_HEADER });
       return response.data;
     } catch (error) {
-      console.error('[affiliateService] Erro ao buscar comissões:', error);
+      console.error('[creatorService] Erro ao buscar comissões:', error);
       throw error;
     }
   },
@@ -69,7 +69,7 @@ export const affiliateService = {
       const response = await api.get('/affiliate/coupon', { headers: TENANT_HEADER });
       return response.data;
     } catch (error) {
-      console.error('[affiliateService] Erro ao buscar cupom:', error);
+      console.error('[creatorService] Erro ao buscar cupom:', error);
       throw error;
     }
   },
@@ -83,7 +83,7 @@ export const affiliateService = {
     try {
       await api.post('/affiliate/support/message', request, { headers: TENANT_HEADER });
     } catch (error) {
-      console.error('[affiliateService] Erro ao enviar mensagem de suporte:', error);
+      console.error('[creatorService] Erro ao enviar mensagem de suporte:', error);
       throw error;
     }
   },

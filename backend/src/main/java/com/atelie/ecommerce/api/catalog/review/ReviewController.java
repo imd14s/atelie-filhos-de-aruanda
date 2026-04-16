@@ -10,7 +10,7 @@ import com.atelie.ecommerce.application.service.review.ReviewService;
 import com.atelie.ecommerce.application.service.review.ReviewService.PendingReviewProduct;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.Review;
-import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
+import com.atelie.ecommerce.domain.media.MediaStorageProvider;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -33,24 +33,24 @@ import java.util.stream.Collectors;
 @Tag(name = "Reviews", description = "Public endpoints for product reviews")
 public class ReviewController {
 
-    private final ReviewService reviewService;
-    private final ProductService productService;
-    private final ReviewMapper reviewMapper;
-    private final CloudinaryService cloudinaryService;
+private final ReviewService reviewService;
+private final ProductService productService;
+private final ReviewMapper reviewMapper;
+private final MediaStorageProvider storageProvider;
 
 @PostMapping
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Create a new product review")
-    public ResponseEntity<ReviewResponse> create(
-            @Valid @RequestBody ReviewCreateRequest request,
-            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+@PreAuthorize("isAuthenticated()")
+@Operation(summary = "Create a new product review")
+public ResponseEntity<ReviewResponse> create(
+    @Valid @RequestBody ReviewCreateRequest request,
+    @AuthenticationPrincipal UserPrincipal userPrincipal) {
 
-        boolean isCustomer = isCustomerRole(userPrincipal);
+    boolean isCustomer = isCustomerRole(userPrincipal);
 
-        List<String> mediaUrls = request.media() != null ? request.media().stream()
-            .map(ReviewMediaRequest::url)
-            .map(url -> isCustomer ? cloudinaryService.transformToWebP(url) : url)
-            .collect(Collectors.toList()) : List.of();
+    List<String> mediaUrls = request.media() != null ? request.media().stream()
+        .map(ReviewMediaRequest::url)
+        .map(url -> isCustomer ? storageProvider.transformToWebP(url) : url)
+        .collect(Collectors.toList()) : List.of();
 
         Review review = reviewService.createReview(
             UUID.fromString(userPrincipal.getId()),

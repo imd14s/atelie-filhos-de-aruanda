@@ -23,18 +23,18 @@ public record EmailTemplateRequest(
     
     String automationDescription,
     
-    boolean isActive
+boolean active
 ) {
-    public EmailTemplate toDomain(UUID id) {
-        return EmailTemplate.builder()
-            .id(id)
-            .name(name)
-            .subject(subject)
-            .content(content)
-            .signatureId(signatureId)
-            .automationType(automationType)
-            .automationDescription(automationDescription)
-            .isActive(isActive)
-            .build();
-    }
+public EmailTemplate toDomain(UUID id) {
+return EmailTemplate.builder()
+.id(id)
+.name(name)
+.subject(subject)
+.content(content)
+.signatureId(signatureId)
+.automationType(automationType)
+.automationDescription(automationDescription)
+.active(active)
+.build();
+}
 }

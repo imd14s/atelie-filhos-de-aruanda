@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { setupApiMocks } from './mocks';
+import { realLogin } from './auth-helpers';
 
 /**
  * @file marketing-email.spec.ts
  * @description E2E tests for Marketing Email features (Phase 4).
  * Covers: Email Campaigns, Templates, Queue, Abandoned Cart, Subscribers
  * Follows DDT pattern aligned with backend controllers.
+ * Uses REAL API authentication - no mocks
  */
 
 // --- Interfaces & Types ---
@@ -79,24 +80,9 @@ const subscriberFilterMatrix: readonly SubscriberFilterScenario[] = [
 // --- Tests ---
 
 test.describe('Dashboard Phase 4: Marketing Email - DDT Pattern', () => {
-  
+
   test.beforeEach(async ({ page }) => {
-    // Setup API mocks
-    await setupApiMocks(page);
-    
-    // Login first
-    await page.goto('/login');
-    await page.waitForTimeout(500);
-    await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
-    await page.getByPlaceholder("••••••").fill('***REMOVED***');
-    await page.getByRole('button', { name: /Entrar|Acessar/i }).click();
-    
-    // Wait for successful login
-    try {
-      await expect(page).toHaveURL(/\/dashboard|\/$/, { timeout: 10000 });
-    } catch {
-      console.log('Login may have succeeded, continuing...');
-    }
+    await realLogin(page);
   });
 
   // Email Campaign Tests - Skip for now due to complexity

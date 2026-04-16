@@ -484,14 +484,22 @@ public class OrderService {
             this.refundOrder(orderId, principal);
         }
   
-        for (OrderItem item : order.getItems()) {
-            if (item.getProductVariantId() != null) {
-                variantRepository.findById(UUID.fromString(item.getProductVariantId())).ifPresent(v -> {
-                    v.setStockQuantity(v.getStockQuantity() + item.getQuantity());
-                    variantRepository.save(v);
-                });
-            }
-        }
+for (OrderItem item : order.getItems()) {
+			if (item.getProductVariantId() != null) {
+				variantRepository.findById(UUID.fromString(item.getProductVariantId())).ifPresent(v -> {
+					v.setStockQuantity(v.getStockQuantity() + item.getQuantity());
+					variantRepository.save(v);
+					
+					inventoryService.addMovement(
+						UUID.fromString(item.getProductVariantId()),
+						com.atelie.ecommerce.domain.inventory.MovementType.IN,
+						item.getQuantity(),
+						"Cancelamento do pedido " + order.getId(),
+						order.getId()
+					);
+				});
+			}
+		}
   
         order.setStatus(OrderStatus.CANCELED);
         order.setCancelReason(reason);

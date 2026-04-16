@@ -10,6 +10,7 @@ import { UIProvider, useUI } from "./context/UIContext";
 import ScrollToTop from "./components/ScrollToTop";
 import CartDrawer from "./components/CartDrawer";
 import AuthModal from "./components/AuthModal";
+import { initDynamicAnalytics } from "./utils/gtag";
 
 // Carregamento Preguiçoso (Lazy Loading) das Páginas
 const Home = lazy(() => import("./pages/Home"));
@@ -25,6 +26,7 @@ const ReturnsPolicyPage = lazy(() => import("./pages/ReturnsPolicyPage"));
 const FAQPage = lazy(() => import("./pages/FAQPage"));
 const TermsOfUsePage = lazy(() => import("./pages/TermsOfUsePage"));
 const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
+const CartPage = lazy(() => import("./pages/CartPage"));
 const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 const OrdersPage = lazy(() => import("./pages/OrdersPage"));
 const SubscriptionsPage = lazy(() => import("./pages/SubscriptionsPage"));
@@ -44,7 +46,7 @@ const SubscriptionCheckoutPage = lazy(() => import("./pages/SubscriptionCheckout
 const SubscriptionDetailPage = lazy(() => import("./pages/SubscriptionDetailPage"));
 const BlogListPage = lazy(() => import("./pages/blog/BlogListPage").then(module => ({ default: module.BlogListPage })));
 const BlogPostPage = lazy(() => import("./pages/blog/BlogPostPage").then(module => ({ default: module.BlogPostPage })));
-const AffiliateHubPage = lazy(() => import("./pages/affiliate/AffiliateHubPage"));
+// const AffiliateHubPage = lazy(() => import("./pages/affiliate/AffiliateHubPage")); // Arquivo não existe
 
 // Componente de Fallback Premium
 const PageLoader = () => (
@@ -58,6 +60,10 @@ const PageLoader = () => (
 
 const AppContent: React.FC = () => {
   const { isCartOpen, setIsCartOpen, isAuthOpen, setIsAuthOpen, cart, setCart } = useUI();
+
+  useEffect(() => {
+    initDynamicAnalytics().catch(console.error);
+  }, []);
 
   return (
     <div className="min-h-screen bg-[var(--branco-off-white)] flex flex-col font-lato text-[var(--azul-profundo)]">
@@ -90,6 +96,7 @@ const AppContent: React.FC = () => {
             <Route path="/blog" element={<BlogListPage />} />
             <Route path="/blog/:slug" element={<BlogPostPage />} />
 
+            <Route path="/carrinho" element={<CartPage />} />
             <Route path="/categoria/:slug" element={<CategoryPage />} />
             <Route path="/produto/:id" element={<ProductPage />} />
 
@@ -104,7 +111,7 @@ const AppContent: React.FC = () => {
 <Route path="favoritos" element={<FavoritesPage />} />
 <Route path="enderecos" element={<AddressesPage />} />
 <Route path="compras/:id" element={<OrderDetailPage />} />
-<Route path="affiliate-hub" element={<AffiliateHubPage />} />
+{/* <Route path="affiliate-hub" element={<AffiliateHubPage />} /> */}
 </Route>
 
             <Route

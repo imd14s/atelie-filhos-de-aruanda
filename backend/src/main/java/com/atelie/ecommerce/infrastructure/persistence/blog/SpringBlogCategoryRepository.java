@@ -8,6 +8,8 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.UUID;
 
+import com.atelie.ecommerce.infrastructure.persistence.blog.BlogCategoryEntity;
+
 @Repository
 public interface SpringBlogCategoryRepository extends JpaRepository<BlogCategoryEntity, UUID> {
     List<BlogCategoryEntity> findByActive(boolean active);

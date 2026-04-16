@@ -1,12 +1,12 @@
 import React from 'react';
 import { TrendingUp, DollarSign, ShoppingBag, Percent } from 'lucide-react';
-import { AffiliateMetrics } from '../../types/affiliateMetrics';
-import { formatCurrency } from '../../utils/affiliateFormatters';
+import { AffiliateMetrics } from '../../types'
+import { formatCurrency } from '../../utils/creatorFormatters';
 
 /**
- * Props do componente AffiliateDashboard
+ * Props do componente CreatorDashboard
  */
-interface AffiliateDashboardProps {
+interface CreatorDashboardProps {
   metrics: AffiliateMetrics | null;
   loading: boolean;
   error: string | null;
@@ -16,7 +16,7 @@ interface AffiliateDashboardProps {
  * Componente de Dashboard do Affiliate
  * Exibe visão geral de ganhos e vendas
  */
-export const AffiliateDashboard: React.FC<AffiliateDashboardProps> = ({
+export const CreatorDashboard: React.FC<CreatorDashboardProps> = ({
   metrics,
   loading,
   error,
@@ -126,4 +126,4 @@ export const AffiliateDashboard: React.FC<AffiliateDashboardProps> = ({
   );
 };
 
-export default AffiliateDashboard;
+export default CreatorDashboard;

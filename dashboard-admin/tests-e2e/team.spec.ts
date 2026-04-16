@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { setupApiMocks } from './mocks.js';
+import { realLogin } from './auth-helpers';
 
 /**
  * @file team.spec.ts
  * @description E2E tests for TeamPage (team management and permissions).
  * Follows the Data-Driven Testing (DDT) pattern aligned with backend standards.
  * Patterns: Matrizes de cenários, Interfaces tipadas, Documentação estruturada.
+ * Uses REAL API connections - NO MOCKS
  */
 
 // --- Interfaces & Types ---
@@ -148,7 +149,7 @@ async function loginAsAdmin(page: any) {
   await page.goto('/login');
   await page.waitForTimeout(500);
   await page.getByPlaceholder("admin@atelie.com").fill('admin@atelie.com');
-  await page.getByPlaceholder("••••••").fill('***REMOVED***');
+  await page.getByPlaceholder("••••••").fill('123456');
   await page.getByRole('button', { name: /Entrar|Acessar/i }).click();
 
   try {
@@ -194,13 +195,8 @@ async function openAddMemberModal(page: any) {
  */
 test.describe('Dashboard Phase 4: Team Management - DDT Pattern', () => {
 
-  /**
-   * Before each test: setup and authenticate
-   * @description Sets up API mocks, authenticates as admin, and navigates to team page
-   */
   test.beforeEach(async ({ page }) => {
-    await setupApiMocks(page);
-    await loginAsAdmin(page);
+    await realLogin(page);
     await openTeamPage(page);
   });
 
@@ -249,11 +245,18 @@ test.describe('Dashboard Phase 4: Team Management - DDT Pattern', () => {
           expect(hasMessage || scenario.expectedResult === 'success').toBeTruthy();
         }
       } else if (scenario.action === 'edit') {
-        const editButtons = page.locator('button:has-text("")').filter({ has: page.locator('svg.lucide-edit, svg[data-lucide="Edit"]') });
-        const editCount = await editButtons.count();
+        const buttons = await page.locator('button').all();
+        let editButton = null;
+        for (const btn of buttons) {
+          const html = await btn.innerHTML();
+          if (html.includes('Edit') || html.includes('edit') || html.includes('lucide-edit')) {
+            editButton = btn;
+            break;
+          }
+        }
 
-        if (editCount > 0) {
-          await editButtons.first().click();
+        if (editButton) {
+          await editButton.click();
           await page.waitForTimeout(500);
 
           if (scenario.inputData?.name !== undefined) {
@@ -266,12 +269,19 @@ test.describe('Dashboard Phase 4: Team Management - DDT Pattern', () => {
           await page.waitForTimeout(1000);
         }
       } else if (scenario.action === 'delete') {
-        const deleteButtons = page.locator('button:has-text("")').filter({ has: page.locator('svg.lucide-trash-2, svg[data-lucide="Trash2"]') });
-        const deleteCount = await deleteButtons.count();
+        const buttons = await page.locator('button').all();
+        let deleteButton = null;
+        for (const btn of buttons) {
+          const html = await btn.innerHTML();
+          if (html.includes('Trash') || html.includes('trash') || html.includes('lucide-trash')) {
+            deleteButton = btn;
+            break;
+          }
+        }
 
-        if (deleteCount > 0) {
+        if (deleteButton) {
           page.on('dialog', dialog => dialog.accept());
-          await deleteButtons.first().click();
+          await deleteButton.click();
           await page.waitForTimeout(1000);
         }
       }

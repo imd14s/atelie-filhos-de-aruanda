@@ -1,27 +1,17 @@
 import { test, expect } from '@playwright/test';
+import { realLogin } from './auth-helpers';
 
 /**
  * @file automations.spec.ts
  * @description E2E tests for AutomationsPage (placeholder/under construction).
  * Follows the Data-Driven Testing (DDT) pattern aligned with backend standards.
  * Source of Truth: AutomationsPage.tsx - Currently shows "Em Construção" state.
+ * Uses REAL API authentication - no mocks
  */
 
 test.describe('Dashboard: Automations Page - Under Construction', () => {
   test.beforeEach(async ({ page }) => {
-    // Mock auth/me to ensure session is valid
-    await page.route('**/api/auth/me*', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          id: 'user-001',
-          email: 'admin@atelie.com',
-          name: 'Admin',
-          role: 'ADMIN'
-        })
-      });
-    });
+    await realLogin(page);
   });
 
   test('AU01: Page loads and shows "Em Construção" state', async ({ page }) => {
@@ -42,14 +32,17 @@ test.describe('Dashboard: Automations Page - Under Construction', () => {
     await page.goto('/automations');
     await page.waitForLoadState('networkidle');
 
-    // Verify Zap icon is present (lightning bolt for automations)
-    const iconContainer = page.locator('svg.lucide-zap, [class*="lucide-zap"]').first();
-    await expect(iconContainer).toBeVisible({ timeout: 5000 });
+  // Verify Zap icon is present (lightning bolt for automations)
+  const iconContainer = page.locator('.lucide-zap').first();
+  await expect(iconContainer).toBeVisible({ timeout: 5000 });
   });
 
   test('AU03: Page is accessible for ADMIN users', async ({ page }) => {
     await page.goto('/automations');
     await page.waitForLoadState('networkidle');
+    
+    // Wait for page content to be visible (ensures we're not on login page)
+    await expect(page.getByRole('heading', { name: /Automações & IA/i })).toBeVisible({ timeout: 10000 });
 
     // Should not redirect to login (authenticated user)
     expect(page.url()).toContain('/automations');

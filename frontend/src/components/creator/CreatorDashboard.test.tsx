@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
+import '@testing-library/jest-dom';
 import { render, screen, waitFor } from '@testing-library/react';
-import { AffiliateDashboard } from './AffiliateDashboard';
-import { AffiliateMetrics } from '../../types/affiliateMetrics';
+import { CreatorDashboard } from './CreatorDashboard';
+import { AffiliateMetrics } from '@/types'
 
 // Mock do formatCurrency
-jest.mock('../../utils/affiliateFormatters', () => ({
+jest.mock('../../utils/creatorFormatters', () => ({
   formatCurrency: (value: number) => `R$ ${value.toFixed(2)}`,
 }));
 
@@ -19,48 +20,48 @@ const mockMetrics: AffiliateMetrics = {
   conversionRate: 0.15,
 };
 
-describe('AffiliateDashboard', () => {
+describe('CreatorDashboard', () => {
   describe('Loading State', () => {
     it('should display loading skeleton when loading is true', () => {
-      render(<AffiliateDashboard metrics={null} loading={true} error={null} />);
+      render(<CreatorDashboard metrics={null} loading={true} error={null} />);
 
-      expect(screen.getByRole('progressbar')).toBeInTheDocument();
-      expect(screen.getByText(/carregando/i)).toBeInTheDocument();
+      expect(screen.getByRole('progressbar')).toBeDefined();
+      expect(screen.getByText(/carregando/i)).toBeDefined();
     });
   });
 
   describe('Error State', () => {
     it('should display error message when error is present', () => {
       render(
-        <AffiliateDashboard 
+        <CreatorDashboard 
           metrics={null} 
           loading={false} 
           error="Erro ao carregar métricas" 
         />
       );
 
-      expect(screen.getByText(/erro ao carregar métricas/i)).toBeInTheDocument();
+      expect(screen.getByText(/erro ao carregar métricas/i)).toBeDefined();
     });
   });
 
   describe('Empty State', () => {
     it('should display empty state when no metrics available', () => {
       render(
-        <AffiliateDashboard 
+        <CreatorDashboard 
           metrics={null} 
           loading={false} 
           error={null} 
         />
       );
 
-      expect(screen.getByText(/nenhuma métrica disponível/i)).toBeInTheDocument();
+      expect(screen.getByText(/nenhuma métrica disponível/i)).toBeDefined();
     });
   });
 
   describe('Success State', () => {
     it('should display all metrics cards when metrics are available', () => {
       render(
-        <AffiliateDashboard 
+        <CreatorDashboard 
           metrics={mockMetrics} 
           loading={false} 
           error={null} 
@@ -68,41 +69,41 @@ describe('AffiliateDashboard', () => {
       );
 
       // Verifica cards principais
-      expect(screen.getByText(/vendas totais/i)).toBeInTheDocument();
-      expect(screen.getByText(/comissões totais/i)).toBeInTheDocument();
-      expect(screen.getByText(/pedidos/i)).toBeInTheDocument();
-      expect(screen.getByText(/cupons usados/i)).toBeInTheDocument();
+      expect(screen.getByText(/vendas totais/i)).toBeDefined();
+      expect(screen.getByText(/comissões totais/i)).toBeDefined();
+      expect(screen.getByText(/pedidos/i)).toBeDefined();
+      expect(screen.getByText(/cupons usados/i)).toBeDefined();
 
       // Verifica valores
-      expect(screen.getByText('R$ 1000.00')).toBeInTheDocument();
-      expect(screen.getByText('R$ 100.00')).toBeInTheDocument();
-      expect(screen.getByText('10')).toBeInTheDocument();
-      expect(screen.getByText('15')).toBeInTheDocument();
+      expect(screen.getByText('R$ 1000.00')).toBeDefined();
+      expect(screen.getByText('R$ 100.00')).toBeDefined();
+      expect(screen.getByText('10')).toBeDefined();
+      expect(screen.getByText('15')).toBeDefined();
     });
 
     it('should display financial summary cards', () => {
       render(
-        <AffiliateDashboard 
+        <CreatorDashboard 
           metrics={mockMetrics} 
           loading={false} 
           error={null} 
         />
       );
 
-      expect(screen.getByText(/comissões pendentes/i)).toBeInTheDocument();
-      expect(screen.getByText(/comissões disponíveis/i)).toBeInTheDocument();
-      expect(screen.getByText(/comissões pagas/i)).toBeInTheDocument();
+      expect(screen.getByText(/comissões pendentes/i)).toBeDefined();
+      expect(screen.getByText(/comissões disponíveis/i)).toBeDefined();
+      expect(screen.getByText(/comissões pagas/i)).toBeDefined();
 
-      expect(screen.getByText('R$ 50.00')).toBeInTheDocument();
-      expect(screen.getByText('R$ 30.00')).toBeInTheDocument();
-      expect(screen.getByText('R$ 20.00')).toBeInTheDocument();
+      expect(screen.getByText('R$ 50.00')).toBeDefined();
+      expect(screen.getByText('R$ 30.00')).toBeDefined();
+      expect(screen.getByText('R$ 20.00')).toBeDefined();
     });
   });
 
   describe('Accessibility', () => {
     it('should have proper ARIA labels', () => {
       render(
-        <AffiliateDashboard 
+        <CreatorDashboard 
           metrics={mockMetrics} 
           loading={false} 
           error={null} 

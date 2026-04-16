@@ -1,4 +1,4 @@
-import { affiliateService, affiliatePublicService } from './affiliateService';
+import { creatorService, affiliatePublicService } from './creatorService';
 import api from './api';
 
 // Mock do api
@@ -11,7 +11,7 @@ jest.mock('./api', () => ({
   },
 }));
 
-describe('affiliateService', () => {
+describe('creatorService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
@@ -31,7 +31,7 @@ describe('affiliateService', () => {
       };
       (api.get as jest.Mock).mockResolvedValueOnce({ data: mockAffiliate });
 
-      const result = await affiliateService.getProfile();
+      const result = await creatorService.getProfile();
 
       expect(api.get).toHaveBeenCalledWith('/affiliate/profile', { headers: expect.any(Object) });
       expect(result).toEqual(mockAffiliate);
@@ -40,7 +40,7 @@ describe('affiliateService', () => {
     it('should handle error when fetching profile', async () => {
       (api.get as jest.Mock).mockRejectedValueOnce(new Error('API Error'));
 
-      await expect(affiliateService.getProfile()).rejects.toThrow('API Error');
+      await expect(creatorService.getProfile()).rejects.toThrow('API Error');
     });
   });
 
@@ -58,7 +58,7 @@ describe('affiliateService', () => {
       };
       (api.get as jest.Mock).mockResolvedValueOnce({ data: mockMetrics });
 
-      const result = await affiliateService.getMetrics();
+      const result = await creatorService.getMetrics();
 
       expect(api.get).toHaveBeenCalledWith('/affiliate/metrics', { headers: expect.any(Object) });
       expect(result).toEqual(mockMetrics);
@@ -67,7 +67,7 @@ describe('affiliateService', () => {
     it('should handle error when fetching metrics', async () => {
       (api.get as jest.Mock).mockRejectedValueOnce(new Error('API Error'));
 
-      await expect(affiliateService.getMetrics()).rejects.toThrow('API Error');
+      await expect(creatorService.getMetrics()).rejects.toThrow('API Error');
     });
   });
 
@@ -86,7 +86,7 @@ describe('affiliateService', () => {
       ];
       (api.get as jest.Mock).mockResolvedValueOnce({ data: mockCommissions });
 
-      const result = await affiliateService.getCommissions();
+      const result = await creatorService.getCommissions();
 
       expect(api.get).toHaveBeenCalledWith('/affiliate/commissions', { headers: expect.any(Object) });
       expect(result).toEqual(mockCommissions);
@@ -106,7 +106,7 @@ describe('affiliateService', () => {
       };
       (api.get as jest.Mock).mockResolvedValueOnce({ data: mockCoupon });
 
-      const result = await affiliateService.getCoupon();
+      const result = await creatorService.getCoupon();
 
       expect(api.get).toHaveBeenCalledWith('/affiliate/coupon', { headers: expect.any(Object) });
       expect(result).toEqual(mockCoupon);
@@ -121,7 +121,7 @@ describe('affiliateService', () => {
       };
       (api.post as jest.Mock).mockResolvedValueOnce({ data: null });
 
-      await affiliateService.sendSupportMessage(mockRequest);
+      await creatorService.sendSupportMessage(mockRequest);
 
       expect(api.post).toHaveBeenCalledWith('/affiliate/support/message', mockRequest, {
         headers: expect.any(Object),

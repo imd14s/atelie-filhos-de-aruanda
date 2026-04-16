@@ -40,10 +40,10 @@ public class EmailTemplatePersistenceGateway implements EmailTemplateGateway {
         return repository.findById(id).map(mapper::toDomain);
     }
 
-    @Override
-    public Optional<EmailTemplate> findByAutomationTypeAndIsActiveTrue(AutomationType automationType) {
-        return repository.findByAutomationTypeAndIsActiveTrue(automationType).map(mapper::toDomain);
-    }
+@Override
+public Optional<EmailTemplate> findByAutomationTypeAndActiveIsTrue(AutomationType automationType) {
+return repository.findByAutomationTypeAndActiveIsTrue(automationType).map(mapper::toDomain);
+}
 
     @Override
     public EmailTemplate save(EmailTemplate emailTemplate) {

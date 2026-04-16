@@ -13,6 +13,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpHeaders;
+import java.security.MessageDigest;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.Map;
 import java.util.List;
 import java.util.Collections;
@@ -125,14 +129,33 @@ public class PublicConfigController {
         return BigDecimal.ZERO;
     }
 
-    /**
-     * Retrieves GA4 and Google Ads tracking IDs for front-end analytics.
-     * 
-     * @return ResponseEntity with AnalyticsConfigResponse tracking IDs.
-     */
-    @GetMapping("/analytics")
-    public ResponseEntity<AnalyticsConfigResponse> getAnalyticsConfig() {
-        log.debug("Fetching public analytics trackings");
-        return ResponseEntity.ok(publicConfigService.getAnalyticsConfig());
+  /**
+   * Retrieves GA4 and Google Ads tracking IDs for front-end analytics.
+   *
+   * @return ResponseEntity with AnalyticsConfigResponse tracking IDs.
+   */
+  @GetMapping("/analytics")
+  public ResponseEntity<AnalyticsConfigResponse> getAnalyticsConfig() {
+    log.debug("Fetching public analytics trackings");
+    AnalyticsConfigResponse config = publicConfigService.getAnalyticsConfig();
+    
+    String etag = generateEtag(config);
+    
+    return ResponseEntity.ok()
+        .header(HttpHeaders.CACHE_CONTROL, "public, max-age=300")
+        .header(HttpHeaders.ETAG, etag)
+        .body(config);
+  }
+
+  private String generateEtag(AnalyticsConfigResponse config) {
+    try {
+      String content = config.ga4Enabled() + ":" + config.ga4MeasurementId() + ":" +
+                       config.adsEnabled() + ":" + config.adsConversionId();
+      MessageDigest md = MessageDigest.getInstance("MD5");
+      byte[] digest = md.digest(content.getBytes(StandardCharsets.UTF_8));
+      return "\"" + Base64.getEncoder().encodeToString(digest).substring(0, 16) + "\"";
+    } catch (Exception e) {
+      return "\"" + System.currentTimeMillis() + "\"";
     }
+  }
 }

@@ -18,8 +18,8 @@ export default defineConfig({
             algorithm: 'brotliCompress',
             ext: '.br',
         }),
-        VitePWA({
-            registerType: 'autoUpdate',
+  VitePWA({
+    registerType: 'prompt',
             manifest: {
                 name: 'Ateliê Filhos de Aruanda',
                 short_name: 'AteliêAruanda',

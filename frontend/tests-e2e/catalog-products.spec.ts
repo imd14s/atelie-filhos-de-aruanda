@@ -31,7 +31,7 @@ interface HomeScenario extends BaseScenario {
 interface ShopScenario extends BaseScenario {
   testType: 'listing' | 'filter' | 'sort' | 'pagination' | 'empty';
   sortType?: 'price_asc' | 'price_desc' | 'newest' | 'relevance';
-  category?: string;
+  filterCategory?: string;
 }
 
 interface ProductScenario extends BaseScenario {
@@ -63,12 +63,12 @@ const homeScenarios: readonly HomeScenario[] = [
 
 const shopScenarios: readonly ShopScenario[] = [
   { description: 'Product listing displays correctly', testType: 'listing', expectedResult: 'success', securityLevel: 'LOW', category: 'CF' },
-  { description: 'Filter by category works', testType: 'filter', category: 'Velas', expectedResult: 'success', securityLevel: 'LOW', category: 'CF' },
+  { description: 'Filter by category works', testType: 'filter', filterCategory: 'Velas', expectedResult: 'success', securityLevel: 'LOW', category: 'CF' },
   { description: 'Sort by lowest price', testType: 'sort', sortType: 'price_asc', expectedResult: 'success', securityLevel: 'LOW', category: 'CF' },
   { description: 'Sort by highest price', testType: 'sort', sortType: 'price_desc', expectedResult: 'success', securityLevel: 'LOW', category: 'CF' },
   { description: 'Sort by newest', testType: 'sort', sortType: 'newest', expectedResult: 'success', securityLevel: 'LOW', category: 'CF' },
   { description: 'Pagination/infinite scroll', testType: 'pagination', expectedResult: 'success', securityLevel: 'MEDIUM', category: 'BC' },
-  { description: 'Filter with no results', testType: 'empty', category: 'nonexistent123', expectedResult: 'empty', securityLevel: 'LOW', category: 'FE' },
+  { description: 'Filter with no results', testType: 'empty', filterCategory: 'nonexistent123', expectedResult: 'empty', securityLevel: 'LOW', category: 'FE' },
 ];
 
 const productScenarios: readonly ProductScenario[] = [
@@ -257,10 +257,10 @@ test.describe('Fase 1: Shop Page (ShopPage.tsx)', () => {
           break;
 
         case 'filter':
-          if (scenario.category) {
-            const categoryFilter = page.getByRole('button', { name: new RegExp(scenario.category, 'i') })
-              .or(page.getByRole('link', { name: new RegExp(scenario.category, 'i') }))
-              .or(page.getByText(scenario.category, { exact: false }));
+          if ((scenario as ShopScenario).filterCategory) {
+            const categoryFilter = page.getByRole('button', { name: new RegExp((scenario as ShopScenario).filterCategory!, 'i') })
+              .or(page.getByRole('link', { name: new RegExp((scenario as ShopScenario).filterCategory!, 'i') }))
+              .or(page.getByText((scenario as ShopScenario).filterCategory!, { exact: false }));
             
             if (await categoryFilter.count() > 0) {
               await categoryFilter.first().click();
@@ -308,7 +308,7 @@ test.describe('Fase 1: Shop Page (ShopPage.tsx)', () => {
 
         case 'empty':
           if (scenario.expectedResult === 'empty') {
-            await page.goto(`/store?categoria=${scenario.category || 'nonexistent'}`);
+            await page.goto(`/store?categoria=${(scenario as ShopScenario).filterCategory || 'nonexistent'}`);
             await waitForHydration(page);
             
             const emptyState = page.locator('text=/Nenhum Produto encontrado|No products found|Não encontramos/i');

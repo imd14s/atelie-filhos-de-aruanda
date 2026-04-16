@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
-import { mockLogin } from './mocks';
+import { realLogin } from './auth-helpers';
 
 /**
  * @file favorites-ranking.spec.ts
@@ -97,16 +97,6 @@ async function setupFavoriteRankingMocks(page: Page) {
   });
 }
 
-async function setupEmptyRankingMocks(page: Page) {
-  await page.route('**/api/favorites/ranking', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify([])
-    });
-  });
-}
-
 // --- Test Matrices ---
 
 const favoriteRankingMatrix: readonly FavoriteRankingScenario[] = [
@@ -138,112 +128,90 @@ const favoriteRankingSecurityMatrix: readonly FavoriteRankingSecurityScenario[] 
 
 test.describe('Dashboard: Product Favorites Ranking - DDT Pattern', () => {
 
+  test.beforeEach(async ({ page }) => {
+    await realLogin(page);
+  });
+
   // DDT: Favorite Ranking View
   for (const scenario of favoriteRankingMatrix) {
     if (scenario.scenarioId === 'FR02') {
-      // Empty state test - different mock setup
       test(`${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
-        await mockLogin(page, async (p) => {
-          setupEmptyRankingMocks(p);
+        await page.route('**/api/favorites/ranking', async (route) => {
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify([])
+          });
         });
         await page.goto('/marketing/favorites');
         await page.waitForLoadState('networkidle');
 
-        // Verify empty state message
         await expect(page.locator('text=/Nenhum Favorito Ainda|Nenhum favorito/i')).toBeVisible({ timeout: 10000 });
       });
     } else if (scenario.scenarioId === 'FR01') {
       test(`${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
-        await mockLogin(page, async (p) => {
-          setupFavoriteRankingMocks(p);
-        });
+        await setupFavoriteRankingMocks(page);
         await page.goto('/marketing/favorites');
         await page.waitForLoadState('networkidle');
 
-        // Verify page title
         await expect(page.getByRole('heading', { name: /Ranking de Favoritos/i })).toBeVisible({ timeout: 10000 });
-
-        // Verify ranking table is visible
         await expect(page.locator('table')).toBeVisible({ timeout: 5000 });
-
-        // Verify product names are displayed
         await expect(page.locator('text=/Vestido Floral Vermelho/i')).toBeVisible();
         await expect(page.locator('text=/Saia Midi Azul/i')).toBeVisible();
       });
     } else if (scenario.scenarioId === 'FR03') {
       test(`${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
-        await mockLogin(page, async (p) => {
-          setupFavoriteRankingMocks(p);
-        });
+        await setupFavoriteRankingMocks(page);
         await page.goto('/marketing/favorites');
         await page.waitForLoadState('networkidle');
 
-        // Find and fill search input
         const searchInput = page.locator('input[placeholder*="Buscar produto"]');
         await searchInput.fill('Vestido');
-
-        // Wait for filtering
         await page.waitForTimeout(500);
 
-        // Verify filtered results
         await expect(page.locator('text=/Vestido Floral Vermelho/i')).toBeVisible();
       });
     } else if (scenario.scenarioId === 'FR04') {
       test(`${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
-        await mockLogin(page, async (p) => {
-          setupFavoriteRankingMocks(p);
-        });
+        await setupFavoriteRankingMocks(page);
         await page.goto('/marketing/favorites');
         await page.waitForLoadState('networkidle');
 
-        // Click "Mais Favoritados" sort button
         const sortButton = page.locator('button:has-text("MAIS FAVORITADOS")');
         if (await sortButton.isVisible()) {
           await sortButton.click();
           await page.waitForTimeout(500);
-
-          // Verify table is still visible
           await expect(page.locator('table')).toBeVisible();
         }
       });
     } else if (scenario.scenarioId === 'FR05') {
       test(`${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
-        await mockLogin(page, async (p) => {
-          setupFavoriteRankingMocks(p);
-        });
+        await setupFavoriteRankingMocks(page);
         await page.goto('/marketing/favorites');
         await page.waitForLoadState('networkidle');
 
-        // Click "Maior Preço" sort button
         const sortButton = page.locator('button:has-text("MAIOR PREÇO")');
         if (await sortButton.isVisible()) {
           await sortButton.click();
           await page.waitForTimeout(500);
-
-          // Verify table is still visible
           await expect(page.locator('table')).toBeVisible();
         }
       });
     } else if (scenario.scenarioId === 'FR06') {
       test(`${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
-        // Mock window.confirm
         await page.addInitScript(() => {
           window.confirm = () => true;
         });
-        
-        await mockLogin(page, async (p) => {
-          setupFavoriteRankingMocks(p);
-        });
+
+        await setupFavoriteRankingMocks(page);
         await page.goto('/marketing/favorites');
         await page.waitForLoadState('networkidle');
 
-        // Find and click "Criar Campanha" button for first product
         const createCampaignBtn = page.locator('button:has-text("CRIAR CAMPANHA")').first();
         if (await createCampaignBtn.isVisible()) {
           await createCampaignBtn.click();
           await page.waitForTimeout(2000);
 
-          // Should redirect to marketing/email or show success message
           const url = page.url();
           expect(url).toMatch(/marketing\/email|favorites/);
         }
@@ -254,9 +222,7 @@ test.describe('Dashboard: Product Favorites Ranking - DDT Pattern', () => {
   // DDT: Favorite Ranking Search
   for (const scenario of favoriteRankingSearchMatrix) {
     test(`${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
-      await mockLogin(page, async (p) => {
-        setupFavoriteRankingMocks(p);
-      });
+      await setupFavoriteRankingMocks(page);
       await page.goto('/marketing/favorites');
       await page.waitForLoadState('networkidle');
 
@@ -265,12 +231,10 @@ test.describe('Dashboard: Product Favorites Ranking - DDT Pattern', () => {
       await page.waitForTimeout(500);
 
       if (scenario.expectedMatch === 'found') {
-        // Should have results visible
         const tableRows = page.locator('table tbody tr');
         const count = await tableRows.count();
         expect(count).toBeGreaterThan(0);
       } else {
-        // Should show no results
         const visibleProducts = await page.locator('table tbody tr').count();
         expect(visibleProducts).toBe(0);
       }
@@ -280,9 +244,7 @@ test.describe('Dashboard: Product Favorites Ranking - DDT Pattern', () => {
   // DDT: Favorite Ranking Security
   for (const scenario of favoriteRankingSecurityMatrix) {
     test.skip(`${scenario.scenarioId}: ${scenario.description}`, async ({ page }) => {
-      await mockLogin(page, async (p) => {
-        setupFavoriteRankingMocks(p);
-      });
+      await setupFavoriteRankingMocks(page);
       await page.goto('/marketing/favorites');
       await page.waitForLoadState('networkidle');
 
@@ -290,13 +252,10 @@ test.describe('Dashboard: Product Favorites Ranking - DDT Pattern', () => {
       await searchInput.fill(scenario.attackVector);
       await page.waitForTimeout(500);
 
-      // Should not show alert or error
-      // The search should handle malicious input gracefully
       const pageContent = await page.content();
       expect(pageContent).not.toContain('<script>alert');
       expect(pageContent).not.toContain('onerror=alert');
 
-      // Page should still be functional
       await expect(page.getByRole('heading', { name: /Ranking de Favoritos/i })).toBeVisible();
     });
   }

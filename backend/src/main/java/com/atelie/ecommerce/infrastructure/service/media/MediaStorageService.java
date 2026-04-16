@@ -7,6 +7,7 @@ import com.atelie.ecommerce.infrastructure.persistence.media.JpaMediaAssetReposi
 import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetEntity;
 import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetType;
 import com.atelie.ecommerce.infrastructure.persistence.media.mapper.MediaPersistenceMapper;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -16,18 +17,25 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import java.time.Instant;
 import java.util.*;
 
+/**
+ * Media storage service that uses Cloudinary.
+ * Only activated when app.storage.provider=cloudinary.
+ * 
+ * @see LocalStorageService for local development storage
+ */
 @Service
+@ConditionalOnProperty(name = "app.storage.provider", havingValue = "cloudinary")
 public class MediaStorageService implements MediaGateway {
 
-    private final JpaMediaAssetRepository repo;
-    private final CloudinaryService cloudinaryService;
-    private final MediaPersistenceMapper mapper;
-    private final long maxUploadBytes;
-    private final List<String> allowedImageMime;
+private final JpaMediaAssetRepository repo;
+private final CloudinaryService cloudinaryService;
+private final MediaPersistenceMapper mapper;
+private final long maxUploadBytes;
+private final List<String> allowedImageMime;
 
-    public MediaStorageService(JpaMediaAssetRepository repo, 
-                             CloudinaryService cloudinaryService, 
-                             MediaPersistenceMapper mapper,
+public MediaStorageService(JpaMediaAssetRepository repo,
+    CloudinaryService cloudinaryService,
+    MediaPersistenceMapper mapper,
                              Environment env) {
         this.repo = repo;
         this.cloudinaryService = cloudinaryService;
@@ -150,7 +158,7 @@ public class MediaStorageService implements MediaGateway {
         try {
             String publicId = cloudinaryService.extractPublicId(url);
             String resourceType = (type == MediaAssetType.VIDEO) ? "video" : "image";
-            cloudinaryService.delete(publicId, resourceType);
+            cloudinaryService.deleteByPublicId(publicId, resourceType);
         } catch (Exception e) {
             // Log e ignora erro
         }

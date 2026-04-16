@@ -1,5 +1,5 @@
 import React from 'react';
-import { useIsAffiliate, useAffiliateAuth } from '../hooks/useAffiliateAuth';
+import { useIsCreator, useCreatorAuth } from '../hooks/useCreatorAuth';
 
 /**
  * Props do componente AffiliateGuard
@@ -23,8 +23,8 @@ export const AffiliateGuard: React.FC<AffiliateGuardProps> = ({
   fallback = null,
   requireApproval = false,
 }) => {
-  const isAffiliate = useIsAffiliate();
-  const { isApproved, loading } = useAffiliateAuth();
+  const isAffiliate = useIsCreator();
+  const { isApproved, loading } = useCreatorAuth();
 
   // Durante o loading, não renderiza nada para evitar flash
   if (loading) {

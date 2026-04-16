@@ -39,8 +39,8 @@ public class EmailTemplateEntity {
     @Column(name = "automation_description")
     private String automationDescription;
 
-    @Column(name = "is_active")
-    private boolean isActive;
+@Column(name = "is_active")
+private boolean active;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
