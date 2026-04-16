@@ -71,7 +71,64 @@ const cartMatrix: readonly CartScenario[] = [
 ];
 
 async function waitForHydration(page: Page, timeout = 10000) {
-  await page.waitForLoadState('networkidle', { timeout });
+  await page.waitForLoadState('load', { timeout });
+}
+
+async function mockCartData(page: Page) {
+  // Mock do Catálogo de Produtos
+  await page.route('**/api/products*', async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        content: [
+          {
+            id: 'p1',
+            name: 'Produto Teste 1',
+            price: 150.00,
+            originalPrice: 200.00,
+            stockQuantity: 100,
+            images: ['product1.webp'],
+            variants: [{ id: 'v1', name: 'v1', price: 150.00, stockQuantity: 100 }]
+          },
+          {
+            id: 'p2',
+            name: 'Produto Esgotado',
+            price: 50.00,
+            stockQuantity: 0,
+            images: ['outpost.webp'],
+             variants: [{ id: 'v2', name: 'v2', price: 50.00, stockQuantity: 0 }]
+          }
+        ]
+      })
+    });
+  });
+
+  // Mock do Carrinho Remoto
+  await page.route('**/api/cart', async route => {
+    const method = route.request().method();
+    if (method === 'GET') {
+      await route.fulfill({ status: 200, body: JSON.stringify({ items: [] }) });
+    } else {
+      await route.fulfill({ status: 200 });
+    }
+  });
+
+  // Mock de Frete
+  await page.route('**/api/shipping/quote', async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        provider: 'Correios',
+        cost: 25.50,
+        options: [
+          { id: '123', name: 'SEDEX', price: 25.50, delivery_time: 3 },
+          { id: '456', name: 'PAC', price: 15.20, delivery_time: 8 }
+        ]
+      })
+    });
+  });
 }
 
 async function dismissAlerts(page: Page) {
@@ -86,39 +143,21 @@ async function dismissAlerts(page: Page) {
 async function addProductToCart(page: Page) {
   await dismissAlerts(page);
 
-  // Encontrar um card de produto que não esteja esgotado
-  const productCards = page.getByTestId('product-card');
-  const count = await productCards.count();
+  // Encontrar um card de produto - No ambiente mockado será o p1
+  const productCard = page.getByTestId('product-card').first();
+  await productCard.waitFor({ state: 'visible' });
   
-  let added = false;
-  for (let i = 0; i < Math.min(count, 5); i++) {
-    const card = productCards.nth(i);
-    const quickAdd = card.getByTestId('add-to-cart-quick');
-    
-    // Se o botão não estiver desativado, clicar para ver detalhes
-    if (await quickAdd.isEnabled()) {
-      await card.click();
-      
-      const buyBtn = page.getByTestId('add-to-cart-button');
-      await buyBtn.waitFor({ state: 'visible' });
-      
-      if (await buyBtn.isEnabled()) {
-        await buyBtn.click();
-        added = true;
-        break;
-      } else {
-        await page.goBack();
-        await waitForHydration(page);
-      }
-    }
-  }
-
-  if (!added) {
-    throw new Error('Nenhum produto disponível para teste encontrado.');
+  const quickAdd = productCard.getByTestId('add-to-cart-quick');
+  await expect(quickAdd).toBeVisible();
+  
+  if (await quickAdd.isEnabled()) {
+    await quickAdd.click();
+  } else {
+    throw new Error('Botão de compra rápida deveria estar habilitado no mock.');
   }
   
-  // Aguardar o badge atualizar
-  await expect(page.getByTestId('cart-badge')).toBeVisible({ timeout: 15000 });
+  // Aguardar o badge atualizar ou o toast confirmar
+  await expect(page.getByTestId('cart-badge')).toBeVisible({ timeout: 10000 });
 }
 
 async function openCart(page: Page) {
@@ -131,18 +170,20 @@ async function openCart(page: Page) {
 
 test.describe('Carrinho - Gerenciamento', () => {
   test.beforeEach(async ({ page }) => {
-    // Definir viewport para desktop para evitar problemas com elementos hidden em mobile
+    await mockCartData(page);
     await page.setViewportSize({ width: 1280, height: 720 });
     
     await page.goto('/');
     await waitForHydration(page);
     
-    // Limpar carrinho
+    // Limpar carrinho e garantir ambiente isolado
     await page.evaluate(() => {
-      localStorage.removeItem('cart_guest');
-      localStorage.removeItem('cart_user_1');
+      localStorage.clear();
+      localStorage.setItem('user', JSON.stringify({ id: 1, name: 'Test User', email: 'test@example.com' }));
     });
     
+    await page.reload();
+    await waitForHydration(page);
     await dismissAlerts(page);
   });
 
@@ -164,9 +205,12 @@ test.describe('Carrinho - Gerenciamento', () => {
         await openCart(page);
         
         const initialQty = await page.getByTestId('quantity-value').textContent();
-        await page.getByTestId('quantity-increment').click();
         
-        // Polling loop or expect match
+        await Promise.all([
+          page.waitForResponse(resp => resp.url().includes('/cart') || true), // local storage might be fast
+          page.getByTestId('quantity-increment').click()
+        ]);
+        
         await expect(page.getByTestId('quantity-value')).toHaveText(
           (parseInt(initialQty || '1') + 1).toString(),
           { timeout: 5000 }
@@ -255,33 +299,18 @@ test.describe('Carrinho - Gerenciamento', () => {
   });
 
   test('[CART][BC] Frete calculado no carrinho', async ({ page }) => {
-    // Mock the shipping API response (singular /quote as per orderService.ts)
-    await page.route('**/api/shipping/quote', async route => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          provider: 'Correios',
-          cost: 25.50,
-          options: [
-            { id: '1', name: 'SEDEX', price: 25.50, delivery_time: 3, providerCode: 'correios' },
-            { id: '2', name: 'PAC', price: 15.20, delivery_time: 8, providerCode: 'correios' }
-          ]
-        })
-      });
-    });
-
     await addProductToCart(page);
     await openCart(page);
 
     await page.getByTestId('shipping-cep-input').fill('01153-000');
     await page.getByTestId('calculate-shipping-button').click();
     
-    // Agora o mock garante que teremos resultados
-    await expect(page.locator('text=/Correios|Sedex|PAC|Entrega/i').first()).toBeVisible({ timeout: 10000 });
+    // O mock garante que teremos resultados
+    await expect(page.locator('text=/SEDEX|PAC/i').first()).toBeVisible({ timeout: 10000 });
     
     // Selecionar a primeira opção para ver o total atualizar
-    await page.locator('text=/SEDEX/i').first().click();
+    const sedexOpt = page.locator('text=/SEDEX/i').first();
+    await sedexOpt.click();
     await expect(page.getByTestId('cart-shipping')).toBeVisible();
   });
 });

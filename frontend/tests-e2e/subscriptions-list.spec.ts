@@ -138,54 +138,78 @@ async function mockAuthState(page: Page, isAuthenticated: boolean): Promise<void
  * @param scenario - Test scenario type
  */
 async function mockSubscriptionApi(page: Page, scenario: SubscriptionListScenario) {
-  const subscriptionData = {
-    id: scenario.subscriptionId || 'sub-test-001',
-    status: scenario.subscriptionStatus || 'active',
-    plan: {
-      id: 'plan-001',
-      name: 'Plano Mensal Premium',
-      type: scenario.planType || 'monthly',
-      price: 49.90
-    },
-    currentCycle: 1,
-    totalCycles: scenario.planType === 'annual' ? 12 : 1,
-    nextBillingDate: '2026-05-10',
-    startDate: '2026-04-10',
-    userId: 'test-user-id'
-  };
+    const planData = {
+        id: scenario.subscriptionId || 'plan-test-001',
+        name: 'Plano Mensal Premium',
+        description: 'Plano premium com entrega mensal',
+        type: scenario.planType === 'annual' ? 'ANNUAL' : 'MONTHLY',
+        basePrice: 49.90,
+        price: 49.90,
+        frequencyRules: [
+            { frequency: 'WEEKLY', discountPercentage: 5 },
+            { frequency: 'MONTHLY', discountPercentage: 0 }
+        ],
+        imageUrl: 'https://example.com/image.jpg'
+    };
 
-  await page.route('**/api/subscriptions/**', async (route) => {
-    const url = route.request().url();
-    
-    if (scenario.testType === 'notFound') {
-      await route.fulfill({
-        status: 404,
-        contentType: 'application/json',
-        body: JSON.stringify({ error: 'Subscription not found', message: 'Assinatura não encontrada' })
-      });
-    } else if (scenario.testType === 'forbidden') {
-      await route.fulfill({
-        status: 403,
-        contentType: 'application/json',
-        body: JSON.stringify({ error: 'Forbidden', message: 'Acesso negado a esta assinatura' })
-      });
-    } else if (url.includes('/subscriptions/' + scenario.subscriptionId)) {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(subscriptionData)
-      });
-    } else {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          content: [subscriptionData],
-          totalElements: 1
-        })
-      });
-    }
-  });
+    const subscriptionData = {
+        id: scenario.subscriptionId || 'sub-test-001',
+        status: scenario.subscriptionStatus || 'active',
+        plan: {
+            id: 'plan-001',
+            name: 'Plano Mensal Premium',
+            type: scenario.planType || 'monthly',
+            price: 49.90
+        },
+        currentCycle: 1,
+        totalCycles: scenario.planType === 'annual' ? 12 : 1,
+        nextBillingDate: '2026-05-10',
+        startDate: '2026-04-10',
+        userId: 'test-user-id'
+    };
+
+    await page.route('**/api/subscription-plans/**', async (route) => {
+        if (scenario.testType === 'notFound') {
+            await route.fulfill({
+                status: 404,
+                contentType: 'application/json',
+                body: JSON.stringify({ error: 'Plan not found', message: 'Assinatura não encontrada' })
+            });
+        } else if (scenario.testType === 'forbidden') {
+            await route.fulfill({
+                status: 403,
+                contentType: 'application/json',
+                body: JSON.stringify({ error: 'Forbidden', message: 'Acesso negado a esta assinatura' })
+            });
+        } else {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify(planData)
+            });
+        }
+    });
+
+    await page.route('**/api/subscriptions/**', async (route) => {
+        const url = route.request().url();
+
+        if (url.includes('/subscriptions/' + scenario.subscriptionId)) {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify(subscriptionData)
+            });
+        } else {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    content: [subscriptionData],
+                    totalElements: 1
+                })
+            });
+        }
+    });
 }
 
 /**
