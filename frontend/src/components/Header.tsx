@@ -76,7 +76,7 @@ const Header: React.FC = () => {
                     <div className="flex items-center justify-end gap-2 md:gap-6 md:w-1/3">
                         <div className="hidden md:flex items-center gap-5 text-[var(--azul-profundo)]">
                             {user ? (
-                                <div className="relative group border-r pr-5 border-[var(--azul-profundo)]/10 flex items-center h-full">
+                                <div data-testid="header-user-menu" className="relative group border-r pr-5 border-[var(--azul-profundo)]/10 flex items-center h-full">
                                     <div className="flex items-center gap-3 cursor-pointer py-4">
                                         <div className="text-right">
                                             <p className="font-lato text-[9px] uppercase tracking-widest text-[var(--dourado-suave)] group-hover:text-[var(--azul-profundo)] transition-colors">Axé</p>

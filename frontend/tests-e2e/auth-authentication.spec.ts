@@ -163,38 +163,45 @@ async function waitForHydration(page: Page, timeout = 10000) {
 }
 
 async function performLogin(page: Page, email: string, password: string) {
+  // Ensure we are on home/login page
+  if (page.url().includes('/perfil')) {
+    await page.goto('/');
+  }
+
   // Close modal if open to ensure clean state
   const modalClose = page.getByTestId('auth-modal-close');
-  if (await modalClose.count() > 0) {
+  if (await modalClose.count() > 0 && await modalClose.isVisible()) {
     await modalClose.click({ force: true });
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(300);
   }
 
-  // Click login button to open modal
-  const authButton = page.getByRole('button', { name: /Entrar|Login|Acessar|Entrar ou Cadastrar/i }).first();
-  if (await authButton.count() > 0) {
-    await authButton.click({ force: true });
-    await page.waitForTimeout(1000);
+  // Click login button to open modal - Header Desktop ID
+  const loginBtn = page.getByTestId('header-login-button');
+  const mobileLoginBtn = page.getByTestId('header-mobile-login-button');
+  
+  if (await loginBtn.isVisible()) {
+    await loginBtn.click();
+  } else if (await mobileLoginBtn.isVisible()) {
+    await mobileLoginBtn.click();
+  } else {
+    // Fallback search if IDs fail
+    await page.getByRole('button', { name: /Entrar|Login/i }).first().click();
   }
+  
+  await expect(page.getByTestId('auth-modal-overlay')).toBeVisible({ timeout: 5000 });
 
-  // Wait for modal to open and fill email
-  const emailInput = page.getByPlaceholder(/E-mail|Email/i).first();
-  if (await emailInput.count() > 0) {
-    await emailInput.fill(email);
-  }
+  // Fill email
+  await page.getByTestId('auth-email-input').fill(email);
 
-  // Fill password if visible
-  const passwordInput = page.getByPlaceholder(/Senha|Password/i).first();
-  if (await passwordInput.count() > 0) {
-    await passwordInput.fill(password);
-  }
+  // Fill password
+  await page.getByTestId('auth-password-input').fill(password);
 
-  // Submit - use keyboard press Enter instead of click to avoid interception issues
-  const submitButton = page.getByRole('button', { name: /Entrar|Acessar|Login/i }).first();
-  if (await submitButton.count() > 0) {
-    await passwordInput.press('Enter');
-    await page.waitForTimeout(3000);
-  }
+  // Submit
+  const submitButton = page.getByTestId('auth-submit-button');
+  await submitButton.click();
+  
+  // Wait for modal to close or error to appear
+  await page.waitForTimeout(1000);
 }
 
 async function checkNoSensitiveData(page: Page): Promise<boolean> {
@@ -231,12 +238,9 @@ test.describe('Autenticação - Login Flow', () => {
           await performLogin(page, scenario.email, scenario.password);
 
           if (scenario.expectedResult === 'success') {
-            // Check success - profile link or welcome message
-            const profileLink = page.getByRole('link', { name: /Perfil|Profile/i });
-            const welcomeMsg = page.locator('text=/Bem-vindo|Olá|Welcome/i');
-            
-            const successVisible = await profileLink.count() > 0 || await welcomeMsg.count() > 0;
-            expect(successVisible).toBe(true);
+            // Check success - profile link in user menu
+            const userMenu = page.getByTestId('header-user-menu');
+            await expect(userMenu).toBeVisible({ timeout: 10000 });
           } else {
             // Check error message - Backend returns "Usuário ou senha incorretos"
             // Frontend displays this in the form error element and as toast
@@ -273,15 +277,16 @@ test.describe('Autenticação - Login Flow', () => {
           await performLogin(page, scenario.email, scenario.password);
           await page.waitForTimeout(1000);
 
-          // Find and click logout
-          const logoutButton = page.getByRole('button', { name: /Sair|Logout|Desconectar/i });
-          if (await logoutButton.count() > 0) {
-            await logoutButton.click({ force: true });
-            await page.waitForTimeout(1000);
-
-            // Should redirect to login or home
-            expect(page.url()).toMatch(/\/$|\/login/);
-          }
+          // Find and click user menu to see logout
+          const userMenu = page.getByTestId('header-user-menu');
+          await userMenu.hover();
+          
+          const logoutButton = page.getByTestId('header-logout-button');
+          await logoutButton.click({ force: true });
+          
+          // Should redirect to home
+          await expect(page).toHaveURL(/\/$/);
+          await expect(page.getByTestId('header-login-button')).toBeVisible();
           break;
 
         case 'token':
@@ -303,13 +308,16 @@ test.describe('Autenticação - Login Flow', () => {
             const loginButton = page.getByRole('button', { name: /Entrar|Login/i });
             expect(await loginButton.count()).toBeGreaterThan(0);
           } else if (scenario.description.includes('sem token')) {
-            // Clear all auth cookies
+            // Clear all auth storage/cookies
+            await page.evaluate(() => localStorage.clear());
             await context.clearCookies();
             
-            // Try to access protected endpoint - should get 401
-            // Uses baseURL from playwright config (http://localhost:5173)
-            // Note: This tests the frontend route, backend auth is tested separately in backend tests
-            test.skip(true, 'Backend /api/auth/me requires direct API call - tested in backend DDT');
+            // Try to access protected route
+            await page.goto('/perfil');
+            
+            // UserLayout should redirect to home if no user is found
+            await expect(page).toHaveURL(/\//);
+            await expect(page.getByTestId('header-login-button')).toBeVisible();
           } else {
             // Refresh token test - backend stores token in httpOnly cookie
             // Skip this test as httpOnly cookies cannot be accessed via JavaScript

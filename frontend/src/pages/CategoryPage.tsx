@@ -92,15 +92,19 @@ const CategoryPage: React.FC = () => {
                 )}
 
                 <div className="relative z-10 text-center px-4 space-y-4">
-                    <Link
-                        to="/store"
-                        className="inline-flex items-center gap-2 text-[var(--dourado-suave)] hover:text-[var(--branco-off-white)] transition-colors mb-4"
-                    >
-                        <ChevronLeft size={16} />
-                        <span className="font-lato text-[10px] uppercase tracking-widest">
-                            Todos os Produtos
-                        </span>
-                    </Link>
+                    <nav aria-label="Breadcrumb" className="mb-4">
+                        <ol className="flex items-center justify-center gap-2 text-[var(--dourado-suave)] hover:text-[var(--branco-off-white)] transition-colors">
+                            <li>
+                                <Link to="/store" className="font-lato text-[10px] uppercase tracking-widest flex items-center gap-2">
+                                    <ChevronLeft size={16} /> Loja
+                                </Link>
+                            </li>
+                            <li className="text-[var(--branco-off-white)]/40 px-1">•</li>
+                            <li className="font-lato text-[10px] uppercase tracking-widest text-[var(--branco-off-white)]" aria-current="page">
+                                {collection.name}
+                            </li>
+                        </ol>
+                    </nav>
                     <h1 className="font-playfair text-5xl md:text-7xl text-[var(--branco-off-white)] capitalize italic">
                         {collection.name}
                     </h1>

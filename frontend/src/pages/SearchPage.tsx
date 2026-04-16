@@ -57,7 +57,7 @@ const SearchPage: React.FC = () => {
                             </h1>
                         </div>
                         {!loading && (
-                            <p className="font-lato text-[11px] text-[#0f2A44]/50 uppercase tracking-[0.2em] bg-white px-4 py-2 border border-[#0f2A44]/5">
+                            <p data-testid="search-results-count" className="font-lato text-[11px] text-[#0f2A44]/50 uppercase tracking-[0.2em] bg-white px-4 py-2 border border-[#0f2A44]/5">
                                 {results.length}{" "}
                                 {results.length === 1 ? "item encontrado" : "itens encontrados"}
                             </p>
@@ -81,7 +81,7 @@ const SearchPage: React.FC = () => {
                     </div>
                 ) : results.length > 0 ? (
                     /* Grade de Resultados usando o componente oficial ProductCard */
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-16">
+                    <div data-testid="product-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-16">
                         {results.map((product) => (
                             <div key={`${product.id}-${product.parentVariantId || 'base'}`} className="animate-fade-in">
                                 <ProductCard product={product} />
@@ -90,7 +90,7 @@ const SearchPage: React.FC = () => {
                     </div>
                 ) : (
                     /* Estado Vazio - Estilo Zen */
-                    <div className="text-center py-32 flex flex-col items-center border border-[#0f2A44]/5 bg-white/50">
+                    <div data-testid="search-results-empty" className="text-center py-32 flex flex-col items-center border border-[#0f2A44]/5 bg-white/50">
                         <div className="relative mb-8">
                             <Search size={64} className="text-[#0f2A44]/5" strokeWidth={1} />
                             <Wind

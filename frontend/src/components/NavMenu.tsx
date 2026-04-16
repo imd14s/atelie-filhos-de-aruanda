@@ -100,7 +100,7 @@ const NavMenu: React.FC<NavMenuProps> = ({ isMobile, closeMenu }) => {
     }
 
     return (
-        <nav className="hidden md:block border-t border-[var(--azul-profundo)]/5 bg-[var(--branco-off-white)]/80 backdrop-blur-sm relative z-50">
+        <nav aria-label="Menu Principal" className="hidden md:block border-t border-[var(--azul-profundo)]/5 bg-[var(--branco-off-white)]/80 backdrop-blur-sm relative z-50">
             <ul className="flex justify-center items-center gap-12 py-4">
                 <li className="h-full flex items-center">
                     <Link

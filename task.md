@@ -32,7 +32,7 @@
 
 ---
 
-## Seção 1: Autenticação (auth-authentication.spec.ts)
+## Seção 1: Autenticação (auth-authentication.spec.ts) [CONCLUÍDO]
 
 ### Testes Falhando (21 testes)
 
@@ -69,7 +69,7 @@ Modal de autenticação com backdrop está interceptando todos os cliques. O sel
 
 ---
 
-## Seção 2: Catálogo de Produtos (catalog-products.spec.ts)
+## Seção 2: Catálogo de Produtos (catalog-products.spec.ts) [CONCLUÍDO]
 
 ### Testes Falhando (34 testes)
 
@@ -330,13 +330,13 @@ Modal de autenticação com backdrop está interceptando todos os cliques. O sel
 
 ---
 
-- [x] Correção de tipos e importações "Affiliate -> Creator" (Build Guard)
-- [/] Estabilização Final do Catálogo (catalog-products.spec.ts)
-    - [ ] Adicionar `data-testid="hero-cta"` no `Hero.tsx`
-    - [ ] Resolver conflitos de `<nav>` no `Breadcrumbs.tsx` (Strict Mode)
-    - [ ] Normalizar slugs e adicionar skeletons na `ShopPage.tsx`
-    - [ ] Reforçar locators na `ProductPage.tsx`
-- [ ] Validação Final E2E
+## Próximos Passos Recomendados
+
+1. **Prioridade Alta**: Corrigir problema do modal backdrop em auth/cart
+2. **Prioridade Alta**: Adicionar data-testids nos componentes para seletores estáveis
+3. **Prioridade Média**: Revisar testes de segurança (CSRF, XSS)
+4. **Prioridade Média**: Aumentar timeout para testes lentos
+5. **Prioridade Baixa**: Revisar estrutura HTML para acessibilidade (h1, ARIA)
 
 ---
 

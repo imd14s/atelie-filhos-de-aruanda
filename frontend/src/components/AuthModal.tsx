@@ -340,6 +340,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                                 <div className="relative">
                                     <Key className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0f2A44]/30" size={16} />
                                     <input
+                                        data-testid="auth-verify-code-input"
                                         type="text"
                                         required
                                         maxLength={6}
@@ -354,6 +355,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                             {error && <p className="text-red-600 text-[11px] font-lato italic">{error}</p>}
 
                             <button
+                                data-testid="auth-verify-submit-button"
                                 type="submit"
                                 disabled={loading}
                                 className="w-full bg-[#0f2A44] text-white py-4 font-lato text-xs uppercase tracking-[0.2em] hover:bg-[#C9A24D] transition-all flex items-center justify-center gap-2"
@@ -381,6 +383,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                                 <div className="relative">
                                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0f2A44]/30" size={16} />
                                     <input
+                                        data-testid="auth-recovery-email-input"
                                         type="email"
                                         required
                                         value={email}
@@ -394,6 +397,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                             {error && <p className="text-red-600 text-[11px] font-lato italic">{error}</p>}
 
                             <button
+                                data-testid="auth-recovery-submit-button"
                                 type="submit"
                                 disabled={loading}
                                 className="w-full bg-[#0f2A44] text-white py-4 font-lato text-xs uppercase tracking-[0.2em] hover:bg-[#C9A24D] transition-all flex items-center justify-center gap-2"

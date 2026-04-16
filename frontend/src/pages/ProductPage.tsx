@@ -514,13 +514,19 @@ const ProductPage: React.FC = () => {
 
             <div className="max-w-[1440px] mx-auto px-4 md:px-8 py-8 lg:py-12">
                 <div className="mb-8">
-                    <Link
-                        to="/store"
-                        className="group flex items-center gap-2 text-[10px] uppercase tracking-widest text-gray-400 hover:text-[var(--azul-profundo)] transition-all"
-                    >
-                        <ChevronLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
-                        Voltar para o catálogo
-                    </Link>
+                    <nav aria-label="Breadcrumb" className="mb-4">
+                        <ol className="flex items-center gap-2 text-gray-400">
+                            <li>
+                                <Link to="/store" className="hover:text-[var(--azul-profundo)] font-lato text-[10px] uppercase tracking-widest flex items-center gap-2 transition-all group">
+                                    <ChevronLeft size={14} className="group-hover:-translate-x-1 transition-transform" /> Loja
+                                </Link>
+                            </li>
+                            <li className="text-gray-300 px-1">•</li>
+                            <li className="font-lato text-[10px] uppercase tracking-widest text-[var(--azul-profundo)]/60" aria-current="page">
+                                {product.name}
+                            </li>
+                        </ol>
+                    </nav>
                 </div>
 
                 <article className="flex flex-col lg:flex-row gap-12 xl:gap-24">
@@ -848,6 +854,7 @@ const ProductPage: React.FC = () => {
                                     </Button>
 
                                     <Button
+                                        data-testid="add-to-cart-button"
                                         onClick={handleAddToCart}
                                         disabled={isOutOfStock}
                                         variant="outline"

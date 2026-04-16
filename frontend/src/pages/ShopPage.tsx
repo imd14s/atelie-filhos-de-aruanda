@@ -11,7 +11,7 @@ import { Product, Category } from '../types';
 
 const ShopPage: React.FC = () => {
     const [searchParams, setSearchParams] = useSearchParams();
-    const categoryFilter = searchParams.get('categoria') || searchParams.get('categoryId');
+    const categoryFilter = searchParams.get('categoria');
     const sortFilter = searchParams.get('sort') || 'newest';
 
     const [products, setProducts] = useState<Product[]>([]);
@@ -135,7 +135,7 @@ const ShopPage: React.FC = () => {
                         <Loader2 className="animate-spin text-[var(--dourado-suave)]" size={32} />
                     </div>
                 ) : products.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div data-testid="product-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                         {products.map(p => (
                             <ProductCard key={`${p.id}-${p.parentVariantId || 'base'}`} product={p} />
                         ))}

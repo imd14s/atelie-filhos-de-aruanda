@@ -98,9 +98,9 @@ const categoryScenarios: readonly CategoryScenario[] = [
 ];
 
 const searchScenarios: readonly SearchScenario[] = [
-  { description: 'Search with results', testType: 'results', searchTerm: 'vela', expectedResult: 'success', securityLevel: 'LOW', category: 'CF' },
-  { description: 'Search with partial term', testType: 'results', searchTerm: 'gui', expectedResult: 'success', securityLevel: 'LOW', category: 'CF' },
-  { description: 'Search with accentuation', testType: 'results', searchTerm: 'ervás', expectedResult: 'success', securityLevel: 'MEDIUM', category: 'BC' },
+  { description: 'Search with results', testType: 'results', searchTerm: 'vestido', expectedResult: 'success', securityLevel: 'LOW', category: 'CF' },
+  { description: 'Search with partial term', testType: 'results', searchTerm: 'mid', expectedResult: 'success', securityLevel: 'LOW', category: 'CF' },
+  { description: 'Search with accentuation', testType: 'results', searchTerm: 'florál', expectedResult: 'success', securityLevel: 'MEDIUM', category: 'BC' },
   { description: 'Empty search results', testType: 'empty', searchTerm: 'xyz789nonexistent', expectedResult: 'empty', securityLevel: 'LOW', category: 'FE' },
   { description: 'Empty search query', testType: 'empty', searchTerm: '', expectedResult: 'empty', securityLevel: 'LOW', category: 'BC' },
   { description: 'SQL injection in search', testType: 'injection', searchTerm: "'; DROP TABLE products; --", expectedResult: 'success', securityLevel: 'CRITICAL', category: 'SI' },
@@ -158,12 +158,8 @@ test.describe('Fase 1: Home Page (Home.tsx)', () => {
           const hero = page.locator('section').first();
           await expect(hero).toBeVisible();
           
-          const heroContent = await hero.textContent();
-          expect(heroContent).toBeTruthy();
-          
-          const ctaButtons = hero.getByRole('button');
-          const ctaCount = await ctaButtons.count();
-          expect(ctaCount).toBeGreaterThan(0);
+          const ctaButton = page.getByTestId('hero-cta').first();
+          await expect(ctaButton).toBeVisible();
           break;
 
         case 'featured':
@@ -183,7 +179,7 @@ test.describe('Fase 1: Home Page (Home.tsx)', () => {
           break;
 
         case 'navigation':
-          const nav = page.locator('nav');
+          const nav = page.getByRole('navigation', { name: /Menu Principal|Navegação Lateral|Principal/i }).first();
           await expect(nav).toBeVisible();
           
           const shopLink = nav.getByRole('link', { name: /Loja|Shop|Store/i });
@@ -247,7 +243,7 @@ test.describe('Fase 1: Shop Page (ShopPage.tsx)', () => {
           const headerTitle = page.locator('h1, .font-playfair').filter({ hasText: /Loja/i });
           await expect(headerTitle).toBeVisible();
           
-          const productGrid = page.locator('.grid');
+          const productGrid = page.getByTestId('product-grid');
           await expect(productGrid).toBeVisible();
           
           const products = page.locator('div[role="article"], article, .product-card').or(
@@ -275,9 +271,7 @@ test.describe('Fase 1: Shop Page (ShopPage.tsx)', () => {
           break;
 
         case 'sort':
-          const sortSelect = page.getByRole('combobox').or(
-            page.locator('select').first()
-          );
+          const sortSelect = page.getByTestId('sort-select');
           
           if (await sortSelect.count() > 0) {
             const sortValue = scenario.sortType === 'price_asc' ? 'price,asc' :
@@ -342,7 +336,7 @@ test.describe('Fase 1: Product Page (ProductPage.tsx)', () => {
 
       switch (scenario.testType) {
         case 'gallery':
-          const mainImage = page.locator('img[alt*="Produto"], img[alt*="Vela"], img[alt*="Guia"]').first();
+          const mainImage = page.getByTestId('main-image');
           await expect(mainImage).toBeVisible();
           
           const thumbnail = page.locator('button').filter({ has: page.locator('img') }).first();
@@ -362,10 +356,7 @@ test.describe('Fase 1: Product Page (ProductPage.tsx)', () => {
           break;
 
         case 'variant':
-          const variantButtons = page.locator('button').filter({ 
-            has: page.locator('img'),
-            hasNot: page.locator('text=/Comprar|Adicionar/i')
-          });
+          const variantButtons = page.getByTestId('variant-option');
           
           if (scenario.hasVariants && await variantButtons.count() > 1) {
             const initialTitle = await page.locator('h1').textContent();
@@ -396,8 +387,8 @@ test.describe('Fase 1: Product Page (ProductPage.tsx)', () => {
           break;
 
         case 'cart':
-          const addToCartBtn = page.getByRole('button', { name: /Adicionar ao carrinho|Adicionar/i });
-          const buyNowBtn = page.getByRole('button', { name: /Comprar agora|Comprar/i });
+          const addToCartBtn = page.getByTestId('add-to-cart-button');
+          const buyNowBtn = page.getByTestId('buy-now-button');
           
           if (scenario.inStock !== false) {
             await expect(addToCartBtn.or(buyNowBtn)).toBeEnabled();
@@ -569,10 +560,10 @@ test.describe('Fase 1: Search Page (SearchPage.tsx)', () => {
       switch (scenario.testType) {
         case 'results':
           if (scenario.expectedResult === 'success') {
-            const results = page.locator('div[role="article"], article, .product-card, a[href*="/product"]');
-            await expect(results.first()).toBeVisible({ timeout: 10000 });
+            const results = page.getByTestId('product-grid');
+            await expect(results).toBeVisible({ timeout: 10000 });
             
-            const resultCount = page.locator('text=/\\d+\\s*(?:item|itens|produto|produtos)/i');
+            const resultCount = page.getByTestId('search-results-count');
             if (await resultCount.count() > 0) {
               await expect(resultCount).toBeVisible();
             }
@@ -581,7 +572,7 @@ test.describe('Fase 1: Search Page (SearchPage.tsx)', () => {
 
         case 'empty':
           if (scenario.expectedResult === 'empty') {
-            const emptyState = page.locator('text=/Nenhum|Não encontramos|Ainda não encontramos|No products found/i');
+            const emptyState = page.getByTestId('search-results-empty');
             await expect(emptyState).toBeVisible({ timeout: 10000 });
             
             const suggestionLinks = page.locator('a[href*="/store"], a[href*="/categoria"]');
