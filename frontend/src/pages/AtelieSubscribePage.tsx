@@ -107,9 +107,13 @@ const AtelieSubscribePage: React.FC = () => {
                                     <h3 className="text-xs uppercase tracking-[0.2em] text-[var(--dourado-ancestral)] font-bold mb-6 text-center">
                                         ✨ Nossos Planos
                                     </h3>
-                                    <div className="flex flex-wrap justify-center gap-6 w-full max-w-7xl">
+                                    <div className="flex flex-wrap justify-center gap-6 w-full max-w-7xl px-4 md:px-0">
                                         {fixedPlans.map(plan => (
-                                            <div key={plan.id} className="w-full md:w-[calc(50%-1.5rem)] lg:w-[calc(33.333%-1.5rem)] bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-lg transition-shadow duration-300 group flex flex-col">
+                                            <div 
+                                                key={plan.id} 
+                                                data-testid="plan-card"
+                                                className="w-full sm:w-[calc(50%-1.5rem)] lg:w-[calc(33.333%-1.5rem)] bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-lg transition-shadow duration-300 group flex flex-col"
+                                            >
                                                 <Link to={`/assinaturas/${plan.id}`} className="relative h-48 overflow-hidden block">
                                                     {plan.imageUrl ? (
                                                         <img
@@ -155,6 +159,7 @@ const AtelieSubscribePage: React.FC = () => {
                                                             </div>
                                                         )}
                                                         <Button
+                                                            data-testid="plan-detail-link"
                                                             onClick={(e) => handlePlanClick(e, plan.id)}
                                                             className="w-full group overflow-hidden bg-gradient-to-r from-[var(--dourado-suave)] to-[#b8860b] hover:from-[#b8860b] hover:to-[var(--dourado-suave)] text-[var(--azul-profundo)] py-3 px-4 rounded-lg font-bold shadow-[0_4px_15px_rgba(212,175,55,0.2)] hover:shadow-[0_6px_20px_rgba(212,175,55,0.4)] hover:-translate-y-0.5"
                                                         >
@@ -178,9 +183,13 @@ const AtelieSubscribePage: React.FC = () => {
                                     <h3 className="text-xs uppercase tracking-[0.2em] text-purple-600 font-bold mb-6 text-center">
                                         🎨 Monte Seu Kit
                                     </h3>
-                                    <div className="flex flex-wrap justify-center gap-6 w-full max-w-7xl">
+                                    <div className="flex flex-wrap justify-center gap-6 w-full max-w-7xl px-4 md:px-0">
                                         {customPlans.map(plan => (
-                                            <div key={plan.id} className="w-full md:w-[calc(50%-1.5rem)] lg:w-[calc(33.333%-1.5rem)] bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-lg transition-shadow duration-300 group flex flex-col">
+                                            <div 
+                                                key={plan.id} 
+                                                data-testid="plan-card"
+                                                className="w-full sm:w-[calc(50%-1.5rem)] lg:w-[calc(33.333%-1.5rem)] bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-lg transition-shadow duration-300 group flex flex-col"
+                                            >
                                                 <Link to={`/assinaturas/${plan.id}`} className="relative h-48 overflow-hidden block">
                                                     {plan.imageUrl ? (
                                                         <img
@@ -217,6 +226,7 @@ const AtelieSubscribePage: React.FC = () => {
                                                             </div>
                                                         )}
                                                         <Button
+                                                            data-testid="plan-detail-link"
                                                             onClick={(e) => handlePlanClick(e, plan.id)}
                                                             className="w-full group overflow-hidden bg-gradient-to-r from-purple-600 to-purple-800 hover:from-purple-800 hover:to-purple-600 text-white py-3 px-4 rounded-lg font-bold shadow-[0_4px_15px_rgba(126,34,206,0.2)] hover:shadow-[0_6_20px_rgba(126,34,206,0.4)] hover:-translate-y-0.5"
                                                         >

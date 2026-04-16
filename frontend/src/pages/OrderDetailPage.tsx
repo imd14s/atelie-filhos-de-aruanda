@@ -146,9 +146,15 @@ const OrderDetailPage: React.FC = () => {
 
             <div className="max-w-4xl mx-auto px-4 pt-8">
                 {/* Breadcrumb */}
-                <Link to="/perfil/compras" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-blue-500 transition-colors mb-6">
-                    <ChevronLeft size={16} /> Voltar para Compras
-                </Link>
+                <nav aria-label="Breadcrumb" className="mb-6">
+                    <ol className="flex items-center gap-1 text-sm text-gray-500">
+                        <li>
+                            <Link to="/perfil/compras" className="hover:text-blue-500 transition-colors flex items-center gap-1">
+                                <ChevronLeft size={16} /> Voltar para Compras
+                            </Link>
+                        </li>
+                    </ol>
+                </nav>
 
                 {/* Header */}
                 <div className="bg-white rounded-md shadow-sm border border-gray-200 p-6 mb-6">
@@ -164,7 +170,10 @@ const OrderDetailPage: React.FC = () => {
                                 <p className="text-xs text-gray-400">{createdAt}</p>
                             </div>
                         </div>
-                        <span className={`px-3 py-1.5 text-xs uppercase font-bold tracking-wider rounded flex items-center gap-1.5 w-fit ${statusMap[order.status]?.color || statusMap.PENDING.color}`}>
+                        <span 
+                            data-testid="order-status"
+                            className={`px-3 py-1.5 text-xs uppercase font-bold tracking-wider rounded flex items-center gap-1.5 w-fit ${statusMap[order.status]?.color || statusMap.PENDING.color}`}
+                        >
                             {React.createElement(statusMap[order.status]?.icon || statusMap.PENDING.icon, { size: 14 })}
                             {statusMap[order.status]?.label || statusMap.PENDING.label}
                         </span>
@@ -251,7 +260,7 @@ const OrderDetailPage: React.FC = () => {
                                 )}
                                 <div className="flex justify-between text-gray-800 font-bold text-base pt-2 border-t border-gray-100">
                                     <span>Total</span>
-                                    <span>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(total)}</span>
+                                    <span data-testid="order-total">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(total)}</span>
                                 </div>
                             </div>
 

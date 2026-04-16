@@ -72,16 +72,20 @@ const SubscriptionDetailPage: React.FC = () => {
             />
 
             <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 lg:py-12">
-                {/* Back Button */}
-                <div className="mb-8">
-                    <Link
-                        to="/assinaturas"
-                        className="group flex items-center gap-2 text-[10px] uppercase tracking-widest text-gray-400 hover:text-[var(--azul-profundo)] transition-all"
-                    >
-                        <ChevronLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
-                        Voltar para planos
-                    </Link>
-                </div>
+                {/* Breadcrumb */}
+                <nav aria-label="Breadcrumb" className="mb-8">
+                    <ol className="flex items-center gap-2 text-[10px] uppercase tracking-widest text-gray-400">
+                        <li>
+                            <Link
+                                to="/assinaturas"
+                                className="group flex items-center gap-2 hover:text-[var(--azul-profundo)] transition-all"
+                            >
+                                <ChevronLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
+                                Voltar para planos
+                            </Link>
+                        </li>
+                    </ol>
+                </nav>
 
                 <div className="flex flex-col lg:flex-row gap-12 xl:gap-24">
                     {/* Visual Side */}
@@ -155,6 +159,7 @@ const SubscriptionDetailPage: React.FC = () => {
                                     {plan.frequencyRules?.map(rule => (
                                         <button
                                             key={rule.frequency}
+                                            data-testid="frequency-select-button"
                                             onClick={() => setSelectedFrequency(rule.frequency)}
                                             className={`relative p-4 rounded-xl border-2 transition-all text-left flex flex-col gap-1 
                                                 ${selectedFrequency === rule.frequency
@@ -184,6 +189,7 @@ const SubscriptionDetailPage: React.FC = () => {
                             <div className="pt-6 space-y-4">
                                 <button
                                     onClick={handleSubscribeClick}
+                                    data-testid="subscribe-button"
                                     className="w-full group relative overflow-hidden bg-[var(--azul-profundo)] text-white py-5 rounded-xl font-bold uppercase tracking-[0.2em] text-sm transition-all duration-300 hover:bg-[#0a1e33] shadow-xl shadow-blue-900/10 active:scale-95"
                                 >
                                     <div className="flex items-center justify-center gap-3">
