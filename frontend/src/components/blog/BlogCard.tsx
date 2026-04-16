@@ -35,17 +35,19 @@ export const BlogCard: React.FC<BlogCardProps> = ({ post, category, onCategoryCl
   };
 
   return (
-    <article 
+    <article
       onClick={handleContainerClick}
       className="bg-white rounded-sm border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 group flex flex-col cursor-pointer"
+      data-testid={`blog-card-${post.id}`}
     >
       <div className="h-48 bg-gray-100 relative overflow-hidden">
         {/* Feature image or fallback placeholder */}
         {post.coverImageUrl ? (
-          <img 
-            src={getImageUrl(post.coverImageUrl)} 
-            alt={post.title} 
+          <img
+            src={getImageUrl(post.coverImageUrl)}
+            alt={post.title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            data-testid={`blog-image-${post.id}`}
           />
         ) : post.videoUrl ? (
           <div className="absolute inset-0 bg-[var(--azul-profundo)]/90 flex items-center justify-center text-white">
@@ -61,7 +63,7 @@ export const BlogCard: React.FC<BlogCardProps> = ({ post, category, onCategoryCl
       <div className="p-6 flex flex-col flex-1">
         <div className="flex items-center text-[10px] font-bold tracking-widest uppercase text-gray-400 mb-3 gap-3">
           {(category || post.categoryName) && (
-            <button 
+            <button
               onClick={handleCategoryClick}
               className="text-[var(--dourado-suave)] hover:text-[var(--azul-profundo)] transition-colors border-r pr-3 border-gray-100"
               data-testid={`category-badge-${post.id}`}
@@ -69,18 +71,19 @@ export const BlogCard: React.FC<BlogCardProps> = ({ post, category, onCategoryCl
               {category?.name || post.categoryName || 'Geral'}
             </button>
           )}
-          <time dateTime={post.createdAt} className="font-lato">
+          <time dateTime={post.createdAt} className="font-lato" data-testid={`blog-date-${post.id}`}>
             {new Date(post.createdAt).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}
           </time>
         </div>
 
-        <h3 className="text-xl font-playfair font-bold text-[var(--azul-profundo)] mb-3 line-clamp-2 leading-tight group-hover:text-[var(--dourado-suave)] transition-colors">
+        <h3 className="text-xl font-playfair font-bold text-[var(--azul-profundo)] mb-3 line-clamp-2 leading-tight group-hover:text-[var(--dourado-suave)] transition-colors" data-testid={`blog-title-${post.id}`}>
           {post.title}
         </h3>
 
-        <div 
-          className="text-gray-600 line-clamp-3 text-sm flex-1 font-lato leading-relaxed mb-5" 
-          dangerouslySetInnerHTML={{ __html: post.content.replace(/<[^>]+>/g, '').substring(0, 150) + '...' }} 
+        <div
+          className="text-gray-600 line-clamp-3 text-sm flex-1 font-lato leading-relaxed mb-5"
+          data-testid={`blog-excerpt-${post.id}`}
+          dangerouslySetInnerHTML={{ __html: post.content.replace(/<[^>]+>/g, '').substring(0, 150) + '...' }}
         />
 
         <div className="flex items-center text-[var(--dourado-suave)] font-bold text-[10px] uppercase tracking-[0.2em] group-hover:text-[var(--azul-profundo)] transition-colors group/link">

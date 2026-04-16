@@ -145,8 +145,10 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
             await authService.register({ name, email, password });
             addToast("Código de verificação enviado para seu e-mail.", "success");
             setView("VERIFY");
-        } catch (err) {
-            addToast("Erro ao cadastrar. Verifique os dados ou tente outro e-mail.", "error");
+        } catch (err: any) {
+            const msg = err.response?.data?.message || "Erro ao cadastrar. Verifique os dados ou tente outro e-mail.";
+            setError(msg);
+            addToast(msg, "error");
         } finally {
             setLoading(false);
         }
@@ -194,7 +196,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
                 <div className="p-8 md:p-10">
                     <div className="text-center mb-8">
-                        <h2 className="font-playfair text-3xl text-[#0f2A44] mb-2">
+                        <h2 data-testid="auth-modal-title" className="font-playfair text-xl font-black text-[#0f2A44] mb-1">
                             {view === "LOGIN" && "Bem-vindo"}
                             {view === "REGISTER" && "Criar Conta"}
                             {view === "VERIFY" && "Verificação"}
@@ -210,7 +212,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
 {/* VIEW: LOGIN */}
     {view === "LOGIN" && (
-    <form onSubmit={handleLogin} className="space-y-5">
+    <form noValidate onSubmit={handleLogin} className="space-y-5">
         <Input
           data-testid="auth-email-input"
           type="email"
@@ -236,7 +238,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                                 <span onClick={() => { setView("RECOVERY"); setError(null); }} className="text-[11px] text-[#C9A24D] cursor-pointer hover:underline font-lato">Esqueci minha senha</span>
                             </div>
 
-                            {error && <p className="text-red-600 text-[11px] font-lato italic">{error}</p>}
+                            {error && <p data-testid="auth-error-message" className="text-red-600 text-[11px] font-lato italic">{error}</p>}
 
 <Button
           data-testid="auth-submit-button"
@@ -266,7 +268,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                             <div className="mt-4 text-center">
                                 <p className="font-lato text-[11px] text-[#0f2A44]/40">
                                     Ainda não tem conta?{" "}
-                                    <span onClick={() => { setView("REGISTER"); setError(null); }} className="text-[#C9A24D] cursor-pointer hover:underline">
+                                    <span data-testid="auth-register-link" onClick={() => { setView("REGISTER"); setError(null); }} className="text-[#C9A24D] cursor-pointer hover:underline">
                                         Cadastre-se
                                     </span>
                                 </p>
@@ -276,7 +278,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
 {/* VIEW: REGISTER */}
     {view === "REGISTER" && (
-    <form onSubmit={handleRegister} className="space-y-5">
+    <form noValidate onSubmit={handleRegister} className="space-y-5">
         <Input
           data-testid="auth-name-input"
           type="text"
@@ -308,7 +310,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           showPasswordToggle
         />
 
-        {error && <p className="text-red-600 text-[11px] font-lato italic">{error}</p>}
+        {error && <p data-testid="auth-error-message" className="text-red-600 text-[11px] font-lato italic">{error}</p>}
 
         <button
           data-testid="auth-register-submit-button"
@@ -322,7 +324,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                             <div className="mt-4 text-center">
                                 <p className="font-lato text-[11px] text-[#0f2A44]/40">
                                     Já tem conta?{" "}
-                                    <span onClick={() => setView("LOGIN")} className="text-[#C9A24D] cursor-pointer hover:underline">
+                                    <span data-testid="auth-login-link" onClick={() => setView("LOGIN")} className="text-[#C9A24D] cursor-pointer hover:underline">
                                         Fazer Login
                                     </span>
                                 </p>
@@ -352,7 +354,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                                 </div>
                             </div>
 
-                            {error && <p className="text-red-600 text-[11px] font-lato italic">{error}</p>}
+                            {error && <p data-testid="auth-error-message" className="text-red-600 text-[11px] font-lato italic">{error}</p>}
 
                             <button
                                 data-testid="auth-verify-submit-button"
@@ -394,7 +396,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                                 </div>
                             </div>
 
-                            {error && <p className="text-red-600 text-[11px] font-lato italic">{error}</p>}
+                            {error && <p data-testid="auth-error-message" className="text-red-600 text-[11px] font-lato italic">{error}</p>}
 
                             <button
                                 data-testid="auth-recovery-submit-button"

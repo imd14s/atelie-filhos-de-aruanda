@@ -172,7 +172,7 @@ const ProfilePage: React.FC = () => {
                         </label>
                     </div>
                     <div className="flex-1">
-                        <h1 className="text-2xl font-bold text-gray-800">{user.name || 'Visitante'}</h1>
+                        <h1 data-testid="profile-user-name" className="text-2xl font-bold text-gray-800">{user.name || 'Visitante'}</h1>
                         <p className="text-gray-500 mt-1 flex items-center gap-2">
                             <Mail size={14} /> {user.email}
                         </p>

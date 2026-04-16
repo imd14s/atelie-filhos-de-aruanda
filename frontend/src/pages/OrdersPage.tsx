@@ -31,6 +31,7 @@ const OrdersPage: React.FC = () => {
     const [searchTerm, setSearchTerm] = useState<string>('');
     const [confirmingDelivery, setConfirmingDelivery] = useState<Order | null>(null);
     const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         const userId = user?.id || user?.googleId;
@@ -62,6 +63,7 @@ const OrdersPage: React.FC = () => {
             })
             .catch(err => {
                 console.error("Error fetching orders:", err);
+                setError("Não foi possível carregar seus pedidos.");
                 if (!isSilent) setLoading(false);
             });
     };

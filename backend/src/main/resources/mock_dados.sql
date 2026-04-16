@@ -41,8 +41,8 @@ WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = 'admin@atelie.com');
 INSERT INTO users (id, name, email, password, role, active, email_verified, cellphone, birth_date, gender, document, document_type, created_at, updated_at) VALUES
 
 -- Staff
-('00000000-0000-0000-0000-000000000002', 'Maria Gerente', 'maria@atelie.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n', 'STAFF', true, true, '11988888888', '1985-03-20', 'FEMININE', '98765432109', 'CPF', NOW(), NOW()),
-('00000000-0000-0000-0000-000000000003', 'Carlos Vendedor', 'carlos@atelie.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n', 'STAFF', true, true, '11977777777', '1992-07-10', 'MASCULINE', '11122233344', 'CPF', NOW(), NOW()),
+('00000000-0000-0000-0000-000000000002', 'Maria Gerente', 'maria@atelie.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n', 'EMPLOYEE', true, true, '11988888888', '1985-03-20', 'FEMININE', '98765432109', 'CPF', NOW(), NOW()),
+('00000000-0000-0000-0000-000000000003', 'Carlos Vendedor', 'carlos@atelie.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n', 'EMPLOYEE', true, true, '11977777777', '1992-07-10', 'MASCULINE', '11122233344', 'CPF', NOW(), NOW()),
 
 -- Customers
 ('00000000-0000-0000-0000-000000000004', 'Ana Paula Silva', 'ana.silva@email.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n', 'CUSTOMER', true, true, '11966666666', '1988-12-05', 'FEMININE', '22233344455', 'CPF', NOW(), NOW()),

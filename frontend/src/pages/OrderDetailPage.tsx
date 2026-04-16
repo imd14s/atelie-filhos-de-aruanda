@@ -127,7 +127,7 @@ const OrderDetailPage: React.FC = () => {
     if (error || !order) return (
         <div className="max-w-4xl mx-auto px-4 pt-8 text-center">
             <AlertCircle size={48} className="mx-auto text-gray-300 mb-4" />
-            <h2 className="text-lg font-semibold text-gray-700 mb-2">{error || 'Pedido não encontrado'}</h2>
+            <h2 data-testid="order-detail-error" className="text-lg font-semibold text-gray-700 mb-2">{error || 'Pedido não encontrado'}</h2>
             <Link to="/perfil/compras" className="text-blue-500 text-sm hover:underline">← Voltar para compras</Link>
         </div>
     );

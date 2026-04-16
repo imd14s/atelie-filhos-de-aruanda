@@ -17,11 +17,13 @@ import {
 import { BlogService } from '../../services/blog.service';
 import { BlogPost, BlogComment } from '../../services/blog.service';
 import { getImageUrl } from '../../utils/imageUtils';
+import { ShareButtons } from '../../components/blog/ShareButtons';
 import { authService } from '../../services/authService';
 import { productService } from '../../services/productService'; // [NEW] Adicionado serviço de produtos
 import ProductCard from '../../components/ProductCard';
 import { Product } from '../../types/product';
 import { useUI } from '../../context/UIContext'; // [NEW] Adicionado contexto de UI
+import SEO from '../../components/SEO';
 
 
 export function BlogPostPage() {
@@ -154,44 +156,52 @@ export function BlogPostPage() {
     });
   };
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center h-screen bg-[var(--branco-off-white)]" role="status">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--dourado-suave)]"></div>
-        <span className="sr-only">Carregando...</span>
-      </div>
-    );
-  }
+if (loading) {
+  return (
+    <div className="flex justify-center items-center h-screen bg-[var(--branco-off-white)]" role="status" data-testid="blog-post-loading">
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--dourado-suave)]"></div>
+      <span className="sr-only">Carregando...</span>
+    </div>
+  );
+}
 
-  if (!post) {
-    return (
-      <div className="min-h-screen pt-24 flex flex-col items-center justify-center bg-[var(--branco-off-white)]">
-        <h1 className="text-2xl font-playfair font-bold text-[var(--azul-profundo)] mb-4">Artigo não encontrado</h1>
-        <Link to="/blog" className="text-[var(--dourado-suave)] hover:text-[var(--azul-profundo)] font-bold uppercase tracking-widest text-xs transition-colors">
-          Voltar para o blog
-        </Link>
-      </div>
-    );
-  }
+if (!post) {
+  return (
+    <div className="min-h-screen pt-24 flex flex-col items-center justify-center bg-[var(--branco-off-white)]" data-testid="blog-post-not-found">
+      <h1 className="text-2xl font-playfair font-bold text-[var(--azul-profundo)] mb-4" data-testid="blog-post-not-found-title">Artigo não encontrado</h1>
+      <Link to="/blog" className="text-[var(--dourado-suave)] hover:text-[var(--azul-profundo)] font-bold uppercase tracking-widest text-xs transition-colors" data-testid="blog-post-not-found-link">
+        Voltar para o blog
+      </Link>
+    </div>
+  );
+}
 
   const videoId = post.videoUrl ? getYoutubeVideoId(post.videoUrl) : null;
 
   return (
-    <div className="bg-[var(--branco-off-white)] min-h-screen pt-24 pb-12 font-lato">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Link to="/blog" className="inline-flex items-center text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 hover:text-[var(--dourado-suave)] mb-8 transition-colors">
-          <ChevronLeft className="w-4 h-4 mr-1" /> Voltar para o blog
-        </Link>
+    <>
+      <SEO 
+        title={`${post.title} | Ateliê Filhos de Aruanda`}
+        description={post.content.replace(/<[^>]+>/g, '').substring(0, 160)}
+        url={window.location.href}
+        type="article"
+      />
+      <div className="bg-[var(--branco-off-white)] min-h-screen pt-24 pb-12 font-lato" data-testid="blog-post-page">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <Link to="/blog" className="inline-flex items-center text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 hover:text-[var(--dourado-suave)] mb-8 transition-colors" data-testid="blog-back-link">
+            <ChevronLeft className="w-4 h-4 mr-1" /> Voltar para o blog
+          </Link>
 
         {/* Container centralizado para o conteúdo do post e comentários (Largura aumentada em ~14%) */}
         <div className="max-w-6xl mx-auto space-y-12 transition-all duration-500">
-          <article className="bg-white rounded-sm shadow-sm overflow-hidden border border-gray-100 text-center">
+          <article className="bg-white rounded-sm shadow-sm overflow-hidden border border-gray-100 text-center" data-testid="blog-post-article">
             {post.coverImageUrl && (
               <div className="aspect-[21/9] w-full overflow-hidden relative">
                 <img
                   src={getImageUrl(post.coverImageUrl)}
                   alt={post.title}
                   className="w-full h-full object-cover"
+                  data-testid="blog-post-image"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[var(--azul-profundo)]/20 to-transparent" />
               </div>
@@ -199,21 +209,26 @@ export function BlogPostPage() {
 
             <div className="p-8 md:p-14">
               <div className="flex flex-wrap justify-center items-center gap-6 text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 mb-8">
-                <span className="flex items-center break-normal">
+                <span className="flex items-center break-normal" data-testid="blog-post-date">
                   <Calendar className="w-3 h-3 mr-2 text-[var(--dourado-suave)]" />
                   {new Date(post.createdAt).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}
                 </span>
                 {post.categoryName && (
-                  <span className="flex items-center px-3 py-1 border border-[var(--dourado-suave)]/20 rounded-full text-[var(--dourado-suave)]">
+                  <span className="flex items-center px-3 py-1 border border-[var(--dourado-suave)]/20 rounded-full text-[var(--dourado-suave)]" data-testid="blog-post-category">
                     <TagIcon className="w-3 h-3 mr-2" />
                     {post.categoryName}
                   </span>
                 )}
               </div>
 
-              <h1 className="text-4xl md:text-6xl font-playfair font-black text-[var(--azul-profundo)] mb-10 leading-tight tracking-tight mx-auto italic">
+              <h1 className="text-4xl md:text-6xl font-playfair font-black text-[var(--azul-profundo)] mb-10 leading-tight tracking-tight mx-auto italic" data-testid="blog-post-title">
                 {post.title}
               </h1>
+
+              {/* Share Buttons */}
+              <div className="mb-12" data-testid="share-section">
+                <ShareButtons title={post.title} url={window.location.href} />
+              </div>
 
               {/* Youtube Video Section */}
               {videoId && (
@@ -230,6 +245,7 @@ export function BlogPostPage() {
 
               <div
                 className="prose prose-lg max-w-none text-gray-700 leading-relaxed font-lato text-left rich-text-content"
+                data-testid="post-body"
                 dangerouslySetInnerHTML={{ __html: post.content }}
               />
 
@@ -418,11 +434,12 @@ export function BlogPostPage() {
                     Fazer Login
                   </button>
                 </div>
-              )}
-            </div>
-          </section>
-        </div>
+        )}
       </div>
-    </div>
-  );
+    </section>
+  </div>
+  </div>
+  </div>
+  </>
+);
 }

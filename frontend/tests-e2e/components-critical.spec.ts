@@ -564,10 +564,10 @@ test.describe('Footer Component - E2E Tests', () => {
                     const newsletter = page.locator('input[type="email"], [class*="newsletter"], form input').first();
                     expect(await newsletter.count()).toBeGreaterThanOrEqual(0);
                     break;
-                case 'contact-info':
-                    const contact = page.locator('footer text=/email|whatsapp|telefone/i').first();
-                    expect(await contact.count()).toBeGreaterThanOrEqual(0);
-                    break;
+        case 'contact-info':
+            const contact = page.locator('footer').locator('text=/email|whatsapp|telefone/i').first();
+            expect(await contact.count()).toBeGreaterThanOrEqual(0);
+            break;
                 default:
                     const footerDefault = page.locator('footer').first();
                     expect(await footerDefault.count()).toBeGreaterThanOrEqual(0);

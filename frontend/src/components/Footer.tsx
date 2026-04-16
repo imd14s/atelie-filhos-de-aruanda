@@ -7,10 +7,11 @@ import { User } from '../types';
 
 const Footer: React.FC = () => {
     const currentYear = new Date().getFullYear();
-    const [isLoading, setIsLoading] = useState<boolean>(false);
-    const [isSubscribed, setIsSubscribed] = useState<boolean>(false);
-    const [message, setMessage] = useState<string>('');
-    const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isSubscribed, setIsSubscribed] = useState<boolean>(false);
+  const [message, setMessage] = useState<string>('');
+  const [user, setUser] = useState<User | null>(null);
+  const [email, setEmail] = useState<string>('');
 
     useEffect(() => {
         const initUser = async () => {
@@ -78,39 +79,72 @@ const Footer: React.FC = () => {
                             Espiritualidade com axé, cuidado e propósito. Produtos artesanais feitos com fé e consciência para iluminar o seu caminhar.
                         </p>
 
-                        {/* Newsletter Integrada - Versão Chamativa */}
-                        <div className="pt-2 bg-[var(--azul-profundo)]/40 p-4 rounded-lg border border-[var(--dourado-suave)]/10">
-                            <p className="font-playfair text-sm text-[var(--dourado-suave)] mb-1 italic">Quer ganhar descontos?</p>
-                            <p className="font-lato text-[11px] uppercase tracking-widest text-[var(--branco-off-white)]/80 mb-4">Receba novidades & cupons!</p>
+        {/* Newsletter Integrada - Versão Chamativa */}
+        <div className="pt-2 bg-[var(--azul-profundo)]/40 p-4 rounded-lg border border-[var(--dourado-suave)]/10" data-testid="newsletter-section">
+          <p className="font-playfair text-sm text-[var(--dourado-suave)] mb-1 italic">Quer ganhar descontos?</p>
+          <p className="font-lato text-[11px] uppercase tracking-widest text-[var(--branco-off-white)]/80 mb-4">Receba novidades & cupons!</p>
 
-                            {isSubscribed ? (
-                                <div className="flex items-center gap-2 text-green-400 font-lato text-xs animate-in fade-in slide-in-from-bottom-2 duration-500">
-                                    <div className="w-6 h-6 rounded-full bg-green-400/10 flex items-center justify-center">
-                                        <Send size={12} />
-                                    </div>
-                                    {message || "Inscrição confirmada!"}
-                                </div>
-                            ) : (
-                                <button
-                                    onClick={handleSubscribe}
-                                    disabled={isLoading}
-                                    className="w-full group relative overflow-hidden bg-gradient-to-r from-[var(--dourado-suave)] to-[#b8860b] hover:from-[#b8860b] hover:to-[var(--dourado-suave)] text-[var(--azul-profundo)] py-3 px-4 text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-300 shadow-[0_4px_15px_rgba(212,175,55,0.2)] hover:shadow-[0_6px_20px_rgba(212,175,55,0.4)] hover:-translate-y-0.5"
-                                >
-                                    <div className="absolute inset-0 bg-white/20 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 ease-in-out"></div>
-                                    <div className="flex items-center justify-center gap-2 relative z-10">
-                                        {isLoading ? (
-                                            <Loader2 size={16} className="animate-spin" />
-                                        ) : (
-                                            <Mail size={16} className="group-hover:scale-110 transition-transform" />
-                                        )}
-                                        <span className="font-lato">Quero Novidades e Cupons</span>
-                                    </div>
-                                </button>
-                            )}
-                            {!user && !isSubscribed && (
-                                <p className="text-[9px] font-lato text-[var(--branco-off-white)]/40 mt-2 text-center italic">* Exclusivo para membros logados</p>
-                            )}
-                        </div>
+          {isSubscribed ? (
+            <div className="flex items-center gap-2 text-green-400 font-lato text-xs animate-in fade-in slide-in-from-bottom-2 duration-500" data-testid="newsletter-subscribed">
+              <div className="w-6 h-6 rounded-full bg-green-400/10 flex items-center justify-center">
+                <Send size={12} />
+              </div>
+              {message || "Inscrição confirmada!"}
+            </div>
+          ) : (
+            <>
+              {!user ? (
+                <>
+                  <input
+                    type="email"
+                    placeholder="Seu e-mail para novidades"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full px-4 py-3 mb-3 bg-[var(--branco-off-white)] border border-[var(--dourado-suave)]/20 rounded-sm text-sm focus:ring-1 focus:ring-[var(--dourado-suave)] font-lato outline-none"
+                    data-testid="newsletter-email-input"
+                    readOnly
+                  />
+                  <button
+                    onClick={() => {
+                      window.dispatchEvent(new Event('open-auth-modal'));
+                      window.dispatchEvent(new CustomEvent('show-alert', {
+                        detail: "Você precisa estar logado para receber cupons exclusivas e novidades!"
+                      }));
+                    }}
+                    className="w-full group relative overflow-hidden bg-gradient-to-r from-[var(--dourado-suave)] to-[#b8860b] hover:from-[#b8860b] hover:to-[var(--dourado-suave)] text-[var(--azul-profundo)] py-3 px-4 text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-300 shadow-[0_4px_15px_rgba(212,175,55,0.2)] hover:shadow-[0_6px_20px_rgba(212,175,55,0.4)] hover:-translate-y-0.5"
+                    data-testid="newsletter-subscribe-button"
+                  >
+                    <div className="absolute inset-0 bg-white/20 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 ease-in-out"></div>
+                    <div className="flex items-center justify-center gap-2 relative z-10">
+                      <Mail size={16} className="group-hover:scale-110 transition-transform" />
+                      <span className="font-lato">Quero Novidades e Cupons</span>
+                    </div>
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={handleSubscribe}
+                  disabled={isLoading}
+                  className="w-full group relative overflow-hidden bg-gradient-to-r from-[var(--dourado-suave)] to-[#b8860b] hover:from-[#b8860b] hover:to-[var(--dourado-suave)] text-[var(--azul-profundo)] py-3 px-4 text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-300 shadow-[0_4px_15px_rgba(212,175,55,0.2)] hover:shadow-[0_6px_20px_rgba(212,175,55,0.4)] hover:-translate-y-0.5"
+                  data-testid="newsletter-subscribe-button"
+                >
+                  <div className="absolute inset-0 bg-white/20 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 ease-in-out"></div>
+                  <div className="flex items-center justify-center gap-2 relative z-10">
+                    {isLoading ? (
+                      <Loader2 size={16} className="animate-spin" />
+                    ) : (
+                      <Mail size={16} className="group-hover:scale-110 transition-transform" />
+                    )}
+                    <span className="font-lato">Quero Novidades e Cupons</span>
+                  </div>
+                </button>
+              )}
+            </>
+          )}
+          {!user && !isSubscribed && (
+            <p className="text-[9px] font-lato text-[var(--branco-off-white)]/40 mt-2 text-center italic" data-testid="newsletter-login-required">* Exclusivo para membros logados</p>
+          )}
+        </div>
                     </div>
 
                     {/* Coluna 2: Navegação Rápida (Ajustada para rotas do site) */}

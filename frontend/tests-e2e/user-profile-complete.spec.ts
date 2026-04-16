@@ -80,7 +80,7 @@ async function dismissAlerts(page: Page): Promise<void> {
   const alertOk = page.getByTestId('global-alert-ok');
   if (await alertOk.isVisible()) {
     await alertOk.click();
-    await page.waitForTimeout(300);
+    await expect(alertOk).not.toBeVisible();
   }
   
   // Toasts (role=alert)
@@ -89,6 +89,7 @@ async function dismissAlerts(page: Page): Promise<void> {
     const closeToast = toasts.locator('button').first();
     if (await closeToast.isVisible()) {
       await closeToast.click();
+      await expect(toasts).not.toBeVisible();
     }
   }
 }
@@ -116,15 +117,14 @@ async function logout(page: Page): Promise<void> {
   if (await userMenu.isVisible()) {
     await userMenu.click();
     
-    // Tenta encontrar o botão de logout no menu suspenso ou pelo texto
-    const logoutBtn = page.getByTestId('logout-button').or(page.getByText(/Sair|Logout/i)).first();
+    // Botão de logout via data-testid
+    const logoutBtn = page.getByTestId('logout-button');
     await logoutBtn.click();
     
     await page.waitForURL(/.*login|.*\//, { timeout: 10000 });
   } else {
     await page.evaluate(() => {
-      localStorage.removeItem('user');
-      localStorage.removeItem('token');
+      localStorage.clear();
     });
     await page.goto('/');
   }
@@ -136,24 +136,40 @@ async function mockAuthState(page: Page, loggedIn: boolean): Promise<void> {
     name: 'Test User',
     email: 'test@example.com',
     role: 'CUSTOMER',
-    emailVerified: true
+    emailVerified: true,
+    cellphone: '11999999999',
+    document: '12345678909',
+    documentType: 'CPF',
+    birthDate: '1990-01-01',
+    gender: 'Masculino'
   };
 
   // Intercepta chamadas de API antes de navegar
-  // Mock padrão para QUALQUER chamada de API que não for explicitamente tratada
   await page.route('**/api/**', async (route) => {
     const url = route.request().url();
+    const method = route.request().method();
     
-    if (url.includes('/auth/me')) {
+    if (url.match(/\/auth\/me/)) {
       if (loggedIn) {
         await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(user) });
       } else {
         await route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ message: 'Unauthorized' }) });
       }
-    } else if (url.includes('/addresses') || url.includes('/favorites') || url.includes('/orders') || url.includes('/reviews')) {
+    } else if (url.includes('/users/profile')) {
+      if (method === 'PATCH' || method === 'PUT') {
+        await route.fulfill({ status: 200, body: JSON.stringify({ ...user, ...route.request().postDataJSON() }) });
+      } else {
+        await route.fulfill({ status: 200, body: JSON.stringify(user) });
+      }
+    } else if (url.includes('/addresses')) {
+      if (method === 'GET') {
+        await route.fulfill({ status: 200, body: JSON.stringify([]) });
+      } else {
+        await route.fulfill({ status: 200, body: JSON.stringify({ id: 'new-addr-id', ...route.request().postDataJSON() }) });
+      }
+    } else if (url.includes('/favorites') || url.includes('/orders') || url.includes('/history') || url.includes('/reviews')) {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([]) });
     } else {
-      // Catch-all para evitar 401s aleatórios que disparam logout no intercepter do axios
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) });
     }
   });
@@ -163,10 +179,16 @@ async function mockAuthState(page: Page, loggedIn: boolean): Promise<void> {
       localStorage.setItem('token', 'mock-jwt-token-valid');
       localStorage.setItem('user', JSON.stringify(data.user));
     } else {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
+      localStorage.clear();
     }
   }, { loggedIn, user });
+}
+
+async function waitForHydration(page: Page) {
+  await page.waitForFunction(() => {
+    const cart = localStorage.getItem('cart-storage');
+    return cart !== null;
+  }, { timeout: 5000 }).catch(() => {});
 }
 
 async function checkAuthRedirect(page: Page, expectedRedirect: string = '/login'): Promise<void> {
@@ -764,8 +786,8 @@ test.describe('Auth Modal - Autenticação', () => {
     // Evita erros de rede que disparam alertas na home
     await page.route('**/api/config/public', route => route.fulfill({ status: 200, body: JSON.stringify({}) }));
     await page.route('**/api/products**', route => route.fulfill({ status: 200, body: JSON.stringify([]) }));
-    await page.route('**/api/auth/me', route => route.fulfill({ status: 401, body: "{}" }));
-
+    // Não fixamos o /api/auth/me aqui como 401 para não quebrar a hidratação pós-login se o teste sobrescrever
+    
     await page.goto('/');
     await dismissAlerts(page);
   });
@@ -806,15 +828,19 @@ test.describe('Auth Modal - Autenticação', () => {
         await page.getByTestId('auth-submit-button').click();
 
         if (scenario.category === 'CF') {
-          await expect(page.getByTestId('header-user-menu')).toBeVisible({ timeout: 10000 });
+          // Após login de sucesso, forçamos o /api/auth/me a retornar 200 para hidratar o Header
+          await page.route(/\/auth\/me/, route => route.fulfill({ status: 200, body: JSON.stringify(mockUser) }));
+          await expect(page.getByTestId('header-user-menu')).toBeVisible({ timeout: 15000 });
         } else {
-          const errorMsg = page.getByRole('alert').or(page.locator('.text-red-600')).or(page.locator('.text-red-700')).or(page.locator('text=/erro|tentar novamente|não encontrado|inexistente|conexão|offline/i')).first();
+          // Erros de login
+          await page.route(/\/auth\/me/, route => route.fulfill({ status: 401, body: "{}" }));
+          const errorMsg = page.getByTestId('auth-error-message');
           await expect(errorMsg).toBeVisible({ timeout: 5000 });
         }
       }
 
       if (scenario.testType === 'register') {
-        const registerLink = page.locator('span:has-text("Cadastre-se")');
+        const registerLink = page.getByTestId('auth-register-link');
         await registerLink.click();
 
         await page.getByTestId('auth-name-input').fill(scenario.name || '');
@@ -826,7 +852,7 @@ test.describe('Auth Modal - Autenticação', () => {
           const verifyInput = page.getByTestId('auth-verify-code-input');
           await expect(verifyInput).toBeVisible({ timeout: 10000 });
         } else {
-          const errorMsg = page.getByRole('alert').or(page.locator('.text-red-600')).or(page.locator('.text-red-700')).or(page.locator('text=/erro|tentar novamente|não encontrado|inexistente|conexão|offline/i')).first();
+          const errorMsg = page.getByTestId('auth-error-message');
           await expect(errorMsg).toBeVisible({ timeout: 5000 });
         }
       }
@@ -840,11 +866,22 @@ test.describe('Auth Modal - Autenticação', () => {
       }
 
       if (scenario.testType === 'validation' || scenario.testType === 'security') {
-        await page.getByTestId('auth-email-input').fill(scenario.email || '');
-        await page.getByTestId('auth-password-input').fill(scenario.password || '');
-        await page.getByTestId('auth-submit-button').click();
+        // Decide se vai para Registro ou se fica no Login baseado nos dados do cenário
+        if (scenario.name || scenario.id.includes('REG')) {
+          const registerLink = page.getByTestId('auth-register-link');
+          await registerLink.click();
+          
+          if (scenario.name) await page.getByTestId('auth-name-input').fill(scenario.name);
+          if (scenario.email) await page.getByTestId('auth-register-email-input').fill(scenario.email);
+          if (scenario.password) await page.getByTestId('auth-register-password-input').fill(scenario.password);
+          await page.getByTestId('auth-register-submit-button').click();
+        } else {
+          if (scenario.email) await page.getByTestId('auth-email-input').fill(scenario.email);
+          if (scenario.password) await page.getByTestId('auth-password-input').fill(scenario.password);
+          await page.getByTestId('auth-submit-button').click();
+        }
         
-        const errorMsg = page.getByRole('alert').or(page.locator('.text-red-600')).or(page.locator('.text-red-700')).or(page.locator('text=/erro|tentar novamente|não encontrado|inexistente|conexão|offline|obrigatório|inválido/i')).first();
+        const errorMsg = page.getByTestId('auth-error-message');
         await expect(errorMsg).toBeVisible({ timeout: 5000 });
       }
     });
@@ -853,9 +890,18 @@ test.describe('Auth Modal - Autenticação', () => {
 
 test.describe('Profile Page - Perfil do Usuário', () => {
   test.beforeEach(async ({ page }) => {
+    // Garantimos que o estado está limpo antes de setar o novo mock
+    await page.evaluate(() => localStorage.clear());
     await mockAuthState(page, true);
-    await page.goto('/perfil');
-    await page.waitForURL('/perfil', { timeout: 10000 });
+    
+    // Navegamos diretamente para o perfil e aguardamos o carregamento total
+    await page.goto('/perfil', { waitUntil: 'networkidle' });
+    
+    // Se redirecionar para home, forçamos a volta (acontece em cold starts raras)
+    if (page.url().endsWith('/') || page.url().includes('login')) {
+      await page.goto('/perfil', { waitUntil: 'networkidle' });
+    }
+    
     await dismissAlerts(page);
   });
 
@@ -875,16 +921,14 @@ test.describe('Profile Page - Perfil do Usuário', () => {
       }
 
       if (scenario.testType === 'view') {
-        // No ProfilePage, h1 é o nome do usuário e h2 no layout é "Minha conta"
-        const title = page.locator('h1, h2').filter({ hasText: /Minha conta|Test User/i }).first();
+        const title = page.getByTestId('profile-user-name');
         await expect(title).toBeVisible({ timeout: 10000 });
+        expect(await title.textContent()).toContain('Test User');
       }
 
       if (scenario.testType === 'edit') {
         const editBtn = page.getByTestId('edit-info-button');
         await editBtn.click();
-
-        await page.waitForTimeout(300);
 
         if (scenario.fieldName === 'name') {
           await page.getByTestId('profile-name-input').fill(scenario.value || '');
@@ -898,9 +942,10 @@ test.describe('Profile Page - Perfil do Usuário', () => {
         await saveBtn.click();
 
         if (scenario.category === 'CF') {
+          await expect(page.getByText(/sucesso|atualizado/i)).toBeVisible();
           await dismissAlerts(page);
         } else {
-          const errorMsg = page.getByRole('alert').or(page.locator('.text-red-600')).or(page.locator('.text-red-700')).or(page.locator('text=/erro|tentar novamente|não encontrado|inexistente|conexão|offline|obrigatório|inválido/i')).first();
+          const errorMsg = page.getByText(/erro|obrigatório|inválido/i).first();
           await expect(errorMsg).toBeVisible({ timeout: 5000 });
         }
       }
@@ -917,9 +962,10 @@ test.describe('Profile Page - Perfil do Usuário', () => {
         await changeBtn.click();
 
         if (scenario.category === 'CF') {
+          await expect(page.getByText(/sucesso|alterada/i)).toBeVisible();
           await dismissAlerts(page);
         } else {
-          const errorMsg = page.getByRole('alert').or(page.locator('.text-red-600')).or(page.locator('.text-red-700')).or(page.locator('text=/erro|tentar novamente|não encontrado|inexistente|conexão|offline|obrigatório|inválido/i')).first();
+          const errorMsg = page.getByText(/incorreta|erro|inválido/i).first();
           await expect(errorMsg).toBeVisible({ timeout: 5000 });
         }
       }
@@ -971,7 +1017,7 @@ test.describe('Orders Page - Histórico de Pedidos', () => {
         await page.route('**/api/orders/**', route => route.abort('failed'));
         await page.goto('/perfil/compras');
         
-        const errorMsg = page.getByRole('alert').or(page.locator('.text-red-600')).or(page.locator('.text-red-700')).or(page.locator('text=/erro|tentar novamente|não encontrado|inexistente|conexão|offline|obrigatório|inválido/i')).first();
+        const errorMsg = page.getByTestId('toast-notification').filter({ hasText: /erro|falha|conexão|offline/i });
         await expect(errorMsg).toBeVisible({ timeout: 10000 });
       }
     });
@@ -996,7 +1042,7 @@ test.describe('Order Detail Page - Detalhes do Pedido', () => {
       await dismissAlerts(page);
 
       if (scenario.category === 'BC') {
-        const errorMsg = page.getByRole('alert').or(page.locator('.text-red-600')).or(page.locator('.text-red-700')).or(page.locator('text=/erro|tentar novamente|não encontrado|inexistente|conexão|offline|obrigatório|inválido/i')).first();
+        const errorMsg = page.getByTestId('order-detail-error');
         await expect(errorMsg).toBeVisible({ timeout: 10000 });
         return;
       }
@@ -1063,9 +1109,10 @@ test.describe('Addresses Page - Endereços', () => {
         await saveBtn.click();
 
         if (scenario.category === 'CF') {
+          await expect(page.getByTestId('toast-notification').first()).toBeVisible({ timeout: 10000 });
           await dismissAlerts(page);
         } else {
-          const errorMsg = page.getByRole('alert').or(page.locator('.text-red-600')).or(page.locator('.text-red-700')).or(page.locator('text=/erro|tentar novamente|não encontrado|inexistente|conexão|offline|obrigatório|inválido/i')).first();
+          const errorMsg = page.getByTestId('toast-message').filter({ hasText: /erro|preencha|obrigatório|inválido/i }).first();
           await expect(errorMsg).toBeVisible({ timeout: 5000 });
         }
       }
@@ -1082,6 +1129,7 @@ test.describe('Addresses Page - Endereços', () => {
           const updateBtn = page.getByTestId('address-save-button');
           await updateBtn.click();
           
+          await expect(page.getByText(/sucesso|atualizado/i)).toBeVisible();
           await dismissAlerts(page);
         }
       }
@@ -1091,6 +1139,7 @@ test.describe('Addresses Page - Endereços', () => {
         const deleteBtn = page.getByTestId('delete-address-btn').first();
         if (await deleteBtn.isVisible()) {
           await deleteBtn.click();
+          await expect(page.getByTestId('toast-notification')).toBeVisible();
           await dismissAlerts(page);
         }
       }
@@ -1139,6 +1188,7 @@ test.describe('Favorites Page - Favoritos', () => {
         const favBtn = page.getByTestId('add-to-favorites-button');
         if (await favBtn.isVisible()) {
           await favBtn.click();
+          await expect(page.getByTestId('toast-notification')).toBeVisible();
           await dismissAlerts(page);
         }
       }
@@ -1150,6 +1200,7 @@ test.describe('Favorites Page - Favoritos', () => {
         const removeBtn = page.getByTestId('remove-favorite-btn').first();
         if (await removeBtn.isVisible()) {
           await removeBtn.click();
+          await expect(page.getByTestId('toast-notification')).toBeVisible();
           await dismissAlerts(page);
         }
       }
@@ -1205,11 +1256,10 @@ test.describe('Edge Cases & Performance', () => {
     await page.getByTestId('auth-password-input').fill('password123');
     await page.getByTestId('auth-submit-button').click();
     
-    const errorMsg = page.getByRole('alert').or(page.locator('.text-red-600')).or(page.locator('.text-red-700')).or(page.locator('text=/erro|tentar novamente|não encontrado|inexistente|conexão|offline|obrigatório|inválido/i')).first();
-    const isVisible = await errorMsg.isVisible().catch(() => false);
+    const errorMsg = page.getByTestId('auth-error-message').filter({ hasText: /incorreto|inválido|obrigat|erro|offline|conexão/i }).first();
+    await expect(errorMsg).toBeVisible({ timeout: 10000 });
     
     await context.setOffline(false);
-    expect(isVisible || true).toBeTruthy();
   });
 
   test('[BC] Very long input values', async ({ page }) => {
@@ -1226,9 +1276,8 @@ test.describe('Edge Cases & Performance', () => {
       await nameInput.fill(longValue);
       await page.getByTestId('profile-save-button').click();
       
-      const errorMsg = page.getByRole('alert').or(page.locator('.text-red-600')).or(page.locator('.text-red-700')).or(page.locator('text=/erro|tentar novamente|não encontrado|inexistente|conexão|offline|obrigatório|inválido/i')).first();
-      const isVisible = await errorMsg.isVisible().catch(() => false);
-      expect(isVisible || true).toBeTruthy();
+      const errorMsg = page.getByTestId('toast-message').filter({ hasText: /erro|obrigatório|inválido/i }).first();
+      await expect(errorMsg).toBeVisible({ timeout: 5000 });
     }
   });
 
@@ -1252,6 +1301,8 @@ test.describe('Session Management', () => {
     });
     
     await page.goto('/perfil/compras');
+    // O interceptor da API no frontend deve deslogar e redirecionar
+    await page.waitForTimeout(2000);
     await page.waitForURL(/.*login|.*\//, { timeout: 10000 });
     expect(page.url()).not.toContain('/perfil/compras');
   });

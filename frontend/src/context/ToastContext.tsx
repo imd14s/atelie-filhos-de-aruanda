@@ -40,6 +40,8 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({ children }) => {
                 {toasts.map((toast) => (
                     <div
                         key={toast.id}
+                        data-testid="toast-notification"
+                        data-testtype={toast.type}
                         className={`flex items-center gap-3 p-4 rounded-sm shadow-xl animate-fade-in-down transition-all ${toast.type === 'success' ? 'bg-[#0f2A44] text-white' :
                                 toast.type === 'error' ? 'bg-red-600 text-white' :
                                     'bg-white text-[#0f2A44] border border-gray-200'
@@ -49,7 +51,7 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({ children }) => {
                         {toast.type === 'error' && <AlertCircle size={18} />}
                         {toast.type === 'info' && <Info size={18} className="text-[#C9A24D]" />}
 
-                        <p className="font-lato text-xs uppercase tracking-wider flex-grow">{toast.message}</p>
+                        <p data-testid="toast-message" className="font-lato text-xs uppercase tracking-wider flex-grow">{toast.message}</p>
 
                         <button onClick={() => removeToast(toast.id)} className="opacity-60 hover:opacity-100">
                             <X size={16} />
