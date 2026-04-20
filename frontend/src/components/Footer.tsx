@@ -42,10 +42,14 @@ const [user, setUser] = useState<User | null>(null);
             await marketingService.subscribeNewsletter();
             // After successful subscription, re-fetch user data to update the state
             const updatedUser = await authService.fetchMe();
+            console.log("[Footer] Usuário após assinatura:", updatedUser);
             setUser(updatedUser);
             if (updatedUser?.subscribedNewsletter) {
+                console.log("[Footer] Inscrição confirmada via perfil do usuário.");
                 setIsSubscribed(true);
                 setMessage("Inscrição realizada!");
+            } else {
+                console.warn("[Footer] Inscrição realizada na newsletter, mas flag 'subscribedNewsletter' continua FALSE no perfil.");
             }
 
             // Feedback visual adicional para premium feel

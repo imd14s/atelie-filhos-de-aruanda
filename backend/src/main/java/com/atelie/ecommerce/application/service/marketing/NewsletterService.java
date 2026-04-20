@@ -40,26 +40,32 @@ public class NewsletterService {
      */
     @Transactional
     public void subscribe(String email) {
+        log.info("[NewsletterService] Processando inscrição para: {}", email);
         // 1. Synchronize in the User domain model
         User user = userGateway.findByEmail(email).orElse(null);
-        String subscriberName = user != null ? user.getName() : "Subscriber";
-        
         if (user != null) {
+            log.debug("[NewsletterService] Usuário encontrado. Atualizando flag subscribedNewsletter=true");
             user.setSubscribedNewsletter(true);
             userGateway.save(user);
+        } else {
+            log.warn("[NewsletterService] Usuário não encontrado no domínio para o email: {}", email);
         }
 
         // 2. Ensure registration as NewsletterSubscriber
         NewsletterSubscriber subscriber = newsletterGateway.findByEmail(email)
-                .orElseGet(() -> NewsletterSubscriber.builder()
+                .orElseGet(() -> {
+                    log.debug("[NewsletterService] Criando novo registro de assinante para: {}", email);
+                    return NewsletterSubscriber.builder()
                         .email(email)
                         .active(true)
                         .emailVerified(true)
                         .verificationToken(UUID.randomUUID().toString())
-                        .build());
+                        .build();
+                });
 
         subscriber.setActive(true);
         newsletterGateway.save(subscriber);
+        log.info("[NewsletterService] Inscrição salva com sucesso para: {}", email);
 
         // 3. Schedule welcome automation
         try {

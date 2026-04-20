@@ -35,11 +35,11 @@ long totalVerified = verifiedCustomers + verifiedNewsletter;
 
 long totalSent = emailQueueRepository.countByStatus(EmailQueue.EmailStatus.SENT);
 
-return new MarketingMetricsVO(
-totalRegistrations,
-totalVerified,
-totalSent,
-totalNewsletter
-);
+return MarketingMetricsVO.builder()
+    .totalRegistrations(totalRegistrations)
+    .verifiedUsers(totalVerified)
+    .emailsSent(totalSent)
+    .totalNewsletter(totalNewsletter)
+    .build();
 }
 }

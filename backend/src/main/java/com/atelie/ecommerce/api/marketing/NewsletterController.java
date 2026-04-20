@@ -30,7 +30,12 @@ public class NewsletterController {
     @PostMapping("/subscriptions")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<NewsletterMessageResponse> subscribe(@AuthenticationPrincipal UserPrincipal principal) {
+        if (principal == null) {
+            log.error("[NewsletterController] Tentativa de assinatura sem principal autenticado");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
         String email = principal.getEmail();
+        log.info("[NewsletterController] Iniciando assinatura para email: {}", email);
         newsletterService.subscribe(email);
         return ResponseEntity.status(HttpStatus.CREATED).body(NewsletterMessageResponse.of(
                 "Assinatura realizada com sucesso! Você receberá nossas novidades por e-mail.",

@@ -4,7 +4,7 @@ public record MarketingMetricsVO(
     long totalRegistrations,
     long verifiedUsers,
     long emailsSent,
-    long totalNewsletterSubscribers
+    long totalNewsletter
 ) {
     public static Builder builder() {
         return new Builder();
@@ -14,7 +14,7 @@ public record MarketingMetricsVO(
         private long totalRegistrations;
         private long verifiedUsers;
         private long emailsSent;
-        private long totalNewsletterSubscribers;
+        private long totalNewsletter;
 
         public Builder totalRegistrations(long totalRegistrations) {
             this.totalRegistrations = totalRegistrations;
@@ -31,8 +31,8 @@ public record MarketingMetricsVO(
             return this;
         }
 
-        public Builder totalNewsletterSubscribers(long totalNewsletterSubscribers) {
-            this.totalNewsletterSubscribers = totalNewsletterSubscribers;
+        public Builder totalNewsletter(long totalNewsletter) {
+            this.totalNewsletter = totalNewsletter;
             return this;
         }
 
@@ -41,7 +41,7 @@ public record MarketingMetricsVO(
                 totalRegistrations,
                 verifiedUsers,
                 emailsSent,
-                totalNewsletterSubscribers
+                totalNewsletter
             );
         }
     }
