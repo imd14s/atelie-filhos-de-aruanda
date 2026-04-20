@@ -18,8 +18,11 @@ const NavMenu: React.FC<NavMenuProps> = ({ isMobile, closeMenu }) => {
     useEffect(() => {
         const fetchCategories = async () => {
             const data = await productService.getCategories();
+            console.log("[NavMenu] Categorias recebidas:", data);
             // Filtra apenas ativas e ordena alfabeticamente
-            setCategories(data.filter(c => c.active).sort((a, b) => a.name.localeCompare(b.name)));
+            const activeCategories = data.filter(c => c.active).sort((a, b) => a.name.localeCompare(b.name));
+            console.log("[NavMenu] Categorias ativas filtradas:", activeCategories);
+            setCategories(activeCategories);
         };
         fetchCategories();
     }, []);

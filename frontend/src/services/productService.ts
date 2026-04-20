@@ -155,7 +155,8 @@ if (filters.search) params.append('q', filters.search);
             const response = await api.get('/categories', {
                 headers: TENANT_HEADER
             });
-            return Array.isArray(response.data) ? response.data : [];
+            // Trata resposta paginada do Spring (objeto com campo content) ou array direto
+            return response.data?.content || (Array.isArray(response.data) ? response.data : []);
         } catch (error) {
             console.error("[productService] Erro ao buscar categorias:", error);
             return [];
