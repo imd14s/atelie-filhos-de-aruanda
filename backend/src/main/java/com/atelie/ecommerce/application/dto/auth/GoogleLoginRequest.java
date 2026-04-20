@@ -1,80 +1,28 @@
 package com.atelie.ecommerce.application.dto.auth;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.NotBlank;
 
 /**
  * Payload enviado pelo frontend (Google Identity Services
  * via @react-oauth/google).
- * O frontend autentica via Google, busca o userInfo e envia os dados para o
- * backend.
+ * O backend utiliza o idToken para validar a identidade do usuário via OIDC.
  */
 public class GoogleLoginRequest {
 
-    /** Access token OAuth2 do Google (para validação opcional via tokeninfo) */
-    @JsonProperty("accessToken")
-    private String accessToken;
-
-    /** E-mail verificado do usuário (obtido via /oauth2/v3/userinfo) */
-    @JsonProperty("email")
-    private String email;
-
-    /** Nome completo do usuário */
-    @JsonProperty("name")
-    private String name;
-
-    /** URL da foto de perfil */
-    @JsonProperty("picture")
-    private String picture;
-
-    /** ID único do Google (sub field) */
-    @JsonProperty("googleId")
-    private String googleId;
-
-    /** Compatibilidade retroativa */
+    /** 
+     * JWT ID Token do Google (OIDC) 
+     * Este token contém as informações do usuário assinadas digitalmente pelo Google.
+     */
+    @NotBlank(message = "Google ID token is required.")
     @JsonProperty("idToken")
     private String idToken;
 
     public GoogleLoginRequest() {
     }
 
-    public String getAccessToken() {
-        return accessToken;
-    }
-
-    public void setAccessToken(String accessToken) {
-        this.accessToken = accessToken;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getPicture() {
-        return picture;
-    }
-
-    public void setPicture(String picture) {
-        this.picture = picture;
-    }
-
-    public String getGoogleId() {
-        return googleId;
-    }
-
-    public void setGoogleId(String googleId) {
-        this.googleId = googleId;
+    public GoogleLoginRequest(String idToken) {
+        this.idToken = idToken;
     }
 
     public String getIdToken() {
@@ -87,6 +35,7 @@ public class GoogleLoginRequest {
 
     @Override
     public String toString() {
-        return "GoogleLoginRequest{email='" + email + "', name='" + name + "', googleId='" + googleId + "'}";
+        return "GoogleLoginRequest{hasIdToken=" + (idToken != null && !idToken.isBlank()) + "}";
     }
 }
+

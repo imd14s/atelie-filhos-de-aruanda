@@ -214,11 +214,6 @@ if (scenario.expectedException() != null) {
     @MethodSource("provideGoogleLoginScenarios")
     @DisplayName("DDT: Google Login (Novo vs Existente, Roles e Apps)")
     void googleLogin_Ddt(GoogleLoginScenario scenario) {
-        GoogleLoginRequest request = new GoogleLoginRequest();
-        request.setEmail(scenario.email());
-        request.setName(scenario.name());
-        request.setPicture(scenario.picture());
-
         if (scenario.existingUser() == null) {
             when(userRepository.findByEmail(anyString())).thenReturn(Optional.empty());
         } else {

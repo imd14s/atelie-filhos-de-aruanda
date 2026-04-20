@@ -156,3 +156,22 @@ Optional<InventoryMovementEntity> findFirstByVariantIdWithLock(@Param("variantId
 ---
 
 *Planejamento corrigido em 2026-04-16*
+
+---
+
+## 🔐 Segurança: Login com Google (Sincronização Frontend/Backend)
+
+**Status:** ✅ Concluído (2026-04-20)
+
+| Tarefa | Descrição | Status |
+|--------|-----------|--------|
+| OIDC Flow | Migração de Access Token para ID Token (JWT) | [X] |
+| DTO Cleanup | Simplificação do GoogleLoginRequest no Backend | [X] |
+| UI Update | Implementação do componente oficial `<GoogleLogin />` | [X] |
+| Test Stability | Correção do ApplicationContext nos testes de integração | [X] |
+
+**Arquivos modificados:**
+- `backend/src/main/java/com/atelie/ecommerce/application/dto/auth/GoogleLoginRequest.java`
+- `backend/src/main/java/com/atelie/ecommerce/application/service/auth/AuthServiceCoverageTest.java`
+- `backend/src/main/resources/application.yml`
+- `frontend/src/components/AuthModal.tsx`
