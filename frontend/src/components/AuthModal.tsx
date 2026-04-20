@@ -235,9 +235,8 @@ const handleRequestReset = async (e: FormEvent) => {
                                     onError={() => handleGoogleError(new Error("Erro no componente GoogleLogin"))}
                                     theme="outline"
                                     size="large"
-                                    width="100%"
-                                    text="signin_with"
                                     shape="rectangular"
+                                    use_fedcm_for_prompt={false}
                                 />
                             </div>
 

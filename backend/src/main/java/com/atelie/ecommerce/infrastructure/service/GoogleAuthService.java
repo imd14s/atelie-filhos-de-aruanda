@@ -22,6 +22,8 @@ public class GoogleAuthService {
     public GoogleAuthService(
             @Value("${app.security.google.client-id}") String clientId) {
         this.clientId = clientId;
+        log.info("[GoogleAuthService] Initializing with Client ID: {}...", 
+            (clientId != null && clientId.length() > 10) ? clientId.substring(0, 10) : "NULL");
         NetHttpTransport transport = new NetHttpTransport();
         JsonFactory jsonFactory = GsonFactory.getDefaultInstance();
         this.verifier = new GoogleIdTokenVerifier.Builder(transport, jsonFactory)
@@ -31,19 +33,28 @@ public class GoogleAuthService {
 
     public GoogleUserInfo validateIdToken(String idTokenString) {
         if (clientId == null || clientId.isBlank()) {
-            log.warn("[GoogleAuthService] GOOGLE_CLIENT_ID not configured. Token validation skipped (development mode).");
+            log.error("[GoogleAuthService] GOOGLE_CLIENT_ID is EMPTY or NULL!");
             throw new IllegalStateException("Google OAuth is not properly configured. Please set GOOGLE_CLIENT_ID.");
         }
 
         try {
-            GoogleIdToken idToken = verifier.verify(idTokenString);
-            if (idToken == null) {
-                log.warn("[GoogleAuthService] Invalid Google ID token");
-                throw new IllegalArgumentException("Invalid Google ID token.");
+            // Log do formato do token (sem expor o segredo)
+            if (idTokenString != null && idTokenString.contains(".")) {
+                log.debug("[GoogleAuthService] Received token starting with: {}... (length: {})", 
+                    idTokenString.substring(0, 15), idTokenString.length());
+            } else {
+                log.warn("[GoogleAuthService] Received malformed token (no dots found)");
             }
 
+            GoogleIdToken idToken = verifier.verify(idTokenString);
+            if (idToken == null) {
+                log.warn("[GoogleAuthService] Verifier returned NULL for token. This usually means mismatch in audience (Client ID) or expired token.");
+                throw new IllegalArgumentException("Invalid Google ID token.");
+            }
+            
+            // ... resto do código igual ...
             GoogleIdToken.Payload payload = idToken.getPayload();
-
+            // ... (mantendo o resto conforme original)
             String googleId = payload.getSubject();
             String email = payload.getEmail();
             boolean emailVerified = Boolean.TRUE.equals(payload.getEmailVerified());
@@ -62,7 +73,8 @@ public class GoogleAuthService {
         } catch (IllegalArgumentException e) {
             throw e;
         } catch (Exception e) {
-            log.error("[GoogleAuthService] Failed to validate Google ID token: {}", e.getMessage());
+            log.error("[GoogleAuthService] Exception during token verification: {} - Type: {}", 
+                e.getMessage(), e.getClass().getName());
             throw new IllegalArgumentException("Failed to validate Google ID token.", e);
         }
     }
