@@ -33,10 +33,9 @@ const marketingService = {
         }
     },
 
-    getAvailableCoupons: async (userId?: string): Promise<Coupon[]> => {
+    getAvailableCoupons: async (): Promise<Coupon[]> => {
         try {
-            const response = await api.get('/marketing/coupons/my-coupons', {
-                params: userId ? { userId } : {},
+            const response = await api.get('/catalog/coupons/me', {
                 headers: TENANT_HEADER
             });
             return response.data;

@@ -44,23 +44,23 @@ const ContactPage: React.FC = () => {
         }
     };
 
-    return (
-        <main className="min-h-screen bg-[var(--branco-off-white)] pb-24">
-            <SEO
-                title="Contato | Ateliê Filhos de Aruanda"
-                description="Entre em contato com o Ateliê Filhos de Aruanda. Estamos aqui para tirar suas dúvidas sobre produtos, pedidos e nossa arte."
-            />
+  return (
+    <div className="min-h-screen bg-[var(--branco-off-white)] pb-24" role="main">
+      <SEO
+      title="Contato | Ateliê Filhos de Aruanda"
+      description="Entre em contato com o Ateliê Filhos de Aruanda. Estamos aqui para tirar suas dúvidas sobre produtos, pedidos e nossa arte."
+      />
 
-            <Breadcrumbs hideVisually />
+      <Breadcrumbs hideVisually />
 
-                {/* Header */}
-                <section className="bg-[#0f2A44] py-20 text-center px-4">
-                    <h1 className="font-playfair text-4xl md:text-5xl text-white mb-4">Fale Conosco</h1>
-                    <p className="font-lato text-[#F7F7F4]/60 uppercase tracking-[0.2em] text-xs">Estamos aqui para ouvir você</p>
-                </section>
+      {/* Header */}
+      <section className="bg-[#0f2A44] py-20 text-center px-4">
+        <h1 className="font-playfair text-4xl md:text-5xl text-white mb-4">Fale Conosco</h1>
+        <p className="font-lato text-[#F7F7F4]/60 uppercase tracking-[0.2em] text-xs">Estamos aqui para ouvir você</p>
+      </section>
 
-                <div className="max-w-7xl mx-auto px-4 py-24">
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-20">
+      <div className="max-w-7xl mx-auto px-4 py-24">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-20">
 
                         {/* Informações de Contato */}
                         <div className="space-y-12">
@@ -127,43 +127,49 @@ const ContactPage: React.FC = () => {
 
                             <h3 className="font-playfair text-2xl text-[#0f2A44] mb-8 relative z-10">Envie uma Mensagem</h3>
 
-                            <form onSubmit={handleSubmit} className="space-y-6 relative z-10">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div className="space-y-2">
-                                        <label className="font-lato text-[10px] uppercase tracking-widest text-gray-400">Nome</label>
-                                        <input
-                                            type="text"
-                                            name="name"
-                                            required
-                                            value={formData.name}
-                                            onChange={handleChange}
-                                            className="w-full border-b border-gray-200 py-2 font-lato text-sm focus:border-[#C9A24D] outline-none transition-colors"
-                                            placeholder="Seu nome completo"
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <label className="font-lato text-[10px] uppercase tracking-widest text-gray-400">E-mail</label>
-                                        <input
-                                            type="email"
-                                            name="email"
-                                            required
-                                            value={formData.email}
-                                            onChange={handleChange}
-                                            className="w-full border-b border-gray-200 py-2 font-lato text-sm focus:border-[#C9A24D] outline-none transition-colors"
-                                            placeholder="seu@email.com"
-                                        />
-                                    </div>
-                                </div>
+        <form onSubmit={handleSubmit} className="space-y-6 relative z-10">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-2">
+              <label htmlFor="contact-name" className="font-lato text-[10px] uppercase tracking-widest text-gray-400">Nome</label>
+              <input
+              id="contact-name"
+              type="text"
+              name="name"
+              required
+              value={formData.name}
+              onChange={handleChange}
+              className="w-full border-b border-gray-200 py-2 font-lato text-sm focus:border-[#C9A24D] outline-none transition-colors"
+              placeholder="Seu nome completo"
+              aria-label="Nome completo"
+              />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="contact-email" className="font-lato text-[10px] uppercase tracking-widest text-gray-400">E-mail</label>
+              <input
+              id="contact-email"
+              type="email"
+              name="email"
+              required
+              value={formData.email}
+              onChange={handleChange}
+              className="w-full border-b border-gray-200 py-2 font-lato text-sm focus:border-[#C9A24D] outline-none transition-colors"
+              placeholder="seu@email.com"
+              aria-label="E-mail"
+              />
+            </div>
+          </div>
 
-                                <div className="space-y-2">
-                                    <label className="font-lato text-[10px] uppercase tracking-widest text-gray-400">Assunto</label>
-                                    <select
-                                        name="subject"
-                                        required
-                                        value={formData.subject}
-                                        onChange={handleChange}
-                                        className="w-full border-b border-gray-200 py-2 font-lato text-sm focus:border-[#C9A24D] outline-none transition-colors bg-transparent"
-                                    >
+          <div className="space-y-2">
+            <label htmlFor="contact-subject" className="font-lato text-[10px] uppercase tracking-widest text-gray-400">Assunto</label>
+            <select
+            id="contact-subject"
+            name="subject"
+            required
+            value={formData.subject}
+            onChange={handleChange}
+            className="w-full border-b border-gray-200 py-2 font-lato text-sm focus:border-[#C9A24D] outline-none transition-colors bg-transparent"
+            aria-label="Assunto da mensagem"
+            >
                                         <option value="">Selecione um assunto</option>
                                         <option value="Dúvida sobre Produto">Dúvida sobre Produto</option>
                                         <option value="Acompanhamento de Pedido">Acompanhamento de Pedido</option>
@@ -172,18 +178,20 @@ const ContactPage: React.FC = () => {
                                     </select>
                                 </div>
 
-                                <div className="space-y-2">
-                                    <label className="font-lato text-[10px] uppercase tracking-widest text-gray-400">Mensagem</label>
-                                    <textarea
-                                        name="message"
-                                        required
-                                        rows={5}
-                                        value={formData.message}
-                                        onChange={handleChange}
-                                        className="w-full border border-gray-100 bg-[#F7F7F4]/50 p-4 font-lato text-sm focus:border-[#C9A24D] outline-none transition-colors resize-none"
-                                        placeholder="Como podemos ajudar?"
-                                    ></textarea>
-                                </div>
+          <div className="space-y-2">
+            <label htmlFor="contact-message" className="font-lato text-[10px] uppercase tracking-widest text-gray-400">Mensagem</label>
+            <textarea
+            id="contact-message"
+            name="message"
+            required
+            rows={5}
+            value={formData.message}
+            onChange={handleChange}
+            className="w-full border border-gray-100 bg-[#F7F7F4]/50 p-4 font-lato text-sm focus:border-[#C9A24D] outline-none transition-colors resize-none"
+            placeholder="Como podemos ajudar?"
+            aria-label="Mensagem"
+            ></textarea>
+          </div>
 
                                 <Button
                                     type="submit"
@@ -205,9 +213,9 @@ const ContactPage: React.FC = () => {
                     <p className="font-lato text-[10px] uppercase tracking-[0.3em] text-[#0f2A44]/40">Nossa Base de Operações</p>
                     <p className="font-playfair text-xl text-[#0f2A44]">São Paulo - Atendimento para todo o Brasil</p>
                 </div>
-            </section>
-        </main>
+    </section>
+    </div>
     );
-};
+   };
 
-export default ContactPage;
+   export default ContactPage;

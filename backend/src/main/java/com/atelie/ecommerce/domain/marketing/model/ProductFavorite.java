@@ -15,6 +15,7 @@ import java.util.UUID;
 public class ProductFavorite {
     private UUID userId;
     private UUID productId;
+    private UUID variantId;
     private String productName;
     private String productImage;
     private java.math.BigDecimal productPrice;

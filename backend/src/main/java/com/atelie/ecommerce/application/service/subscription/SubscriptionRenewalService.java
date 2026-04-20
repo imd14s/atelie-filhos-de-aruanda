@@ -115,11 +115,72 @@ public class SubscriptionRenewalService {
         subscriptionRepository.save(subscription);
     }
 
-    private void handlePaymentFailure(SubscriptionEntity subscription, String errorMessage) {
+private void handlePaymentFailure(SubscriptionEntity subscription, String errorMessage) {
         subscription.setPaymentStatus("FAILED");
         subscriptionRepository.save(subscription);
-        log.error("[SubscriptionRenewal] Pagamento falhou para assinatura {}: {}", 
-            subscription.getId(), errorMessage);
+        log.error("[SubscriptionRenewal] Pagamento falhou para assinatura {}: {}", subscription.getId(), errorMessage);
+    }
+
+    /**
+     * Processa o status do pagamento retornado pelo Mercado Pago.
+     */
+    public void processPaymentStatus(SubscriptionEntity subscription, String mpStatus) {
+        if (mpStatus == null) {
+            return;
+        }
+
+        switch (mpStatus.toLowerCase()) {
+            case "approved":
+                subscription.setPaymentStatus("APPROVED");
+                subscription.setStatus("ACTIVE");
+                log.info("[SubscriptionRenewal] Pagamento aprovado para assinatura {}", subscription.getId());
+                break;
+
+            case "pending":
+            case "in_process":
+                subscription.setPaymentStatus("PENDING");
+                log.info("[SubscriptionRenewal] Pagamento pendente para assinatura {}", subscription.getId());
+                break;
+
+            case "authorized":
+                subscription.setPaymentStatus("AUTHORIZED");
+                log.info("[SubscriptionRenewal] Pagamento autorizado (aguardando processamento) para assinatura {}", subscription.getId());
+                break;
+
+            case "paused":
+                subscription.setPaymentStatus("PAUSED");
+                subscription.setStatus("PAUSED");
+                log.info("[SubscriptionRenewal] Assinatura pausada pelo Mercado Pago: {}", subscription.getId());
+                break;
+
+            case "cancelled":
+            case "deleted":
+                subscription.setPaymentStatus("CANCELLED");
+                subscription.setStatus("CANCELLED");
+                subscription.setCancelledAt(java.time.LocalDateTime.now());
+                log.info("[SubscriptionRenewal] Assinatura cancelada pelo Mercado Pago: {}", subscription.getId());
+                break;
+
+            case "expired":
+                subscription.setPaymentStatus("EXPIRED");
+                subscription.setStatus("EXPIRED");
+                log.info("[SubscriptionRenewal] Assinatura expirada: {}", subscription.getId());
+                break;
+
+            case "waiting_payment":
+                subscription.setPaymentStatus("WAITING_PAYMENT");
+                log.info("[SubscriptionRenewal] Aguardando pagamento para assinatura {}", subscription.getId());
+                break;
+
+            case "rejected":
+            case "failed":
+            default:
+                subscription.setPaymentStatus("FAILED");
+                log.warn("[SubscriptionRenewal] Pagamento rejeitado/falhou para assinatura {}: {}", subscription.getId(), mpStatus);
+                break;
+        }
+
+        subscriptionRepository.save(subscription);
     }
 
     @Transactional

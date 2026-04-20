@@ -44,5 +44,6 @@ public class ProductFavoriteEntity {
     public static class FavoriteId implements Serializable {
         private java.util.UUID userId;
         private java.util.UUID productId;
+        private java.util.UUID variantId;
     }
 }

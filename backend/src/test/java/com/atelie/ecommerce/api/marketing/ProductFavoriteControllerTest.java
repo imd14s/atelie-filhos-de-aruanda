@@ -5,6 +5,8 @@ import com.atelie.ecommerce.application.dto.marketing.FavoriteRequest;
 import com.atelie.ecommerce.application.dto.marketing.FavoriteResponseDTO;
 import com.atelie.ecommerce.application.service.marketing.ProductFavoriteService;
 import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
+import com.atelie.ecommerce.domain.media.MediaGateway;
+import com.atelie.ecommerce.domain.media.MediaStorageProvider;
 import com.atelie.ecommerce.TestConstants;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,6 +53,12 @@ class ProductFavoriteControllerTest {
 
     @MockBean
     private ProductFavoriteService favoriteService;
+
+    @MockBean
+    private MediaGateway mediaGateway;
+
+    @MockBean
+    private MediaStorageProvider mediaStorageProvider;
 
     private UserPrincipal customerPrincipal;
 
@@ -101,14 +109,15 @@ class ProductFavoriteControllerTest {
             ProductFavorite favorite = mock(ProductFavorite.class);
             when(favorite.getUserId()).thenReturn(TestConstants.customerUuid());
             when(favorite.getProductId()).thenReturn(productId);
+            when(favorite.getVariantId()).thenReturn(UUID.fromString("00000000-0000-0000-0000-000000000001"));
             when(favorite.getProductName()).thenReturn("Test Product");
             when(favorite.getProductImage()).thenReturn("image.png");
             when(favorite.getProductPrice()).thenReturn(BigDecimal.TEN);
             when(favorite.getCreatedAt()).thenReturn(LocalDateTime.now());
             
-            when(favoriteService.toggleFavorite(eq(TestConstants.customerUuid()), eq(productId))).thenReturn(favorite);
+            when(favoriteService.toggleFavorite(eq(TestConstants.customerUuid()), eq(productId), any())).thenReturn(favorite);
         } else {
-            when(favoriteService.toggleFavorite(eq(TestConstants.customerUuid()), eq(productId))).thenReturn(null);
+            when(favoriteService.toggleFavorite(eq(TestConstants.customerUuid()), eq(productId), any())).thenReturn(null);
         }
 
         mockMvc.perform(post("/api/favorites")
@@ -117,7 +126,7 @@ class ProductFavoriteControllerTest {
                 .content("{\"productId\":\"" + productId + "\"}"))
             .andExpect(isAdd ? status().isCreated() : status().isNoContent());
 
-        verify(favoriteService, times(1)).toggleFavorite(any(UUID.class), eq(productId));
+        verify(favoriteService, times(1)).toggleFavorite(any(UUID.class), eq(productId), any());
     }
 
     @Test
@@ -125,13 +134,13 @@ class ProductFavoriteControllerTest {
     void removeFavorite_ShouldSucceed() throws Exception {
         UUID productId = TestConstants.productUuid();
 
-        doNothing().when(favoriteService).removeFavorite(eq(TestConstants.customerUuid()), eq(productId));
+        doNothing().when(favoriteService).removeFavorite(eq(TestConstants.customerUuid()), eq(productId), any());
 
         mockMvc.perform(delete("/api/favorites/{productId}", productId)
                 .with(user(customerPrincipal)))
             .andExpect(status().isNoContent());
 
-        verify(favoriteService, times(1)).removeFavorite(eq(TestConstants.customerUuid()), eq(productId));
+        verify(favoriteService, times(1)).removeFavorite(any(UUID.class), eq(productId), any());
     }
 
     @Test
@@ -168,7 +177,7 @@ class ProductFavoriteControllerTest {
                 .content("{\"productId\":\"" + UUID.randomUUID() + "\"}"))
             .andExpect(status().isUnauthorized());
 
-        verify(favoriteService, never()).toggleFavorite(any(), any());
+        verify(favoriteService, never()).toggleFavorite(any(), any(), any());
     }
 
     @Test

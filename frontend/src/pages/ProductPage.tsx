@@ -57,12 +57,16 @@ const ProductPage: React.FC = () => {
         return payerCosts[payerCosts.length - 1];
     }, [installments]);
 
-    const isFavorite = id ? checkFavorite(id) : false;
+	const isFavorite = id && currentVariant?.id ? checkFavorite(id, currentVariant.id) : false;
 
-    const handleToggleFavorite = async () => {
-        if (!product) return;
-        await toggleFavorite(product);
-    };
+	const handleToggleFavorite = async () => {
+		if (!product || favLoading) return;
+		if (!currentVariant?.id) {
+			addToast("Selecione uma variação antes de favoritar.", "error");
+			return;
+		}
+		await toggleFavorite(product, currentVariant.id);
+	};
 
     // UI State
     const [isLightboxOpen, setIsLightboxOpen] = useState<boolean>(false);
@@ -289,41 +293,42 @@ const ProductPage: React.FC = () => {
         setQuantity(1);
     }, [currentVariant?.id]);
 
-    useEffect(() => {
-        const fetchInstallments = async () => {
-            if (!displayPrice || displayPrice <= 0) return;
-            setLoadingInstallments(true);
-            try {
-                // Fallback Strategy: Mastercard (um dos mais populares no Brasil)
-                let bin = '516292';
+	useEffect(() => {
+		const fetchInstallments = async () => {
+			if (!displayPrice || displayPrice <= 0) {
+				setInstallments([]);
+				return;
+			}
+			setLoadingInstallments(true);
+			try {
+				let bin = '516292';
 
-                // Tenta buscar o BIN do primeiro cartão salvo do usuário se estiver logado
-                if (user?.id) {
-                    try {
-                        const savedCards = await authService.cards.get() as Card[];
-                        if (savedCards && savedCards.length > 0 && savedCards[0].first_six_digits) {
-                            bin = savedCards[0].first_six_digits;
-                        }
-                    } catch (cardError) {
-                        // Silencioso: Fallback já está definido
-                    }
-                }
+				if (user?.id) {
+					try {
+						const savedCards = await authService.cards.get() as Card[];
+						if (savedCards && savedCards.length > 0 && savedCards[0].first_six_digits) {
+							bin = savedCards[0].first_six_digits;
+						}
+					} catch (cardError) {
+						// Silencioso: Fallback já está definido
+					}
+				}
 
-                const data = await configService.getInstallments(displayPrice, bin);
-                if (data && data.length > 0) {
-                    // O MP retorna um array de PayerCosts para cada PaymentMethod. 
-                    // Pegamos o primeiro (do BIN informado)
-                    setInstallments(data[0].payer_costs || []);
-                }
-            } catch (e) {
-                console.error("Erro ao buscar parcelas", e);
-                setInstallments([]); // Limpa em caso de erro crítico
-            } finally {
-                setLoadingInstallments(false);
-            }
-        };
-        fetchInstallments();
-    }, [displayPrice, user?.id]);
+				const data = await configService.getInstallments(displayPrice, bin);
+				if (data && data.length > 0 && data[0].payer_costs) {
+					setInstallments(data[0].payer_costs);
+				} else {
+					setInstallments([]);
+				}
+			} catch (e) {
+				console.warn("[ProductPage] Parcelamento não disponível:", e);
+				setInstallments([]);
+			} finally {
+				setLoadingInstallments(false);
+			}
+		};
+		fetchInstallments();
+	}, [displayPrice, user?.id]);
 
     useEffect(() => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -482,7 +487,7 @@ const ProductPage: React.FC = () => {
     );
 
     return (
-        <main className="min-h-screen bg-white">
+        <div className="min-h-screen bg-white">
             {product && (
                 <SEO
                     title={currentVariant?.name || product.name || 'Produto'}
@@ -606,22 +611,29 @@ const ProductPage: React.FC = () => {
                                     <h1 className="font-playfair text-3xl md:text-[40px] text-[var(--azul-profundo)] leading-tight font-medium">
                                         {currentVariant?.name || product.name}
                                     </h1>
-                                    <button
-                                        onClick={handleToggleFavorite}
-                                        disabled={favLoading}
-                                        className={`shrink-0 w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 border
-                                            ${isFavorite
-                                                ? 'bg-red-50 border-red-100 text-red-500'
-                                                : 'bg-white border-gray-100 text-[var(--azul-profundo)]/30 hover:text-red-500 hover:border-red-100'
-                                            }`}
-                                        title={isFavorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}
-                                    >
-                                        {favLoading ? (
-                                            <Spinner size={16} className="text-gray-300" />
-                                        ) : (
-                                            <Heart size={24} className={isFavorite ? "fill-current" : ""} />
-                                        )}
-                                    </button>
+			<button
+				onClick={handleToggleFavorite}
+				disabled={favLoading || !currentVariant?.id}
+				className={`shrink-0 w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 border
+				${!currentVariant?.id
+					? 'bg-gray-50 border-gray-100 text-gray-300 cursor-not-allowed'
+					: isFavorite
+						? 'bg-red-50 border-red-100 text-red-500'
+						: 'bg-white border-gray-100 text-[var(--azul-profundo)]/30 hover:text-red-500 hover:border-red-100'
+				}`}
+				title={!currentVariant?.id
+					? "Selecione uma variação"
+					: isFavorite
+						? "Remover dos favoritos"
+						: "Adicionar aos favoritos"
+				}
+			>
+				{favLoading ? (
+					<Spinner size={16} className="text-gray-300" />
+				) : (
+					<Heart size={24} className={isFavorite && currentVariant?.id ? "fill-current" : ""} />
+				)}
+			</button>
                                 </div>
 
                                 {(() => {
@@ -933,7 +945,7 @@ const ProductPage: React.FC = () => {
                 isLoading={loadingInstallments}
                 pixDiscount={settings?.mercadoPago?.methods.pix.discountPercent}
             />
-        </main>
+        </div>
     );
 };
 

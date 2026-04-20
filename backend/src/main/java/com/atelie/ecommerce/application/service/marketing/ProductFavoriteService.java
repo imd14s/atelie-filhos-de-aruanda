@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO;
 import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
 import com.atelie.ecommerce.domain.marketing.gateway.ProductFavoriteGateway;
 import lombok.RequiredArgsConstructor;
@@ -17,30 +18,35 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ProductFavoriteService {
 
-    private final ProductFavoriteGateway favoriteGateway;
+	private final ProductFavoriteGateway favoriteGateway;
 
-    @Transactional(readOnly = true)
-    public List<ProductFavorite> findByUserId(UUID userId) {
-        return favoriteGateway.findByUserId(userId);
-    }
+	@Transactional(readOnly = true)
+	public List<ProductFavorite> findByUserId(UUID userId) {
+		return favoriteGateway.findByUserId(userId);
+	}
 
-    @Transactional
-    public ProductFavorite toggleFavorite(UUID userId, UUID productId) {
-        if (favoriteGateway.exists(userId, productId)) {
-            favoriteGateway.delete(userId, productId);
-            return null;
-        } else {
-            return favoriteGateway.save(userId, productId);
-        }
-    }
+	@Transactional
+	public ProductFavorite toggleFavorite(UUID userId, UUID productId, UUID variantId) {
+		if (favoriteGateway.exists(userId, productId, variantId)) {
+			favoriteGateway.delete(userId, productId, variantId);
+			return null;
+		} else {
+			return favoriteGateway.save(userId, productId, variantId);
+		}
+	}
 
-    @Transactional(readOnly = true)
-    public List<ProductFavorite> getRanking() {
-        return favoriteGateway.findRanking();
-    }
+	@Transactional(readOnly = true)
+	public List<ProductFavorite> getRanking() {
+		return favoriteGateway.findRanking();
+	}
 
-    @Transactional
-    public void removeFavorite(UUID userId, UUID productId) {
-        favoriteGateway.delete(userId, productId);
-    }
+	@Transactional(readOnly = true)
+	public List<FavoriteRankingDTO> getRankingDTO() {
+		return favoriteGateway.findFavoriteRanking();
+	}
+
+	@Transactional
+	public void removeFavorite(UUID userId, UUID productId, UUID variantId) {
+		favoriteGateway.delete(userId, productId, variantId);
+	}
 }

@@ -73,6 +73,11 @@ public class UserEntity {
     @Column(name = "verification_code_locked_until")
     private LocalDateTime verificationCodeLockedUntil;
 
+    @Column(name = "login_attempts")
+    private Integer loginAttempts;
+
+    @Column(name = "login_locked_until")
+    private LocalDateTime loginLockedUntil;
 
 
     @Column(name = "cellphone")

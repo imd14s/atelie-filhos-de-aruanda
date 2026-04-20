@@ -890,18 +890,20 @@ test.describe('Auth Modal - Autenticação', () => {
 
 test.describe('Profile Page - Perfil do Usuário', () => {
   test.beforeEach(async ({ page }) => {
-    // Garantimos que o estado está limpo antes de setar o novo mock
+    // First navigate to a page to enable localStorage
+    await page.goto('/');
+    // Now we can safely clear localStorage
     await page.evaluate(() => localStorage.clear());
     await mockAuthState(page, true);
-    
+
     // Navegamos diretamente para o perfil e aguardamos o carregamento total
     await page.goto('/perfil', { waitUntil: 'networkidle' });
-    
+
     // Se redirecionar para home, forçamos a volta (acontece em cold starts raras)
     if (page.url().endsWith('/') || page.url().includes('login')) {
       await page.goto('/perfil', { waitUntil: 'networkidle' });
     }
-    
+
     await dismissAlerts(page);
   });
 
@@ -912,13 +914,14 @@ test.describe('Profile Page - Perfil do Usuário', () => {
         return;
       }
 
-      if (scenario.category === 'SA' && scenario.description.includes('sem autenticação')) {
-        await page.context().clearCookies();
-        await page.evaluate(() => localStorage.clear());
-        await page.goto('/perfil');
-        await page.waitForURL(/.*login|.*\//, { timeout: 10000 });
-        return;
-      }
+if (scenario.category === 'SA' && scenario.description.includes('sem autenticação')) {
+  await page.goto('/');
+  await page.context().clearCookies();
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/perfil');
+  await page.waitForURL(/.*login|.*\//, { timeout: 10000 });
+  return;
+}
 
       if (scenario.testType === 'view') {
         const title = page.getByTestId('profile-user-name');

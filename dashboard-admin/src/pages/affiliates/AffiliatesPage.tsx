@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Users, BarChart3, Plus } from 'lucide-react';
 import { AffiliateList } from '../../components/affiliates/AffiliateList';
@@ -13,12 +13,27 @@ import type { Affiliate, AffiliateApprovalRequest, AdminAffiliateMetrics } from 
  * Main dashboard page for affiliate management
  */
 export function AffiliatesPage() {
-  const navigate = useNavigate();
-  const [selectedAffiliate, setSelectedAffiliate] = useState<Affiliate | null>(null);
-  const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [metricsData, setMetricsData] = useState<AdminAffiliateMetrics[]>([]);
-  const [metricsLoading, setMetricsLoading] = useState(true);
+ const navigate = useNavigate();
+ const [selectedAffiliate, setSelectedAffiliate] = useState<Affiliate | null>(null);
+ const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
+ const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+ const [metricsData, setMetricsData] = useState<AdminAffiliateMetrics[]>([]);
+ const [metricsLoading, setMetricsLoading] = useState(true);
+
+ useEffect(() => {
+   const loadMetrics = async () => {
+     try {
+       const metrics = await AffiliateAdminService.getAllAffiliatesMetrics();
+       setMetricsData(metrics);
+     } catch (error) {
+       console.error('Error loading affiliate metrics:', error);
+     } finally {
+       setMetricsLoading(false);
+     }
+   };
+
+   loadMetrics();
+ }, []);
 
   /**
    * Handles opening approval modal for a affiliate
@@ -52,12 +67,14 @@ export function AffiliatesPage() {
 
   /**
    * Formats currency value to BRL
+   * Handles null/undefined values to prevent NaN
    */
-  const formatCurrency = (value: number) => {
+  const formatCurrency = (value: number | undefined | null): string => {
+    const num = value ?? 0;
     return new Intl.NumberFormat('pt-BR', {
       style: 'currency',
       currency: 'BRL',
-    }).format(value);
+    }).format(num);
   };
 
   return (

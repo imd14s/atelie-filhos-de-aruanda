@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { cartService } from '../services/cartService';
 import { useFavorites } from '../context/FavoritesContext';
@@ -22,10 +22,19 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     const [added, setAdded] = useState<boolean>(false);
     const { addToast } = useToast();
 
-    if (!favoritesContext) return null;
+	if (!favoritesContext) return null;
 
-    const { isFavorite: checkFavorite, toggleFavorite, loading: favLoading } = favoritesContext;
-    const isFavorite = checkFavorite(product.id);
+	const { isFavorite: checkFavorite, toggleFavorite, loading: favLoading } = favoritesContext;
+	const selectedVariant = product.variants?.find(v => v.id === product.parentVariantId) || product.variants?.[0];
+	const isFavorite = selectedVariant?.id ? checkFavorite(product.id, selectedVariant.id) : false;
+
+    useEffect(() => {
+        const handleFavoritesUpdated = () => {
+            // Force re-render by depending on context which already has favorites
+        };
+        window.addEventListener('favorites-updated', handleFavoritesUpdated);
+        return () => window.removeEventListener('favorites-updated', handleFavoritesUpdated);
+    }, []);
 
     const handleContainerClick = () => {
         const url = product.parentVariantId 
@@ -37,7 +46,16 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     const handleToggleFavorite = async (e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
-        await toggleFavorite(product);
+        
+        const selectedVariant = product.variants?.find(v => v.id === product.parentVariantId) 
+            || product.variants?.[0];
+        
+        if (!selectedVariant?.id) {
+            addToast("Selecione uma variante para favoritar", "error");
+            return;
+        }
+        
+        await toggleFavorite(product, selectedVariant.id);
     };
 
     const handleAddToCart = (e: React.MouseEvent) => {

@@ -9,6 +9,7 @@ jest.mock('./config/env', () => ({
 }));
 
 globalThis.TextDecoder = TextDecoder as unknown as typeof globalThis.TextDecoder;
+globalThis.TextEncoder = TextEncoder as unknown as typeof globalThis.TextEncoder;
 
 // Mock Lucide Icons
 jest.mock('lucide-react', () => {

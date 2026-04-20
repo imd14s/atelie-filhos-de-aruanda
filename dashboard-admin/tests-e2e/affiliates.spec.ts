@@ -91,6 +91,8 @@ const affiliateCreateMatrix: readonly AffiliateCreateScenario[] = [
 
 const affiliateMetricsMatrix: readonly AffiliateMetricsScenario[] = [
   { scenarioId: 'AFL16', description: 'View affiliate metrics overview', expectedComponents: ['total-affiliates', 'total-sales', 'pending-commission', 'available-commission'] },
+  { scenarioId: 'AFL20', description: 'Metrics display correct values (not NaN)', expectedComponents: ['total-sales-with-value'] },
+  { scenarioId: 'AFL21', description: 'Metrics with zero sales display R$ 0,00', expectedComponents: ['zero-sales'] },
 ] as const;
 
 const affiliateCouponMatrix: readonly AffiliateCouponScenario[] = [

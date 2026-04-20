@@ -1,6 +1,18 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Affiliate, AffiliateStatus } from '@/types'
 import { creatorService } from '../services/creatorService';
+import { AxiosError } from 'axios';
+
+export interface CreatorAuthState {
+  affiliate: Affiliate | null;
+  loading: boolean;
+  error: string | null;
+  isNotAffiliate: boolean;
+}
+
+const isAxiosError = (err: unknown): err is AxiosError => {
+  return (err as AxiosError)?.isAxiosError === true;
+};
 
 /**
  * Hook para gerenciar o estado de autenticação do affiliate
@@ -11,20 +23,30 @@ export const useCreatorAuth = () => {
   const [affiliate, setAffiliate] = useState<Affiliate | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [isNotAffiliate, setIsNotAffiliate] = useState<boolean>(false);
 
-  /**
-   * Busca os dados do affiliate logado
-   */
   const fetchAffiliate = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setIsNotAffiliate(false);
     try {
       const data = await creatorService.getProfile();
       setAffiliate(data);
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Erro ao buscar dados do affiliate';
-      setError(errorMessage);
-      setAffiliate(null);
+      if (isAxiosError(err)) {
+        const status = err.response?.status;
+        if (status === 403 || status === 404) {
+          setIsNotAffiliate(true);
+          setError(null);
+        } else {
+          setError((err.response?.data as any)?.message || 'Erro ao buscar dados do affiliate');
+          setAffiliate(null);
+        }
+      } else {
+        const errorMessage = err instanceof Error ? err.message : 'Erro ao buscar dados do affiliate';
+        setError(errorMessage);
+        setAffiliate(null);
+      }
     } finally {
       setLoading(false);
     }
@@ -66,6 +88,7 @@ export const useCreatorAuth = () => {
     affiliate,
     loading,
     error,
+    isNotAffiliate,
     isApproved: isApproved(),
     isPending: isPending(),
     isSuspended: isSuspended(),
@@ -123,8 +146,7 @@ export const useIsCreator = (): boolean => {
  * @returns boolean indicando se pode acessar o dashboard
  */
 export const useCreatorDashboardAccess = (): boolean => {
-  const { isApproved } = useCreatorAuth();
-  const isAffiliate = useIsCreator();
+  const { isApproved, isNotAffiliate } = useCreatorAuth();
 
-  return isAffiliate && isApproved;
+  return !isNotAffiliate && isApproved;
 };

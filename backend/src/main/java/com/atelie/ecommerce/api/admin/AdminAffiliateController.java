@@ -170,12 +170,18 @@ return ResponseEntity.ok(affiliateMapper.toDTO(affiliate, doc, cellphone));
         return ResponseEntity.ok(commissionMapper.toStatementDTO(commissions));
     }
 
-    @GetMapping("/{id}/metrics")
-    @Operation(summary = "Obter métricas consolidadas de um criador")
-    public ResponseEntity<AffiliateMetricsDTO> getMetrics(@PathVariable UUID id) {
-        // Garantir que o criador exista (Dispara 404 se não encontrado)
-        affiliateService.findById(id);
-        
-        return ResponseEntity.ok(metricsService.getDashboardMetrics(id));
-    }
+@GetMapping("/{id}/metrics")
+ @Operation(summary = "Obter métricas consolidadas de um criador")
+ public ResponseEntity<AffiliateMetricsDTO> getMetrics(@PathVariable UUID id) {
+ // Garantir que o criador exista (Dispara 404 se não encontrado)
+ affiliateService.findById(id);
+
+ return ResponseEntity.ok(metricsService.getDashboardMetrics(id));
+ }
+
+ @GetMapping("/metrics")
+ @Operation(summary = "Obter métricas consolidadas de todos os criadores")
+ public ResponseEntity<List<AffiliateMetricsDTO>> getAllMetrics() {
+ return ResponseEntity.ok(metricsService.getAllDashboardMetrics());
+ }
 }

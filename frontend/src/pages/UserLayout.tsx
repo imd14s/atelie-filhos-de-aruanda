@@ -89,9 +89,9 @@ const UserLayout: React.FC = () => {
                 </aside>
 
                 {/* Main Content */}
-                <main className="flex-1 min-w-0">
+                <div className="flex-1 min-w-0">
                     <Outlet context={{ user }} />
-                </main>
+                </div>
             </div>
         </div>
     );

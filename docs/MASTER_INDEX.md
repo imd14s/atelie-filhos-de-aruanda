@@ -47,97 +47,75 @@ Identifique a área de atuação e leia o respective mapa:
      5. Refatorar se necessário
    - Ao final sempre execulte ./pre-push.sh para garantir que tudo esta correto.
 
-## Especificações Backend (spec/backend/)
-
-### 💳 Payment Gateway (Mercado Pago)
-- **Arquivo:** `spec/backend/payment-gateway.md`
-- **Domínio:** Payment
-- **Descrição:** Integração com Mercado Pago para processamento de pagamentos (cartão e PIX)
-
-### 🔐 Auth Controller (Autenticação)
-- **Arquivo:** `spec/backend/auth-controller.md`
-- **Domínio:** Auth
-- **Descrição:** API REST para autenticação, registro e OAuth Google
-
-### 📍 User Address Controller (Endereços)
-- **Arquivo:** `spec/backend/user-address-controller.md`
-- **Domínio:** Customer
-- **Descrição:** API REST para gestão de endereços de entrega
-
-### 📊 Analytics Service (Análises)
-- **Arquivo:** `spec/backend/analytics-service.md`
-- **Domínio:** Analytics
-- **Descrição:** Serviço de métricas e análises para dashboards administrativos
-
-### 🛍️ Product Service (Produtos)
-- **Arquivo:** `spec/backend/product-service.md`
-- **Domínio:** Catalog
-- **Descrição:** Serviço de gestão de produtos, variantes, imagens e estoque
-
-### 📦 Cart Controller (Carrinho)
-- **Arquivo:** `spec/backend/cart-controller.md`
-- **Domínio:** Cart
-- **Descrição:** API REST para gestão do carrinho de compras
-
-### 🏷️ Coupon Controller (Cupons)
-- **Arquivo:** `spec/backend/coupon-controller.md`
-- **Domínio:** Marketing
-- **Descrição:** API REST para validação e listagem de cupons de desconto
-
-### 📧 Newsletter Controller (Newsletter)
-- **Arquivo:** `spec/backend/newsletter-controller.md`
-- **Domínio:** Marketing
-- **Descrição:** API REST para gestão de assinantes de newsletter
-
-### ⭐ Review Controller (Avaliações)
-- **Arquivo:** `spec/backend/review-controller.md`
-- **Domínio:** Catalog
-- **Descrição:** API REST para gestão de avaliações de produtos
-
-### 📂 Category Controller (Categorias)
-- **Arquivo:** `spec/backend/category-controller.md`
-- **Domínio:** Catalog
-- **Descrição:** API REST para gestão de categorias de produtos
-
-### 📝 Blog Controller (Blog)
-- **Arquivo:** `spec/backend/blog-controller.md`
-- **Domínio:** Content
-- **Descrição:** API REST pública para artigos do blog
-
-### 📅 Subscription Plan Controller (Planos)
-- **Arquivo:** `spec/backend/subscription-plan-controller.md`
-- **Domínio:** Subscription
-- **Descrição:** API REST para gestão de planos de assinatura
-
-### 👤 User Subscription Controller (Assinaturas)
-- **Arquivo:** `spec/backend/user-subscription-controller.md`
-- **Domínio:** Subscription
-- **Descrição:** API REST para gestão de assinaturas do usuário
-
-### ❤️ Product Favorite Controller (Favoritos)
-- **Arquivo:** `spec/backend/product-favorite-controller.md`
-- **Domínio:** Marketing
-- **Descrição:** API REST para gestão de produtos favoritos
-
-### ❓ Product Question Controller (Perguntas)
-- **Arquivo:** `spec/backend/product-question-controller.md`
-- **Domínio:** Marketing
-- **Descrição:** API REST para gestão de perguntas sobre produtos
-
-### 🛒 Abandoned Cart Controller (Carrinho Abandonado)
-- **Arquivo:** `spec/backend/abandoned-cart-controller.md`
-- **Domínio:** Marketing
-- **Descrição:** API REST para configuração de recuperação de carrinhos
-
-### 📣 Email Campaign Controller (Campanhas)
-- **Arquivo:** `spec/backend/email-campaign-controller.md`
-- **Domínio:** Marketing
-- **Descrição:** API REST para gestão de campanhas de e-mail marketing
+## Especificações Globais (docs/spec/)
 
 ### 🎯 Creator Program (Criadores de Conteúdo)
 - **Arquivo:** `spec/creator-program.md`
-- **Domínio:** Creator / Marketing
-- **Descrição:** Programa de afiliados com gestão de creators, cupons únicos e comissões
-- **Backend:** `./backend/docs/creator-domain.md`
-- **Dashboard Admin:** `./dashboard-admin/docs/creator-management.md`
-- **Frontend Loja:** `./frontend/docs/creator-dashboard.md`
+- **Domínio:** Affiliate / Marketing
+- **Descrição:** Programa de afiliados com gestão de criadores, cupons únicos e comissões
+
+### 💳 Checkout & Payment
+- **Arquivo:** `spec/checkout-payment.md`
+- **Domínio:** Sales / Payment
+- **Descrição:** Checkout unificado, processamento de pagamentos (PIX, cartão), gestão de cartões salvos
+
+### 🧾 Fiscal & Invoice
+- **Arquivo:** `spec/fiscal-invoice.md`
+- **Domínio:** Fiscal
+- **Descrição:** Emissão de notas fiscais, gestão de integrações fiscais (Tiny, Bling, ENotas)
+
+### 🔗 Webhooks
+- **Arquivo:** `spec/webhooks.md`
+- **Domínio:** Infrastructure / Payment
+- **Descrição:** Processamento de webhooks Mercado Pago (pagamentos e assinaturas) com validação HMAC
+
+### 🔄 Subscriptions
+- **Arquivo:** `spec/subscriptions.md`
+- **Domínio:** Subscription
+- **Descrição:** Gestão de assinaturas recorrentes, planos, cupons e personalização
+
+### 📦 Inventory & Stock
+- **Arquivo:** `spec/inventory-stock.md`
+- **Domínio:** Inventory
+- **Descrição:** Gestão de estoque, movimentos, ajustes e alertas de estoque baixo
+
+### 🛡️ Admin & RBAC
+- **Arquivo:** `spec/admin-rbac.md`
+- **Domínio:** Admin / Security
+- **Descrição:** Gestão de usuários administrativos, RBAC, feature flags e auditoria
+
+### 📧 Marketing & Email
+- **Arquivo:** `spec/marketing-email.md`
+- **Domínio:** Marketing
+- **Descrição:** Newsletter, campanhas, automações, favoritos, perguntas e métricas de marketing
+
+### 🖼️ Media & Gallery
+- **Arquivo:** `spec/media-gallery.md`
+- **Domínio:** Media
+- **Descrição:** Upload, gestão e CDN de imagens e vídeos
+
+### 📊 Analytics & Dashboard
+- **Arquivo:** `spec/analytics.md`
+- **Domínio:** Analytics
+- **Descrição:** Métricas, dashboards, funil de conversão e rastreamento de eventos
+
+### 📞 CRM & Contact
+- **Arquivo:** `spec/crm-contact.md`
+- **Domínio:** CRM
+- **Descrição:** Formulário de contato, mensagens e suporte ao cliente
+
+### ⚙️ Settings & Configuration
+- **Arquivo:** `spec/settings.md`
+- **Domínio:** Configuration
+- **Descrição:** Configurações de pagamento, provedores, IA, feature flags
+
+### 🏥 Health & System
+- **Arquivo:** `spec/health.md`
+- **Domínio:** Infrastructure
+- **Descrição:** Healthcheck, cache, cleanup e validação de documentos
+
+---
+
+## Especificações Backend (backend/docs/)
+
+> ⚠️ **Nota:** Estas especificações estão sendo migradas para `docs/spec/` para manter consistência global. Os arquivos abaixo permanecem para referência técnica.

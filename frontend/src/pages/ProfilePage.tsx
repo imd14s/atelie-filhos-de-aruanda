@@ -1,5 +1,5 @@
 import React, { useState, ChangeEvent } from 'react';
-import { User as UserIcon, Shield, CreditCard, ChevronRight, MapPin, Bell, Lock, Gift, Mail, AlertTriangle, X, Loader2, Camera, Sparkles } from 'lucide-react';
+import { User as UserIcon, Shield, CreditCard, ChevronRight, MapPin, Bell, Lock, Gift, Mail, AlertTriangle, X, Loader2, Camera, Sparkles, ShoppingBag } from 'lucide-react';
 import Cropper, { Area, Point } from 'react-easy-crop';
 import { getCroppedImg } from '../utils/imageUtils';
 import { useOutletContext, useNavigate, Link } from 'react-router-dom';

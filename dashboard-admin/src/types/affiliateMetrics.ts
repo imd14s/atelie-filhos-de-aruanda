@@ -49,9 +49,10 @@ export interface AdminAffiliateMetrics {
   affiliateName: string;
   affiliateEmail: string;
   status: string;
+  lastSaleAt?: string;
   totalSales: number;
   totalCommission: number;
   pendingCommission: number;
   availableCommission: number;
-  lastSaleAt?: string;
+  paidCommission: number;
 }

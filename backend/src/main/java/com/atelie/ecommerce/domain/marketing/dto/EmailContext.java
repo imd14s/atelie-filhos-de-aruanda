@@ -71,6 +71,10 @@ public record EmailContext(
         return new EmailContext(name, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
+    public static EmailContext forCommentModeration(String userName, String articleTitle, String commentContent, String status, String statusMessage) {
+        return new EmailContext(null, null, null, null, null, null, null, null, null, null, null, null, statusMessage, null, userName, articleTitle, commentContent, null, null, status, null, null);
+    }
+
     public static EmailContext empty() {
         return new EmailContext(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }

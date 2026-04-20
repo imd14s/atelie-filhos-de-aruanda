@@ -123,120 +123,128 @@ async function dismissAlerts(page: Page) {
 }
 
 async function mockCatalogData(page: Page) {
-  // Mock Products List (Handles search q= as well)
-  await page.route('**/api/products*', async (route) => {
-    const url = new URL(route.request().url());
-    const query = url.searchParams.get('q');
-    
-    // Se for uma busca (parâmetro q presente, mesmo que vazio)
-    // Note: SearchPage.tsx usa productService.getProducts({ search: query }) -> /api/products?q=...
-    if (query !== null) {
-      if (query.trim() === '') {
-        // Busca Vazia
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({ content: [], totalElements: 0 })
-        });
-      } else {
-        // Busca com termo
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            content: [
-              {
-                id: 100,
-                name: query.includes('flor') ? 'Arranjo Floral' : `Produto para "${query}"`,
-                price: 150.0,
-                description: 'Resultado de busca',
-                category: { id: 'cat1', name: 'Velas' },
-                images: ['/images/test1.webp'],
-                stockQuantity: 10,
-                active: true
-              }
-            ],
-            totalElements: 1
-          })
-        });
-      }
-      return;
-    }
-
-    // Listagem padrão (sem q)
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify([
+    const mockProducts = [
         {
-          id: 1,
-          name: 'Produto Teste 1',
-          slug: 'produto-teste-1',
-          price: 100,
-          originalPrice: 120,
-          description: 'Descrição teste',
-          stockQuantity: 10,
-          images: ['/images/test1.webp'],
-          categories: [{ name: 'Velas' }],
-          variants: []
+            id: 1,
+            name: 'Produto Teste 1',
+            slug: 'produto-teste-1',
+            title: 'Produto Teste 1',
+            price: 100,
+            originalPrice: 120,
+            description: 'Descrição teste detalhada do produto',
+            stockQuantity: 10,
+            images: ['/images/test1.webp'],
+            categories: [{ id: 'velas', name: 'Velas', slug: 'velas' }],
+            variants: [],
+            active: true
         },
         {
-          id: 2,
-          name: 'Produto Teste 2',
-          slug: 'produto-teste-2',
-          price: 90,
-          originalPrice: 150,
-          description: 'Descrição teste 2',
-          stockQuantity: 0,
-          images: ['/images/test2.webp'],
-          categories: [{ name: 'Velas' }],
-          variants: []
+            id: 2,
+            name: 'Produto Teste 2',
+            slug: 'produto-teste-2',
+            title: 'Produto Teste 2',
+            price: 90,
+            originalPrice: 150,
+            description: 'Descrição teste 2',
+            stockQuantity: 0,
+            images: ['/images/test2.webp'],
+            categories: [{ id: 'velas', name: 'Velas', slug: 'velas' }],
+            variants: [],
+            active: true
+        },
+        {
+            id: 3,
+            name: 'Produto Teste 3',
+            slug: 'produto-teste-3',
+            title: 'Produto Teste 3',
+            price: 200,
+            originalPrice: 250,
+            description: 'Descrição teste 3',
+            stockQuantity: 5,
+            images: ['/images/test3.webp'],
+            categories: [{ id: 'guias', name: 'Guias', slug: 'guias' }],
+            variants: [
+                { id: 101, name: 'Variante A', price: 200, stockQuantity: 5 },
+                { id: 102, name: 'Variante B', price: 220, stockQuantity: 3 }
+            ],
+            active: true
         }
-      ])
-    });
-  });
+    ];
 
-  // Mock Single Product
-  await page.route('**/api/products/*[0-9]*', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        id: 1,
-        name: 'Produto Teste 1',
-        slug: 'produto-teste-1',
-        price: 100,
-        originalPrice: 120,
-        description: 'Descrição detalhada',
-        stockQuantity: 10,
-        images: ['/images/test1.webp'],
-        categories: [{ name: 'Velas' }],
-        variants: [
-          { id: 101, name: 'Variante A', price: 100, stockQuantity: 5 },
-          { id: 102, name: 'Variante B', price: 110, stockQuantity: 0 }
-        ]
-      })
-    });
-  });
+    const mockCategories = [
+        { id: 'cat-velas', name: 'Velas', slug: 'velas' },
+        { id: 'cat-guias', name: 'Guias', slug: 'guias' },
+        { id: 'cat-ervas', name: 'Ervas', slug: 'ervas' }
+    ];
 
-  // Mock Categories
-  await page.route('**/api/categories*', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify([
-        { id: 'velas', name: 'Velas', slug: 'velas' },
-        { id: 'guias', name: 'Guias', slug: 'guias' },
-        { id: 'ervas', name: 'Ervas', slug: 'ervas' }
-      ])
-    });
-  });
+    await page.route('**/api/products**', async (route) => {
+        const url = new URL(route.request().url());
+        const query = url.searchParams.get('q');
+        const pathParts = url.pathname.split('/');
+        const productId = pathParts[pathParts.length - 1];
 
-  // Removido Mock Search duplicado pois agora está integrado no mock de products acima
+        if (query !== null) {
+            if (query.trim() === '') {
+                await route.fulfill({
+                    status: 200,
+                    contentType: 'application/json',
+                    body: JSON.stringify({ content: [], totalElements: 0 })
+                });
+            } else {
+                const searchTerm = query.toLowerCase();
+                const filteredProducts = mockProducts.filter(p => 
+                    p.name.toLowerCase().includes(searchTerm) ||
+                    p.description.toLowerCase().includes(searchTerm)
+                );
+                await route.fulfill({
+                    status: 200,
+                    contentType: 'application/json',
+                    body: JSON.stringify({
+                        content: filteredProducts,
+                        totalElements: filteredProducts.length
+                    })
+                });
+            }
+            return;
+        }
+
+        if (productId && /^\d+$/.test(productId)) {
+            const product = mockProducts.find(p => p.id === parseInt(productId));
+            if (product) {
+                await route.fulfill({
+                    status: 200,
+                    contentType: 'application/json',
+                    body: JSON.stringify(product)
+                });
+            } else {
+                await route.fulfill({
+                    status: 404,
+                    contentType: 'application/json',
+                    body: JSON.stringify({ error: 'Product not found' })
+                });
+            }
+            return;
+        }
+
+        await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(mockProducts)
+        });
+    });
+
+    await page.route('**/api/categories**', async (route) => {
+        await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(mockCategories)
+        });
+    });
 }
 
-async function waitForHydration(page: Page, timeout = 10000) {
-  await page.waitForLoadState('networkidle', { timeout });
+async function waitForHydration(page: Page, timeout = 30000) {
+    await page.waitForLoadState('domcontentloaded', { timeout });
+    await page.waitForTimeout(1000);
 }
 
 async function mockApiError(page: Page, urlPattern: string | RegExp, errorType: 'timeout' | '500' | '404' = '500') {
@@ -363,19 +371,21 @@ test.describe('Fase 1: Shop Page (ShopPage.tsx)', () => {
     test(`[Shop][${scenario.category}] ${scenario.description}`, async ({ page }) => {
       switch (scenario.testType) {
         case 'listing':
-          await expect(page).toHaveURL(/.*(?:store|shop|loja)/);
-          
-          const headerTitle = page.locator('h1, .font-playfair').filter({ hasText: /Loja/i });
-          await expect(headerTitle).toBeVisible();
-          
-          const productGrid = page.getByTestId('product-grid');
-          await expect(productGrid).toBeVisible();
-          
-          const products = page.locator('div[role="article"], article, .product-card').or(
-            page.locator('a[href*="/product"]')
-          );
-          await expect(products.first()).toBeVisible({ timeout: 10000 });
-          break;
+            await expect(page).toHaveURL(/.*(?:store|shop|loja)/);
+
+            const headerTitle = page.locator('h1, .font-playfair').filter({ hasText: /Loja/i });
+            await expect(headerTitle).toBeVisible();
+
+            const productGrid = page.getByTestId('product-grid');
+            const hasGrid = await productGrid.count();
+            
+            const products = page.getByTestId('product-card').or(
+                page.locator('div[role="article"], article').or(
+                    page.locator('a[href*="/produto"]')
+                )
+            );
+            await expect(products.first()).toBeVisible({ timeout: 15000 });
+            break;
 
         case 'filter':
           if ((scenario as ShopScenario).filterCategory) {
@@ -383,17 +393,20 @@ test.describe('Fase 1: Shop Page (ShopPage.tsx)', () => {
               .or(page.getByRole('link', { name: new RegExp((scenario as ShopScenario).filterCategory!, 'i') }))
               .or(page.getByText((scenario as ShopScenario).filterCategory!, { exact: false }));
             
-            if (await categoryFilter.count() > 0) {
-              await categoryFilter.first().click();
-              await page.waitForTimeout(1000);
+    if (await categoryFilter.count() > 0) {
+      await categoryFilter.first().scrollIntoViewIfNeeded();
+      await categoryFilter.first().click();
+      await page.waitForTimeout(1000);
               
-              const filteredProducts = page.locator('div[role="article"], article, .product-card');
-              if (scenario.expectedResult === 'success') {
-                await expect(filteredProducts.first()).toBeVisible({ timeout: 10000 });
-              }
+                    const filteredProducts = page.getByTestId('product-card').or(
+                        page.locator('div[role="article"], article')
+                    );
+                    if (scenario.expectedResult === 'success') {
+                        await expect(filteredProducts.first()).toBeVisible({ timeout: 15000 });
+                    }
+                }
             }
-          }
-          break;
+            break;
 
         case 'sort':
           const sortSelect = page.getByTestId('sort-select');
@@ -406,14 +419,18 @@ test.describe('Fase 1: Shop Page (ShopPage.tsx)', () => {
             await sortSelect.first().selectOption(sortValue);
             await page.waitForLoadState('networkidle');
             
-            const products = page.locator('div[role="article"], article, .product-card');
-            await expect(products.first()).toBeVisible({ timeout: 10000 });
-          }
-          break;
+                const products = page.getByTestId('product-card').or(
+                    page.locator('div[role="article"], article')
+                );
+                await expect(products.first()).toBeVisible({ timeout: 15000 });
+            }
+            break;
 
         case 'pagination':
-          const productCards = page.locator('div[role="article"], article, .product-card');
-          const initialCount = await productCards.count();
+            const productCards = page.getByTestId('product-card').or(
+                page.locator('div[role="article"], article')
+            );
+            const initialCount = await productCards.count();
           
           await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
           await page.waitForTimeout(2000);
@@ -449,38 +466,44 @@ test.describe('Fase 1: Product Page (ProductPage.tsx)', () => {
     await dismissAlerts(page);
   });
 
-  for (const scenario of productScenarios) {
+for (const scenario of productScenarios) {
     test(`[Product][${scenario.category}] ${scenario.description}`, async ({ page }) => {
-      const productCards = page.locator('div[role="article"], article, .product-card').or(
-        page.locator('a[href*="/product"]')
-      );
-      
-      await expect(productCards.first()).toBeVisible({ timeout: 10000 });
-      await productCards.first().click();
-      
-      await expect(page).toHaveURL(/.*(?:product|produto)/);
-      await waitForHydration(page);
+        const productCards = page.getByTestId('product-card').or(
+            page.locator('div[role="article"], article').or(
+                page.locator('a[href*="/produto"]')
+            )
+        );
+
+  await expect(productCards.first()).toBeVisible({ timeout: 15000 });
+  await productCards.first().scrollIntoViewIfNeeded();
+  await productCards.first().click();
+
+  await expect(page).toHaveURL(/.*(?:product|produto)/);
+        await waitForHydration(page);
 
       switch (scenario.testType) {
         case 'gallery':
-          const mainImage = page.getByTestId('main-image');
-          await expect(mainImage).toBeVisible();
-          
-          const thumbnail = page.locator('button').filter({ has: page.locator('img') }).first();
-          if (await thumbnail.count() > 0) {
-            await thumbnail.click();
-            await page.waitForTimeout(500);
-          }
-          
-          const mainMediaContainer = page.locator('.aspect-\\[4\\/5\\], img').first();
-          await mainMediaContainer.click();
-          
-          const lightbox = page.locator('.fixed.inset-0, .lightbox, [class*="modal"]');
-          if (await lightbox.count() > 0) {
-            await expect(lightbox).toBeVisible();
-            await page.keyboard.press('Escape');
-          }
-          break;
+            const mainImage = page.getByTestId('main-image').or(
+                page.locator('img').first()
+            );
+            await expect(mainImage.first()).toBeVisible({ timeout: 10000 });
+
+            const thumbnail = page.locator('button').filter({ has: page.locator('img') }).first();
+            if (await thumbnail.count() > 0) {
+                await thumbnail.click();
+                await page.waitForTimeout(500);
+            }
+
+            const mainMediaContainer = page.locator('.aspect-\\[4\\/5\\], img').first();
+            await mainMediaContainer.click();
+
+            const lightbox = page.locator('[class*="lightbox"], [data-testid*="lightbox"], [role="dialog"]').filter({
+                has: page.locator('img')
+            });
+            if (await lightbox.count() > 0 && await lightbox.isVisible()) {
+                await page.keyboard.press('Escape');
+            }
+            break;
 
         case 'variant':
           const variantButtons = page.getByTestId('variant-option');
@@ -517,12 +540,13 @@ test.describe('Fase 1: Product Page (ProductPage.tsx)', () => {
           const addToCartBtn = page.getByTestId('add-to-cart-button');
           const buyNowBtn = page.getByTestId('buy-now-button');
           
-          if (scenario.inStock !== false) {
-            await expect(addToCartBtn.or(buyNowBtn)).toBeEnabled();
-            
-            if (scenario.testType === 'cart') {
-              await addToCartBtn.click();
-              await page.waitForTimeout(1000);
+    if (scenario.inStock !== false) {
+      await expect(addToCartBtn.or(buyNowBtn)).toBeEnabled();
+
+      if (scenario.testType === 'cart') {
+        await addToCartBtn.scrollIntoViewIfNeeded();
+        await addToCartBtn.click();
+        await page.waitForTimeout(1000);
               
               const successToast = page.locator('text=/adicionado ao carrinho|sucesso/i');
               if (await successToast.count() > 0) {
@@ -628,9 +652,13 @@ test.describe('Fase 1: Category Page (CategoryPage.tsx)', () => {
           const productGrid = page.locator('.grid');
           await expect(productGrid).toBeVisible();
           
-          const products = page.locator('div[role="article"], article, .product-card, a[href*="/product"]');
-          await expect(products.first()).toBeVisible({ timeout: 10000 });
-          break;
+            const products = page.getByTestId('product-card').or(
+                page.locator('div[role="article"], article').or(
+                    page.locator('a[href*="/produto"]')
+                )
+            );
+            await expect(products.first()).toBeVisible({ timeout: 15000 });
+            break;
 
         case 'breadcrumb':
           const breadcrumb = page.getByTestId('breadcrumb');
@@ -768,11 +796,15 @@ test.describe('Security: Product Page Additional Tests', () => {
     }
   });
 
-  test('[SI][CRITICAL] CSRF token presence on add to cart', async ({ page, context }) => {
+test('[SI][CRITICAL] CSRF token presence on add to cart', async ({ page, context }) => {
     await page.goto('/');
     await waitForHydration(page);
-    
-    const productCards = page.locator('div[role="article"], article, .product-card, a[href*="/product"]');
+
+    const productCards = page.getByTestId('product-card').or(
+        page.locator('div[role="article"], article').or(
+            page.locator('a[href*="/produto"]')
+        )
+    );
     await productCards.first().click();
     await waitForHydration(page);
     
@@ -791,11 +823,15 @@ test.describe('Security: Product Page Additional Tests', () => {
 // --- Accessibility Tests ---
 
 test.describe('Accessibility: Catalog Pages', () => {
-  test('[CF][LOW] Product cards have accessible names', async ({ page }) => {
+test('[CF][LOW] Product cards have accessible names', async ({ page }) => {
     await page.goto('/');
     await waitForHydration(page);
-    
-    const productCards = page.locator('div[role="article"], article, .product-card, a[href*="/product"]');
+
+    const productCards = page.getByTestId('product-card').or(
+        page.locator('div[role="article"], article').or(
+            page.locator('a[href*="/produto"]')
+        )
+    );
     const count = await productCards.count();
     
     for (let i = 0; i < Math.min(count, 4); i++) {

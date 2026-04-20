@@ -47,7 +47,7 @@ public class ProductFavoriteController {
             @AuthenticationPrincipal UserPrincipal principal) {
         
         UUID userId = UUID.fromString(principal.getId());
-        ProductFavorite result = favoriteService.toggleFavorite(userId, request.productId());
+        ProductFavorite result = favoriteService.toggleFavorite(userId, request.productId(), request.variantId());
         
         if (result == null) {
             return ResponseEntity.noContent().build();
@@ -60,37 +60,30 @@ public class ProductFavoriteController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> removeFavorite(
             @PathVariable UUID productId,
+            @RequestParam(required = false) UUID variantId,
             @AuthenticationPrincipal UserPrincipal principal) {
         
         UUID userId = UUID.fromString(principal.getId());
-        favoriteService.removeFavorite(userId, productId);
+        favoriteService.removeFavorite(userId, productId, variantId);
         return ResponseEntity.noContent().build();
     }
  
-    @GetMapping("/ranking")
-    public ResponseEntity<List<FavoriteRankingDTO>> getRanking() {
-        List<FavoriteRankingDTO> ranking = favoriteService.getRanking().stream()
-                .map(pf -> new FavoriteRankingDTO(
-                        pf.getProductId(),
-                        pf.getProductName(),
-                        pf.getProductImage(),
-                        pf.getProductPrice(),
-                        0L
-                ))
-                .toList();
-        return ResponseEntity.ok(ranking);
-    }
- 
-    private FavoriteResponseDTO toResponseDTO(ProductFavorite domain) {
-        if (domain == null) return null;
-        return new FavoriteResponseDTO(
-                domain.getUserId(),
-                domain.getProductId(),
-                domain.getProductName(),
-                domain.getProductImage(),
-                domain.getProductPrice(),
-                null,
-                domain.getCreatedAt()
-        );
-    }
+	@GetMapping("/ranking")
+	public ResponseEntity<List<FavoriteRankingDTO>> getRanking() {
+		return ResponseEntity.ok(favoriteService.getRankingDTO());
+	}
+
+	private FavoriteResponseDTO toResponseDTO(ProductFavorite domain) {
+		if (domain == null) return null;
+		return new FavoriteResponseDTO(
+			domain.getUserId(),
+			domain.getProductId(),
+			domain.getVariantId(),
+			domain.getProductName(),
+			domain.getProductImage(),
+			domain.getProductPrice(),
+			null,
+			domain.getCreatedAt()
+		);
+	}
 }

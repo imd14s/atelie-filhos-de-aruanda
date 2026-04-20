@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { UserCircle, TrendingUp, DollarSign, FileText, Share2, MessageCircle, Loader2, AlertTriangle } from 'lucide-react';
+import { UserCircle, TrendingUp, DollarSign, FileText, Share2, MessageCircle, AlertTriangle, ChevronLeft } from 'lucide-react';
 import { useCreatorAuth } from '../../hooks/useCreatorAuth';
 import { creatorService } from '@/services/creatorService';
 import { CreatorDashboard } from '../../components/creator/CreatorDashboard';
@@ -10,43 +10,39 @@ import { AffiliateMetrics } from '@/types'
 import { AffiliateCoupon } from '@/types'
 import { AffiliateCommission } from '@/types'
 import SEO from '../../components/SEO';
+import Button from '../../components/ui/Button';
+import Spinner from '../../components/ui/Spinner';
 
-/**
- * Página do Dashboard do Affiliate
- * Central do afiliado no perfil do usuário
- */
 const AffiliateHubPage: React.FC = () => {
   const navigate = useNavigate();
   const { affiliate, loading: affiliateLoading, error: affiliateError, refresh } = useCreatorAuth();
-  
+
   const [metrics, setMetrics] = useState<AffiliateMetrics | null>(null);
   const [coupon, setCoupon] = useState<AffiliateCoupon | null>(null);
   const [commissions, setCommissions] = useState<AffiliateCommission[]>([]);
-  
+
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'dashboard' | 'coupons' | 'commissions'>('dashboard');
 
   useEffect(() => {
     const fetchData = async () => {
+      if (!affiliate || affiliate.status !== 'APPROVED') return;
+      
       setLoading(true);
       setError(null);
-      
+
       try {
-        // Buscar métricas
         const metricsData = await creatorService.getMetrics();
         setMetrics(metricsData);
-        
-        // Buscar cupom
+
         try {
           const couponData = await creatorService.getCoupon();
           setCoupon(couponData);
         } catch (couponErr) {
           console.warn('Erro ao buscar cupom:', couponErr);
-          // Cupom pode não existir ainda
         }
-        
-        // Buscar comissões
+
         const commissionsData = await creatorService.getCommissions();
         setCommissions(commissionsData);
       } catch (err) {
@@ -57,34 +53,25 @@ const AffiliateHubPage: React.FC = () => {
       }
     };
 
-    // Apenas fetch se estiver aprovado
-    if (affiliate?.status === 'APPROVED') {
-      fetchData();
-    }
+    fetchData();
   }, [affiliate?.status]);
 
-  // Verificar se está aprovado
-  if (!affiliateLoading && affiliate?.status !== 'APPROVED') {
+  if (!affiliateLoading && (!affiliate || affiliate.status !== 'APPROVED')) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-lg shadow-md p-8 max-w-md text-center">
-          <AlertTriangle size={48} className="mx-auto text-yellow-500 mb-4" />
-          <h2 className="text-2xl font-bold text-gray-800 mb-2">
-            {affiliate?.status === 'PENDING' 
-              ? 'Aguardando Aprovação' 
-              : 'Acesso Restrito'}
+      <div className="min-h-screen bg-[var(--branco-off-white)] flex items-center justify-center p-4">
+        <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-8 max-w-md text-center">
+          <AlertTriangle size={48} className="mx-auto text-[#C9A24D] mb-4" />
+          <h2 className="text-2xl font-playfair font-bold text-[#0f2A44] mb-2">
+            {affiliate?.status === 'PENDING' ? 'Aguardando Aprovação' : 'Acesso Restrito'}
           </h2>
-          <p className="text-gray-600 mb-6">
+          <p className="text-[#0f2A44]/70 mb-6 font-lato text-sm">
             {affiliate?.status === 'PENDING'
               ? 'Sua solicitação para se tornar affiliate está sendo analisada. Você receberá um e-mail quando for aprovado.'
               : 'Você ainda não tem acesso ao dashboard do affiliate.'}
           </p>
-          <button
-            onClick={() => navigate('/perfil')}
-            className="bg-blue-500 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-600 transition-colors"
-          >
+          <Button variant="primary" onClick={() => navigate('/perfil')}>
             Voltar ao Perfil
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -92,10 +79,10 @@ const AffiliateHubPage: React.FC = () => {
 
   if (affiliateLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-[var(--branco-off-white)] flex items-center justify-center">
         <div className="flex items-center gap-2">
-          <Loader2 size={24} className="animate-spin text-blue-500" />
-          <p className="text-gray-600">Carregando...</p>
+          <Spinner size={24} />
+          <p className="text-[#0f2A44]/70 font-lato text-sm">Carregando...</p>
         </div>
       </div>
     );
@@ -115,34 +102,40 @@ const AffiliateHubPage: React.FC = () => {
 
   return (
     <>
-      <SEO 
-        title="Central do Afiliado | Ateliê Filhos de Aruanda" 
-        description="Acompanhe suas vendas, comissões e gerencie seu cupom de afiliado." 
+      <SEO
+        title="Central do Afiliado | Ateliê Filhos de Aruanda"
+        description="Acompanhe suas vendas, comissões e gerencie seu cupom de afiliado."
       />
-      
-      <div className="min-h-screen bg-gray-50 pb-12">
-        {/* Header */}
-        <div className="bg-gradient-to-r from-blue-600 to-blue-800 text-white py-12">
+
+      <div className="min-h-screen bg-[var(--branco-off-white)] pb-12">
+        <div className="bg-gradient-to-r from-[#0f2A44] to-[#0f2A44]/90 text-white py-12">
           <div className="max-w-6xl mx-auto px-4">
+            <button
+              onClick={() => navigate('/perfil')}
+              className="flex items-center gap-2 text-white/70 hover:text-white mb-6 transition-colors font-lato text-xs uppercase tracking-widest"
+            >
+              <ChevronLeft size={16} />
+              Voltar ao Perfil
+            </button>
+            
             <div className="flex items-center gap-4 mb-4">
-              <div className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center">
-                <UserCircle size={40} />
+              <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center">
+                <UserCircle size={40} className="text-[#C9A24D]" />
               </div>
               <div>
-                <h1 className="text-3xl font-bold">Central do Afiliado</h1>
-                <p className="text-blue-100">
+                <h1 className="text-3xl font-playfair font-bold">Central do Afiliado</h1>
+                <p className="text-white/70 font-lato text-sm mt-1">
                   {affiliate?.name} • {affiliate?.code}
                 </p>
               </div>
             </div>
-            
-            {/* Status Badge */}
+
             <div className="flex gap-2 mt-4">
-              <span className="bg-white/20 px-3 py-1 rounded-full text-sm font-medium">
-                Status: {affiliate?.status}
+              <span className="bg-[#C9A24D]/20 px-3 py-1 rounded-full text-xs font-lato uppercase tracking-wider">
+                {affiliate?.status}
               </span>
               {affiliate?.commissionRate && (
-                <span className="bg-white/20 px-3 py-1 rounded-full text-sm font-medium">
+                <span className="bg-white/10 px-3 py-1 rounded-full text-xs font-lato uppercase tracking-wider">
                   Comissão: {affiliate.commissionRate}%
                 </span>
               )}
@@ -150,16 +143,14 @@ const AffiliateHubPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Conteúdo Principal */}
         <div className="max-w-6xl mx-auto px-4 -mt-8">
-          {/* Tabs de Navegação */}
-          <div className="flex gap-2 mb-6 bg-white rounded-lg shadow-sm p-2">
+          <div className="flex gap-2 mb-6 bg-white rounded-lg shadow-sm border border-gray-100 p-2">
             <button
               onClick={() => setActiveTab('dashboard')}
-              className={`flex-1 py-3 px-4 rounded-md font-medium transition-colors flex items-center justify-center gap-2 ${
+              className={`flex-1 py-3 px-4 rounded-md font-lato text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
                 activeTab === 'dashboard'
-                  ? 'bg-blue-500 text-white'
-                  : 'text-gray-600 hover:bg-gray-100'
+                  ? 'bg-[#0f2A44] text-white'
+                  : 'text-[#0f2A44]/60 hover:bg-[#0f2A44]/5 hover:text-[#0f2A44]'
               }`}
             >
               <TrendingUp size={18} />
@@ -167,10 +158,10 @@ const AffiliateHubPage: React.FC = () => {
             </button>
             <button
               onClick={() => setActiveTab('coupons')}
-              className={`flex-1 py-3 px-4 rounded-md font-medium transition-colors flex items-center justify-center gap-2 ${
+              className={`flex-1 py-3 px-4 rounded-md font-lato text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
                 activeTab === 'coupons'
-                  ? 'bg-blue-500 text-white'
-                  : 'text-gray-600 hover:bg-gray-100'
+                  ? 'bg-[#0f2A44] text-white'
+                  : 'text-[#0f2A44]/60 hover:bg-[#0f2A44]/5 hover:text-[#0f2A44]'
               }`}
             >
               <Share2 size={18} />
@@ -178,10 +169,10 @@ const AffiliateHubPage: React.FC = () => {
             </button>
             <button
               onClick={() => setActiveTab('commissions')}
-              className={`flex-1 py-3 px-4 rounded-md font-medium transition-colors flex items-center justify-center gap-2 ${
+              className={`flex-1 py-3 px-4 rounded-md font-lato text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
                 activeTab === 'commissions'
-                  ? 'bg-blue-500 text-white'
-                  : 'text-gray-600 hover:bg-gray-100'
+                  ? 'bg-[#0f2A44] text-white'
+                  : 'text-[#0f2A44]/60 hover:bg-[#0f2A44]/5 hover:text-[#0f2A44]'
               }`}
             >
               <FileText size={18} />
@@ -189,51 +180,52 @@ const AffiliateHubPage: React.FC = () => {
             </button>
           </div>
 
-          {/* Conteúdo das Tabs */}
           {activeTab === 'dashboard' && (
             <div className="space-y-6">
-              <CreatorDashboard 
-                metrics={metrics} 
-                loading={loading} 
-                error={error} 
+              <CreatorDashboard
+                metrics={metrics}
+                loading={loading}
+                error={error}
               />
-              
-              {/* Resumo Rápido */}
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <MyCoupons 
-                  coupon={coupon} 
-                  loading={loading} 
+                <MyCoupons
+                  coupon={coupon}
+                  loading={loading}
                   error={null}
                   onShare={handleShare}
                 />
-                
+
                 <div className="bg-white rounded-lg shadow-sm p-6 border border-gray-100">
-                  <h3 className="text-lg font-bold text-gray-800 mb-4">Ações Rápidas</h3>
+                  <h3 className="text-lg font-playfair font-bold text-[#0f2A44] mb-4">Ações Rápidas</h3>
                   <div className="space-y-3">
-                    <button
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start"
                       onClick={() => setActiveTab('coupons')}
-                      className="w-full bg-blue-50 text-blue-600 py-3 rounded-lg font-bold hover:bg-blue-100 transition-colors flex items-center justify-center gap-2"
                     >
                       <Share2 size={18} />
                       Compartilhar Cupom
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start"
                       onClick={() => setActiveTab('commissions')}
-                      className="w-full bg-green-50 text-green-600 py-3 rounded-lg font-bold hover:bg-green-100 transition-colors flex items-center justify-center gap-2"
                     >
                       <DollarSign size={18} />
                       Ver Comissões
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start"
                       onClick={() => creatorService.sendSupportMessage({
                         affiliateId: affiliate?.id || '',
                         message: 'Preciso de ajuda com...'
                       }).then(() => alert('Mensagem enviada!')).catch(console.error)}
-                      className="w-full bg-purple-50 text-purple-600 py-3 rounded-lg font-bold hover:bg-purple-100 transition-colors flex items-center justify-center gap-2"
                     >
                       <MessageCircle size={18} />
                       Falar com Suporte
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -241,19 +233,19 @@ const AffiliateHubPage: React.FC = () => {
           )}
 
           {activeTab === 'coupons' && (
-            <MyCoupons 
-              coupon={coupon} 
-              loading={loading} 
+            <MyCoupons
+              coupon={coupon}
+              loading={loading}
               error={error}
               onShare={handleShare}
             />
           )}
 
           {activeTab === 'commissions' && (
-            <CommissionStatement 
-              commissions={commissions} 
-              loading={loading} 
-              error={error} 
+            <CommissionStatement
+              commissions={commissions}
+              loading={loading}
+              error={error}
             />
           )}
         </div>

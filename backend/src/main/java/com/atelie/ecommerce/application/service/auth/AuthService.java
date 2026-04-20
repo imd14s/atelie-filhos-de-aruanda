@@ -63,12 +63,14 @@ public com.atelie.ecommerce.application.dto.auth.LoginResponse login(String emai
         // Strict role validation based on the target Application (App-ID)
         validateAppAccess(user.getRole(), appId, email);
 
-        if (Boolean.FALSE.equals(user.getEmailVerified())) {
-                throw new com.atelie.ecommerce.domain.exception.BusinessException(
-                        "Please verify your email before logging in.");
-        }
+if (Boolean.FALSE.equals(user.getEmailVerified())) {
+        throw new com.atelie.ecommerce.domain.exception.BusinessException(
+        "Please verify your email before logging in.");
+    }
 
-        Authentication auth = authenticationManager.authenticate(
+    validateLoginAttempts(user);
+
+    Authentication auth = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(email, password));
 
         String token = tokenProvider.generateToken(auth);
@@ -432,8 +434,34 @@ public com.atelie.ecommerce.application.dto.auth.LoginResponse login(String emai
                 log.warn("[AuthService] Access denied to Store for ADMIN/EMPLOYEE: {}", email);
                 throw new AccessDeniedException("Access denied: Staff must use the Dashboard.");
             }
-        } else {
-            throw new AccessDeniedException("Invalid application identifier.");
+} else {
+        throw new AccessDeniedException("Invalid application identifier.");
+    }
+}
+
+    private void validateLoginAttempts(User user) {
+        LocalDateTime now = LocalDateTime.now();
+
+        if (user.getLoginLockedUntil() != null && user.getLoginLockedUntil().isAfter(now)) {
+            long minutesLeft = java.time.Duration.between(now, user.getLoginLockedUntil()).toMinutes();
+            throw new com.atelie.ecommerce.domain.exception.BusinessException(
+                    "Conta temporariamente bloqueada devido a múltiplas tentativas de login. Tente novamente em " + minutesLeft + " minutos.");
         }
+
+        user.setLoginAttempts(0);
+        user.setLoginLockedUntil(null);
+    }
+
+    public void recordFailedLogin(User user) {
+        int attempts = user.getLoginAttempts() != null ? user.getLoginAttempts() : 0;
+        attempts++;
+
+        if (attempts >= 5) {
+            user.setLoginLockedUntil(LocalDateTime.now().plusMinutes(15));
+            log.warn("[SECURITY] Usuário {} bloqueado temporariamente após {} tentativas de login falhas", user.getEmail(), attempts);
+        }
+
+        user.setLoginAttempts(attempts);
+        userRepository.save(user);
     }
 }

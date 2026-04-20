@@ -162,10 +162,22 @@ export const AffiliateAdminService = {
 
   /**
    * Get all affiliates metrics summary for admin dashboard
+   * Maps backend fields to frontend interface
    * @returns List of all affiliate metrics
    */
   getAllAffiliatesMetrics: async (): Promise<AdminAffiliateMetrics[]> => {
-    const { data } = await api.get<AdminAffiliateMetrics[]>('/admin/affiliates/metrics');
-    return data;
+    const { data } = await api.get<any[]>('/admin/affiliates/metrics');
+    return data.map((item: any) => ({
+      affiliateId: item.affiliateId,
+      affiliateName: item.affiliateName,
+      affiliateEmail: item.affiliateEmail,
+      status: item.status,
+      lastSaleAt: item.lastSaleAt,
+      totalSales: item.totalSales != null ? Number(item.totalSales) : 0,
+      totalCommission: item.totalCommissions != null ? Number(item.totalCommissions) : 0,
+      pendingCommission: item.pendingCommissions != null ? Number(item.pendingCommissions) : 0,
+      availableCommission: item.availableCommissions != null ? Number(item.availableCommissions) : 0,
+      paidCommission: item.paidCommissions != null ? Number(item.paidCommissions) : 0,
+    }));
   },
 };

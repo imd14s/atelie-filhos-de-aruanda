@@ -147,3 +147,177 @@ pending → approved / rejected / suspended
 - **Application**: `com.atelie.ecommerce.application.service.creator`
 - **API**: `com.atelie.ecommerce.api.creator`, `com.atelie.ecommerce.api.admin`
 - **Infrastructure**: `com.atelie.ecommerce.infrastructure.persistence.creator`
+
+---
+
+## APIs REST (Technical Details)
+
+### Estrutura de Pacotes
+
+```
+backend/src/main/java/com/atelie/ecommerce/
+├── api/affiliate/
+│   ├── AdminAffiliateController.java      # APIs administrativas (/api/admin/affiliates)
+│   ├── AffiliateController.java          # APIs do creator (/api/affiliate)
+│   └── AffiliatePublicController.java    # APIs públicas (/api/affiliate)
+├── application/service/affiliate/
+│   ├── AffiliateService.java
+│   ├── AffiliateCommissionService.java
+│   ├── AffiliateCouponService.java
+│   └── AffiliateMetricsService.java
+└── application/dto/affiliate/
+    ├── AffiliateDTO.java
+    ├── AffiliateRequest.java
+    ├── AffiliateApprovalRequest.java
+    ├── AffiliateMetricsDTO.java
+    └── AffiliateCommissionDTO.java
+```
+
+### Endpoints
+
+#### Admin Affiliate (`/api/admin/affiliates`) - RBAC: ADMIN
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/api/admin/affiliates` | Listar criadores com paginação e filtro |
+| GET | `/api/admin/affiliates/{id}` | Buscar criador por ID |
+| POST | `/api/admin/affiliates` | Criar usuário + criador simultaneamente |
+| PATCH | `/api/admin/affiliates/{id}` | Atualizar dados do criador |
+| POST | `/api/admin/affiliates/{id}/approve` | Aprovar criador e configurar cupom |
+| POST | `/api/admin/affiliates/{id}/reject` | Rejeitar solicitação |
+| POST | `/api/admin/affiliates/{id}/suspend` | Suspender criador |
+| POST | `/api/admin/affiliates/{id}/reinstate` | Reativar criador suspenso |
+| PATCH | `/api/admin/affiliates/{id}/commission` | Atualizar taxa de comissão |
+| PATCH | `/api/admin/affiliates/{id}/coupon` | Atualizar desconto do cupom |
+| GET | `/api/admin/affiliates/{id}/commissions` | Extrato de comissões |
+| GET | `/api/admin/affiliates/{id}/metrics` | Métricas consolidadas |
+
+#### Affiliate Dashboard (`/api/affiliate`) - RBAC: AFFILIATE
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/api/affiliate/profile` | Perfil do criador logado |
+| GET | `/api/affiliate/metrics` | Métricas do dashboard |
+| GET | `/api/affiliate/commissions` | Extrato de comissões |
+| GET | `/api/affiliate/coupon` | Detalhes do cupom ativo |
+| POST | `/api/affiliate/support/message` | Enviar mensagem ao suporte |
+
+#### Affiliate Public (`/api/affiliate`) - RBAC: PUBLIC
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| POST | `/api/affiliate/apply` | Solicitar adesão ao programa |
+| GET | `/api/affiliate/{code}/validate` | Validar cupom de criador |
+
+### DTOs
+
+#### AffiliateDTO
+```json
+{
+  "id": "uuid",
+  "userId": "uuid",
+  "name": "João Silva",
+  "email": "joao@email.com",
+  "code": "CRIADOR123",
+  "commissionRate": 10.00,
+  "status": "APPROVED",
+  "createdAt": "2026-01-01T00:00:00Z",
+  "updatedAt": "2026-01-15T00:00:00Z",
+  "approvedAt": "2026-01-15T00:00:00Z"
+}
+```
+
+#### AffiliateMetricsDTO
+```json
+{
+  "totalSales": 10000.00,
+  "totalCommissions": 1000.00,
+  "pendingCommissions": 200.00,
+  "availableCommissions": 800.00,
+  "paidCommissions": 0.00,
+  "totalOrders": 50,
+  "totalCouponsUsed": 50,
+  "conversionRate": 5.5
+}
+```
+
+---
+
+## Variáveis de Ambiente
+
+| Variável | Descrição | Obrigatório |
+|----------|-----------|-------------|
+| `JWT_SECRET` | Secret para assinatura JWT | Sim |
+| `AFFILIATE_COMMISSION_DEFAULT` | Taxa padrão de comissão (%) | Não |
+| `AFFILIATE_COUPON_MAX_DISCOUNT` | Desconto máximo do cupom (%) | Não |
+
+---
+
+## Fluxo de Integração (Atualizado)
+
+```mermaid
+sequenceDiagram
+    participant F as Frontend (Loja)
+    participant D as Dashboard Admin
+    participant B as Backend API
+    participant MP as Mercado Pago
+    participant DB as Banco de Dados
+
+    Note over F, B: Fluxo 1: Solicitação
+    F->>B: POST /api/affiliate/apply
+    B->>DB: Cria Affiliate (status: PENDING)
+    B-->>F: AffiliateDTO (PENDING)
+
+    Note over D, B: Fluxo 2: Aprovação Admin
+    D->>B: POST /api/admin/affiliates/{id}/approve
+    B->>DB: Atualiza status → APPROVED
+    B->>DB: Cria Coupon (code: CREATOR_{id})
+    B-->>D: AffiliateDTO (APPROVED)
+
+    Note over F, B: Fluxo 3: Checkout com Cupom
+    F->>B: POST /api/checkout (couponCode: CRIADOR123)
+    B->>DB: Valida cupom + busca Affiliate
+    B->>DB: Registra Comissão (PENDING)
+    B->>DB: Cria Order
+    B-->>F: CheckoutResponse + Payment Link
+
+    Note over B, MP: Fluxo 4: Pagamento
+    MP-->>B: Webhook payment.approved
+    B->>DB: Atualiza Order → PAID
+    B->>DB: Atualiza Comissão → APPROVED
+
+    Note over D, B: Fluxo 5: Liberação Comissão
+    D->>B: GET /api/admin/affiliates/{id}/commissions
+    B->>DB: Calcula disponíveis (7 dias pós-entrega)
+    B-->>D: AffiliateCommissionStatementDTO
+```
+
+---
+
+## Testes DDT
+
+### AdminAffiliateController
+- ✅ Listar criadores com filtros
+- ✅ Buscar por ID (404 quando não encontrado)
+- ✅ Criar criador válido
+- ✅ Aprovar/rejeitar/suspender/reactivar
+- ✅ Atualizar comissão e cupom
+- ✅ SQL Injection prevention
+- ✅ Enumeração de IDs prevention
+
+### AffiliateController
+- ✅ Acesso a profile com status APPROVED
+- ✅ Acesso negado com status PENDING
+- ✅ Métricas do dashboard
+- ✅ Extrato de comissões
+
+---
+
+## Bloco para MASTER_INDEX.md
+
+```markdown
+### 🎯 Creator Program (Criadores de Conteúdo)
+- **Arquivo:** `docs/spec/creator-program.md`
+- **Domínio:** Affiliate / Marketing
+- **Descrição:** Programa de afiliados com gestão de criadores, cupons únicos e comissões
+```

@@ -23,17 +23,23 @@ const PasswordResetPage: React.FC = () => {
         }
     }, [token]);
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!token) return;
+const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
 
-        if (password !== confirmPassword) {
-            setStatus('ERROR');
-            setMessage('As senhas não coincidem.');
-            return;
-        }
+    if (password.length < 6) {
+      setStatus('ERROR');
+      setMessage('Senha fraca. A senha deve ter no mínimo 6 caracteres.');
+      return;
+    }
 
-        setLoading(true);
+    if (password !== confirmPassword) {
+      setStatus('ERROR');
+      setMessage('As senhas não coincidem.');
+      return;
+    }
+
+    setLoading(true);
         setStatus('IDLE');
         setMessage('');
 
@@ -45,11 +51,20 @@ const PasswordResetPage: React.FC = () => {
                 window.dispatchEvent(new CustomEvent('open-auth-modal'));
                 navigate('/');
             }, 3000);
-        } catch (error: unknown) {
-            setStatus('ERROR');
-            const err = error as { response?: { data?: { message?: string } } };
-            setMessage(err.response?.data?.message || 'Erro ao redefinir senha. O link pode ter expirado.');
-        } finally {
+} catch (error: unknown) {
+      setStatus('ERROR');
+      const err = error as { response?: { status?: number; data?: { message?: string } } };
+      const statusCode = err.response?.status;
+      const backendMessage = err.response?.data?.message;
+      
+      if (statusCode === 403) {
+        setMessage(backendMessage || 'Erro 403: Não autorizado. Você não tem permissão para redefinir esta senha.');
+      } else if (statusCode === 401) {
+        setMessage(backendMessage || 'Erro: Token expirado ou inválido.');
+      } else {
+        setMessage(backendMessage || 'Erro ao redefinir senha. O link pode ter expirado.');
+      }
+    } finally {
             setLoading(false);
         }
     };
@@ -75,31 +90,31 @@ const PasswordResetPage: React.FC = () => {
                     </div>
                 ) : (
                     <form onSubmit={handleSubmit} className="space-y-6 text-left">
-                        <Input
-                            label="Nova Senha"
-                            type="password"
-                            required
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            placeholder="********"
-                            minLength={6}
-                            icon={<Lock size={18} className="text-gray-300" />}
-                            showPasswordToggle
-                            data-testid="password-input"
-                        />
+<Input
+          label="Nova Senha"
+          type="password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Nova Senha"
+          minLength={6}
+          icon={<Lock size={18} className="text-gray-300" />}
+          showPasswordToggle
+          data-testid="password-input"
+        />
 
-                        <Input
-                            label="Confirmar Nova Senha"
-                            type="password"
-                            required
-                            value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
-                            placeholder="********"
-                            minLength={6}
-                            icon={<Lock size={18} className="text-gray-300" />}
-                            showPasswordToggle
-                            data-testid="confirm-password-input"
-                        />
+<Input
+          label="Confirmar Nova Senha"
+          type="password"
+          required
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          placeholder="Confirmar Nova Senha"
+          minLength={6}
+          icon={<Lock size={18} className="text-gray-300" />}
+          showPasswordToggle
+          data-testid="confirm-password-input"
+        />
 
                         {status === 'ERROR' && (
                             <div className="flex items-start gap-2 text-red-600 bg-red-50 p-4 border border-red-100 italic text-xs font-lato">

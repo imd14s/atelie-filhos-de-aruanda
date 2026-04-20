@@ -1,0 +1,414 @@
+package com.atelie.ecommerce.api.webhook;
+
+import com.atelie.ecommerce.application.service.order.OrderService;
+import com.atelie.ecommerce.application.service.payment.MercadoPagoSecurityService;
+import com.atelie.ecommerce.application.service.payment.PaymentService;
+import com.atelie.ecommerce.domain.payment.model.TransactionResult;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(WebhookController.class)
+@ActiveProfiles("test")
+@DisplayName("DDT: Webhook de Pagamento Mercado Pago")
+class MercadoPagoPaymentWebhookDDTTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockBean
+    private PaymentService paymentService;
+
+    @MockBean
+    private OrderService orderService;
+
+    @MockBean
+    private MercadoPagoSecurityService securityService;
+
+    @MockBean
+    private io.micrometer.core.instrument.MeterRegistry meterRegistry;
+
+    @MockBean
+    private com.atelie.ecommerce.infrastructure.security.TokenProvider tokenProvider;
+
+    @MockBean
+    private com.atelie.ecommerce.infrastructure.security.CustomUserDetailsService userDetailsService;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    private static final String VALID_SIGNATURE = "ts=1234567890,v1=abc123def456";
+
+    @Nested
+    @DisplayName("1. Payment Lifecycle Events")
+    class PaymentLifecycleEvents {
+
+        @ParameterizedTest(name = "[{index}] {0}")
+        @MethodSource("providePaymentCreatedScenarios")
+        @DisplayName("payment.created scenarios")
+        void paymentCreated_Scenarios(WebhookTestScenario scenario) throws Exception {
+            setupMocks(scenario);
+
+            mockMvc.perform(post("/api/webhooks/mercadopago")
+                    .header("x-signature", scenario.signatureHeader())
+                    .header("x-request-id", scenario.requestId())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(scenario.payload()))
+                    .andExpect(status().is(scenario.expectedStatus()));
+
+            verifyInteractions(scenario);
+        }
+
+        static Stream<Arguments> providePaymentCreatedScenarios() {
+            UUID orderId = UUID.randomUUID();
+            String validPayload = createPayload("payment.created", "MP-123456", orderId.toString(), true);
+            
+            return Stream.of(
+                Arguments.of(new WebhookTestScenario(
+                    "T01: [CF] payment.created - aprovado",
+                    "payment.created", "MP-123456", orderId.toString(), validPayload,
+                    VALID_SIGNATURE, "req-001", true, "approved", true, false, false, 200, true
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "T02: [CF] payment.created - pending",
+                    "payment.created", "MP-234567", orderId.toString(),
+                    createPayload("payment.created", "MP-234567", orderId.toString(), true),
+                    VALID_SIGNATURE, "req-002", true, "pending", false, false, false, 200, false
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "T03: [CF] payment.updated - rejected",
+                    "payment.updated", "MP-345678", orderId.toString(),
+                    createPayload("payment.updated", "MP-345678", orderId.toString(), true),
+                    VALID_SIGNATURE, "req-003", true, "rejected", false, true, false, 200, true
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "T04: [CF] payment.updated - pending to approved",
+                    "payment.updated", "MP-456789", orderId.toString(),
+                    createPayload("payment.updated", "MP-456789", orderId.toString(), true),
+                    VALID_SIGNATURE, "req-004", true, "approved", true, false, false, 200, true
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "T05: [BC] Payment cancelled",
+                    "payment.updated", "MP-567890", orderId.toString(),
+                    createPayload("payment.updated", "MP-567890", orderId.toString(), true),
+                    VALID_SIGNATURE, "req-005", true, "cancelled", false, true, false, 200, true
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "T06: [BC] Payment refunded",
+                    "payment.updated", "MP-678901", orderId.toString(),
+                    createPayload("payment.updated", "MP-678901", orderId.toString(), true),
+                    VALID_SIGNATURE, "req-006", true, "refunded", false, false, false, 200, false
+                ))
+            );
+        }
+    }
+
+    @Nested
+    @DisplayName("2. Security Validation")
+    class SecurityValidation {
+
+        @ParameterizedTest(name = "[{index}] {0}")
+        @MethodSource("provideSecurityScenarios")
+        @DisplayName("Security attack vectors")
+        void securityAttacks_Scenarios(WebhookTestScenario scenario) throws Exception {
+            setupMocks(scenario);
+
+            mockMvc.perform(post("/api/webhooks/mercadopago")
+                    .header("x-signature", scenario.signatureHeader())
+                    .header("x-request-id", scenario.requestId())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(scenario.payload()))
+                    .andExpect(status().is(scenario.expectedStatus()));
+
+            if (!scenario.signatureValid()) {
+                verify(orderService, never()).processPaymentNotification(any(), any(), anyString(), anyString());
+            }
+        }
+
+        static Stream<Arguments> provideSecurityScenarios() {
+            UUID orderId = UUID.randomUUID();
+            String validPayload = createPayload("payment.created", "MP-SEC-001", orderId.toString(), true);
+            
+            return Stream.of(
+                Arguments.of(new WebhookTestScenario(
+                    "S01: [SA] Missing signature header",
+                    "payment.created", "MP-SEC-001", orderId.toString(), validPayload,
+                    null, "req-sec-001", false, null, false, false, false, 403, false
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "S02: [SA] Invalid signature (HMAC mismatch)",
+                    "payment.created", "MP-SEC-002", orderId.toString(), validPayload,
+                    "ts=123,v1=invalidhash", "req-sec-002", false, null, false, false, false, 403, false
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "S03: [SA] Missing request-id header",
+                    "payment.created", "MP-SEC-003", orderId.toString(), validPayload,
+                    VALID_SIGNATURE, null, false, null, false, false, false, 403, false
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "S04: [SA] Replay attack - timestamp too old",
+                    "payment.created", "MP-SEC-004", orderId.toString(), validPayload,
+                    "ts=1000000000,v1=oldhash", "req-sec-004", false, null, false, false, false, 403, false
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "S05: [SA] Webhook spoofing - fake payment ID",
+                    "payment.created", "FAKE_PAYMENT_ID", orderId.toString(),
+                    createPayload("payment.created", "FAKE_PAYMENT_ID", orderId.toString(), true),
+                    VALID_SIGNATURE, "req-sec-005", true, "approved", false, false, true, 200, false
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "S06: [SI] Malformed signature format",
+                    "payment.created", "MP-SEC-006", orderId.toString(), validPayload,
+                    "invalid-signature-format", "req-sec-006", false, null, false, false, false, 403, false
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "S07: [SI] Signature without ts parameter",
+                    "payment.created", "MP-SEC-007", orderId.toString(), validPayload,
+                    "v1=onlyv1hash", "req-sec-007", false, null, false, false, false, 403, false
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "S08: [SI] Signature without v1 parameter",
+                    "payment.created", "MP-SEC-008", orderId.toString(), validPayload,
+                    "ts=1234567890", "req-sec-008", false, null, false, false, false, 403, false
+                ))
+            );
+        }
+    }
+
+    @Nested
+    @DisplayName("3. Payload Validation")
+    class PayloadValidation {
+
+        @ParameterizedTest(name = "[{index}] {0}")
+        @MethodSource("providePayloadScenarios")
+        @DisplayName("Payload edge cases")
+        void payloadValidation_Scenarios(WebhookTestScenario scenario) throws Exception {
+            setupMocks(scenario);
+
+            mockMvc.perform(post("/api/webhooks/mercadopago")
+                    .header("x-signature", scenario.signatureHeader())
+                    .header("x-request-id", scenario.requestId())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(scenario.payload()))
+                    .andExpect(status().is(scenario.expectedStatus()));
+        }
+
+        static Stream<Arguments> providePayloadScenarios() {
+            UUID orderId = UUID.randomUUID();
+            
+            return Stream.of(
+                Arguments.of(new WebhookTestScenario(
+                    "P01: [BC] Empty data.id",
+                    "payment.created", null, orderId.toString(),
+                    "{\"action\":\"payment.created\",\"data\":{}}",
+                    VALID_SIGNATURE, "req-payload-001", true, null, false, false, false, 200, false
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "P02: [BC] Missing external_reference",
+                    "payment.created", "MP-PAYLOAD-002", null,
+                    createPayloadWithoutRef("MP-PAYLOAD-002"),
+                    VALID_SIGNATURE, "req-payload-002", true, "approved", true, false, false, 200, false
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "P03: [SI] Invalid JSON payload",
+                    "payment.created", "MP-PAYLOAD-003", orderId.toString(),
+                    "NOT_A_VALID_JSON{]",
+                    VALID_SIGNATURE, "req-payload-003", true, null, false, false, false, 400, false
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "P04: [BC] Payment not found in gateway",
+                    "payment.created", "MP-NOT-FOUND", orderId.toString(),
+                    createPayload("payment.created", "MP-NOT-FOUND", orderId.toString(), true),
+                    VALID_SIGNATURE, "req-payload-004", true, null, false, false, true, 200, false
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "P05: [BC] Sandbox mode (live_mode=false)",
+                    "payment.created", "MP-SANDBOX", orderId.toString(),
+                    createPayload("payment.created", "MP-SANDBOX", orderId.toString(), false),
+                    VALID_SIGNATURE, "req-payload-005", true, "approved", true, false, false, 200, true
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "P06: [SI] XSS attempt in payment ID",
+                    "payment.created", "<script>alert('xss')</script>", orderId.toString(),
+                    createPayload("payment.created", "<script>alert('xss')</script>", orderId.toString(), true),
+                    VALID_SIGNATURE, "req-payload-006", true, null, false, false, false, 200, false
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "P07: [SI] SQL injection attempt in reference",
+                    "payment.created", "MP-SQL", "'; DROP TABLE orders; --",
+                    createPayload("payment.created", "MP-SQL", "'; DROP TABLE orders; --", true),
+                    VALID_SIGNATURE, "req-payload-007", true, null, false, false, false, 200, false
+                ))
+            );
+        }
+    }
+
+    @Nested
+    @DisplayName("4. Business Flow Validation")
+    class BusinessFlowValidation {
+
+        @ParameterizedTest(name = "[{index}] {0}")
+        @MethodSource("provideBusinessScenarios")
+        @DisplayName("Business rule enforcement")
+        void businessFlow_Scenarios(WebhookTestScenario scenario) throws Exception {
+            setupMocks(scenario);
+
+            mockMvc.perform(post("/api/webhooks/mercadopago")
+                    .header("x-signature", scenario.signatureHeader())
+                    .header("x-request-id", scenario.requestId())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(scenario.payload()))
+                    .andExpect(status().is(scenario.expectedStatus()));
+
+            if (scenario.verifyOrderProcessing()) {
+                verify(orderService, atLeastOnce()).processPaymentNotification(
+                    any(UUID.class), any(BigDecimal.class), anyString(), anyString());
+            }
+        }
+
+        static Stream<Arguments> provideBusinessScenarios() {
+            UUID orderId = UUID.randomUUID();
+            
+            return Stream.of(
+                Arguments.of(new WebhookTestScenario(
+                    "B01: [BC] Payment approved - correct amount",
+                    "payment.created", "MP-BIZ-001", orderId.toString(),
+                    createPayload("payment.created", "MP-BIZ-001", orderId.toString(), true),
+                    VALID_SIGNATURE, "req-biz-001", true, "approved", true, false, false, 200, true
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "B02: [BC] Payment rejected triggers cancellation",
+                    "payment.created", "MP-BIZ-003", orderId.toString(),
+                    createPayload("payment.created", "MP-BIZ-003", orderId.toString(), true),
+                    VALID_SIGNATURE, "req-biz-003", true, "rejected", false, true, false, 200, true
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "B03: [BC] Payment with chargeback",
+                    "payment.updated", "MP-BIZ-004", orderId.toString(),
+                    createPayload("payment.updated", "MP-BIZ-004", orderId.toString(), true),
+                    VALID_SIGNATURE, "req-biz-004", true, "charged_back", false, false, false, 200, false
+                )),
+                Arguments.of(new WebhookTestScenario(
+                    "B04: [BC] Payment in mediation",
+                    "payment.updated", "MP-BIZ-005", orderId.toString(),
+                    createPayload("payment.updated", "MP-BIZ-005", orderId.toString(), true),
+                    VALID_SIGNATURE, "req-biz-005", true, "in_mediation", false, false, false, 200, false
+                ))
+            );
+        }
+    }
+
+    private void setupMocks(WebhookTestScenario scenario) {
+        when(securityService.validateSignature(
+            eq(scenario.paymentId()), eq(scenario.requestId()), eq(scenario.signatureHeader())))
+            .thenReturn(scenario.signatureValid());
+
+        if (scenario.signatureValid() && scenario.paymentId() != null) {
+            if (scenario.paymentNotFound()) {
+                when(paymentService.findByExternalId(eq(scenario.paymentId()), anyBoolean()))
+                    .thenReturn(null);
+            } else if (scenario.paymentStatus() != null) {
+                TransactionResult result = createTransactionResult(scenario);
+                when(paymentService.findByExternalId(eq(scenario.paymentId()), anyBoolean()))
+                    .thenReturn(result);
+            }
+        }
+    }
+
+    private void verifyInteractions(WebhookTestScenario scenario) {
+        if (scenario.shouldProcessOrder() && scenario.paymentStatus() != null) {
+            if ("approved".equalsIgnoreCase(scenario.paymentStatus())) {
+                verify(orderService, atLeastOnce()).processPaymentNotification(
+                    any(UUID.class), any(BigDecimal.class), eq("approved"), eq(scenario.paymentId()));
+            } else if ("rejected".equalsIgnoreCase(scenario.paymentStatus()) || 
+                       "cancelled".equalsIgnoreCase(scenario.paymentStatus())) {
+                verify(orderService, atLeastOnce()).processPaymentNotification(
+                    any(UUID.class), any(BigDecimal.class), anyString(), eq(scenario.paymentId()));
+            }
+        }
+    }
+
+    private TransactionResult createTransactionResult(WebhookTestScenario scenario) {
+        return TransactionResult.builder()
+            .externalId(scenario.paymentId())
+            .status(scenario.paymentStatus())
+            .externalReference(scenario.orderId())
+            .amount(new BigDecimal("150.00"))
+            .error(false)
+            .rawPayload(new HashMap<>())
+            .build();
+    }
+
+    private static String createPayload(String action, String paymentId, String externalRef, boolean liveMode) {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("action", action);
+        payload.put("live_mode", liveMode);
+        
+        Map<String, Object> data = new HashMap<>();
+        data.put("id", paymentId);
+        payload.put("data", data);
+        
+        if (externalRef != null) {
+            payload.put("external_reference", externalRef);
+        }
+        
+        try {
+            return new ObjectMapper().writeValueAsString(payload);
+        } catch (Exception e) {
+            return "{}";
+        }
+    }
+
+    private static String createPayloadWithoutRef(String paymentId) {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("action", "payment.created");
+        payload.put("live_mode", true);
+        
+        Map<String, Object> data = new HashMap<>();
+        data.put("id", paymentId);
+        payload.put("data", data);
+        
+        try {
+            return new ObjectMapper().writeValueAsString(payload);
+        } catch (Exception e) {
+            return "{}";
+        }
+    }
+
+    record WebhookTestScenario(
+        String description,
+        String action,
+        String paymentId,
+        String orderId,
+        String payload,
+        String signatureHeader,
+        String requestId,
+        boolean signatureValid,
+        String paymentStatus,
+        boolean shouldProcessOrder,
+        boolean shouldCancelOrder,
+        boolean paymentNotFound,
+        int expectedStatus,
+        boolean verifyOrderProcessing
+    ) {}
+}

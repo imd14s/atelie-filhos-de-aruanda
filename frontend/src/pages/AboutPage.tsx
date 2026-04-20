@@ -5,7 +5,7 @@ import Breadcrumbs from '../components/Breadcrumbs';
 
 const AboutPage: React.FC = () => {
     return (
-        <main className="min-h-screen bg-[var(--branco-off-white)]">
+        <div className="min-h-screen bg-[var(--branco-off-white)]">
             <SEO
                 title="Nossa História | Ateliê Filhos de Aruanda"
                 description="Conheça a história, a missão e os valores por trás do Ateliê Filhos de Aruanda. Artesanato com alma, fé e axé."
@@ -141,7 +141,7 @@ const AboutPage: React.FC = () => {
                     role="img"
                 />
             </section>
-        </main>
+        </div>
     );
 };
 

@@ -16,13 +16,12 @@ const BenefitsPage: React.FC = () => {
 
     useEffect(() => {
         const fetchCoupons = async () => {
-            if (!user?.id) {
+            if (!user) {
                 setLoading(false);
                 return;
             }
             try {
-                // Enviar o ID do usuário para pegar cupons exclusivos + públicos
-                const data = await marketingService.getAvailableCoupons(user.id);
+                const data = await marketingService.getAvailableCoupons();
                 setCoupons(data);
             } catch (err) {
                 console.error("Erro ao buscar cupons:", err);

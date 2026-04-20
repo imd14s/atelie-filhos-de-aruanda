@@ -274,8 +274,54 @@ public class BlogService {
         BlogComment comment = blogRepository.findCommentById(commentId)
                 .orElseThrow(() -> new NotFoundException("Comentário não encontrado."));
 
+        String previousStatus = comment.getStatus();
         comment.setStatus(status);
-        return mapToCommentDetail(blogRepository.saveComment(comment));
+
+        BlogComment savedComment = blogRepository.saveComment(comment);
+
+        if (!status.equals(previousStatus)) {
+            notifyUserAboutModeration(savedComment, status);
+        }
+
+        return mapToCommentDetail(savedComment);
+    }
+
+    private void notifyUserAboutModeration(BlogComment comment, String newStatus) {
+        try {
+            var userOpt = userRepository.findById(comment.getUserId());
+            if (userOpt.isEmpty()) {
+                return;
+            }
+
+            User user = userOpt.get();
+            var postOpt = blogRepository.findPostById(comment.getPostId());
+            if (postOpt.isEmpty()) {
+                return;
+            }
+
+            String postTitle = postOpt.get().getTitle();
+
+            if ("APPROVED".equals(newStatus) || "REJECTED".equals(newStatus)) {
+                var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forCommentModeration(
+                        user.getName(),
+                        postTitle,
+                        comment.getContent(),
+                        newStatus,
+                        newStatus.equals("APPROVED") ? "Seu comentário foi aprovado!" : "Seu comentário não foi aprovado."
+                );
+
+                communicationService.sendAutomation(
+                        com.atelie.ecommerce.domain.marketing.model.AutomationType.BLOG_COMMENT_REPLY,
+                        user.getEmail(),
+                        emailContext
+                );
+
+                log.info("[BlogService] Notificação de moderação enviada para usuário {} sobre comentário {}", user.getEmail(), comment.getId());
+            }
+
+        } catch (Exception e) {
+            log.error("[BlogService] Erro ao enviar notificação de moderação: {}", e.getMessage());
+        }
     }
 
     public Page<BlogCommentDetail> listCommentsByPost(UUID postId, boolean approvedOnly, Pageable pageable) {

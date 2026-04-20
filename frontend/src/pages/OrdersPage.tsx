@@ -34,17 +34,16 @@ const OrdersPage: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        const userId = user?.id || user?.googleId;
-        if (userId) {
-            fetchOrders(userId);
-            fetchReviewedItems(userId);
+        if (user) {
+            fetchOrders();
+            fetchReviewedItems();
         } else {
             setLoading(false);
         }
     }, [user]);
 
-    const fetchReviewedItems = (userId: string) => {
-        api.get('/reviews/my')
+    const fetchReviewedItems = () => {
+        api.get('/catalog/reviews/me')
             .then(res => {
                 const keys = new Set<string>(res.data.map((r: { orderId?: string; productId: string }) => 
                     r.orderId ? `${r.orderId}:${r.productId}` : r.productId
@@ -54,9 +53,9 @@ const OrdersPage: React.FC = () => {
             .catch(err => console.error("Error fetching reviewed items:", err));
     };
 
-    const fetchOrders = (userId: string, isSilent = false) => {
+    const fetchOrders = (isSilent = false) => {
         if (!isSilent) setLoading(true);
-        api.get(`/orders/user/${userId}`)
+        api.get('/orders/me')
             .then(res => {
                 setOrders(res.data);
                 if (!isSilent) setLoading(false);
@@ -71,9 +70,8 @@ const OrdersPage: React.FC = () => {
     // Atualização dinâmica ao focar a janela
     useEffect(() => {
         const handleFocus = () => {
-            const userId = user?.id || user?.googleId;
-            if (userId) {
-                fetchOrders(userId, true); // Refresh silencioso
+            if (user) {
+                fetchOrders(true); // Refresh silencioso
             }
         };
 

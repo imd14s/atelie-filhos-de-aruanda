@@ -8,7 +8,7 @@
 -- docker exec -i atelie_db psql -U atelie_user -d atelie_db < mock_dados.sql
 --
 -- Senha padrao para todos os usuarios: 123456
--- Hash BCrypt: $2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n
+-- Hash BCrypt: $2a$10$5xwKsreU/JMnJyFwjgzxyejJ6A.VX8vTgVI2OOW38idWlImdB7bZS
 -- ============================================================
 
 -- Limpar dados existentes (cuidado em producao!)
@@ -34,31 +34,31 @@ DELETE FROM users WHERE email != 'admin@atelie.com';
 -- ============================================================
 -- Admin ja existe no sistema, inserir apenas se nao existir
 INSERT INTO users (id, name, email, password, role, active, email_verified, cellphone, birth_date, gender, document, document_type, created_at, updated_at)
-SELECT '00000000-0000-0000-0000-000000000001', 'Administrador Sistema', 'admin@atelie.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n', 'ADMIN', true, true, '11999999999', '1990-01-15', 'MASCULINE', '12345678901', 'CPF', NOW(), NOW()
+SELECT '00000000-0000-0000-0000-000000000001', 'Administrador Sistema', 'admin@atelie.com', '$2a$10$5xwKsreU/JMnJyFwjgzxyejJ6A.VX8vTgVI2OOW38idWlImdB7bZS', 'ADMIN', true, true, '11999999999', '1990-01-15', 'MASCULINE', '12345678901', 'CPF', NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = 'admin@atelie.com');
 
 -- Staff e Customers
 INSERT INTO users (id, name, email, password, role, active, email_verified, cellphone, birth_date, gender, document, document_type, created_at, updated_at) VALUES
 
 -- Staff
-('00000000-0000-0000-0000-000000000002', 'Maria Gerente', 'maria@atelie.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n', 'EMPLOYEE', true, true, '11988888888', '1985-03-20', 'FEMININE', '98765432109', 'CPF', NOW(), NOW()),
-('00000000-0000-0000-0000-000000000003', 'Carlos Vendedor', 'carlos@atelie.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n', 'EMPLOYEE', true, true, '11977777777', '1992-07-10', 'MASCULINE', '11122233344', 'CPF', NOW(), NOW()),
+('00000000-0000-0000-0000-000000000002', 'Maria Gerente', 'maria@atelie.com', '$2a$10$5xwKsreU/JMnJyFwjgzxyejJ6A.VX8vTgVI2OOW38idWlImdB7bZS', 'EMPLOYEE', true, true, '11988888888', '1985-03-20', 'FEMININE', '98765432109', 'CPF', NOW(), NOW()),
+('00000000-0000-0000-0000-000000000003', 'Carlos Vendedor', 'carlos@atelie.com', '$2a$10$5xwKsreU/JMnJyFwjgzxyejJ6A.VX8vTgVI2OOW38idWlImdB7bZS', 'EMPLOYEE', true, true, '11977777777', '1992-07-10', 'MASCULINE', '11122233344', 'CPF', NOW(), NOW()),
 
 -- Customers
-('00000000-0000-0000-0000-000000000004', 'Ana Paula Silva', 'ana.silva@email.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n', 'CUSTOMER', true, true, '11966666666', '1988-12-05', 'FEMININE', '22233344455', 'CPF', NOW(), NOW()),
-('00000000-0000-0000-0000-000000000005', 'Bruno Oliveira', 'bruno.oliveira@email.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n', 'CUSTOMER', true, true, '11955555555', '1990-05-18', 'MASCULINE', '33344455566', 'CPF', NOW(), NOW()),
-('00000000-0000-0000-0000-000000000006', 'Carla Mendes', 'carla.mendes@email.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n', 'CUSTOMER', true, true, '11944444444', '1995-09-22', 'FEMININE', '44455566677', 'CPF', NOW(), NOW()),
-('00000000-0000-0000-0000-000000000007', 'Daniel Santos', 'daniel.santos@email.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n', 'CUSTOMER', true, true, '11933333333', '1987-02-14', 'MASCULINE', '55566677788', 'CPF', NOW(), NOW()),
-('00000000-0000-0000-0000-000000000008', 'Elisa Costa', 'elisa.costa@email.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n', 'CUSTOMER', true, true, '11922222222', '1993-08-30', 'FEMININE', '66677788899', 'CPF', NOW(), NOW()),
-('00000000-0000-0000-0000-000000000009', 'Felipe Lima', 'felipe.lima@email.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n', 'CUSTOMER', true, true, '11911111111', '1991-11-08', 'MASCULINE', '77788899900', 'CPF', NOW(), NOW()),
-('00000000-0000-0000-0000-000000000010', 'Gabriela Ferreira', 'gabriela.ferreira@email.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n', 'CUSTOMER', true, true, '11900000000', '1989-04-25', 'FEMININE', '88899900011', 'CPF', NOW(), NOW()),
+('00000000-0000-0000-0000-000000000004', 'Ana Paula Silva', 'ana.silva@email.com', '$2a$10$5xwKsreU/JMnJyFwjgzxyejJ6A.VX8vTgVI2OOW38idWlImdB7bZS', 'CUSTOMER', true, true, '11966666666', '1988-12-05', 'FEMININE', '22233344455', 'CPF', NOW(), NOW()),
+('00000000-0000-0000-0000-000000000005', 'Bruno Oliveira', 'bruno.oliveira@email.com', '$2a$10$5xwKsreU/JMnJyFwjgzxyejJ6A.VX8vTgVI2OOW38idWlImdB7bZS', 'CUSTOMER', true, true, '11955555555', '1990-05-18', 'MASCULINE', '33344455566', 'CPF', NOW(), NOW()),
+('00000000-0000-0000-0000-000000000006', 'Carla Mendes', 'carla.mendes@email.com', '$2a$10$5xwKsreU/JMnJyFwjgzxyejJ6A.VX8vTgVI2OOW38idWlImdB7bZS', 'CUSTOMER', true, true, '11944444444', '1995-09-22', 'FEMININE', '44455566677', 'CPF', NOW(), NOW()),
+('00000000-0000-0000-0000-000000000007', 'Daniel Santos', 'daniel.santos@email.com', '$2a$10$5xwKsreU/JMnJyFwjgzxyejJ6A.VX8vTgVI2OOW38idWlImdB7bZS', 'CUSTOMER', true, true, '11933333333', '1987-02-14', 'MASCULINE', '55566677788', 'CPF', NOW(), NOW()),
+('00000000-0000-0000-0000-000000000008', 'Elisa Costa', 'elisa.costa@email.com', '$2a$10$5xwKsreU/JMnJyFwjgzxyejJ6A.VX8vTgVI2OOW38idWlImdB7bZS', 'CUSTOMER', true, true, '11922222222', '1993-08-30', 'FEMININE', '66677788899', 'CPF', NOW(), NOW()),
+('00000000-0000-0000-0000-000000000009', 'Felipe Lima', 'felipe.lima@email.com', '$2a$10$5xwKsreU/JMnJyFwjgzxyejJ6A.VX8vTgVI2OOW38idWlImdB7bZS', 'CUSTOMER', true, true, '11911111111', '1991-11-08', 'MASCULINE', '77788899900', 'CPF', NOW(), NOW()),
+('00000000-0000-0000-0000-000000000010', 'Gabriela Ferreira', 'gabriela.ferreira@email.com', '$2a$10$5xwKsreU/JMnJyFwjgzxyejJ6A.VX8vTgVI2OOW38idWlImdB7bZS', 'CUSTOMER', true, true, '11900000000', '1989-04-25', 'FEMININE', '88899900011', 'CPF', NOW(), NOW()),
 
 -- Affiliates
-('00000000-0000-0000-0000-000000000011', 'Influencer Paula', 'paula.influencer@email.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n', 'CUSTOMER', true, true, '11899999999', '1994-06-12', 'FEMININE', '99900011122', 'CPF', NOW(), NOW()),
-('00000000-0000-0000-0000-000000000012', 'YouTuber Marcos', 'marcos.youtuber@email.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n', 'CUSTOMER', true, true, '11888888888', '1992-10-03', 'MASCULINE', '00011122233', 'CPF', NOW(), NOW()),
-('00000000-0000-0000-0000-000000000013', 'Blogger Juliana', 'juliana.blogger@email.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n', 'CUSTOMER', true, true, '11877777777', '1996-01-28', 'FEMININE', '11122233344', 'CPF', NOW(), NOW()),
-('00000000-0000-0000-0000-000000000014', 'TikToker Renan', 'renan.tiktoker@email.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n', 'CUSTOMER', true, true, '11866666666', '1998-07-15', 'MASCULINE', '22233344455', 'CPF', NOW(), NOW()),
-('00000000-0000-0000-0000-000000000015', 'Instagrammer Bianca', 'bianca.instagram@email.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n', 'CUSTOMER', true, true, '11855555555', '1995-12-20', 'FEMININE', '33344455566', 'CPF', NOW(), NOW());
+('00000000-0000-0000-0000-000000000011', 'Influencer Paula', 'paula.influencer@email.com', '$2a$10$5xwKsreU/JMnJyFwjgzxyejJ6A.VX8vTgVI2OOW38idWlImdB7bZS', 'CUSTOMER', true, true, '11899999999', '1994-06-12', 'FEMININE', '99900011122', 'CPF', NOW(), NOW()),
+('00000000-0000-0000-0000-000000000012', 'YouTuber Marcos', 'marcos.youtuber@email.com', '$2a$10$5xwKsreU/JMnJyFwjgzxyejJ6A.VX8vTgVI2OOW38idWlImdB7bZS', 'CUSTOMER', true, true, '11888888888', '1992-10-03', 'MASCULINE', '00011122233', 'CPF', NOW(), NOW()),
+('00000000-0000-0000-0000-000000000013', 'Blogger Juliana', 'juliana.blogger@email.com', '$2a$10$5xwKsreU/JMnJyFwjgzxyejJ6A.VX8vTgVI2OOW38idWlImdB7bZS', 'CUSTOMER', true, true, '11877777777', '1996-01-28', 'FEMININE', '11122233344', 'CPF', NOW(), NOW()),
+('00000000-0000-0000-0000-000000000014', 'TikToker Renan', 'renan.tiktoker@email.com', '$2a$10$5xwKsreU/JMnJyFwjgzxyejJ6A.VX8vTgVI2OOW38idWlImdB7bZS', 'CUSTOMER', true, true, '11866666666', '1998-07-15', 'MASCULINE', '22233344455', 'CPF', NOW(), NOW()),
+('00000000-0000-0000-0000-000000000015', 'Instagrammer Bianca', 'bianca.instagram@email.com', '$2a$10$5xwKsreU/JMnJyFwjgzxyejJ6A.VX8vTgVI2OOW38idWlImdB7bZS', 'CUSTOMER', true, true, '11855555555', '1995-12-20', 'FEMININE', '33344455566', 'CPF', NOW(), NOW());
 
 -- ============================================================
 -- USER ADDRESSES (12 enderecos)
@@ -94,122 +94,116 @@ INSERT INTO categories (id, name, slug, description, active, created_at, updated
 
 -- ============================================================
 -- PRODUCTS (20 produtos)
+-- Observacao: Campos como name, description, price, stock, etc. estao na tabela product_variants
 -- ============================================================
-INSERT INTO products (id, category_id, name, slug, description, price, original_price, stock_quantity, weight, height, width, length, active, created_at, updated_at) VALUES
+INSERT INTO products (id, category_id, slug, active, created_at, updated_at) VALUES
 -- Vestidos
-('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'Vestido Midi Floral', 'vestido-midi-floral', 'Vestido midi estampado com flores, tecido leve e fluido. Ideal para passeios e eventos casuais. Composicao: 100% viscose. Lavavel na maquina.', 189.90, 249.90, 45, 0.350, 90, 40, 5, true, NOW(), NOW()),
-('30000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001', 'Vestido Longo Cetim', 'vestido-longo-cetim', 'Vestido longo de cetim para festas e eventos especiais. Com fenda lateral e decote em V. Perfeito para casamentos e formaturas.', 459.90, 599.90, 23, 0.500, 120, 50, 3, true, NOW(), NOW()),
-('30000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000001', 'Vestido Curto Rodado', 'vestido-curto-rodado', 'Vestido curto com saia rodada, perfeito para dias quentes. Tecido algodao com elastano para maior conforto.', 129.90, 169.90, 67, 0.250, 60, 35, 4, true, NOW(), NOW()),
-
+('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'vestido-midi-floral', true, NOW(), NOW()),
+('30000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001', 'vestido-longo-cetim', true, NOW(), NOW()),
+('30000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000001', 'vestido-curto-rodado', true, NOW(), NOW()),
 -- Blusas
-('30000000-0000-0000-0000-000000000004', '20000000-0000-0000-0000-000000000002', 'Blusa Cropped Renda', 'blusa-cropped-renda', 'Blusa cropped em renda delicada, ideal para compor looks românticos. Com forro interno e fechamento por ziper.', 89.90, 119.90, 89, 0.150, 30, 25, 2, true, NOW(), NOW()),
-('30000000-0000-0000-0000-000000000005', '20000000-0000-0000-0000-000000000002', 'Camiseta Basica Premium', 'camiseta-basica-premium', 'Camiseta basica em algodao penteado de alta qualidade. Corte reto, gola careca, ideal para uso diario.', 59.90, 79.90, 150, 0.120, 25, 30, 1, true, NOW(), NOW()),
-('30000000-0000-0000-0000-000000000006', '20000000-0000-0000-0000-000000000002', 'Blusa Social Manga Longa', 'blusa-social-manga-longa', 'Blusa social para ambientes corporativos. Tecido que nao amassa, manga longa com punho.', 149.90, 199.90, 34, 0.200, 40, 35, 3, true, NOW(), NOW()),
-
+('30000000-0000-0000-0000-000000000004', '20000000-0000-0000-0000-000000000002', 'blusa-cropped-renda', true, NOW(), NOW()),
+('30000000-0000-0000-0000-000000000005', '20000000-0000-0000-0000-000000000002', 'camiseta-basica-premium', true, NOW(), NOW()),
+('30000000-0000-0000-0000-000000000006', '20000000-0000-0000-0000-000000000002', 'blusa-social-manga-longa', true, NOW(), NOW()),
 -- Calcados
-('30000000-0000-0000-0000-000000000007', '20000000-0000-0000-0000-000000000003', 'Sapatilha Salto Alto Vermelho', 'sapatilha-salto-alto-vermelho', 'Sapatilha com salto de 12cm, design elegante e sofisticado. Perfeito para festas e eventos formais.', 259.90, 349.90, 28, 0.600, 15, 20, 28, true, NOW(), NOW()),
-('30000000-0000-0000-0000-000000000008', '20000000-0000-0000-0000-000000000003', 'Tenis Casual Branco', 'tenis-casual-branco', 'Tenis casual branco, confortavel para uso diario. Solado de borracha e design moderno.', 199.90, 269.90, 52, 0.800, 12, 22, 30, true, NOW(), NOW()),
-('30000000-0000-0000-0000-000000000009', '20000000-0000-0000-0000-000000000003', 'Sandalia Rasteira Couro', 'sandals-rasteira-couro', 'Sandals rasteira em couro legítimo, confortável para dias quentes. Com alça ajustável.', 179.90, 229.90, 41, 0.400, 10, 18, 25, true, NOW(), NOW()),
-
+('30000000-0000-0000-0000-000000000007', '20000000-0000-0000-0000-000000000003', 'sapatilha-salto-alto-vermelho', true, NOW(), NOW()),
+('30000000-0000-0000-0000-000000000008', '20000000-0000-0000-0000-000000000003', 'tenis-casual-branco', true, NOW(), NOW()),
+('30000000-0000-0000-0000-000000000009', '20000000-0000-0000-0000-000000000003', 'sandalia-rasteira-couro', true, NOW(), NOW()),
 -- Bolsas
-('30000000-0000-0000-0000-000000000010', '20000000-0000-0000-0000-000000000004', 'Bolsa Tote Couro Marrom', 'bolsa-tote-couro-marrom', 'Bolsa tote em couro legítimo, espacosa e elegante. Ideal para trabalho e viagens.', 399.90, 529.90, 19, 0.800, 35, 40, 15, true, NOW(), NOW()),
-('30000000-0000-0000-0000-000000000011', '20000000-0000-0000-0000-000000000004', 'Clutch Festa Dourada', 'clutch-festa-dourada', 'Clutch para festas com acabamento dourado. Acompanha alça de corrente removivel.', 189.90, 249.90, 35, 0.300, 15, 25, 8, true, NOW(), NOW()),
-('30000000-0000-0000-0000-000000000012', '20000000-0000-0000-0000-000000000004', 'Mochila Casual Preta', 'mochila-casual-preta', 'Mochila casual em material sintetico resistente. Ideal para uso diario e viagens curtas.', 159.90, 209.90, 47, 0.700, 40, 30, 18, true, NOW(), NOW()),
-
+('30000000-0000-0000-0000-000000000010', '20000000-0000-0000-0000-000000000004', 'bolsa-tote-couro-marrom', true, NOW(), NOW()),
+('30000000-0000-0000-0000-000000000011', '20000000-0000-0000-0000-000000000004', 'clutch-festa-dourada', true, NOW(), NOW()),
+('30000000-0000-0000-0000-000000000012', '20000000-0000-0000-0000-000000000004', 'mochila-casual-preta', true, NOW(), NOW()),
 -- Acessorios
-('30000000-0000-0000-0000-000000000013', '20000000-0000-0000-0000-000000000005', 'Colar Coracao Prata', 'colar-coracao-prata', 'Colar com pingente de coracao em prata 925. Corrente de 45cm com extensor.', 129.90, 169.90, 73, 0.050, 5, 10, 2, true, NOW(), NOW()),
-('30000000-0000-0000-0000-000000000014', '20000000-0000-0000-0000-000000000005', 'Brinco Argola Dourada', 'brinco-argola-dourada', 'Brinco de argola banhado a ouro 18k. Design classico e elegante.', 79.90, 99.90, 95, 0.020, 3, 5, 1, true, NOW(), NOW()),
-('30000000-0000-0000-0000-000000000015', '20000000-0000-0000-0000-000000000005', 'Pulseira Charm Rosas', 'pulseira-charm-rosas', 'Pulseira com charms de rosas em metal banhado a ouro. Tamanho ajustavel.', 89.90, 119.90, 62, 0.030, 4, 8, 2, true, NOW(), NOW()),
-
+('30000000-0000-0000-0000-000000000013', '20000000-0000-0000-0000-000000000005', 'colar-coracao-prata', true, NOW(), NOW()),
+('30000000-0000-0000-0000-000000000014', '20000000-0000-0000-0000-000000000005', 'brinco-argola-dourada', true, NOW(), NOW()),
+('30000000-0000-0000-0000-000000000015', '20000000-0000-0000-0000-000000000005', 'pulseira-charm-rosas', true, NOW(), NOW()),
 -- Shorts e Saias
-('30000000-0000-0000-0000-000000000016', '20000000-0000-0000-0000-000000000006', 'Saia Midi Plissada', 'saia-midi-plissada', 'Saia midi plissada em tecido fluido. Elastica na cintura para maior conforto.', 159.90, 209.90, 38, 0.300, 70, 40, 5, true, NOW(), NOW()),
-('30000000-0000-0000-0000-000000000017', '20000000-0000-0000-0000-000000000006', 'Shorts Jeans Destroyed', 'shorts-jeans-destroyed', 'Shorts jeans com acabamento destroyed, cintura alta. Look moderno e despojado.', 109.90, 149.90, 56, 0.350, 30, 45, 4, true, NOW(), NOW()),
-
+('30000000-0000-0000-0000-000000000016', '20000000-0000-0000-0000-000000000006', 'saia-midi-plissada', true, NOW(), NOW()),
+('30000000-0000-0000-0000-000000000017', '20000000-0000-0000-0000-000000000006', 'shorts-jeans-destroyed', true, NOW(), NOW()),
 -- Fitness
-('30000000-0000-0000-0000-000000000018', '20000000-0000-0000-0000-000000000008', 'Legging Fitness Estampada', 'legging-fitness-estampada', 'Legging com estampa moderna, tecido com compressao. Ideal para academia e corrida.', 139.90, 179.90, 44, 0.250, 90, 35, 3, true, NOW(), NOW()),
-
+('30000000-0000-0000-0000-000000000018', '20000000-0000-0000-0000-000000000008', 'legging-fitness-estampada', true, NOW(), NOW()),
 -- Plus Size
-('30000000-0000-0000-0000-000000000019', '20000000-0000-0000-0000-000000000009', 'Vestido Plus Size Elegante', 'vestido-plus-size-elegante', 'Vestido plus size em tecido fluido com cinto. Elegante e confortavel para todas as ocasioes.', 229.90, 299.90, 27, 0.450, 100, 50, 5, true, NOW(), NOW()),
-
+('30000000-0000-0000-0000-000000000019', '20000000-0000-0000-0000-000000000009', 'vestido-plus-size-elegante', true, NOW(), NOW()),
 -- Infantil
-('30000000-0000-0000-0000-000000000020', '20000000-0000-0000-0000-000000000010', 'Vestido Infantil Princesa', 'vestido-infantil-princesa', 'Vestido infantil estilo princesa com saia volumosa. Ideal para festas e ocasioes especiais.', 119.90, 159.90, 33, 0.250, 60, 40, 4, true, NOW(), NOW());
+('30000000-0000-0000-0000-000000000020', '20000000-0000-0000-0000-000000000010', 'vestido-infantil-princesa', true, NOW(), NOW());
 
 -- ============================================================
--- PRODUCT VARIANTS (40 variantes - cores e tamanhos)
+-- PRODUCT VARIANTS (41 variantes - cores e tamanhos)
+-- Inclui todos os campos do schema: original_price, weight, height, width, length
 -- ============================================================
-INSERT INTO product_variants (id, product_id, sku, name, price, stock_quantity, color, size, is_main, active, created_at, updated_at) VALUES
+INSERT INTO product_variants (id, product_id, sku, name, description, price, original_price, stock_quantity, weight, height, width, length, color, size, is_main, active, created_at, updated_at) VALUES
 -- Vestido Midi Floral - Tamanhos
-('40000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', 'VMF-P', 'Vestido Midi Floral P', 189.90, 15, 'Floral', 'P', true, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000001', 'VMF-M', 'Vestido Midi Floral M', 189.90, 18, 'Floral', 'M', false, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000003', '30000000-0000-0000-0000-000000000001', 'VMF-G', 'Vestido Midi Floral G', 189.90, 12, 'Floral', 'G', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', 'VMF-P', 'Vestido Midi Floral P', 'Vestido midi estampado com flores, tecido leve e fluido', 189.90, 249.90, 15, 0.350, 90, 40, 5, 'Floral', 'P', true, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000001', 'VMF-M', 'Vestido Midi Floral M', 'Vestido midi estampado com flores, tecido leve e fluido', 189.90, 249.90, 18, 0.350, 90, 40, 5, 'Floral', 'M', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000003', '30000000-0000-0000-0000-000000000001', 'VMF-G', 'Vestido Midi Floral G', 'Vestido midi estampado com flores, tecido leve e fluido', 189.90, 249.90, 12, 0.350, 90, 40, 5, 'Floral', 'G', false, true, NOW(), NOW()),
 
 -- Vestido Longo Cetim - Cores e Tamanhos
-('40000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000002', 'VLC-V-P', 'Vestido Longo Cetim Vermelho P', 459.90, 8, 'Vermelho', 'P', true, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000005', '30000000-0000-0000-0000-000000000002', 'VLC-V-M', 'Vestido Longo Cetim Vermelho M', 459.90, 7, 'Vermelho', 'M', false, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000006', '30000000-0000-0000-0000-000000000002', 'VLC-A-P', 'Vestido Longo Cetim Azul P', 459.90, 8, 'Azul Royal', 'P', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000002', 'VLC-V-P', 'Vestido Longo Cetim Vermelho P', 'Vestido longo de cetim para festas e eventos especiais', 459.90, 599.90, 8, 0.500, 120, 50, 3, 'Vermelho', 'P', true, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000005', '30000000-0000-0000-0000-000000000002', 'VLC-V-M', 'Vestido Longo Cetim Vermelho M', 'Vestido longo de cetim para festas e eventos especiais', 459.90, 599.90, 7, 0.500, 120, 50, 3, 'Vermelho', 'M', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000006', '30000000-0000-0000-0000-000000000002', 'VLC-A-P', 'Vestido Longo Cetim Azul P', 'Vestido longo de cetim para festas e eventos especiais', 459.90, 599.90, 8, 0.500, 120, 50, 3, 'Azul Royal', 'P', false, true, NOW(), NOW()),
 
 -- Vestido Curto Rodado - Cores
-('40000000-0000-0000-0000-000000000007', '30000000-0000-0000-0000-000000000003', 'VCR-ROS', 'Vestido Curto Rodado Rosa', 129.90, 25, 'Rosa', 'M', true, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000008', '30000000-0000-0000-0000-000000000003', 'VCR-PRT', 'Vestido Curto Rodado Preto', 129.90, 22, 'Preto', 'M', false, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000009', '30000000-0000-0000-0000-000000000003', 'VCR-BR', 'Vestido Curto Rodado Branco', 129.90, 20, 'Branco', 'M', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000007', '30000000-0000-0000-0000-000000000003', 'VCR-ROS', 'Vestido Curto Rodado Rosa', 'Vestido curto com saia rodada, perfeito para dias quentes', 129.90, 169.90, 25, 0.250, 60, 35, 4, 'Rosa', 'M', true, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000008', '30000000-0000-0000-0000-000000000003', 'VCR-PRT', 'Vestido Curto Rodado Preto', 'Vestido curto com saia rodada, perfeito para dias quentes', 129.90, 169.90, 22, 0.250, 60, 35, 4, 'Preto', 'M', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000009', '30000000-0000-0000-0000-000000000003', 'VCR-BR', 'Vestido Curto Rodado Branco', 'Vestido curto com saia rodada, perfeito para dias quentes', 129.90, 169.90, 20, 0.250, 60, 35, 4, 'Branco', 'M', false, true, NOW(), NOW()),
 
 -- Blusa Cropped Renda - Tamanhos
-('40000000-0000-0000-0000-000000000010', '30000000-0000-0000-0000-000000000004', 'BCR-P', 'Blusa Cropped Renda P', 89.90, 30, 'Branco', 'P', true, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000011', '30000000-0000-0000-0000-000000000004', 'BCR-M', 'Blusa Cropped Renda M', 89.90, 35, 'Branco', 'M', false, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000012', '30000000-0000-0000-0000-000000000004', 'BCR-G', 'Blusa Cropped Renda G', 89.90, 24, 'Branco', 'G', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000010', '30000000-0000-0000-0000-000000000004', 'BCR-P', 'Blusa Cropped Renda P', 'Blusa cropped em renda delicada, ideal para looks romanticos', 89.90, 119.90, 30, 0.150, 30, 25, 2, 'Branco', 'P', true, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000011', '30000000-0000-0000-0000-000000000004', 'BCR-M', 'Blusa Cropped Renda M', 'Blusa cropped em renda delicada, ideal para looks romanticos', 89.90, 119.90, 35, 0.150, 30, 25, 2, 'Branco', 'M', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000012', '30000000-0000-0000-0000-000000000004', 'BCR-G', 'Blusa Cropped Renda G', 'Blusa cropped em renda delicada, ideal para looks romanticos', 89.90, 119.90, 24, 0.150, 30, 25, 2, 'Branco', 'G', false, true, NOW(), NOW()),
 
 -- Camiseta Basica Premium - Cores
-('40000000-0000-0000-0000-000000000013', '30000000-0000-0000-0000-000000000005', 'CBP-BR', 'Camiseta Basica Branca', 59.90, 50, 'Branco', 'M', true, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000014', '30000000-0000-0000-0000-000000000005', 'CBP-PR', 'Camiseta Basica Preta', 59.90, 50, 'Preto', 'M', false, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000015', '30000000-0000-0000-0000-000000000005', 'CBP-CZ', 'Camiseta Basica Cinza', 59.90, 50, 'Cinza', 'M', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000013', '30000000-0000-0000-0000-000000000005', 'CBP-BR', 'Camiseta Basica Branca', 'Camiseta basica em algodao de alta qualidade', 59.90, 79.90, 50, 0.120, 25, 30, 1, 'Branco', 'M', true, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000014', '30000000-0000-0000-0000-000000000005', 'CBP-PR', 'Camiseta Basica Preta', 'Camiseta basica em algodao de alta qualidade', 59.90, 79.90, 50, 0.120, 25, 30, 1, 'Preto', 'M', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000015', '30000000-0000-0000-0000-000000000005', 'CBP-CZ', 'Camiseta Basica Cinza', 'Camiseta basica em algodao de alta qualidade', 59.90, 79.90, 50, 0.120, 25, 30, 1, 'Cinza', 'M', false, true, NOW(), NOW()),
 
 -- Tenis Casual Branco - Tamanhos
-('40000000-0000-0000-0000-000000000016', '30000000-0000-0000-0000-000000000008', 'TCB-35', 'Tenis Casual 35', 199.90, 8, 'Branco', '35', true, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000017', '30000000-0000-0000-0000-000000000008', 'TCB-36', 'Tenis Casual 36', 199.90, 10, 'Branco', '36', false, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000018', '30000000-0000-0000-0000-000000000008', 'TCB-37', 'Tenis Casual 37', 199.90, 8, 'Branco', '37', false, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000019', '30000000-0000-0000-0000-000000000008', 'TCB-38', 'Tenis Casual 38', 199.90, 12, 'Branco', '38', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000016', '30000000-0000-0000-0000-000000000008', 'TCB-35', 'Tenis Casual 35', 'Tenis casual branco, confortavel para uso diario', 199.90, 269.90, 8, 0.800, 12, 22, 30, 'Branco', '35', true, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000017', '30000000-0000-0000-0000-000000000008', 'TCB-36', 'Tenis Casual 36', 'Tenis casual branco, confortavel para uso diario', 199.90, 269.90, 10, 0.800, 12, 22, 30, 'Branco', '36', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000018', '30000000-0000-0000-0000-000000000008', 'TCB-37', 'Tenis Casual 37', 'Tenis casual branco, confortavel para uso diario', 199.90, 269.90, 8, 0.800, 12, 22, 30, 'Branco', '37', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000019', '30000000-0000-0000-0000-000000000008', 'TCB-38', 'Tenis Casual 38', 'Tenis casual branco, confortavel para uso diario', 199.90, 269.90, 12, 0.800, 12, 22, 30, 'Branco', '38', false, true, NOW(), NOW()),
 
 -- Sapatilha Salto Alto Vermelho - Tamanhos
-('40000000-0000-0000-0000-000000000020', '30000000-0000-0000-0000-000000000007', 'SSA-34', 'Sapatilha Salto 34', 259.90, 6, 'Vermelho', '34', true, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000021', '30000000-0000-0000-0000-000000000007', 'SSA-35', 'Sapatilha Salto 35', 259.90, 7, 'Vermelho', '35', false, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000022', '30000000-0000-0000-0000-000000000007', 'SSA-36', 'Sapatilha Salto 36', 259.90, 5, 'Vermelho', '36', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000020', '30000000-0000-0000-0000-000000000007', 'SSA-34', 'Sapatilha Salto 34', 'Sapatilha com salto de 12cm, design elegante e sofisticado', 259.90, 349.90, 6, 0.600, 15, 20, 28, 'Vermelho', '34', true, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000021', '30000000-0000-0000-0000-000000000007', 'SSA-35', 'Sapatilha Salto 35', 'Sapatilha com salto de 12cm, design elegante e sofisticado', 259.90, 349.90, 7, 0.600, 15, 20, 28, 'Vermelho', '35', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000022', '30000000-0000-0000-0000-000000000007', 'SSA-36', 'Sapatilha Salto 36', 'Sapatilha com salto de 12cm, design elegante e sofisticado', 259.90, 349.90, 5, 0.600, 15, 20, 28, 'Vermelho', '36', false, true, NOW(), NOW()),
 
 -- Bolsa Tote Couro Marrom
-('40000000-0000-0000-0000-000000000023', '30000000-0000-0000-0000-000000000010', 'BTC-MR', 'Bolsa Tote Marrom', 399.90, 19, 'Marrom', 'U', true, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000023', '30000000-0000-0000-0000-000000000010', 'BTC-MR', 'Bolsa Tote Marrom', 'Bolsa tote em couro legitimo, espacosa e elegante', 399.90, 529.90, 19, 0.800, 35, 40, 15, 'Marrom', 'U', true, true, NOW(), NOW()),
 
 -- Clutch Festa Dourada
-('40000000-0000-0000-0000-000000000024', '30000000-0000-0000-0000-000000000011', 'CF-DOR', 'Clutch Dourada', 189.90, 35, 'Dourado', 'U', true, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000024', '30000000-0000-0000-0000-000000000011', 'CF-DOR', 'Clutch Dourada', 'Clutch para festas com acabamento dourado', 189.90, 249.90, 35, 0.300, 15, 25, 8, 'Dourado', 'U', true, true, NOW(), NOW()),
 
 -- Colar Coracao Prata
-('40000000-0000-0000-0000-000000000025', '30000000-0000-0000-0000-000000000013', 'CC-PR', 'Colar Coracao Prata', 129.90, 73, 'Prata', 'U', true, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000025', '30000000-0000-0000-0000-000000000013', 'CC-PR', 'Colar Coracao Prata', 'Colar com pingente de coracao em prata 925', 129.90, 169.90, 73, 0.050, 5, 10, 2, 'Prata', 'U', true, true, NOW(), NOW()),
 
 -- Brinco Argola Dourada
-('40000000-0000-0000-0000-000000000026', '30000000-0000-0000-0000-000000000014', 'BA-DOR', 'Brinco Argola Dourada', 79.90, 95, 'Dourado', 'U', true, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000026', '30000000-0000-0000-0000-000000000014', 'BA-DOR', 'Brinco Argola Dourada', 'Brinco de argola banhado a ouro 18k', 79.90, 99.90, 95, 0.020, 3, 5, 1, 'Dourado', 'U', true, true, NOW(), NOW()),
 
 -- Saia Midi Plissada - Tamanhos
-('40000000-0000-0000-0000-000000000027', '30000000-0000-0000-0000-000000000016', 'SMP-P', 'Saia Midi Plissada P', 159.90, 12, 'Preto', 'P', true, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000028', '30000000-0000-0000-0000-000000000016', 'SMP-M', 'Saia Midi Plissada M', 159.90, 15, 'Preto', 'M', false, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000029', '30000000-0000-0000-0000-000000000016', 'SMP-G', 'Saia Midi Plissada G', 159.90, 11, 'Preto', 'G', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000027', '30000000-0000-0000-0000-000000000016', 'SMP-P', 'Saia Midi Plissada P', 'Saia midi plissada em tecido fluido', 159.90, 209.90, 12, 0.300, 70, 40, 5, 'Preto', 'P', true, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000028', '30000000-0000-0000-0000-000000000016', 'SMP-M', 'Saia Midi Plissada M', 'Saia midi plissada em tecido fluido', 159.90, 209.90, 15, 0.300, 70, 40, 5, 'Preto', 'M', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000029', '30000000-0000-0000-0000-000000000016', 'SMP-G', 'Saia Midi Plissada G', 'Saia midi plissada em tecido fluido', 159.90, 209.90, 11, 0.300, 70, 40, 5, 'Preto', 'G', false, true, NOW(), NOW()),
 
 -- Shorts Jeans Destroyed - Tamanhos
-('40000000-0000-0000-0000-000000000030', '30000000-0000-0000-0000-000000000017', 'SJD-36', 'Shorts Jeans 36', 109.90, 15, 'Azul', '36', true, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000031', '30000000-0000-0000-0000-000000000017', 'SJD-38', 'Shorts Jeans 38', 109.90, 18, 'Azul', '38', false, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000032', '30000000-0000-0000-0000-000000000017', 'SJD-40', 'Shorts Jeans 40', 109.90, 23, 'Azul', '40', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000030', '30000000-0000-0000-0000-000000000017', 'SJD-36', 'Shorts Jeans 36', 'Shorts jeans com acabamento destroyed', 109.90, 149.90, 15, 0.350, 30, 45, 4, 'Azul', '36', true, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000031', '30000000-0000-0000-0000-000000000017', 'SJD-38', 'Shorts Jeans 38', 'Shorts jeans com acabamento destroyed', 109.90, 149.90, 18, 0.350, 30, 45, 4, 'Azul', '38', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000032', '30000000-0000-0000-0000-000000000017', 'SJD-40', 'Shorts Jeans 40', 'Shorts jeans com acabamento destroyed', 109.90, 149.90, 23, 0.350, 30, 45, 4, 'Azul', '40', false, true, NOW(), NOW()),
 
 -- Legging Fitness Estampada - Tamanhos
-('40000000-0000-0000-0000-000000000033', '30000000-0000-0000-0000-000000000018', 'LF-P', 'Legging Fitness P', 139.90, 15, 'Estampado', 'P', true, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000034', '30000000-0000-0000-0000-000000000018', 'LF-M', 'Legging Fitness M', 139.90, 18, 'Estampado', 'M', false, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000035', '30000000-0000-0000-0000-000000000018', 'LF-G', 'Legging Fitness G', 139.90, 11, 'Estampado', 'G', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000033', '30000000-0000-0000-0000-000000000018', 'LF-P', 'Legging Fitness P', 'Legging com estampa moderna, tecido com compressao', 139.90, 179.90, 15, 0.250, 90, 35, 3, 'Estampado', 'P', true, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000034', '30000000-0000-0000-0000-000000000018', 'LF-M', 'Legging Fitness M', 'Legging com estampa moderna, tecido com compressao', 139.90, 179.90, 18, 0.250, 90, 35, 3, 'Estampado', 'M', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000035', '30000000-0000-0000-0000-000000000018', 'LF-G', 'Legging Fitness G', 'Legging com estampa moderna, tecido com compressao', 139.90, 179.90, 11, 0.250, 90, 35, 3, 'Estampado', 'G', false, true, NOW(), NOW()),
 
 -- Vestido Plus Size Elegante - Tamanhos
-('40000000-0000-0000-0000-000000000036', '30000000-0000-0000-0000-000000000019', 'VPS-46', 'Vestido Plus Size 46', 229.90, 10, 'Vinho', '46', true, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000037', '30000000-0000-0000-0000-000000000019', 'VPS-48', 'Vestido Plus Size 48', 229.90, 9, 'Vinho', '48', false, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000038', '30000000-0000-0000-0000-000000000019', 'VPS-50', 'Vestido Plus Size 50', 229.90, 8, 'Vinho', '50', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000036', '30000000-0000-0000-0000-000000000019', 'VPS-46', 'Vestido Plus Size 46', 'Vestido plus size em tecido fluido com cinto', 229.90, 299.90, 10, 0.450, 100, 50, 5, 'Vinho', '46', true, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000037', '30000000-0000-0000-0000-000000000019', 'VPS-48', 'Vestido Plus Size 48', 'Vestido plus size em tecido fluido com cinto', 229.90, 299.90, 9, 0.450, 100, 50, 5, 'Vinho', '48', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000038', '30000000-0000-0000-0000-000000000019', 'VPS-50', 'Vestido Plus Size 50', 'Vestido plus size em tecido fluido com cinto', 229.90, 299.90, 8, 0.450, 100, 50, 5, 'Vinho', '50', false, true, NOW(), NOW()),
 
 -- Vestido Infantil Princesa - Tamanhos
-('40000000-0000-0000-0000-000000000039', '30000000-0000-0000-0000-000000000020', 'VIP-6', 'Vestido Infantil 6 anos', 119.90, 12, 'Rosa', '6', true, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000040', '30000000-0000-0000-0000-000000000020', 'VIP-8', 'Vestido Infantil 8 anos', 119.90, 11, 'Rosa', '8', false, true, NOW(), NOW()),
-('40000000-0000-0000-0000-000000000041', '30000000-0000-0000-0000-000000000020', 'VIP-10', 'Vestido Infantil 10 anos', 119.90, 10, 'Rosa', '10', false, true, NOW(), NOW());
+('40000000-0000-0000-0000-000000000039', '30000000-0000-0000-0000-000000000020', 'VIP-6', 'Vestido Infantil 6 anos', 'Vestido infantil estilo princesa com saia volumosa', 119.90, 159.90, 12, 0.250, 60, 40, 4, 'Rosa', '6', true, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000040', '30000000-0000-0000-0000-000000000020', 'VIP-8', 'Vestido Infantil 8 anos', 'Vestido infantil estilo princesa com saia volumosa', 119.90, 159.90, 11, 0.250, 60, 40, 4, 'Rosa', '8', false, true, NOW(), NOW()),
+('40000000-0000-0000-0000-000000000041', '30000000-0000-0000-0000-000000000020', 'VIP-10', 'Vestido Infantil 10 anos', 'Vestido infantil estilo princesa com saia volumosa', 119.90, 159.90, 10, 0.250, 60, 40, 4, 'Rosa', '10', false, true, NOW(), NOW());
 
 -- ============================================================
 -- COUPONS (10 cupons)
@@ -272,16 +266,16 @@ INSERT INTO orders (id, user_id, customer_name, customer_email, customer_phone, 
 ('70000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-000000000010', 'Gabriela Ferreira', 'gabriela.ferreira@email.com', '11900000000', '88899900011', 'SHIPPED', 239.80, 'PIX', 36.00, 15.00, 'Av. Atlantica', '2000', NULL, 'Copacabana', 'Rio de Janeiro', 'RJ', '22021001', 'BEMVINDO10', 'WEBSITE', NOW() - INTERVAL '4 days', NOW() - INTERVAL '1 day'),
 
 -- Pedidos em processamento
-('70000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-000000000004', 'Ana Paula Silva', 'ana.silva@email.com', '11966666666', '22233344455', 'PROCESSING', 199.90, 'CREDIT_CARD', 0.00, 15.00, 'Rua das Flores', '123', 'Apto 45', 'Jardim Primavera', 'Sao Paulo', 'SP', '01234567', NULL, 'WEBSITE', NOW() - INTERVAL '2 days', NOW()),
-('70000000-0000-0000-0000-000000000009', '00000000-0000-0000-0000-000000000005', 'Bruno Oliveira', 'bruno.oliveira@email.com', '11955555555', '33344455566', 'PROCESSING', 459.90, 'PIX', 69.00, 20.00, 'Rua dos Pinheiros', '456', NULL, 'Pinheiros', 'Sao Paulo', 'SP', '05422100', 'VIP20', 'MOBILE', NOW() - INTERVAL '1 day', NOW()),
+('70000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-000000000004', 'Ana Paula Silva', 'ana.silva@email.com', '11966666666', '22233344455', 'PENDING', 199.90, 'CREDIT_CARD', 0.00, 15.00, 'Rua das Flores', '123', 'Apto 45', 'Jardim Primavera', 'Sao Paulo', 'SP', '01234567', NULL, 'WEBSITE', NOW() - INTERVAL '2 days', NOW()),
+('70000000-0000-0000-0000-000000000009', '00000000-0000-0000-0000-000000000005', 'Bruno Oliveira', 'bruno.oliveira@email.com', '11955555555', '33344455566', 'PENDING', 459.90, 'PIX', 69.00, 20.00, 'Rua dos Pinheiros', '456', NULL, 'Pinheiros', 'Sao Paulo', 'SP', '05422100', 'VIP20', 'MOBILE', NOW() - INTERVAL '1 day', NOW()),
 
 -- Pedidos pendentes de pagamento
 ('70000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000006', 'Carla Mendes', 'carla.mendes@email.com', '11944444444', '44455566677', 'PENDING', 319.90, 'BOLETO', 48.00, 15.00, 'Av. Brasil', '789', 'Casa 2', 'Jardim America', 'Rio de Janeiro', 'RJ', '22041001', 'BEMVINDO10', 'WEBSITE', NOW(), NOW()),
 ('70000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000007', 'Daniel Santos', 'daniel.santos@email.com', '11933333333', '55566677788', 'PENDING', 159.90, 'PIX', 0.00, 15.00, 'Rua XV de Novembro', '321', 'Loja', 'Centro', 'Curitiba', 'PR', '80020010', NULL, 'WEBSITE', NOW(), NOW()),
 
 -- Pedidos cancelados
-('70000000-0000-0000-0000-000000000012', '00000000-0000-0000-0000-000000000008', 'Elisa Costa', 'elisa.costa@email.com', '11922222222', '66677788899', 'CANCELLED', 289.90, 'CREDIT_CARD', 0.00, 15.00, 'Av. Beira Mar', '555', NULL, 'Beira Mar', 'Florianopolis', 'SC', '88015020', NULL, 'WEBSITE', NOW() - INTERVAL '10 days', NOW() - INTERVAL '8 days'),
-('70000000-0000-0000-0000-000000000013', '00000000-0000-0000-0000-000000000009', 'Felipe Lima', 'felipe.lima@email.com', '11911111111', '77788899900', 'CANCELLED', 189.90, 'BOLETO', 0.00, 15.00, 'Rua Augusta', '1111', 'Cobertura', 'Consolacao', 'Sao Paulo', 'SP', '01305000', NULL, 'FACEBOOK', NOW() - INTERVAL '8 days', NOW() - INTERVAL '6 days'),
+('70000000-0000-0000-0000-000000000012', '00000000-0000-0000-0000-000000000008', 'Elisa Costa', 'elisa.costa@email.com', '11922222222', '66677788899', 'CANCELED', 289.90, 'CREDIT_CARD', 0.00, 15.00, 'Av. Beira Mar', '555', NULL, 'Beira Mar', 'Florianopolis', 'SC', '88015020', NULL, 'WEBSITE', NOW() - INTERVAL '10 days', NOW() - INTERVAL '8 days'),
+('70000000-0000-0000-0000-000000000013', '00000000-0000-0000-0000-000000000009', 'Felipe Lima', 'felipe.lima@email.com', '11911111111', '77788899900', 'CANCELED', 189.90, 'BOLETO', 0.00, 15.00, 'Rua Augusta', '1111', 'Cobertura', 'Consolacao', 'Sao Paulo', 'SP', '01305000', NULL, 'FACEBOOK', NOW() - INTERVAL '8 days', NOW() - INTERVAL '6 days'),
 
 -- Pedidos com cupom de afiliado
 ('70000000-0000-0000-0000-000000000014', '00000000-0000-0000-0000-000000000010', 'Gabriela Ferreira', 'gabriela.ferreira@email.com', '11900000000', '88899900011', 'DELIVERED', 379.80, 'CREDIT_CARD', 57.00, 15.00, 'Av. Atlantica', '2000', NULL, 'Copacabana', 'Rio de Janeiro', 'RJ', '22021001', 'INFLUENCER15', 'INSTAGRAM', NOW() - INTERVAL '40 days', NOW() - INTERVAL '35 days'),
@@ -362,30 +356,31 @@ INSERT INTO affiliate_commissions (id, affiliate_id, order_id, value, status, av
 
 -- ============================================================
 -- REVIEWS (15 avaliacoes)
+-- Inclui todos os campos do schema: reply, user_email, product_sku, is_anonymous
 -- ============================================================
-INSERT INTO reviews (id, product_id, user_id, order_id, rating, comment, status, user_name, product_name, active, created_at) VALUES
-('b0000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000004', '70000000-0000-0000-0000-000000000001', 5, 'Vestido lindo! Tecido de qualidade e acabamento perfeito. Chegou antes do prazo.', 'APPROVED', 'Ana Paula Silva', 'Vestido Midi Floral', true, NOW() - INTERVAL '25 days'),
-('b0000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-000000000005', '70000000-0000-0000-0000-000000000002', 4, 'Tenis muito confortavel, mas demorou um pouco para chegar. Recomendo!', 'APPROVED', 'Bruno Oliveira', 'Tenis Casual Branco', true, NOW() - INTERVAL '18 days'),
-('b0000000-0000-0000-0000-000000000003', '30000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000006', '70000000-0000-0000-0000-000000000003', 5, 'Vestido perfeito para festas! Recebi varios elogios. Comprarei novamente!', 'APPROVED', 'Carla Mendes', 'Vestido Longo Cetim', true, NOW() - INTERVAL '14 days'),
-('b0000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000016', '00000000-0000-0000-0000-000000000007', '70000000-0000-0000-0000-000000000004', 4, 'Saia de otima qualidade, tecido encorpado. Tamanho fiel.', 'APPROVED', 'Daniel Santos', 'Saia Midi Plissada', true, NOW() - INTERVAL '11 days'),
-('b0000000-0000-0000-0000-000000000005', '30000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000008', '70000000-0000-0000-0000-000000000005', 5, 'Bolsa de couro legítimo! Acabamento impecavel. Vale cada centavo.', 'APPROVED', 'Elisa Costa', 'Bolsa Tote Couro Marrom', true, NOW() - INTERVAL '9 days'),
-('b0000000-0000-0000-0000-000000000006', '30000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000004', '70000000-0000-0000-0000-000000000001', 5, 'Blusa cropped perfeita! Renda de boa qualidade, nao coça.', 'APPROVED', 'Ana Paula Silva', 'Blusa Cropped Renda', true, NOW() - INTERVAL '24 days'),
-('b0000000-0000-0000-0000-000000000007', '30000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-000000000004', '70000000-0000-0000-0000-000000000015', 4, 'Salto alto lindo! Confortavel para usar a noite inteira.', 'APPROVED', 'Ana Paula Silva', 'Sapatilha Salto Alto Vermelho', true, NOW() - INTERVAL '28 days'),
-('b0000000-0000-0000-0000-000000000008', '30000000-0000-0000-0000-000000000014', '00000000-0000-0000-0000-000000000006', '70000000-0000-0000-0000-000000000006', 5, 'Brinco lindo, brilha muito! Acabamento perfeito.', 'APPROVED', 'Carla Mendes', 'Brinco Argola Dourada', true, NOW() - INTERVAL '6 days'),
-('b0000000-0000-0000-0000-000000000009', '30000000-0000-0000-0000-000000000017', '00000000-0000-0000-0000-000000000004', '70000000-0000-0000-0000-000000000015', 4, 'Shorts jeans confortavel e com caimento perfeito!', 'APPROVED', 'Ana Paula Silva', 'Shorts Jeans Destroyed', true, NOW() - INTERVAL '26 days'),
-('b0000000-0000-0000-0000-000000000010', '30000000-0000-0000-0000-000000000013', '00000000-0000-0000-0000-000000000009', '70000000-0000-0000-0000-000000000017', 5, 'Colar delicado e elegante. Parece mais caro do que foi!', 'APPROVED', 'Felipe Lima', 'Colar Coracao Prata', true, NOW() - INTERVAL '42 days'),
-('b0000000-0000-0000-0000-000000000011', '30000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000007', '70000000-0000-0000-0000-000000000007', 3, 'Vestido bonito mas o tecido poderia ser melhor. Pelo preco esta ok.', 'APPROVED', 'Daniel Santos', 'Vestido Curto Rodado', true, NOW() - INTERVAL '1 day'),
-('b0000000-0000-0000-0000-000000000012', '30000000-0000-0000-0000-000000000018', '00000000-0000-0000-0000-000000000008', '70000000-0000-0000-0000-000000000008', 5, 'Legging com otima compressao! Ideal para academia.', 'APPROVED', 'Elisa Costa', 'Legging Fitness Estampada', true, NOW() - INTERVAL '4 days'),
-('b0000000-0000-0000-0000-000000000013', '30000000-0000-0000-0000-000000000019', '00000000-0000-0000-0000-000000000006', '70000000-0000-0000-0000-000000000006', 5, 'Vestido plus size elegante! Tecido de qualidade, veste super bem.', 'APPROVED', 'Carla Mendes', 'Vestido Plus Size Elegante', true, NOW() - INTERVAL '3 days'),
-('b0000000-0000-0000-0000-000000000014', '30000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000010', '70000000-0000-0000-0000-000000000014', 4, 'Clutch perfeita para festas! Cabe tudo que preciso.', 'APPROVED', 'Gabriela Ferreira', 'Clutch Festa Dourada', true, NOW() - INTERVAL '32 days'),
-('b0000000-0000-0000-0000-000000000015', '30000000-0000-0000-0000-000000000020', '00000000-0000-0000-0000-000000000009', '70000000-0000-0000-0000-000000000020', 5, 'Minha filha amou o vestido! Lindo e bem feito.', 'APPROVED', 'Felipe Lima', 'Vestido Infantil Princesa', true, NOW() - INTERVAL '50 days');
+INSERT INTO reviews (id, product_id, user_id, order_id, rating, comment, status, user_name, user_email, product_name, product_sku, is_anonymous, active, created_at) VALUES
+('b0000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000004', '70000000-0000-0000-0000-000000000001', 5, 'Vestido lindo! Tecido de qualidade e acabamento perfeito. Chegou antes do prazo.', 'APPROVED', 'Ana Paula Silva', 'ana.silva@email.com', 'Vestido Midi Floral', 'VMF-M', false, true, NOW() - INTERVAL '25 days'),
+('b0000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-000000000005', '70000000-0000-0000-0000-000000000002', 4, 'Tenis muito confortavel, mas demorou um pouco para chegar. Recomendo!', 'APPROVED', 'Bruno Oliveira', 'bruno.oliveira@email.com', 'Tenis Casual Branco', 'TCB-38', false, true, NOW() - INTERVAL '18 days'),
+('b0000000-0000-0000-0000-000000000003', '30000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000006', '70000000-0000-0000-0000-000000000003', 5, 'Vestido perfeito para festas! Recebi varios elogios. Comprarei novamente!', 'APPROVED', 'Carla Mendes', 'carla.mendes@email.com', 'Vestido Longo Cetim', 'VLC-V-M', false, true, NOW() - INTERVAL '14 days'),
+('b0000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000016', '00000000-0000-0000-0000-000000000007', '70000000-0000-0000-0000-000000000004', 4, 'Saia de otima qualidade, tecido encorpado. Tamanho fiel.', 'APPROVED', 'Daniel Santos', 'daniel.santos@email.com', 'Saia Midi Plissada', 'SMP-M', false, true, NOW() - INTERVAL '11 days'),
+('b0000000-0000-0000-0000-000000000005', '30000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000008', '70000000-0000-0000-0000-000000000005', 5, 'Bolsa de couro legítimo! Acabamento impecavel. Vale cada centavo.', 'APPROVED', 'Elisa Costa', 'elisa.costa@email.com', 'Bolsa Tote Couro Marrom', 'BTC-MR', false, true, NOW() - INTERVAL '9 days'),
+('b0000000-0000-0000-0000-000000000006', '30000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000004', '70000000-0000-0000-0000-000000000001', 5, 'Blusa cropped perfeita! Renda de boa qualidade, nao coça.', 'APPROVED', 'Ana Paula Silva', 'ana.silva@email.com', 'Blusa Cropped Renda', 'BCR-M', false, true, NOW() - INTERVAL '24 days'),
+('b0000000-0000-0000-0000-000000000007', '30000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-000000000004', '70000000-0000-0000-0000-000000000015', 4, 'Salto alto lindo! Confortavel para usar a noite inteira.', 'APPROVED', 'Ana Paula Silva', 'ana.silva@email.com', 'Sapatilha Salto Alto Vermelho', 'SSA-35', false, true, NOW() - INTERVAL '28 days'),
+('b0000000-0000-0000-0000-000000000008', '30000000-0000-0000-0000-000000000014', '00000000-0000-0000-0000-000000000006', '70000000-0000-0000-0000-000000000006', 5, 'Brinco lindo, brilha muito! Acabamento perfeito.', 'APPROVED', 'Carla Mendes', 'carla.mendes@email.com', 'Brinco Argola Dourada', 'BA-DOR', false, true, NOW() - INTERVAL '6 days'),
+('b0000000-0000-0000-0000-000000000009', '30000000-0000-0000-0000-000000000017', '00000000-0000-0000-0000-000000000004', '70000000-0000-0000-0000-000000000015', 4, 'Shorts jeans confortavel e com caimento perfeito!', 'APPROVED', 'Ana Paula Silva', 'ana.silva@email.com', 'Shorts Jeans Destroyed', 'SJD-38', false, true, NOW() - INTERVAL '26 days'),
+('b0000000-0000-0000-0000-000000000010', '30000000-0000-0000-0000-000000000013', '00000000-0000-0000-0000-000000000009', '70000000-0000-0000-0000-000000000017', 5, 'Colar delicado e elegante. Parece mais caro do que foi!', 'APPROVED', 'Felipe Lima', 'felipe.lima@email.com', 'Colar Coracao Prata', 'CC-PR', false, true, NOW() - INTERVAL '42 days'),
+('b0000000-0000-0000-0000-000000000011', '30000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000007', '70000000-0000-0000-0000-000000000007', 3, 'Vestido bonito mas o tecido poderia ser melhor. Pelo preco esta ok.', 'APPROVED', 'Daniel Santos', 'daniel.santos@email.com', 'Vestido Curto Rodado', 'VCR-ROS', false, true, NOW() - INTERVAL '1 day'),
+('b0000000-0000-0000-0000-000000000012', '30000000-0000-0000-0000-000000000018', '00000000-0000-0000-0000-000000000008', '70000000-0000-0000-0000-000000000008', 5, 'Legging com otima compressao! Ideal para academia.', 'APPROVED', 'Elisa Costa', 'elisa.costa@email.com', 'Legging Fitness Estampada', 'LF-M', false, true, NOW() - INTERVAL '4 days'),
+('b0000000-0000-0000-0000-000000000013', '30000000-0000-0000-0000-000000000019', '00000000-0000-0000-0000-000000000006', '70000000-0000-0000-0000-000000000006', 5, 'Vestido plus size elegante! Tecido de qualidade, veste super bem.', 'APPROVED', 'Carla Mendes', 'carla.mendes@email.com', 'Vestido Plus Size Elegante', 'VPS-48', false, true, NOW() - INTERVAL '3 days'),
+('b0000000-0000-0000-0000-000000000014', '30000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000010', '70000000-0000-0000-0000-000000000014', 4, 'Clutch perfeita para festas! Cabe tudo que preciso.', 'APPROVED', 'Gabriela Ferreira', 'gabriela.ferreira@email.com', 'Clutch Festa Dourada', 'CF-DOR', false, true, NOW() - INTERVAL '32 days'),
+('b0000000-0000-0000-0000-000000000015', '30000000-0000-0000-0000-000000000020', '00000000-0000-0000-0000-000000000009', '70000000-0000-0000-0000-000000000020', 5, 'Minha filha amou o vestido! Lindo e bem feito.', 'APPROVED', 'Felipe Lima', 'felipe.lima@email.com', 'Vestido Infantil Princesa', 'VIP-8', false, true, NOW() - INTERVAL '50 days');
 
 -- ============================================================
 -- UPDATE PASSWORDS (BCrypt hash for "123456")
 -- ============================================================
 -- Atualizar todas as senhas para o hash BCrypt de "123456"
-UPDATE users SET password = '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n' WHERE password IS NULL OR password = '';
-UPDATE users SET password = '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WuQd7vF5nL5nL5nL5nL5n';
+UPDATE users SET password = '$2a$10$5xwKsreU/JMnJyFwjgzxyejJ6A.VX8vTgVI2OOW38idWlImdB7bZS' WHERE password IS NULL OR password = '';
+UPDATE users SET password = '$2a$10$5xwKsreU/JMnJyFwjgzxyejJ6A.VX8vTgVI2OOW38idWlImdB7bZS';
 
 -- ============================================================
 -- SUMMARY

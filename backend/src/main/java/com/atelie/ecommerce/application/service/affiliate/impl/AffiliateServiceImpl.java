@@ -3,6 +3,7 @@ package com.atelie.ecommerce.application.service.affiliate.impl;
 import com.atelie.ecommerce.domain.affiliate.exception.AffiliateAlreadyExistsException;
 import com.atelie.ecommerce.domain.affiliate.exception.AffiliateInvalidStatusException;
 import com.atelie.ecommerce.domain.affiliate.exception.AffiliateNotFoundException;
+import com.atelie.ecommerce.domain.affiliate.exception.AffiliateStatusNotAllowedException;
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateStatus;
 import com.atelie.ecommerce.domain.affiliate.repository.AffiliateRepository;
@@ -274,5 +275,36 @@ return userRepository.findById(userId)
         }
         affiliate.setCommissionRate(rate);
         affiliateRepository.save(affiliate);
+    }
+
+    @Override
+    public void validateAccess(AffiliateStatus status, String operation) {
+        if (status == null) {
+            throw new AffiliateNotFoundException("Affiliate not found");
+        }
+
+        if (status == AffiliateStatus.REJECTED) {
+            throw new AffiliateStatusNotAllowedException("Affiliate account was rejected");
+        }
+
+        switch (operation) {
+            case "metrics", "commissions", "coupon" -> {
+                if (status != AffiliateStatus.APPROVED) {
+                    throw new AffiliateStatusNotAllowedException(
+                        "Only approved affiliates can access " + operation);
+                }
+            }
+            case "profile", "support" -> {
+                // All statuses allowed
+            }
+            default -> {
+                // Allow by default
+            }
+        }
+    }
+
+    @Override
+    public boolean hasAffiliateByUserId(UUID userId) {
+        return affiliateRepository.findByUserId(userId).isPresent();
     }
 }

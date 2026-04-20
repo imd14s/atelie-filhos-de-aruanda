@@ -97,7 +97,7 @@ const ShopPage: React.FC = () => {
                 <h1 className="font-playfair text-4xl italic">Loja de Axé</h1>
             </div>
 
-  <main className="max-w-7xl mx-auto px-4 mt-8">
+  <div className="max-w-7xl mx-auto px-4 mt-8">
     <div className="flex justify-between items-center mb-6">
     <button
       onClick={() => setIsFilterOpen(true)}
@@ -152,7 +152,7 @@ const ShopPage: React.FC = () => {
                         }}
                     />
                 )}
-            </main>
+            </div>
         </div>
     );
 };

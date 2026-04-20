@@ -4,8 +4,8 @@ import { Product } from '../types';
 
 interface FavoritesContextType {
     favorites: string[];
-    isFavorite: (productId: string) => boolean;
-    toggleFavorite: (product: Product) => Promise<boolean>;
+    isFavorite: (productId: string, variantId?: string) => boolean;
+    toggleFavorite: (product: Product, variantId?: string) => Promise<boolean>;
     refreshFavorites: () => Promise<void>;
     loading: boolean;
     initialized: boolean;
@@ -18,11 +18,10 @@ interface FavoritesProviderProps {
 }
 
 export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children }) => {
-    const [favorites, setFavorites] = useState<string[]>([]); // IDs dos produtos favoritos
+    const [favorites, setFavorites] = useState<string[]>([]);
     const [loading, setLoading] = useState<boolean>(false);
     const [initialized, setInitialized] = useState<boolean>(false);
 
-    // Busca favoritos do backend
     const refreshFavorites = useCallback(async () => {
         const user = await authService.fetchMe();
         if (!user) {
@@ -33,8 +32,13 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children }
 
         try {
             const data = await authService.favorites.get();
-            // Armazenamos apenas os IDs para checagem rápida nos cards
-            setFavorites(data.map((p: Product) => p.id));
+            const favList = data.map((p: Product) => {
+                const key = p.variantId
+                    ? `${p.id}_${p.variantId}`
+                    : `${p.id}_product`;
+                return key;
+            });
+            setFavorites(favList);
         } catch (error) {
             console.error("[FavoritesContext] Erro ao carregar favoritos:", error);
         } finally {
@@ -42,58 +46,75 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children }
         }
     }, []);
 
-    // Carrega inicialmente
     useEffect(() => {
         refreshFavorites();
 
-        // Escuta login/logout para atualizar
         const handleAuthChange = () => refreshFavorites();
         window.addEventListener('auth-changed', handleAuthChange);
         return () => window.removeEventListener('auth-changed', handleAuthChange);
     }, [refreshFavorites]);
 
-    const isFavorite = useCallback((productId: string) => {
-        return favorites.includes(productId);
+    const isFavorite = useCallback((productId: string, variantId?: string) => {
+        const key = `${productId}_${variantId || 'product'}`;
+        return favorites.includes(key);
     }, [favorites]);
 
-    const toggleFavorite = async (product: Product): Promise<boolean> => {
-        const user = await authService.fetchMe();
+	const toggleFavorite = async (product: Product, variantId?: string): Promise<boolean> => {
+		const user = await authService.fetchMe();
 
-        if (!user || !user.id) {
-            // Notifica via evento global (alertas legados ou futuros)
-            window.dispatchEvent(new CustomEvent('show-alert', { detail: "Sua sessão expirou ou você não está logado. Faça login para favoritar." }));
+		if (!user || !user.id) {
+			window.dispatchEvent(new CustomEvent('show-alert', { detail: "Sua sessão expirou ou você não está logado. Faça login para favoritar." }));
+			window.dispatchEvent(new Event('open-auth-modal'));
+			return false;
+		}
 
-            window.dispatchEvent(new Event('open-auth-modal'));
-            return false;
-        }
+		const key = `${product.id}_${variantId || 'product'}`;
+		const wasFavorite = favorites.includes(key);
+		const isAdding = !wasFavorite;
 
-        setLoading(true);
-        try {
-            const isAdding = !isFavorite(product.id);
-            await authService.favorites.toggle(product.id);
+		setLoading(true);
 
-            // Atualização otimista do estado local
-            if (isAdding) {
-                setFavorites(prev => [...prev, product.id]);
-            } else {
-                setFavorites(prev => prev.filter(id => id !== product.id));
-            }
+		setFavorites(prev => {
+			if (isAdding) {
+				return [...prev, key];
+			} else {
+				return prev.filter(id => id !== key);
+			}
+		});
 
-            // Notifica outros componentes
-            window.dispatchEvent(new CustomEvent('favorites-updated', {
-                detail: { productId: product.id, isFavorite: isAdding }
-            }));
+		try {
+			await authService.favorites.toggle(product.id, variantId);
 
-            return true;
-        } catch (error) {
-            window.dispatchEvent(new CustomEvent('show-alert', {
-                detail: "Erro ao atualizar favoritos. Tente novamente."
-            }));
-            return false;
-        } finally {
-            setLoading(false);
-        }
-    };
+			window.dispatchEvent(new CustomEvent('favorites-updated', {
+				detail: { productId: product.id, variantId, isFavorite: isAdding }
+			}));
+
+			return true;
+		} catch (error: any) {
+			setFavorites(prev => {
+				const currentlyFavorite = prev.includes(key);
+				if (currentlyFavorite && isAdding) {
+					return prev.filter(id => id !== key);
+				} else if (!currentlyFavorite && !isAdding) {
+					return [...prev, key];
+				}
+				return prev;
+			});
+
+			const status = error?.response?.status;
+			if (status === 409) {
+				refreshFavorites();
+				return true;
+			}
+
+			window.dispatchEvent(new CustomEvent('show-alert', {
+				detail: "Erro ao atualizar favoritos. Tente novamente."
+			}));
+			return false;
+		} finally {
+			setLoading(false);
+		}
+	};
 
     return (
         <FavoritesContext.Provider value={{

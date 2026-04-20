@@ -32,22 +32,29 @@ public class CouponService {
         return couponGateway.findAll(pageable);
     }
 
-    @Transactional
-    public Coupon create(Coupon coupon) {
-        if (couponGateway.findByCode(coupon.getCode()).isPresent()) {
-            throw new IllegalArgumentException("Código de cupom já existe.");
-        }
-        if (coupon.getUsedCount() == null) {
-            coupon.setUsedCount(0);
-        }
-        if (coupon.getActive() == null) {
-            coupon.setActive(true);
-        }
-        if (coupon.getIsPublic() == null) {
-            coupon.setIsPublic(true);
-        }
-        return couponGateway.save(coupon);
+@Transactional
+public Coupon create(Coupon coupon) {
+    if (couponGateway.findByCode(coupon.getCode()).isPresent()) {
+        throw new IllegalArgumentException("Código de cupom já existe.");
     }
+
+    if (coupon.getType() == Coupon.CouponType.PERCENTAGE
+            && coupon.getValue() != null
+            && coupon.getValue().compareTo(new BigDecimal("50")) > 0) {
+        throw new IllegalArgumentException("Desconto máximo permitido é 50%");
+    }
+
+    if (coupon.getUsedCount() == null) {
+        coupon.setUsedCount(0);
+    }
+    if (coupon.getActive() == null) {
+        coupon.setActive(true);
+    }
+    if (coupon.getIsPublic() == null) {
+        coupon.setIsPublic(true);
+    }
+    return couponGateway.save(coupon);
+}
 
     @Transactional(readOnly = true)
     public Optional<Coupon> findById(UUID id) {
@@ -120,14 +127,19 @@ public class CouponService {
             return CouponValidationResult.invalid("Valor mínimo para este cupom: R$ " + coupon.getMinPurchaseValue());
         }
 
-        // 4. Public vs Exclusive (isPublic)
-        if (Boolean.FALSE.equals(coupon.getIsPublic())) {
-            if (coupon.getOwnerId() == null || !userId.equals(coupon.getOwnerId())) {
-                return CouponValidationResult.invalid("Este cupom é exclusivo.");
-            }
+// 4. Public vs Exclusive (isPublic)
+    if (Boolean.FALSE.equals(coupon.getIsPublic())) {
+        if (coupon.getOwnerId() == null || !userId.equals(coupon.getOwnerId())) {
+            return CouponValidationResult.invalid("Este cupom é exclusivo.");
         }
+    }
 
-        // 5. Subscription requirement
+    // 4.1 Anti auto-compra: Creator não pode usar próprio cupom
+    if (coupon.getOwnerId() != null && userId != null && coupon.getOwnerId().equals(userId)) {
+        return CouponValidationResult.invalid("Criadores não podem usar seus próprios cupons.");
+    }
+
+    // 5. Subscription requirement
         if (Boolean.TRUE.equals(coupon.getRequiresSubscription())) {
             boolean hasActiveSubscription = subscriptionValidationService.hasActiveSubscription(userId);
             if (!hasActiveSubscription) {

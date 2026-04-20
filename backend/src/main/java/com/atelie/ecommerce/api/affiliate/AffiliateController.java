@@ -11,6 +11,7 @@ import com.atelie.ecommerce.api.affiliate.mapper.AffiliateCommissionMapper;
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -32,7 +33,6 @@ import java.util.UUID;
 @RequestMapping("/api/affiliate")
 @RequiredArgsConstructor
 @Tag(name = "Affiliate Dashboard", description = "Endpoints para o dashboard do criador logado")
-@PreAuthorize("hasRole('AFFILIATE')")
 public class AffiliateController {
 
     private final AffiliateService affiliateService;
@@ -43,10 +43,11 @@ public class AffiliateController {
     private final AffiliateMapper affiliateMapper;
     private final AffiliateCommissionMapper commissionMapper;
 
-    @GetMapping("/profile")
+@GetMapping("/profile")
     @Operation(summary = "Obter perfil do criador logado")
     public ResponseEntity<AffiliateDTO> getProfile(@AuthenticationPrincipal UserPrincipal principal) {
         Affiliate affiliate = affiliateService.findByUserId(UUID.fromString(principal.getId()));
+        affiliateService.validateAccess(affiliate.getStatus(), "profile");
         return ResponseEntity.ok(affiliateMapper.toDTO(affiliate));
     }
 
@@ -54,6 +55,7 @@ public class AffiliateController {
     @Operation(summary = "Obter métricas consolidadas do dashboard")
     public ResponseEntity<AffiliateMetricsDTO> getMetrics(@AuthenticationPrincipal UserPrincipal principal) {
         Affiliate affiliate = affiliateService.findByUserId(UUID.fromString(principal.getId()));
+        affiliateService.validateAccess(affiliate.getStatus(), "metrics");
         return ResponseEntity.ok(metricsService.getDashboardMetrics(affiliate.getId()));
     }
 
@@ -61,6 +63,7 @@ public class AffiliateController {
     @Operation(summary = "Listar extrato de comissões")
     public ResponseEntity<List<AffiliateCommissionDTO>> getCommissions(@AuthenticationPrincipal UserPrincipal principal) {
         Affiliate affiliate = affiliateService.findByUserId(UUID.fromString(principal.getId()));
+        affiliateService.validateAccess(affiliate.getStatus(), "commissions");
         var commissions = commissionService.findByAffiliateId(affiliate.getId());
         return ResponseEntity.ok(commissionMapper.toDTOList(commissions));
     }
@@ -69,20 +72,21 @@ public class AffiliateController {
     @Operation(summary = "Obter detalhes do cupom ativo do criador")
     public ResponseEntity<AffiliateCouponDTO> getCoupon(@AuthenticationPrincipal UserPrincipal principal) {
         Affiliate affiliate = affiliateService.findByUserId(UUID.fromString(principal.getId()));
-        com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon affiliateCoupon = affiliateCouponService.findByAffiliateId(affiliate.getId());
-        com.atelie.ecommerce.domain.marketing.model.Coupon coupon = couponService.findById(affiliateCoupon.getCouponId())
-                .orElseThrow(() -> new NotFoundException("Cupom de marketing não encontrado."));
-        
+        affiliateService.validateAccess(affiliate.getStatus(), "coupon");
+        AffiliateCoupon affiliateCoupon = affiliateCouponService.findByAffiliateId(affiliate.getId());
+        Coupon coupon = couponService.findById(affiliateCoupon.getCouponId())
+            .orElseThrow(() -> new NotFoundException("Cupom de marketing não encontrado."));
+
         return ResponseEntity.ok(affiliateMapper.toAffiliateCouponDTO(affiliateCoupon, coupon));
     }
 
     @PostMapping("/support/message")
     @Operation(summary = "Enviar mensagem para o suporte administrativo")
     public ResponseEntity<Void> sendMessage(
-            @AuthenticationPrincipal UserPrincipal principal,
-            @Valid @RequestBody AffiliateSupportMessageRequest request) {
-        // TODO: Implementar AffiliateSupportMessageService quando necessário
-        // Por ora, apenas registramos a intenção ou salvamos em log
+        @AuthenticationPrincipal UserPrincipal principal,
+        @Valid @RequestBody AffiliateSupportMessageRequest request) {
+        Affiliate affiliate = affiliateService.findByUserId(UUID.fromString(principal.getId()));
+        affiliateService.validateAccess(affiliate.getStatus(), "support");
         return ResponseEntity.accepted().build();
     }
 }

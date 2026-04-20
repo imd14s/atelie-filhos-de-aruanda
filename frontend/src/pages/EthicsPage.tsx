@@ -4,7 +4,7 @@ import SEO from '../components/SEO';
 
 const EthicsPage: React.FC = () => {
     return (
-        <main className="bg-[var(--branco-off-white)] min-h-screen">
+        <div className="bg-[var(--branco-off-white)] min-h-screen">
 
             <SEO
                 title="Ética e Valores"
@@ -204,7 +204,7 @@ const EthicsPage: React.FC = () => {
                 </div>
             </section>
 
-        </main>
+        </div>
     );
 };
 

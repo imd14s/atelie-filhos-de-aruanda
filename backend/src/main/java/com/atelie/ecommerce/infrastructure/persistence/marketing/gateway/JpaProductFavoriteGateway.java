@@ -29,9 +29,9 @@ public class JpaProductFavoriteGateway implements ProductFavoriteGateway {
                 .collect(Collectors.toList());
     }
 
-    @Override
-    public ProductFavorite save(UUID userId, UUID productId) {
-        var id = new ProductFavoriteEntity.FavoriteId(userId, productId);
+@Override
+    public ProductFavorite save(UUID userId, UUID productId, UUID variantId) {
+        var id = new ProductFavoriteEntity.FavoriteId(userId, productId, variantId);
         var product = productRepository.findById(productId).orElseThrow();
         var user = userRepository.findById(userId).orElseThrow();
 
@@ -45,8 +45,13 @@ public class JpaProductFavoriteGateway implements ProductFavoriteGateway {
     }
 
     @Override
-    public void delete(UUID userId, UUID productId) {
-        repository.deleteById(new ProductFavoriteEntity.FavoriteId(userId, productId));
+    public void delete(UUID userId, UUID productId, UUID variantId) {
+        repository.deleteById(new ProductFavoriteEntity.FavoriteId(userId, productId, variantId));
+    }
+
+    @Override
+    public boolean exists(UUID userId, UUID productId, UUID variantId) {
+        return repository.existsById(new ProductFavoriteEntity.FavoriteId(userId, productId, variantId));
     }
 
     @Override
@@ -54,24 +59,24 @@ public class JpaProductFavoriteGateway implements ProductFavoriteGateway {
         repository.deleteByUserId(userId);
     }
 
-    @Override
-    public boolean exists(UUID userId, UUID productId) {
-        return repository.existsById(new ProductFavoriteEntity.FavoriteId(userId, productId));
-    }
+	@Override
+	public List<ProductFavorite> findRanking() {
+		return repository.findFavoriteRanking().stream()
+			.map(dto -> ProductFavorite.builder()
+				.productId(dto.productId())
+				.productName(dto.productName())
+				.productImage(dto.productImage())
+				.productPrice(dto.productPrice())
+				.build())
+			.toList();
+	}
 
-    @Override
-    public List<ProductFavorite> findRanking() {
-        return repository.findFavoriteRanking().stream()
-            .map(dto -> ProductFavorite.builder()
-                .productId(dto.productId())
-                .productName(dto.productName())
-                .productImage(dto.productImage())
-                .productPrice(dto.productPrice())
-                .build())
-            .toList();
-    }
+	@Override
+	public List<FavoriteRankingDTO> findFavoriteRanking() {
+		return repository.findFavoriteRanking();
+	}
 
-    private ProductFavorite toDomain(ProductFavoriteEntity entity) {
+	private ProductFavorite toDomain(ProductFavoriteEntity entity) {
         String productImage = null;
         if (entity.getProduct().getImages() != null && !entity.getProduct().getImages().isEmpty()) {
             productImage = entity.getProduct().getFirstImageUrl();
@@ -80,6 +85,7 @@ public class JpaProductFavoriteGateway implements ProductFavoriteGateway {
         return ProductFavorite.builder()
                 .userId(entity.getUser().getId())
                 .productId(entity.getProduct().getId())
+                .variantId(entity.getId().getVariantId())
                 .productName(entity.getProduct().getName())
                 .productImage(productImage)
                 .productPrice(entity.getProduct().getPrice())

@@ -20,12 +20,11 @@ public interface JpaProductFavoriteRepository
         void deleteByUserId(UUID userId);
 
         @Query("SELECT new com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO(" +
-                        "p.id, v.name, '', v.price, COUNT(f)) " +
+                        "p.id, pv.name, '', pv.price, COUNT(f)) " +
                         "FROM ProductFavoriteEntity f " +
                         "JOIN f.product p " +
-                        "JOIN p.variants v " +
-                        "WHERE v.isMain = true " +
-                        "GROUP BY p.id, v.name, v.price " +
+                        "JOIN p.variants pv ON pv.id = f.id.variantId " +
+                        "GROUP BY p.id, pv.name, pv.price " +
                         "ORDER BY COUNT(f) DESC")
         List<FavoriteRankingDTO> findFavoriteRanking();
 }

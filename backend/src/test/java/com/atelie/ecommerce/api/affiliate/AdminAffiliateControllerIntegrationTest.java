@@ -159,11 +159,21 @@ public class AdminAffiliateControllerIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
-    @Test
-    @DisplayName("GET /api/admin/affiliates - Should return 403 when user is not ADMIN")
-    @WithMockUser(username = "user", roles = { "USER" })
-    void getAll_ShouldReturn403_WhenNotAdmin() throws Exception {
-        mockMvc.perform(get("/api/admin/affiliates"))
-                .andExpect(status().isForbidden());
-    }
+@Test
+  @DisplayName("GET /api/admin/affiliates - Should return 403 when user is not ADMIN")
+  @WithMockUser(username = "user", roles = { "USER" })
+  void getAll_ShouldReturn403_WhenNotAdmin() throws Exception {
+    mockMvc.perform(get("/api/admin/affiliates"))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  @WithMockUser(username = "admin", roles = { "ADMIN" })
+  @DisplayName("GET /api/admin/affiliates/metrics - Should return empty list when no affiliates exist")
+  void getAllMetrics_ShouldReturnEmptyList_WhenNoAffiliates() throws Exception {
+    mockMvc.perform(get("/api/admin/affiliates/metrics"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$").isArray())
+        .andExpect(jsonPath("$").isEmpty());
+  }
 }

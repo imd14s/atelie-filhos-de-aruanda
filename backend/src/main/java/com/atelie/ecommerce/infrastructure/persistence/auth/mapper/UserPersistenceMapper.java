@@ -13,11 +13,15 @@ public interface UserPersistenceMapper {
     @Mapping(target = "role", source = "role", qualifiedByName = "stringToRole")
     @Mapping(target = "verificationCodeAttempts", source = "verificationCodeAttempts")
     @Mapping(target = "verificationCodeLockedUntil", source = "verificationCodeLockedUntil")
+    @Mapping(target = "loginAttempts", source = "loginAttempts")
+    @Mapping(target = "loginLockedUntil", source = "loginLockedUntil")
     User toDomain(UserEntity entity);
 
     @Mapping(target = "role", source = "role", qualifiedByName = "roleToString")
     @Mapping(target = "verificationCodeAttempts", source = "verificationCodeAttempts")
     @Mapping(target = "verificationCodeLockedUntil", source = "verificationCodeLockedUntil")
+    @Mapping(target = "loginAttempts", source = "loginAttempts")
+    @Mapping(target = "loginLockedUntil", source = "loginLockedUntil")
     UserEntity toEntity(User domain);
 
     @Named("stringToRole")

@@ -8,10 +8,10 @@ import java.util.UUID;
 public record FavoriteResponseDTO(
         UUID userId,
         UUID productId,
+        UUID variantId,
         String productName,
         String productImage,
         BigDecimal productPrice,
         ProductResponse product,
         LocalDateTime createdAt
-) {
-}
+) {}

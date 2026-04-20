@@ -73,29 +73,29 @@ const Header: React.FC = () => {
                     </div>
 
                     <div className="flex items-center justify-end gap-2 md:gap-6 md:w-1/3">
-                        <div className="hidden md:flex items-center gap-5 text-[var(--azul-profundo)]">
-                            {user ? (
-                                <div data-testid="header-user-menu" className="relative group border-r pr-5 border-[var(--azul-profundo)]/10 flex items-center h-full">
-                                    <div className="flex items-center gap-3 cursor-pointer py-4">
-                                        <div className="text-right">
-                                            <p className="font-lato text-[9px] uppercase tracking-widest text-[var(--dourado-suave)] group-hover:text-[var(--azul-profundo)] transition-colors">Axé</p>
-                                            <p className="font-playfair text-xs font-bold leading-none group-hover:text-[#C9A24D] transition-colors line-clamp-1 max-w-[100px] flex items-center gap-1">
-                                                {user.name || 'Membro'} <ChevronDown size={14} className="opacity-50" />
-                                            </p>
-                                        </div>
-                                        {user.photoUrl ? (
-                                            <img 
-                                                src={user.photoUrl} 
-                                                alt={user.name} 
-                                                className="w-8 h-8 rounded-full object-cover border border-[var(--dourado-suave)] shadow-sm" 
-                                                referrerPolicy="no-referrer"
-                                            />
-                                        ) : (
-                                            <div className="w-8 h-8 rounded-full bg-[var(--azul-profundo)] text-[var(--dourado-suave)] flex items-center justify-center font-playfair font-bold text-sm shadow-sm border border-[var(--dourado-suave)]">
-                                                {user.name ? user.name.charAt(0).toUpperCase() : 'M'}
-                                            </div>
-                                        )}
-                                    </div>
+            <div className="hidden md:flex items-center gap-5 text-[var(--azul-profundo)]">
+              {user ? (
+                <div data-testid="header-user-menu" className="relative group border-r pr-5 border-[var(--azul-profundo)]/10 flex items-center h-full" role="menu" aria-label="Menu do usuário">
+                  <div className="flex items-center gap-3 cursor-pointer py-4" role="menuitem" tabIndex={0} aria-label={`Conta de ${user.name || 'Membro'}`}>
+                    <div className="text-right">
+                      <p className="font-lato text-[9px] uppercase tracking-widest text-[var(--dourado-suave)] group-hover:text-[var(--azul-profundo)] transition-colors">Axé</p>
+                      <p className="font-playfair text-xs font-bold leading-none group-hover:text-[#C9A24D] transition-colors line-clamp-1 max-w-[100px] flex items-center gap-1">
+                        {user.name || 'Membro'} <ChevronDown size={14} className="opacity-50" aria-hidden="true" />
+                      </p>
+                    </div>
+                    {user.photoUrl ? (
+                      <img
+                      src={user.photoUrl}
+                      alt={user.name}
+                      className="w-8 h-8 rounded-full object-cover border border-[var(--dourado-suave)] shadow-sm"
+                      referrerPolicy="no-referrer"
+                      />
+                    ) : (
+                      <div className="w-8 h-8 rounded-full bg-[var(--azul-profundo)] text-[var(--dourado-suave)] flex items-center justify-center font-playfair font-bold text-sm shadow-sm border border-[var(--dourado-suave)]">
+                        {user.name ? user.name.charAt(0).toUpperCase() : 'M'}
+                      </div>
+                    )}
+                  </div>
 
                                     {/* Dropdown Menu Meli Style */}
                                     <div className="absolute top-full right-5 mt-[-8px] w-72 bg-white rounded-md shadow-xl border border-gray-100 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[60]">

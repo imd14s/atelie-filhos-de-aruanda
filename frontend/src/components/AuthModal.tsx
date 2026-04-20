@@ -74,8 +74,9 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
     const [name, setName] = useState<string>("");
     const [code, setCode] = useState<string>("");
     const [loading, setLoading] = useState<boolean>(false);
-    const [error, setError] = useState<string | null>(null);
-    const [showPassword, setShowPassword] = useState<boolean>(false);
+const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState<boolean>(false);
     const { addToast } = useToast();
 
     if (!isOpen) return null;
@@ -138,21 +139,37 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
         }
     };
 
-    const handleRegister = async (e: FormEvent) => {
-        e.preventDefault();
-        setLoading(true);
-        try {
-            await authService.register({ name, email, password });
-            addToast("Código de verificação enviado para seu e-mail.", "success");
-            setView("VERIFY");
-        } catch (err: any) {
-            const msg = err.response?.data?.message || "Erro ao cadastrar. Verifique os dados ou tente outro e-mail.";
-            setError(msg);
-            addToast(msg, "error");
-        } finally {
-            setLoading(false);
-        }
-    };
+const handleRegister = async (e: FormEvent) => {
+  e.preventDefault();
+  
+  if (!name || name.trim().length === 0) {
+    const msg = "Nome é obrigatório.";
+    setError(msg);
+    addToast(msg, "error");
+    return;
+  }
+
+  if (!email || !email.includes('@')) {
+    const msg = "E-mail inválido.";
+    setError(msg);
+    addToast(msg, "error");
+    return;
+  }
+
+  setLoading(true);
+  setError(null);
+  try {
+    await authService.register({ name, email, password });
+    addToast("Código de verificação enviado para seu e-mail.", "success");
+    setView("VERIFY");
+  } catch (err: any) {
+    const msg = err.response?.data?.message || "Erro ao cadastrar. Verifique os dados ou tente outro e-mail.";
+    setError(msg);
+    addToast(msg, "error");
+  } finally {
+    setLoading(false);
+  }
+};
 
     const handleVerify = async (e: FormEvent) => {
         e.preventDefault();
@@ -168,19 +185,23 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
         }
     };
 
-    const handleRequestReset = async (e: FormEvent) => {
-        e.preventDefault();
-        setLoading(true);
-        try {
-            await authService.requestPasswordReset(email);
-            addToast("Instruções enviadas para seu e-mail.", "success");
-            setView("LOGIN");
-        } catch (err) {
-            addToast("Não encontramos uma conta com este e-mail.", "error");
-        } finally {
-            setLoading(false);
-        }
-    };
+const handleRequestReset = async (e: FormEvent) => {
+  e.preventDefault();
+  setLoading(true);
+  setError(null);
+  try {
+    await authService.requestPasswordReset(email);
+    addToast("Instruções enviadas para seu e-mail.", "success");
+    setSuccessMessage("Instruções enviadas para seu e-mail.");
+    setView("LOGIN");
+  } catch (err) {
+    const errorMsg = "Erro: Não encontramos uma conta com este e-mail.";
+    addToast(errorMsg, "error");
+    setError(errorMsg);
+  } finally {
+    setLoading(false);
+  }
+};
 
     return (
         <div data-testid="auth-modal-overlay" className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-[#0f2A44]/60 backdrop-blur-sm">
@@ -210,10 +231,12 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                         </p>
                     </div>
 
-{/* VIEW: LOGIN */}
-    {view === "LOGIN" && (
-    <form noValidate onSubmit={handleLogin} className="space-y-5">
-        <Input
+        {/* VIEW: LOGIN */}
+        {view === "LOGIN" && (
+        <form noValidate onSubmit={handleLogin} className="space-y-5">
+          <label htmlFor="login-email" className="sr-only">E-mail</label>
+          <Input
+          id="login-email"
           data-testid="auth-email-input"
           type="email"
           required
@@ -221,9 +244,12 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
           placeholder="E-mail"
           icon={<Mail className="text-[#0f2A44]/30" size={16} />}
-        />
+          aria-label="E-mail"
+          />
 
-        <Input
+          <label htmlFor="login-password" className="sr-only">Senha</label>
+          <Input
+          id="login-password"
           data-testid="auth-password-input"
           type="password"
           required
@@ -232,7 +258,8 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           placeholder="Senha"
           icon={<Lock className="text-[#0f2A44]/30" size={16} />}
           showPasswordToggle
-        />
+          aria-label="Senha"
+          />
 
                             <div className="flex justify-end">
                                 <span onClick={() => { setView("RECOVERY"); setError(null); }} className="text-[11px] text-[#C9A24D] cursor-pointer hover:underline font-lato">Esqueci minha senha</span>
@@ -276,10 +303,12 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                         </form>
                     )}
 
-{/* VIEW: REGISTER */}
-    {view === "REGISTER" && (
-    <form noValidate onSubmit={handleRegister} className="space-y-5">
-        <Input
+        {/* VIEW: REGISTER */}
+        {view === "REGISTER" && (
+        <form noValidate onSubmit={handleRegister} className="space-y-5">
+          <label htmlFor="register-name" className="sr-only">Nome Completo</label>
+          <Input
+          id="register-name"
           data-testid="auth-name-input"
           type="text"
           required
@@ -287,9 +316,12 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           onChange={(e: ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
           placeholder="Nome Completo"
           icon={<User className="text-[#0f2A44]/30" size={16} />}
-        />
+          aria-label="Nome Completo"
+          />
 
-        <Input
+          <label htmlFor="register-email" className="sr-only">E-mail</label>
+          <Input
+          id="register-email"
           data-testid="auth-register-email-input"
           type="email"
           required
@@ -297,9 +329,12 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
           placeholder="E-mail"
           icon={<Mail className="text-[#0f2A44]/30" size={16} />}
-        />
+          aria-label="E-mail"
+          />
 
-        <Input
+          <label htmlFor="register-password" className="sr-only">Senha</label>
+          <Input
+          id="register-password"
           data-testid="auth-register-password-input"
           type="password"
           required
@@ -308,7 +343,8 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           placeholder="Senha"
           icon={<Lock className="text-[#0f2A44]/30" size={16} />}
           showPasswordToggle
-        />
+          aria-label="Senha"
+          />
 
         {error && <p data-testid="auth-error-message" className="text-red-600 text-[11px] font-lato italic">{error}</p>}
 

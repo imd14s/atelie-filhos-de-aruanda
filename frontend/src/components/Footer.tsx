@@ -10,10 +10,9 @@ const Footer: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isSubscribed, setIsSubscribed] = useState<boolean>(false);
   const [message, setMessage] = useState<string>('');
-  const [user, setUser] = useState<User | null>(null);
-  const [email, setEmail] = useState<string>('');
+const [user, setUser] = useState<User | null>(null);
 
-    useEffect(() => {
+ useEffect(() => {
         const initUser = async () => {
             const userData = await authService.fetchMe();
             setUser(userData);
@@ -93,18 +92,9 @@ const Footer: React.FC = () => {
             </div>
           ) : (
             <>
-              {!user ? (
-                <>
-                  <input
-                    type="email"
-                    placeholder="Seu e-mail para novidades"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-4 py-3 mb-3 bg-[var(--branco-off-white)] border border-[var(--dourado-suave)]/20 rounded-sm text-sm focus:ring-1 focus:ring-[var(--dourado-suave)] font-lato outline-none"
-                    data-testid="newsletter-email-input"
-                    readOnly
-                  />
-                  <button
+{!user ? (
+ <>
+ <button
                     onClick={() => {
                       window.dispatchEvent(new Event('open-auth-modal'));
                       window.dispatchEvent(new CustomEvent('show-alert', {
@@ -150,14 +140,14 @@ const Footer: React.FC = () => {
                     {/* Coluna 2: Navegação Rápida (Ajustada para rotas do site) */}
                     <div>
                         <h3 className="font-playfair text-lg mb-6 border-b border-[var(--dourado-suave)]/30 pb-2 inline-block">Navegação</h3>
-                        <div role="navigation" aria-label="Menu Rodapé - Links Principais">
-                            <ul className="space-y-3 font-lato text-sm text-[var(--branco-off-white)]/70">
-                                <li><Link to="/ethics" className="hover:text-[var(--dourado-suave)] transition-colors">Axé & Ética</Link></li>
-                                <li><Link to="/about" className="hover:text-[var(--dourado-suave)] transition-colors">Nossa História</Link></li>
-                                <li><Link to="/contato" className="hover:text-[var(--dourado-suave)] transition-colors">Fale Conosco</Link></li>
-                                <li><Link to="/assinaturas" className="hover:text-[var(--dourado-suave)] transition-colors">Assinaturas</Link></li>
-                            </ul>
-                        </div>
+          <div role="navigation" aria-label="Menu Rodapé - Links Principais">
+            <ul className="space-y-3 font-lato text-sm text-[var(--branco-off-white)]/70">
+              <li><Link to="/ethics" className="hover:text-[var(--dourado-suave)] transition-colors min-h-[44px] min-w-[44px] inline-flex items-center">Axé & Ética</Link></li>
+              <li><Link to="/about" className="hover:text-[var(--dourado-suave)] transition-colors min-h-[44px] min-w-[44px] inline-flex items-center">Nossa História</Link></li>
+              <li><Link to="/contato" className="hover:text-[var(--dourado-suave)] transition-colors min-h-[44px] min-w-[44px] inline-flex items-center">Fale Conosco</Link></li>
+              <li><Link to="/assinaturas" className="hover:text-[var(--dourado-suave)] transition-colors min-h-[44px] min-w-[44px] inline-flex items-center">Assinaturas</Link></li>
+            </ul>
+          </div>
                     </div>
 
                     {/* Coluna 3: Suporte */}

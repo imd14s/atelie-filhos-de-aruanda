@@ -97,6 +97,7 @@ export interface Product {
     variants: Variant[];
     parentVariantId?: string;
     active?: boolean;
+    variantId?: string;
 }
 
 export interface ProductQuestion {

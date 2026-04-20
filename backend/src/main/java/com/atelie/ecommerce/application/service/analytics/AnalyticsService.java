@@ -90,9 +90,13 @@ public class AnalyticsService {
         List<Order> periodOrders = orderRepository.findByCreatedAtAfter(startDate);
 
         List<Order> validOrders = periodOrders.stream()
-                .filter(o -> OrderStatus.PAID.equals(o.getStatus()) ||
-                        OrderStatus.SHIPPED.equals(o.getStatus()) ||
-                        OrderStatus.DELIVERED.equals(o.getStatus()))
+                .filter(o -> {
+                    if (o.getStatus() == null) return false;
+                    String safeStatus = OrderStatus.fromSafeString(o.getStatus().name()).name();
+                    return "PAID".equals(safeStatus) ||
+                            "SHIPPED".equals(safeStatus) ||
+                            "DELIVERED".equals(safeStatus);
+                })
                 .collect(Collectors.toList());
 
         BigDecimal totalSales = validOrders.stream()

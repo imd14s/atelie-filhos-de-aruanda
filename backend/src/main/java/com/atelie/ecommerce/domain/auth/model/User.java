@@ -34,6 +34,10 @@ public class User {
     private Integer verificationCodeAttempts;
     private LocalDateTime verificationCodeLockedUntil;
 
+    // Campos para controle de tentativas de login (brute force protection)
+    private Integer loginAttempts;
+    private LocalDateTime loginLockedUntil;
+
     private String cellphone;
     private String document;      // Novo Campo
     private String documentType;  // Novo Campo (CPF/CNPJ)

@@ -46,7 +46,7 @@ const SubscriptionCheckoutPage = lazy(() => import("./pages/SubscriptionCheckout
 const SubscriptionDetailPage = lazy(() => import("./pages/SubscriptionDetailPage"));
 const BlogListPage = lazy(() => import("./pages/blog/BlogListPage").then(module => ({ default: module.BlogListPage })));
 const BlogPostPage = lazy(() => import("./pages/blog/BlogPostPage").then(module => ({ default: module.BlogPostPage })));
-// const AffiliateHubPage = lazy(() => import("./pages/affiliate/AffiliateHubPage")); // Arquivo não existe
+const CreatorHubPage = lazy(() => import("./pages/creator/CreatorHubPage"));
 
 // Componente de Fallback Premium
 const PageLoader = () => (
@@ -111,7 +111,7 @@ const AppContent: React.FC = () => {
 <Route path="favoritos" element={<FavoritesPage />} />
 <Route path="enderecos" element={<AddressesPage />} />
 <Route path="compras/:id" element={<OrderDetailPage />} />
-{/* <Route path="affiliate-hub" element={<AffiliateHubPage />} /> */}
+<Route path="affiliate-hub" element={<CreatorHubPage />} />
 </Route>
 
             <Route

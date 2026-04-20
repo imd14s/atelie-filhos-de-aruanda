@@ -27,19 +27,18 @@ const ReviewsPage: React.FC = () => {
     const [reviewItem, setReviewItem] = useState<PendingReviewItem | null>(null);
 
     useEffect(() => {
-        const userId = user?.id || user?.googleId;
-        if (userId) {
-            fetchReviews(userId);
+        if (user) {
+            fetchReviews();
         } else {
             setLoading(false);
         }
     }, [user, activeTab]);
 
-    const fetchReviews = (userId: string) => {
+    const fetchReviews = () => {
         setLoading(true);
         const endpoint = activeTab === 'pending'
-            ? `/reviews/my/pending`
-            : `/reviews/my`;
+            ? `/catalog/reviews/me/pending`
+            : `/catalog/reviews/me`;
 
         api.get(endpoint)
             .then(res => {

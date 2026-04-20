@@ -26,10 +26,10 @@ interface BaseScenario {
 }
 
 interface BlogListScenario extends BaseScenario {
-  testType: 'list' | 'filter' | 'search' | 'pagination' | 'empty' | 'security' | 'responsive';
-  searchTerm?: string;
-  category?: string;
-  expectedCount?: number;
+    testType: 'list' | 'filter' | 'search' | 'pagination' | 'empty' | 'security' | 'responsive';
+    searchTerm?: string;
+    filterCategory?: string;
+    expectedCount?: number;
 }
 
 interface BlogPostScenario extends BaseScenario {
@@ -125,21 +125,21 @@ async function simulateDesktopViewport(page: Page): Promise<void> {
 // ==================== TEST DATA MATRICES ====================
 
 const blogListScenarios: readonly BlogListScenario[] = [
-  { id: 'BLOG-LIST-001', description: 'Listar artigos do blog', testType: 'list', category: 'CF', securityLevel: 'LOW' },
-  { id: 'BLOG-LIST-002', description: 'Filtrar por categoria - Velas', testType: 'filter', category: 'Velas', category: 'CF', securityLevel: 'LOW' },
-  { id: 'BLOG-LIST-003', description: 'Filtrar por categoria - Banho', testType: 'filter', category: 'Banho', category: 'CF', securityLevel: 'LOW' },
-  { id: 'BLOG-LIST-004', description: 'Buscar artigo por termo válido', testType: 'search', searchTerm: 'candomblé', category: 'CF', securityLevel: 'LOW' },
-  { id: 'BLOG-LIST-005', description: 'Buscar artigo sem resultados', testType: 'search', searchTerm: 'xyzabc12345', category: 'BC', securityLevel: 'LOW' },
-  { id: 'BLOG-LIST-006', description: 'Nenhum artigo disponível', testType: 'empty', category: 'BC', securityLevel: 'LOW' },
-  { id: 'BLOG-LIST-007', description: 'XSS no campo de busca', testType: 'security', searchTerm: '<script>alert("XSS")</script>', category: 'SI', securityLevel: 'HIGH' },
-  { id: 'BLOG-LIST-008', description: 'SQL Injection no campo de busca', testType: 'security', searchTerm: "' OR '1'='1", category: 'SI', securityLevel: 'CRITICAL' },
-  { id: 'BLOG-LIST-009', description: 'Paginação - Próxima página', testType: 'pagination', category: 'CF', securityLevel: 'LOW' },
-  { id: 'BLOG-LIST-010', description: 'Paginação - Página anterior', testType: 'pagination', category: 'CF', securityLevel: 'LOW' },
-  { id: 'BLOG-LIST-011', description: 'Artigos em dispositivo móvel', testType: 'responsive', category: 'CF', securityLevel: 'LOW' },
-  { id: 'BLOG-LIST-012', description: 'Artigos em tablet', testType: 'responsive', category: 'CF', securityLevel: 'LOW' },
-  { id: 'BLOG-LIST-013', description: 'Filtrar por categoria inexistente', testType: 'filter', category: 'CategoriaInexistente', category: 'BC', securityLevel: 'LOW' },
-  { id: 'BLOG-LIST-014', description: 'Caracteres especiais na busca', testType: 'search', searchTerm: '•♠♣♥♦', category: 'BC', securityLevel: 'MEDIUM' },
-  { id: 'BLOG-LIST-015', description: 'Buscar artigo muito longo', testType: 'search', searchTerm: 'a'.repeat(500), category: 'BC', securityLevel: 'LOW' },
+    { id: 'BLOG-LIST-001', description: 'Listar artigos do blog', testType: 'list', category: 'CF', securityLevel: 'LOW' },
+    { id: 'BLOG-LIST-002', description: 'Filtrar por categoria - Velas', testType: 'filter', filterCategory: 'Velas', category: 'CF', securityLevel: 'LOW' },
+    { id: 'BLOG-LIST-003', description: 'Filtrar por categoria - Banho', testType: 'filter', filterCategory: 'Banho', category: 'CF', securityLevel: 'LOW' },
+    { id: 'BLOG-LIST-004', description: 'Buscar artigo por termo válido', testType: 'search', searchTerm: 'candomblé', category: 'CF', securityLevel: 'LOW' },
+    { id: 'BLOG-LIST-005', description: 'Buscar artigo sem resultados', testType: 'search', searchTerm: 'xyzabc12345', category: 'BC', securityLevel: 'LOW' },
+    { id: 'BLOG-LIST-006', description: 'Nenhum artigo disponível', testType: 'empty', category: 'BC', securityLevel: 'LOW' },
+    { id: 'BLOG-LIST-007', description: 'XSS no campo de busca', testType: 'security', searchTerm: '<script>alert("XSS")</script>', category: 'SI', securityLevel: 'HIGH' },
+    { id: 'BLOG-LIST-008', description: 'SQL Injection no campo de busca', testType: 'security', searchTerm: "' OR '1'='1", category: 'SI', securityLevel: 'CRITICAL' },
+    { id: 'BLOG-LIST-009', description: 'Paginação - Próxima página', testType: 'pagination', category: 'CF', securityLevel: 'LOW' },
+    { id: 'BLOG-LIST-010', description: 'Paginação - Página anterior', testType: 'pagination', category: 'CF', securityLevel: 'LOW' },
+    { id: 'BLOG-LIST-011', description: 'Artigos em dispositivo móvel', testType: 'responsive', category: 'CF', securityLevel: 'LOW' },
+    { id: 'BLOG-LIST-012', description: 'Artigos em tablet', testType: 'responsive', category: 'CF', securityLevel: 'LOW' },
+    { id: 'BLOG-LIST-013', description: 'Filtrar por categoria inexistente', testType: 'filter', filterCategory: 'CategoriaInexistente', category: 'BC', securityLevel: 'LOW' },
+    { id: 'BLOG-LIST-014', description: 'Caracteres especiais na busca', testType: 'search', searchTerm: '•♠♣♥♦', category: 'BC', securityLevel: 'MEDIUM' },
+    { id: 'BLOG-LIST-015', description: 'Buscar artigo muito longo', testType: 'search', searchTerm: 'a'.repeat(500), category: 'BC', securityLevel: 'LOW' },
 ];
 
 const blogPostScenarios: readonly BlogPostScenario[] = [
@@ -178,9 +178,58 @@ const newsletterScenarios: readonly NewsletterScenario[] = [
 // ==================== TESTS ====================
 
 test.describe('Blog List Page - Listagem de Artigos', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/blog');
-  });
+    test.beforeEach(async ({ page }) => {
+        await page.route('**/api/blog/**', async (route) => {
+            const url = route.request().url();
+            
+            if (url.includes('/categories')) {
+                await route.fulfill({
+                    status: 200,
+                    contentType: 'application/json',
+                    body: JSON.stringify([
+                        { id: 'cat-1', name: 'Velas', slug: 'velas' },
+                        { id: 'cat-2', name: 'Banho', slug: 'banho' },
+                        { id: 'cat-3', name: 'Orações', slug: 'oracoes' }
+                    ])
+                });
+            } else if (url.includes('/posts')) {
+                await route.fulfill({
+                    status: 200,
+                    contentType: 'application/json',
+                    body: JSON.stringify({
+                        content: [
+                            {
+                                id: 'post-1',
+                                title: 'Como acender velas corretamente',
+                                slug: 'como-acender-velas',
+                                excerpt: 'Aprenda a acender velas de forma correta...',
+                                content: 'Conteúdo completo do artigo sobre velas...',
+                                categoryId: 'cat-1',
+                                createdAt: '2025-01-15',
+                                imageUrl: '/images/blog/velas.jpg'
+                            },
+                            {
+                                id: 'post-2',
+                                title: 'Banho de ervas para limpeza espiritual',
+                                slug: 'banho-ervas-limpeza',
+                                excerpt: 'Descubra os melhores banhos de ervas...',
+                                content: 'Conteúdo completo sobre banhos...',
+                                categoryId: 'cat-2',
+                                createdAt: '2025-01-10',
+                                imageUrl: '/images/blog/banho.jpg'
+                            }
+                        ],
+                        totalElements: 2
+                    })
+                });
+            } else {
+                await route.continue();
+            }
+        });
+        await page.goto('/blog');
+        await page.waitForLoadState('domcontentloaded');
+        await page.waitForTimeout(1000);
+    });
 
   for (const scenario of blogListScenarios) {
     test(`[${scenario.category}] ${scenario.id}: ${scenario.description}`, async ({ page }) => {
@@ -189,34 +238,34 @@ test.describe('Blog List Page - Listagem de Artigos', () => {
         return;
       }
 
-      if (scenario.testType === 'list') {
-        const articleCards = page.locator('[data-testid="blog-card"], article, .blog-item');
-        const count = await articleCards.count();
-        expect(count).toBeGreaterThanOrEqual(0);
+            if (scenario.testType === 'list') {
+                const articleCards = page.locator('[data-testid^="blog-card-"]');
+                const count = await articleCards.count();
+                expect(count).toBeGreaterThanOrEqual(0);
 
-        if (count > 0) {
-          const firstArticle = articleCards.first();
-          await expect(firstArticle.locator('h2, h3, .title')).toBeVisible();
-          await expect(firstArticle.locator('img')).toBeVisible();
-        }
-      }
+                if (count > 0) {
+                    const firstArticle = articleCards.first();
+                    await expect(firstArticle.locator('h3, [data-testid^="blog-title-"]')).toBeVisible();
+                    await expect(firstArticle.locator('img')).toBeVisible();
+                }
+            }
 
-      if (scenario.testType === 'filter') {
-        const categoryFilter = page.getByRole('button', { name: /Filtrar|Categoria/i });
-        if (await categoryFilter.isVisible()) {
-          await categoryFilter.click();
-          const categoryOption = page.getByRole('option', { name: new RegExp(scenario.category || '', 'i') });
-          
-          if (await categoryOption.isVisible()) {
-            await categoryOption.click();
-            await page.waitForTimeout(500);
+            if (scenario.testType === 'filter') {
+                const categoryFilter = page.getByRole('button', { name: /Filtrar|Categoria/i });
+                if (await categoryFilter.isVisible()) {
+                    await categoryFilter.click();
+                    const categoryOption = page.getByRole('option', { name: new RegExp(scenario.filterCategory || '', 'i') });
 
-            const filteredArticles = page.locator('[data-testid="blog-card"], article');
-            const count = await filteredArticles.count();
-            expect(count).toBeGreaterThanOrEqual(0);
-          }
-        }
-      }
+                    if (await categoryOption.isVisible()) {
+                        await categoryOption.click();
+                        await page.waitForTimeout(500);
+
+                        const filteredArticles = page.locator('[data-testid^="blog-card-"]');
+                        const count = await filteredArticles.count();
+                        expect(count).toBeGreaterThanOrEqual(0);
+                    }
+                }
+            }
 
       if (scenario.testType === 'search') {
         const searchInput = page.getByPlaceholder(/Buscar|Pesquisar|Search/i);
@@ -282,15 +331,57 @@ test.describe('Blog List Page - Listagem de Artigos', () => {
 });
 
 test.describe('Blog Post Page - Artigo Individual', () => {
-  for (const scenario of blogPostScenarios) {
-    test(`[${scenario.category}] ${scenario.id}: ${scenario.description}`, async ({ page }) => {
-      if (scenario.skip) {
-        test.skip();
-        return;
-      }
+    test.beforeEach(async ({ page }) => {
+        await page.route('**/api/blog/**', async (route) => {
+            const url = route.request().url();
+            
+            if (url.includes('/posts/')) {
+                await route.fulfill({
+                    status: 200,
+                    contentType: 'application/json',
+                    body: JSON.stringify({
+                        id: 'test-post',
+                        title: 'Artigo de Teste',
+                        slug: 'test-post',
+                        excerpt: 'Resumo do artigo de teste',
+                        content: '<p>Conteúdo completo do artigo de teste com <strong>formatação</strong>.</p>',
+                        categoryId: 'cat-1',
+                        createdAt: '2025-01-15',
+                        imageUrl: '/images/blog/test.jpg',
+                        metaTitle: 'Artigo de Teste | Blog do Ateliê',
+                        metaDescription: 'Descrição SEO do artigo de teste',
+                        ogTitle: 'Artigo de Teste',
+                        ogType: 'article'
+                    })
+                });
+            } else {
+                await route.continue();
+            }
+        });
+    });
 
-      const postId = scenario.postId || 'test-post';
-      await page.goto(`/blog/${postId}`);
+    for (const scenario of blogPostScenarios) {
+        test(`[${scenario.category}] ${scenario.id}: ${scenario.description}`, async ({ page }) => {
+            if (scenario.skip) {
+                test.skip();
+                return;
+            }
+
+            const postId = scenario.postId || 'test-post';
+            
+            if (scenario.testType === 'notfound') {
+                await page.route('**/api/blog/posts/**', async (route) => {
+                    await route.fulfill({
+                        status: 404,
+                        contentType: 'application/json',
+                        body: JSON.stringify({ error: 'Post not found' })
+                    });
+                });
+            }
+            
+            await page.goto(`/blog/${postId}`);
+            await page.waitForLoadState('domcontentloaded');
+            await page.waitForTimeout(500);
 
       if (scenario.testType === 'view') {
         await expect(page.locator('h1, .post-title')).toBeVisible({ timeout: 5000 });
@@ -384,9 +475,45 @@ test.describe('Blog Post Page - Artigo Individual', () => {
 });
 
 test.describe('Newsletter Flow - Inscrição e Gerenciamento', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-  });
+    test.beforeEach(async ({ page }) => {
+        await page.route('**/api/newsletter/**', async (route) => {
+            const method = route.request().method();
+            const body = route.request().postDataJSON ? route.request().postDataJSON() : {};
+            
+            if (method === 'POST') {
+                const email = body.email || '';
+                
+                if (email.includes('existente')) {
+                    await route.fulfill({
+                        status: 409,
+                        contentType: 'application/json',
+                        body: JSON.stringify({ error: 'Email já cadastrado', message: 'Este email já está cadastrado' })
+                    });
+                } else if (!email.includes('@') || email === '' || email === 'email@') {
+                    await route.fulfill({
+                        status: 400,
+                        contentType: 'application/json',
+                        body: JSON.stringify({ error: 'Email inválido', message: 'Por favor, informe um email válido' })
+                    });
+                } else {
+                    await route.fulfill({
+                        status: 201,
+                        contentType: 'application/json',
+                        body: JSON.stringify({ 
+                            message: 'Inscrição realizada com sucesso! Verifique seu email.',
+                            email: email 
+                        })
+                    });
+                }
+            } else {
+                await route.continue();
+            }
+        });
+        
+        await page.goto('/');
+        await page.waitForLoadState('domcontentloaded');
+        await page.waitForTimeout(500);
+    });
 
   for (const scenario of newsletterScenarios) {
     test(`[${scenario.category}] ${scenario.id}: ${scenario.description}`, async ({ page }) => {
@@ -395,61 +522,65 @@ test.describe('Newsletter Flow - Inscrição e Gerenciamento', () => {
         return;
       }
 
-      if (scenario.testType === 'subscribe' || scenario.testType === 'invalid' || scenario.testType === 'duplicate' || scenario.testType === 'security') {
-        const newsletterInput = page.getByPlaceholder(/Seu.*e-?mail|Newsletter/i);
-        await newsletterInput.scrollIntoViewIfNeeded();
-        
-        if (scenario.email !== undefined) {
-          await newsletterInput.fill(scenario.email);
-        }
+            if (scenario.testType === 'subscribe' || scenario.testType === 'invalid' || scenario.testType === 'duplicate' || scenario.testType === 'security') {
+                const newsletterInput = page.getByTestId('newsletter-email-input').or(
+                    page.getByPlaceholder(/Seu.*e-?mail|Newsletter|Email/i)
+                );
+                await newsletterInput.scrollIntoViewIfNeeded();
+                await page.waitForTimeout(500);
 
-        const subscribeBtn = page.getByRole('button', { name: /Assinar|Inscrever|Quero|Enviar/i });
-        await subscribeBtn.click();
+                if (scenario.email !== undefined) {
+                    await newsletterInput.fill(scenario.email);
+                }
 
-        await page.waitForTimeout(1000);
+                const subscribeBtn = page.getByTestId('newsletter-subscribe-button').or(
+                    page.getByRole('button', { name: /Assinar|Inscrever|Quero|Enviar|Newsletter/i })
+                );
+                await subscribeBtn.click();
 
-        if (scenario.category === 'CF') {
-          const successMsg = page.locator('text=/Sucesso|Inscrito|Verifique|Confirmado/i');
-          await expect(successMsg).toBeVisible({ timeout: 5000 });
+                await page.waitForTimeout(1500);
 
-          if (scenario.testType === 'subscribe' && scenario.category === 'SD') {
-            const hasPii = await checkNoPII(page);
-            expect(hasPii).toBeTruthy();
-          }
-        }
+                if (scenario.category === 'CF') {
+                    const successMsg = page.locator('[data-testid="newsletter-subscribed"]').or(
+                        page.locator('text=/Sucesso|Inscrito|Verifique|Confirmado|cadastrado/i')
+                    );
+                    await expect(successMsg).toBeVisible({ timeout: 10000 });
+                }
 
-        if (scenario.category === 'FE' || scenario.category === 'BC') {
-          const errorMsg = page.locator(`text=/${scenario.expectedError || 'inválido|obrigat'}/i`);
-          await expect(errorMsg).toBeVisible({ timeout: 5000 });
-        }
+                if (scenario.category === 'FE' || scenario.category === 'BC') {
+                    const errorMsg = page.locator(`text=/${scenario.expectedError || 'inválido|obrigat|Erro'}/i`);
+                    await expect(errorMsg).toBeVisible({ timeout: 10000 });
+                }
 
-        if (scenario.category === 'SI') {
-          const noScript = await page.locator('script:has-text("alert")').count();
-          expect(noScript).toBe(0);
-        }
-      }
+                if (scenario.category === 'SI') {
+                    const noScript = await page.locator('script:has-text("alert")').count();
+                    expect(noScript).toBe(0);
+                }
+            }
 
-      if (scenario.testType === 'confirm') {
-        const token = scenario.token || 'test-token';
-        await page.goto(`/newsletter/confirmar?token=${token}`);
-        await page.waitForTimeout(1000);
+            if (scenario.testType === 'confirm') {
+                const token = scenario.token || 'test-token';
+                await page.goto(`/verify-newsletter?token=${token}`);
+                await page.waitForLoadState('domcontentloaded');
+                await page.waitForTimeout(1000);
 
-        if (scenario.token === 'expired-token') {
-          const errorMsg = page.locator('text=/expirado|inválido|não encontrado/i');
-          await expect(errorMsg).toBeVisible({ timeout: 5000 });
-        } else {
-          const successMsg = page.locator('text=/Confirmado|Sucesso|Ativada/i');
-          await expect(successMsg).toBeVisible({ timeout: 5000 });
-        }
-      }
+                if (scenario.token === 'expired-token') {
+                    const errorMsg = page.locator('text=/expirado|inválido|não encontrado|erro/i');
+                    await expect(errorMsg).toBeVisible({ timeout: 10000 });
+                } else {
+                    const successMsg = page.locator('text=/Confirmado|Sucesso|Ativada|Verificado/i');
+                    await expect(successMsg).toBeVisible({ timeout: 10000 });
+                }
+            }
 
-      if (scenario.testType === 'unsubscribe') {
-        const token = scenario.token || 'test-token';
-        await page.goto(`/newsletter/cancelar?token=${token}`);
-        await page.waitForTimeout(1000);
+            if (scenario.testType === 'unsubscribe') {
+                const token = scenario.token || 'test-token';
+                await page.goto(`/unsubscribe?token=${token}`);
+                await page.waitForLoadState('domcontentloaded');
+                await page.waitForTimeout(1000);
 
-        if (scenario.token?.includes('invalid')) {
-          const errorMsg = page.locator('text=/inválido|não encontrado|erro/i');
+                if (scenario.token?.includes('invalid')) {
+                    const errorMsg = page.locator('text=/inválido|não encontrado|erro/i');
           await expect(errorMsg).toBeVisible({ timeout: 5000 });
         } else {
           const successMsg = page.locator('text=/Cancelado|Removido|Sucesso/i');

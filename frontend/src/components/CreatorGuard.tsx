@@ -1,42 +1,27 @@
 import React from 'react';
-import { useIsCreator, useCreatorAuth } from '../hooks/useCreatorAuth';
+import { useCreatorAuth } from '../hooks/useCreatorAuth';
 
-/**
- * Props do componente AffiliateGuard
- */
 interface AffiliateGuardProps {
   children: React.ReactNode;
   fallback?: React.ReactNode;
   requireApproval?: boolean;
 }
 
-/**
- * Componente de proteção de rotas e visibilidade para Affiliate
- * @description Protege componentes que devem ser exibidos apenas para affiliates
- * @param children - Componentes filhos a serem renderizados se a condição for verdadeira
- * @param fallback - Componente a ser renderizado se a condição for falsa (opcional)
- * @param requireApproval - Se true, exige que o affiliate esteja aprovado (padrão: false)
- * @returns Componentes filhos se as condições forem atendidas, null caso contrário
- */
 export const AffiliateGuard: React.FC<AffiliateGuardProps> = ({
   children,
   fallback = null,
   requireApproval = false,
 }) => {
-  const isAffiliate = useIsCreator();
-  const { isApproved, loading } = useCreatorAuth();
+  const { affiliate, isApproved, loading, isNotAffiliate } = useCreatorAuth();
 
-  // Durante o loading, não renderiza nada para evitar flash
   if (loading) {
     return null;
   }
 
-  // Verifica se é affiliate
-  if (!isAffiliate) {
+  if (isNotAffiliate || !affiliate) {
     return <>{fallback}</>;
   }
 
-  // Se exigir aprovação, verifica se está aprovado
   if (requireApproval && !isApproved) {
     return <>{fallback}</>;
   }

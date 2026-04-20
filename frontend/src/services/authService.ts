@@ -12,33 +12,55 @@ let currentUser: User | null = null;
 let isInitialized = false;
 let fetchMePromise: Promise<User | null> | null = null;
 
+/**
+ * Initialize currentUser from localStorage synchronously to avoid
+ * race conditions with fetchMe() on page reload.
+ */
+const initializeUserFromStorage = (): User | null => {
+  try {
+    const storedUser = localStorage.getItem('user');
+    if (storedUser) {
+      const parsed = JSON.parse(storedUser);
+      if (parsed && parsed.id && parsed.email) {
+        return parsed;
+      }
+    }
+  } catch {
+    localStorage.removeItem('user');
+  }
+  return null;
+};
+
+currentUser = initializeUserFromStorage();
+isInitialized = !!currentUser;
+
 export const authService = {
-    register: async (userData: Record<string, unknown>): Promise<void> => {
-        await api.post('/auth/register', userData);
-    },
+  register: async (userData: Record<string, unknown>): Promise<void> => {
+    await api.post('/auth/register', userData);
+  },
 
-    verify: async (email: string, code: string): Promise<void> => {
-        await api.post('/auth/verify', { email, code });
-    },
+  verify: async (email: string, code: string): Promise<void> => {
+    await api.post('/auth/verify', { email, code });
+  },
 
-    login: async (email: string, password: string): Promise<User> => {
-        try {
-            const response = await api.post('/auth/login', { email, password });
-            if (response.data) {
-                authService.setSession(response.data);
+  login: async (email: string, password: string): Promise<User> => {
+    try {
+      const response = await api.post('/auth/login', { email, password });
+      if (response.data) {
+        authService.setSession(response.data);
 
-                // Migrar carrinho de convidado para o usuário logado
-                await cartService.migrate(response.data.id);
+        // Migrar carrinho de convidado para o usuário logado
+        await cartService.migrate(response.data.id);
 
-                window.dispatchEvent(new Event('auth-changed'));
-                return response.data;
-            }
-            throw new Error("Resposta de login inválida");
-        } catch (error) {
-            console.error("[authService] Erro no login:", error);
-            throw error;
-        }
-    },
+        window.dispatchEvent(new Event('auth-changed'));
+        return response.data;
+      }
+      throw new Error("Resposta de login inválida");
+    } catch (error) {
+      console.error("[authService] Erro no login:", error);
+      throw error;
+    }
+  },
 
     /**
      * Login com Google — usa idToken (OIDC) validado pelo backend.
@@ -66,39 +88,57 @@ export const authService = {
         }
     },
     
-    fetchMe: async (force = false): Promise<User | null> => {
-        if (isInitialized && !force) return currentUser;
-        if (fetchMePromise) return fetchMePromise;
+  fetchMe: async (force = false): Promise<User | null> => {
+    // Return cached user if already initialized and not forcing refresh
+    if (isInitialized && !force && currentUser) return currentUser;
 
-        fetchMePromise = (async () => {
-            try {
-                const res = await api.get('/auth/me');
-                if (res.data) {
-                    authService.setSession(res.data);
-                    isInitialized = true;
-                    window.dispatchEvent(new Event('auth-changed'));
-                    return currentUser;
-                }
-                // Se o backend responder sucesso mas não houver dados, limpa local
-                currentUser = null;
-                localStorage.removeItem('user');
-                isInitialized = true;
-                window.dispatchEvent(new Event('auth-changed'));
-                return null;
-            } catch (e) {
-                // Em caso de erro (401, 404, etc), a conta não existe ou sessão expirou
-                currentUser = null;
-                localStorage.removeItem('user');
-                isInitialized = true;
-                window.dispatchEvent(new Event('auth-changed'));
-                return null;
-            } finally {
-                fetchMePromise = null;
-            }
-        })();
+    // If there's already a pending request, return it to avoid duplicate calls
+    if (fetchMePromise) return fetchMePromise;
 
-        return fetchMePromise;
-    },
+    // Try to get user from localStorage first (synchronous)
+    const storedUser = initializeUserFromStorage();
+    if (storedUser && !force) {
+      currentUser = storedUser;
+      isInitialized = true;
+      return currentUser;
+    }
+
+    fetchMePromise = (async () => {
+      try {
+        const res = await api.get('/auth/me');
+        if (res.data) {
+          authService.setSession(res.data);
+          isInitialized = true;
+          window.dispatchEvent(new Event('auth-changed'));
+          return currentUser;
+        }
+        // If backend responds success but no data, clear local state
+        currentUser = null;
+        localStorage.removeItem('user');
+        isInitialized = true;
+        window.dispatchEvent(new Event('auth-changed'));
+        return null;
+      } catch {
+        // On error (401, 404, network), check if we have cached data
+        // Don't clear localStorage on network errors - user might be offline
+        const cachedUser = initializeUserFromStorage();
+        if (cachedUser) {
+          currentUser = cachedUser;
+          isInitialized = true;
+          return currentUser;
+        }
+        currentUser = null;
+        localStorage.removeItem('user');
+        isInitialized = true;
+        window.dispatchEvent(new Event('auth-changed'));
+        return null;
+      } finally {
+        fetchMePromise = null;
+      }
+    })();
+
+    return fetchMePromise;
+  },
 
     setSession: (data: LoginResponse): void => {
         const userObj: User = {
@@ -237,6 +277,7 @@ requestPasswordReset: async (email: string): Promise<void> => {
                 // Mapeamos para um objeto compatível com Product
                 interface FavoriteDTO {
                     productId: string;
+                    variantId?: string;
                     productName: string;
                     productPrice: number;
                     productImage?: string;
@@ -255,10 +296,13 @@ requestPasswordReset: async (email: string): Promise<void> => {
                             stockQuantity: 0,
                             averageRating: 0,
                             totalReviews: 0,
-                            variants: []
+                            variants: [],
+                            categoryId: null,
+                            active: true,
+                            variantId: f.variantId
                         };
                     }
-                    const product: Product = {
+                    return {
                         id: p.id || f.productId,
                         name: p.title || p.name || f.productName,
                         price: p.price || f.productPrice,
@@ -270,20 +314,24 @@ requestPasswordReset: async (email: string): Promise<void> => {
                         averageRating: p.averageRating || 0,
                         totalReviews: p.totalReviews || 0,
                         variants: p.variants || [],
-                        parentVariantId: p.parentVariantId
+                        active: p.active ?? true,
+                        parentVariantId: p.parentVariantId,
+                        variantId: f.variantId
                     };
-                    return product;
                 });
             } catch (e) {
                 console.error("[authService] Erro ao buscar favoritos da API", e);
                 return [];
             }
         },
-        toggle: async (productId: string): Promise<boolean> => {
+        toggle: async (productId: string, variantId?: string): Promise<boolean> => {
             if (!productId) return false;
             try {
-                // O backend já possui lógica de toggle no POST /api/favorites
-                await api.post('/favorites', { productId: productId }, {
+                const payload: { productId: string; variantId?: string } = { productId };
+                if (variantId) {
+                    payload.variantId = variantId;
+                }
+                await api.post('/favorites', payload, {
                     headers: TENANT_HEADER
                 });
                 return true;

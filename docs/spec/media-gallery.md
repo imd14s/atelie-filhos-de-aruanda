@@ -1,0 +1,152 @@
+# 🖼️ Media & Gallery - Visão Global
+
+## Visão Geral e Objetivo de Negócio
+
+O sistema de **Media & Gallery** é responsável pelo upload, armazenamento e gestão de arquivos de mídia (imagens, vídeos) para produtos, blog e outros conteúdos. Suporta múltiplos provedores de armazenamento (Cloudinary, Local) e fornece redimensionamento automático.
+
+### Problemas Resolvidos
+
+- Armazenamento desorganizado de imagens
+- Sem redimensionamento para diferentes tamanhos
+- Dificuldade em gerenciar mídia por categoria
+- Sem suporte a vídeos
+
+### Objetivos
+
+1. Upload de imagens e vídeos
+2. Provedores alternativos (Cloudinary, Local)
+3. Categorização de mídia
+4. Galeria centralizada de assets
+5. Suporte a CDN
+
+## APIs REST
+
+### Media Upload (`/api/media`) - RBAC: ADMIN, EMPLOYEE
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| POST | `/api/media` | Upload de mídia |
+| GET | `/api/media` | Listar mídias |
+| GET | `/api/media/{id}` | Detalhes da mídia |
+| DELETE | `/api/media/{id}` | Remover mídia |
+
+### Local Media (`/api/local-media`) - RBAC: PUBLIC (read), ADMIN (write)
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/api/local-media/{**filename}` | Servir arquivo local |
+
+### Product Images (`/api/products/images`) - RBAC: ADMIN, EMPLOYEE
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| POST | `/api/products/images` | Upload de imagem de produto |
+| DELETE | `/api/products/images/{id}` | Remover imagem |
+
+### Product Variant (`/api/products/variants`) - RBAC: ADMIN, EMPLOYEE
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/api/products/{id}/variants` | Listar variantes |
+| POST | `/api/products/{id}/variants` | Criar variante |
+| PUT | `/api/products/variants/{id}` | Atualizar variante |
+| DELETE | `/api/products/variants/{id}` | Remover variante |
+
+## Services
+
+| Service | Responsabilidade |
+|---------|------------------|
+| `MediaApplicationService` | Orquestração de upload |
+| `FileStorageService` | Interface para storage |
+| `CloudinaryService` | Integração Cloudinary |
+| `LocalStorageService` | Armazenamento local |
+| `MediaAssetService` | Gestão de assets |
+
+## Regras de Negócio
+
+### 1. Upload de Arquivos
+
+- Tipos permitidos: JPEG, PNG, GIF, WEBP, MP4, WEBM
+- Tamanho máximo: 10MB (imagem), 100MB (vídeo)
+- Geração automática de thumbnails
+
+### 2. Categorias de Mídia
+
+| Categoria | Descrição |
+|-----------|-----------|
+| `products` | Imagens de produtos |
+| `blog` | Imagens de posts |
+| `banners` | Banners promocionais |
+| `profiles` | Fotos de perfil |
+| `general` | Outros |
+
+### 3. Provedores de Storage
+
+| Provider | Config | Uso |
+|----------|--------|-----|
+| Local | `MEDIA_STORAGE=local` | Desenvolvimento |
+| Cloudinary | `CLOUDINARY_URL` | Produção |
+
+### 4. URLs de Mídia
+
+- Cloudinary: CDN com redimensionamento
+- Local: Servido via `/api/local-media`
+
+### 5. Imagens de Produto
+
+- Primeira imagem = capa (isCover = true)
+-Order configurável
+- Suporta múltiplas imagens por variante
+
+## Request/Response Examples
+
+### POST /api/media
+```
+Form-Data:
+- file: [arquivo]
+- category: products
+- public: true
+```
+
+```json
+{
+  "id": "uuid",
+  "url": "https://cdn.example.com/media/uuid.jpg",
+  "type": "IMAGE",
+  "filename": "product-image.jpg"
+}
+```
+
+## Variáveis de Ambiente
+
+| Variável | Descrição | Obrigatório |
+|----------|-----------|-------------|
+| `MEDIA_STORAGE` | Provedor (local/cloudinary) | Sim |
+| `CLOUDINARY_URL` | URL Cloudinary | Condicional |
+| `LOCAL_MEDIA_PATH` | Path para storage local | Condicional |
+| `MAX_FILE_SIZE` | Tamanho máximo (MB) | Não |
+
+## Testes DDT
+
+### Cenários de Sucesso
+- [CF] Upload de imagem JPEG
+- [CF] Upload de vídeo
+- [CF] Listar por categoria
+- [CF] Remover mídia
+
+### Cenários de Falha
+- [FE] Arquivo muito grande
+- [FE] Tipo não permitido
+- [FI] Cloudinary indisponível
+- [SI] Path traversal attempt
+
+---
+
+## Bloco para MASTER_INDEX.md
+
+```markdown
+### 🖼️ Media & Gallery
+- **Arquivo:** `docs/spec/media-gallery.md`
+- **Domínio:** Media
+- **Descrição:** Upload, gestão e CDN de imagens e vídeos
+```

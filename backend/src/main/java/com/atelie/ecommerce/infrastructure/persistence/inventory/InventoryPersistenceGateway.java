@@ -42,4 +42,10 @@ public class InventoryPersistenceGateway implements InventoryGateway {
     public int auditCalculatedStockByVariant(UUID variantId) {
         return repository.auditCalculatedStockByVariant(variantId);
     }
+
+    @Override
+    public int getStockWithLock(UUID variantId) {
+        repository.findFirstByVariantIdWithLock(variantId);
+        return repository.auditCalculatedStockByVariant(variantId);
+    }
 }
