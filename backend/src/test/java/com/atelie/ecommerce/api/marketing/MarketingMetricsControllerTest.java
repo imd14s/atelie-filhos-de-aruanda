@@ -62,12 +62,22 @@ class MarketingMetricsControllerTest {
     @Test
     @DisplayName("GET /api/marketing/metrics - Should return metrics")
     void getMetrics_ShouldReturnMetrics() throws Exception {
-        MarketingMetricsVO metrics = mock(MarketingMetricsVO.class);
+        MarketingMetricsVO metrics = MarketingMetricsVO.builder()
+                .totalRegistrations(100L)
+                .verifiedUsers(80L)
+                .emailsSent(500L)
+                .totalNewsletter(25L)
+                .build();
+        
         when(metricsService.getMetrics()).thenReturn(metrics);
 
         mockMvc.perform(get("/api/marketing/metrics")
                 .with(user(adminPrincipal)))
-            .andExpect(status().isOk());
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalNewsletter").value(25))
+            .andExpect(jsonPath("$.totalRegistrations").value(100))
+            .andExpect(jsonPath("$.verifiedUsers").value(80))
+            .andExpect(jsonPath("$.emailsSent").value(500));
 
         verify(metricsService, times(1)).getMetrics();
     }
@@ -84,12 +94,19 @@ class MarketingMetricsControllerTest {
     @MethodSource("metricsScenarios")
     @DisplayName("GET /api/marketing/metrics - DDT scenarios")
     void getMetrics_DDTScenarios(String description) throws Exception {
-        MarketingMetricsVO metrics = mock(MarketingMetricsVO.class);
+        MarketingMetricsVO metrics = MarketingMetricsVO.builder()
+                .totalRegistrations(50L)
+                .verifiedUsers(40L)
+                .emailsSent(200L)
+                .totalNewsletter(10L)
+                .build();
+        
         when(metricsService.getMetrics()).thenReturn(metrics);
 
         mockMvc.perform(get("/api/marketing/metrics")
                 .with(user(adminPrincipal)))
-            .andExpect(status().isOk());
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalNewsletter").value(10));
 
         verify(metricsService, times(1)).getMetrics();
     }

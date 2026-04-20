@@ -56,7 +56,7 @@ sequenceDiagram
 
 ## APIs REST
 
-### Newsletter (`/api/newsletter`) - RBAC: PUBLIC (subscribe), ADMIN (manage)
+### Newsletter (`/api/newsletter`) - RBAC: AUTHENTICATED (subscribe), ADMIN (manage)
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
