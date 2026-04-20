@@ -84,13 +84,15 @@ O sistema de **Media & Gallery** é responsável pelo upload, armazenamento e ge
 
 | Provider | Config | Uso |
 |----------|--------|-----|
-| Local | `MEDIA_STORAGE=local` | Desenvolvimento |
-| Cloudinary | `CLOUDINARY_URL` | Produção |
+| Local | `app.storage.provider=local` | Desenvolvimento |
+| Cloudinary | `app.storage.provider=cloudinary` | Produção (Legado) |
+| S3/MinIO | `app.storage.provider=s3` | Produção (Novo) |
 
 ### 4. URLs de Mídia
 
-- Cloudinary: CDN com redimensionamento
-- Local: Servido via `/api/local-media`
+- Cloudinary: CDN com redimensionamento dinâmico.
+- S3/MinIO: Armazenamento compatível com S3 na VPS própria.
+- Local: Servido via `/api/local-media`.
 
 ### 5. Imagens de Produto
 
@@ -121,10 +123,14 @@ Form-Data:
 
 | Variável | Descrição | Obrigatório |
 |----------|-----------|-------------|
-| `MEDIA_STORAGE` | Provedor (local/cloudinary) | Sim |
-| `CLOUDINARY_URL` | URL Cloudinary | Condicional |
-| `LOCAL_MEDIA_PATH` | Path para storage local | Condicional |
-| `MAX_FILE_SIZE` | Tamanho máximo (MB) | Não |
+| `app.storage.provider` | Provedor (local/cloudinary/s3) | Sim |
+| `S3_ENDPOINT` | Endpoint interno do MinIO | Condicional (S3) |
+| `S3_PUBLIC_URL` | URL externa para o frontend | Condicional (S3) |
+| `S3_ACCESS_KEY` | Chave de acesso S3 | Condicional (S3) |
+| `S3_SECRET_KEY` | Chave secreta S3 | Condicional (S3) |
+| `S3_BUCKET` | Nome do bucket | Condicional (S3) |
+| `CLOUDINARY_URL` | URL Cloudinary | Condicional (Cloudinary) |
+| `LOCAL_MEDIA_PATH` | Path para storage local | Condicional (Local) |
 
 ## Testes DDT
 

@@ -105,7 +105,8 @@ app:
   storage:
     provider: s3  # Mudar de "cloudinary" para "s3"
   s3:
-    endpoint: ${S3_ENDPOINT}       # http://minio:9000
+    endpoint: ${S3_ENDPOINT}       # http://minio:9000 (comunicação interna SDK)
+    public-url: ${S3_PUBLIC_URL}   # https://minio.seudominio.com (para retorno ao frontend)
     access-key: ${S3_ACCESS_KEY}   # ***REMOVED***
     secret-key: ${S3_SECRET_KEY}   # ***REMOVED***
     bucket: ${S3_BUCKET}           # atelie-media
@@ -121,6 +122,7 @@ Substituir a linha `CLOUDINARY_URL=` por:
 ```env
 # MinIO S3 Storage
 S3_ENDPOINT=http://minio:9000
+S3_PUBLIC_URL=https://minio.seudominio.com
 S3_ACCESS_KEY=***REMOVED***
 S3_SECRET_KEY=***REMOVED***
 S3_BUCKET=atelie-media
@@ -173,7 +175,9 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.minio.rule=Host(`minio.${DOMINIO}`)"
-      - "traefik.http.routers.minio.entrypoints=web"
+      - "traefik.http.routers.minio.entrypoints=web,websecure"
+      - "traefik.http.routers.minio.tls=true"
+      - "traefik.http.routers.minio.tls.certresolver=letsencrypt"
       - "traefik.http.services.minio.loadbalancer.server.port=9000"
 
   # API Backend
@@ -237,14 +241,15 @@ DB_PASSWORD=senha_forte_do_banco
 S3_ACCESS_KEY=***REMOVED***
 S3_SECRET_KEY=senha_minio_forte
 S3_BUCKET=atelie-media
-
 # Segurança
 JWT_SECRET=sua_chave_jwt_aqui
 
 # Mercado Pago (produção)
-MP_ACCESS_TOKEN=APP_USR-...
-MP_PUBLIC_KEY=APP_USR-...
-MP_WEBHOOK_SECRET=...
+# MinIO
+S3_ACCESS_KEY=***REMOVED***
+S3_SECRET_KEY=senha_minio_forte
+S3_BUCKET=atelie-media
+S3_PUBLIC_URL=https://minio.seudominio.com.br
 
 # Frontend
 FRONTEND_URL=https://seudominio.com.br
@@ -450,8 +455,10 @@ docker-compose logs -f api
 - [ ] Atualizar URLs no banco
 
 ### Testes
-- [ ] Testar upload de imagem
-- [ ] Testar download de imagem
+- [ ] Testar upload de imagem (Backend Integration)
+- [ ] Criar S3StorageServiceDDTTest.java (DDT)
+- [ ] Validar URLs geradas (devem usar S3_PUBLIC_URL)
+- [ ] Verificar SSL no MinIO (evitar Mixed Content)
 - [ ] Testar exclusão de imagem
 - [ ] Verificar funcionamento completo da API
 
