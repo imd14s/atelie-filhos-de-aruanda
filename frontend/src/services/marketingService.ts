@@ -6,7 +6,7 @@ import { TENANT_HEADER } from './productService';
 const marketingService = {
     subscribeNewsletter: async (): Promise<void> => {
         try {
-            await api.post('/newsletter/subscribe', {}, { headers: TENANT_HEADER });
+            await api.post('/newsletter/subscriptions', {}, { headers: TENANT_HEADER });
         } catch (error: unknown) {
             if (axios.isAxiosError(error)) {
                 throw error.response?.data || { message: 'Erro ao assinar newsletter' };
