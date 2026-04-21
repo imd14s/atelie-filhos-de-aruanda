@@ -75,6 +75,7 @@ export interface BlogCategory {
     const params = new URLSearchParams({
       page: page.toString(),
       size: size.toString(),
+      sort: 'id,desc', // Ordenação padrão garantida (A84)
     });
     if (categorySlug && categorySlug !== 'undefined') {
       params.append('category', categorySlug);
@@ -91,8 +92,8 @@ export interface BlogCategory {
   
     // Comments
     getPostComments: async (postId: string): Promise<BlogComment[]> => {
-      const response = await api.get(`/blog/posts/${postId}/comments`);
-      return response.data;
+      const response = await api.get<{content: BlogComment[]}>(`/blog/posts/${postId}/comments`);
+      return response.data.content || [];
     },
   
     addComment: async (postId: string, content: string): Promise<BlogComment> => {

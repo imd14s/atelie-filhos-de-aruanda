@@ -3,8 +3,12 @@ import type { SystemConfig, CreateConfigDTO } from '../types/config';
 
 export const ConfigService = {
     getAll: async (): Promise<SystemConfig[]> => {
-        const { data } = await api.get<SystemConfig[]>('/admin/configs');
-        return data;
+        const { data } = await api.get<any>('/admin/configs');
+        return (data.content || []).map((c: any) => ({
+            configKey: c.key || c.configKey,
+            configValue: c.value || c.configValue,
+            configJson: c.configJson
+        }));
     },
 
     upsert: async (config: CreateConfigDTO) => {

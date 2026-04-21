@@ -38,7 +38,7 @@ Este documento orienta a finalização da migração para a VPS e a resolução 
   - **Divergência:** Frontend chama `/api/shipping/quote`. Backend usa `/api/shipping/quotes`.
 - [x] **A09: Frontend - Checkout (Endpoint)**:
   - **Divergência:** Frontend chama `/api/checkout/process`. Backend usa `/api/checkout`.
-- [ ] **A10: Frontend - Histórico (Resposta)**:
+- [x] **A10: Frontend - Histórico (Resposta)**:
   - **Divergência:** Backend retorna `Page<HistoryResponse>`, Frontend espera um Array direto.
 - [ ] **A11: Dashboard - Gestão de Avaliações (Verbos/URLs)**:
   - **Divergência:** Dashboard usa `PUT /approve` e `PUT /reply`. Backend usa `PATCH /status` e `POST /replies`.
@@ -52,11 +52,11 @@ Este documento orienta a finalização da migração para a VPS e a resolução 
   - **Divergência:** Dashboard usa `POST /toggle-active` e `POST /toggle-alert`. Backend usa `PATCH /active` e `PATCH /alert`.
 - [ ] **A16: Dashboard - Produtos (Operações em Massa)**:
   - **Divergência:** Dashboard chama `/bulk-status`. Backend não possui este endpoint.
-- [ ] **A17: Dashboard - Configurações (Resposta)**:
+- [x] **A17: Dashboard - Configurações (Resposta)**:
   - **Divergência:** `AdminConfigController` retorna `Page<SystemConfigResponse>`, Dashboard deve tratar o objeto com `.content`.
 - [ ] **A18: Dashboard - Moderação de Blog (Respostas)**:
   - **Divergência:** Dashboard usa `PUT /reply`. Backend exige `POST /replies`.
-- [ ] **A19: Dashboard - Consumo de Listagens (Fiscais/Provedores)**:
+- [x] **A19: Dashboard - Consumo de Listagens (Fiscais/Provedores)**:
   - **Divergência:** Backend retorna `Page`, Dashboard espera Array `[]`. Necessário ler `.content`.
 - [ ] **A20: Frontend - Avaliações (Endpoint)**:
   - **Divergência:** Frontend chama `POST /reviews`. Backend exige `POST /api/catalog/reviews`.
@@ -86,7 +86,7 @@ Este documento orienta a finalização da migração para a VPS e a resolução 
   - **Divergência:** Frontend envia Array. Backend exige Objeto `{ "items": [] }`.
 - [ ] **A33: Dashboard - Contexto de Pedidos**:
   - **Divergência:** Migrar chamadas para `AdminOrderController` para acessar campos de auditoria/fraude.
-- [ ] **A34: Dashboard - Configurações (Paginação)**:
+- [x] **A34: Dashboard - Configurações (Paginação)**:
   - **Divergência:** Backend retorna `Page`. Dashboard espera `Array`.
 - [ ] **A35: Dashboard - DTO de Configuração (Campos)**:
   - **Divergência:** Dashboard usa `key/value`. Backend exige `configKey/configValue`.
@@ -94,9 +94,9 @@ Este documento orienta a finalização da migração para a VPS e a resolução 
   - **Divergência:** Padronizar uso do header `X-Tenant-ID` em rotas de escrita.
 - [ ] **A37: Frontend - Flexibilidade de Tenant (Hardcoded)**:
   - **Divergência:** `TENANT_HEADER` fixo como `atelie-aruanda`. Deve ser dinâmico.
-- [ ] **A38: Dashboard - Integrações Fiscais (Paginação)**:
+- [x] **A38: Dashboard - Integrações Fiscais (Paginação)**:
   - **Divergência:** Backend retorna `Page`. Dashboard espera `Array`.
-- [ ] **A39: Dashboard - Verbos Fiscais**:
+- [x] **A39: Dashboard - Verbos Fiscais**:
   - **Divergência:** Dashboard não implementa `update` (PUT /{id}), centralizando tudo no POST.
 - [x] **A40: Dashboard - Configurações de Frete (Rota Fantasma)**:
   - **Divergência:** Dashboard chama `/settings/shipping`. Rota inexistente no Backend.
@@ -146,7 +146,7 @@ Este documento orienta a finalização da migração para a VPS e a resolução 
   - **Divergência:** Dashboard envia filtros que o Backend não processa.
 - [ ] **A63: Dashboard - Auditoria (Visão de Detalhes)**:
   - **Divergência:** Garantir que o campo `details` do Backend tenha estrutura JSON válida.
-- [ ] **A64: Dashboard - Configurações (Nomenclatura de Payload)**:
+- [x] **A64: Dashboard - Configurações (Nomenclatura de Payload)**:
   - **Divergência:** GET usa `key/value`, POST exige `configKey/configValue`.
 - [ ] **A65: Dashboard - Configurações (Tipagem Dinâmica)**:
   - **Divergência:** Backend espera String, Dashboard pode enviar tipos mistos.
@@ -166,7 +166,7 @@ Este documento orienta a finalização da migração para a VPS e a resolução 
   - **Divergência:** Frontend usa `/checkout/process`. Backend usa `/api/checkout`.
 - [x] **A76: Frontend Loja - Frete (Pluralização de Endpoint)**:
   - **Divergência:** Frontend usa `/shipping/quote`. Backend usa `/api/shipping/quotes`.
-- [ ] **A77: Frontend Loja - Histórico (Desserialização de Página)**:
+- [x] **A77: Frontend Loja - Histórico (Desserialização de Página)**:
   - **Divergência:** Frontend ignora estrutura de `Page`. Tenta map direto em `response.data`.
 - [x] **A78: Frontend Loja - Perfil (Rota de Identidade)**:
   - **Divergência:** Frontend tenta `GET /auth/me`. Backend usa `/api/users/profile`.
@@ -178,9 +178,9 @@ Este documento orienta a finalização da migração para a VPS e a resolução 
   - **Divergência:** Backend retorna corpo vazio. Frontend espera `{ valid, affiliate }`.
 - [ ] **A82: Frontend Loja - Affiliate (Tratamento de Erro)**:
   - **Divergência:** Frontend não distingue erro de rede de cupom inexistente.
-- [ ] **A83: Frontend Loja - Blog (Desserialização de Comentários)**:
+- [x] **A83: Frontend Loja - Blog (Desserialização de Comentários)**:
   - **Divergência:** Backend retorna `Page`. Frontend espera array direto.
-- [ ] **A84: Frontend Loja - Blog (Ordenação de Posts)**:
+- [x] **A84: Frontend Loja - Blog (Ordenação de Posts)**:
   - **Divergência:** Frontend não envia parâmetro `sort`. Backend pode usar ordem padrão (ID).
 - [x] **A85: Backend - Analytics (Vazamento de Faturamento - CRÍTICO)**:
   - **Divergência:** As rotas `GET /api/analytics/*` (dashboard, funnel, etc.) não exigem `ROLE_ADMIN` no `SecurityConfig`. Qualquer cliente autenticado (`ROLE_CUSTOMER`) consegue ler o faturamento da loja.
