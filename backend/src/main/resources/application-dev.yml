@@ -13,18 +13,17 @@ app:
     mode: sandbox
   melhorenvio:
     mode: sandbox
-
   frontend-url: http://localhost:5173
+
+  # Local storage configuration (no Cloudinary limits/costs)
+  storage:
+    provider: ${STORAGE_PROVIDER:local}
+    local:
+      path: ${STORAGE_LOCAL_PATH}
+      base-url: ${STORAGE_LOCAL_BASE_URL}
   
-# Local storage configuration (no Cloudinary limits/costs)
-storage:
-  provider: ${STORAGE_PROVIDER:local}
-  local:
-    path: ${STORAGE_LOCAL_PATH}
-    base-url: ${STORAGE_LOCAL_BASE_URL}
-  
-  max-upload-mb: 50
-  allowed-mime-types: image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime
+    max-upload-mb: 50
+    allowed-mime-types: image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime
 
 logging:
   level:

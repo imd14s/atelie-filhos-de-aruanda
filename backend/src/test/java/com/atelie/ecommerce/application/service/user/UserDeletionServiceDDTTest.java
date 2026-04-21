@@ -67,7 +67,7 @@ class UserDeletionServiceDDTTest {
                 .id(userId)
                 .name("Test User")
                 .email("test@example.com")
-                .photoUrl("/uploads/avatar.png")
+                .photoUrl("/local-media/avatar.png")
                 .build();
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
@@ -79,7 +79,7 @@ class UserDeletionServiceDDTTest {
         doNothing().when(subscriptionGateway).deleteByUserId(userId);
         doNothing().when(reviewGateway).deleteByUserId(userId);
         doNothing().when(orderGateway).nullifyUserId(userId);
-        doNothing().when(mediaGateway).delete("/uploads/avatar.png");
+        doNothing().when(mediaGateway).delete("/local-media/avatar.png");
         doNothing().when(userRepository).delete(user);
 
         service.deleteUser(userId);
@@ -92,7 +92,7 @@ class UserDeletionServiceDDTTest {
         verify(subscriptionGateway, times(1)).deleteByUserId(userId);
         verify(reviewGateway, times(1)).deleteByUserId(userId);
         verify(orderGateway, times(1)).nullifyUserId(userId);
-        verify(mediaGateway, times(1)).delete("/uploads/avatar.png");
+        verify(mediaGateway, times(1)).delete("/local-media/avatar.png");
         verify(userRepository, times(1)).delete(user);
     }
 

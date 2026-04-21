@@ -73,7 +73,7 @@ public interface OrderMapper {
             return "/images/default.png";
         }
         if (!imageUrl.startsWith("http") && !imageUrl.startsWith("/") && !imageUrl.equals("/images/default.png")) {
-            return "/uploads/" + imageUrl;
+            return "/local-media/" + imageUrl;
         }
         return imageUrl;
     }
