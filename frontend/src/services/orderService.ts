@@ -42,7 +42,7 @@ export const orderService = {
                 securityCode: orderData.securityCode || null
             };
 
-            const response = await api.post('/checkout/process', payload, {
+            const response = await api.post('/checkout', payload, {
                 headers: TENANT_HEADER
             });
             return response.data;
@@ -111,7 +111,7 @@ export const orderService = {
                 items: items.map(i => ({ productId: i.id, quantity: i.quantity }))
             };
 
-            const response = await api.post('/shipping/quote', payload, {
+            const response = await api.post('/shipping/quotes', payload, {
                 headers: TENANT_HEADER
             });
 

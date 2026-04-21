@@ -34,9 +34,9 @@ Este documento orienta a finalização da migração para a VPS e a resolução 
   - **Divergência:** Frontend usa `PUT /cancel` e `PUT /delivered`. Backend unificou em `PATCH /status`.
 - [ ] **A07: Cloudinary Residual (Frontend)**:
   - **Divergência:** `imageUtils.ts` usa regex `/video/upload/` que não existe no MinIO/S3.
-- [ ] **A08: Frontend - Frete (Endpoint)**:
+- [x] **A08: Frontend - Frete (Endpoint)**:
   - **Divergência:** Frontend chama `/api/shipping/quote`. Backend usa `/api/shipping/quotes`.
-- [ ] **A09: Frontend - Checkout (Endpoint)**:
+- [x] **A09: Frontend - Checkout (Endpoint)**:
   - **Divergência:** Frontend chama `/api/checkout/process`. Backend usa `/api/checkout`.
 - [ ] **A10: Frontend - Histórico (Resposta)**:
   - **Divergência:** Backend retorna `Page<HistoryResponse>`, Frontend espera um Array direto.
@@ -98,13 +98,13 @@ Este documento orienta a finalização da migração para a VPS e a resolução 
   - **Divergência:** Backend retorna `Page`. Dashboard espera `Array`.
 - [ ] **A39: Dashboard - Verbos Fiscais**:
   - **Divergência:** Dashboard não implementa `update` (PUT /{id}), centralizando tudo no POST.
-- [ ] **A40: Dashboard - Configurações de Frete (Rota Fantasma)**:
+- [x] **A40: Dashboard - Configurações de Frete (Rota Fantasma)**:
   - **Divergência:** Dashboard chama `/settings/shipping`. Rota inexistente no Backend.
-- [ ] **A41: Dashboard - Sincronização de Verbos (Frete)**:
+- [x] **A41: Dashboard - Sincronização de Verbos (Frete)**:
   - **Divergência:** Método `toggle` deve ser `PATCH`.
 - [ ] **A42: Dashboard - Integração de Canais (Rotas)**:
   - **Divergência:** Dashboard chama `/integrations`. Rota inexistente no Backend.
-- [ ] **A43: Dashboard - Provedores (Paginação)**:
+- [x] **A43: Dashboard - Provedores (Paginação)**:
   - **Divergência:** Backend retorna `Page`. Dashboard espera Array.
 - [ ] **A44: Dashboard - Gestão Granular de Variantes**:
   - **Divergência:** Backend possui rota `/api/products/{id}/variants`. Dashboard usa apenas o POST de produto completo.
@@ -162,9 +162,9 @@ Este documento orienta a finalização da migração para a VPS e a resolução 
   - **Divergência:** Frontend usa `/catalog/reviews/product`. Backend usa `/api/catalog/reviews/product`.
 - [ ] **A74: Frontend Loja - Reviews (Rota de Criação)**:
   - **Divergência:** Frontend usa `POST /reviews`. Backend usa `POST /catalog/reviews`.
-- [ ] **A75: Frontend Loja - Checkout (Sincronização de Rota)**:
+- [x] **A75: Frontend Loja - Checkout (Sincronização de Rota)**:
   - **Divergência:** Frontend usa `/checkout/process`. Backend usa `/api/checkout`.
-- [ ] **A76: Frontend Loja - Frete (Pluralização de Endpoint)**:
+- [x] **A76: Frontend Loja - Frete (Pluralização de Endpoint)**:
   - **Divergência:** Frontend usa `/shipping/quote`. Backend usa `/api/shipping/quotes`.
 - [ ] **A77: Frontend Loja - Histórico (Desserialização de Página)**:
   - **Divergência:** Frontend ignora estrutura de `Page`. Tenta map direto em `response.data`.
