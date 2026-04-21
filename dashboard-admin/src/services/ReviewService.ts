@@ -18,11 +18,11 @@ const ReviewService = {
   },
 
   approveReview: async (id: string): Promise<void> => {
-    await api.put(`/admin/reviews/${id}/approve`);
+    await api.patch(`/admin/reviews/${id}/status`);
   },
 
   replyReview: async (id: string, reply: string): Promise<void> => {
-    await api.put(`/admin/reviews/${id}/reply`, { reply });
+    await api.post(`/admin/reviews/${id}/replies`, { reply });
   },
  
   deleteReview: async (id: string): Promise<void> => {

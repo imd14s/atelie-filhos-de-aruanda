@@ -79,11 +79,8 @@ export const orderService = {
 
     cancelOrder: async (orderId: string, reason: string): Promise<void> => {
         try {
-            await api.put(`/orders/${orderId}/cancel`, reason, {
-                headers: {
-                    ...TENANT_HEADER,
-                    'Content-Type': 'text/plain'
-                }
+            await api.patch(`/orders/${orderId}/status`, { status: 'CANCELED', reason }, {
+                headers: TENANT_HEADER
             });
         } catch (error) {
             console.error("[orderService] Erro ao cancelar pedido:", error);
@@ -93,7 +90,7 @@ export const orderService = {
 
     markAsDelivered: async (orderId: string): Promise<void> => {
         try {
-            await api.put(`/orders/${orderId}/delivered`, {}, {
+            await api.patch(`/orders/${orderId}/status`, { status: 'DELIVERED' }, {
                 headers: TENANT_HEADER
             });
         } catch (error) {

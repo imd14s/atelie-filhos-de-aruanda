@@ -30,7 +30,7 @@ Este documento orienta a finalização da migração para a VPS e a resolução 
   - **Ação:** Alinhamento de interfaces em `types/product.ts`.
 - [ ] **A05: Dashboard - Afiliados (Endpoints Inexistentes)**:
   - **Divergência:** Dashboard busca `/dashboard` e `/commissions/summary`, mas Backend só possui `/metrics` e `/profile`.
-- [ ] **A06: Frontend - Fluxo de Pedidos (Verbos/URLs)**:
+- [x] **A06: Frontend - Fluxo de Pedidos (Verbos/URLs)**:
   - **Divergência:** Frontend usa `PUT /cancel` e `PUT /delivered`. Backend unificou em `PATCH /status`.
 - [ ] **A07: Cloudinary Residual (Frontend)**:
   - **Divergência:** `imageUtils.ts` usa regex `/video/upload/` que não existe no MinIO/S3.
@@ -40,25 +40,25 @@ Este documento orienta a finalização da migração para a VPS e a resolução 
   - **Divergência:** Frontend chama `/api/checkout/process`. Backend usa `/api/checkout`.
 - [x] **A10: Frontend - Histórico (Resposta)**:
   - **Divergência:** Backend retorna `Page<HistoryResponse>`, Frontend espera um Array direto.
-- [ ] **A11: Dashboard - Gestão de Avaliações (Verbos/URLs)**:
+- [x] **A11: Dashboard - Gestão de Avaliações (Verbos/URLs)**:
   - **Divergência:** Dashboard usa `PUT /approve` e `PUT /reply`. Backend usa `PATCH /status` e `POST /replies`.
 - [x] **A12: Frontend - Reset de Senha (Endpoint)**:
   - **Divergência:** Frontend chama `/auth/password-reset/reset`. Backend usa `/auth/password-reset/confirm`.
-- [ ] **A13: Frontend/Dashboard - Newsletter (Pluralização)**:
+- [x] **A13: Frontend/Dashboard - Newsletter (Pluralização)**:
   - **Divergência:** Uso inconsistente de `/subscribe` vs `/subscriptions`. Backend exige plural.
-- [ ] **A14: Dashboard - Cupons (Endpoint de Status)**:
+- [x] **A14: Dashboard - Cupons (Endpoint de Status)**:
   - **Divergência:** Dashboard tenta `PATCH /coupons/{id}`, Backend exige `/coupons/{id}/status`.
-- [ ] **A15: Dashboard - Produtos (Toggle Active/Alert)**:
+- [x] **A15: Dashboard - Produtos (Toggle Active/Alert)**:
   - **Divergência:** Dashboard usa `POST /toggle-active` e `POST /toggle-alert`. Backend usa `PATCH /active` e `PATCH /alert`.
 - [ ] **A16: Dashboard - Produtos (Operações em Massa)**:
   - **Divergência:** Dashboard chama `/bulk-status`. Backend não possui este endpoint.
 - [x] **A17: Dashboard - Configurações (Resposta)**:
   - **Divergência:** `AdminConfigController` retorna `Page<SystemConfigResponse>`, Dashboard deve tratar o objeto com `.content`.
-- [ ] **A18: Dashboard - Moderação de Blog (Respostas)**:
+- [x] **A18: Dashboard - Moderação de Blog (Respostas)**:
   - **Divergência:** Dashboard usa `PUT /reply`. Backend exige `POST /replies`.
 - [x] **A19: Dashboard - Consumo de Listagens (Fiscais/Provedores)**:
   - **Divergência:** Backend retorna `Page`, Dashboard espera Array `[]`. Necessário ler `.content`.
-- [ ] **A20: Frontend - Avaliações (Endpoint)**:
+- [x] **A20: Frontend - Avaliações (Endpoint)**:
   - **Divergência:** Frontend chama `POST /reviews`. Backend exige `POST /api/catalog/reviews`.
 - [x] **A21: Frontend - Mídias (Upload)**:
   - **Divergência:** Frontend chama `POST /media/upload`. Backend usa `POST /api/media`.

@@ -126,7 +126,7 @@ export const BlogService = {
     },
 
     replyComment: async (id: string, reply: string): Promise<BlogComment> => {
-        const response = await api.put(`/admin/blog/comments/${id}/reply`, { reply });
+        const response = await api.post(`/admin/blog/comments/${id}/replies`, { reply });
         return response.data;
     }
 };

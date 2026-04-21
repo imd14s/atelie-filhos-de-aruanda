@@ -182,7 +182,7 @@ if (filters.search) params.append('q', filters.search);
      */
     createReview: async (reviewData: unknown): Promise<void> => {
         try {
-            await api.post('/reviews', reviewData, {
+            await api.post('/catalog/reviews', reviewData, {
                 headers: TENANT_HEADER
             });
         } catch (error) {
