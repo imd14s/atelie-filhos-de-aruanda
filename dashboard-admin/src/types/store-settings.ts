@@ -27,20 +27,6 @@ export interface MercadoPagoConfig {
         market: string;
     };
     mode?: 'sandbox' | 'production';
-    credentials?: { // legacy compatibility
-        accessToken: string;
-        publicKey: string;
-    };
-    production_credentials?: {
-        accessToken: string;
-        publicKey: string;
-        webhookSecret?: string;
-    };
-    test_credentials?: {
-        accessToken: string;
-        publicKey: string;
-        webhookSecret?: string;
-    };
     webhooks: {
         url: string;
         secret: string;

@@ -2,6 +2,11 @@ import api from './api';
 
 // --- Types ---
 
+/**
+ * Blog Service - Blog post and comment management
+ * Handles blog posts, categories and comments
+ */
+
 export interface BlogCategory {
     id: string;
     name: string;
@@ -41,12 +46,12 @@ export interface BlogCategory {
     postId: string;
     userId: string;
     userName: string;
-    userPhotoUrl?: string; // [NEW] Adicionado foto do usuário
+    userPhotoUrl?: string;
     content: string;
     status: 'PENDING' | 'APPROVED' | 'REJECTED';
     createdAt: string;
-    reply?: string; // [NEW] Adicionado resposta da loja
-    repliedAt?: string; // [NEW] Adicionado data da resposta
+    reply?: string;
+    repliedAt?: string;
   }
   
   export interface BlogCommentRequest {
@@ -65,37 +70,59 @@ export interface BlogCategory {
   
   export const BlogService = {
     // Categories
+    /**
+     * Fetches all blog categories
+     */
     getCategories: async (): Promise<BlogCategory[]> => {
       const response = await api.get('/blog/categories');
       return response.data;
     },
   
     // Posts
-  getPosts: async (page = 0, size = 10, categorySlug?: string): Promise<PaginatedResponse<BlogPost>> => {
-    const params = new URLSearchParams({
-      page: page.toString(),
-      size: size.toString(),
-      sort: 'id,desc', // Ordenação padrão garantida (A84)
-    });
-    if (categorySlug && categorySlug !== 'undefined') {
-      params.append('category', categorySlug);
-    }
+    /**
+     * Fetches blog posts with pagination
+     * @param page - Page number
+     * @param size - Page size
+     * @param categorySlug - Optional category filter
+     */
+    getPosts: async (page = 0, size = 10, categorySlug?: string): Promise<PaginatedResponse<BlogPost>> => {
+      const params = new URLSearchParams({
+        page: page.toString(),
+        size: size.toString(),
+        sort: 'id,desc',
+      });
+      if (categorySlug && categorySlug !== 'undefined') {
+        params.append('category', categorySlug);
+      }
 
-    const response = await api.get(`/blog/posts?${params.toString()}`);
-    return response.data;
-  },
+      const response = await api.get(`/blog/posts?${params.toString()}`);
+      return response.data;
+    },
   
+    /**
+     * Fetches a post by slug
+     * @param slug - Post slug
+     */
     getPostBySlug: async (slug: string): Promise<BlogPost> => {
       const response = await api.get(`/blog/posts/slug/${slug}`);
       return response.data;
     },
   
     // Comments
+    /**
+     * Fetches comments for a post
+     * @param postId - Post ID
+     */
     getPostComments: async (postId: string): Promise<BlogComment[]> => {
       const response = await api.get<{content: BlogComment[]}>(`/blog/posts/${postId}/comments`);
       return response.data.content || [];
     },
   
+    /**
+     * Adds a comment to a post
+     * @param postId - Post ID
+     * @param content - Comment content
+     */
     addComment: async (postId: string, content: string): Promise<BlogComment> => {
       const response = await api.post(`/blog/posts/${postId}/comments`, { content });
       return response.data;

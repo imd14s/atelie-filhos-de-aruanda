@@ -35,6 +35,33 @@ WEBHOOK_SECRET: "test-webhook-secret-123"
 ADMIN_EMAIL: "admin@test.com"
 ADMIN_PASSWORD: "admin-password-test"
 
+# Missing Placeholders for Test Context
+SPRING_PROFILES_ACTIVE: test
+MERCADOPAGO_MODE: sandbox
+MERCADOPAGO_SANDBOX_ACCESS_TOKEN: test
+MERCADOPAGO_SANDBOX_PUBLIC_KEY: test
+MERCADOPAGO_PRODUCTION_ACCESS_TOKEN: test
+MERCADOPAGO_PRODUCTION_PUBLIC_KEY: test
+MERCADOPAGO_WEBHOOK_SECRET: test
+ENCRYPTION_KEY: MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIz
+MAIL_USERNAME: test
+MAIL_PASSWORD: test
+GOOGLE_CLIENT_ID: test
+FISCAL_API_KEY: test
+GEMINI_API_KEY: test
+FRONTEND_URL: http://localhost:3000
+BACKEND_URL: http://localhost:8000
+MP_API_URL: https://api.mercadopago.com
+MELHORENVIO_API_KEY: test
+
+app:
+  storage:
+    provider: local
+    local:
+      path: ./target/test-uploads
+      base-url: http://localhost:8000/local-media
+
+
 logging:
   level:
     org.springframework.web: DEBUG

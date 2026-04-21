@@ -230,20 +230,9 @@ export function ShippingPage() {
                                             onChange={setConfigData as (newConfig: J3Config) => void}
                                         />
                                     ) : (
-                                        <div className="bg-gray-50 p-6 rounded-2xl border border-gray-200 space-y-3">
-                                            <label className="text-xs font-bold text-gray-500 uppercase flex items-center gap-2 tracking-widest">
-                                                <Code size={14} /> Payload de Configuração (JSONB)
-                                            </label>
-                                            <textarea
-                                                value={JSON.stringify(configData, null, 2)}
-                                                onChange={(e) => {
-                                                    try { setConfigData(JSON.parse(e.target.value)); } catch {
-                                                        // Ignora erro de parsing JSON parcial
-                                                    }
-                                                }}
-                                                className="w-full h-48 p-4 font-mono text-sm border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none shadow-inner"
-                                                placeholder='{ "apiKey": "...", "token": "..." }'
-                                            />
+                                        <div className="bg-indigo-50 p-6 rounded-2xl border border-indigo-100 flex items-center justify-center gap-3">
+                                            <ShieldCheck size={24} className="text-indigo-600" />
+                                            <p className="text-sm text-indigo-700 font-medium italic">Configurado via .env no servidor.</p>
                                         </div>
                                     )}
 

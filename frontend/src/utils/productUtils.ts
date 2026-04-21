@@ -1,21 +1,21 @@
 import { Product } from '../types';
 
 /**
- * Achatata uma lista de produtos, transformando cada variante em um item separado.
- * Se um produto não tiver variantes, ele permanece como um único item.
+ * Flattens a product list, transforming each variant into a separate item.
+ * If a product has no variants, it remains as a single item.
  * 
- * @param products Lista original de produtos (pai)
- * @param query Termo de busca opcional para filtrar variantes específicas
- * @returns Lista de produtos "achatada" para exibição individual
+ * @param products - Original product list (parent)
+ * @param query - Optional search term to filter specific variants
+ * @returns Flattened product list for individual display
  */
 export const flattenProducts = (products: Product[], query?: string): Product[] => {
     const flattened: Product[] = [];
     const normalizedQuery = query?.toLowerCase().trim();
 
     products.forEach(product => {
-        // Se o produto não tiver variantes, tratamos como um item único
+        // If product has no variants, treat as single item
         if (!product.variants || product.variants.length === 0) {
-            // Se houver query, verifica se o nome do produto ou descrição batem
+            // If query exists, check if product name or description matches
             if (normalizedQuery) {
                 const matches = (product.title || product.name || '').toLowerCase().includes(normalizedQuery) || 
                                 product.description.toLowerCase().includes(normalizedQuery);
@@ -26,9 +26,9 @@ export const flattenProducts = (products: Product[], query?: string): Product[] 
             return;
         }
 
-        // Se tiver variantes, criamos um "pseudo-produto" para cada uma
+        // If variants exist, create a "pseudo-product" for each
         product.variants.forEach(variant => {
-            // Se houver query, a variante só entra se ela ou o pai baterem com o termo
+            // If query exists, variant only enters if it or parent matches term
             if (normalizedQuery) {
                 const variantNameMatch = variant.name.toLowerCase().includes(normalizedQuery);
                 const parentNameMatch = (product.title || product.name || '').toLowerCase().includes(normalizedQuery);
@@ -36,12 +36,12 @@ export const flattenProducts = (products: Product[], query?: string): Product[] 
                                          product.description.toLowerCase().includes(normalizedQuery);
 
                 if (!variantNameMatch && !parentNameMatch && !descriptionMatch) {
-                    return; // Pula esta variante que não condiz com a busca
+                    return; // Skip this variant that doesn't match search
                 }
             }
 
-            // Criamos uma cópia do produto, mas setamos o parentVariantId para esta variante específica
-            // Mantemos o ID original para garantir a navegação correta para a página de detalhes
+            // Create a copy of product, but set parentVariantId for this specific variant
+            // Keep original ID to ensure correct navigation to details page
             const { title, ...restOfProduct } = product;
             flattened.push({
                 ...restOfProduct,

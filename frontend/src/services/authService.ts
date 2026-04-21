@@ -5,7 +5,7 @@ import { cartService } from './cartService';
 
 /**
  * Ateliê Filhos de Aruanda - Auth & User Service
- * Autenticação e gestão de dados do usuário.
+ * Authentication and user data management.
  */
 
 let currentUser: User | null = null;
@@ -49,22 +49,22 @@ export const authService = {
       if (response.data) {
         authService.setSession(response.data);
 
-        // Migrar carrinho de convidado para o usuário logado
+        // Migrate guest cart to logged in user
         await cartService.migrate(response.data.id);
 
         window.dispatchEvent(new Event('auth-changed'));
         return response.data;
       }
-      throw new Error("Resposta de login inválida");
+      throw new Error("Invalid login response");
     } catch (error) {
-      console.error("[authService] Erro no login:", error);
+      console.error("[authService] Login error:", error);
       throw error;
     }
   },
 
     /**
-     * Login com Google — usa idToken (OIDC) validado pelo backend.
-     * O backend valida o token com a Google API antes de confiar nos dados.
+     * Login with Google - uses idToken (OIDC) validated by backend.
+     * Backend validates the token with Google API before trusting the data.
      */
     googleLoginWithIdToken: async (idToken: string): Promise<User> => {
         try {
@@ -75,15 +75,15 @@ export const authService = {
             if (response.data) {
                 authService.setSession(response.data);
 
-                // Migrar carrinho
+                // Migrate cart
                 await cartService.migrate(response.data.id);
 
                 window.dispatchEvent(new Event('auth-changed'));
                 return response.data;
             }
-            throw new Error("Resposta de login Google inválida");
+            throw new Error("Invalid Google login response");
         } catch (error) {
-            console.error('[authService] Erro no Google Login:', error);
+            console.error('[authService] Google Login error:', error);
             throw error;
         }
     },
@@ -202,8 +202,8 @@ requestPasswordReset: async (email: string): Promise<void> => {
                     headers: TENANT_HEADER
                 });
                 return response.data || [];
-            } catch (e) {
-                console.error("[authService] Erro ao buscar endereços", e);
+            } catch (error) {
+                console.error("[authService] Error fetching addresses", error);
                 return [];
             }
         },
@@ -213,9 +213,9 @@ requestPasswordReset: async (email: string): Promise<void> => {
                     headers: TENANT_HEADER
                 });
                 return response.data;
-            } catch (e) {
-                console.error("[authService] Erro ao salvar endereço", e);
-                throw e;
+            } catch (error) {
+                console.error("[authService] Error saving address", error);
+                throw error;
             }
         },
         update: async (addressId: string, addressData: Address): Promise<Address> => {
@@ -224,9 +224,9 @@ requestPasswordReset: async (email: string): Promise<void> => {
                     headers: TENANT_HEADER
                 });
                 return response.data;
-            } catch (e) {
-                console.error("[authService] Erro ao atualizar endereço", e);
-                throw e;
+            } catch (error) {
+                console.error("[authService] Error updating address", error);
+                throw error;
             }
         },
         delete: async (addressId: string): Promise<void> => {
@@ -234,9 +234,9 @@ requestPasswordReset: async (email: string): Promise<void> => {
                 await api.delete(`/addresses/${addressId}`, {
                     headers: TENANT_HEADER
                 });
-            } catch (e) {
-                console.error("[authService] Erro ao excluir endereço", e);
-                throw e;
+            } catch (error) {
+                console.error("[authService] Error deleting address", error);
+                throw error;
             }
         }
     },
@@ -249,8 +249,8 @@ requestPasswordReset: async (email: string): Promise<void> => {
                     headers: TENANT_HEADER
                 });
                 return Array.isArray(response.data) ? response.data : [];
-            } catch (e) {
-                console.error("[authService] Erro ao buscar cartões salvos", e);
+            } catch (error) {
+                console.error("[authService] Error fetching saved cards", error);
                 return [];
             }
         },
@@ -259,9 +259,9 @@ requestPasswordReset: async (email: string): Promise<void> => {
                 await api.delete(`/customer/cards/${cardId}`, {
                     headers: TENANT_HEADER
                 });
-            } catch (e) {
-                console.error("[authService] Erro ao excluir cartão", e);
-                throw e;
+            } catch (error) {
+                console.error("[authService] Error deleting card", error);
+                throw error;
             }
         }
     },
@@ -283,14 +283,14 @@ requestPasswordReset: async (email: string): Promise<void> => {
                     productImage?: string;
                     product?: Product;
                 }
-                return (response.data || []).map((f: FavoriteDTO) => {
-                    const p = f.product;
-                    if (!p) {
+                return (response.data || []).map((favoriteItem: FavoriteDTO) => {
+                    const productItem = favoriteItem.product;
+                    if (!productItem) {
                         return {
-                            id: f.productId,
-                            name: f.productName,
-                            price: f.productPrice,
-                            images: f.productImage ? [f.productImage] : [],
+                            id: favoriteItem.productId,
+                            name: favoriteItem.productName,
+                            price: favoriteItem.productPrice,
+                            images: favoriteItem.productImage ? [favoriteItem.productImage] : [],
                             slug: '',
                             description: '',
                             stock: 0,
@@ -299,28 +299,28 @@ requestPasswordReset: async (email: string): Promise<void> => {
                             variants: [],
                             categoryId: null,
                             active: true,
-                            variantId: f.variantId
+                            variantId: favoriteItem.variantId
                         };
                     }
                     return {
-                        id: p.id || f.productId,
-                        name: p.title || p.name || f.productName,
-                        price: p.price || f.productPrice,
-                        images: p.images || (f.productImage ? [f.productImage] : []),
-                        slug: p.slug || '',
-                        description: p.description || '',
-                        stock: p.stock ?? 0,
-                        categoryId: p.categoryId || null,
-                        averageRating: p.averageRating || 0,
-                        totalReviews: p.totalReviews || 0,
-                        variants: p.variants || [],
-                        active: p.active ?? true,
-                        parentVariantId: p.parentVariantId,
-                        variantId: f.variantId
+                        id: productItem.id || favoriteItem.productId,
+                        name: productItem.title || productItem.name || favoriteItem.productName,
+                        price: productItem.price || favoriteItem.productPrice,
+                        images: productItem.images || (favoriteItem.productImage ? [favoriteItem.productImage] : []),
+                        slug: productItem.slug || '',
+                        description: productItem.description || '',
+                        stock: productItem.stock ?? 0,
+                        categoryId: productItem.categoryId || null,
+                        averageRating: productItem.averageRating || 0,
+                        totalReviews: productItem.totalReviews || 0,
+                        variants: productItem.variants || [],
+                        active: productItem.active ?? true,
+                        parentVariantId: productItem.parentVariantId,
+                        variantId: favoriteItem.variantId
                     };
                 });
-            } catch (e) {
-                console.error("[authService] Erro ao buscar favoritos da API", e);
+            } catch (error) {
+                console.error("[authService] Error fetching favorites from API", error);
                 return [];
             }
         },
@@ -335,9 +335,9 @@ requestPasswordReset: async (email: string): Promise<void> => {
                     headers: TENANT_HEADER
                 });
                 return true;
-            } catch (e) {
-                console.error("[authService] Erro ao alternar favorito", e);
-                throw e;
+            } catch (error) {
+                console.error("[authService] Error toggling favorite", error);
+                throw error;
             }
         }
     }

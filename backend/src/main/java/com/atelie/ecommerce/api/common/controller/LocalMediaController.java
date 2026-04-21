@@ -5,6 +5,7 @@ import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetEntity;
 import com.atelie.ecommerce.infrastructure.service.media.LocalStorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
@@ -26,13 +27,22 @@ import java.util.Optional;
  */
 @RestController
 @RequestMapping("/local-media")
-@RequiredArgsConstructor
 @Slf4j
 @ConditionalOnProperty(name = "app.storage.provider", havingValue = "local", matchIfMissing = false)
 public class LocalMediaController {
 
     private final LocalStorageService localStorageService;
     private final JpaMediaAssetRepository mediaRepository;
+    private final String baseUrl;
+
+    public LocalMediaController(
+            LocalStorageService localStorageService,
+            JpaMediaAssetRepository mediaRepository,
+            @Value("${app.storage.local.base-url:http://localhost:8000/local-media}") String baseUrl) {
+        this.localStorageService = localStorageService;
+        this.mediaRepository = mediaRepository;
+        this.baseUrl = baseUrl;
+    }
 
     /**
      * Serves a media file by its ID.
@@ -66,7 +76,7 @@ public class LocalMediaController {
         log.debug("Serving local media file: {}", filename);
         
         // Build the URL that would have been stored in the database
-        String url = "http://localhost:8000/local-media/" + filename;
+        String url = baseUrl + "/" + filename;
         
         // Find media by URL
         Optional<MediaAssetEntity> assetOpt = mediaRepository.findByStorageKey(url);

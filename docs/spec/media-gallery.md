@@ -34,7 +34,7 @@ O sistema de **Media & Gallery** é responsável pelo upload, armazenamento e ge
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
-| GET | `/api/local-media/{**filename}` | Servir arquivo local |
+| GET | `/local-media/{**filename}` | Servir arquivo local |
 
 ### Product Images (`/api/products/images`) - RBAC: ADMIN, EMPLOYEE
 
@@ -66,9 +66,11 @@ O sistema de **Media & Gallery** é responsável pelo upload, armazenamento e ge
 
 ### 1. Upload de Arquivos
 
-- Tipos permitidos: JPEG, PNG, GIF, WEBP, MP4, WEBM
-- Tamanho máximo: 10MB (imagem), 100MB (vídeo)
-- Geração automática de thumbnails
+- Tipos permitidos: JPEG, PNG, GIF, WEBP, MP4, WEBM, MOV, M4V
+- Tamanho máximo: 50MB (configurável via `MAX_UPLOAD_MB`)
+- Geração automática de thumbnails (Cloudinary)
+- **Detecção de Tipo:** Prioridade para o campo `type` do DTO. Caso ausente, utiliza detecção baseada na extensão do arquivo.
+- **Persistência Local:** Mapeada via volume Docker para garantir durabilidade entre restarts.
 
 ### 2. Categorias de Mídia
 
@@ -123,14 +125,15 @@ Form-Data:
 
 | Variável | Descrição | Obrigatório |
 |----------|-----------|-------------|
-| `app.storage.provider` | Provedor (local/cloudinary/s3) | Sim |
+| `STORAGE_PROVIDER` | Provedor (local/cloudinary/s3) | Sim |
+| `STORAGE_LOCAL_PATH` | Path para storage local (ex: ./uploads) | Condicional (Local) |
+| `STORAGE_LOCAL_BASE_URL` | URL base para servir arquivos locais | Condicional (Local) |
 | `S3_ENDPOINT` | Endpoint interno do MinIO | Condicional (S3) |
 | `S3_PUBLIC_URL` | URL externa para o frontend | Condicional (S3) |
 | `S3_ACCESS_KEY` | Chave de acesso S3 | Condicional (S3) |
 | `S3_SECRET_KEY` | Chave secreta S3 | Condicional (S3) |
 | `S3_BUCKET` | Nome do bucket | Condicional (S3) |
 | `CLOUDINARY_URL` | URL Cloudinary | Condicional (Cloudinary) |
-| `LOCAL_MEDIA_PATH` | Path para storage local | Condicional (Local) |
 
 ## Testes DDT
 

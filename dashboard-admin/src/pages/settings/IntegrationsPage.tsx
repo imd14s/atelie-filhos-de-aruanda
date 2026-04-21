@@ -32,8 +32,6 @@ export function IntegrationsPage() {
     const [syncing, setSyncing] = useState<Record<string, boolean>>({});
 
     const PREDEFINED_CHANNELS = [
-        { name: 'Mercado Livre', code: 'mercadolivre', icon: 'https://http2.mlstatic.com/frontend-assets/ui-navigation/5.21.3/mercadolibre/favicon.svg', needsAuth: true },
-        { name: 'TikTok Shop', code: 'tiktok', icon: 'https://upload.wikimedia.org/wikipedia/en/a/a9/TikTok_logo.svg', needsAuth: true },
         { name: 'Loja Virtual', code: 'LOJA_VIRTUAL', icon: '/logo.png', needsAuth: false }
     ];
 
@@ -212,7 +210,7 @@ export function IntegrationsPage() {
                         </div>
                         Canais de Venda
                     </h1>
-                    <p className="text-gray-500 mt-1 text-lg">Conecte sua loja aos maiores marketplaces do mercado.</p>
+                    <p className="text-gray-500 mt-1 text-lg">Configurações de canais de venda e integrações.</p>
                 </div>
                 <button
                     onClick={() => setIsAddModalOpen(true)}
@@ -247,8 +245,8 @@ export function IntegrationsPage() {
                             </div>
 
                             <h3 className="font-extrabold text-2xl text-gray-900 mb-2">{provider.name}</h3>
-                            <p className="text-gray-500 mb-8 flex-grow leading-relaxed">
-                                Sincronize produtos, estoque e pedidos automaticamente com o {provider.name}.
+                             <p className="text-gray-500 mb-8 flex-grow leading-relaxed">
+                                Canal oficial de venda do Ateliê.
                             </p>
 
                             <div className="space-y-4">

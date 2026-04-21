@@ -3,7 +3,11 @@ import { Product, Category, Variant } from '../types';
 
 /**
  * Ateliê Filhos de Aruanda - Product Service
- * Lógica de busca de produtos e categorias.
+ * Product and category fetching logic.
+ */
+
+/**
+ * Normalizes API product object to frontend-compatible fields.
  */
 
 export const TENANT_HEADER = { 'X-Tenant-ID': 'atelie-aruanda' };
@@ -39,53 +43,56 @@ interface RawVariant {
 }
 
 /**
- * Normaliza o objeto de produto da API para campos usados pelo frontend.
+ * Normalizes product object from API to frontend-compatible fields.
+ * @param rawProductItem - Raw product object from API
+ * @param requestedId - Optional variant ID to override base product
+ * @returns Normalized product object
  */
-export const normalizeProduct = (p: RawProduct | null | undefined, requestedId?: string): Product => {
-    if (!p) return {} as Product;
+export const normalizeProduct = (rawProductItem: RawProduct | null | undefined, requestedId?: string): Product => {
+    if (!rawProductItem) return {} as Product;
     
     const baseProduct = {
-        ...p,
-        id: String(p.id || ''),
-        name: String(p.title || p.name || ''),
-        price: Number(p.price || 0),
-        description: String(p.description || ''),
-        stock: Number(p.stock ?? 0),
-        categoryId: p.categoryId || (typeof p.category === 'string' ? p.category : p.category?.id) || null,
-        averageRating: p.averageRating ?? null,
-        totalReviews: Number(p.totalReviews ?? 0),
-        parentVariantId: p.parentVariantId ? String(p.parentVariantId) : undefined,
-        imageUrl: p.imageUrl || undefined,
-        images: Array.isArray(p.images) && p.images.length > 0
-            ? p.images.map(String)
-            : (p.image ? [p.image.includes(',') ? String(p.image).split(',')[0].trim() : String(p.image)] : []),
-        variants: (Array.isArray(p.variants) ? p.variants : []).map((v: RawVariant): Variant => {
+        ...rawProductItem,
+        id: String(rawProductItem.id || ''),
+        name: String(rawProductItem.title || rawProductItem.name || ''),
+        price: Number(rawProductItem.price || 0),
+        description: String(rawProductItem.description || ''),
+        stock: Number(rawProductItem.stock ?? 0),
+        categoryId: rawProductItem.categoryId || (typeof rawProductItem.category === 'string' ? rawProductItem.category : rawProductItem.category?.id) || null,
+        averageRating: rawProductItem.averageRating ?? null,
+        totalReviews: Number(rawProductItem.totalReviews ?? 0),
+        parentVariantId: rawProductItem.parentVariantId ? String(rawProductItem.parentVariantId) : undefined,
+        imageUrl: rawProductItem.imageUrl || undefined,
+        images: Array.isArray(rawProductItem.images) && rawProductItem.images.length > 0
+            ? rawProductItem.images.map(String)
+            : (rawProductItem.image ? [rawProductItem.image.includes(',') ? String(rawProductItem.image).split(',')[0].trim() : String(rawProductItem.image)] : []),
+        variants: (Array.isArray(rawProductItem.variants) ? rawProductItem.variants : []).map((variantItem: RawVariant): Variant => {
             return {
-                ...v,
-                id: String(v.id || ''),
-                name: String(v.title || v.name || ''),
-                price: Number(v.price || 0),
-                description: String(v.description || ''),
-                stock: Number(v.stock ?? 0),
-                imageUrl: v.imageUrl || undefined,
-                images: Array.isArray(v.images) ? v.images.map(String) : []
+                ...variantItem,
+                id: String(variantItem.id || ''),
+                name: String(variantItem.title || variantItem.name || ''),
+                price: Number(variantItem.price || 0),
+                description: String(variantItem.description || ''),
+                stock: Number(variantItem.stock ?? 0),
+                imageUrl: variantItem.imageUrl || undefined,
+                images: Array.isArray(variantItem.images) ? variantItem.images.map(String) : []
             } as Variant;
         })
     } as unknown as Product;
 
-    // Se um ID específico foi solicitado e ele corresponde a uma variante, fazemos o "override"
+    // If a specific ID was requested and it corresponds to a variant, we do the "override"
     if (requestedId && baseProduct.variants) {
         const selectedVariant = baseProduct.variants.find(v => v.id === requestedId);
         if (selectedVariant) {
             return {
                 ...baseProduct,
-                id: selectedVariant.id, // Mantém o ID da variante como ID principal do objeto pra o Card saber quem é
+                id: selectedVariant.id, // Keep variant ID as main object ID so Card can identify
                 name: selectedVariant.name,
                 price: selectedVariant.price,
                 imageUrl: selectedVariant.imageUrl || baseProduct.imageUrl,
                 images: selectedVariant.images.length > 0 ? selectedVariant.images : baseProduct.images,
                 stock: selectedVariant.stock,
-                parentVariantId: baseProduct.id // Referência ao pai
+                parentVariantId: baseProduct.id // Reference to parent
             };
         }
     }
@@ -104,7 +111,7 @@ export interface ProductFilters {
 
 export const productService = {
     /**
-     * Busca lista de produtos com filtros opcionais.
+     * Fetches product list with optional filters.
      */
     getProducts: async (filters: ProductFilters = {}): Promise<Product[]> => {
         try {
@@ -123,15 +130,15 @@ if (filters.search) params.append('q', filters.search);
             });
 
             const raw = response.data?.content || (Array.isArray(response.data) ? response.data : []);
-            return raw.map((p: RawProduct) => normalizeProduct(p));
+            return raw.map((rawProductItem: RawProduct) => normalizeProduct(rawProductItem));
         } catch (error) {
-            console.error("[productService] Erro ao buscar produtos:", error);
+            console.error("[productService] Error fetching products:", error);
             throw error;
         }
     },
 
     /**
-     * Busca os detalhes de um produto específico pelo ID.
+     * Fetches product details by ID.
      */
     getProductById: async (id: string): Promise<Product> => {
         try {
@@ -140,29 +147,29 @@ if (filters.search) params.append('q', filters.search);
             });
             return normalizeProduct(response.data, id);
         } catch (error) {
-            console.error(`[productService] Erro ao buscar produto ${id}:`, error);
+            console.error(`[productService] Error fetching product ${id}:`, error);
             throw error;
         }
     },
 
     /**
-     * Busca todas as categorias disponíveis.
+     * Fetches all available categories.
      */
     getCategories: async (): Promise<Category[]> => {
         try {
             const response = await api.get('/categories', {
                 headers: TENANT_HEADER
             });
-            // Trata resposta paginada do Spring (objeto com campo content) ou array direto
+            // Handle Spring paginated response (object with content field) or direct array
             return response.data?.content || (Array.isArray(response.data) ? response.data : []);
         } catch (error) {
-            console.error("[productService] Erro ao buscar categorias:", error);
+            console.error("[productService] Error fetching categories:", error);
             return [];
         }
     },
 
     /**
-     * Busca as avaliações de um produto específico.
+     * Fetches product reviews.
      */
 	getReviews: async (productId: string): Promise<unknown[]> => {
 		try {
@@ -171,12 +178,12 @@ if (filters.search) params.append('q', filters.search);
 			});
 			return Array.isArray(response.data?.content) ? response.data.content : [];
 		} catch (error) {
-			console.error(`[productService] Erro ao buscar reviews do produto ${productId}:`, error);
+			console.error(`[productService] Error fetching product reviews ${productId}:`, error);
 			return [];
 		}
 	},
     /**
-     * Cria uma nova avaliação para um produto.
+     * Creates a new product review.
      */
     createReview: async (reviewData: unknown): Promise<void> => {
         try {
@@ -184,13 +191,13 @@ if (filters.search) params.append('q', filters.search);
                 headers: TENANT_HEADER
             });
         } catch (error) {
-            console.error("[productService] Erro ao criar review:", error);
+            console.error("[productService] Error creating review:", error);
             throw error;
         }
     },
 
     /**
-     * Faz upload de uma mídia para o backend e retorna a URL segura.
+     * Uploads media to backend and returns secure URL.
      */
     uploadMedia: async (file: File, category: string = 'reviews'): Promise<string> => {
         try {
@@ -208,7 +215,7 @@ if (filters.search) params.append('q', filters.search);
             
             return response.data.url;
         } catch (error) {
-            console.error("[productService] Erro ao fazer upload da mídia:", error);
+            console.error("[productService] Error uploading media:", error);
             throw error;
         }
     }

@@ -36,7 +36,6 @@ interface BackendProduct {
   parentVariantId?: string;
   parent_variant_id?: string;
   variants?: BackendVariant[];
-  marketplaceIds?: string[];
   tenantId?: string;
   createdAt: string;
   updatedAt: string;
@@ -103,7 +102,7 @@ export const ProductService = {
 
     const variants = (res.variants || []).map((v) => {
       const vImageUrl = v.imageUrl || '';
-      
+
       return {
         ...v,
         stock: v.stock || 0,
@@ -116,7 +115,7 @@ export const ProductService = {
         media: (v.media || (v.images || []).map((url: string, index: number) => {
           const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url);
           const isMain = vImageUrl ? url === vImageUrl : (index === 0 && !isVideo);
-          
+
           return {
             id: url,
             url: url,
@@ -133,10 +132,10 @@ export const ProductService = {
       } as Product['variants'][0];
     });
 
-    // Se o ID pedido for de uma variante que não seja a principal, priorize os dados dela
-    const currentVariant = variants.find(v => v.id === id) || 
-                          variants.find(v => v.id === parentVariantId) || 
-                          variants[0];
+    // If the requested ID is for a variant that is not the main one, prioritize its data
+    const currentVariant = variants.find(v => v.id === id) ||
+      variants.find(v => v.id === parentVariantId) ||
+      variants[0];
 
     // Adapter: Transform Backend Entity to Frontend Interface
     const product: Product = {
@@ -156,6 +155,11 @@ export const ProductService = {
     return product;
   },
 
+  /**
+   * Creates a new product with media files
+   * @param product - Product creation data including variants and media
+   * @returns Promise resolving when the product is created
+   */
   create: async (product: CreateProductDTO) => {
     const formData = new FormData();
     const filesMapping = new Map<string, File>();
@@ -174,23 +178,23 @@ export const ProductService = {
 
     const productToSave = {
       ...product,
-      marketplaceIds: (product.marketplaceIds || []).filter(id => 
+      marketplaceIds: (product.marketplaceIds || []).filter(id =>
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
       ),
       variants: (product.variants || []).map(v => {
         const originalMedia = (v.media as unknown as Record<string, unknown>[]) || [];
         const processedMedia = processMedia(originalMedia);
-        
-        // Se a imageUrl for um blob (nova imagem), encontramos qual item da mídia original tinha esse blob
+
+        // If the imageUrl is a blob (new image), find which original media item had this blob
         let finalImageUrl = v.imageUrl;
         if (v.imageUrl && v.imageUrl.startsWith('blob:')) {
           const index = originalMedia.findIndex(m => (m as { url: string }).url === v.imageUrl);
           if (index !== -1) {
-            finalImageUrl = processedMedia[index].url; // será cid:id
+            finalImageUrl = processedMedia[index].url; // will be cid:id
           }
         }
 
-        // Garantir que a media correspondente à finalImageUrl esteja marcada como isMain: true
+        // Ensure that the media corresponding to finalImageUrl is marked as isMain: true
         const finalMedia = processedMedia.map(m => ({
           ...m,
           isMain: m.url === finalImageUrl
@@ -215,8 +219,10 @@ export const ProductService = {
   },
 
   /**
-   * Realiza o upload individual de uma imagem para o servidor.
-   * Usado para uploads sequenciais resilientes.
+   * Uploads a single image to the server
+   * Used for resilient sequential uploads
+   * @param file - The image file to upload
+   * @returns Promise resolving to the uploaded image URL and ID
    */
   uploadImage: async (file: File): Promise<{ url: string, id: string }> => {
     const formData = new FormData();
@@ -227,6 +233,12 @@ export const ProductService = {
     return data;
   },
 
+  /**
+   * Updates an existing product with new data
+   * @param id - The unique identifier of the product
+   * @param product - Partial product data to update
+   * @returns Promise resolving when the update is complete
+   */
   update: async (id: string, product: Partial<CreateProductDTO>) => {
     const formData = new FormData();
     const filesMapping = new Map<string, File>();
@@ -244,23 +256,23 @@ export const ProductService = {
 
     const productToUpdate = {
       ...product,
-      marketplaceIds: (product.marketplaceIds || []).filter(id => 
+      marketplaceIds: (product.marketplaceIds || []).filter(id =>
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
       ),
       variants: (product.variants || []).map(v => {
         const originalMedia = (v.media as unknown as Record<string, unknown>[]) || [];
         const processedMedia = processMedia(originalMedia);
-        
-        // Se a imageUrl for um blob (nova imagem), encontramos qual item da mídia original tinha esse blob
+
+        // If the imageUrl is a blob (new image), find which original media item had this blob
         let finalImageUrl = v.imageUrl;
         if (v.imageUrl && v.imageUrl.startsWith('blob:')) {
           const index = originalMedia.findIndex(m => (m as { url: string }).url === v.imageUrl);
           if (index !== -1) {
-            finalImageUrl = processedMedia[index].url; // será cid:id
+            finalImageUrl = processedMedia[index].url; // will be cid:id
           }
         }
 
-        // Garantir que a media correspondente à finalImageUrl esteja marcada como isMain: true
+        // Ensure that the media corresponding to finalImageUrl is marked as isMain: true
         const finalMedia = processedMedia.map(m => ({
           ...m,
           isMain: m.url === finalImageUrl
@@ -274,7 +286,7 @@ export const ProductService = {
       })
     };
 
-    console.log('DEBUG: Enviando payload de atualização:', productToUpdate);
+    console.log('DEBUG: Sending update payload:', productToUpdate);
     formData.append('product', new Blob([JSON.stringify(productToUpdate)], { type: 'application/json' }));
     filesMapping.forEach((file, id) => {
       formData.append('images', file, id);
@@ -286,33 +298,68 @@ export const ProductService = {
   },
 
   /**
-   * Versão otimizada que envia apenas o JSON do produto.
-   * Deve ser usada quando todas as imagens já possuem URLs reais (pre-upload).
+   * Optimized version that sends only the product JSON
+   * Should be used when all images already have real URLs (pre-upload)
+   * @param id - The unique identifier of the product
+   * @param product - Partial product data to update
+   * @returns Promise resolving when the update is complete
    */
   updateJson: async (id: string, product: Partial<CreateProductDTO>) => {
     return api.put(`/products/${id}`, product);
   },
 
+  /**
+   * Creates a new product using JSON only (no file upload)
+   * @param product - Product creation data
+   * @returns Promise resolving when the product is created
+   */
   createJson: async (product: CreateProductDTO) => {
     return api.post('/products', product);
   },
 
+  /**
+   * Partially updates a product
+   * @param id - The unique identifier of the product
+   * @param updates - Partial updates to apply
+   * @returns Promise resolving when the patch is complete
+   */
   patch: async (id: string, updates: Partial<CreateProductDTO>) => {
     return api.patch(`/products/${id}`, updates);
   },
 
+  /**
+   * Toggles the active status of a product
+   * @param id - The unique identifier of the product
+   * @returns Promise resolving when the status is toggled
+   */
   toggleActive: async (id: string) => {
     return api.patch(`/products/${id}/active`);
   },
 
+  /**
+   * Deletes a product permanently
+   * @param id - The unique identifier of the product
+   * @returns Promise resolving when the deletion is complete
+   */
   delete: async (id: string) => {
     return api.delete(`/products/${id}`);
   },
 
+  /**
+   * Toggles stock alert setting for a product
+   * @param id - The unique identifier of the product
+   * @returns Promise resolving when the alert setting is toggled
+   */
   toggleAlert: async (id: string): Promise<void> => {
     await api.patch(`/products/${id}/alert`);
   },
 
+  /**
+   * Generates a product description using AI
+   * @param title - The product title
+   * @param imageUrl - Optional product image URL for context
+   * @returns Promise resolving to generated title and description
+   */
   generateDescription: async (title: string, imageUrl?: string): Promise<{ title: string, description: string }> => {
     const { data } = await api.post<{ title: string, description: string }>('/products/generate-description', { title, imageUrl });
     return data;

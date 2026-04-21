@@ -2,8 +2,6 @@ import { useState, useEffect } from 'react';
 import { Shield, MapPin, Package, Clock, DollarSign, Info } from 'lucide-react';
 
 export interface MandaBemConfigData {
-    apiKey?: string;
-    apiSecret?: string;
     zipCode?: string;
     defaultWeight?: string | number;
     estimatedDays?: string | number;
@@ -17,8 +15,6 @@ interface MandaBemConfigProps {
 }
 
 export function MandaBemConfig({ config, onChange }: MandaBemConfigProps) {
-    const [apiKey, setApiKey] = useState(config.apiKey?.toString() || '');
-    const [apiSecret, setApiSecret] = useState(config.apiSecret?.toString() || '');
     const [zipCode, setZipCode] = useState(config.zipCode?.toString() || '');
     const [defaultWeight, setDefaultWeight] = useState(config.defaultWeight?.toString() || '');
     const [estimatedDays, setEstimatedDays] = useState(config.estimatedDays?.toString() || '');
@@ -27,47 +23,24 @@ export function MandaBemConfig({ config, onChange }: MandaBemConfigProps) {
 
     useEffect(() => {
         onChange({
-            apiKey,
-            apiSecret,
             zipCode,
             defaultWeight: defaultWeight ? parseFloat(defaultWeight) : undefined,
             estimatedDays: estimatedDays ? parseInt(estimatedDays) : undefined,
             freeShippingMinAmount: freeShippingMinAmount ? parseFloat(freeShippingMinAmount) : undefined,
             sandbox,
         });
-    }, [apiKey, apiSecret, zipCode, defaultWeight, estimatedDays, freeShippingMinAmount, sandbox, onChange]);
+    }, [zipCode, defaultWeight, estimatedDays, freeShippingMinAmount, sandbox, onChange]);
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500">
             {/* Credenciais */}
-            <section className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
-                <div className="flex items-center gap-2 text-indigo-600 font-bold mb-2">
-                    <Shield size={20} />
-                    <h2>Credenciais da API</h2>
-                </div>
-                <p className="text-sm text-gray-500">
-                    Insira as credenciais fornecidas pelo Manda Bem para conectar sua loja.
-                </p>
-                <div className="grid md:grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Chave da API (API Key)</label>
-                        <input
-                            type="password"
-                            value={apiKey}
-                            onChange={(e) => setApiKey(e.target.value)}
-                            className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
-                            placeholder="Insira sua chave de API"
-                        />
-                    </div>
-                    <div className="space-y-1">
-                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Segredo da API (API Secret)</label>
-                        <input
-                            type="password"
-                            value={apiSecret}
-                            onChange={(e) => setApiSecret(e.target.value)}
-                            className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
-                            placeholder="Insira seu segredo de API"
-                        />
+                <div className="bg-indigo-50 p-5 rounded-2xl border border-indigo-100 flex items-start gap-4">
+                    <Shield className="text-indigo-600 shrink-0 mt-1" size={24} />
+                    <div>
+                        <h3 className="text-sm font-bold text-indigo-900">Credenciais Seguras</h3>
+                        <p className="text-xs text-indigo-700/80 leading-relaxed">
+                            As chaves de API e Segredos do Manda Bem agora são gerenciados exclusivamente via <b>Variáveis de Ambiente (.env)</b> no servidor por motivos de segurança.
+                        </p>
                     </div>
                 </div>
                 <div className="flex items-center gap-3 p-3 bg-amber-50 rounded-xl border border-amber-100">

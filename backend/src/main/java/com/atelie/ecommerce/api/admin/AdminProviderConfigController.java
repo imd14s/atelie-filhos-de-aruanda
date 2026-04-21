@@ -49,6 +49,25 @@ public class AdminProviderConfigController {
 
     private ServiceProviderConfigResponse toResponse(ServiceProviderConfig config) {
         if (config == null) return null;
+        
+        // Remove campos sensíveis antes de enviar para o Dashboard Admin
+        String safeJson = config.getConfigJson();
+        try {
+            if (safeJson != null && !safeJson.isBlank()) {
+                var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+                var map = mapper.readValue(safeJson, java.util.Map.class);
+                java.util.List<String> sensitiveKeys = java.util.List.of(
+                    "token", "accessToken", "access_token", "secret", "secretKey", 
+                    "publicKey", "public_key", "clientSecret", "client_secret",
+                    "webhookSecret", "webhook_secret", "test_credentials", "production_credentials"
+                );
+                for (String key : sensitiveKeys) {
+                    if (map.containsKey(key)) map.put(key, "********");
+                }
+                safeJson = mapper.writeValueAsString(map);
+            }
+        } catch (Exception ignore) {}
+
         return ServiceProviderConfigResponse.builder()
                 .id(config.getId())
                 .providerId(config.getProviderId())
@@ -57,7 +76,7 @@ public class AdminProviderConfigController {
                 .active(config.isActive())
                 .providerCode(config.getProviderCode())
                 .updatedAt(config.getUpdatedAt())
-                .configJson(config.getConfigJson())
+                .configJson(safeJson)
                 .hasConfiguration(config.getConfigJson() != null && !config.getConfigJson().isBlank())
                 .build();
     }

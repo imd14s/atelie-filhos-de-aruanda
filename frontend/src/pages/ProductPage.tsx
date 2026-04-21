@@ -577,14 +577,14 @@ const ProductPage: React.FC = () => {
 
                                 {!mainMedia && (
                                     <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
-                                        <span className="font-playfair text-[var(--azul-profundo)]/30 text-xl font-bold tracking-widest text-center uppercase">Imagem<br />Indisponível</span>
+                                        <span className="font-playfair text-[var(--azul-profundo)]/30 text-xl font-bold tracking-widest text-center uppercase">Image<br />Unavailable</span>
                                     </div>
                                 )}
 
                                 <button
                                     onClick={() => setIsLightboxOpen(true)}
                                     className="absolute bottom-4 right-4 bg-white/80 p-2 rounded-full shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
-                                    aria-label="Ampliar imagem"
+                                    aria-label="Zoom image"
                                 >
                                     <Maximize2 size={18} className="text-[var(--azul-profundo)]" />
                                 </button>
@@ -622,10 +622,10 @@ const ProductPage: React.FC = () => {
 						: 'bg-white border-gray-100 text-[var(--azul-profundo)]/30 hover:text-red-500 hover:border-red-100'
 				}`}
 				title={!currentVariant?.id
-					? "Selecione uma variação"
+					? "Select a variation"
 					: isFavorite
-						? "Remover dos favoritos"
-						: "Adicionar aos favoritos"
+						? "Remove from favorites"
+						: "Add to favorites"
 				}
 			>
 				{favLoading ? (
@@ -663,10 +663,10 @@ const ProductPage: React.FC = () => {
                                                             );
                                                         })}
                                                     </div>
-                                                    <span className="text-sm font-lato text-gray-400">({total} {total === 1 ? 'avaliação' : 'avaliações'})</span>
-                                                </>
-                                            ) : (
-                                                <span className="text-xs font-lato text-gray-400 uppercase tracking-widest">Sem avaliações ainda</span>
+<span className="text-sm font-lato text-gray-400">({total} {total === 1 ? 'review' : 'reviews'})</span>
+                                            </>
+                                        ) : (
+                                            <span className="text-xs font-lato text-gray-400 uppercase tracking-widest">No reviews yet</span>
                                             )}
                                         </div>
                                     );

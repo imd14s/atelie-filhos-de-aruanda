@@ -22,43 +22,43 @@ const formatDate = (dateString: string) => {
 };
 
 const StatusBadge = ({ status }: { status: Order['status'] }) => {
-    let bgColor = 'bg-slate-100';
-    let textColor = 'text-slate-700';
-    let text = status as string;
+  let bgColor = 'bg-slate-100';
+  let textColor = 'text-slate-700';
+  let text = status as string;
 
-    switch (status) {
-        case 'PAID':
-            bgColor = 'bg-emerald-100';
-            textColor = 'text-emerald-700';
-            text = 'Pago';
-            break;
-        case 'PENDING':
-            bgColor = 'bg-amber-100';
-            textColor = 'text-amber-700';
-            text = 'Pendente';
-            break;
-        case 'CANCELED':
-            bgColor = 'bg-rose-100';
-            textColor = 'text-rose-700';
-            text = 'Cancelado';
-            break;
-        case 'SHIPPED':
-            bgColor = 'bg-sky-100';
-            textColor = 'text-sky-700';
-            text = 'Enviado';
-            break;
-        case 'DELIVERED':
-            bgColor = 'bg-violet-100';
-            textColor = 'text-violet-700';
-            text = 'Entregue';
-            break;
-    }
+  switch (status) {
+    case 'PAID':
+      bgColor = 'bg-emerald-100';
+      textColor = 'text-emerald-700';
+      text = 'Paid';
+      break;
+    case 'PENDING':
+      bgColor = 'bg-amber-100';
+      textColor = 'text-amber-700';
+      text = 'Pending';
+      break;
+    case 'CANCELED':
+      bgColor = 'bg-rose-100';
+      textColor = 'text-rose-700';
+      text = 'Canceled';
+      break;
+    case 'SHIPPED':
+      bgColor = 'bg-sky-100';
+      textColor = 'text-sky-700';
+      text = 'Shipped';
+      break;
+    case 'DELIVERED':
+      bgColor = 'bg-violet-100';
+      textColor = 'text-violet-700';
+      text = 'Delivered';
+      break;
+  }
 
-    return (
-        <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter ${bgColor} ${textColor}`}>
-            {text}
-        </span>
-    );
+  return (
+    <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter ${bgColor} ${textColor}`}>
+      {text}
+    </span>
+  );
 };
 
 export function OrdersPage() {
@@ -77,17 +77,17 @@ export function OrdersPage() {
         loadOrders();
     }, []);
 
-    const loadOrders = async () => {
-        try {
-            setIsLoading(true);
-            const data = await OrderService.getAll();
-            setOrders(data);
-        } catch (error) {
-            console.error('Erro ao carregar pedidos', error);
-        } finally {
-            setIsLoading(false);
-        }
-    };
+const loadOrders = async () => {
+  try {
+    setIsLoading(true);
+    const data = await OrderService.getAll();
+    setOrders(data);
+  } catch (error) {
+    console.error('Error loading orders', error);
+  } finally {
+    setIsLoading(false);
+  }
+};
 
     const handleCancelClick = (e: React.MouseEvent, id: string) => {
         e.stopPropagation();
@@ -101,59 +101,59 @@ export function OrdersPage() {
         setIsDetailModalOpen(true);
     };
 
-    const confirmCancel = async () => {
-        if (!selectedOrderId) return;
-        try {
-            setIsCanceling(true);
-            await OrderService.cancel(selectedOrderId, cancelReason);
-            setOrders(orders.map(o => o.id === selectedOrderId ? { ...o, status: 'CANCELED', cancelReason } : o));
-            addToast('Pedido cancelado com sucesso.', 'success');
-            setCancelModalOpen(false);
-        } catch (error) {
-            console.error('Erro ao cancelar pedido', error);
-            addToast('Não foi possível cancelar o pedido. Tente novamente.', 'error');
-        } finally {
-            setIsCanceling(false);
-        }
-    };
+const confirmCancel = async () => {
+  if (!selectedOrderId) return;
+  try {
+    setIsCanceling(true);
+    await OrderService.cancel(selectedOrderId, cancelReason);
+    setOrders(orders.map(o => o.id === selectedOrderId ? { ...o, status: 'CANCELED', cancelReason } : o));
+    addToast('Order canceled successfully.', 'success');
+    setCancelModalOpen(false);
+  } catch (error) {
+    console.error('Error canceling order', error);
+    addToast('Could not cancel order. Please try again.', 'error');
+  } finally {
+    setIsCanceling(false);
+  }
+};
 
-    const handleApproveClick = async (e: React.MouseEvent, id: string) => {
-        e.stopPropagation();
-        try {
-            await OrderService.approve(id);
-            setOrders(orders.map(o => o.id === id ? { ...o, status: 'PAID' } : o));
-            addToast('Pedido aprovado!', 'success');
-        } catch (error) {
-            console.error('Erro ao aprovar pedido', error);
-            addToast('Não foi possível aprovar o pedido.', 'error');
-        }
-    };
+const handleApproveClick = async (e: React.MouseEvent, id: string) => {
+  e.stopPropagation();
+  try {
+    await OrderService.approve(id);
+    setOrders(orders.map(o => o.id === id ? { ...o, status: 'PAID' } : o));
+    addToast('Order approved!', 'success');
+  } catch (error) {
+    console.error('Error approving order', error);
+    addToast('Could not approve order.', 'error');
+  }
+};
 
-    const handleShipClick = async (e: React.MouseEvent, id: string) => {
-        e.stopPropagation();
-        if (!confirm('Confirma o envio deste pedido?')) return;
-        try {
-            await OrderService.ship(id);
-            setOrders(orders.map(o => o.id === id ? { ...o, status: 'SHIPPED' } : o));
-            addToast('Pedido marcado como enviado!', 'success');
-        } catch (error) {
-            console.error('Erro ao enviar pedido', error);
-            addToast('Não foi possível marcar o pedido como enviado. Tente novamente.', 'error');
-        }
-    };
+const handleShipClick = async (e: React.MouseEvent, id: string) => {
+  e.stopPropagation();
+  if (!confirm('Confirm shipment of this order?')) return;
+  try {
+    await OrderService.ship(id);
+    setOrders(orders.map(o => o.id === id ? { ...o, status: 'SHIPPED' } : o));
+    addToast('Order marked as shipped!', 'success');
+  } catch (error) {
+    console.error('Error shipping order', error);
+    addToast('Could not mark order as shipped. Please try again.', 'error');
+  }
+};
 
-    const handleDeliveredClick = async (e: React.MouseEvent, id: string) => {
-        e.stopPropagation();
-        if (!confirm('Deseja marcar como ENTREGUE?')) return;
-        try {
-            await OrderService.delivered(id);
-            setOrders(orders.map(o => o.id === id ? { ...o, status: 'DELIVERED' } : o));
-            addToast('Pedido entregue com sucesso!', 'success');
-        } catch (error) {
-            console.error('Erro ao finalizar pedido', error);
-            addToast('Não foi possível finalizar o pedido. Tente novamente.', 'error');
-        }
-    };
+const handleDeliveredClick = async (e: React.MouseEvent, id: string) => {
+  e.stopPropagation();
+  if (!confirm('Mark as DELIVERED?')) return;
+  try {
+    await OrderService.delivered(id);
+    setOrders(orders.map(o => o.id === id ? { ...o, status: 'DELIVERED' } : o));
+    addToast('Order delivered successfully!', 'success');
+  } catch (error) {
+    console.error('Error completing order', error);
+    addToast('Could not complete order. Please try again.', 'error');
+  }
+};
 
     const filteredOrders = orders.filter(order =>
         order.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -162,41 +162,41 @@ export function OrdersPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center px-4 md:px-0">
-                <div>
-                    <h1 className="text-2xl font-bold text-gray-800">Pedidos</h1>
-                    <p className="text-gray-500">Gerencie os pedidos da loja</p>
-                </div>
-            </div>
+<div className="flex justify-between items-center px-4 md:px-0">
+  <div>
+    <h1 className="text-2xl font-bold text-gray-800">Orders</h1>
+    <p className="text-gray-500">Manage store orders</p>
+  </div>
+</div>
 
             <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mx-4 md:mx-0">
-                <div className="relative max-w-md">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-                    <input
-                        type="text"
-                        placeholder="Buscar por ID ou nome do cliente..."
-                        className="w-full pl-10 pr-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                </div>
+<div className="relative max-w-md">
+  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+  <input
+    type="text"
+    placeholder="Search by ID or customer name..."
+    className="w-full pl-10 pr-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+    value={searchTerm}
+    onChange={(e) => setSearchTerm(e.target.value)}
+  />
+</div>
             </div>
 
             {/* Orders Table - Desktop */}
             <div className="hidden md:block bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left">
-                        <thead className="bg-gray-50 text-[10px] uppercase tracking-wider text-gray-500 font-bold">
-                            <tr>
-                                <th className="p-4">Pedido</th>
-                                <th className="p-4">Cliente</th>
-                                <th className="p-4">Total</th>
-                                <th className="p-4 text-center">Status</th>
-                                <th className="p-4 text-center">Docs</th>
-                                <th className="p-4 text-center">Data</th>
-                                <th className="p-4 text-right">Ações</th>
-                            </tr>
-                        </thead>
+<thead className="bg-gray-50 text-[10px] uppercase tracking-wider text-gray-500 font-bold">
+  <tr>
+    <th className="p-4">Order</th>
+    <th className="p-4">Customer</th>
+    <th className="p-4">Total</th>
+    <th className="p-4 text-center">Status</th>
+    <th className="p-4 text-center">Docs</th>
+    <th className="p-4 text-center">Date</th>
+    <th className="p-4 text-right">Actions</th>
+  </tr>
+</thead>
                         <tbody className="divide-y divide-gray-100">
                             {isLoading ? (
                                 [...Array(5)].map((_, i) => (
@@ -213,15 +213,15 @@ export function OrdersPage() {
                                         </td>
                                     </tr>
                                 ))
-                            ) : filteredOrders.length === 0 ? (
-                                <tr>
-                                    <td colSpan={7} className="p-12 text-center text-gray-400">
-                                        <div className="flex flex-col items-center gap-2">
-                                            <Package size={48} className="text-gray-200" />
-                                            <p>Nenhum pedido encontrado.</p>
-                                        </div>
-                                    </td>
-                                </tr>
+) : filteredOrders.length === 0 ? (
+  <tr>
+    <td colSpan={7} className="p-12 text-center text-gray-400">
+      <div className="flex flex-col items-center gap-2">
+        <Package size={48} className="text-gray-200" />
+        <p>No orders found.</p>
+      </div>
+    </td>
+  </tr>
                             ) : (
                                 filteredOrders.map((order) => (
                                     <tr
@@ -327,10 +327,11 @@ export function OrdersPage() {
                     [...Array(3)].map((_, i) => (
                         <div key={i} className="h-40 bg-gray-100 rounded-xl animate-pulse" />
                     ))
-                ) : filteredOrders.length === 0 ? (
-                    <div className="text-center py-10 text-gray-400 font-medium">
-                        Nenhum pedido encontrado.
-                    </div>
+) : filteredOrders.length === 0 ? (
+  <div className="text-center py-10 text-gray-400 font-medium">
+    No orders found.
+  </div>
+</div>
                 ) : (
                     filteredOrders.map((order) => (
                         <MobileCard

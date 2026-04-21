@@ -5,14 +5,14 @@ import { TENANT_HEADER } from './productService';
 
 /**
  * Ateliê Filhos de Aruanda - Cart Service
- * Gerenciamento local e sincronização do carrinho.
+ * Local cart management and synchronization.
  */
 
 const getAuthUser = (): User | null => {
     try {
         const userStr = localStorage.getItem('user');
         return userStr ? JSON.parse(userStr) : null;
-    } catch (e) {
+    } catch (error) {
         return null;
     }
 };
@@ -35,11 +35,11 @@ export const cartService = {
                     localStorage.setItem(cartKey, JSON.stringify(cart));
                 }
             } catch (error) {
-                console.error('[cartService] Erro ao buscar carrinho remoto:', error);
+                console.error('[cartService] Error fetching remote cart:', error);
             }
         }
 
-        // Migração de schema antigo: converter 'image' (string) para 'images' (string[])
+        // Legacy schema migration: convert 'image' (string) to 'images' (string[])
         let needsSave = false;
         cart = cart.map((item: CartItem & { image?: string }) => {
             if (item.image && (!item.images || item.images.length === 0)) {
@@ -71,7 +71,7 @@ export const cartService = {
                     headers: TENANT_HEADER
                 });
             } catch (error) {
-                console.error('[cartService] Erro ao sincronizar carrinho:', error);
+                console.error('[cartService] Error syncing cart:', error);
             }
         }
         window.dispatchEvent(new Event('cart-updated'));
@@ -79,11 +79,11 @@ export const cartService = {
 
     add: async (product: Partial<Product> & { id: string; name?: string; title?: string; price: number }, quantity: number = 1, variantId: string | null = null): Promise<CartItem[]> => {
         if (product.price < 0) {
-            throw new Error("Preço inválido");
+            throw new Error("Invalid price");
         }
 
         if (quantity < 1 || quantity > 99) {
-            throw new Error("Quantidade deve ser entre 1 e 99");
+            throw new Error("Quantity must be between 1 and 99");
         }
 
         const cart = await cartService.get();
@@ -95,7 +95,7 @@ export const cartService = {
         if (existingItem) {
             existingItem.quantity += quantity;
         } else {
-            // Normalizar imagem: extrair apenas a primeira URL caso seja comma-separated
+            // Normalize image: extract only first URL if comma-separated
             let normalizedImage = product.images?.[0] || "";
             if (normalizedImage && normalizedImage.includes(',')) {
                 normalizedImage = normalizedImage.split(',')[0].trim();
@@ -127,7 +127,7 @@ export const cartService = {
 
     updateQuantity: async (productId: string, quantity: number, variantId: string | null = null): Promise<CartItem[]> => {
         if (quantity < 1 || quantity > 99) {
-            throw new Error("Quantidade inválida: deve ser entre 1 e 99");
+            throw new Error("Invalid quantity: must be between 1 and 99");
         }
 
         let cart = await cartService.get();
@@ -154,7 +154,7 @@ export const cartService = {
                     headers: TENANT_HEADER
                 });
             } catch (error) {
-                console.error('[cartService] Erro ao limpar carrinho remoto:', error);
+                console.error('[cartService] Error clearing remote cart:', error);
             }
         }
         window.dispatchEvent(new Event('cart-updated'));
@@ -167,7 +167,7 @@ export const cartService = {
             
             if (guestCart.length === 0) return;
 
-            // Busca o carrinho remotamente ANTES de migrar para garantir que temos o estado mais atual do usuário
+            // Fetch remote cart BEFORE migration to ensure we have the most current user state
             const currentCart = await cartService.get();
             const mergedCart = [...currentCart];
 
@@ -184,8 +184,8 @@ export const cartService = {
 
             await cartService.save(mergedCart);
             localStorage.removeItem('cart_guest');
-        } catch (e) {
-            console.error("[cartService] Erro ao migrar carrinho", e);
+        } catch (error) {
+            console.error("[cartService] Error migrating cart", error);
         }
     }
 };

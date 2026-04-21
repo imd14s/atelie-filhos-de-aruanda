@@ -157,7 +157,7 @@ return persistenceMapper.toDomain(saved);
     @Transactional
     public Product updateProduct(UUID id, Product product, MultipartFile[] images) {
         ProductEntity existing = productGateway.findByIdWithLock(id)
-                .orElseThrow(() -> new NotFoundException("Produto não encontrado: " + id));
+.orElseThrow(() -> new NotFoundException("Product not found: " + id));
 
 Set<String> oldUrls = collectAllImageUrls(existing);
     Map<String, String> cidMap = uploadAndMapImages(images);
@@ -478,11 +478,11 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
             }
 
             Set<ProductVariant> usedDtos = new HashSet<>();
-            for (int i = 0; i < variants.size(); i++) {
-                ProductVariantEntity v = variants.get(i);
+for (int variantIndex = 0; variantIndex < variants.size(); variantIndex++) {
+        ProductVariantEntity v = variants.get(variantIndex);
                 ProductVariant matchedDto = (v.getId() != null) ? dtoById.get(v.getId()) : null;
                 if (matchedDto == null && v.getSku() != null) matchedDto = dtoBySku.get(v.getSku());
-                if (matchedDto == null && i < dtoVariants.size() && !usedDtos.contains(dtoVariants.get(i))) matchedDto = dtoVariants.get(i);
+                if (matchedDto == null && variantIndex < dtoVariants.size() && !usedDtos.contains(dtoVariants.get(variantIndex))) matchedDto = dtoVariants.get(variantIndex);
 
                 String domainImageUrl = null;
                 List<ProductMedia> domainMedia = null;
@@ -523,6 +523,8 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
     private void syncMedia(ProductVariantEntity variant, Collection<String> images, String mainImageUrl, List<ProductMedia> domainMedia, Map<String, String> cidMap) {
         Set<ProductMediaEntity> mediaSet = variant.getMedia();
         Set<String> processedUrls = new LinkedHashSet<>();
+        Map<String, String> urlToTypeMap = new HashMap<>();
+
         if (images != null) {
             images.stream()
                 .filter(url -> url != null && !url.startsWith("blob:") && !url.startsWith("data:"))
@@ -532,12 +534,18 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
         }
 
         if (domainMedia != null) {
-            domainMedia.stream()
-                .map(ProductMedia::getUrl)
-                .filter(url -> url != null && !url.startsWith("blob:") && !url.startsWith("data:"))
-                .map(url -> replaceCid(url, cidMap))
-                .filter(url -> url != null && !url.startsWith("cid:"))
-                .forEach(processedUrls::add);
+            domainMedia.forEach(m -> {
+                String url = m.getUrl();
+                if (url != null && !url.startsWith("blob:") && !url.startsWith("data:")) {
+                    String resolvedUrl = replaceCid(url, cidMap);
+                    if (resolvedUrl != null && !resolvedUrl.startsWith("cid:")) {
+                        processedUrls.add(resolvedUrl);
+                        if (m.getType() != null) {
+                            urlToTypeMap.put(resolvedUrl, m.getType());
+                        }
+                    }
+                }
+            });
         }
         
         String resolvedMainUrl = replaceCid(mainImageUrl, cidMap);
@@ -576,14 +584,20 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
                     });
 
             me.setSortOrder(currentOrder);
-            String type = "IMAGE";
-            String lowerUrl = url.toLowerCase();
-            if (lowerUrl.contains("/video/upload/") || 
-                lowerUrl.endsWith(".mp4") || 
-                lowerUrl.endsWith(".webm") || 
-                lowerUrl.endsWith(".ogg") || 
-                lowerUrl.endsWith(".mov")) {
-                type = "VIDEO";
+            
+            // Determine media type: 1. From DTO, 2. Guess from URL, 3. Default to IMAGE
+            String type = urlToTypeMap.get(url);
+            if (type == null) {
+                type = "IMAGE";
+                String lowerUrl = url.toLowerCase();
+                if (lowerUrl.contains("/video/upload/") || 
+                    lowerUrl.endsWith(".mp4") || 
+                    lowerUrl.endsWith(".webm") || 
+                    lowerUrl.endsWith(".ogg") || 
+                    lowerUrl.endsWith(".mov") ||
+                    lowerUrl.endsWith(".m4v")) {
+                    type = "VIDEO";
+                }
             }
             me.setType(type);
 
@@ -619,25 +633,25 @@ private void prepareVariants(ProductEntity product, List<ProductVariantEntity> v
       return;
     }
 
-    for (int i = 0; i < variants.size(); i++) {
-      ProductVariantEntity v = variants.get(i);
-      v.setProduct(product);
-      if (v.getId() == null) v.setId(UUID.randomUUID());
+    for (int variantIndex = 0; variantIndex < variants.size(); variantIndex++) {
+        ProductVariantEntity variantEntity = variants.get(variantIndex);
+      variantEntity.setProduct(product);
+      if (variantEntity.getId() == null) variantEntity.setId(UUID.randomUUID());
       
-      String oldSku = v.getSku();
-      if (v.getSku() == null || v.getSku().isBlank()) {
-        v.setSku(generateAutoSku(product, i + 1));
-        log.debug("PREPARE_VARIANTS: gerado SKU automático para variante {}: {} -> {}", i, oldSku, v.getSku());
+      String oldSku = variantEntity.getSku();
+      if (variantEntity.getSku() == null || variantEntity.getSku().isBlank()) {
+        variantEntity.setSku(generateAutoSku(product, variantIndex + 1));
+        log.debug("PREPARE_VARIANTS: gerado SKU automático para variante {}: {} -> {}", variantIndex, oldSku, variantEntity.getSku());
       }
 
-      if (v.getName() == null || v.getName().isBlank()) {
+      if (variantEntity.getName() == null || variantEntity.getName().isBlank()) {
         String fallback = (productDto != null && productDto.getName() != null) ? productDto.getName() : product.getName();
-        v.setName(fallback != null ? fallback : "Variante sem título");
+        variantEntity.setName(fallback != null ? fallback : "Variante sem título");
       }
-      if (v.getPrice() == null) v.setPrice(BigDecimal.ZERO);
-      if (v.getStock() == null) v.setStock(0);
-      if (v.getActive() == null) v.setActive(true);
-      if (v.getIsMain() == null) v.setIsMain(false);
+      if (variantEntity.getPrice() == null) variantEntity.setPrice(BigDecimal.ZERO);
+      if (variantEntity.getStock() == null) variantEntity.setStock(0);
+      if (variantEntity.getActive() == null) variantEntity.setActive(true);
+      if (variantEntity.getIsMain() == null) variantEntity.setIsMain(false);
     }
     
     for (var v : variants) {
@@ -855,7 +869,7 @@ private void validateVariantsSkuAgainstDatabase(List<ProductVariantEntity> varia
                 storageProvider.deleteByPublicId(publicId);
             }
         } catch (Exception e) {
-            log.error("Erro ao deletar imagem do storage: {}", url, e);
+            log.error("Error deleting image from storage: {}", url, e);
         }
     }
 
@@ -876,7 +890,7 @@ private void validateVariantsSkuAgainstDatabase(List<ProductVariantEntity> varia
         entity.setAlertEnabled(!entity.isAlertEnabled());
         productGateway.save(entity);
         return productGateway.findById(id)
-                .orElseThrow(() -> new NotFoundException("Produto não encontrado."));
+                .orElseThrow(() -> new NotFoundException("Product not found."));
     }
 
     /**

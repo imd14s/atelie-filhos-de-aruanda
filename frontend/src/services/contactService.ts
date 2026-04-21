@@ -9,19 +9,24 @@ export interface ContactMessage {
     message: string;
 }
 
+/**
+ * Contact Service - Contact form submission
+ * Handles contact form submissions to admin
+ */
 const contactService = {
     /**
-     * Envia formulário de contato para o backend.
-     * O backend enfileira um e-mail para o admin.
+     * Sends contact form to backend
+     * Backend queues an email to admin
+     * @param data - Contact message data
      */
     send: async (data: ContactMessage): Promise<void> => {
         try {
             await api.post('/contact', data, { headers: TENANT_HEADER });
         } catch (error: unknown) {
             if (axios.isAxiosError(error)) {
-                throw error.response?.data || { message: 'Erro ao enviar mensagem' };
+                throw error.response?.data || { message: 'Error sending message' };
             }
-            throw { message: 'Erro ao enviar mensagem' };
+            throw { message: 'Error sending message' };
         }
     },
 };

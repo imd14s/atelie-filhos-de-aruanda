@@ -15,19 +15,27 @@ export interface AnalyticsEventRequest {
     metadata?: Record<string, unknown>;
 }
 
-const VIEW_COOLDOWN = 1000; // 1 segundo
+const VIEW_COOLDOWN = 1000; // 1 second
 let lastViewEvent: { productId: string; timestamp: number } | null = null;
 
+/**
+ * Analytics Service - Event tracking
+ * Tracks user events for analytics
+ */
 const analyticsService = {
+    /**
+     * Tracks a generic analytics event
+     * @param event - Event data
+     */
     trackEvent: async (event: AnalyticsEventRequest): Promise<void> => {
         try {
-            // Tenta obter o ID e dados do usuário do localStorage se não for fornecido
+            // Try to get user ID and data from localStorage if not provided
             const userJson = localStorage.getItem('user');
             if (userJson) {
                 const user = JSON.parse(userJson);
                 if (!event.userId) event.userId = user.id;
                 
-                // Enriquece o metadata com dados demográficos se o usuário estiver logado
+                // Enrich metadata with demographic data if user is logged in
                 event.metadata = {
                     ...(event.metadata || {}),
                     gender: user.gender,
@@ -37,20 +45,25 @@ const analyticsService = {
                 };
             }
 
-            // Captura informações básicas do navegador
+            // Capture basic browser information
             event.browser = navigator.userAgent;
             event.deviceType = /Mobi|Android/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
 
             await api.post('/analytics/events', event);
         } catch (error) {
-            console.warn('[Analytics] Falha ao registrar evento:', error);
+            console.warn('[Analytics] Failed to track event:', error);
         }
     },
 
+    /**
+     * Tracks a product view event
+     * @param productId - Product ID
+     * @param metadata - Optional metadata
+     */
     trackView: (productId: string, metadata?: Record<string, unknown>) => {
         const now = Date.now();
         
-        // Deduplicação básica: ignora visualizações idênticas em menos de 1 segundo
+        // Basic deduplication: ignore identical views within 1 second
         if (lastViewEvent && 
             lastViewEvent.productId === productId && 
             (now - lastViewEvent.timestamp) < VIEW_COOLDOWN) {
@@ -66,6 +79,12 @@ const analyticsService = {
         });
     },
 
+    /**
+     * Tracks a cart add event
+     * @param productId - Product ID
+     * @param quantity - Quantity added
+     * @param metadata - Optional metadata
+     */
     trackCartAdd: (productId: string, quantity: number, metadata?: Record<string, unknown>) => {
         return analyticsService.trackEvent({
             eventType: 'CART_ADD',

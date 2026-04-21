@@ -27,25 +27,51 @@ public class ServiceProviderConfigService {
         return gateway.findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, env);
     }
 
+    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
+
     @Transactional
     public ServiceProviderConfig upsert(UUID providerId, String environment, String providerCode, String configJson) {
+        String scrubbedJson = scrubSensitiveData(configJson);
         Optional<ServiceProviderConfig> current = gateway.findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, environment);
 
         ServiceProviderConfig config = ServiceProviderConfig.builder()
                 .providerId(providerId)
                 .environment(environment)
                 .providerCode(providerCode)
-                .configJson(configJson)
+                .configJson(scrubbedJson)
                 .version(current.map(c -> c.getVersion() + 1).orElse(1))
                 .updatedAt(LocalDateTime.now())
                 .active(true)
                 .build();
 
         ServiceProviderConfig saved = gateway.save(config);
-
-        // Limpeza de cache imediata
         gateway.refresh();
-
         return saved;
+    }
+
+    private String scrubSensitiveData(String json) {
+        if (json == null || json.isBlank()) return json;
+        try {
+            var map = objectMapper.readValue(json, java.util.Map.class);
+            
+            // Lista de chaves que NUNCA devem ir para o banco
+            java.util.List<String> sensitiveKeys = java.util.List.of(
+                "token", "accessToken", "access_token", "secret", "secretKey", 
+                "publicKey", "public_key", "clientSecret", "client_secret",
+                "webhookSecret", "webhook_secret", "test_credentials", "production_credentials"
+            );
+
+            boolean modified = false;
+            for (String key : sensitiveKeys) {
+                if (map.containsKey(key)) {
+                    map.remove(key);
+                    modified = true;
+                }
+            }
+
+            return modified ? objectMapper.writeValueAsString(map) : json;
+        } catch (Exception e) {
+            return json; // Em caso de erro no parse, mantém o original para não quebrar a funcionalidade
+        }
     }
 }

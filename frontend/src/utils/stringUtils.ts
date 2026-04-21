@@ -1,10 +1,10 @@
 /**
- * Utilitários para manipulação de strings e HTML.
+ * String and HTML manipulation utilities.
  */
 
 /**
- * Remove todas as tags HTML de uma string.
- * Útil para gerar resumos de texto ou preencher metadados de SEO.
+ * Removes all HTML tags from a string.
+ * Useful for generating text summaries or filling SEO metadata.
  */
 export const stripHtml = (html: string): string => {
     if (!html) return '';

@@ -13,31 +13,31 @@ const CartPage: React.FC = () => {
     return (
         <>
             <SEO
-                title="Carrinho | Ateliê Filhos de Aruanda"
-                description="Seu carrinho de compras no Ateliê Filhos de Aruanda"
+                title="Cart | Ateliê Filhos de Aruanda"
+                description="Your shopping cart at Ateliê Filhos de Aruanda"
             />
             <div className="min-h-[60vh] flex items-center justify-center py-20 px-4">
                 {isEmpty ? (
                     <div className="text-center max-w-md">
                         <ShoppingBag size={64} className="text-[#0f2A44]/10 mx-auto mb-6" />
                         <h2 className="font-playfair text-2xl text-[#0f2A44] mb-3">
-                            Carrinho vazio
+                            Empty cart
                         </h2>
                         <p className="font-lato text-sm text-[#0f2A44]/50 mb-8">
-                            Que tal explorar nossas koleções e encontrar algo especial?
+                            How about exploring our collections to find something special?
                         </p>
                         <Link
                             to="/store"
                             className="inline-flex items-center gap-2 px-8 py-3 bg-[#0f2A44] text-white font-lato text-sm uppercase tracking-wider hover:bg-[#0f2A44]/90 transition-colors"
                         >
-                            Continuar Comprando
+                            Continue Shopping
                             <ArrowRight size={16} />
                         </Link>
                     </div>
                 ) : (
                     <div className="w-full max-w-2xl">
-                        <h1 className="font-playfair text-2xl text-[#0f2A44] mb-6">Seu carrinho</h1>
-                        <p className="font-lato text-sm text-[#0f2A44]/50">Itens: {cartItems.length}</p>
+                        <h1 className="font-playfair text-2xl text-[#0f2A44] mb-6">Your cart</h1>
+                        <p className="font-lato text-sm text-[#0f2A44]/50">Items: {cartItems.length}</p>
                     </div>
                 )}
             </div>

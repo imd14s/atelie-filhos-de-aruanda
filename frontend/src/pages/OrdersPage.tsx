@@ -62,7 +62,7 @@ const OrdersPage: React.FC = () => {
             })
             .catch(err => {
                 console.error("Error fetching orders:", err);
-                setError("Não foi possível carregar seus pedidos.");
+                setError("Unable to load your orders.");
                 if (!isSilent) setLoading(false);
             });
     };
@@ -100,10 +100,10 @@ const OrdersPage: React.FC = () => {
             ));
             
             setConfirmingDelivery(null);
-            window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Recebimento confirmado! Agora você pode avaliar os produtos.' }));
+            window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Delivery confirmed! Now you can review the products.' }));
         } catch (error) {
-            console.error("Erro ao confirmar entrega:", error);
-            window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Erro ao confirmar recebimento. Tente novamente.' }));
+            console.error("Error confirming delivery:", error);
+            window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Error confirming receipt. Try again.' }));
         } finally {
             setIsUpdatingStatus(false);
         }
@@ -158,7 +158,7 @@ const OrdersPage: React.FC = () => {
         
         const dateKey = !isNaN(dateObj.getTime())
             ? dateObj.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
-            : 'Data Indisponível';
+            : 'Unavailable Date';
 
         if (!acc[dateKey]) {
             acc[dateKey] = [];
@@ -169,7 +169,7 @@ const OrdersPage: React.FC = () => {
 
     return (
         <div className="w-full pb-12">
-            <SEO title="Minhas Compras" description="Histórico de compras e avaliações." />
+            <SEO title="My Orders" description="Purchase history and reviews." />
 
             {/* Review Modal */}
             {reviewItem && (
@@ -195,7 +195,7 @@ const OrdersPage: React.FC = () => {
                                     />
                                 </div>
                                 <div>
-                                    <h3 className="font-playfair text-2xl text-[#0f2A44] mb-1">Avaliar Produto</h3>
+                                    <h3 className="font-playfair text-2xl text-[#0f2A44] mb-1">Rate Product</h3>
                                     <p className="font-lato text-xs uppercase tracking-widest text-[#C9A24D]">{reviewItem.productName}</p>
                                 </div>
                             </div>
@@ -214,10 +214,10 @@ const OrdersPage: React.FC = () => {
                 <div className="fixed inset-0 z-[1000] bg-[#0f2A44]/60 flex items-center justify-center p-4 backdrop-blur-sm">
                     <div className="bg-[#F7F7F4] w-full max-w-md rounded-sm shadow-2xl relative overflow-hidden">
                         <div className="p-8 md:p-10">
-                            <h3 className="font-playfair text-2xl text-[#0f2A44] mb-4">Confirmar Recebimento?</h3>
+                            <h3 className="font-playfair text-2xl text-[#0f2A44] mb-4">Confirm Receipt?</h3>
                             <p className="font-lato text-sm text-[#0f2A44]/60 mb-8 leading-relaxed">
-                                Ao confirmar, você informa que o produto chegou em suas mãos em perfeito estado. 
-                                Isso nos ajuda a garantir a qualidade da entrega.
+                                By confirming, you inform us that the product arrived in perfect condition.
+                                This helps us ensure delivery quality.
                             </p>
                             <div className="flex gap-4">
                                 <Button
@@ -225,7 +225,7 @@ const OrdersPage: React.FC = () => {
                                     onClick={() => setConfirmingDelivery(null)}
                                     className="flex-1 py-4"
                                 >
-                                    Voltar
+                                    Back
                                 </Button>
                                 <Button
                                     variant="gold"
@@ -233,7 +233,7 @@ const OrdersPage: React.FC = () => {
                                     isLoading={isUpdatingStatus}
                                     className="flex-1 py-4"
                                 >
-                                    Sim, Recebi
+                                    Yes, Received
                                 </Button>
                             </div>
                         </div>
@@ -243,17 +243,17 @@ const OrdersPage: React.FC = () => {
 
             <div className="max-w-5xl mx-auto px-4 pt-8">
                 <div className="mb-10">
-                    <h1 className="text-3xl font-playfair font-bold text-[var(--azul-profundo)] mb-2">Minhas Compras</h1>
-                    <p className="text-gray-500 font-lato text-sm">Acompanhe seus pedidos e avalie seus produtos sagrados.</p>
+                    <h1 className="text-3xl font-playfair font-bold text-[var(--azul-profundo)] mb-2">My Orders</h1>
+                    <p className="text-gray-500 font-lato text-sm">Track your orders and review your sacred products.</p>
                 </div>
 
-                {/* Busca e Filtros */}
+                {/* Search and Filters */}
                 <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-10 pb-6 border-b border-gray-100">
                     <div className="relative w-full md:w-1/2 lg:w-1/3 group">
                         <input
                             data-testid="orders-search-input"
                             type="text"
-                            placeholder="Buscar por produto..."
+                            placeholder="Search for product..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-sm text-sm font-lato focus:outline-none focus:border-[var(--azul-profundo)] focus:ring-1 focus:ring-[var(--azul-profundo)]/10 shadow-sm transition-all"
@@ -262,14 +262,14 @@ const OrdersPage: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2 px-3 py-1 bg-gray-50 rounded-sm border border-gray-100">
                         <Package size={14} className="text-[#C9A24D]" />
-                        <span className="text-gray-400 text-[10px] uppercase font-bold tracking-widest">{filteredOrders.length} compras encontradas</span>
+                        <span className="text-gray-400 text-[10px] uppercase font-bold tracking-widest">{filteredOrders.length} orders found</span>
                     </div>
                 </div>
 
                 {loading ? (
                     <div className="flex flex-col items-center justify-center py-24 space-y-4">
                         <div className="w-12 h-12 border-4 border-gray-100 border-t-[var(--azul-profundo)] rounded-full animate-spin"></div>
-                        <p className="text-xs uppercase tracking-widest text-gray-400 font-lato">Buscando histórico...</p>
+                        <p className="text-xs uppercase tracking-widest text-gray-400 font-lato">Fetching history...</p>
                     </div>
                 ) : filteredOrders.length === 0 ? (
                     <div className="text-center py-20 bg-white rounded-sm border border-gray-100 shadow-sm mt-4">
@@ -277,14 +277,14 @@ const OrdersPage: React.FC = () => {
                             <Package className="text-gray-200" size={40} strokeWidth={1} />
                         </div>
                         <h3 className="font-playfair text-2xl text-[var(--azul-profundo)] mb-2">
-                            {searchTerm ? 'Nenhuma compra encontrada' : 'Ainda sem compras por aqui'}
+                            {searchTerm ? 'No order found' : 'No orders yet'}
                         </h3>
                         <p className="font-lato text-gray-500 text-sm mb-8 max-w-xs mx-auto">
-                            {searchTerm ? 'Tente buscar com outros termos mais genéricos.' : 'Seus pedidos aparecerão aqui assim que você concluir uma compra sagrada em nossa loja.'}
+                            {searchTerm ? 'Try searching with more generic terms.' : 'Your orders will appear here once you complete a sacred purchase in our store.'}
                         </p>
                         <Link to="/store">
                             <Button variant="gold" className="px-10 py-4 uppercase text-[10px] tracking-widest font-bold">
-                                Explorar Loja
+                                Explore Store
                             </Button>
                         </Link>
                     </div>
@@ -311,10 +311,10 @@ const OrdersPage: React.FC = () => {
                                                         order.status === 'SHIPPED' ? 'bg-indigo-50 text-indigo-600 border border-indigo-100' :
                                                         order.status === 'PAID' ? 'bg-blue-50 text-blue-600 border border-blue-100' : 'bg-yellow-50 text-yellow-700 border border-yellow-100'
                                                     }`}>
-                                                        {order.status === 'DELIVERED' ? 'Entregue' :
-                                                            order.status === 'SHIPPED' ? 'Enviado' :
-                                                                order.status === 'PAID' ? 'Pago' : 
-                                                                    order.status === 'CANCELED' ? 'Cancelado' : 'Pendente'}
+                                                        {order.status === 'DELIVERED' ? 'Delivered' :
+                                                            order.status === 'SHIPPED' ? 'Shipped' :
+                                                                order.status === 'PAID' ? 'Paid' : 
+                                                                    order.status === 'CANCELED' ? 'Cancelled' : 'Pending'}
                                                     </span>
                                                 </div>
                                                 <div className="w-px h-8 bg-gray-100 hidden sm:block"></div>
@@ -333,7 +333,7 @@ const OrdersPage: React.FC = () => {
                                                         onClick={() => setConfirmingDelivery(order)}
                                                         className="px-4 py-2 bg-[var(--azul-profundo)] text-white text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-[#0a1e33] transition-all shadow-md active:scale-95"
                                                     >
-                                                        Confirmar Recebimento
+                                                        Confirm Receipt
                                                     </button>
                                                 )}
                                                 <button
@@ -341,7 +341,7 @@ const OrdersPage: React.FC = () => {
                                                     onClick={() => navigate(`/perfil/compras/${order.id}`)}
                                                     className="px-4 py-2 border border-[var(--azul-profundo)]/10 text-[var(--azul-profundo)] text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-gray-50 transition-all flex items-center gap-2"
                                                 >
-                                                    Detalhes
+                                                    Details
                                                     <Zap size={12} className="text-[#C9A24D]" />
                                                 </button>
                                             </div>
@@ -408,7 +408,7 @@ const OrdersPage: React.FC = () => {
                                                                         className="w-full sm:w-auto px-5 py-3 border border-[#C9A24D] text-[#C9A24D] text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-[#C9A24D] hover:text-white transition-all flex items-center justify-center gap-2 shadow-sm"
                                                                     >
                                                                         <MessageCircle size={14} />
-                                                                        Avaliar Sagrado
+                                                                        Rate Sacred
                                                                     </button>
                                                                 )}
                                                             </div>

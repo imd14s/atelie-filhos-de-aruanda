@@ -41,7 +41,7 @@ const validateDocumentBackend = async (document: string, documentType: 'CPF' | '
         await orderService.validateDocument(document, documentType);
         return null; // Válido
     } catch (err: unknown) {
-        return err instanceof Error ? err.message : `${documentType} inválido`;
+        return err instanceof Error ? err.message : `Invalid ${documentType}`;
     }
 };
 
@@ -337,7 +337,7 @@ const CheckoutPage: React.FC = () => {
                                 if (!cf) throw new Error("Sistema de pagamento não inicializado.");
                                 
                                 const cardData = cf.getCardFormData();
-                                if (!cardData || !cardData.token) throw new Error("Erro na tokenização do cartão ou campos inválidos.");
+                                if (!cardData || !cardData.token) throw new Error("Card tokenization error or invalid fields.");
 
                                 const order = pendingOrderRef.current;
                                 if (order) {
@@ -355,7 +355,7 @@ const CheckoutPage: React.FC = () => {
                                 }
                             } catch (error: unknown) {
                                 const err = error as { message?: string };
-                                addToast(err.message || "Erro ao processar pagamento. Verifique os dados do cartão.", 'error');
+                                addToast(err.message || "Payment processing error. Check card details.", 'error');
                             } finally {
                                 setLoading(false);
                                 pendingOrderRef.current = null;
@@ -521,7 +521,7 @@ const CheckoutPage: React.FC = () => {
             setAppliedCoupon(result);
             setCouponError('');
         } catch (err: unknown) {
-            setCouponError(err instanceof Error ? err.message : 'Erro ao validar cupom');
+            setCouponError(err instanceof Error ? err.message : 'Error validating coupon');
             setAppliedCoupon(null);
         } finally {
             setValidatingCoupon(false);
@@ -575,7 +575,7 @@ const CheckoutPage: React.FC = () => {
                             setFormErrors(prev => ({ ...prev, cep: 'CEP não encontrado' }));
                         }
                     })
-                    .catch(() => setFormErrors(prev => ({ ...prev, cep: 'Erro ao buscar CEP' })));
+                    .catch(() => setFormErrors(prev => ({ ...prev, cep: 'Error fetching CEP' })));
             } else {
                 setFormErrors(prev => {
                     const newErrors = { ...prev };

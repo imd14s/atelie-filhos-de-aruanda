@@ -35,7 +35,7 @@ import java.util.UUID;
 @ConditionalOnProperty(name = "app.storage.provider", havingValue = "local", matchIfMissing = false)
 public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 
-    private static final String UPLOAD_SUBDIR = "uploads";
+
 
     private final JpaMediaAssetRepository repo;
     private final MediaPersistenceMapper mapper;

@@ -59,7 +59,7 @@ export function ProductsPage() {
       } else {
         setIsFetchingNextPage(true);
       }
-      
+
       const data = await ProductService.getAll({
         page: pageNumber,
         size: 20,
@@ -71,7 +71,7 @@ export function ProductsPage() {
       setHasMore(pageNumber + 1 < data.totalPages);
       setPage(pageNumber);
     } catch (error) {
-      console.error('Erro ao carregar produtos', error);
+      console.error('Error loading products', error);
       if (reset) setProducts([]);
     } finally {
       setLoading(false);
@@ -91,46 +91,46 @@ export function ProductsPage() {
     }
   };
 
-  /**
-   * Toggles the stock alert setting for a specific product.
-   * Expects: string id - The unique identifier of the product.
-   * Returns: Promise<void> - Flashes alert state and updates the UI.
-   */
-  const handleToggleAlert = async (id: string) => {
-    try {
-      // Agora esperamos a API confirmar antes de atualizar o estado local
-      await ProductService.toggleAlert(id);
+/**
+ * Toggles the stock alert setting for a specific product.
+ * Expects: string id - The unique identifier of the product.
+ * Returns: Promise<void> - Flashes alert state and updates the UI.
+ */
+const handleToggleAlert = async (id: string) => {
+  try {
+    // Now we wait for the API to confirm before updating local state
+    await ProductService.toggleAlert(id);
 
-      setProducts(prevProducts => prevProducts.map(productItem =>
-        productItem.id === id ? { ...productItem, alertEnabled: !productItem.alertEnabled } : productItem
-      ));
-    } catch (error: unknown) {
-      console.error('Erro ao atualizar alerta', error);
-      const err = error as { response?: { status?: number } };
-      if (err.response?.status === 404) {
-        alert('Produto não encontrado ou funcionalidade indisponível.');
-      } else {
-        alert('Erro ao atualizar alerta. Tente novamente.');
-      }
+    setProducts(prevProducts => prevProducts.map(productItem =>
+      productItem.id === id ? { ...productItem, alertEnabled: !productItem.alertEnabled } : productItem
+    ));
+  } catch (error: unknown) {
+    console.error('Error updating alert', error);
+    const err = error as { response?: { status?: number } };
+    if (err.response?.status === 404) {
+      alert('Product not found or feature unavailable.');
+    } else {
+      alert('Error updating alert. Please try again.');
     }
-  };
+  }
+};
 
-  /**
-   * Toggles the active status of a product (enabled/disabled).
-   * Expects: string id - Product unique identifier, boolean currentStatus - The current active state.
-   * Returns: Promise<void> - Updates the product status in local state.
-   */
-  const handleToggleActive = async (id: string, currentStatus: boolean | undefined) => {
-    try {
-      await ProductService.toggleActive(id);
-      setProducts(prevProducts => prevProducts.map(productItem =>
-        productItem.id === id ? { ...productItem, active: !currentStatus } : productItem
-      ));
-    } catch (error) {
-      console.error('Erro ao alternar status do produto', error);
-      alert('Erro ao alterar o status do produto. Tente novamente.');
-    }
-  };
+/**
+ * Toggles the active status of a product (enabled/disabled).
+ * Expects: string id - Product unique identifier, boolean currentStatus - The current active state.
+ * Returns: Promise<void> - Updates the product status in local state.
+ */
+const handleToggleActive = async (id: string, currentStatus: boolean | undefined) => {
+  try {
+    await ProductService.toggleActive(id);
+    setProducts(prevProducts => prevProducts.map(productItem =>
+      productItem.id === id ? { ...productItem, active: !currentStatus } : productItem
+    ));
+  } catch (error) {
+    console.error('Error toggling product status', error);
+    alert('Error changing product status. Please try again.');
+  }
+};
 
   /**
    * Navigates to the product editing page.
@@ -141,23 +141,23 @@ export function ProductsPage() {
     navigate(`/products/edit/${id}`);
   };
 
-  /**
-   * Deletes a product entirely after user confirmation.
-   * Expects: string id - The unique identifier of the product.
-   * Returns: Promise<void> - Reloads product list on success.
-   */
-  const handleDelete = async (id: string) => {
-    if (!confirm('Tem certeza que deseja excluir este produto? Esta ação não pode ser desfeita.')) return;
-    try {
-      await ProductService.delete(id);
-      await loadProducts();
-    } catch (error) {
-      console.error('Erro ao excluir produto', error);
-      // O overlay global cuidará do feedback de erro via interceptor se necessário, 
-      // mas mantemos o alert por precaução
-      alert('Erro ao excluir produto. Verifique se não há dependências.');
-    }
-  };
+/**
+ * Deletes a product entirely after user confirmation.
+ * Expects: string id - The unique identifier of the product.
+ * Returns: Promise<void> - Reloads product list on success.
+ */
+const handleDelete = async (id: string) => {
+  if (!confirm('Are you sure you want to delete this product? This action cannot be undone.')) return;
+  try {
+    await ProductService.delete(id);
+    await loadProducts();
+  } catch (error) {
+    console.error('Error deleting product', error);
+    // The global overlay will handle error feedback via interceptor if needed,
+    // but we keep the alert as a precaution
+    alert('Error deleting product. Please check if there are dependencies.');
+  }
+};
 
   // Garante que products é um array antes de filtrar
   const safeProducts = Array.isArray(products) ? products : [];
@@ -170,67 +170,67 @@ export function ProductsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">Produtos</h1>
-          <p className="text-gray-500">Gerencie o catálogo da loja</p>
-        </div>
-        <button
-          onClick={() => navigate('/products/new')}
-          className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition"
-        >
-          <Plus size={20} />
-          Novo Produto
-        </button>
-      </div>
+<div className="flex justify-between items-center">
+  <div>
+    <h1 className="text-2xl font-bold text-gray-800">Products</h1>
+    <p className="text-gray-500">Manage store catalog</p>
+  </div>
+  <button
+    onClick={() => navigate('/products/new')}
+    className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition"
+  >
+    <Plus size={20} />
+    New Product
+  </button>
+</div>
 
       <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col md:flex-row gap-4">
-        <div className="flex-1 relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
-          <input
-            type="text"
-            placeholder="Buscar por nome..."
-            className="w-full pl-10 pr-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
+<div className="flex-1 relative">
+  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
+  <input
+    type="text"
+    placeholder="Search by name..."
+    className="w-full pl-10 pr-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500"
+    value={searchTerm}
+    onChange={(e) => setSearchTerm(e.target.value)}
+  />
+</div>
 
-        <div className="flex gap-4">
-          <select
-            className="px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-medium"
-            value={stockFilter}
-            onChange={(e) => setStockFilter(e.target.value as 'all' | 'out' | 'low')}
-          >
-            <option value="all">📦 Todos os Estoques</option>
-            <option value="out">🚫 Sem Estoque</option>
-            <option value="low">⚠️ Estoque Baixo (&lt;10)</option>
-          </select>
+<div className="flex gap-4">
+  <select
+    className="px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-medium"
+    value={stockFilter}
+    onChange={(e) => setStockFilter(e.target.value as 'all' | 'out' | 'low')}
+  >
+    <option value="all">📦 All Stock</option>
+    <option value="out">🚫 Out of Stock</option>
+    <option value="low">⚠️ Low Stock (&lt;10)</option>
+  </select>
 
-          <select
-            className="px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-medium"
-            value={stockSort}
-            onChange={(e) => setStockSort(e.target.value as 'none' | 'asc' | 'desc')}
-          >
-            <option value="none">⇅ Ordenação Padrão</option>
-            <option value="asc">📉 Estoque: Menor primeiro</option>
-            <option value="desc">📈 Estoque: Maior primeiro</option>
-          </select>
-        </div>
+  <select
+    className="px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-medium"
+    value={stockSort}
+    onChange={(e) => setStockSort(e.target.value as 'none' | 'asc' | 'desc')}
+  >
+    <option value="none">⇅ Default Sort</option>
+    <option value="asc">📉 Stock: Lowest first</option>
+    <option value="desc">📈 Stock: Highest first</option>
+  </select>
+</div>
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="max-h-[calc(100vh-250px)] overflow-y-auto w-full relative" onScroll={handleScroll}>
           <table className="w-full text-left">
-            <thead className="bg-gray-50 border-b sticky top-0 z-10 shadow-sm">
-              <tr>
-                <th className="p-4 text-sm font-semibold text-gray-600 bg-gray-50">Produto</th>
-                <th className="p-4 text-sm font-semibold text-gray-600 bg-gray-50">Preço</th>
-                <th className="p-4 text-sm font-semibold text-gray-600 bg-gray-50">Estoque</th>
-                <th className="p-4 text-sm font-semibold text-gray-600 bg-gray-50">Status</th>
-                <th className="p-4 text-sm font-semibold text-gray-600 bg-gray-50 text-right">Ações</th>
-              </tr>
-            </thead>
+<thead className="bg-gray-50 border-b sticky top-0 z-10 shadow-sm">
+  <tr>
+    <th className="p-4 text-sm font-semibold text-gray-600 bg-gray-50">Product</th>
+    <th className="p-4 text-sm font-semibold text-gray-600 bg-gray-50">Price</th>
+    <th className="p-4 text-sm font-semibold text-gray-600 bg-gray-50">Stock</th>
+    <th className="p-4 text-sm font-semibold text-gray-600 bg-gray-50">Status</th>
+    <th className="p-4 text-sm font-semibold text-gray-600 bg-gray-50 text-right">Actions</th>
+  </tr>
+</thead>
           <tbody className="divide-y divide-gray-100">
             {loading ? (
               [...Array(5)].map((_, index) => (
@@ -254,13 +254,13 @@ export function ProductsPage() {
                   </td>
                 </tr>
               ))
-            ) : sortedProducts.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="p-8 text-center text-gray-500">
-                  Nenhum produto encontrado.
-                </td>
-              </tr>
-            ) : (
+) : sortedProducts.length === 0 ? (
+  <tr>
+    <td colSpan={5} className="p-8 text-center text-gray-500">
+      No products found.
+    </td>
+  </tr>
+) : (
               <>
                 {sortedProducts.map((product) => (
                   <tr key={product.id} className="hover:bg-gray-50 transition">
@@ -299,19 +299,19 @@ export function ProductsPage() {
                               )}
                             </div>
                             <div className="overflow-hidden">
-                              <p
-                                className={clsx(
-                                  "font-medium truncate",
-                                  hasIntegrityError ? "text-red-600" : "text-gray-800"
-                                )}
-                                style={{ maxWidth: '250px' }}
-                                title={hasIntegrityError ? "Erro: Variante Pai Órfã" : title}
-                              >
-                                {hasIntegrityError ? `ERRO: ${title}` : title}
-                              </p>
-                              <p className="text-xs text-gray-500 truncate max-w-[250px]">
-                                {hasIntegrityError ? "Verifique as configurações deste produto selecionando uma nova variante pai." : description}
-                              </p>
+            <p
+              className={clsx(
+                "font-medium truncate",
+                hasIntegrityError ? "text-red-600" : "text-gray-800"
+              )}
+              style={{ maxWidth: '250px' }}
+              title={hasIntegrityError ? "Error: Orphan Parent Variant" : title}
+            >
+              {hasIntegrityError ? `ERROR: ${title}` : title}
+            </p>
+            <p className="text-xs text-gray-500 truncate max-w-[250px]">
+              {hasIntegrityError ? "Check this product's settings by selecting a new parent variant." : description}
+            </p>
                             </div>
                           </>
                         );
@@ -321,70 +321,70 @@ export function ProductsPage() {
                   <td className="p-4 font-medium text-gray-700">
                     {product.price ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(product.price) : 'R$ 0,00'}
                   </td>
-                  <td className="p-4">
-                    {product.stock <= 0 ? (
-                      <span className="px-2 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-400 uppercase border border-gray-200">
-                        Sem Estoque
-                      </span>
-                    ) : (() => {
-                      const priority = calculatePriority(product.stock || 0, alertSettings);
-                      const preset = priority ? STOCK_COLORS[priority.color as ColorPreset] : null;
+<td className="p-4">
+  {product.stock <= 0 ? (
+    <span className="px-2 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-400 uppercase border border-gray-200">
+      Out of Stock
+    </span>
+  ) : (() => {
+    const priority = calculatePriority(product.stock || 0, alertSettings);
+    const preset = priority ? STOCK_COLORS[priority.color as ColorPreset] : null;
 
-                      return (
-                        <span className={clsx(
-                          "px-2 py-1 rounded-full text-xs font-bold transition-all",
-                          preset ? clsx(preset.bg, preset.text, product.alertEnabled && "animate-pulse") : "bg-green-100 text-green-700"
-                        )}>
-                          {product.stock || 0} un
-                        </span>
-                      );
-                    })()}
-                  </td>
+    return (
+      <span className={clsx(
+        "px-2 py-1 rounded-full text-xs font-bold transition-all",
+        preset ? clsx(preset.bg, preset.text, product.alertEnabled && "animate-pulse") : "bg-green-100 text-green-700"
+      )}>
+        {product.stock || 0} un
+      </span>
+    );
+  })()}
+</td>
                   <td className="p-4">
                     <span className={`inline-block w-2 h-2 rounded-full ${product.active ? 'bg-green-500' : 'bg-gray-300'}`} />
                   </td>
                   <td className="p-4 text-right flex justify-end gap-2">
-                    <button
-                      onClick={() => handleToggleActive(product.id, product.active)}
-                      className={`transition ${product.active ? 'text-green-500 hover:text-green-600' : 'text-gray-300 hover:text-gray-500'}`}
-                      title={product.active ? "Desativar Produto" : "Ativar Produto"}
-                    >
-                      <Power size={18} />
-                    </button>
-                    <button
-                      onClick={() => handleToggleAlert(product.id)}
-                      className={`transition ${product.alertEnabled ? 'text-yellow-500 hover:text-yellow-600' : 'text-gray-300 hover:text-gray-500'}`}
-                      title={product.alertEnabled ? "Alerta de Estoque Ativo" : "Ativar Alerta de Estoque"}
-                    >
-                      <Bell size={18} fill={product.alertEnabled ? "currentColor" : "none"} />
-                    </button>
-                    <button
-                      onClick={() => handleEdit(product.id)}
-                      className="text-gray-400 hover:text-indigo-600 transition"
-                      title="Editar Produto"
-                    >
-                      <Edit size={18} />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(product.id)}
-                      className="text-gray-400 hover:text-red-600 transition"
-                      title="Excluir Produto"
-                    >
-                      <Trash2 size={18} />
-                    </button>
+<button
+  onClick={() => handleToggleActive(product.id, product.active)}
+  className={`transition ${product.active ? 'text-green-500 hover:text-green-600' : 'text-gray-300 hover:text-gray-500'}`}
+  title={product.active ? "Deactivate Product" : "Activate Product"}
+>
+  <Power size={18} />
+</button>
+<button
+  onClick={() => handleToggleAlert(product.id)}
+  className={`transition ${product.alertEnabled ? 'text-yellow-500 hover:text-yellow-600' : 'text-gray-300 hover:text-gray-500'}`}
+  title={product.alertEnabled ? "Stock Alert Active" : "Activate Stock Alert"}
+>
+  <Bell size={18} fill={product.alertEnabled ? "currentColor" : "none"} />
+</button>
+<button
+  onClick={() => handleEdit(product.id)}
+  className="text-gray-400 hover:text-indigo-600 transition"
+  title="Edit Product"
+>
+  <Edit size={18} />
+</button>
+<button
+  onClick={() => handleDelete(product.id)}
+  className="text-gray-400 hover:text-red-600 transition"
+  title="Delete Product"
+>
+  <Trash2 size={18} />
+</button>
                   </td>
                 </tr>
               ))}
-              {isFetchingNextPage && (
-                <tr>
-                  <td colSpan={5} className="p-4 text-center">
-                    <div className="flex justify-center items-center gap-2">
-                       <span className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></span>
-                       <span className="text-gray-500 text-sm">Carregando mais produtos...</span>
-                    </div>
-                  </td>
-                </tr>
-              )}
+{isFetchingNextPage && (
+  <tr>
+    <td colSpan={5} className="p-4 text-center">
+      <div className="flex justify-center items-center gap-2">
+        <span className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></span>
+        <span className="text-gray-500 text-sm">Loading more products...</span>
+      </div>
+    </td>
+  </tr>
+)}
               </>
             )}
           </tbody>

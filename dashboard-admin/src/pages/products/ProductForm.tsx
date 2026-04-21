@@ -22,7 +22,6 @@ import clsx from 'clsx';
 const schema = z.object({
   category: z.string().min(1, 'Categoria é obrigatória'),
   tenantId: z.string(),
-  marketplaceIds: z.array(z.string()).optional(),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -34,8 +33,6 @@ export function ProductForm() {
 
   // Product-level states
   const [categories, setCategories] = useState<Category[]>([]);
-  const [marketplaces, setMarketplaces] = useState<AdminServiceProvider[]>([]);
-  const [selectedMarketplaces, setSelectedMarketplaces] = useState<string[]>([]);
   const [allMedia, setAllMedia] = useState<ProductMedia[]>([]);
 
   // Step-by-step Variant states
@@ -50,7 +47,6 @@ export function ProductForm() {
     media: true,
     info: true,
     variants: true,
-    channels: false
   });
 
   const toggleSection = (section: keyof typeof openSections) => {
@@ -97,33 +93,10 @@ export function ProductForm() {
     defaultValues: {
       tenantId: '1',
       category: '',
-      marketplaceIds: [],
     }
   });
 
 
-  const CHANNEL_ICONS: Record<string, string> = {
-    'mercadolivre': 'https://http2.mlstatic.com/frontend-assets/ui-navigation/5.21.3/mercadolibre/favicon.svg',
-    'tiktok': 'https://upload.wikimedia.org/wikipedia/en/a/a9/TikTok_logo.svg',
-    'LOJA_VIRTUAL': '/logo.png'
-  };
-
-  const loadMarketplaces = useCallback(async () => {
-    try {
-      const data = await AdminProviderService.listProviders();
-      const dbMarketplaces = data.filter(p => p.serviceType === 'MARKETPLACE' && p.enabled);
-      setMarketplaces(dbMarketplaces);
-
-      if (!id) {
-        const ecommerce = dbMarketplaces.find(p => p.code === 'LOJA_VIRTUAL');
-        if (ecommerce) {
-          setSelectedMarketplaces([ecommerce.id]);
-        }
-      }
-    } catch (error) {
-      console.error('Erro ao carregar marketplaces', error);
-    }
-  }, [id]);
 
   const loadCategories = useCallback(async () => {
     try {
@@ -141,7 +114,6 @@ export function ProductForm() {
       reset({
         category: product.category,
         tenantId: product.tenantId || '1',
-        marketplaceIds: product.marketplaceIds || [],
       });
       if (product.variants && product.variants.length > 0) {
         setVariants(product.variants);
@@ -159,7 +131,6 @@ export function ProductForm() {
         setAllMedia(collectedMedia);
       }
 
-      if (product.marketplaceIds) setSelectedMarketplaces(product.marketplaceIds);
       if (product.parentVariantId) setParentVariantId(product.parentVariantId);
     } catch (error) {
       console.error('Erro ao carregar produto', error);
@@ -169,11 +140,10 @@ export function ProductForm() {
 
   useEffect(() => {
     loadCategories();
-    loadMarketplaces();
     if (id) {
       loadProduct();
     }
-  }, [id, loadCategories, loadMarketplaces, loadProduct]);
+  }, [id, loadCategories, loadProduct]);
 
   // Sincronização Raiz -> Variantes (Herança) removida em favor de independência total de títulos/descrições
   // conforme solicitado. O formulário principal agora atua como o editor da variante selecionada.
@@ -607,7 +577,6 @@ variants: finalVariants.map(v => {
 
     return variantPayload;
   }),
-        marketplaceIds: selectedMarketplaces,
         parentVariantId: (id && rawParentId && !rawParentId.startsWith('temp-') && finalVariants.some(v => v.id === rawParentId)) ? rawParentId : undefined,
       } as unknown as CreateProductDTO;
 
@@ -955,45 +924,6 @@ variants: finalVariants.map(v => {
           </div>
         </div>
 
-        {/* Canais de Vendas */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mx-4 md:mx-0">
-          <button 
-            type="button"
-            onClick={() => toggleSection('channels')}
-            className="w-full flex items-center justify-between p-4 md:p-6 bg-gray-50/50 hover:bg-gray-50 transition-colors border-b"
-          >
-            <div className="flex items-center gap-2">
-              <CheckCircle size={18} className="text-indigo-600" />
-              <h2 className="font-bold text-gray-800">Canais de Venda</h2>
-            </div>
-            <span className="text-[10px] font-black uppercase text-indigo-400">
-              {openSections.channels ? 'Recolher' : 'Expandir'}
-            </span>
-          </button>
-
-          <div className={clsx("p-4 md:p-6 space-y-3 transition-all", !openSections.channels && "hidden")}>
-            {marketplaces.length === 0 && <p className="text-sm text-gray-500 text-center py-4">Nenhum canal ativo.</p>}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {marketplaces.map(mp => (
-                <label key={mp.id} className="flex items-center gap-3 p-3 border rounded-xl hover:bg-gray-50 cursor-pointer transition-all">
-                  <input
-                    type="checkbox"
-                    checked={selectedMarketplaces.includes(mp.id)}
-                    onChange={e => {
-                      if (e.target.checked) setSelectedMarketplaces(prev => [...prev, mp.id]);
-                      else setSelectedMarketplaces(prev => prev.filter(id => id !== mp.id));
-                    }}
-                    className="w-5 h-5 text-indigo-600 rounded-lg border-gray-300 focus:ring-indigo-500"
-                  />
-                  <div className="w-8 h-8 flex items-center justify-center p-1 bg-white rounded-lg border border-gray-100">
-                    <img src={CHANNEL_ICONS[mp.code] || '/logo.png'} alt={mp.name} className="w-full h-full object-contain" />
-                  </div>
-                  <span className="text-sm font-semibold text-gray-700">{mp.name}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-        </div>
 
         {/* Rodapé de Ações - Otimizado Mobile */}
         <div className="fixed bottom-0 left-0 md:left-64 right-0 bg-white/80 backdrop-blur-md border-t p-4 flex gap-3 z-40 shadow-[0_-8px_30px_rgb(0,0,0,0.1)]">

@@ -51,7 +51,6 @@ export interface Product {
     alertEnabled?: boolean;
     category: string;
     variants: ProductVariant[];
-    marketplaceIds?: string[];
     seo?: ProductSEO;
     parentVariantId?: string;
     tenantId: string;

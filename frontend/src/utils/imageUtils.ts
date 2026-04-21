@@ -3,20 +3,20 @@ import { VITE_API_URL } from '../config/env';
 const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.avi', '.mov', '.mkv', '.ogg'];
 
 /**
- * Verifica se a URL aponta para um arquivo de vídeo.
+ * Checks if URL points to a video file.
  */
 export function isVideoUrl(url: string | null | undefined): boolean {
     if (!url) return false;
-    const lower = url.toLowerCase().split('?')[0]; // ignora query params
+    const lower = url.toLowerCase().split('?')[0]; // ignore query params
     
-    // Checagem por extensão de arquivo (compatível com MinIO/S3)
+    // Check file extension (compatible with MinIO/S3)
     return VIDEO_EXTENSIONS.some(ext => lower.endsWith(ext));
 }
 
 /**
- * Retorna a primeira URL de uma lista de mídias que NÃO seja vídeo.
- * Se todas forem vídeos, retorna a primeira como fallback.
- * Se a lista estiver vazia, retorna o fallback fornecido ou undefined.
+ * Returns the first URL from a media list that is NOT video.
+ * If all are videos, returns the first as fallback.
+ * If list is empty, returns provided fallback or undefined.
  */
 export function getFirstImageFromList(
     mediaUrls: string[] | null | undefined,
@@ -28,10 +28,10 @@ export function getFirstImageFromList(
 }
 
 /**
- * Resolução de Certeza Absoluta para Mídia Principal:
- * Centraliza a lógica de prioridade para exibição de mídias em toda a Storefront.
+ * Absolute Certainty Resolution for Main Media:
+ * Centralizes media display priority logic across the entire Storefront.
  * 
- * Nova Regra: Se houver uma mídia explicitamente marcada como 'isMain' no array media, ela tem prioridade total.
+ * New Rule: If there is media explicitly marked as 'isMain' in the array, it has total priority.
  */
 interface Media {
     url: string;
@@ -43,7 +43,7 @@ export function resolveMainMedia(
     product?: { imageUrl?: string; images?: string[]; media?: Media[] } | null,
     variant?: { imageUrl?: string; images?: string[]; media?: Media[] } | null
 ): string {
-    // 1. Prioridade Extrema: Mídia explicitamente marcada como principal no campo 'media' (suporta vídeo)
+    // 1. Extreme Priority: Media explicitly marked as main in 'media' field (supports video)
     // Tenta primeiro na variante, depois no produto.
     const explicitVariantMain = variant?.media?.find(m => m.isMain)?.url;
     if (explicitVariantMain) return explicitVariantMain;
@@ -51,7 +51,7 @@ export function resolveMainMedia(
     const explicitProductMain = product?.media?.find(m => m.isMain)?.url;
     if (explicitProductMain) return explicitProductMain;
 
-    // 2. Prioridade Legada: Imagem de capa explicitamente definida na variante (imageUrl)
+    // 2. Legacy Priority: Cover image explicitly defined in variant (imageUrl)
     if (variant?.imageUrl) return variant.imageUrl;
 
     // 3. Terceira prioridade: Imagem de capa definida no produto pai
@@ -77,7 +77,7 @@ export function getImageUrl(url?: string | null): string {
         return '/images/default.webp';
     }
 
-    // Retirar possíveis múltiplas imagens providas por um parser com erro no backend
+    // Strip possible multiple images provided by a buggy backend parser
     let parsedUrl = url;
     if (parsedUrl.includes(',')) {
         parsedUrl = parsedUrl.split(',')[0].trim();
@@ -95,7 +95,7 @@ export function getImageUrl(url?: string | null): string {
     const apiBase = VITE_API_URL;
     const hostBase = apiBase.split('/api')[0];
     
-    // Garantir que o parsedUrl comece com / se nâo tiver protocolo
+    // Ensure parsedUrl starts with / if no protocol
     const normalizedPath = parsedUrl.startsWith('/') ? parsedUrl : `/${parsedUrl}`;
     const fullUrl = `${hostBase}${normalizedPath}`;
 

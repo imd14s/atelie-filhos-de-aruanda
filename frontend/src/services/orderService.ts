@@ -4,7 +4,7 @@ import { TENANT_HEADER } from './productService';
 
 /**
  * Ateliê Filhos de Aruanda - Order & Shipping Service
- * Criação de pedidos, histórico e cálculo de frete.
+ * Order creation, history and shipping calculation.
  */
 
 export const orderService = {
@@ -13,10 +13,10 @@ export const orderService = {
             const payload = {
                 customerName: orderData.customerName || `${orderData.nome || ''} ${orderData.sobrenome || ''}`.trim(),
                 customerEmail: orderData.customerEmail || orderData.email,
-                items: (orderData.items || []).map(i => ({
-                    productId: i.productId,
-                    variantId: i.variantId || null,
-                    quantity: i.quantity
+                items: (orderData.items || []).map(orderItem => ({
+                    productId: orderItem.productId,
+                    variantId: orderItem.variantId || null,
+                    quantity: orderItem.quantity
                 })),
                 shipping: {
                     ...(typeof orderData.shippingAddress === 'object' ? orderData.shippingAddress : {}),
@@ -47,7 +47,7 @@ export const orderService = {
             });
             return response.data;
         } catch (error) {
-            console.error("[orderService] Erro ao criar pedido:", error);
+            console.error("[orderService] Error creating order:", error);
             throw error;
         }
     },
@@ -57,10 +57,10 @@ export const orderService = {
             const response = await api.get('/orders/me', {
                 headers: TENANT_HEADER
             });
-            // O backend retorna Page<OrderResponse>, então extraímos content
+            // Backend returns Page<OrderResponse>, so extract content
             return response.data.content || [];
         } catch (error) {
-            console.error("[orderService] Erro ao buscar meus pedidos:", error);
+            console.error("[orderService] Error fetching my orders:", error);
             throw error;
         }
     },
@@ -72,7 +72,7 @@ export const orderService = {
             });
             return response.data;
         } catch (error) {
-            console.error("[orderService] Erro ao buscar pedido:", error);
+            console.error("[orderService] Error fetching order:", error);
             throw error;
         }
     },
@@ -83,7 +83,7 @@ export const orderService = {
                 headers: TENANT_HEADER
             });
         } catch (error) {
-            console.error("[orderService] Erro ao cancelar pedido:", error);
+            console.error("[orderService] Error canceling order:", error);
             throw error;
         }
     },
@@ -94,7 +94,7 @@ export const orderService = {
                 headers: TENANT_HEADER
             });
         } catch (error) {
-            console.error("[orderService] Erro ao marcar como entregue:", error);
+            console.error("[orderService] Error marking as delivered:", error);
             throw error;
         }
     },
@@ -105,7 +105,7 @@ export const orderService = {
             const payload = {
                 cep,
                 subtotal,
-                items: items.map(i => ({ productId: i.id, quantity: i.quantity }))
+                items: items.map(cartItem => ({ productId: cartItem.id, quantity: cartItem.quantity }))
             };
 
             const response = await api.post('/shipping/quotes', payload, {
@@ -129,12 +129,12 @@ export const orderService = {
                 free: response.data.free_shipping
             }];
         } catch (error) {
-            console.error("[orderService] Erro ao calcular frete:", error);
+            console.error("[orderService] Error calculating shipping:", error);
             return [];
         }
     },
 
-    // --- HISTÓRICO ---
+    // --- HISTORY ---
     history: {
         get: async (): Promise<Product[]> => {
             try {
@@ -142,22 +142,22 @@ export const orderService = {
                     headers: TENANT_HEADER
                 });
                 return (response.data.content || [])
-                    .map((h: { product: Product }) => h?.product)
-                    .filter((p: Product | undefined) => p !== null && p !== undefined);
-            } catch (e) {
-                console.error("[orderService] Erro ao buscar histórico da API", e);
+                    .map((historyItem: { product: Product }) => historyItem?.product)
+                    .filter((productItem: Product | undefined) => productItem !== null && productItem !== undefined);
+            } catch (error) {
+                console.error("[orderService] Error fetching history from API", error);
                 return [];
             }
         },
         add: async (productId: string): Promise<void> => {
             if (!productId) return;
             try {
-                // O backend identifica o usuário pelo token JWT
+                // Backend identifies user by JWT token
                 await api.post('/history', { productId }, {
                     headers: TENANT_HEADER
                 });
-            } catch (e) {
-                console.error("[orderService] Erro ao salvar histórico na API", e);
+            } catch (error) {
+                console.error("[orderService] Error saving history to API", error);
             }
         },
   clear: async (): Promise<void> => {
@@ -165,8 +165,8 @@ export const orderService = {
       await api.delete('/history/my', {
         headers: TENANT_HEADER
       });
-    } catch (e) {
-      console.error("[orderService] Erro ao limpar histórico na API", e);
+    } catch (error) {
+      console.error("[orderService] Error clearing history from API", error);
     }
   }
 },
@@ -177,7 +177,7 @@ export const orderService = {
     });
   } catch (error: unknown) {
     const err = error as { response?: { data?: { message?: string } } };
-    throw new Error(err.response?.data?.message || 'Documento inválido');
+    throw new Error(err.response?.data?.message || 'Invalid document');
   }
 }
 };
@@ -190,7 +190,7 @@ export const configService = {
             });
             return response.data;
         } catch (error) {
-            console.error("[configService] Erro ao buscar chave pública do Mercado Pago:", error);
+            console.error("[configService] Error fetching Mercado Pago public key:", error);
             return null;
         }
     },
@@ -203,7 +203,7 @@ export const configService = {
             });
             return response.data;
         } catch (error) {
-            console.error("[configService] Erro ao buscar parcelamento dinâmico:", error);
+            console.error("[configService] Error fetching dynamic installments:", error);
             return null;
         }
     }
