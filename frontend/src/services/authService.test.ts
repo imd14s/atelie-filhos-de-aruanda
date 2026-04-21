@@ -58,7 +58,7 @@ describe('authService', () => {
 
         const result = await authService.fetchMe(true);
 
-        expect(api.get).toHaveBeenCalledWith('/auth/me');
+        expect(api.get).toHaveBeenCalledWith('/users/profile');
         expect(result?.id).toBe('user-123');
         expect(authService.isAuthenticated()).toBe(true);
     });
@@ -95,7 +95,7 @@ describe('authService', () => {
         
         await authService.requestPasswordReset('test@example.com');
         
-        expect(api.post).toHaveBeenCalledWith('/auth/password-reset/request', { email: 'test@example.com' });
+        expect(api.post).toHaveBeenCalledWith('/auth/password-reset/requests', { email: 'test@example.com' });
     });
 
     it('should call resetPassword endpoint with token and new password', async () => {
@@ -103,6 +103,6 @@ describe('authService', () => {
         
         await authService.resetPassword('valid-token', 'newPassword123');
         
-        expect(api.post).toHaveBeenCalledWith('/auth/password-reset/reset', { token: 'valid-token', newPassword: 'newPassword123' });
+        expect(api.post).toHaveBeenCalledWith('/auth/password-reset/confirm', { token: 'valid-token', newPassword: 'newPassword123' });
     });
 });

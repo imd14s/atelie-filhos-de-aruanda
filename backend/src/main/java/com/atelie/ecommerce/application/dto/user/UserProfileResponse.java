@@ -23,4 +23,5 @@ public class UserProfileResponse {
     private String cellphone;
     private LocalDate birthDate;
     private String gender;
+    private Boolean subscribedNewsletter;
 }

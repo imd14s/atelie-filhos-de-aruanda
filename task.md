@@ -19,7 +19,7 @@ Este documento orienta a finalização da migração para a VPS e a resolução 
 - [x] **A01: Dashboard - Upload de Mídia**:
   - **Divergência:** Dashboard chama `/api/media/upload`, mas Backend espera `POST /api/media`.
   - **Ação:** Atualizar `MediaService.ts`.
-- [ ] **A02: Frontend - Validação de Cupons**:
+- [x] **A02: Frontend - Validação de Cupons**:
   - **Divergência:** Frontend chama `/api/marketing/coupons/validate`, mas Backend espera `/api/catalog/coupons/validations`.
   - **Ação:** Atualizar `marketingService.ts`.
 - [ ] **A03: Lógica de Imagem (Cloudinary Clean-up)**:
@@ -42,7 +42,7 @@ Este documento orienta a finalização da migração para a VPS e a resolução 
   - **Divergência:** Backend retorna `Page<HistoryResponse>`, Frontend espera um Array direto.
 - [ ] **A11: Dashboard - Gestão de Avaliações (Verbos/URLs)**:
   - **Divergência:** Dashboard usa `PUT /approve` e `PUT /reply`. Backend usa `PATCH /status` e `POST /replies`.
-- [ ] **A12: Frontend - Reset de Senha (Endpoint)**:
+- [x] **A12: Frontend - Reset de Senha (Endpoint)**:
   - **Divergência:** Frontend chama `/auth/password-reset/reset`. Backend usa `/auth/password-reset/confirm`.
 - [ ] **A13: Frontend/Dashboard - Newsletter (Pluralização)**:
   - **Divergência:** Uso inconsistente de `/subscribe` vs `/subscriptions`. Backend exige plural.
@@ -64,7 +64,7 @@ Este documento orienta a finalização da migração para a VPS e a resolução 
   - **Divergência:** Frontend chama `POST /media/upload`. Backend usa `POST /api/media`.
 - [ ] **A22: Sincronização de Tipos (ID)**:
   - **Divergência:** Algumas interfaces TS tratam ID como `number`, mas o Backend usa `UUID (string)`.
-- [ ] **A23: Frontend - Reset de Senha (Confirmação)**:
+- [x] **A23: Frontend - Reset de Senha (Confirmação)**:
   - **Divergência:** Frontend chama `/reset`. Backend exige `/confirm`.
 - [ ] **A24: Backend - Segurança (CORS)**:
   - **Divergência:** `.env` atual só permite `localhost:3000`. Dashboard (5173) será bloqueado.
@@ -168,9 +168,9 @@ Este documento orienta a finalização da migração para a VPS e a resolução 
   - **Divergência:** Frontend usa `/shipping/quote`. Backend usa `/api/shipping/quotes`.
 - [ ] **A77: Frontend Loja - Histórico (Desserialização de Página)**:
   - **Divergência:** Frontend ignora estrutura de `Page`. Tenta map direto em `response.data`.
-- [ ] **A78: Frontend Loja - Perfil (Rota de Identidade)**:
+- [x] **A78: Frontend Loja - Perfil (Rota de Identidade)**:
   - **Divergência:** Frontend tenta `GET /auth/me`. Backend usa `/api/users/profile`.
-- [ ] **A79: Backend - Perfil (Campo Newsletter)**:
+- [x] **A79: Backend - Perfil (Campo Newsletter)**:
   - **Divergência:** `UserProfileResponse` omite `subscribedNewsletter`. Estado perdido no refresh.
 - [ ] **A80: Frontend Loja - Segurança (Intercepção de Token)**:
   - **Divergência:** Possível race condition no `api.ts` ao ler token antes da inicialização.

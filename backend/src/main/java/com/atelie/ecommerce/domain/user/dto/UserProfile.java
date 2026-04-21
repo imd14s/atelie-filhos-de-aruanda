@@ -13,7 +13,8 @@ public record UserProfile(
     Boolean emailVerified,
     String cellphone,
     LocalDate birthDate,
-    String gender
+    String gender,
+    Boolean subscribedNewsletter
 ) {
     public static UserProfile fromDomain(com.atelie.ecommerce.domain.auth.model.User user) {
         return new UserProfile(
@@ -26,7 +27,8 @@ public record UserProfile(
             user.getEmailVerified(),
             user.getCellphone(),
             user.getBirthDate(),
-            user.getGender()
+            user.getGender(),
+            user.getSubscribedNewsletter()
         );
     }
 
@@ -40,12 +42,13 @@ public record UserProfile(
         Boolean emailVerified,
         String cellphone,
         LocalDate birthDate,
-        String gender
+        String gender,
+        Boolean subscribedNewsletter
     ) {}
 
     public ApiData toApiData() {
         return new ApiData(
-            id, name, email, role, photoUrl, googleId, emailVerified, cellphone, birthDate, gender
+            id, name, email, role, photoUrl, googleId, emailVerified, cellphone, birthDate, gender, subscribedNewsletter
         );
     }
 }

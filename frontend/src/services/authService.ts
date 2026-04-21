@@ -105,7 +105,7 @@ export const authService = {
 
     fetchMePromise = (async () => {
       try {
-        const res = await api.get('/auth/me');
+        const res = await api.get('/users/profile');
         if (res.data) {
           authService.setSession(res.data);
           isInitialized = true;
@@ -177,7 +177,7 @@ requestPasswordReset: async (email: string): Promise<void> => {
   },
 
     resetPassword: async (token: string, newPassword: string): Promise<void> => {
-        await api.post('/auth/password-reset/reset', { token, newPassword });
+        await api.post('/auth/password-reset/confirm', { token, newPassword });
     },
 
     updateUserLocal: (data: Partial<User>): void => {

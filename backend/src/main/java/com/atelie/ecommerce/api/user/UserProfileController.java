@@ -42,7 +42,8 @@ public class UserProfileController {
             .id(apiData.id()).name(apiData.name()).email(apiData.email())
             .role(apiData.role()).photoUrl(apiData.photoUrl()).googleId(apiData.googleId())
             .emailVerified(apiData.emailVerified()).cellphone(apiData.cellphone())
-            .birthDate(apiData.birthDate()).gender(apiData.gender()).build());
+            .birthDate(apiData.birthDate()).gender(apiData.gender())
+            .subscribedNewsletter(apiData.subscribedNewsletter()).build());
     }
 
     /**
@@ -61,7 +62,8 @@ public class UserProfileController {
             .id(apiData.id()).name(apiData.name()).email(apiData.email())
             .role(apiData.role()).photoUrl(apiData.photoUrl()).googleId(apiData.googleId())
             .emailVerified(apiData.emailVerified()).cellphone(apiData.cellphone())
-            .birthDate(apiData.birthDate()).gender(apiData.gender()).build());
+            .birthDate(apiData.birthDate()).gender(apiData.gender())
+            .subscribedNewsletter(apiData.subscribedNewsletter()).build());
     }
 
     /**
@@ -80,7 +82,8 @@ public class UserProfileController {
             .id(apiData.id()).name(apiData.name()).email(apiData.email())
             .role(apiData.role()).photoUrl(apiData.photoUrl()).googleId(apiData.googleId())
             .emailVerified(apiData.emailVerified()).cellphone(apiData.cellphone())
-            .birthDate(apiData.birthDate()).gender(apiData.gender()).build());
+            .birthDate(apiData.birthDate()).gender(apiData.gender())
+            .subscribedNewsletter(apiData.subscribedNewsletter()).build());
     }
 
     /**

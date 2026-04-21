@@ -17,7 +17,7 @@ const marketingService = {
 
     validateCoupon: async (code: string, userId: string, cartTotal: number, productIds?: string[]): Promise<Coupon> => {
         try {
-            const response = await api.post('/marketing/coupons/validate', {
+            const response = await api.post('/catalog/coupons/validations', {
                 code,
                 userId,
                 cartTotal,
