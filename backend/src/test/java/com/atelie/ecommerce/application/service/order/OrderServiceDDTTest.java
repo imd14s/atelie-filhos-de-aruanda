@@ -124,7 +124,7 @@ class OrderServiceDDTTest {
         productId = UUID.randomUUID();
         variantId = UUID.randomUUID();
         product = Product.builder().id(productId).name("Product").active(true).price(new BigDecimal("100.00")).build();
-        variant = ProductVariant.builder().id(variantId).sku("SKU-1").price(new BigDecimal("90.00")).stockQuantity(10).build();
+        variant = ProductVariant.builder().id(variantId).sku("SKU-1").price(new BigDecimal("90.00")).stock(10).build();
 
         lenient().doNothing().when(securityValidator).validateField(anyString(), anyString(), anyBoolean(), anyBoolean(), anyBoolean());
 

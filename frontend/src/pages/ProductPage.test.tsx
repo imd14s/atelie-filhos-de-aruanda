@@ -36,7 +36,7 @@ const mockProduct = {
     images: ['/images/velas.webp'],
     description: 'Velas artesanais para rituais',
     categoryId: 'cat1',
-    stockQuantity: 10,
+    stock: 10,
     active: true,
     slug: 'vela-sete-linhas',
     parentVariantId: 'v1',
@@ -45,7 +45,7 @@ const mockProduct = {
             id: 'v1',
             sku: 'V-SET-1',
             price: 45.90,
-            stockQuantity: 5,
+            stock: 5,
             name: 'Pai Azul',
             active: true,
             images: ['/images/velas-azul.png']
@@ -55,7 +55,7 @@ const mockProduct = {
             sku: 'V-SET-2',
             name: 'Filho Vermelho',
             price: 49.90,
-            stockQuantity: 0,
+            stock: 0,
             color: 'vermelho',
             active: true,
             images: []

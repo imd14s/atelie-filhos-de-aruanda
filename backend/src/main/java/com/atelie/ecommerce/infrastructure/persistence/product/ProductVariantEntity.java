@@ -43,7 +43,7 @@ public class ProductVariantEntity {
     private BigDecimal originalPrice;
 
     @Column(name = "stock_quantity", nullable = false)
-    private Integer stockQuantity;
+    private Integer stock;
 
     @JsonProperty("title")
     private String name;
@@ -84,8 +84,8 @@ public class ProductVariantEntity {
         if (this.sku == null || this.sku.isBlank()) {
             this.sku = "AUTO-" + java.util.UUID.randomUUID().toString().substring(0, 8);
         }
-        if (this.stockQuantity == null)
-            this.stockQuantity = 0;
+        if (this.stock == null)
+            this.stock = 0;
         if (this.active == null)
             this.active = true;
         if (this.isMain == null)
@@ -127,7 +127,7 @@ public class ProductVariantEntity {
     }
 
     public ProductVariantEntity(ProductEntity product, String sku, String name, String description,
-            BigDecimal price, Integer stockQuantity, BigDecimal weight, BigDecimal height,
+            BigDecimal price, Integer stock, BigDecimal weight, BigDecimal height,
             BigDecimal width, BigDecimal length, Boolean active, Boolean isMain) {
         this.id = java.util.UUID.randomUUID();
         this.product = product;
@@ -135,7 +135,7 @@ public class ProductVariantEntity {
         this.name = name;
         this.description = description;
         this.price = price;
-        this.stockQuantity = stockQuantity;
+        this.stock = stock;
         this.weight = weight;
         this.height = height;
         this.width = width;
@@ -147,8 +147,8 @@ public class ProductVariantEntity {
     }
 
     public ProductVariantEntity(ProductEntity product, String sku, String gtin, BigDecimal price, 
-            Integer stockQuantity, String color, String size, boolean active) {
-        this(product, sku, null, null, price, stockQuantity, 
+            Integer stock, String color, String size, boolean active) {
+        this(product, sku, null, null, price, stock, 
              BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, active, true);
         this.gtin = gtin;
         this.color = color;
@@ -156,13 +156,13 @@ public class ProductVariantEntity {
     }
 
     public ProductVariantEntity(ProductEntity product, String sku, String gtin, BigDecimal price, 
-            Integer stockQuantity, String color, boolean active) {
-        this(product, sku, gtin, price, stockQuantity, color, null, active);
+            Integer stock, String color, boolean active) {
+        this(product, sku, gtin, price, stock, color, null, active);
     }
 
     public ProductVariantEntity(ProductEntity product, String sku, String name, String description, 
-            BigDecimal price, Integer stockQuantity, boolean isMain) {
-        this(product, sku, name, description, price, stockQuantity, 
+            BigDecimal price, Integer stock, boolean isMain) {
+        this(product, sku, name, description, price, stock, 
              BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, true, isMain);
     }
 

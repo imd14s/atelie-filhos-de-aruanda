@@ -370,7 +370,7 @@ class ProductServiceDDTTest {
         entity.setId(id);
         ProductVariantEntity ve = entity.ensureMainVariant();
         ve.setId(vId);
-        ve.setStockQuantity(10);
+        ve.setStock(10);
         ve.setSku("SKU-MOV");
 
         when(productGateway.findByIdWithLock(id)).thenReturn(Optional.of(entity));
@@ -378,7 +378,7 @@ class ProductServiceDDTTest {
         
         // Simula aumento de estoque (IN)
         Product updateReq = Product.builder()
-            .variants(List.of(ProductVariant.builder().id(vId).sku("SKU-MOV").stockQuantity(15).build()))
+            .variants(List.of(ProductVariant.builder().id(vId).sku("SKU-MOV").stock(15).build()))
             .build();
             
         productService.updateProduct(id, updateReq, null);
@@ -397,7 +397,7 @@ class ProductServiceDDTTest {
         Product updateReq = Product.builder()
             .variants(List.of(
                 ProductVariant.builder().sku("SKU-OLD").build(),
-                ProductVariant.builder().sku("SKU-NEW").stockQuantity(5).build()
+                ProductVariant.builder().sku("SKU-NEW").stock(5).build()
             ))
             .build();
             

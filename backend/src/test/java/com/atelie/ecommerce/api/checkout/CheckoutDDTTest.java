@@ -156,7 +156,7 @@ public class CheckoutDDTTest {
                 .name("Test Variant")
                 .active(true)
                 .price(new BigDecimal("100.00"))
-                .stockQuantity(100)
+                .stock(100)
                 .build();
         when(variantGateway.findById(any(UUID.class))).thenReturn(java.util.Optional.of(mockVariant));
         

@@ -53,7 +53,7 @@ class ProductVariantRepositoryTest {
     void constraints_Ddt(ConstraintTestCase testCase) {
         ProductVariantEntity variant = new ProductVariantEntity();
         variant.setSku(testCase.sku);
-        variant.setStockQuantity(testCase.stock);
+        variant.setStock(testCase.stock);
         if (testCase.useProduct) {
             variant.setProduct(product);
         }
@@ -83,13 +83,13 @@ class ProductVariantRepositoryTest {
         ProductVariantEntity v1 = new ProductVariantEntity();
         v1.setSku("UNIQUE-SKU");
         v1.setProduct(product);
-        v1.setStockQuantity(10);
+        v1.setStock(10);
         entityManager.persistAndFlush(v1);
 
         ProductVariantEntity v2 = new ProductVariantEntity();
         v2.setSku("UNIQUE-SKU");
         v2.setProduct(product);
-        v2.setStockQuantity(5);
+        v2.setStock(5);
 
         assertThrows(Exception.class, () -> {
             entityManager.persistAndFlush(v2);
@@ -102,7 +102,7 @@ class ProductVariantRepositoryTest {
         ProductVariantEntity v1 = new ProductVariantEntity();
         v1.setSku("STOCK-TEST");
         v1.setProduct(product);
-        v1.setStockQuantity(10);
+        v1.setStock(10);
         entityManager.persistAndFlush(v1);
 
         // Decrement
@@ -111,12 +111,12 @@ class ProductVariantRepositoryTest {
         
         entityManager.clear(); // Refresh from DB
         var found = repository.findById(v1.getId()).orElseThrow();
-        assertEquals(7, found.getStockQuantity());
+        assertEquals(7, found.getStock());
 
         // Increment
         repository.incrementStock(v1.getId(), 5);
         entityManager.clear();
         found = repository.findById(v1.getId()).orElseThrow();
-        assertEquals(12, found.getStockQuantity());
+        assertEquals(12, found.getStock());
     }
 }

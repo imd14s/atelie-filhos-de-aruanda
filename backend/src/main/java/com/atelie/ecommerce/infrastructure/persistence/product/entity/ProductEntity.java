@@ -27,7 +27,7 @@ public class ProductEntity {
                          LocalDateTime createdAt, LocalDateTime updatedAt, BigDecimal lastNotifiedPrice,
                          String name, String description, BigDecimal price, BigDecimal originalPrice,
                          BigDecimal weight, BigDecimal height, BigDecimal width, BigDecimal length,
-                         Integer stockQuantity) {
+                         Integer stock) {
         this.id = id;
         this.active = active != null ? active : false;
         this.alertEnabled = alertEnabled != null ? alertEnabled : false;
@@ -50,7 +50,7 @@ public class ProductEntity {
         this.height = height;
         this.width = width;
         this.length = length;
-        this.stockQuantity = stockQuantity != null ? stockQuantity : 0;
+        this.stock = stock != null ? stock : 0;
     }
 
     @Id
@@ -110,7 +110,7 @@ public class ProductEntity {
     private BigDecimal length;
 
     @Column(name = "stock_quantity")
-    private Integer stockQuantity = 0;
+    private Integer stock = 0;
 
     public ProductVariantEntity getMainVariant() {
         if (parentVariantId != null) {
@@ -164,11 +164,11 @@ public class ProductEntity {
                 .orElse(null);
     }
 
-    public Integer calculateTotalStockQuantity() {
+    public Integer calculateTotalStock() {
         if (variants == null || variants.isEmpty()) return 0;
         return variants.stream()
                 .filter(ProductVariantEntity::getActive)
-                .map(v -> v.getStockQuantity() != null ? v.getStockQuantity() : 0)
+                .map(v -> v.getStock() != null ? v.getStock() : 0)
                 .reduce(0, Integer::sum);
     }
 

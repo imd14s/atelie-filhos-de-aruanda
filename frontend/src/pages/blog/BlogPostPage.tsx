@@ -95,7 +95,7 @@ export function BlogPostPage() {
                 slug: '',
                 description: '',
                 images: p.imageUrl ? [p.imageUrl] : [],
-                stockQuantity: 1,
+                stock: 1,
                 categoryId: null,
                 totalReviews: 0,
                 averageRating: 0,

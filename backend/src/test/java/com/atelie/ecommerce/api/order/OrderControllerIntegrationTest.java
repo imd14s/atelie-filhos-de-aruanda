@@ -93,7 +93,7 @@ class OrderControllerIntegrationTest {
                 variant.setProduct(product);
                 variant.setSku("SKU-ORD-" + java.util.UUID.randomUUID().toString().substring(0, 8));
                 variant.setPrice(new BigDecimal("100.00"));
-                variant.setStockQuantity(10);
+                variant.setStock(10);
                 variant.setActive(true);
                 variant = variantRepository.save(variant);
                 variantRepository.flush();

@@ -23,7 +23,7 @@ public class ProductVariant {
     private String description;
     private BigDecimal price;
     private BigDecimal originalPrice;
-    private Integer stockQuantity;
+    private Integer stock;
     private String color;
     private String size;
     private Boolean active;

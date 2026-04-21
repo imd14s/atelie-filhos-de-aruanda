@@ -64,7 +64,7 @@ describe('ProductNaming DDT - Integridade de Nomes e Variantes', () => {
                 variants: [],
                 slug: 'vela-branca',
                 images: [],
-                stockQuantity: 10,
+                stock: 10,
                 categoryId: 'cat1',
                 averageRating: 0,
                 totalReviews: 0
@@ -79,11 +79,11 @@ describe('ProductNaming DDT - Integridade de Nomes e Variantes', () => {
                 description: 'Vela colorida',
                 price: 15,
                 variants: [
-                    { id: 'v1', name: 'Azul', price: 15, stockQuantity: 5, images: [] } as any
+                    { id: 'v1', name: 'Azul', price: 15, stock: 5, images: [] } as any
                 ],
                 slug: 'vela',
                 images: [],
-                stockQuantity: 5,
+                stock: 5,
                 categoryId: 'cat1',
                 averageRating: 0,
                 totalReviews: 0

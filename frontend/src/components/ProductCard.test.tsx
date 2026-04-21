@@ -17,7 +17,7 @@ describe('ProductCard Component', () => {
         name: 'Vela de Sete Linhas',
         price: 45.90,
         images: ['/images/velas.webp'],
-        stockQuantity: 10,
+        stock: 10,
         description: 'Vela desc',
         categoryId: 'cat1',
         active: true,
@@ -30,7 +30,7 @@ describe('ProductCard Component', () => {
     const outOfStockProduct: Product = {
         ...mockProduct,
         id: 'prod-456',
-        stockQuantity: 0,
+        stock: 0,
     };
 
     beforeEach(() => {

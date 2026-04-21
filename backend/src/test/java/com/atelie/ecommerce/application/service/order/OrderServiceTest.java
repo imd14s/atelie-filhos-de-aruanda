@@ -105,7 +105,7 @@ class OrderServiceTest {
                 .id(variantId)
                 .sku("SKU-123")
                 .price(new BigDecimal("90.00"))
-                .stockQuantity(10)
+                .stock(10)
                 .build();
     }
  

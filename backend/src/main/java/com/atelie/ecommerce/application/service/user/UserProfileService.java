@@ -2,8 +2,9 @@ package com.atelie.ecommerce.application.service.user;
 
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest;
+import com.atelie.ecommerce.application.dto.auth.ChangePasswordRequest;
 import com.atelie.ecommerce.domain.user.dto.UserProfile;
+import com.atelie.ecommerce.domain.marketing.dto.EmailContext;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.auth.UserRepository;
@@ -38,21 +39,21 @@ public class UserProfileService {
 
     @Transactional
     public void changePassword(UUID userId, ChangePasswordRequest request) {
-        if (!request.newPassword().equals(request.confirmPassword())) {
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
             throw new BusinessException("A nova senha e a confirmação não coincidem.");
         }
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
-        if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
             throw new BusinessException("A senha atual está incorreta.");
         }
 
-        user.setPassword(passwordEncoder.encode(request.newPassword()));
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
 
-        var emailContext = new com.atelie.ecommerce.domain.marketing.dto.EmailContext(
+        var emailContext = new EmailContext(
             user.getName() != null ? user.getName() : "Usuário", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
         communicationService.sendAutomation(
                 AutomationType.PASSWORD_CHANGE,

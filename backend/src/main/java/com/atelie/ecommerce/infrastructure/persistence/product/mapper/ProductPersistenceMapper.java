@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
 public interface ProductPersistenceMapper {
 
     @Mapping(target = "categoryId", source = "category.id")
-    @Mapping(target = "stockQuantity", expression = "java(entity.calculateTotalStockQuantity())")
+    @Mapping(target = "stock", expression = "java(entity.calculateTotalStock())")
     @Mapping(target = "media", source = "media", qualifiedByName = "mapMediaToDomain")
     @Mapping(target = "discountPercentage", ignore = true)
     @Mapping(target = "marketplaces", source = "marketplaces", qualifiedByName = "mapMarketplacesToIds")

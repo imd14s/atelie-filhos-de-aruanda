@@ -65,7 +65,7 @@ jest.mock('../../components/common/RichTextEditor', () => ({
 }));
 
 interface TestVariant extends ProductVariant {
-    stockQuantity?: number;
+    stock?: number;
 }
 
 describe('Product Integration Flow', () => {
@@ -93,7 +93,7 @@ const createProductImpl = (payload: any) => {
     const processedVariants = (payload.variants || []).map((v: TestVariant) => ({
       ...v,
       id: v.id || 'uuid-' + Math.random(),
-      stock: v.stockQuantity ?? v.stock ?? 0
+      stock: v.stock ?? v.stock ?? 0
     }));
 
     const mainV = processedVariants.find((v: TestVariant) => v.isMain) || processedVariants[0];
@@ -125,7 +125,7 @@ const createProductImpl = (payload: any) => {
             const processedVariants = (payload.variants || []).map((v: TestVariant, i: number) => ({
                 ...v,
                 id: v.id || (productStore[idx].variants as TestVariant[])?.[i]?.id || 'uuid-' + Math.random(),
-                stock: v.stockQuantity ?? v.stock ?? 0
+                stock: v.stock ?? v.stock ?? 0
             }));
 
             const mainV = processedVariants.find((v: TestVariant) => v.isMain) || 

@@ -110,7 +110,7 @@ private UUID productId;
                         .sku(v.getSku())
                         .name(v.getName())
                         .price(v.getPrice())
-                        .stockQuantity(v.getStockQuantity())
+                        .stock(v.getStock())
                         .isMain(v.getIsMain())
                         .build())
                     .toList() : List.of();
@@ -328,7 +328,7 @@ private UUID productId;
             .sku(sku)
             .name(name)
             .price(price)
-            .stockQuantity(stock)
+            .stock(stock)
             .isMain(isMain)
             .active(true)
             .build();
@@ -342,7 +342,7 @@ private UUID productId;
             .sku(sku)
             .name(name)
             .price(price)
-            .stockQuantity(stock)
+            .stock(stock)
             .isMain(isMain)
             .active(true)
             .weight(weight)

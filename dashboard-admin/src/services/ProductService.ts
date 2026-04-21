@@ -12,7 +12,6 @@ interface BackendMedia {
 interface BackendVariant {
   id: string;
   sku: string;
-  stockQuantity?: number;
   stock?: number;
   title?: string;
   price?: number;
@@ -74,7 +73,7 @@ export const ProductService = {
       const parentVariantId = p.parentVariantId || p.parent_variant_id;
       const variants = (p.variants || []).map(v => ({
         ...v,
-        stock: v.stockQuantity ?? v.stock ?? 0
+        stock: v.stock ?? 0
       }));
       
       const parentVariant = variants.find(v => v.id === parentVariantId) || variants[0];
@@ -107,7 +106,7 @@ export const ProductService = {
       
       return {
         ...v,
-        stock: v.stockQuantity !== undefined ? v.stockQuantity : (v.stock || 0),
+        stock: v.stock || 0,
         color: v.color || '',
         size: v.size || '',
         weight: v.weight || 0,

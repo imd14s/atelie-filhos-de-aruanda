@@ -78,7 +78,7 @@ class ProductServiceIntegrityTest {
                 .id(entity.getId())
                 .name(entity.getName())
                 .price(entity.getPrice())
-                .stockQuantity(entity.calculateTotalStockQuantity())
+                .stock(entity.calculateTotalStock())
                 .imageUrl(entity.getImageUrl())
                 .parentVariantId(entity.getParentVariantId())
                 .variants(entity.getVariants() != null ? entity.getVariants().stream()
@@ -87,7 +87,7 @@ class ProductServiceIntegrityTest {
                         .sku(v.getSku())
                         .name(v.getName())
                         .price(v.getPrice())
-                        .stockQuantity(v.getStockQuantity())
+                        .stock(v.getStock())
                         .isMain(v.getIsMain())
                         .imageUrl(v.getImageUrl())
                         .build())
@@ -110,7 +110,7 @@ class ProductServiceIntegrityTest {
                     .name("Variante " + (i + 1))
                     .sku("SKU-INT-" + (i + 1))
                     .price(new BigDecimal(100 + (i * 50)))
-                    .stockQuantity(10)
+                    .stock(10)
                     .imageUrl(imgUrl)
                     .media(List.of(ProductMedia.builder().url(imgUrl).type("IMAGE").isMain(true).build()))
                     .build());
@@ -152,7 +152,7 @@ class ProductServiceIntegrityTest {
                     .name(entityVar.getName())
                     .sku(entityVar.getSku())
                     .price(entityVar.getPrice())
-                    .stockQuantity(entityVar.getStockQuantity());
+                    .stock(entityVar.getStock());
             if (i == 2) {
                 vb.imageUrl("img3-nova.jpg");
                 vb.price(new BigDecimal("999.00"));

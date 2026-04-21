@@ -59,7 +59,7 @@ public class JpaProductVariantRepositoryAdapter implements ProductVariantReposit
         entity.setName(variant.getName());
         entity.setDescription(variant.getDescription());
         entity.setPrice(variant.getPrice());
-        entity.setStockQuantity(variant.getStockQuantity());
+        entity.setStock(variant.getStock());
         entity.setActive(variant.getActive());
         entity.setIsMain(variant.getIsMain());
 
@@ -75,7 +75,7 @@ public class JpaProductVariantRepositoryAdapter implements ProductVariantReposit
                 .name(entity.getName())
                 .description(entity.getDescription())
                 .price(entity.getPrice())
-                .stockQuantity(entity.getStockQuantity())
+                .stock(entity.getStock())
                 .active(entity.getActive())
                 .isMain(entity.getIsMain())
                 .build();

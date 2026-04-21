@@ -148,7 +148,7 @@ class ProductCompleteDDTTest {
                         .sku(v.getSku())
                         .name(v.getName())
                         .price(v.getPrice())
-                        .stockQuantity(v.getStockQuantity())
+                        .stock(v.getStock())
                         .isMain(v.getIsMain())
                         .build())
                     .toList() : List.of();
@@ -288,7 +288,7 @@ class ProductCompleteDDTTest {
                     .categoryId(catId)
                     .variants(List.of(createVariant("SKU-OUT", "V1", new BigDecimal("100.00"), 0, true)))
                     .build(),
-                false, null, p -> assertEquals(0, p.getVariants().get(0).getStockQuantity()), "MEDIUM"),
+                false, null, p -> assertEquals(0, p.getVariants().get(0).getStock()), "MEDIUM"),
             
             // BND03: SKU em branco
             arguments("BND03", "Boundary: SKU em branco gera automático",
@@ -404,7 +404,7 @@ class ProductCompleteDDTTest {
             .sku(sku)
             .name(name)
             .price(price)
-            .stockQuantity(stock)
+            .stock(stock)
             .isMain(isMain)
             .active(true)
             .build();
@@ -418,7 +418,7 @@ class ProductCompleteDDTTest {
             .sku(sku)
             .name(name)
             .price(price)
-            .stockQuantity(stock)
+            .stock(stock)
             .isMain(isMain)
             .active(true)
             .weight(weight)

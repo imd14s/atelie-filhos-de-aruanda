@@ -242,7 +242,7 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
         entity.setHeight(domain.getHeight());
         entity.setWidth(domain.getWidth());
         entity.setLength(domain.getLength());
-        entity.setStockQuantity(domain.getStockQuantity() != null ? domain.getStockQuantity() : entity.calculateTotalStockQuantity());
+        entity.setStock(domain.getStock() != null ? domain.getStock() : entity.calculateTotalStock());
 
         entity.setActive(domain.getActive() != null ? domain.getActive() : entity.isActive());
         entity.setAlertEnabled(domain.getAlertEnabled() != null ? domain.getAlertEnabled() : entity.isAlertEnabled());
@@ -315,10 +315,10 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
 				ProductVariantEntity variant = existingById.get(variantId);
 				if (variant == null) continue;
 
-				if (variantMap.get("stockQuantity") != null) {
-					int newStock = Integer.parseInt(variantMap.get("stockQuantity").toString());
-					int oldStock = variant.getStockQuantity() != null ? variant.getStockQuantity() : 0;
-					variant.setStockQuantity(newStock);
+				if (variantMap.get("stock") != null) {
+					int newStock = Integer.parseInt(variantMap.get("stock").toString());
+					int oldStock = variant.getStock() != null ? variant.getStock() : 0;
+					variant.setStock(newStock);
 					if (oldStock != newStock) {
 						movements.add(new InventoryMovementRequest(
 							variantId,
@@ -356,7 +356,7 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
         if (domain.getDescription() != null) entity.setDescription(domain.getDescription());
         if (domain.getPrice() != null) entity.setPrice(domain.getPrice());
         if (domain.getOriginalPrice() != null) entity.setOriginalPrice(domain.getOriginalPrice());
-        if (domain.getStockQuantity() != null) entity.setStockQuantity(domain.getStockQuantity());
+        if (domain.getStock() != null) entity.setStock(domain.getStock());
         if (domain.getWeight() != null) entity.setWeight(domain.getWeight());
         if (domain.getHeight() != null) entity.setHeight(domain.getHeight());
         if (domain.getWidth() != null) entity.setWidth(domain.getWidth());
@@ -572,7 +572,7 @@ private void prepareVariants(ProductEntity product, List<ProductVariantEntity> v
         v.setName(fallback != null ? fallback : "Variante sem título");
       }
       if (v.getPrice() == null) v.setPrice(BigDecimal.ZERO);
-      if (v.getStockQuantity() == null) v.setStockQuantity(0);
+      if (v.getStock() == null) v.setStock(0);
       if (v.getActive() == null) v.setActive(true);
       if (v.getIsMain() == null) v.setIsMain(false);
     }
@@ -593,7 +593,7 @@ private void prepareVariants(ProductEntity product, List<ProductVariantEntity> v
         v.setName(product.getName());
         v.setSku(generateAutoSku(product, 1));
         v.setPrice(BigDecimal.ZERO);
-        v.setStockQuantity(0);
+        v.setStock(0);
         v.setIsMain(true);
         v.setActive(true);
         product.getVariants().add(v);
@@ -630,8 +630,8 @@ private List<InventoryMovementRequest> updateVariants(ProductEntity existing, Li
 
       if (ve != null) {
         log.debug("UPDATE_VARIANTS: atualizando variante existente - id={}, sku={}", ve.getId(), ve.getSku());
-        int oldStock = ve.getStockQuantity() != null ? ve.getStockQuantity() : 0;
-        int newStock = v.getStockQuantity() != null ? v.getStockQuantity() : 0;
+        int oldStock = ve.getStock() != null ? ve.getStock() : 0;
+        int newStock = v.getStock() != null ? v.getStock() : 0;
         mapVariantToEntity(v, ve, existing, productDTO);
         toKeep.add(ve);
         if (oldStock != newStock) {
@@ -644,7 +644,7 @@ private List<InventoryMovementRequest> updateVariants(ProductEntity existing, Li
         nve.setId(UUID.randomUUID());
         mapVariantToEntity(v, nve, existing, productDTO);
         toAdd.add(nve);
-        movements.add(new InventoryMovementRequest(nve.getId(), MovementType.IN, nve.getStockQuantity(), "Nova variante", "Dashboard"));
+        movements.add(new InventoryMovementRequest(nve.getId(), MovementType.IN, nve.getStock(), "Nova variante", "Dashboard"));
       }
     }
 

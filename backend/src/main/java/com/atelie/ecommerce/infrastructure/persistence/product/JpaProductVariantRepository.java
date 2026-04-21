@@ -35,12 +35,12 @@ public interface JpaProductVariantRepository extends JpaRepository<ProductVarian
 
     // Decremento Atômico no Nível da VARIANTE
     @Modifying
-    @Query("UPDATE ProductVariantEntity v SET v.stockQuantity = v.stockQuantity - :quantity WHERE v.id = :id AND v.stockQuantity >= :quantity")
+    @Query("UPDATE ProductVariantEntity v SET v.stock = v.stock - :quantity WHERE v.id = :id AND v.stock >= :quantity")
     int decrementStock(@Param("id") UUID id, @Param("quantity") int quantity);
 
     // Incremento Atômico
     @Modifying
-    @Query("UPDATE ProductVariantEntity v SET v.stockQuantity = v.stockQuantity + :quantity WHERE v.id = :id")
+    @Query("UPDATE ProductVariantEntity v SET v.stock = v.stock + :quantity WHERE v.id = :id")
     void incrementStock(@Param("id") UUID id, @Param("quantity") int quantity);
     @Modifying
     @Query("UPDATE ProductVariantEntity v SET v.isMain = false WHERE v.product.id = :productId")

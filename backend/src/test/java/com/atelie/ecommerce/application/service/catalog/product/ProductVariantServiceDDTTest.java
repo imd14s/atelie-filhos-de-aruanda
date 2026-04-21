@@ -178,7 +178,7 @@ class ProductVariantServiceDDTTest {
                     .id(UUID.randomUUID())
                     .sku("SKU-TEST-" + scenario.testId())
                     .price(scenario.price() != null ? scenario.price() : new BigDecimal("100.00"))
-                    .stockQuantity(scenario.initialStock() != null ? scenario.initialStock() : 0)
+                    .stock(scenario.initialStock() != null ? scenario.initialStock() : 0)
                     .build();
 
                 lenient().when(variantRepository.save(any(ProductVariantEntity.class))).thenReturn(savedVariant);
@@ -232,7 +232,7 @@ class ProductVariantServiceDDTTest {
             .id(UUID.randomUUID())
             .sku("SKU-LIST-001")
             .price(new BigDecimal("150.00"))
-            .stockQuantity(10)
+            .stock(10)
             .build();
 
         Page<ProductVariantEntity> variantPage = new PageImpl<>(List.of(variantEntity), pageable, 1);

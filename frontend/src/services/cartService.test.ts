@@ -20,7 +20,7 @@ describe('cartService', () => {
         images: ['/images/velas.webp'],
         description: 'Vela artesanal',
         categoryId: 'cat1',
-        stockQuantity: 10,
+        stock: 10,
         active: true,
         slug: 'vela-sete-linhas',
         averageRating: 0,

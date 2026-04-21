@@ -78,7 +78,7 @@ class ProductServiceCoverUniquenessDDTTest {
                 .id(entity.getId())
                 .name(entity.getName())
                 .price(entity.getPrice())
-                .stockQuantity(entity.calculateTotalStockQuantity())
+                .stock(entity.calculateTotalStock())
                 .imageUrl(entity.getImageUrl())
                 .parentVariantId(entity.getParentVariantId())
                 .variants(entity.getVariants() != null ? entity.getVariants().stream()
@@ -87,7 +87,7 @@ class ProductServiceCoverUniquenessDDTTest {
                         .sku(v.getSku())
                         .name(v.getName())
                         .price(v.getPrice())
-                        .stockQuantity(v.getStockQuantity())
+                        .stock(v.getStock())
                         .isMain(v.getIsMain())
                         .imageUrl(v.getImageUrl())
                         .media(v.getMedia() != null ? v.getMedia().stream()
@@ -116,7 +116,7 @@ class ProductServiceCoverUniquenessDDTTest {
                 .name("Variant Red")
                 .sku("SKU-RED")
                 .price(new BigDecimal("100.00"))
-                .stockQuantity(10)
+                .stock(10)
                 .imageUrl("red-image.jpg")
                 .media(List.of(
                     ProductMedia.builder().url("red-1.jpg").type("IMAGE").isMain(true).build(),
@@ -129,7 +129,7 @@ class ProductServiceCoverUniquenessDDTTest {
                 .name("Variant Blue")
                 .sku("SKU-BLUE")
                 .price(new BigDecimal("120.00"))
-                .stockQuantity(5)
+                .stock(5)
                 .imageUrl("blue-image.jpg")
                 .media(List.of(
                     ProductMedia.builder().url("blue-1.jpg").type("IMAGE").isMain(false).build(),
@@ -168,7 +168,7 @@ class ProductServiceCoverUniquenessDDTTest {
                 .name("Single Variant")
                 .sku("SKU-NO-COVER")
                 .price(new BigDecimal("50.00"))
-                .stockQuantity(10)
+                .stock(10)
                 .media(List.of(
                     ProductMedia.builder().url("img1.jpg").type("IMAGE").isMain(false).build(),
                     ProductMedia.builder().url("img2.jpg").type("IMAGE").isMain(false).build(),
@@ -287,7 +287,7 @@ class ProductServiceCoverUniquenessDDTTest {
                 .name("Video Variant")
                 .sku("SKU-VIDEO")
                 .price(new BigDecimal("80.00"))
-                .stockQuantity(5)
+                .stock(5)
                 .media(List.of(
                     ProductMedia.builder().url("video.mp4").type("VIDEO").isMain(true).build(),
                     ProductMedia.builder().url("image1.jpg").type("IMAGE").isMain(false).build()
@@ -327,7 +327,7 @@ class ProductServiceCoverUniquenessDDTTest {
                 .name("Multi Cover Variant")
                 .sku("SKU-MULTI")
                 .price(new BigDecimal("90.00"))
-                .stockQuantity(8)
+                .stock(8)
                 .media(List.of(
                     ProductMedia.builder().url("cover1.jpg").type("IMAGE").isMain(true).build(),
                     ProductMedia.builder().url("cover2.jpg").type("IMAGE").isMain(true).build(),

@@ -109,8 +109,8 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         || (product.variants && product.variants.length > 0 ? product.variants[0] : null);
     
     const stockToConsider = parentVariantForDisplay 
-        ? parentVariantForDisplay.stockQuantity 
-        : (product.stockQuantity ?? 0);
+        ? parentVariantForDisplay.stock 
+        : (product.stock ?? 0);
 
     const isOutOfStock = stockToConsider <= 0;
     const imageUrl = getImageUrl(resolveMainMedia(product, parentVariantForDisplay));

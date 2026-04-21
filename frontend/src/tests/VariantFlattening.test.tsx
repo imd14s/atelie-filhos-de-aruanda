@@ -10,13 +10,13 @@ describe('flattenProducts', () => {
             description: 'Descrição do P1',
             price: 10,
             images: [],
-            stockQuantity: 10,
+            stock: 10,
             categoryId: null,
             averageRating: 0,
             totalReviews: 0,
             variants: [
-                { id: 'v1', name: 'Vermelho', price: 12, stockQuantity: 5, images: [] },
-                { id: 'v2', name: 'Azul', price: 15, stockQuantity: 2, images: [] }
+                { id: 'v1', name: 'Vermelho', price: 12, stock: 5, images: [] },
+                { id: 'v2', name: 'Azul', price: 15, stock: 2, images: [] }
             ]
         },
         {
@@ -26,7 +26,7 @@ describe('flattenProducts', () => {
             description: 'Sem variantes',
             price: 20,
             images: [],
-            stockQuantity: 20,
+            stock: 20,
             categoryId: null,
             averageRating: 0,
             totalReviews: 0,

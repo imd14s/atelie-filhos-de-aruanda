@@ -60,7 +60,7 @@ class ProductManagementControllerIntegrationTest {
             .name("Test Product")
             .description("Test Description")
             .price(BigDecimal.valueOf(99.90))
-            .stockQuantity(10)
+            .stock(10)
             .active(true)
             .alertEnabled(false)
             .build();
@@ -101,7 +101,7 @@ class ProductManagementControllerIntegrationTest {
             .name(testProduct.getName())
             .description(testProduct.getDescription())
             .price(testProduct.getPrice())
-            .stockQuantity(testProduct.getStockQuantity())
+            .stock(testProduct.getStock())
             .active(testProduct.getActive())
             .alertEnabled(true)
             .build();

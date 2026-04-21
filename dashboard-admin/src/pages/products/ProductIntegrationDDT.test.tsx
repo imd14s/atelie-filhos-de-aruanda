@@ -228,7 +228,7 @@ const scenarios: Scenario[] = [
         stock: '5',
         updateTo: { stock: '15' },
         shouldSwapParent: false,
-        expectedPatchPayload: { stockQuantity: 15 }
+        expectedPatchPayload: { stock: 15 }
     }
 ];
 
@@ -304,7 +304,7 @@ describe('Product Integration DDT [SHIELDED]', () => {
         const processedVariants = (payload.variants || []).map((v: any) => ({
           ...v,
           id: v.id || 'uuid-' + Math.random(),
-          stock: v.stockQuantity ?? v.stock ?? 0,
+          stock: v.stock ?? v.stock ?? 0,
           // Sanitização fake
           title: v.title?.replace(/<script.*?>.*?<\/script>/gi, ''),
           description: v.description?.replace(/<script.*?>.*?<\/script>/gi, '')

@@ -23,7 +23,7 @@ export interface Product {
   name: string;
   description: string;
   price: number;
-  stockQuantity: number;
+  stock: number;
   active: boolean;
   images: string[];
   variants: ProductVariant[];

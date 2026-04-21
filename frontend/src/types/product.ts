@@ -19,7 +19,7 @@ export interface Variant {
     name: string;
     price: number;
     originalPrice?: number;
-    stockQuantity: number;
+    stock: number;
     sku?: string;
     color?: string;
     size?: string;
@@ -88,8 +88,7 @@ export interface Product {
         type: 'IMAGE' | 'VIDEO';
         isMain: boolean;
     }[];
-    stockQuantity: number;
-    stock?: number;
+    stock: number;
     categoryId: string | null;
     category?: Category | string;
     averageRating: number | null;

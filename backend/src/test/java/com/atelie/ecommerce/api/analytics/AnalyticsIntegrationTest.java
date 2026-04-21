@@ -139,7 +139,7 @@ public class AnalyticsIntegrationTest {
         ProductEntity p = new ProductEntity();
         p.setId(UUID.randomUUID());
         p.setName(name);
-        p.setStockQuantity(100);
+        p.setStock(100);
         p.setPrice(BigDecimal.TEN);
         p.setCategory(category);
         p.setActive(true);

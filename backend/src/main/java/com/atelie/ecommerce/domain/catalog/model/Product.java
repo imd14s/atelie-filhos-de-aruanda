@@ -41,7 +41,7 @@ public class Product {
     private BigDecimal length;
     
     private String imageUrl;
-    private Integer stockQuantity;
+    private Integer stock;
     private UUID parentVariantId;
     private Integer discountPercentage;
     

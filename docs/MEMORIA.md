@@ -119,7 +119,7 @@ Testes de `StockMovementDDTTest` falhavam com HTTP 403 e mensagem "Divergência 
 ## 5. patchProduct não processava variants
 
 ### O Problema
-Teste `shouldHandleManualStockUpdate` falhava porque o `patchProduct` não registrava movimentação de estoque ao atualizar `stockQuantity` de variantes.
+Teste `shouldHandleManualStockUpdate` falhava porque o `patchProduct` não registrava movimentação de estoque ao atualizar `stock` de variantes.
 
 ### Causa Raiz
 * **Switch Incompleto:** O método `patchProduct` não tinha case para `variants`.
@@ -152,7 +152,7 @@ Testes de `StockMovementDDTTest` falhavam com erros de infraestrutura (No enable
 Teste ST02 falhava: após cancelar pedido de 2 unidades, esperava estoque 10, mas retornava 8.
 
 ### Causa Raiz
-* **Dupla Fonte de Verdade:** O `cancelOrder()` atualizava `variant.stockQuantity` diretamente, mas o `InventoryService.getStock()` calcula baseado nas movimentações (IN/OUT).
+* **Dupla Fonte de Verdade:** O `cancelOrder()` atualizava `variant.stock` diretamente, mas o `InventoryService.getStock()` calcula baseado nas movimentações (IN/OUT).
 * **Sem Movimentação de Retorno:** Ao cancelar, não era registrada movimentação IN no `InventoryService`.
 
 ### Solução Adotada

@@ -90,7 +90,7 @@ public class ProductFavoriteIntegrationTest {
         product.setId(UUID.randomUUID());
         product.setName("Product 1");
         product.setPrice(BigDecimal.TEN);
-        product.setStockQuantity(100);
+        product.setStock(100);
         product.setActive(true);
         product = productRepository.save(product);
 
@@ -100,7 +100,7 @@ public class ProductFavoriteIntegrationTest {
         variant.setName("Main Variant");
         variant.setSku("SKU-MAIN-" + UUID.randomUUID().toString().substring(0, 8));
         variant.setPrice(BigDecimal.TEN);
-        variant.setStockQuantity(100);
+        variant.setStock(100);
         variant.setIsMain(true);
         variant.setActive(true);
         variantRepository.save(variant);

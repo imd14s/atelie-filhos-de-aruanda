@@ -187,19 +187,19 @@ class ProductServiceCoverageTest {
     void updateProduct_SurgicalUpdate() {
         UUID v1Id = UUID.randomUUID();
         ProductVariantEntity v1 = new ProductVariantEntity();
-        v1.setId(v1Id); v1.setSku("V1"); v1.setStockQuantity(10);
+        v1.setId(v1Id); v1.setSku("V1"); v1.setStock(10);
         productEntity.getVariants().add(v1);
 
         when(productGateway.findByIdWithLock(productId)).thenReturn(Optional.of(productEntity));
         when(productGateway.save(any(ProductEntity.class))).thenReturn(productEntity);
         
-        ProductVariant uv1 = ProductVariant.builder().id(v1Id).sku("V1").stockQuantity(20).build();
-        ProductVariant uv2 = ProductVariant.builder().sku("V2").stockQuantity(5).build();
+        ProductVariant uv1 = ProductVariant.builder().id(v1Id).sku("V1").stock(20).build();
+        ProductVariant uv2 = ProductVariant.builder().sku("V2").stock(5).build();
         
         Product update = Product.builder().id(productId).variants(Arrays.asList(uv1, uv2)).build();
         productService.updateProduct(productId, update, null);
         
-        assertEquals(20, v1.getStockQuantity());
+        assertEquals(20, v1.getStock());
         verify(inventoryService, times(2)).addMovement(any(), any(), anyInt(), anyString(), anyString());
     }
 

@@ -152,7 +152,7 @@ public class ProductControllerIntegrationTest {
                 .name("Category Product")
                 .description("Description")
                 .price(BigDecimal.TEN)
-                .stockQuantity(10)
+                .stock(10)
                 .active(true)
                 .alertEnabled(true)
                 .categoryId(category.getId())

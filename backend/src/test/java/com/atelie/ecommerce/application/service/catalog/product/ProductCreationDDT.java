@@ -131,7 +131,7 @@ class ProductCreationDDT {
                     .sku(v.getSku())
                     .name(v.getName())
                     .price(v.getPrice())
-                    .stockQuantity(v.getStockQuantity())
+                    .stock(v.getStock())
                     .isMain(v.getIsMain())
                     .imageUrl(v.getImageUrl())
                     .build())
@@ -150,7 +150,7 @@ class ProductCreationDDT {
                 .id(entity.getId())
                 .name(entity.getName())
                 .price(price)
-                .stockQuantity(variants.stream().mapToInt(v -> v.getStockQuantity() != null ? v.getStockQuantity() : 0).sum())
+                .stock(variants.stream().mapToInt(v -> v.getStock() != null ? v.getStock() : 0).sum())
                 .variants(variants)
                 .build();
         });

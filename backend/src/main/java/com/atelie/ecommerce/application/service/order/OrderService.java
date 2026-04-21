@@ -165,10 +165,10 @@ public class OrderService {
                 throw new IllegalArgumentException("Quantidade deve ser positiva.");
             }
 
-            if (variant.getStockQuantity() < itemReq.quantity()) {
+            if (variant.getStock() < itemReq.quantity()) {
                 throw new IllegalStateException("Estoque insuficiente para '" + product.getName() + "'.");
             }
-            variant.setStockQuantity(variant.getStockQuantity() - itemReq.quantity());
+            variant.setStock(variant.getStock() - itemReq.quantity());
             variantRepository.save(variant);
  
             inventoryService.addMovement(finalTVariantId, MovementType.OUT, itemReq.quantity(), "Sale Order " + order.getId(), order.getId());
@@ -487,7 +487,7 @@ public class OrderService {
 for (OrderItem item : order.getItems()) {
 			if (item.getProductVariantId() != null) {
 				variantRepository.findById(UUID.fromString(item.getProductVariantId())).ifPresent(v -> {
-					v.setStockQuantity(v.getStockQuantity() + item.getQuantity());
+					v.setStock(v.getStock() + item.getQuantity());
 					variantRepository.save(v);
 					
 					inventoryService.addMovement(

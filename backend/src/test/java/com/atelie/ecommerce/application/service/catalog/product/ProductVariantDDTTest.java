@@ -99,7 +99,7 @@ private ProductService productService;
                         .name(ve.getName())
                         .isMain(ve.getIsMain())
                         .price(ve.getPrice())
-                        .stockQuantity(ve.getStockQuantity())
+                        .stock(ve.getStock())
                         .build();
                     variants.add(variant);
                 }
@@ -386,7 +386,7 @@ private ProductService productService;
                 .name(data.name())
                 .sku(data.sku())
                 .price(data.price())
-                .stockQuantity(data.stock())
+                .stock(data.stock())
                 .isMain(data.isMain())
                 .gtin(data.gtin())
                 .color(data.color())

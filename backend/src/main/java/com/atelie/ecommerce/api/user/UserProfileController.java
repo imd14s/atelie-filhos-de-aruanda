@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.user;
 
-import com.atelie.ecommerce.application.dto.user.ChangePasswordRequest;
+import com.atelie.ecommerce.application.dto.auth.ChangePasswordRequest;
 import com.atelie.ecommerce.application.dto.user.UpdatePhotoRequest;
 import com.atelie.ecommerce.application.dto.user.UpdateProfileRequest;
 import com.atelie.ecommerce.application.dto.user.UserProfileResponse;
@@ -94,12 +94,9 @@ public class UserProfileController {
      */
     @PostMapping("/password")
     public ResponseEntity<Void> changePassword(
-            @Valid @RequestBody com.atelie.ecommerce.application.dto.user.ChangePasswordRequest request,
+            @Valid @RequestBody ChangePasswordRequest request,
             @AuthenticationPrincipal UserPrincipal principal) {
-        var domainRequest = new com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest(
-            request.getCurrentPassword(), request.getNewPassword(), request.getConfirmPassword()
-        );
-        userProfileService.changePassword(UUID.fromString(principal.getId()), domainRequest);
+        userProfileService.changePassword(UUID.fromString(principal.getId()), request);
         return ResponseEntity.ok().build();
     }
 

@@ -2,7 +2,7 @@ package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.domain.exception.UnauthorizedException;
 import com.atelie.ecommerce.application.dto.marketing.ProductSubscriptionResponse;
-import com.atelie.ecommerce.application.dto.marketing.SubscriptionRequest;
+import com.atelie.ecommerce.application.dto.marketing.ProductSubscriptionRequest;
 import com.atelie.ecommerce.application.service.marketing.ProductSubscriptionService;
 import com.atelie.ecommerce.domain.marketing.model.ProductSubscription;
 import com.atelie.ecommerce.application.security.UserPrincipal;
@@ -42,7 +42,7 @@ public class ProductSubscriptionController {
     @PostMapping
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ProductSubscriptionResponse> createSubscription(
-            @Valid @RequestBody SubscriptionRequest request, 
+            @Valid @RequestBody ProductSubscriptionRequest request, 
             Authentication authentication) {
         
         UUID userId = getAuthenticatedUserId(authentication);

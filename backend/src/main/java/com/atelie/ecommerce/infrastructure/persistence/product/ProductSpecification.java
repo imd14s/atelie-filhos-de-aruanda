@@ -95,13 +95,13 @@ public class ProductSpecification {
                 
                 if (stockFilter.equalsIgnoreCase("out")) {
                     // Out of stock (<= 0)
-                    predicates.add(cb.and(isMainVariant, cb.lessThanOrEqualTo(variantsJoin.get("stockQuantity"), 0)));
+                    predicates.add(cb.and(isMainVariant, cb.lessThanOrEqualTo(variantsJoin.get("stock"), 0)));
                 } else if (stockFilter.equalsIgnoreCase("low")) {
                     // Low stock (> 0 && <= 10) // 10 is the generic threshold for low stock alert
                     predicates.add(cb.and(
                             isMainVariant,
-                            cb.greaterThan(variantsJoin.get("stockQuantity"), 0),
-                            cb.lessThanOrEqualTo(variantsJoin.get("stockQuantity"), 10)
+                            cb.greaterThan(variantsJoin.get("stock"), 0),
+                            cb.lessThanOrEqualTo(variantsJoin.get("stock"), 10)
                     ));
                 }
             }

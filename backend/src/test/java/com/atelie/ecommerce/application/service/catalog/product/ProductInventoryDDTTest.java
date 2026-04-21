@@ -77,7 +77,7 @@ class ProductInventoryDDTTest {
                         .id(v.getId())
                         .sku(v.getSku())
                         .name(v.getName())
-                        .stockQuantity(v.getStockQuantity())
+                        .stock(v.getStock())
                         .build())
                     .toList() : List.of())
                 .build();
@@ -101,7 +101,7 @@ class ProductInventoryDDTTest {
             new InventoryScenario(
                 "Atualização de estoque em variante existente",
                 pId,
-                List.of(ProductVariant.builder().id(vExistingId).sku("SKU-1").stockQuantity(20).build()),
+                List.of(ProductVariant.builder().id(vExistingId).sku("SKU-1").stock(20).build()),
                 List.of(createVariantEntity(vExistingId, "SKU-1", 10)),
                 1,
                 false
@@ -109,7 +109,7 @@ class ProductInventoryDDTTest {
             new InventoryScenario(
                 "Adição de nova variante com estoque inicial",
                 pId,
-                List.of(ProductVariant.builder().sku("NEW-SKU").stockQuantity(50).build()),
+                List.of(ProductVariant.builder().sku("NEW-SKU").stock(50).build()),
                 new ArrayList<>(),
                 1,
                 false
@@ -157,7 +157,7 @@ class ProductInventoryDDTTest {
         ProductVariantEntity ve = new ProductVariantEntity();
         ve.setId(id);
         ve.setSku(sku);
-        ve.setStockQuantity(stock);
+        ve.setStock(stock);
         return ve;
     }
 }

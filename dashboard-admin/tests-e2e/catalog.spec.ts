@@ -32,7 +32,7 @@ interface CategoryScenario {
 interface ProductVariantScenario {
     scenarioId: string;
     variantName: string;
-    stockQuantity: number;
+    stock: number;
     expectedStatus: 'success' | 'validation_error';
 }
 
@@ -70,9 +70,9 @@ const categoryMatrix: readonly CategoryScenario[] = [
 
 // Product Variant Matrix
 const productVariantMatrix: readonly ProductVariantScenario[] = [
-    { scenarioId: 'VAR01', variantName: 'Cor: Azul', stockQuantity: 50, expectedStatus: 'success' },
-    { scenarioId: 'VAR02', variantName: 'Cor: Vermelho', stockQuantity: 0, expectedStatus: 'success' },
-    { scenarioId: 'VAR03', variantName: 'Invalid Stock', stockQuantity: -10, expectedStatus: 'validation_error' },
+    { scenarioId: 'VAR01', variantName: 'Cor: Azul', stock: 50, expectedStatus: 'success' },
+    { scenarioId: 'VAR02', variantName: 'Cor: Vermelho', stock: 0, expectedStatus: 'success' },
+    { scenarioId: 'VAR03', variantName: 'Invalid Stock', stock: -10, expectedStatus: 'validation_error' },
 ] as const;
 
 // Media Gallery Matrix
@@ -289,7 +289,7 @@ test.describe('Dashboard Phase 2: Catalog Flow - DDT Pattern', () => {
 
   // DDT: Product Variants - Multiple Scenarios
   for (const scenario of productVariantMatrix) {
-    test(`Product Variant ${scenario.scenarioId}: Add variant with stock ${scenario.stockQuantity}`, async ({ page }) => {
+    test(`Product Variant ${scenario.scenarioId}: Add variant with stock ${scenario.stock}`, async ({ page }) => {
       // First create a product to work with
       await page.goto('/products');
       await page.waitForLoadState('networkidle');
@@ -319,7 +319,7 @@ test.describe('Dashboard Phase 2: Catalog Flow - DDT Pattern', () => {
       if (await addVariantBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
         await addVariantBtn.click();
         await page.locator('#title').last().fill(scenario.variantName);
-        await page.locator('input[type="number"]').last().fill(scenario.stockQuantity.toString());
+        await page.locator('input[type="number"]').last().fill(scenario.stock.toString());
 
         const saveAllBtn = page.getByRole('button', { name: /Salvar Tudo|Salvar/i });
         if (await saveAllBtn.isVisible()) {
@@ -601,7 +601,7 @@ interface ProductVariantFullScenario {
     description: string;
     action: 'add_main' | 'add_secondary' | 'delete' | 'set_main' | 'set_main_variant';
     variantName: string;
-    stockQuantity: number;
+    stock: number;
     isMainVariant?: boolean;
     expectedResult: 'success' | 'error' | 'validation_error';
     securityLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
@@ -619,19 +619,19 @@ interface MediaFullScenario {
 // Product Variant Full Matrix - Caminhos Felizes, Edge Cases e Segurança
 const productVariantFullMatrix: readonly ProductVariantFullScenario[] = [
     // [CF] Caminho Feliz - Adicionar variante como principal
-    { scenarioId: 'PV01', description: 'Add variant as main variant (isMain)', action: 'add_main', variantName: 'Cor: Preto', stockQuantity: 100, isMainVariant: true, expectedResult: 'success', securityLevel: 'LOW' },
+    { scenarioId: 'PV01', description: 'Add variant as main variant (isMain)', action: 'add_main', variantName: 'Cor: Preto', stock: 100, isMainVariant: true, expectedResult: 'success', securityLevel: 'LOW' },
     // [CF] Caminho Feliz - Adicionar variante secundária
-    { scenarioId: 'PV02', description: 'Add secondary variant', action: 'add_secondary', variantName: 'Cor: Branco', stockQuantity: 50, isMainVariant: false, expectedResult: 'success', securityLevel: 'LOW' },
+    { scenarioId: 'PV02', description: 'Add secondary variant', action: 'add_secondary', variantName: 'Cor: Branco', stock: 50, isMainVariant: false, expectedResult: 'success', securityLevel: 'LOW' },
     // [CF] Caminho Feliz - Definir variante como principal
-    { scenarioId: 'PV03', description: 'Set existing variant as main', action: 'set_main_variant', variantName: 'Cor: Vermelho', stockQuantity: 30, isMainVariant: true, expectedResult: 'success', securityLevel: 'LOW' },
+    { scenarioId: 'PV03', description: 'Set existing variant as main', action: 'set_main_variant', variantName: 'Cor: Vermelho', stock: 30, isMainVariant: true, expectedResult: 'success', securityLevel: 'LOW' },
     // [CE] Caso de Borda - Adicionar variante com estoque zero
-    { scenarioId: 'PV04', description: 'Add variant with zero stock (out of stock)', action: 'add_secondary', variantName: 'Cor: Cinza', stockQuantity: 0, expectedResult: 'success', securityLevel: 'LOW' },
+    { scenarioId: 'PV04', description: 'Add variant with zero stock (out of stock)', action: 'add_secondary', variantName: 'Cor: Cinza', stock: 0, expectedResult: 'success', securityLevel: 'LOW' },
     // [CE] Caso de Borda - Estoque negativo deve falhar
-    { scenarioId: 'PV05', description: 'Add variant with negative stock - validation error', action: 'add_secondary', variantName: 'Cor: Inválido', stockQuantity: -5, expectedResult: 'validation_error', securityLevel: 'MEDIUM' },
+    { scenarioId: 'PV05', description: 'Add variant with negative stock - validation error', action: 'add_secondary', variantName: 'Cor: Inválido', stock: -5, expectedResult: 'validation_error', securityLevel: 'MEDIUM' },
     // [SI] Segurança - SQL Injection no nome da variante
-    { scenarioId: 'PV06', description: 'SQL Injection in variant name - should be sanitized', action: 'add_secondary', variantName: "'; DROP TABLE variants;--", stockQuantity: 10, expectedResult: 'success', securityLevel: 'CRITICAL' },
+    { scenarioId: 'PV06', description: 'SQL Injection in variant name - should be sanitized', action: 'add_secondary', variantName: "'; DROP TABLE variants;--", stock: 10, expectedResult: 'success', securityLevel: 'CRITICAL' },
     // [SI] Segurança - XSS no nome da variante
-    { scenarioId: 'PV07', description: 'XSS in variant name - should be sanitized', action: 'add_secondary', variantName: '<script>alert("xss")</script>', stockQuantity: 10, expectedResult: 'success', securityLevel: 'CRITICAL' },
+    { scenarioId: 'PV07', description: 'XSS in variant name - should be sanitized', action: 'add_secondary', variantName: '<script>alert("xss")</script>', stock: 10, expectedResult: 'success', securityLevel: 'CRITICAL' },
 ] as const;
 
 // Media Gallery Full Matrix - Covers the user's specific workflow
@@ -704,7 +704,7 @@ test.describe('Dashboard Phase 3: Product Variants & Media - Full DDT Coverage',
                     
                     // Fill stock
                     const stockInput = page.locator('input[type="number"]').last();
-                    await stockInput.fill(scenario.stockQuantity.toString());
+                    await stockInput.fill(scenario.stock.toString());
 
                     // If isMainVariant should be set
                     if (scenario.isMainVariant) {

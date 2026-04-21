@@ -26,7 +26,7 @@ class ProductDtoTest {
         ProductResponse response = ProductResponse.builder()
                 .id(UUID.randomUUID())
                 .name("Test Product")
-                .stockQuantity(50)
+                .stock(50)
                 .categoryId(categoryId)
                 .discountPercentage(10)
                 .build();

@@ -31,8 +31,7 @@ public class ProductResponse extends RepresentationModel<ProductResponse> {
     private BigDecimal originalPrice;
     private BigDecimal lastNotifiedPrice;
 
-    @JsonProperty("stock")
-    private Integer stockQuantity;
+    private Integer stock;
 
     private BigDecimal weight;
     private BigDecimal height;

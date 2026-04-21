@@ -38,11 +38,11 @@ const mockProduct: Product = {
     slug: 'produto-raiz',
     description: 'Descrição do produto-raiz',
     price: 100,
-    stockQuantity: 10,
+    stock: 10,
     parentVariantId: 'v1',
     variants: [
-        { id: 'v1', name: 'Vermelho', price: 90, stockQuantity: 10, active: true, color: 'Vermelho', images: [] },
-        { id: 'v2', name: 'Azul', price: 110, stockQuantity: 5, active: true, color: 'Azul', images: [] }
+        { id: 'v1', name: 'Vermelho', price: 90, stock: 10, active: true, color: 'Vermelho', images: [] },
+        { id: 'v2', name: 'Azul', price: 110, stock: 5, active: true, color: 'Azul', images: [] }
     ],
     images: ['img-raiz.png'],
     categoryId: 'cat-1',

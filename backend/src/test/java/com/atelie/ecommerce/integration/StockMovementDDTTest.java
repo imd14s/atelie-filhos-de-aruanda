@@ -180,7 +180,7 @@ public class StockMovementDDTTest {
                 .product(product)
                 .sku("SKU-ESTOQUE-001")
                 .price(new BigDecimal("100.00"))
-                .stockQuantity(10)
+                .stock(10)
                 .active(true)
                 .build();
         variant = variantRepository.save(variant);
@@ -325,7 +325,7 @@ public class StockMovementDDTTest {
                 "variants": [
                     {
                         "id": "%s",
-                        "stockQuantity": 15
+                        "stock": 15
                     }
                 ]
             }

@@ -257,7 +257,7 @@ const ProductPage: React.FC = () => {
     const hasDiscount = originalPrice !== null && originalPrice > displayPrice;
     const discountPercentage = (hasDiscount && originalPrice) ? Math.round(((originalPrice - displayPrice) / originalPrice) * 100) : 0;
 
-    const displayStock = currentVariant ? currentVariant.stockQuantity : product?.stockQuantity || 0;
+    const displayStock = currentVariant ? currentVariant.stock : product?.stock || 0;
     const isOutOfStock = displayStock <= 0;
 
     const handleReviewAdded = useCallback((newReview: Review) => {

@@ -75,7 +75,7 @@ class ProductVariantControllerIntegrationTest {
             .sku("SKU-TEST-001")
             .gtin("2123456789012")
             .price(BigDecimal.valueOf(99.90))
-            .stockQuantity(10)
+            .stock(10)
             .color("Azul")
             .size("M")
             .build();

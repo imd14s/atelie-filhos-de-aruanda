@@ -18,7 +18,6 @@ interface RawProduct {
     price?: string | number;
     description?: string;
     stock?: string | number;
-    stockQuantity?: string | number;
     category?: string | { id: string };
     categoryId?: string;
     averageRating?: number;
@@ -34,7 +33,6 @@ interface RawVariant {
     name?: string;
     price?: string | number;
     stock?: string | number;
-    stockQuantity?: string | number;
     images?: unknown[];
     imageUrl?: string;
     [key: string]: unknown;
@@ -52,7 +50,7 @@ export const normalizeProduct = (p: RawProduct | null | undefined, requestedId?:
         name: String(p.title || p.name || ''),
         price: Number(p.price || 0),
         description: String(p.description || ''),
-        stockQuantity: Number(p.stock ?? p.stockQuantity ?? 0),
+        stock: Number(p.stock ?? 0),
         categoryId: p.categoryId || (typeof p.category === 'string' ? p.category : p.category?.id) || null,
         averageRating: p.averageRating ?? null,
         totalReviews: Number(p.totalReviews ?? 0),
@@ -68,7 +66,7 @@ export const normalizeProduct = (p: RawProduct | null | undefined, requestedId?:
                 name: String(v.title || v.name || ''),
                 price: Number(v.price || 0),
                 description: String(v.description || ''),
-                stockQuantity: Number(v.stockQuantity ?? v.stock ?? 0),
+                stock: Number(v.stock ?? 0),
                 imageUrl: v.imageUrl || undefined,
                 images: Array.isArray(v.images) ? v.images.map(String) : []
             } as Variant;
@@ -86,7 +84,7 @@ export const normalizeProduct = (p: RawProduct | null | undefined, requestedId?:
                 price: selectedVariant.price,
                 imageUrl: selectedVariant.imageUrl || baseProduct.imageUrl,
                 images: selectedVariant.images.length > 0 ? selectedVariant.images : baseProduct.images,
-                stockQuantity: selectedVariant.stockQuantity,
+                stock: selectedVariant.stock,
                 parentVariantId: baseProduct.id // Referência ao pai
             };
         }

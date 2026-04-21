@@ -48,7 +48,7 @@ class ProductSpecificationTest {
         v1.setId(UUID.randomUUID());
         v1.setSku("VELA-7");
         v1.setName("Vela de 7 Dias");
-        v1.setStockQuantity(5);
+        v1.setStock(5);
         
         entityManager.persistAndFlush(p1);
 
@@ -63,7 +63,7 @@ class ProductSpecificationTest {
         v2.setId(UUID.randomUUID());
         v2.setSku("TRIDENTE-01");
         v2.setName("Tridente de Exú");
-        v2.setStockQuantity(0);
+        v2.setStock(0);
 
         entityManager.persistAndFlush(p2);
         
@@ -77,7 +77,7 @@ class ProductSpecificationTest {
         v3.setId(UUID.randomUUID());
         v3.setSku("INC-01");
         v3.setName("Incenso Inativo");
-        v3.setStockQuantity(100);
+        v3.setStock(100);
 
         entityManager.persistAndFlush(p3);
     }

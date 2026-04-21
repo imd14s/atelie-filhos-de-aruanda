@@ -21,8 +21,7 @@ public class ProductVariantResponse {
     private String name;
     private String description;
     
-    @JsonProperty("stock")
-    private Integer stockQuantity;
+    private Integer stock;
     private String color;
     private String size;
     private String imageUrl;
