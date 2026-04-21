@@ -27,20 +27,20 @@ backend/src/main/java/com/atelie/ecommerce/
     │   ├── JpaProductRepository.java
     │   └── entity/
     └── service/media/
-        └── CloudinaryService.java
+        └── S3StorageService.java
 ```
 
 ## 3. Tecnologias e Plugins
 - **Framework:** Spring Boot 3.x + Spring Cache
 - **Mapeamento:** MapStruct (ProductPersistenceMapper)
-- **Upload:** Cloudinary (imagens/videos)
+- **Upload:** S3/MinIO (imagens/videos)
 - **Transações:** @Transactional
 - **Eventos:** ApplicationEventPublisher
 
 ## 4. Dependências Relacionadas
 - `ProductGateway` (Porta de acesso a produtos)
 - `CategoryGateway` (Porta de acesso a categorias)
-- `CloudinaryService` (Upload de mídia)
+- `S3StorageService` (Upload de mídia)
 - `InventoryService` (Gestão de estoque)
 - `ProductPersistenceMapper` (Conversão Entity ↔ Domain)
 - `AiContentService` (Geração de IA)
@@ -85,7 +85,7 @@ public class Product {
 ```json
 {
   "id": "uuid-a1b2c3d4",
-  "url": "https://res.cloudinary.com/.../image.jpg"
+  "url": "http://localhost:9000/atelie-media/image.jpg"
 }
 ```
 
@@ -110,20 +110,20 @@ public class Product {
 ↓
 9. Publish ProductSavedEvent(isNew=true)
 ↓
-10. Upload images to Cloudinary (se houver imagens) → cidMap
+10. Upload images to S3/MinIO (se houver imagens) → keyMap
 ↓
-11. sanitizeAndMapEntityImages (processa media com URLs do Cloudinary)
+11. sanitizeAndMapEntityImages (processa media com URLs do S3)
 ↓
 12. Save → ProductEntity (apenas se houve upload de imagens)
 ↓
 13. Return persistenceMapper.toDomain(saved)
 ```
 
-> **Importante:** O upload para o Cloudinary (passo 10) ocorre **após** o salvamento inicial do produto no banco de dados (passo 8). Isso garante que:
+> **Importante:** O upload para o S3 (passo 10) ocorre **após** o salvamento inicial do produto no banco de dados (passo 8). Isso garante que:
 > - Validações de SKU e regras de negócio são verificadas antes de qualquer upload
-> - Não há lixo no Cloudinary se validações falharem
+> - Não há lixo no S3 se validações falharem
 > - A transação do banco é atômica (produto válido)
-> - Servidor externo (Cloudinary) é acionado apenas após garantia de consistência
+> - Servidor externo (S3/MinIO) é acionado apenas após garantia de consistência
 > - O processamento de mídia (sanitizeAndMapEntityImages) ocorre sempre, mesmo sem upload
 
 ## 7. Regras de Negócio
@@ -160,12 +160,12 @@ public class Product {
 - **Cenário:** Criação de produto sem imagens
 - Given: Product válido sem imagens
 - When: saveProduct() chamado
-- Then: Produto salvo sem upload para Cloudinary
+- Then: Produto salvo sem upload para S3
 
 - **Cenário:** Criação de produto com imagens
 - Given: Product válido com MultipartFile[]
 - When: saveProduct() chamado
-- Then: 1) Produto salvo no banco, 2) Upload para Cloudinary realizado, 3) URLs atualizadas
+- Then: 1) Produto salvo no banco, 2) Upload para S3 realizado, 3) URLs atualizadas
 
 ### Testes de Integração
 - `ProductServiceDDTTest` - Data-driven tests
@@ -174,21 +174,22 @@ public class Product {
 ### Problemas Conhecidos (Auditoria)
 - **Refatoração CA:** ProductImageResponse movido para domain.catalog.model
 - **Violação CA:** import `api.catalog.product.dto.ProductImageResponse` encontrado - corrigido
-- **Fluxo de Upload:** Upload de imagens movido para pós-transação para evitar lixo no Cloudinary em caso de falha de validação
+- **Fluxo de Upload:** Upload de imagens movido para pós-transação para evitar lixo no S3 em caso de falha de validação
 - **Lombok Fix:** Substituido `@Builder` de classe por construtor explícito com `@Builder` em `ProductEntity` para suportar campos delegados (`name`, `description`, `price`, etc.) que são automaticamente propagados para a variante principal via `ensureMainVariant()`
 
 ## 9. Credenciais e Variáveis de Ambiente
 ```env
-# Cloudinary (formato completo: cloudinary://api_key:api_secret@cloud_name)
-# A API extrai automaticamente: cloud_name, api_key, api_secret a partir de CLOUDINARY_URL
-CLOUDINARY_URL=cloudinary://1234567890abcdef:abcdef1234567890@mycloudname
-CLOUDINARY_FOLDER=products
+# S3 / MinIO
+AWS_ACCESS_KEY=***REMOVED***
+AWS_SECRET_KEY=***REMOVED***
+S3_BUCKET=atelie-media
+S3_ENDPOINT=http://minio:9000
 
 # Cache
 SPRING_CACHE_TYPE=simple
 ```
 
-> **Nota:** O projeto utiliza apenas a variável `CLOUDINARY_URL` que contém todas as credenciais concatenadas. A biblioteca Cloudinary extrai automaticamente os valores de `cloud_name`, `api_key` e `api_secret` a partir dessa URL.
+> **Nota:** O projeto utiliza S3 compatível (MinIO ou AWS S3). A URL pública é composta por `S3_PUBLIC_URL/S3_BUCKET/key`.
 
 ---
 

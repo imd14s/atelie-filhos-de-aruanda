@@ -65,8 +65,6 @@ spring:
             enable: true
 
 # --- INTEGRAÇÕES EXTERNAS (Mapeamento de Segredos) ---
-cloudinary:
-  url: ${CLOUDINARY_URL}
 
 server:
   port: 8000
