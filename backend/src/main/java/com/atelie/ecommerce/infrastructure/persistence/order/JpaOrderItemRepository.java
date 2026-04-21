@@ -1,14 +1,14 @@
 package com.atelie.ecommerce.infrastructure.persistence.order;
 
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-
-import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.UUID;
+import com.atelie.ecommerce.infrastructure.persistence.order.OrderItemEntity;
 
 @Repository
 public interface JpaOrderItemRepository extends JpaRepository<OrderItemEntity, UUID> {

@@ -1,12 +1,13 @@
 package com.atelie.ecommerce.infrastructure.persistence.order;
 
-import lombok.*;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.util.Set;
 import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity

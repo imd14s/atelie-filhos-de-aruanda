@@ -1,18 +1,19 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing.gateway;
 
-import com.atelie.ecommerce.domain.marketing.gateway.ProductFavoriteGateway;
-import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductFavoriteRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductFavoriteEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
-import com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO;
+import com.atelie.ecommerce.domain.marketing.gateway.ProductFavoriteGateway;
+import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductFavoriteRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductFavoriteEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 
 @Component
 @RequiredArgsConstructor

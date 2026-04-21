@@ -1,8 +1,9 @@
 package com.atelie.ecommerce.domain.marketing;
 
-import com.atelie.ecommerce.domain.catalog.model.Product;
 import java.time.LocalDateTime;
 import java.util.UUID;
+
+import com.atelie.ecommerce.domain.catalog.model.Product;
 
 /**
  * Modelo de domínio enriquecido para um item do histórico de visualizações.

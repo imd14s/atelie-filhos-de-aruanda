@@ -1,5 +1,13 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
 import com.atelie.ecommerce.domain.marketing.gateway.CouponGateway;
 import com.atelie.ecommerce.domain.marketing.gateway.CouponUserUsageGateway;
@@ -12,10 +20,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.*;
 
 @Slf4j
 @Service

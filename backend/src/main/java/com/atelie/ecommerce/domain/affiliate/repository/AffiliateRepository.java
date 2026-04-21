@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.domain.affiliate.repository;
 
-import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+
+import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
 
 public interface AffiliateRepository {
     Optional<Affiliate> findById(UUID affiliateId);

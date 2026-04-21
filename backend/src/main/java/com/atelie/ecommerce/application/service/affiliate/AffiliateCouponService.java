@@ -1,10 +1,8 @@
 package com.atelie.ecommerce.application.service.affiliate;
 
-import com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon;
-import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
 import java.util.UUID;
+import com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon;
 
 @Service
 public interface AffiliateCouponService {

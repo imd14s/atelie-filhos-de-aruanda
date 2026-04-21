@@ -1,7 +1,23 @@
 package com.atelie.ecommerce.api.affiliate;
+
+import java.util.List;
+import java.util.UUID;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 import com.atelie.ecommerce.api.affiliate.mapper.AffiliateCommissionMapper;
 import com.atelie.ecommerce.api.affiliate.mapper.AffiliateMapper;
-import com.atelie.ecommerce.application.dto.affiliate.*;
+import com.atelie.ecommerce.application.dto.affiliate.AffiliateCommissionDTO;
+import com.atelie.ecommerce.application.dto.affiliate.AffiliateCouponDTO;
+import com.atelie.ecommerce.application.dto.affiliate.AffiliateDTO;
+import com.atelie.ecommerce.application.dto.affiliate.AffiliateMetricsDTO;
+import com.atelie.ecommerce.application.dto.affiliate.AffiliateSupportMessageRequest;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateCommissionService;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService;
@@ -13,13 +29,6 @@ import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
-import java.util.List;
-import java.util.UUID;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
 
 
 

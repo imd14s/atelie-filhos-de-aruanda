@@ -1,11 +1,12 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing.entity;
 
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import java.io.Serializable;
+import java.time.LocalDateTime;
+
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import jakarta.persistence.*;
 import lombok.*;
-import java.time.LocalDateTime;
-import java.io.Serializable;
 
 @Entity
 @Table(name = "product_favorites")

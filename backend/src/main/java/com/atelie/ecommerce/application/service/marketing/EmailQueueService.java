@@ -1,19 +1,18 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
 import com.atelie.ecommerce.domain.marketing.event.EmailCreatedEvent;
 import com.atelie.ecommerce.domain.marketing.gateway.EmailQueueGateway;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.UUID;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Service for managing the email queue.
@@ -64,7 +63,7 @@ public class EmailQueueService {
     }
 
     @Transactional
-    public EmailQueue save(EmailQueue domain) {
+    public EmailQueue saveEmail(EmailQueue domain) {
         EmailQueue saved = emailQueueGateway.save(domain);
         eventPublisher.publishEvent(new EmailCreatedEvent(saved.getId(), saved.getPriority()));
         return saved;

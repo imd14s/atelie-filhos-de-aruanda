@@ -1,13 +1,13 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing;
 
+import java.util.Optional;
+
 import com.atelie.ecommerce.domain.marketing.gateway.AbandonedCartGateway;
 import com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.AbandonedCartConfigEntity;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.mapper.AbandonedCartPersistenceMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-
-import java.util.Optional;
 
 @Component
 @RequiredArgsConstructor

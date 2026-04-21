@@ -1,10 +1,12 @@
 package com.atelie.ecommerce.application.service.file;
 
-import com.atelie.ecommerce.domain.exception.MediaStorageException;
-import com.atelie.ecommerce.domain.media.MediaGateway;
+import java.io.IOException;
+
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-import java.io.IOException;
+
+import com.atelie.ecommerce.domain.exception.MediaStorageException;
+import com.atelie.ecommerce.domain.media.MediaGateway;
 
 /**
  * @deprecated Use MediaGateway instead.

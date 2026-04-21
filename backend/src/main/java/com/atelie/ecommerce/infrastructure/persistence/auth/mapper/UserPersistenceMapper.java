@@ -1,11 +1,12 @@
 package com.atelie.ecommerce.infrastructure.persistence.auth.mapper;
 
-import com.atelie.ecommerce.domain.auth.model.User;
-import com.atelie.ecommerce.domain.auth.model.Role;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
+
+import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.domain.auth.model.Role;
+import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 
 @Mapper(componentModel = "spring")
 public interface UserPersistenceMapper {

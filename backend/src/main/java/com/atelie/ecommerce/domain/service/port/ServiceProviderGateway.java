@@ -2,12 +2,13 @@ package com.atelie.ecommerce.domain.service.port;
 
 import com.atelie.ecommerce.domain.service.model.ServiceProvider;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface ServiceProviderGateway {
     List<ServiceProvider> findEnabledByTypeOrdered(ServiceType type);

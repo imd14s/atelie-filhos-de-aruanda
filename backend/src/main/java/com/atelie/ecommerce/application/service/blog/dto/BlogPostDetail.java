@@ -1,10 +1,11 @@
 package com.atelie.ecommerce.application.service.blog.dto;
 
-import com.atelie.ecommerce.domain.blog.model.BlogPost;
-import lombok.Builder;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
+
+import com.atelie.ecommerce.domain.blog.model.BlogPost;
+import lombok.Builder;
 
 @Builder
 public record BlogPostDetail(

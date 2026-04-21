@@ -1,5 +1,8 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import java.io.UnsupportedEncodingException;
+import java.util.Properties;
+
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.domain.marketing.model.EmailConfig;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
@@ -11,9 +14,6 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
-
-import java.io.UnsupportedEncodingException;
-import java.util.Properties;
 
 @Service
 public class EmailService {

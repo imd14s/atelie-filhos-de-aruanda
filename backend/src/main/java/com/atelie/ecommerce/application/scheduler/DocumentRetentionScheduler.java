@@ -1,15 +1,15 @@
 package com.atelie.ecommerce.application.scheduler;
 
+import java.time.OffsetDateTime;
+import java.util.List;
+
+import com.atelie.ecommerce.domain.media.MediaStorageProvider;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
-import com.atelie.ecommerce.domain.media.MediaStorageProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.OffsetDateTime;
-import java.util.List;
 
 @Component
 @Slf4j

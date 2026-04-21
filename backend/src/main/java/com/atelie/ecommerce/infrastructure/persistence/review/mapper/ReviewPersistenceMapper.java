@@ -1,16 +1,18 @@
 package com.atelie.ecommerce.infrastructure.persistence.review.mapper;
 
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import jakarta.persistence.EntityManager;
+
+import org.springframework.stereotype.Component;
+
 import com.atelie.ecommerce.domain.catalog.model.Review;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.review.ReviewEntity;
 import com.atelie.ecommerce.infrastructure.persistence.review.ReviewMediaEntity;
-import org.springframework.stereotype.Component;
-
-import jakarta.persistence.EntityManager;
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Component
 public class ReviewPersistenceMapper {

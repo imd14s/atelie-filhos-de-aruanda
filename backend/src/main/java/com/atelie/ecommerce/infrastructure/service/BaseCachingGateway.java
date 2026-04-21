@@ -1,12 +1,13 @@
 package com.atelie.ecommerce.infrastructure.service;
 
-import com.atelie.ecommerce.application.service.config.DynamicConfigService;
-import com.atelie.ecommerce.domain.common.event.EntityChangedEvent;
-import org.springframework.context.event.EventListener;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+
+import com.atelie.ecommerce.application.service.config.DynamicConfigService;
+import com.atelie.ecommerce.domain.common.event.EntityChangedEvent;
+import org.springframework.context.event.EventListener;
 
 public abstract class BaseCachingGateway {
     protected final DynamicConfigService configService;

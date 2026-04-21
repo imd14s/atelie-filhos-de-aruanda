@@ -1,14 +1,17 @@
 package com.atelie.ecommerce.api.catalog.product.mapper;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Component;
+
 import com.atelie.ecommerce.application.dto.catalog.product.ProductCreateRequest;
 import com.atelie.ecommerce.application.dto.catalog.product.ProductUpdateRequest;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductMedia;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
-import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.stream.Collectors;
-import org.springframework.stereotype.Component;
 
 
 

@@ -41,7 +41,7 @@ public interface ProductGateway {
 
     Page<Product> fullTextSearch(String query, Pageable pageable);
 
-    Page<Product> findByCategory_Id(UUID categoryId, Pageable pageable);
+    Page<Product> findByCategoryId(UUID categoryId, Pageable pageable);
 
     Page<Product> searchAndFilter(String searchTerm, UUID categoryId, BigDecimal minPrice, BigDecimal maxPrice, Boolean active, Pageable pageable);
 

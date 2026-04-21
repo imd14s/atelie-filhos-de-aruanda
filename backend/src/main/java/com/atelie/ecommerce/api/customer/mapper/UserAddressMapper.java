@@ -1,10 +1,11 @@
 package com.atelie.ecommerce.api.customer.mapper;
-import com.atelie.ecommerce.application.dto.customer.UserAddressRequest;
-import com.atelie.ecommerce.application.dto.customer.UserAddressResponse;
-import com.atelie.ecommerce.domain.customer.model.UserAddress;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
+
+import com.atelie.ecommerce.application.dto.customer.UserAddressRequest;
+import com.atelie.ecommerce.application.dto.customer.UserAddressResponse;
+import com.atelie.ecommerce.domain.customer.model.UserAddress;
 
 
 

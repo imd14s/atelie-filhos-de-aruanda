@@ -223,13 +223,13 @@ productId = UUID.randomUUID();
         Pageable p = PageRequest.of(0, 10);
         UUID catId = UUID.randomUUID();
 
-        lenient().when(productGateway.findByCategory_Id(any(UUID.class), any(Pageable.class))).thenReturn(Page.empty());
+        lenient().when(productGateway.findByCategoryId(any(UUID.class), any(Pageable.class))).thenReturn(Page.empty());
         lenient().when(productGateway.findByActiveTrue(any())).thenReturn(Page.empty());
 
         productService.searchAndFilterProducts(null, catId, null, p);
         productService.searchAndFilterProducts(null, null, null, p);
 
-        verify(productGateway, atLeastOnce()).findByCategory_Id(any(UUID.class), any(Pageable.class));
+        verify(productGateway, atLeastOnce()).findByCategoryId(any(UUID.class), any(Pageable.class));
         verify(productGateway, atLeastOnce()).findByActiveTrue(eq(p));
     }
 

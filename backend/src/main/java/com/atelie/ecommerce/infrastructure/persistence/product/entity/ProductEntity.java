@@ -1,15 +1,22 @@
 package com.atelie.ecommerce.infrastructure.persistence.product.entity;
 
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.BatchSize;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
+
+import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 
 @Entity
 @Table(name = "products")

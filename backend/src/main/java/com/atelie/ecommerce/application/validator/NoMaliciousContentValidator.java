@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.application.validator;
 
+import java.util.regex.Pattern;
+
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import org.springframework.stereotype.Component;
-
-import java.util.regex.Pattern;
 
 @Component
 public class NoMaliciousContentValidator implements ConstraintValidator<NoMaliciousContent, String> {

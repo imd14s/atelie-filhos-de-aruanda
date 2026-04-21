@@ -1,12 +1,13 @@
 package com.atelie.ecommerce.infrastructure.bootstrap;
 
-import com.atelie.ecommerce.application.service.auth.UserApplicationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
+
+import com.atelie.ecommerce.application.service.auth.UserApplicationService;
 
 /**
  * AdminBootstrap

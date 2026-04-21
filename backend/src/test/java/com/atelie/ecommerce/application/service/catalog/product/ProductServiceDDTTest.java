@@ -323,9 +323,9 @@ if ("query".equals(scenario.searchField())) {
         productService.searchAndFilterProducts("teste", null, null, pageable);
         verify(productGateway).fullTextSearch(eq("teste"), any());
     } else if ("category".equals(scenario.searchField())) {
-        when(productGateway.findByCategory_Id(eq(scenario.categoryId()), any())).thenReturn(page);
+        when(productGateway.findByCategoryId(eq(scenario.categoryId()), any())).thenReturn(page);
         productService.searchAndFilterProducts(null, scenario.categoryId(), null, pageable);
-        verify(productGateway).findByCategory_Id(eq(scenario.categoryId()), any());
+        verify(productGateway).findByCategoryId(eq(scenario.categoryId()), any());
     }
     }
 

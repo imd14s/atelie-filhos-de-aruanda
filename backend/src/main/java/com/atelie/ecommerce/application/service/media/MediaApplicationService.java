@@ -1,13 +1,12 @@
 package com.atelie.ecommerce.application.service.media;
 
-import com.atelie.ecommerce.domain.exception.MediaStorageException;
-import com.atelie.ecommerce.domain.media.MediaGateway;
-import com.atelie.ecommerce.domain.media.model.MediaAsset;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.util.Optional;
+import com.atelie.ecommerce.domain.exception.MediaStorageException;
+import com.atelie.ecommerce.domain.media.MediaGateway;
+import com.atelie.ecommerce.domain.media.model.MediaAsset;
 
 /**
  * Serviço de Aplicação para Gestão de Mídia.

@@ -1,20 +1,19 @@
 package com.atelie.ecommerce.infrastructure.service;
 
+import java.time.Clock;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.domain.service.model.ServiceProvider;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.mapper.ServiceProviderPersistenceMapper;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Clock;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 @Component
 public class JpaServiceProviderGateway extends BaseCachingGateway implements ServiceProviderGateway {

@@ -1,8 +1,10 @@
 package com.atelie.ecommerce.infrastructure.persistence.review;
 
-import jakarta.persistence.*;
-import lombok.Data;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import lombok.Data;
 
 @Entity
 @Table(name = "review_media")

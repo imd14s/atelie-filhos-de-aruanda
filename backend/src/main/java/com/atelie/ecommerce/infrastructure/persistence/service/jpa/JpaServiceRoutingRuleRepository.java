@@ -1,12 +1,11 @@
 package com.atelie.ecommerce.infrastructure.persistence.service.jpa;
 
-import com.atelie.ecommerce.domain.service.model.ServiceType;
-import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceRoutingRuleEntity;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+import com.atelie.ecommerce.domain.service.model.ServiceType;
+import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceRoutingRuleEntity;
 
 @Repository
 public interface JpaServiceRoutingRuleRepository extends JpaRepository<ServiceRoutingRuleEntity, UUID> {

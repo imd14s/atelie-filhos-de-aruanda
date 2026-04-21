@@ -1,9 +1,13 @@
 package com.atelie.ecommerce.application.service.cart;
 
-import com.atelie.ecommerce.domain.cart.dto.CartSyncRequest;
-import com.atelie.ecommerce.domain.exception.BusinessException;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.domain.cart.dto.CartSyncRequest;
 import com.atelie.ecommerce.domain.cart.gateway.CartGateway;
 import com.atelie.ecommerce.domain.cart.model.Cart;
 import com.atelie.ecommerce.domain.cart.model.CartItem;
@@ -11,15 +15,11 @@ import com.atelie.ecommerce.domain.catalog.gateway.ProductGateway;
 import com.atelie.ecommerce.domain.catalog.gateway.ProductVariantGateway;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
+import com.atelie.ecommerce.domain.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Serviço responsável pela gestão do carrinho de compras.

@@ -1,16 +1,16 @@
 package com.atelie.ecommerce.infrastructure.persistence.affiliate.repository;
 
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
 import com.atelie.ecommerce.domain.affiliate.repository.AffiliateRepository;
 import com.atelie.ecommerce.infrastructure.persistence.affiliate.entity.AffiliateEntity;
 import com.atelie.ecommerce.infrastructure.persistence.affiliate.mapper.AffiliatePersistenceMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor

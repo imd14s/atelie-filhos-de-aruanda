@@ -13,11 +13,11 @@ public record NewsletterMessageResponse(
     String email,
     LocalDateTime timestamp
 ) {
-    public static NewsletterMessageResponse of(String message, String email) {
+    public static NewsletterMessageResponse ofEntity(String message, String email) {
         return new NewsletterMessageResponse(message, email, LocalDateTime.now());
     }
 
-    public static NewsletterMessageResponse of(String message) {
+    public static NewsletterMessageResponse ofEntity(String message) {
         return new NewsletterMessageResponse(message, null, LocalDateTime.now());
     }
 }

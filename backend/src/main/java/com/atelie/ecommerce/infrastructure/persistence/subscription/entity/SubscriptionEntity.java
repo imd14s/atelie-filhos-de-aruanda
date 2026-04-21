@@ -1,14 +1,16 @@
 package com.atelie.ecommerce.infrastructure.persistence.subscription.entity;
 
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import com.atelie.ecommerce.infrastructure.persistence.customer.entity.UserAddressEntity;
-import jakarta.persistence.*;
-import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.infrastructure.persistence.customer.entity.UserAddressEntity;
 
 @Entity
 @Table(name = "subscriptions")

@@ -1,12 +1,15 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing.entity;
 
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import jakarta.persistence.*;
-import lombok.*;
-import java.time.LocalDateTime;
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+
+import lombok.*;
 
 @Entity
 @Table(name = "product_view_history")

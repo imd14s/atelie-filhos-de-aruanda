@@ -1,13 +1,9 @@
 package com.atelie.ecommerce.application.service.subscription;
 
-import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.domain.exception.MediaStorageException;
-import com.atelie.ecommerce.domain.media.MediaGateway;
-import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionPlanGateway;
-import com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan;
-import com.atelie.ecommerce.application.service.subscription.SubscriptionPriceCalculator.PriceBreakdown;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanTemplateEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionPlanTemplateRepository;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -15,9 +11,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.UUID;
+import com.atelie.ecommerce.application.service.subscription.SubscriptionPriceCalculator.PriceBreakdown;
+import com.atelie.ecommerce.domain.exception.MediaStorageException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.media.MediaGateway;
+import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionPlanGateway;
+import com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanTemplateEntity;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionPlanTemplateRepository;
 
 @Service
 @RequiredArgsConstructor
@@ -48,7 +49,7 @@ private final com.atelie.ecommerce.infrastructure.persistence.subscription.repos
 
     @CacheEvict(value = "subscription-plans", allEntries = true)
     @Transactional
-    public SubscriptionPlan save(SubscriptionPlan domain, MultipartFile image) {
+    public SubscriptionPlan savePlan(SubscriptionPlan domain, MultipartFile image) {
         
         if (domain.getId() == null) {
             domain.setId(UUID.randomUUID());

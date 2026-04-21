@@ -1,16 +1,15 @@
 package com.atelie.ecommerce.infrastructure.persistence.config;
 
-import com.atelie.ecommerce.domain.config.SystemConfig;
-import com.atelie.ecommerce.domain.config.SystemConfigGateway;
-import com.atelie.ecommerce.infrastructure.persistence.config.JpaSystemConfigRepository;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
-
-import java.util.List;
-import java.util.Optional;
+import com.atelie.ecommerce.domain.config.SystemConfig;
+import com.atelie.ecommerce.domain.config.SystemConfigGateway;
+import com.atelie.ecommerce.infrastructure.persistence.config.JpaSystemConfigRepository;
 
 /**
  * JpaSystemConfigGateway.

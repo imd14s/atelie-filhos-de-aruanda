@@ -1,11 +1,14 @@
 package com.atelie.ecommerce.application.dto.auth;
 
-import com.atelie.ecommerce.application.validator.ValidPassword;
-import com.atelie.ecommerce.application.validator.ValidPhoneBR;
+import java.time.LocalDate;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import java.time.LocalDate;
+
+import com.atelie.ecommerce.application.validator.ValidPassword;
+import com.atelie.ecommerce.application.validator.ValidPhoneBR;
+
 import lombok.Data;
 
 

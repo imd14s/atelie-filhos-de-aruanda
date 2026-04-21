@@ -1,9 +1,10 @@
 package com.atelie.ecommerce.domain.customer.gateway;
 
-import com.atelie.ecommerce.domain.customer.model.UserAddress;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+
+import com.atelie.ecommerce.domain.customer.model.UserAddress;
 
 /**
  * Porto (Port) para Gestão de Endereços de Clientes.

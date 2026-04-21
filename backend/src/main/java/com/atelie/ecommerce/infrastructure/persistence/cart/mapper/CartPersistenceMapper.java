@@ -1,5 +1,7 @@
 package com.atelie.ecommerce.infrastructure.persistence.cart.mapper;
 
+import java.util.List;
+
 import com.atelie.ecommerce.domain.cart.model.Cart;
 import com.atelie.ecommerce.domain.cart.model.CartItem;
 import com.atelie.ecommerce.infrastructure.persistence.cart.CartEntity;
@@ -9,8 +11,6 @@ import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEnt
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
-
-import java.util.List;
 
 /**
  * Mapper para conversão entre a camada de Persistência (Entity) e a camada de Domínio (Model).

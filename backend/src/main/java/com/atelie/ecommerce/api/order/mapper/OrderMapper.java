@@ -1,10 +1,12 @@
 package com.atelie.ecommerce.api.order.mapper;
+
+import java.math.BigDecimal;
+import java.util.UUID;
+
 import com.atelie.ecommerce.application.dto.order.OrderItemResponse;
 import com.atelie.ecommerce.application.dto.order.OrderResponse;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderItem;
-import java.math.BigDecimal;
-import java.util.UUID;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;

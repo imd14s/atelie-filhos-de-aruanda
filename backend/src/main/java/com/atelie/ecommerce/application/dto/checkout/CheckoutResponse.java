@@ -1,7 +1,8 @@
 package com.atelie.ecommerce.application.dto.checkout;
 
-import com.atelie.ecommerce.application.dto.payment.PaymentResponse;
 import java.util.UUID;
+
+import com.atelie.ecommerce.application.dto.payment.PaymentResponse;
 
 
 

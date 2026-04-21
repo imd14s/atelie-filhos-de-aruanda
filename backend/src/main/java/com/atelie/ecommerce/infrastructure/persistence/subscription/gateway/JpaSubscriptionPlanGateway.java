@@ -1,20 +1,19 @@
 package com.atelie.ecommerce.infrastructure.persistence.subscription.gateway;
 
-import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionPlanGateway;
-import com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionFrequencyRuleEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionPlanRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import java.util.ArrayList;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionPlanGateway;
+import com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionFrequencyRuleEntity;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanEntity;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanProductEntity;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionPlanRepository;
 
 @Component
 @RequiredArgsConstructor

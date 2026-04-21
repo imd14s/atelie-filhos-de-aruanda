@@ -1,6 +1,5 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing.entity;
 
-import com.atelie.ecommerce.domain.marketing.model.Coupon.CouponType;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -9,6 +8,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+
+import com.atelie.ecommerce.domain.marketing.model.Coupon.CouponType;
 
 @Entity
 @Table(name = "coupons")

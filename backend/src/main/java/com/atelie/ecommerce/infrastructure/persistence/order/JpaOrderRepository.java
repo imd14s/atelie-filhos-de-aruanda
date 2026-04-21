@@ -1,14 +1,15 @@
 package com.atelie.ecommerce.infrastructure.persistence.order;
 
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.time.OffsetDateTime;
-import java.util.UUID;
+import com.atelie.ecommerce.domain.order.model.OrderStatus;
+import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
 
 @Repository
 public interface JpaOrderRepository extends JpaRepository<OrderEntity, UUID> {
@@ -26,8 +27,8 @@ public interface JpaOrderRepository extends JpaRepository<OrderEntity, UUID> {
     @Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.status = 'PENDING'")
     long countPendingOrders();
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "items.variant.media", "user" })
-    long countByStatusNot(com.atelie.ecommerce.domain.order.model.OrderStatus status);
+@org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "items.variant.media", "user" })
+long countByStatusNot(OrderStatus status);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "items.variant.media", "user" })
     java.util.List<OrderEntity> findDistinctByCreatedAtAfter(OffsetDateTime date);
@@ -35,8 +36,8 @@ public interface JpaOrderRepository extends JpaRepository<OrderEntity, UUID> {
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "items.variant.media", "user" })
     java.util.Optional<OrderEntity> findByExternalIdAndSource(String externalId, String source);
 
-    @Query("SELECT COUNT(o) > 0 FROM OrderEntity o JOIN o.items i WHERE o.user.id = :userId AND o.status = :status AND i.product.id = :productId")
-    boolean existsByUserIdAndStatusAndProductId(UUID userId, com.atelie.ecommerce.domain.order.model.OrderStatus status, UUID productId);
+@Query("SELECT COUNT(o) > 0 FROM OrderEntity o JOIN o.items i WHERE o.user.id = :userId AND o.status = :status AND i.product.id = :productId")
+boolean existsByUserIdAndStatusAndProductId(UUID userId, OrderStatus status, UUID productId);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "items.variant.media", "user" })
     java.util.List<OrderEntity> findDistinctByUserIdOrderByCreatedAtDesc(UUID userId);

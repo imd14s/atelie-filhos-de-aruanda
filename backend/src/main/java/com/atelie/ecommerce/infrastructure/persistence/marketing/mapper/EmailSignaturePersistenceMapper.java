@@ -1,8 +1,9 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing.mapper;
 
+import org.mapstruct.Mapper;
+
 import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailSignatureEntity;
-import org.mapstruct.Mapper;
 
 @Mapper(componentModel = "spring")
 public interface EmailSignaturePersistenceMapper {

@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.domain.provider;
 
 import java.math.BigDecimal;
-import java.util.Map;
 import java.util.Collections;
+import java.util.Map;
 
 public record RouteContext(
         String country,

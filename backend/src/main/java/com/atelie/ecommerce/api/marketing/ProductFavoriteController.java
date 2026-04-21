@@ -1,4 +1,9 @@
 package com.atelie.ecommerce.api.marketing;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
 import com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO;
 import com.atelie.ecommerce.application.dto.marketing.FavoriteRequest;
 import com.atelie.ecommerce.application.dto.marketing.FavoriteResponseDTO;
@@ -6,9 +11,6 @@ import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.ProductFavoriteService;
 import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
 import jakarta.validation.Valid;
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

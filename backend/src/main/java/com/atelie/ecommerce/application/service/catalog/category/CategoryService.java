@@ -1,21 +1,22 @@
 package com.atelie.ecommerce.application.service.catalog.category;
 
-import com.atelie.ecommerce.domain.catalog.category.dto.CreateCategoryRequest;
-import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
-import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
-import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
+
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.atelie.ecommerce.domain.catalog.category.dto.CreateCategoryRequest;
+import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
+import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
+import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 
 @Service
 @lombok.RequiredArgsConstructor
@@ -75,13 +76,13 @@ public class CategoryService {
     }
 
     @Cacheable("categories")
-    public List<com.atelie.ecommerce.domain.catalog.model.Category> list() {
+    public List<com.atelie.ecommerce.domain.catalog.model.Category> listAll() {
         return repository.findAll().stream()
                 .map(this::mapToDomain)
                 .collect(java.util.stream.Collectors.toList());
     }
 
-    public Page<com.atelie.ecommerce.domain.catalog.model.Category> list(Pageable pageable) {
+    public Page<com.atelie.ecommerce.domain.catalog.model.Category> listAll(Pageable pageable) {
         return repository.findAll(pageable)
                 .map(this::mapToDomain);
     }
@@ -104,7 +105,7 @@ public void delete(UUID categoryId) {
         }
 
         // Se houver produtos vinculados (ativos ou deletados), move para 'Outros'
-        List<ProductEntity> allProducts = productRepository.findByCategory_Id(id);
+        List<ProductEntity> allProducts = productRepository.findByCategoryId(id);
         if (!allProducts.isEmpty()) {
             CategoryEntity othersCategory = repository.findByNameIgnoreCase("Outros")
                     .orElseGet(() -> {

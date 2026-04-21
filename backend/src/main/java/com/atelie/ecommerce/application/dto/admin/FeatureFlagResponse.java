@@ -1,10 +1,12 @@
 package com.atelie.ecommerce.application.dto.admin;
 
-import com.atelie.ecommerce.domain.feature.model.FeatureFlag;
 import java.time.LocalDateTime;
 import java.util.UUID;
+
 import lombok.Builder;
 import lombok.Data;
+
+import com.atelie.ecommerce.domain.feature.model.FeatureFlag;
 
 
 

@@ -1,11 +1,11 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing.mapper;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailQueueEntity;
 import org.springframework.stereotype.Component;
-
-import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Mapper para conversão entre o modelo de domínio EmailQueue e a entidade EmailQueueEntity.

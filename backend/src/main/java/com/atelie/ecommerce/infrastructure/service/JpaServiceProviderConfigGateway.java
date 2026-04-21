@@ -1,21 +1,20 @@
 package com.atelie.ecommerce.infrastructure.service;
 
-import com.atelie.ecommerce.application.service.config.DynamicConfigService;
-import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
-import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderConfigRepository;
-import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Component;
-
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Component;
+import com.atelie.ecommerce.application.service.config.DynamicConfigService;
+import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
+import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderConfigRepository;
+import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 
 @Component
 public class JpaServiceProviderConfigGateway implements ServiceProviderConfigGateway {

@@ -180,7 +180,7 @@ class CategoryServiceDDTTest {
         CategoryEntity category = new CategoryEntity("Teste", true);
         category.setId(UUID.randomUUID());
         when(repository.findById(category.getId())).thenReturn(Optional.of(category));
-        when(productRepository.findByCategory_Id(category.getId())).thenReturn(List.of());
+        when(productRepository.findByCategoryId(category.getId())).thenReturn(List.of());
 
         assertDoesNotThrow(() -> categoryService.delete(category.getId()));
         verify(repository).delete(category);

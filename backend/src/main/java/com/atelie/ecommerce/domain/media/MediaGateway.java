@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.media;
 
-import com.atelie.ecommerce.domain.media.model.MediaAsset;
 import java.util.Optional;
+import com.atelie.ecommerce.domain.media.model.MediaAsset;
 
 /**
  * Gateway para operações de armazenamento de mídia.

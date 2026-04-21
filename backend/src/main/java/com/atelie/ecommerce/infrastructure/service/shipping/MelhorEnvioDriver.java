@@ -1,8 +1,15 @@
 package com.atelie.ecommerce.infrastructure.service.shipping;
 
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
-import com.atelie.ecommerce.infrastructure.serviceengine.ServiceDriver;
-import com.atelie.ecommerce.infrastructure.serviceengine.util.DriverConfigReader;
 import com.atelie.ecommerce.application.service.shipping.J3FlexCepService;
 import com.atelie.ecommerce.application.service.shipping.MelhorEnvioAuthService;
 import com.atelie.ecommerce.domain.provider.RouteContext;
@@ -10,14 +17,9 @@ import com.atelie.ecommerce.domain.provider.RuleMatcher;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import com.atelie.ecommerce.infrastructure.serviceengine.ServiceDriver;
+import com.atelie.ecommerce.infrastructure.serviceengine.util.DriverConfigReader;
 import com.atelie.ecommerce.infrastructure.shipping.melhorenvio.MelhorEnvioClient;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
-
-import java.math.BigDecimal;
-import java.util.*;
-import java.util.stream.Collectors;
 
 @Component
 public class MelhorEnvioDriver implements ServiceDriver {

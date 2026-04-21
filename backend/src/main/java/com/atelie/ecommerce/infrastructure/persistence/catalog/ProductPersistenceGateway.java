@@ -1,5 +1,10 @@
 package com.atelie.ecommerce.infrastructure.persistence.catalog;
 
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
 import com.atelie.ecommerce.domain.catalog.gateway.ProductGateway;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
@@ -9,11 +14,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
-
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * Implementação SQL/JPA do Gateway de Produtos.
@@ -89,8 +89,8 @@ public class ProductPersistenceGateway implements ProductGateway {
     }
 
     @Override
-    public Page<Product> findByCategory_Id(UUID categoryId, Pageable pageable) {
-        return repository.findByCategory_Id(categoryId, pageable).map(mapper::toDomain);
+    public Page<Product> findByCategoryId(UUID categoryId, Pageable pageable) {
+        return repository.findByCategoryId(categoryId, pageable).map(mapper::toDomain);
     }
 
     @Override
@@ -99,7 +99,7 @@ public class ProductPersistenceGateway implements ProductGateway {
             return fullTextSearch(searchTerm, pageable);
         }
         if (categoryId != null) {
-            return findByCategory_Id(categoryId, pageable);
+            return findByCategoryId(categoryId, pageable);
         }
         return findAll(pageable);
     }

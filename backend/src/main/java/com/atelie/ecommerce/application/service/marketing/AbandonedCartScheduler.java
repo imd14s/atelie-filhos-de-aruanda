@@ -1,10 +1,11 @@
 package com.atelie.ecommerce.application.service.marketing;
 
-import com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+
+import com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig;
 
 @Service
 public class AbandonedCartScheduler {

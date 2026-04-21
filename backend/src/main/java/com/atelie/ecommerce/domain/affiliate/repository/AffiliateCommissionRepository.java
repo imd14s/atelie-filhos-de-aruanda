@@ -1,11 +1,10 @@
 package com.atelie.ecommerce.domain.affiliate.repository;
 
-import com.atelie.ecommerce.domain.affiliate.model.AffiliateCommission;
-
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import com.atelie.ecommerce.domain.affiliate.model.AffiliateCommission;
 
 public interface AffiliateCommissionRepository {
     Optional<AffiliateCommission> findById(UUID commissionId);

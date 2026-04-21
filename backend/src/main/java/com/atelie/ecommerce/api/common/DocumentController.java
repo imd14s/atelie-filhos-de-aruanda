@@ -1,4 +1,5 @@
 package com.atelie.ecommerce.api.common;
+
 import com.atelie.ecommerce.application.dto.common.DocumentValidateRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

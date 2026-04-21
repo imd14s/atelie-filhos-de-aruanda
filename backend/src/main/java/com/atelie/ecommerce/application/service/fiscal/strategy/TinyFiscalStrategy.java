@@ -1,9 +1,9 @@
 package com.atelie.ecommerce.application.service.fiscal.strategy;
 
+import java.util.UUID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
-import java.util.UUID;
 
 @Component
 @ConditionalOnProperty(name = "fiscal.provider", havingValue = "tiny", matchIfMissing = false)

@@ -1,11 +1,12 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing;
 
-import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.NewsletterSubscriberEntity;
+import java.util.Optional;
+import java.util.UUID;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.Optional;
-import java.util.UUID;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.NewsletterSubscriberEntity;
 
 @Repository
 public interface JpaNewsletterSubscriberRepository extends JpaRepository<NewsletterSubscriberEntity, UUID> {

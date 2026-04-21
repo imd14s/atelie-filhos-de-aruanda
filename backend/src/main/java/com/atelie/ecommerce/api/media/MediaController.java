@@ -1,18 +1,15 @@
 package com.atelie.ecommerce.api.media;
-import com.atelie.ecommerce.application.dto.media.MediaResponse;
-import com.atelie.ecommerce.application.service.media.MediaApplicationService;
-import com.atelie.ecommerce.domain.media.model.MediaAsset;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-
-
-
+import com.atelie.ecommerce.application.dto.media.MediaResponse;
+import com.atelie.ecommerce.application.service.media.MediaApplicationService;
+import com.atelie.ecommerce.domain.media.model.MediaAsset;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 
 /**

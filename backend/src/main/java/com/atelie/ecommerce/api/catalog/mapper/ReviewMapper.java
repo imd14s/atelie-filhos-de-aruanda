@@ -1,7 +1,9 @@
 package com.atelie.ecommerce.api.catalog.mapper;
+
+import org.springframework.stereotype.Component;
+
 import com.atelie.ecommerce.application.dto.catalog.ReviewResponse;
 import com.atelie.ecommerce.domain.catalog.model.Review;
-import org.springframework.stereotype.Component;
 
 
 

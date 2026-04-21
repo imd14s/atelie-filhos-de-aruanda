@@ -1,8 +1,10 @@
 package com.atelie.ecommerce.api.marketing;
+
+import java.util.UUID;
+
 import com.atelie.ecommerce.application.dto.marketing.EmailQueueResponse;
 import com.atelie.ecommerce.application.service.marketing.EmailQueueService;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

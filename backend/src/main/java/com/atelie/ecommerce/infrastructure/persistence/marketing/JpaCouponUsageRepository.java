@@ -1,11 +1,12 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing;
 
-import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.CouponUsageEntity;
+import java.util.List;
+import java.util.UUID;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
-import java.util.UUID;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.CouponUsageEntity;
 
 @Repository
 public interface JpaCouponUsageRepository extends JpaRepository<CouponUsageEntity, UUID> {

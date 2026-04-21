@@ -1,16 +1,18 @@
 package com.atelie.ecommerce.infrastructure.persistence.auth;
 
-import com.atelie.ecommerce.domain.auth.gateway.UserGateway;
-import com.atelie.ecommerce.domain.auth.model.User;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import com.atelie.ecommerce.infrastructure.persistence.auth.mapper.UserPersistenceMapper;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Component;
+
+import lombok.RequiredArgsConstructor;
+
+import com.atelie.ecommerce.domain.auth.gateway.UserGateway;
+import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.infrastructure.persistence.auth.mapper.UserPersistenceMapper;
 
 /**
  * Implementação SQL/JPA do Gateway de Usuários.

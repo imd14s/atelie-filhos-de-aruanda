@@ -8,6 +8,10 @@ import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 /**
  * Porto (Port) para Gestão de Variantes de Produto.
  */
+
+/**
+ * Porto (Port) para Gestão de Variantes de Produto.
+ */
 public interface ProductVariantGateway {
 
     /**

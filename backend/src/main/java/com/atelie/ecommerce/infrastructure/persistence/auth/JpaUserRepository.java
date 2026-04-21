@@ -1,11 +1,10 @@
 package com.atelie.ecommerce.infrastructure.persistence.auth;
 
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 
 @Repository
 public interface JpaUserRepository extends JpaRepository<UserEntity, UUID> {

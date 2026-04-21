@@ -1,8 +1,9 @@
 package com.atelie.ecommerce.application.dto.checkout;
 
+import java.util.UUID;
+
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import java.util.UUID;
 
 
 

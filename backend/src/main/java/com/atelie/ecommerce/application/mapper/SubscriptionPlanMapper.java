@@ -1,9 +1,10 @@
 package com.atelie.ecommerce.application.mapper;
 
+import java.util.Collections;
+import java.util.stream.Collectors;
+
 import com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanEntity;
-import java.util.stream.Collectors;
-import java.util.Collections;
 
 public class SubscriptionPlanMapper {
 

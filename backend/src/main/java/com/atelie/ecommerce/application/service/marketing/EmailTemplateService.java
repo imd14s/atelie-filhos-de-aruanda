@@ -1,18 +1,18 @@
 package com.atelie.ecommerce.application.service.marketing;
 
-import com.atelie.ecommerce.domain.marketing.gateway.EmailTemplateGateway;
-import com.atelie.ecommerce.domain.marketing.model.AutomationType;
-import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.atelie.ecommerce.domain.marketing.gateway.EmailTemplateGateway;
+import com.atelie.ecommerce.domain.marketing.model.AutomationType;
+import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
 
 @Service
 @RequiredArgsConstructor

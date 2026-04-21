@@ -1,12 +1,14 @@
 package com.atelie.ecommerce.application.service.settings;
 
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
 import com.atelie.ecommerce.domain.payment.PaymentProviderGateway;
 import com.atelie.ecommerce.domain.payment.model.PaymentProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.*;
 
 /**
  * Serviço de aplicação para gestão de configurações de pagamento.
@@ -29,7 +31,7 @@ public class PaymentSettingsService {
     }
 
     @Transactional
-    public PaymentProvider save(PaymentProvider provider) {
+    public PaymentProvider saveProvider(PaymentProvider provider) {
         return paymentGateway.save(provider);
     }
 

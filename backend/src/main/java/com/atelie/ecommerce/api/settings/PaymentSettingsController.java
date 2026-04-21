@@ -1,4 +1,9 @@
 package com.atelie.ecommerce.api.settings;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
 import com.atelie.ecommerce.application.dto.common.StatusUpdateRequest;
 import com.atelie.ecommerce.application.dto.settings.InstallmentConfigResponse;
 import com.atelie.ecommerce.application.dto.settings.PaymentProviderRequest;
@@ -7,9 +12,6 @@ import com.atelie.ecommerce.application.service.settings.PaymentSettingsService;
 import com.atelie.ecommerce.domain.payment.model.InstallmentConfig;
 import com.atelie.ecommerce.domain.payment.model.PaymentProvider;
 import jakarta.validation.Valid;
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;

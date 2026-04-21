@@ -35,7 +35,7 @@ public class DynamicConfigServiceWrapper {
         delegate.refresh();
     }
 
-    public String get(String key, String defaultValue) {
+    public String getValue(String key, String defaultValue) {
         return delegate.get(key, defaultValue);
     }
 

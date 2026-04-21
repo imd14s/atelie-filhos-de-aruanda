@@ -1,4 +1,24 @@
 package com.atelie.ecommerce.api.admin;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.atelie.ecommerce.application.dto.admin.ServiceRoutingRuleRequest;
 import com.atelie.ecommerce.application.dto.admin.ServiceRoutingRuleResponse;
 import com.atelie.ecommerce.application.service.config.ServiceRoutingRuleService;
@@ -6,15 +26,6 @@ import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.service.model.ServiceRoutingRule;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
-import jakarta.validation.Valid;
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
 
 
 
@@ -34,7 +45,7 @@ public class AdminRuleController {
     private final ServiceRoutingRuleService service;
 
     @GetMapping
-    public List<ServiceRoutingRuleResponse> list(@RequestParam(required = false) ServiceType type) {
+    public List<ServiceRoutingRuleResponse> listAll(@RequestParam(required = false) ServiceType type) {
         return service.list(type).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());

@@ -1,11 +1,11 @@
 package com.atelie.ecommerce.domain.blog.model;
 
+import java.util.UUID;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.util.UUID;
 
 /**
  * Entidade para vinculação entre Posts do Blog e Produtos da Loja.

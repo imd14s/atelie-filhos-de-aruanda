@@ -1,5 +1,10 @@
 package com.atelie.ecommerce.application.service.crm;
 
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
 import com.atelie.ecommerce.domain.crm.model.CustomerMessage;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.infrastructure.persistence.crm.CustomerMessageEntity;
@@ -7,11 +12,6 @@ import com.atelie.ecommerce.infrastructure.persistence.crm.JpaCustomerMessageRep
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor

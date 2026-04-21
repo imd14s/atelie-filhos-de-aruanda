@@ -1,9 +1,8 @@
 package com.atelie.ecommerce.domain.payment.model;
 
+import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
-
-import java.util.List;
 
 /**
  * Representa o resultado de uma busca paginada de transações no gateway.

@@ -1,11 +1,11 @@
 package com.atelie.ecommerce.domain.marketing.gateway;
 
-import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.NewsletterSubscriberEntity;
 
 /**
  * Interface de Gateway para persistência e recuperação de Inscritos na Newsletter.
@@ -74,15 +74,15 @@ public interface NewsletterGateway {
     /**
      * Busca a entidade de infraestrutura pelo e-mail (transição).
      */
-    Optional<com.atelie.ecommerce.infrastructure.persistence.marketing.entity.NewsletterSubscriberEntity> findEntityByEmail(String email);
+    Optional<NewsletterSubscriberEntity> findEntityByEmail(String email);
 
     /**
      * Busca a entidade de infraestrutura pelo token (transição).
      */
-    Optional<com.atelie.ecommerce.infrastructure.persistence.marketing.entity.NewsletterSubscriberEntity> findEntityByVerificationToken(String token);
+    Optional<NewsletterSubscriberEntity> findEntityByVerificationToken(String token);
 
     /**
      * Salva a entidade de infraestrutura (transição).
      */
-    com.atelie.ecommerce.infrastructure.persistence.marketing.entity.NewsletterSubscriberEntity save(com.atelie.ecommerce.infrastructure.persistence.marketing.entity.NewsletterSubscriberEntity entity);
+    NewsletterSubscriberEntity save(NewsletterSubscriberEntity entity);
 }

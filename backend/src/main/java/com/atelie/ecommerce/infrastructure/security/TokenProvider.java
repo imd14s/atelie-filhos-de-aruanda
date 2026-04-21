@@ -1,5 +1,10 @@
 package com.atelie.ecommerce.infrastructure.security;
 
+import java.security.Key;
+import java.util.Date;
+import java.util.List;
+import java.util.function.Function;
+import jakarta.annotation.PostConstruct;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
@@ -8,14 +13,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
-import com.atelie.ecommerce.application.security.UserPrincipal;
 import org.springframework.stereotype.Component;
-
-import jakarta.annotation.PostConstruct;
-import java.security.Key;
-import java.util.Date;
-import java.util.List;
-import java.util.function.Function;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 
 @Component
 public class TokenProvider {
@@ -34,7 +33,7 @@ public class TokenProvider {
     private Key key;
 
     @PostConstruct
-    public void initialize() {
+    public void initializeTokenProvider() {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 

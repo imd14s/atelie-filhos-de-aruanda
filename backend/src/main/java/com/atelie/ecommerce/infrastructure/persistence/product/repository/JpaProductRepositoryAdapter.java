@@ -1,16 +1,17 @@
 package com.atelie.ecommerce.infrastructure.persistence.product.repository;
 
-import com.atelie.ecommerce.domain.catalog.model.Product;
-import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import com.atelie.ecommerce.domain.catalog.model.Product;
+import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 
 @Component
 @RequiredArgsConstructor

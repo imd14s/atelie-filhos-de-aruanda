@@ -1,11 +1,12 @@
 package com.atelie.ecommerce.domain.audit.gateway;
 
-import com.atelie.ecommerce.domain.audit.model.AuditLog;
+import java.time.Instant;
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import java.time.Instant;
-import java.util.List;
+import com.atelie.ecommerce.domain.audit.model.AuditLog;
 
 /**
  * Porto (Port) para Gestão de Logs de Auditoria.

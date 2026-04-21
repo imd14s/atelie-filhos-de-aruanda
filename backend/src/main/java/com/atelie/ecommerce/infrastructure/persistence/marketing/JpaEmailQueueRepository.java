@@ -1,14 +1,15 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing;
 
-import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailQueueEntity;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.UUID;
+import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailQueueEntity;
 
 @Repository
 public interface JpaEmailQueueRepository extends JpaRepository<EmailQueueEntity, UUID> {

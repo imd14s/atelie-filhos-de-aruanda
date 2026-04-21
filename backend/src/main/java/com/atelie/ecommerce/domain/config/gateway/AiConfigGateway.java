@@ -1,8 +1,9 @@
 package com.atelie.ecommerce.domain.config.gateway;
 
-import com.atelie.ecommerce.domain.config.model.AiConfig;
 import java.util.List;
 import java.util.Optional;
+
+import com.atelie.ecommerce.domain.config.model.AiConfig;
 
 /**
  * Interface de gateway para acesso a configurações de IA.

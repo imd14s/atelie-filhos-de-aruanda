@@ -1,14 +1,16 @@
 package com.atelie.ecommerce.infrastructure.persistence.product;
 
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import jakarta.persistence.criteria.Join;
-import jakarta.persistence.criteria.JoinType;
-import jakarta.persistence.criteria.Predicate;
-import org.springframework.data.jpa.domain.Specification;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
+
+import org.springframework.data.jpa.domain.Specification;
+
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 
 public class ProductSpecification {
 

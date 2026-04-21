@@ -1,17 +1,16 @@
 package com.atelie.ecommerce.infrastructure.persistence.order;
 
-import com.atelie.ecommerce.domain.order.model.Order;
-import com.atelie.ecommerce.domain.order.model.OrderItem;
-import com.atelie.ecommerce.domain.order.repository.OrderRepository;
-import lombok.RequiredArgsConstructor;
-
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import java.time.OffsetDateTime;
-import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Component;
+import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.model.OrderItem;
+import com.atelie.ecommerce.domain.order.repository.OrderRepository;
+import jakarta.persistence.EntityManager;
+import lombok.RequiredArgsConstructor;
 
 @Component
 @RequiredArgsConstructor

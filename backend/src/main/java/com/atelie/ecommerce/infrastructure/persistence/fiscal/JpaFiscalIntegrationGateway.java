@@ -1,15 +1,14 @@
 package com.atelie.ecommerce.infrastructure.persistence.fiscal;
 
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.domain.fiscal.FiscalIntegration;
 import com.atelie.ecommerce.domain.fiscal.FiscalIntegrationGateway;
 import com.atelie.ecommerce.infrastructure.persistence.fiscal.entity.FiscalIntegrationEntity;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Component;
-
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * Implementação JPA do gateway de integração fiscal.

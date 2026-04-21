@@ -1,8 +1,5 @@
 package com.atelie.ecommerce.application.service.subscription;
 
-import com.atelie.ecommerce.application.dto.subscription.ActiveSubscriptionUserResponse;
-import com.atelie.ecommerce.application.dto.subscription.ActiveSubscriptionsPageResponse;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -10,6 +7,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.atelie.ecommerce.application.dto.subscription.ActiveSubscriptionUserResponse;
+import com.atelie.ecommerce.application.dto.subscription.ActiveSubscriptionsPageResponse;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionRepository;
 
 /**
  * Service for admin operations related to active subscriptions.

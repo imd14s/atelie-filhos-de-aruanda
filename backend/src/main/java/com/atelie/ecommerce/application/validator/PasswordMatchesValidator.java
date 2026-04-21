@@ -1,13 +1,9 @@
 package com.atelie.ecommerce.application.validator;
 
-import jakarta.validation.ConstraintValidator;
-import jakarta.validation.ConstraintValidatorContext;
-
 import java.lang.reflect.Field;
 
-/**
- * Validador que verifica se password e confirmPassword são iguais
- */
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
 import org.springframework.stereotype.Component;
 
 @Component

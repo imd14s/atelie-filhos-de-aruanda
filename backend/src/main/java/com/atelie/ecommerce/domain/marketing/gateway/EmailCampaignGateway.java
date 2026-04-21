@@ -1,11 +1,10 @@
 package com.atelie.ecommerce.domain.marketing.gateway;
 
-import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 

@@ -1,22 +1,20 @@
 package com.atelie.ecommerce.infrastructure.persistence.service.model;
 
+import java.time.LocalDateTime;
+import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-
-import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Entity
 @Table(name = "service_provider_configs")
 public class ServiceProviderConfigEntity {
 
     @Id
-    private UUID id;
+    private UUID configId;
 
     @Column(name = "provider_id")
     private UUID providerId; // opcional (DB pode usar provider_id). Nosso teste usa providerCode.
@@ -42,12 +40,12 @@ public class ServiceProviderConfigEntity {
     @jakarta.persistence.Transient
     private String providerCode;
 
-    public UUID getId() {
-        return id;
+    public UUID getConfigId() {
+        return configId;
     }
 
-    public void setId(UUID id) {
-        this.id = id;
+    public void setConfigId(UUID configId) {
+        this.configId = configId;
     }
 
     public UUID getProviderId() {

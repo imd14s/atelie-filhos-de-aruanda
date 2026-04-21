@@ -1,9 +1,11 @@
 package com.atelie.ecommerce.application.dto.marketing;
 
-import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
+import java.util.UUID;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import java.util.UUID;
+
+import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
 
 
 

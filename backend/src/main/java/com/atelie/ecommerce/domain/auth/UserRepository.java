@@ -1,5 +1,7 @@
 package com.atelie.ecommerce.domain.auth;
 
+import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;

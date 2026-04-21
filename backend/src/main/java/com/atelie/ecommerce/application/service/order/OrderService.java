@@ -7,28 +7,14 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
-import com.atelie.ecommerce.domain.exception.ForbiddenException;
-import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.domain.exception.PaymentProcessingException;
-import com.atelie.ecommerce.domain.order.dto.CreateOrderRequest;
-import com.atelie.ecommerce.domain.order.model.Order;
-import com.atelie.ecommerce.domain.order.model.OrderItem;
-import com.atelie.ecommerce.domain.order.model.OrderStatus;
-import com.atelie.ecommerce.domain.order.repository.OrderRepository;
-import com.atelie.ecommerce.domain.shipping.model.ShippingOptionVO;
-import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
-import com.atelie.ecommerce.domain.affiliate.model.AffiliateStatus;
-import com.atelie.ecommerce.domain.affiliate.model.AffiliateCommission;
-import com.atelie.ecommerce.domain.affiliate.repository.AffiliateCouponRepository;
-import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
-import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
-import com.atelie.ecommerce.domain.inventory.MovementType;
-import com.atelie.ecommerce.domain.marketing.model.AutomationType;
-import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
-import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
-import com.atelie.ecommerce.domain.payment.model.TransactionResult;
-import com.atelie.ecommerce.domain.auth.UserRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateCommissionService;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
 import com.atelie.ecommerce.application.service.audit.AuditService;
@@ -39,13 +25,28 @@ import com.atelie.ecommerce.application.service.marketing.CouponService;
 import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.application.service.shipping.ShippingService;
-import com.atelie.ecommerce.application.security.UserPrincipal;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
+import com.atelie.ecommerce.domain.affiliate.model.AffiliateCommission;
+import com.atelie.ecommerce.domain.affiliate.model.AffiliateStatus;
+import com.atelie.ecommerce.domain.affiliate.repository.AffiliateCouponRepository;
+import com.atelie.ecommerce.domain.auth.UserRepository;
+import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
+import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
+import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
+import com.atelie.ecommerce.domain.exception.ForbiddenException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.exception.PaymentProcessingException;
+import com.atelie.ecommerce.domain.inventory.MovementType;
+import com.atelie.ecommerce.domain.marketing.model.AutomationType;
+import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
+import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
+import com.atelie.ecommerce.domain.order.dto.CreateOrderRequest;
+import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.model.OrderItem;
+import com.atelie.ecommerce.domain.order.model.OrderStatus;
+import com.atelie.ecommerce.domain.order.repository.OrderRepository;
+import com.atelie.ecommerce.domain.payment.model.TransactionResult;
+import com.atelie.ecommerce.domain.shipping.model.ShippingOptionVO;
  
 @Service
 @RequiredArgsConstructor
@@ -522,8 +523,8 @@ for (OrderItem item : order.getItems()) {
     }
  
     @Transactional(readOnly = true)
-    public Order getOrderById(UUID id, UserPrincipal principal) {
-        Order order = orderRepository.findById(id.toString())
+    public Order getOrderById(UUID orderId, UserPrincipal principal) {
+        Order order = orderRepository.findById(orderId.toString())
                 .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
         
         if (principal == null || (!principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")) 

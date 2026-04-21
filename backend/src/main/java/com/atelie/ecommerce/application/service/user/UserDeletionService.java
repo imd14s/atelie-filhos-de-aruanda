@@ -1,23 +1,25 @@
 package com.atelie.ecommerce.application.service.user;
 
-import com.atelie.ecommerce.domain.exception.NotFoundException;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.cart.gateway.CartGateway;
 import com.atelie.ecommerce.domain.customer.gateway.AddressGateway;
-import com.atelie.ecommerce.domain.marketing.ProductViewHistoryGateway;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.marketing.gateway.ProductFavoriteGateway;
 import com.atelie.ecommerce.domain.marketing.gateway.ProductQuestionGateway;
 import com.atelie.ecommerce.domain.marketing.gateway.ProductSubscriptionGateway;
+import com.atelie.ecommerce.domain.marketing.gateway.ProductViewHistoryGateway;
 import com.atelie.ecommerce.domain.media.MediaGateway;
 import com.atelie.ecommerce.domain.order.gateway.OrderGateway;
 import com.atelie.ecommerce.domain.review.gateway.ReviewGateway;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.util.UUID;
+import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor

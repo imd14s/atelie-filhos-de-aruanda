@@ -1,25 +1,26 @@
 package com.atelie.ecommerce.application.service.payment;
 
+import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+
 import com.atelie.ecommerce.application.service.payment.dto.CreatePixPaymentRequest;
-import com.atelie.ecommerce.domain.payment.model.SavedCard;
+import com.atelie.ecommerce.domain.exception.BusinessException;
+import com.atelie.ecommerce.domain.exception.ForbiddenException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.exception.PaymentProcessingException;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
+import com.atelie.ecommerce.domain.payment.model.PaymentMetadata;
 import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
 import com.atelie.ecommerce.domain.payment.model.PaymentResponse;
-import com.atelie.ecommerce.domain.payment.model.PaymentMetadata;
+import com.atelie.ecommerce.domain.payment.model.SavedCard;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;
 import com.atelie.ecommerce.domain.payment.model.TransactionSearchResult;
 import com.atelie.ecommerce.domain.payment.port.PaymentGatewayPort;
-import com.atelie.ecommerce.domain.exception.BusinessException;
-import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.domain.exception.ForbiddenException;
-import com.atelie.ecommerce.domain.exception.PaymentProcessingException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.UUID;
 
 /**
  * Serviço de aplicação para gestão de pagamentos.

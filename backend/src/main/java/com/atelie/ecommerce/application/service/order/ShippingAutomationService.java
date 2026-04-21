@@ -1,18 +1,17 @@
 package com.atelie.ecommerce.application.service.order;
 
-import com.atelie.ecommerce.application.service.shipping.MelhorEnvioAuthService;
-import com.atelie.ecommerce.domain.order.model.Order;
-import com.atelie.ecommerce.domain.order.repository.OrderRepository;
-import com.atelie.ecommerce.infrastructure.shipping.melhorenvio.MelhorEnvioClient;
-import com.atelie.ecommerce.application.service.config.DynamicConfigService;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+import com.atelie.ecommerce.application.service.config.DynamicConfigService;
+import com.atelie.ecommerce.application.service.shipping.MelhorEnvioAuthService;
+import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.repository.OrderRepository;
+import com.atelie.ecommerce.infrastructure.shipping.melhorenvio.MelhorEnvioClient;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @Slf4j

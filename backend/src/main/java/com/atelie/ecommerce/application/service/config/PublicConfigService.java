@@ -1,13 +1,14 @@
 package com.atelie.ecommerce.application.service.config;
 
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
 import com.atelie.ecommerce.application.service.config.dto.AnalyticsConfigResponse;
 import com.atelie.ecommerce.application.service.config.dto.MercadoPagoConfigResponse;
 import com.atelie.ecommerce.domain.config.SystemConfig;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 @Service
 public class PublicConfigService {
@@ -35,25 +36,25 @@ public class PublicConfigService {
         List<SystemConfig> allConfigs = systemConfigService.getAllCurrentSystemConfigsAsList();
 
         boolean ga4Enabled = allConfigs.stream()
-                .filter(c -> "GA4_ENABLED".equals(c.key()))
-                .map(c -> Boolean.parseBoolean(c.value()))
+                .filter(config -> "GA4_ENABLED".equals(config.key()))
+                .map(config -> Boolean.parseBoolean(config.value()))
                 .findFirst()
                 .orElse(false);
 
         String ga4MeasurementId = allConfigs.stream()
-                .filter(c -> "GA4_MEASUREMENT_ID".equals(c.key()))
+                .filter(config -> "GA4_MEASUREMENT_ID".equals(config.key()))
                 .map(SystemConfig::value)
                 .findFirst()
                 .orElse(null);
 
         boolean adsEnabled = allConfigs.stream()
-                .filter(c -> "ADS_ENABLED".equals(c.key()))
-                .map(c -> Boolean.parseBoolean(c.value()))
+                .filter(config -> "ADS_ENABLED".equals(config.key()))
+                .map(config -> Boolean.parseBoolean(config.value()))
                 .findFirst()
                 .orElse(false);
 
         String adsConversionId = allConfigs.stream()
-                .filter(c -> "ADS_CONVERSION_ID".equals(c.key()))
+                .filter(config -> "ADS_CONVERSION_ID".equals(config.key()))
                 .map(SystemConfig::value)
                 .findFirst()
                 .orElse(null);

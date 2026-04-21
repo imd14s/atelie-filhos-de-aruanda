@@ -1,22 +1,24 @@
 package com.atelie.ecommerce.application.service.user;
 
-import com.atelie.ecommerce.domain.exception.BusinessException;
-import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.application.dto.auth.ChangePasswordRequest;
-import com.atelie.ecommerce.domain.user.dto.UserProfile;
-import com.atelie.ecommerce.domain.marketing.dto.EmailContext;
-import com.atelie.ecommerce.application.service.marketing.CommunicationService;
-import com.atelie.ecommerce.domain.marketing.model.AutomationType;
-import com.atelie.ecommerce.domain.auth.UserRepository;
-import com.atelie.ecommerce.domain.auth.model.User;
-import com.atelie.ecommerce.domain.media.MediaGateway;
-import lombok.RequiredArgsConstructor;
+import java.util.UUID;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.UUID;
+import com.atelie.ecommerce.application.dto.auth.ChangePasswordRequest;
+import com.atelie.ecommerce.application.service.marketing.CommunicationService;
+import com.atelie.ecommerce.domain.auth.UserRepository;
+import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.domain.exception.BusinessException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.marketing.dto.EmailContext;
+import com.atelie.ecommerce.domain.marketing.model.AutomationType;
+import com.atelie.ecommerce.domain.media.MediaGateway;
+import com.atelie.ecommerce.domain.user.dto.UserProfile;
 
 @Slf4j
 @Service

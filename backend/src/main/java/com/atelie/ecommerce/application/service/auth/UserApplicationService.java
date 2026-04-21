@@ -1,13 +1,15 @@
 package com.atelie.ecommerce.application.service.auth;
 
-import com.atelie.ecommerce.domain.auth.UserRepository;
-import com.atelie.ecommerce.domain.auth.model.Role;
-import com.atelie.ecommerce.domain.auth.model.User;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.atelie.ecommerce.domain.auth.UserRepository;
+import com.atelie.ecommerce.domain.auth.model.Role;
+import com.atelie.ecommerce.domain.auth.model.User;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Serviço de Aplicação para Gestão de Usuários.

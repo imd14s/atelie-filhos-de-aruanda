@@ -1,11 +1,13 @@
 package com.atelie.ecommerce.api.catalog.product;
+
+import java.util.UUID;
+
 import com.atelie.ecommerce.application.dto.catalog.product.AiBackgroundRemovalResponse;
 import com.atelie.ecommerce.application.dto.catalog.product.AiDescriptionResponse;
 import com.atelie.ecommerce.application.service.ai.AiContentService;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.exception.BusinessException;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;

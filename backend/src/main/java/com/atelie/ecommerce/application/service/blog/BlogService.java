@@ -1,15 +1,28 @@
 package com.atelie.ecommerce.application.service.blog;
 
-import com.atelie.ecommerce.application.service.config.DynamicConfigService;
-import com.atelie.ecommerce.application.service.marketing.CommunicationService;
-import com.atelie.ecommerce.domain.exception.BusinessException;
-import com.atelie.ecommerce.domain.exception.NotFoundException;
+import java.math.BigDecimal;
+import java.text.Normalizer;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.atelie.ecommerce.application.service.blog.dto.BlogCommentDetail;
 import com.atelie.ecommerce.application.service.blog.dto.BlogPostDetail;
+import com.atelie.ecommerce.application.service.config.DynamicConfigService;
+import com.atelie.ecommerce.application.service.marketing.CommunicationService;
+import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.User;
-import com.atelie.ecommerce.application.service.notification.StaffNotificationService;
-import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
 import com.atelie.ecommerce.domain.blog.model.BlogCategory;
 import com.atelie.ecommerce.domain.blog.model.BlogComment;
 import com.atelie.ecommerce.domain.blog.model.BlogPost;
@@ -17,18 +30,10 @@ import com.atelie.ecommerce.domain.blog.model.BlogPostProduct;
 import com.atelie.ecommerce.domain.blog.repository.BlogRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
+import com.atelie.ecommerce.domain.exception.BusinessException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.media.MediaGateway;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
-import java.text.Normalizer;
+import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
 
 @Slf4j
 @Service

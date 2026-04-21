@@ -1,5 +1,10 @@
 package com.atelie.ecommerce.application.service.affiliate.impl;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateMetricsDTO;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateMetricsService;
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
@@ -14,11 +19,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
 
 @Slf4j
 @Service

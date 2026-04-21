@@ -14,7 +14,7 @@ public record AdminSummaryResponse(
     long activeTenants,
     long totalUsers
 ) {
-    public static AdminSummaryResponse of(BigDecimal totalSales, long pendingOrders, long activeTenants, long totalUsers) {
+    public static AdminSummaryResponse ofEntity(BigDecimal totalSales, long pendingOrders, long activeTenants, long totalUsers) {
         return new AdminSummaryResponse(totalSales, pendingOrders, activeTenants, totalUsers);
     }
 }

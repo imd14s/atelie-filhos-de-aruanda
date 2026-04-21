@@ -1,13 +1,13 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import java.util.List;
+
 import com.atelie.ecommerce.domain.marketing.model.EmailConfig;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailConfigRepository;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailConfigEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor

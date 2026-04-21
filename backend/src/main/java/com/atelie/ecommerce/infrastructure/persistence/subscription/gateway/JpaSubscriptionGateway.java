@@ -1,16 +1,15 @@
 package com.atelie.ecommerce.infrastructure.persistence.subscription.gateway;
 
-import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionGateway;
-import com.atelie.ecommerce.domain.subscription.model.Subscription;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionGateway;
+import com.atelie.ecommerce.domain.subscription.model.Subscription;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionEntity;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionRepository;
 
 /**
  * Implementação concreta do Gateway de Assinaturas utilizando JPA.

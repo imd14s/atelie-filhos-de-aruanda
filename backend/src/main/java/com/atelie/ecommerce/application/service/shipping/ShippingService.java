@@ -1,21 +1,20 @@
 package com.atelie.ecommerce.application.service.shipping;
 
-import com.atelie.ecommerce.infrastructure.serviceengine.ServiceOrchestrator;
-import com.atelie.ecommerce.infrastructure.serviceengine.ServiceResult;
-import com.atelie.ecommerce.domain.shipping.model.ShippingOptionVO;
-import com.atelie.ecommerce.domain.shipping.model.ShippingQuoteVO;
-import com.atelie.ecommerce.domain.service.model.ServiceProvider;
-import com.atelie.ecommerce.domain.service.model.ServiceType;
-import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import com.atelie.ecommerce.domain.service.model.ServiceProvider;
+import com.atelie.ecommerce.domain.service.model.ServiceType;
+import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
+import com.atelie.ecommerce.domain.shipping.model.ShippingOptionVO;
+import com.atelie.ecommerce.domain.shipping.model.ShippingQuoteVO;
+import com.atelie.ecommerce.infrastructure.serviceengine.ServiceOrchestrator;
+import com.atelie.ecommerce.infrastructure.serviceengine.ServiceResult;
 
 @Service
 public class ShippingService {
@@ -30,12 +29,12 @@ this.orchestrator = orchestrator;
 this.providerGateway = providerGateway;
 }
 
-public ShippingQuoteVO quote(String rawCep, BigDecimal subtotal, String forcedProvider,
+public ShippingQuoteVO quote(String postalCode, BigDecimal subtotal, String forcedProvider,
 List<Object> items) {
 
-        String postalCode = rawCep.replaceAll("\\D", "");
+        String normalizedPostalCode = postalCode.replaceAll("\\D", "");
         Map<String, Object> request = new HashMap<>();
-        request.put("cep", postalCode);
+        request.put("cep", normalizedPostalCode);
         request.put("subtotal", subtotal);
         request.put("items", items);
 
@@ -132,15 +131,15 @@ List<Object> items) {
         );
     }
 
-    private BigDecimal toBigDecimal(Object val) {
-        if (val == null)
+    private BigDecimal toBigDecimal(Object value) {
+        if (value == null)
             return BigDecimal.ZERO;
-        if (val instanceof BigDecimal)
-            return (BigDecimal) val;
-        if (val instanceof Number)
-            return BigDecimal.valueOf(((Number) val).doubleValue());
+        if (value instanceof BigDecimal)
+            return (BigDecimal) value;
+        if (value instanceof Number)
+            return BigDecimal.valueOf(((Number) value).doubleValue());
         try {
-            return new BigDecimal(val.toString());
+            return new BigDecimal(value.toString());
         } catch (Exception e) {
             return BigDecimal.ZERO;
         }

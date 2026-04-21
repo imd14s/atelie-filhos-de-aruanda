@@ -1,7 +1,8 @@
 package com.atelie.ecommerce.application.dto.fiscal;
 
-import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
+
+import jakarta.validation.constraints.NotNull;
 
 
 

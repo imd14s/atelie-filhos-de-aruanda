@@ -1,21 +1,21 @@
 package com.atelie.ecommerce.application.service.ai;
 
-import com.atelie.ecommerce.domain.exception.BusinessException;
-import com.atelie.ecommerce.application.service.config.AiConfigService;
-import com.atelie.ecommerce.domain.config.model.AiConfig;
-import com.atelie.ecommerce.domain.media.MediaGateway;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.http.MediaType;
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
-
-import lombok.extern.slf4j.Slf4j;
 import java.math.BigDecimal;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import com.atelie.ecommerce.application.service.config.AiConfigService;
+import com.atelie.ecommerce.domain.config.model.AiConfig;
+import com.atelie.ecommerce.domain.exception.BusinessException;
+import com.atelie.ecommerce.domain.media.MediaGateway;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 
 @Slf4j
 @Service

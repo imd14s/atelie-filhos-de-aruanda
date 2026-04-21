@@ -1,7 +1,8 @@
 package com.atelie.ecommerce.application.service.fiscal.strategy;
 
-import com.atelie.ecommerce.domain.fiscal.model.FiscalProvider;
 import org.springframework.web.client.RestTemplate;
+
+import com.atelie.ecommerce.domain.fiscal.model.FiscalProvider;
 
 public abstract class AbstractFiscalStrategy implements FiscalProvider {
 

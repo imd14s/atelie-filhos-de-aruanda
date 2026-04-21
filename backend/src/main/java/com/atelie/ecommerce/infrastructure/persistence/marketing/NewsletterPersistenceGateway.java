@@ -1,16 +1,15 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing;
 
-import com.atelie.ecommerce.domain.marketing.gateway.NewsletterGateway;
-import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.NewsletterSubscriberEntity;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.mapper.NewsletterPersistenceMapper;
+import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
-
-import java.util.Optional;
-import java.util.UUID;
+import com.atelie.ecommerce.domain.marketing.gateway.NewsletterGateway;
+import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.NewsletterSubscriberEntity;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.mapper.NewsletterPersistenceMapper;
 
 /**
  * Implementação do Gateway de Newsletter utilizando JPA para persistência.

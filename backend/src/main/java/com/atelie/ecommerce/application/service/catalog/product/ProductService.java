@@ -2,9 +2,31 @@ package com.atelie.ecommerce.application.service.catalog.product;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
+import jakarta.persistence.EntityManager;
+
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.atelie.ecommerce.application.service.ai.AiContentService;
+import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.domain.catalog.event.ProductSavedEvent;
 import com.atelie.ecommerce.domain.catalog.gateway.CategoryGateway;
 import com.atelie.ecommerce.domain.catalog.gateway.ProductGateway;
@@ -17,25 +39,15 @@ import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.domain.media.MediaStorageProvider;
-import com.atelie.ecommerce.application.service.ai.AiContentService;
-import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
-import jakarta.persistence.EntityManager;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
 @Slf4j
 @Service
@@ -299,8 +311,8 @@ case "category":
 
 		ProductEntity saved = productGateway.save(entity);
 
-		for (InventoryMovementRequest request : movements) {
-			inventoryService.addMovement(req.variantId(), req.type(), req.quantity(), req.reason(), req.source());
+		for (InventoryMovementRequest movementRequest : movements) {
+			inventoryService.addMovement(movementRequest.variantId(), movementRequest.type(), movementRequest.quantity(), movementRequest.reason(), movementRequest.source());
 		}
 
 		return persistenceMapper.toDomain(saved);
@@ -507,9 +519,9 @@ Set<ProductVariant> usedDtos = new HashSet<>();
     productEntity.getMedia().clear();
     if (variants != null) {
         for (ProductVariantEntity variantItem : variants) {
-            if (variantItem.getMedia() != null) {
-                    productEntity.getMedia().addAll(v.getMedia());
-                }
+if (variantItem.getMedia() != null) {
+					productEntity.getMedia().addAll(variantItem.getMedia());
+				}
             }
         }
     }
@@ -593,10 +605,10 @@ ProductMediaEntity mediaEntity = mediaSet.stream()
                     type = "VIDEO";
                 }
             }
-            me.setType(type);
+            mediaEntity.setType(type);
 
-            if (url.equals(resolvedMainUrl) && !"VIDEO".equals(type)) coverCandidate = me;
-            if (imageFallback == null && "IMAGE".equals(type)) imageFallback = me;
+            if (url.equals(resolvedMainUrl) && !"VIDEO".equals(type)) coverCandidate = mediaEntity;
+            if (imageFallback == null && "IMAGE".equals(type)) imageFallback = mediaEntity;
         }
         
         if (coverCandidate != null) coverCandidate.setIsCover(true);
@@ -850,7 +862,7 @@ public void toggleProductActive(UUID productId) {
             return productGateway.fullTextSearch(query, pageable);
         }
         if (categoryId != null) {
-            return productGateway.findByCategory_Id(categoryId, pageable);
+            return productGateway.findByCategoryId(categoryId, pageable);
         }
         return productGateway.findByActiveTrue(pageable);
     }

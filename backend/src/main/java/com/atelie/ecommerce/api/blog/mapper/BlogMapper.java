@@ -1,8 +1,10 @@
 package com.atelie.ecommerce.api.blog.mapper;
-import com.atelie.ecommerce.application.dto.blog.*;
-import com.atelie.ecommerce.domain.blog.model.*;
+
 import java.util.List;
 import java.util.stream.Collectors;
+
+import com.atelie.ecommerce.application.dto.blog.*;
+import com.atelie.ecommerce.domain.blog.model.*;
 import org.springframework.stereotype.Component;
 
 

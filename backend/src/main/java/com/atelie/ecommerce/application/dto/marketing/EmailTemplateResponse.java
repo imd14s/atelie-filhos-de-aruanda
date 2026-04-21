@@ -1,9 +1,10 @@
 package com.atelie.ecommerce.application.dto.marketing;
 
-import com.atelie.ecommerce.domain.marketing.model.AutomationType;
-import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
 import java.time.LocalDateTime;
 import java.util.UUID;
+
+import com.atelie.ecommerce.domain.marketing.model.AutomationType;
+import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
 
 
 

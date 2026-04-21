@@ -1,15 +1,15 @@
 package com.atelie.ecommerce.application.service.common;
 
+import java.time.LocalDateTime;
+
+import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.domain.auth.gateway.UserGateway;
 import com.atelie.ecommerce.domain.marketing.gateway.NewsletterGateway;
-import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
 
 /**
  * Job for routine maintenance and cleanup.

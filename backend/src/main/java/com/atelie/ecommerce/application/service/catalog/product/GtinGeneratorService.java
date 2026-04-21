@@ -1,7 +1,8 @@
 package com.atelie.ecommerce.application.service.catalog.product;
 
-import org.springframework.stereotype.Service;
 import java.util.Random;
+
+import org.springframework.stereotype.Service;
 
 @Service
 public class GtinGeneratorService {

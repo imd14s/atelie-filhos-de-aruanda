@@ -1,9 +1,7 @@
 package com.atelie.ecommerce.api.admin;
-import com.atelie.ecommerce.application.dto.admin.AdminSummaryResponse;
-import com.atelie.ecommerce.application.dto.admin.TenantResponseDTO;
-import com.atelie.ecommerce.application.service.admin.AdminDashboardService;
-import com.atelie.ecommerce.application.service.admin.dto.AdminSummaryData;
+
 import java.util.List;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -11,10 +9,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-
-
-
-
+import com.atelie.ecommerce.application.dto.admin.AdminSummaryResponse;
+import com.atelie.ecommerce.application.dto.admin.TenantResponseDTO;
+import com.atelie.ecommerce.application.service.admin.AdminDashboardService;
+import com.atelie.ecommerce.application.service.admin.dto.AdminSummaryData;
 /**
  * Controller de administração geral.
  */
@@ -42,7 +40,7 @@ public class AdminController {
     public ResponseEntity<AdminSummaryResponse> getSummary() {
         AdminSummaryData data = dashboardService.getSummary();
         
-        return ResponseEntity.ok(AdminSummaryResponse.of(
+        return ResponseEntity.ok(AdminSummaryResponse.ofEntity(
                 data.totalSales(),
                 data.pendingOrders(),
                 data.activeTenants(),

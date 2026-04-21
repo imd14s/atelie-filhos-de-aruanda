@@ -1,11 +1,10 @@
 package com.atelie.ecommerce.infrastructure.persistence.review.gateway;
 
+import java.util.UUID;
+import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.domain.review.gateway.ReviewGateway;
 import com.atelie.ecommerce.infrastructure.persistence.review.JpaReviewRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-
-import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor

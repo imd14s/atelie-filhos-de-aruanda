@@ -1,19 +1,18 @@
 package com.atelie.ecommerce.application.service.config;
 
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.expression.ExpressionParser;
+import org.springframework.expression.spel.standard.SpelExpressionParser;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.atelie.ecommerce.domain.service.model.ServiceRoutingRule;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
 import com.atelie.ecommerce.domain.service.port.ServiceRoutingRuleGateway;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
-import org.springframework.expression.ExpressionParser;
-import org.springframework.expression.spel.standard.SpelExpressionParser;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -24,7 +23,7 @@ public class ServiceRoutingRuleService {
     private final ObjectMapper mapper = new ObjectMapper();
 
     @Transactional(readOnly = true)
-    public List<ServiceRoutingRule> list(ServiceType type) {
+    public List<ServiceRoutingRule> listAll(ServiceType type) {
         if (type != null) {
             return gateway.findByServiceTypeAndEnabledOrderByPriorityAsc(type, true);
         } else {
@@ -54,8 +53,8 @@ public class ServiceRoutingRuleService {
     }
 
     @Transactional
-    public Optional<ServiceRoutingRule> update(UUID id, ServiceType serviceType, String matchJson, Integer priority, boolean enabled) {
-        return gateway.findById(id).map(existing -> {
+    public Optional<ServiceRoutingRule> update(UUID ruleId, ServiceType serviceType, String matchJson, Integer priority, boolean enabled) {
+        return gateway.findById(ruleId).map(existing -> {
             validateSpel(matchJson);
 
             ServiceRoutingRule updated = new ServiceRoutingRule(
@@ -77,8 +76,8 @@ public class ServiceRoutingRuleService {
     }
 
     @Transactional
-    public void delete(UUID id) {
-        gateway.deleteById(id);
+    public void delete(UUID ruleId) {
+        gateway.deleteById(ruleId);
         gateway.refresh();
     }
 

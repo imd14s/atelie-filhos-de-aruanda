@@ -1,19 +1,19 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing;
 
-import com.atelie.ecommerce.domain.marketing.gateway.EmailSignatureGateway;
-import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailSignatureEntity;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.mapper.EmailSignaturePersistenceMapper;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Component;
+
+import com.atelie.ecommerce.domain.marketing.gateway.EmailSignatureGateway;
+import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailSignatureEntity;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.mapper.EmailSignaturePersistenceMapper;
 
 @Component
 @RequiredArgsConstructor

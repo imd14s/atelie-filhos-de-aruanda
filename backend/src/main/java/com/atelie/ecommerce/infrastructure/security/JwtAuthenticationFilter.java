@@ -1,5 +1,7 @@
 package com.atelie.ecommerce.infrastructure.security;
 
+import java.io.IOException;
+import java.util.List;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -11,11 +13,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
-import com.atelie.ecommerce.application.security.UserPrincipal;
 import org.springframework.web.filter.OncePerRequestFilter;
-
-import java.io.IOException;
-import java.util.List;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {

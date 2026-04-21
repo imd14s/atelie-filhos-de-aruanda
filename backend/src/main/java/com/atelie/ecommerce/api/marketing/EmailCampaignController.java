@@ -1,11 +1,13 @@
 package com.atelie.ecommerce.api.marketing;
+
+import java.util.UUID;
+
 import com.atelie.ecommerce.application.dto.marketing.CampaignStatusUpdateRequest;
 import com.atelie.ecommerce.application.dto.marketing.EmailCampaignRequest;
 import com.atelie.ecommerce.application.dto.marketing.EmailCampaignResponse;
 import com.atelie.ecommerce.application.service.marketing.EmailCampaignService;
 import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
 import jakarta.validation.Valid;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

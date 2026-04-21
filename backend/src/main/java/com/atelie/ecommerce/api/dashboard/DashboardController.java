@@ -1,4 +1,5 @@
 package com.atelie.ecommerce.api.dashboard;
+
 import com.atelie.ecommerce.application.dto.dashboard.AutomationStatusResponse;
 import com.atelie.ecommerce.application.service.dashboard.DashboardService;
 import com.atelie.ecommerce.application.service.integration.N8nService;

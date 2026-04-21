@@ -2,6 +2,7 @@ package com.atelie.ecommerce.infrastructure.persistence.crm;
 
 import jakarta.persistence.*;
 import lombok.Data;
+
 import java.time.LocalDateTime;
 import java.util.UUID;
 

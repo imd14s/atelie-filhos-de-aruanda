@@ -1,10 +1,11 @@
 package com.atelie.ecommerce.domain.subscription.service;
 
-import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionGateway;
+import java.util.UUID;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.UUID;
+import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionGateway;
 
 @Service
 @RequiredArgsConstructor

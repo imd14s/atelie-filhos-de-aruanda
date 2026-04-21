@@ -1,10 +1,12 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing.entity;
 
-import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
 import jakarta.persistence.*;
 import lombok.*;
+
 import java.time.LocalDateTime;
 import java.util.UUID;
+
+import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
 
 @Entity
 @Table(name = "email_campaigns")

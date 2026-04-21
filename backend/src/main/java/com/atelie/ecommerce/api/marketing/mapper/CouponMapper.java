@@ -1,10 +1,12 @@
 package com.atelie.ecommerce.api.marketing.mapper;
+
+import java.math.BigDecimal;
+
 import com.atelie.ecommerce.application.dto.marketing.CouponRequestDTO;
 import com.atelie.ecommerce.application.dto.marketing.CouponResponseDTO;
 import com.atelie.ecommerce.application.dto.marketing.CouponValidationResponse;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
-import java.math.BigDecimal;
 import org.springframework.stereotype.Component;
 
 

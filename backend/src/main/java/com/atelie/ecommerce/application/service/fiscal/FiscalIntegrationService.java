@@ -1,18 +1,19 @@
 package com.atelie.ecommerce.application.service.fiscal;
 
-import com.atelie.ecommerce.domain.fiscal.FiscalIntegration;
-import com.atelie.ecommerce.domain.fiscal.FiscalIntegrationGateway;
+import java.util.UUID;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.UUID;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.audit.AuditService;
 import com.atelie.ecommerce.domain.audit.model.AuditAction;
 import com.atelie.ecommerce.domain.audit.model.AuditResource;
+import com.atelie.ecommerce.domain.fiscal.FiscalIntegration;
+import com.atelie.ecommerce.domain.fiscal.FiscalIntegrationGateway;
 
 /**
  * Serviço de aplicação para gestão de integrações fiscais.
@@ -37,7 +38,7 @@ public class FiscalIntegrationService {
      * Salva ou atualiza uma integração.
      */
     @Transactional
-    public FiscalIntegration save(FiscalIntegration integration, UserPrincipal principal) {
+    public FiscalIntegration saveIntegration(FiscalIntegration integration, UserPrincipal principal) {
         FiscalIntegration saved = fiscalGateway.save(integration);
         
         auditService.log(

@@ -1,11 +1,13 @@
 package com.atelie.ecommerce.infrastructure.persistence.order;
 
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import jakarta.persistence.*;
 import lombok.*;
+
 import java.math.BigDecimal;
 import java.util.UUID;
+
+import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 
 @Entity
 @Table(name = "order_items")

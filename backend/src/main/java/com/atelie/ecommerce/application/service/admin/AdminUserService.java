@@ -1,21 +1,18 @@
 package com.atelie.ecommerce.application.service.admin;
 
-import com.atelie.ecommerce.domain.admin.dto.AdminUserUpdateRequest;
-import com.atelie.ecommerce.domain.admin.dto.CreateUserRequest;
-import com.atelie.ecommerce.domain.exception.ConflictException;
-import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.domain.auth.UserRepository;
-import com.atelie.ecommerce.domain.auth.model.Role;
-import com.atelie.ecommerce.domain.auth.model.User;
-import com.atelie.ecommerce.application.security.UserPrincipal;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.UUID;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.domain.admin.dto.*;
+import com.atelie.ecommerce.domain.auth.UserRepository;
+import com.atelie.ecommerce.domain.auth.model.Role;
+import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.domain.exception.ConflictException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 
 @Service
 @RequiredArgsConstructor

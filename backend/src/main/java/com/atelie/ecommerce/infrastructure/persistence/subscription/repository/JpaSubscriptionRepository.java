@@ -1,14 +1,14 @@
 package com.atelie.ecommerce.infrastructure.persistence.subscription.repository;
 
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionEntity;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionEntity;
 
 @Repository
 public interface JpaSubscriptionRepository extends JpaRepository<SubscriptionEntity, UUID> {

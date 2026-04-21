@@ -1,5 +1,15 @@
 package com.atelie.ecommerce.application.service.affiliate.impl;
 
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.atelie.ecommerce.application.dto.affiliate.AffiliateCreateRequest;
+import com.atelie.ecommerce.application.dto.affiliate.AffiliateUpdateRequest;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
+import com.atelie.ecommerce.application.service.auth.PasswordResetService;
 import com.atelie.ecommerce.domain.affiliate.exception.AffiliateAlreadyExistsException;
 import com.atelie.ecommerce.domain.affiliate.exception.AffiliateInvalidStatusException;
 import com.atelie.ecommerce.domain.affiliate.exception.AffiliateNotFoundException;
@@ -7,15 +17,6 @@ import com.atelie.ecommerce.domain.affiliate.exception.AffiliateStatusNotAllowed
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateStatus;
 import com.atelie.ecommerce.domain.affiliate.repository.AffiliateRepository;
-import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
-import com.atelie.ecommerce.application.dto.affiliate.AffiliateCreateRequest;
-import com.atelie.ecommerce.application.dto.affiliate.AffiliateUpdateRequest;
-import com.atelie.ecommerce.application.service.auth.PasswordResetService;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Service
 public class AffiliateServiceImpl implements AffiliateService {

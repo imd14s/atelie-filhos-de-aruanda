@@ -1,5 +1,10 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing;
 
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
 import com.atelie.ecommerce.domain.marketing.gateway.CouponGateway;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.CouponEntity;
@@ -7,11 +12,6 @@ import com.atelie.ecommerce.infrastructure.persistence.marketing.mapper.CouponPe
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
-
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor

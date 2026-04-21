@@ -1,18 +1,19 @@
 package com.atelie.ecommerce.infrastructure.persistence.audit.gateway;
 
-import com.atelie.ecommerce.domain.audit.gateway.AuditGateway;
-import com.atelie.ecommerce.domain.audit.model.AuditLog;
-import com.atelie.ecommerce.infrastructure.persistence.audit.JpaAuditLogRepository;
-import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditLogEntity;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.List;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.util.List;
+import com.atelie.ecommerce.domain.audit.gateway.AuditGateway;
+import com.atelie.ecommerce.domain.audit.model.AuditLog;
+import com.atelie.ecommerce.infrastructure.persistence.audit.JpaAuditLogRepository;
+import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditLogEntity;
 
 @Component
 @RequiredArgsConstructor

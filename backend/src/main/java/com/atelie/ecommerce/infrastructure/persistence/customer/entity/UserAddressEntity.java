@@ -1,10 +1,12 @@
 package com.atelie.ecommerce.infrastructure.persistence.customer.entity;
 
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import jakarta.persistence.*;
-import lombok.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 
 @Entity
 @Table(name = "user_addresses")

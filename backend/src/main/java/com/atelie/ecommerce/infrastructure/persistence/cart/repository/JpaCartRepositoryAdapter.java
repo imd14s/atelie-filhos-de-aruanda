@@ -1,10 +1,17 @@
 package com.atelie.ecommerce.infrastructure.persistence.cart.repository;
 
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
 import com.atelie.ecommerce.domain.cart.model.Cart;
 import com.atelie.ecommerce.domain.cart.model.CartItem;
 import com.atelie.ecommerce.domain.cart.repository.CartRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.atelie.ecommerce.infrastructure.persistence.cart.CartEntity;
 import com.atelie.ecommerce.infrastructure.persistence.cart.CartItemEntity;
 import com.atelie.ecommerce.infrastructure.persistence.cart.JpaCartItemRepository;
@@ -13,12 +20,6 @@ import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductReposit
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-
-import java.util.Optional;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor

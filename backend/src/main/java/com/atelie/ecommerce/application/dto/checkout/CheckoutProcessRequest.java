@@ -1,12 +1,18 @@
 package com.atelie.ecommerce.application.dto.checkout;
 
-import com.atelie.ecommerce.application.validator.ValidDocumentDynamically;
-import com.atelie.ecommerce.application.validator.ValidPhoneBR;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.atelie.ecommerce.application.validator.ValidDocumentDynamically;
+import com.atelie.ecommerce.application.validator.ValidPhoneBR;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 
 

@@ -1,5 +1,9 @@
 package com.atelie.ecommerce.domain.service.engine;
 
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+
 import com.atelie.ecommerce.domain.provider.RouteContext;
 import com.atelie.ecommerce.domain.provider.RuleMatch;
 import com.atelie.ecommerce.domain.provider.RuleMatcher;
@@ -8,10 +12,6 @@ import com.atelie.ecommerce.domain.service.model.ServiceRoutingRule;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
 import com.atelie.ecommerce.domain.service.port.ServiceRoutingRuleGateway;
-
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
 
 public class DefaultServiceEngine implements ServiceEngine {
 

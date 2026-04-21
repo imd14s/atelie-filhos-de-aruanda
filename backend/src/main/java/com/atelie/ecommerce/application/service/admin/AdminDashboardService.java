@@ -1,13 +1,14 @@
 package com.atelie.ecommerce.application.service.admin;
 
-import com.atelie.ecommerce.application.service.admin.dto.AdminSummaryData;
-import com.atelie.ecommerce.application.service.order.OrderService;
-import com.atelie.ecommerce.domain.auth.UserRepository;
+import java.math.BigDecimal;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
+import com.atelie.ecommerce.application.service.admin.dto.AdminSummaryData;
+import com.atelie.ecommerce.application.service.order.OrderService;
+import com.atelie.ecommerce.domain.auth.UserRepository;
 
 /**
  * Service to aggregate administrative dashboard metrics.

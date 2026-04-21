@@ -1,14 +1,14 @@
 package com.atelie.ecommerce.infrastructure.persistence.service.model;
 
-import com.atelie.ecommerce.domain.service.model.ServiceType;
-import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 import java.time.LocalDateTime;
 import java.util.UUID;
+import com.atelie.ecommerce.domain.service.model.ServiceType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "service_routing_rules")
@@ -19,7 +19,7 @@ import java.util.UUID;
 public class ServiceRoutingRuleEntity {
 
     @Id
-    private UUID id;
+    private UUID ruleId;
 
     @Column(name = "service_type", nullable = false, length = 40)
     @Enumerated(EnumType.STRING)
@@ -54,11 +54,11 @@ public class ServiceRoutingRuleEntity {
 
     // Explicit getters for build compatibility
     public UUID getId() {
-        return id;
+        return ruleId;
     }
 
-    public void setId(UUID id) {
-        this.id = id;
+    public void setId(UUID ruleIdentifier) {
+        this.ruleId = ruleIdentifier;
     }
 
     public ServiceType getServiceType() {

@@ -1,10 +1,11 @@
 package com.atelie.ecommerce.infrastructure.persistence.audit;
 
-import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditLogEntity;
+import java.util.UUID;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.UUID;
+import com.atelie.ecommerce.infrastructure.persistence.audit.entity.AuditLogEntity;
 
 @Repository
 public interface JpaAuditLogRepository extends JpaRepository<AuditLogEntity, UUID> {

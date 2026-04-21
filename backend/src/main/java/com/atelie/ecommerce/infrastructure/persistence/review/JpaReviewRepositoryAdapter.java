@@ -1,18 +1,17 @@
 package com.atelie.ecommerce.infrastructure.persistence.review;
 
-import com.atelie.ecommerce.domain.catalog.model.Review;
-import com.atelie.ecommerce.domain.catalog.repository.ReviewRepository;
-import com.atelie.ecommerce.infrastructure.persistence.review.mapper.ReviewPersistenceMapper;
-import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Component;
-
-import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import jakarta.persistence.EntityManager;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Component;
+import com.atelie.ecommerce.domain.catalog.model.Review;
+import com.atelie.ecommerce.domain.catalog.repository.ReviewRepository;
+import com.atelie.ecommerce.infrastructure.persistence.review.mapper.ReviewPersistenceMapper;
+import lombok.RequiredArgsConstructor;
 
 @Component
 @RequiredArgsConstructor

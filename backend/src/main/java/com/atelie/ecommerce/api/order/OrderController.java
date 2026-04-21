@@ -1,4 +1,9 @@
 package com.atelie.ecommerce.api.order;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
 import com.atelie.ecommerce.api.order.mapper.OrderMapper;
 import com.atelie.ecommerce.application.dto.order.CreateOrderRequest;
 import com.atelie.ecommerce.application.dto.order.OrderResponse;
@@ -10,9 +15,6 @@ import com.atelie.ecommerce.application.service.order.ReverseLogisticsService;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import jakarta.validation.Valid;
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;

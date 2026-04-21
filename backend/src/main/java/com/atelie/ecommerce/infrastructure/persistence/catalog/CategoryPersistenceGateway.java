@@ -1,15 +1,16 @@
 package com.atelie.ecommerce.infrastructure.persistence.catalog;
 
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
 import com.atelie.ecommerce.domain.catalog.gateway.CategoryGateway;
 import com.atelie.ecommerce.domain.catalog.model.Category;
 import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.category.mapper.CategoryPersistenceMapper;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * Gateway de persistência para categorias utilizando JPA.

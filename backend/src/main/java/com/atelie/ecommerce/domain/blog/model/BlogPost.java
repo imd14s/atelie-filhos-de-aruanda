@@ -1,12 +1,12 @@
 package com.atelie.ecommerce.domain.blog.model;
 
+import java.time.LocalDateTime;
+import java.util.UUID;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDateTime;
-import java.util.UUID;
 
 /**
  * Entidade de domínio para Artigos do Blog.

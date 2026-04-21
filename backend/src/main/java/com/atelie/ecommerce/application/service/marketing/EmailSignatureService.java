@@ -1,16 +1,16 @@
 package com.atelie.ecommerce.application.service.marketing;
 
-import com.atelie.ecommerce.domain.marketing.gateway.EmailSignatureGateway;
-import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 import java.util.UUID;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.atelie.ecommerce.domain.marketing.gateway.EmailSignatureGateway;
+import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
 
 @Service
 @RequiredArgsConstructor
@@ -19,7 +19,7 @@ public class EmailSignatureService {
     private final EmailSignatureGateway signatureGateway;
 
     @Transactional
-    public EmailSignature save(EmailSignature signature) {
+    public EmailSignature saveSignature(EmailSignature signature) {
         return signatureGateway.save(signature);
     }
 

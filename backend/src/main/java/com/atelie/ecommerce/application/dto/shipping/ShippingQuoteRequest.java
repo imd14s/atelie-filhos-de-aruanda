@@ -1,18 +1,15 @@
 package com.atelie.ecommerce.application.dto.shipping;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
-
-
-
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 public class ShippingQuoteRequest {
 
     @NotBlank
-    private String cep;
+    private String cepCode;
 
     @NotNull
     private BigDecimal subtotal;
@@ -23,12 +20,12 @@ public class ShippingQuoteRequest {
 
     private List<ShippingItem> items;
 
-    public String getCep() {
-        return cep;
+    public String getCepCode() {
+        return cepCode;
     }
 
-    public void setCep(String cep) {
-        this.cep = cep;
+    public void setCepCode(String cepCode) {
+        this.cepCode = cepCode;
     }
 
     public BigDecimal getSubtotal() {

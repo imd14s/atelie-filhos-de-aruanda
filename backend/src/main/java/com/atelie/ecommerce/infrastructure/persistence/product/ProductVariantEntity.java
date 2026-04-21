@@ -1,16 +1,18 @@
 package com.atelie.ecommerce.infrastructure.persistence.product;
 
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import jakarta.persistence.*;
-import lombok.*;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Set;
 import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+
+import lombok.*;
 
 @Entity
 @Table(name = "product_variants", indexes = {

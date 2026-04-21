@@ -1,7 +1,9 @@
 package com.atelie.ecommerce.application.dto.config;
 
-import jakarta.validation.constraints.NotBlank;
 import java.util.UUID;
+
+import jakarta.validation.constraints.NotBlank;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

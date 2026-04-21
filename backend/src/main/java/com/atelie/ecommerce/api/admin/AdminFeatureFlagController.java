@@ -1,13 +1,23 @@
 package com.atelie.ecommerce.api.admin;
-import com.atelie.ecommerce.application.dto.admin.FeatureFlagRequest;
-import com.atelie.ecommerce.application.dto.admin.FeatureFlagResponse;
-import com.atelie.ecommerce.application.service.feature.FeatureFlagService;
-import com.atelie.ecommerce.domain.feature.model.FeatureFlag;
+
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.atelie.ecommerce.application.dto.admin.FeatureFlagRequest;
+import com.atelie.ecommerce.application.dto.admin.FeatureFlagResponse;
+import com.atelie.ecommerce.application.service.feature.FeatureFlagService;
+import com.atelie.ecommerce.domain.feature.model.FeatureFlag;
 
 
 
@@ -27,7 +37,7 @@ public class AdminFeatureFlagController {
     }
 
     @GetMapping
-    public Page<FeatureFlagResponse> list(Pageable pageable) {
+    public Page<FeatureFlagResponse> listAll(Pageable pageable) {
         return featureFlagService.listAll(pageable).map(FeatureFlagResponse::fromModel);
     }
 

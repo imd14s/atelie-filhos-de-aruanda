@@ -1,4 +1,5 @@
 package com.atelie.ecommerce.api.marketing;
+
 import com.atelie.ecommerce.application.dto.marketing.AbandonedCartConfigResponse;
 import com.atelie.ecommerce.application.dto.marketing.AbandonedCartRequest;
 import com.atelie.ecommerce.application.service.marketing.AbandonedCartService;

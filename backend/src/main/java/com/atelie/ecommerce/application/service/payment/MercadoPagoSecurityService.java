@@ -1,15 +1,14 @@
 package com.atelie.ecommerce.application.service.payment;
 
-import com.atelie.ecommerce.domain.exception.BusinessException;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import com.atelie.ecommerce.domain.exception.BusinessException;
 
 /**
  * Service dedicated to Mercado Pago security operations, primarily signature validation.
@@ -43,15 +42,15 @@ public class MercadoPagoSecurityService {
             }
 
             // Parse Signature Header (ts=123,v1=hex)
-            String[] parts = signatureHeader.split(",");
+            String[] signatureParts = signatureHeader.split(",");
             String timestamp = null;
-            String hashV1 = null;
-            for (String part : parts) {
-                if (part.startsWith("ts=")) timestamp = part.substring(3);
-                else if (part.startsWith("v1=")) hashV1 = part.substring(3);
+            String hashVersion = null;
+            for (String signaturePart : signatureParts) {
+                if (signaturePart.startsWith("ts=")) timestamp = signaturePart.substring(3);
+                else if (signaturePart.startsWith("v1=")) hashVersion = signaturePart.substring(3);
             }
 
-            if (timestamp == null || hashV1 == null) {
+            if (timestamp == null || hashVersion == null) {
                 log.warn("[SECURITY] Malformed x-signature header: {}", signatureHeader);
                 return false;
             }
@@ -70,7 +69,7 @@ public class MercadoPagoSecurityService {
                 hexString.append(hexValue);
             }
 
-            boolean isValid = hexString.toString().equalsIgnoreCase(hashV1);
+            boolean isValid = hexString.toString().equalsIgnoreCase(hashVersion);
             if (!isValid) {
                 log.error("[SECURITY] Signature mismatch! dataId={}, manifest={}", dataId, manifest);
             }

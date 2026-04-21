@@ -1,7 +1,8 @@
 package com.atelie.ecommerce.application.dto.analytics;
 
-import jakarta.validation.constraints.NotBlank;
 import java.util.UUID;
+
+import jakarta.validation.constraints.NotBlank;
 
 
 

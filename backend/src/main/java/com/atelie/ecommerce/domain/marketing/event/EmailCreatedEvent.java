@@ -1,7 +1,8 @@
 package com.atelie.ecommerce.domain.marketing.event;
 
-import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import java.util.UUID;
+
+import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 
 /**
  * Event triggered when a new email is added to the queue.

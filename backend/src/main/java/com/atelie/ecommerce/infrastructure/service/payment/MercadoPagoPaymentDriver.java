@@ -1,7 +1,10 @@
 package com.atelie.ecommerce.infrastructure.service.payment;
 
-import com.atelie.ecommerce.infrastructure.serviceengine.ServiceDriver;
-import com.atelie.ecommerce.domain.service.model.ServiceType;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,13 +13,9 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 import com.atelie.ecommerce.application.dto.checkout.CheckoutShippingRequest;
+import com.atelie.ecommerce.domain.service.model.ServiceType;
+import com.atelie.ecommerce.infrastructure.serviceengine.ServiceDriver;
 
 @Component
 public class MercadoPagoPaymentDriver implements ServiceDriver {
@@ -77,9 +76,9 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
             BigDecimal amount = coerceToBigDecimal(amountObj);
             String url = getBaseUrl() + "/v1/payment_methods/installments?amount=" + amount;
             
-            String bin = coerceToString(request.get("bin"));
+            String cardBin = coerceToString(request.get("bin"));
             String pmId = coerceToString(request.get("payment_method_id"));
-            if (bin != null && !bin.isBlank()) url += "&bin=" + bin;
+            if (cardBin != null && !cardBin.isBlank()) url += "&bin=" + cardBin;
             if (pmId != null && !pmId.isBlank()) url += "&payment_method_id=" + pmId;
 
             log.info("[MP-INSTALLMENTS] Consultando parcelas para valor: {}", amount);
@@ -386,19 +385,19 @@ public class MercadoPagoPaymentDriver implements ServiceDriver {
         return s.substring(0, 3) + "***" + s.substring(s.length() - 1);
     }
 
-    private BigDecimal coerceToBigDecimal(Object val) {
-        if (val == null) return BigDecimal.ZERO;
-        if (val instanceof BigDecimal) return (BigDecimal) val;
-        if (val instanceof Number) return BigDecimal.valueOf(((Number) val).doubleValue());
+    private BigDecimal coerceToBigDecimal(Object value) {
+        if (value == null) return BigDecimal.ZERO;
+        if (value instanceof BigDecimal) return (BigDecimal) value;
+        if (value instanceof Number) return BigDecimal.valueOf(((Number) value).doubleValue());
         try {
-            return new BigDecimal(val.toString());
+            return new BigDecimal(value.toString());
         } catch (Exception e) {
             return BigDecimal.ZERO;
         }
     }
 
-    private String coerceToString(Object val) {
-        return val == null ? null : val.toString();
+    private String coerceToString(Object value) {
+        return value == null ? null : value.toString();
     }
 
     private Map<String, Object> executeGet(Map<String, Object> request, Map<String, Object> config) {

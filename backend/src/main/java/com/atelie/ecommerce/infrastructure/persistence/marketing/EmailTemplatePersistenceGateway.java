@@ -1,20 +1,20 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing;
 
-import com.atelie.ecommerce.domain.marketing.gateway.EmailTemplateGateway;
-import com.atelie.ecommerce.domain.marketing.model.AutomationType;
-import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailTemplateEntity;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.mapper.EmailTemplatePersistenceMapper;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Component;
+
+import com.atelie.ecommerce.domain.marketing.gateway.EmailTemplateGateway;
+import com.atelie.ecommerce.domain.marketing.model.AutomationType;
+import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailTemplateEntity;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.mapper.EmailTemplatePersistenceMapper;
 
 @Component
 @RequiredArgsConstructor

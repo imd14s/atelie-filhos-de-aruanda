@@ -1,13 +1,14 @@
 package com.atelie.ecommerce.infrastructure.persistence.analytics.repository;
 
-import com.atelie.ecommerce.infrastructure.persistence.analytics.entity.AnalyticsEventEntity;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.UUID;
+import com.atelie.ecommerce.infrastructure.persistence.analytics.entity.AnalyticsEventEntity;
 
 @Repository
 public interface JpaAnalyticsEventRepository extends JpaRepository<AnalyticsEventEntity, UUID> {

@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.infrastructure.persistence.media.mapper;
 
-import com.atelie.ecommerce.domain.media.model.MediaAsset;
-import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetEntity;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
+import com.atelie.ecommerce.domain.media.model.MediaAsset;
+import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetEntity;
 
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface MediaPersistenceMapper {

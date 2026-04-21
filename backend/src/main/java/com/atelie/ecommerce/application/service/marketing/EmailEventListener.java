@@ -1,5 +1,8 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+
 import com.atelie.ecommerce.domain.marketing.event.EmailCreatedEvent;
 import com.atelie.ecommerce.domain.marketing.gateway.EmailQueueGateway;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
@@ -10,9 +13,6 @@ import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
-
-import java.time.Instant;
-import java.time.LocalDateTime;
 
 /**
  * Listener for EmailCreatedEvent.

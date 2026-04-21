@@ -1,8 +1,9 @@
 package com.atelie.ecommerce.application.dto.catalog.product;
 
+import java.math.BigDecimal;
+
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
-import java.math.BigDecimal;
 
 
 

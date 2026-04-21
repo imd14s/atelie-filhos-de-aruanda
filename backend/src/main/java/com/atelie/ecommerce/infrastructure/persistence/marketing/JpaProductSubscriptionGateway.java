@@ -1,16 +1,17 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing;
 
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Component;
+
 import com.atelie.ecommerce.domain.marketing.gateway.ProductSubscriptionGateway;
 import com.atelie.ecommerce.domain.marketing.model.ProductSubscription;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductSubscriptionEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
-import org.springframework.stereotype.Component;
-
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Component
 public class JpaProductSubscriptionGateway implements ProductSubscriptionGateway {

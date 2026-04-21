@@ -1,10 +1,5 @@
 package com.atelie.ecommerce.api.config;
-import com.atelie.ecommerce.application.dto.config.InstallmentsResponse;
-import com.atelie.ecommerce.application.service.config.PublicConfigService;
-import com.atelie.ecommerce.application.service.config.dto.AnalyticsConfigResponse;
-import com.atelie.ecommerce.application.service.config.dto.MercadoPagoConfigResponse;
-import com.atelie.ecommerce.application.service.payment.PaymentService;
-import com.atelie.ecommerce.domain.payment.model.TransactionResult;
+
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -13,14 +8,23 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.atelie.ecommerce.application.dto.config.InstallmentsResponse;
+import com.atelie.ecommerce.application.service.config.PublicConfigService;
+import com.atelie.ecommerce.application.service.config.dto.AnalyticsConfigResponse;
+import com.atelie.ecommerce.application.service.config.dto.MercadoPagoConfigResponse;
+import com.atelie.ecommerce.application.service.payment.PaymentService;
+import com.atelie.ecommerce.domain.payment.model.TransactionResult;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 
 

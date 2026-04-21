@@ -1,15 +1,14 @@
 package com.atelie.ecommerce.infrastructure.persistence.auth;
 
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.Role;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import org.springframework.stereotype.Component;
-
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import java.util.Optional;
-import java.util.UUID;
 
 @Component
 public class JpaUserRepositoryAdapter implements UserRepository {

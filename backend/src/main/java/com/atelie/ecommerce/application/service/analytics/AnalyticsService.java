@@ -1,36 +1,5 @@
 package com.atelie.ecommerce.application.service.analytics;
 
-import com.atelie.ecommerce.domain.analytics.model.CustomerCartItem;
-import com.atelie.ecommerce.domain.analytics.model.CustomerFavoriteItem;
-import com.atelie.ecommerce.domain.analytics.model.DemographicMetricsResponse;
-import com.atelie.ecommerce.domain.analytics.model.DashboardMetricsResponse;
-import com.atelie.ecommerce.domain.analytics.model.FunnelMetricsResponse;
-import com.atelie.ecommerce.domain.analytics.model.ProductPerformanceResponse;
-import com.atelie.ecommerce.domain.analytics.model.PerformanceMetricsResponse;
-import com.atelie.ecommerce.domain.analytics.model.RetentionMetricsResponse;
-import com.atelie.ecommerce.domain.analytics.model.CustomerProfileResponse;
-import com.atelie.ecommerce.application.dto.analytics.AnalyticsEventMetadata;
-import java.util.HashMap;
-import com.atelie.ecommerce.domain.order.model.Order;
-import com.atelie.ecommerce.domain.order.model.OrderStatus;
-import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import com.atelie.ecommerce.infrastructure.persistence.cart.JpaCartRepository;
-import com.atelie.ecommerce.infrastructure.persistence.analytics.repository.JpaAnalyticsEventRepository;
-import com.atelie.ecommerce.infrastructure.persistence.analytics.entity.AnalyticsEventEntity;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductFavoriteRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductViewHistoryRepository;
-import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderItemRepository;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
-import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderRepository;
-import com.atelie.ecommerce.domain.order.repository.OrderRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.MeterRegistry;
-import io.micrometer.core.instrument.Timer;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -38,9 +7,43 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.atelie.ecommerce.application.dto.analytics.AnalyticsEventMetadata;
+import com.atelie.ecommerce.domain.analytics.model.CustomerCartItem;
+import com.atelie.ecommerce.domain.analytics.model.CustomerFavoriteItem;
+import com.atelie.ecommerce.domain.analytics.model.CustomerProfileResponse;
+import com.atelie.ecommerce.domain.analytics.model.DashboardMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.DemographicMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.FunnelMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.PerformanceMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.ProductPerformanceResponse;
+import com.atelie.ecommerce.domain.analytics.model.RetentionMetricsResponse;
+import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.order.model.OrderStatus;
+import com.atelie.ecommerce.domain.order.repository.OrderRepository;
+import com.atelie.ecommerce.infrastructure.persistence.analytics.entity.AnalyticsEventEntity;
+import com.atelie.ecommerce.infrastructure.persistence.analytics.repository.JpaAnalyticsEventRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.infrastructure.persistence.cart.JpaCartRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductFavoriteRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductViewHistoryRepository;
+import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderItemRepository;
+import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderRepository;
+import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 
 @Service
 @org.springframework.transaction.annotation.Transactional(readOnly = true)

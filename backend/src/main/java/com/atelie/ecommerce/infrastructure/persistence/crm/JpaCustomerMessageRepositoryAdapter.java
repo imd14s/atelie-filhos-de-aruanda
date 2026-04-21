@@ -1,14 +1,15 @@
 package com.atelie.ecommerce.infrastructure.persistence.crm;
 
-import com.atelie.ecommerce.domain.crm.model.CustomerMessage;
-import com.atelie.ecommerce.domain.crm.repository.CustomerMessageRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import com.atelie.ecommerce.domain.crm.model.CustomerMessage;
+import com.atelie.ecommerce.domain.crm.repository.CustomerMessageRepository;
 
 @Component
 @RequiredArgsConstructor

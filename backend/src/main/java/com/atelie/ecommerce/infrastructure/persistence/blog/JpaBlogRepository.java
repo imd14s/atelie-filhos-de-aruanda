@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.infrastructure.persistence.blog;
 
-import com.atelie.ecommerce.domain.blog.model.BlogCategory;
-import com.atelie.ecommerce.domain.blog.model.BlogComment;
-import com.atelie.ecommerce.domain.blog.model.BlogPost;
-import com.atelie.ecommerce.domain.blog.model.BlogPostProduct;
-import com.atelie.ecommerce.domain.blog.repository.BlogRepository;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
@@ -13,10 +13,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.stream.Collectors;
+import com.atelie.ecommerce.domain.blog.model.BlogCategory;
+import com.atelie.ecommerce.domain.blog.model.BlogComment;
+import com.atelie.ecommerce.domain.blog.model.BlogPost;
+import com.atelie.ecommerce.domain.blog.model.BlogPostProduct;
+import com.atelie.ecommerce.domain.blog.repository.BlogRepository;
 
 @Repository
 @RequiredArgsConstructor

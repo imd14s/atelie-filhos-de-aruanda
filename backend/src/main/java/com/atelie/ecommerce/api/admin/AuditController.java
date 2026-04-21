@@ -1,16 +1,19 @@
 package com.atelie.ecommerce.api.admin;
-import com.atelie.ecommerce.application.dto.admin.AuditLogResponse;
-import com.atelie.ecommerce.application.dto.admin.PerformedBy;
-import com.atelie.ecommerce.application.service.audit.AuditService;
-import com.atelie.ecommerce.domain.audit.model.AuditLog;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+import com.atelie.ecommerce.application.dto.admin.AuditLogResponse;
+import com.atelie.ecommerce.application.dto.admin.PerformedBy;
+import com.atelie.ecommerce.application.service.audit.AuditService;
+import com.atelie.ecommerce.domain.audit.model.AuditLog;
 
 
 
@@ -32,7 +35,7 @@ public class AuditController {
 
     @GetMapping
     @Operation(summary = "Listar logs", description = "Retorna o histórico de atividades")
-    public Page<AuditLogResponse> list(Pageable pageable) {
+    public Page<AuditLogResponse> listAll(Pageable pageable) {
         return service.findAll(pageable).map(this::toResponse);
     }
 

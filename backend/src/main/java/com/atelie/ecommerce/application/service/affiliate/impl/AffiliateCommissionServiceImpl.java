@@ -1,19 +1,18 @@
 package com.atelie.ecommerce.application.service.affiliate.impl;
 
-import com.atelie.ecommerce.application.service.affiliate.AffiliateCommissionService;
-import com.atelie.ecommerce.domain.affiliate.model.CommissionStatus;
-import com.atelie.ecommerce.domain.affiliate.model.AffiliateCommission;
-import com.atelie.ecommerce.domain.affiliate.repository.AffiliateCommissionRepository;
-import com.atelie.ecommerce.domain.exception.NotFoundException;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateCommissionService;
+import com.atelie.ecommerce.domain.affiliate.model.AffiliateCommission;
+import com.atelie.ecommerce.domain.affiliate.model.CommissionStatus;
+import com.atelie.ecommerce.domain.affiliate.repository.AffiliateCommissionRepository;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 
 @Slf4j
 @Service
@@ -52,19 +51,19 @@ public class AffiliateCommissionServiceImpl implements AffiliateCommissionServic
 
     @Override
     @Transactional
-    public AffiliateCommission recordCommission(UUID affiliateId, UUID orderId, BigDecimal value) {
+    public AffiliateCommission recordCommission(UUID affiliateId, UUID orderId, BigDecimal amount) {
         AffiliateCommission commission = AffiliateCommission.builder()
                 .id(UUID.randomUUID())
                 .affiliateId(affiliateId)
                 .orderId(orderId)
-                .value(value)
+                .value(amount)
                 .status(CommissionStatus.PENDING)
                 .createdAt(LocalDateTime.now())
                 .availableAt(AffiliateCommission.calculateAvailableAt(LocalDateTime.now()))
                 .build();
 
         log.info("Registrando comissão pendente de R$ {} para o criador {} referente ao pedido {}", 
-                value, affiliateId, orderId);
+                amount, affiliateId, orderId);
         return commissionRepository.save(commission);
     }
 
@@ -76,11 +75,11 @@ public class AffiliateCommissionServiceImpl implements AffiliateCommissionServic
         LocalDateTime currentTime = LocalDateTime.now();
         pendingCommissions.stream()
                 .filter(commission -> commission.getAvailableAt() != null && currentTime.isAfter(commission.getAvailableAt()))
-                .forEach(commission -> {
-                    commission.setStatus(CommissionStatus.AVAILABLE);
-                    commission.setUpdatedAt(currentTime);
-                    commissionRepository.save(commission);
-                    log.info("Comissão {} liberada para o criador {}", commission.getId(), affiliateId);
+                .forEach(pendingCommission -> {
+                    pendingCommission.setStatus(CommissionStatus.AVAILABLE);
+                    pendingCommission.setUpdatedAt(currentTime);
+                    commissionRepository.save(pendingCommission);
+                    log.info("Comissão {} liberada para o criador {}", pendingCommission.getId(), affiliateId);
                 });
     }
 
@@ -89,7 +88,7 @@ public class AffiliateCommissionServiceImpl implements AffiliateCommissionServic
     public BigDecimal getCommissionSummary(UUID affiliateId) {
         List<AffiliateCommission> commissions = commissionRepository.findByAffiliateId(affiliateId);
         return commissions.stream()
-                .filter(c -> c.getStatus() == CommissionStatus.AVAILABLE || c.getStatus() == CommissionStatus.PAID)
+                .filter(commission -> commission.getStatus() == CommissionStatus.AVAILABLE || commission.getStatus() == CommissionStatus.PAID)
                 .map(AffiliateCommission::getValue)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }

@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing.mapper;
 
+import java.util.List;
+
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.NewsletterSubscriberEntity;
 import org.mapstruct.Mapper;
-
-import java.util.List;
 
 /**
  * Mapper para conversão entre o modelo de domínio NewsletterSubscriber e a entidade NewsletterSubscriberEntity.

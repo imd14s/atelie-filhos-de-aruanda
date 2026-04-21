@@ -1,9 +1,10 @@
 package com.atelie.ecommerce.domain.marketing.gateway;
 
-import com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO;
-import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
 import java.util.List;
 import java.util.UUID;
+
+import com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO;
+import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
 
 /**
  * Porta de domínio para gestão de favoritos de produtos (CP-1.5).

@@ -1,8 +1,9 @@
 package com.atelie.ecommerce.application.dto.blog;
 
+import java.util.UUID;
+
 import com.atelie.ecommerce.application.validator.NoMaliciousContent;
 import jakarta.validation.constraints.NotBlank;
-import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

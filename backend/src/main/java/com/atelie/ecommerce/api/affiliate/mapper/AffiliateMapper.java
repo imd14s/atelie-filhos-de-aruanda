@@ -1,4 +1,5 @@
 package com.atelie.ecommerce.api.affiliate.mapper;
+
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateCouponDTO;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateDTO;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateRequest;

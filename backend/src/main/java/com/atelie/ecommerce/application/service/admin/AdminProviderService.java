@@ -1,18 +1,18 @@
 package com.atelie.ecommerce.application.service.admin;
 
-import com.atelie.ecommerce.domain.service.model.ServiceProvider;
-import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
 import com.atelie.ecommerce.application.dto.admin.ServiceProviderRequest;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.service.model.ServiceProvider;
+import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.UUID;
 
 /**
  * Serviço responsável pela gestão de provedores de serviço (Marketplaces, Pagamentos, Frete, etc).

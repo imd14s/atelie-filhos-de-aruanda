@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.domain.affiliate.exception;
 
-import com.atelie.ecommerce.domain.exception.BusinessException;
-
 import java.math.BigDecimal;
+
+import com.atelie.ecommerce.domain.exception.BusinessException;
 
 /**
  * Exception thrown when commission calculation fails.

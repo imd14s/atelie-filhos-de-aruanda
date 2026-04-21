@@ -1,10 +1,12 @@
 package com.atelie.ecommerce.api.cart.mapper;
+
+import java.util.Collections;
+import java.util.List;
+
 import com.atelie.ecommerce.application.dto.cart.CartItemResponseDTO;
 import com.atelie.ecommerce.application.dto.cart.CartResponseDTO;
 import com.atelie.ecommerce.domain.cart.model.Cart;
 import com.atelie.ecommerce.domain.cart.model.CartItem;
-import java.util.Collections;
-import java.util.List;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
