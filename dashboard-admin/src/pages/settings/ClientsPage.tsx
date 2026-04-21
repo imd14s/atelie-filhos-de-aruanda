@@ -11,9 +11,8 @@ export function ClientsPage() {
     useEffect(() => {
         const fetchClients = async () => {
             try {
-                const data = await UserService.getAll();
-                // Filtra apenas usuários com o papel CUSTOMER (clientes vindo do frontend)
-                const customerOnly = data.filter(u => u.role === 'CUSTOMER');
+                const result = await UserService.getAll({ role: 'CUSTOMER' });
+                const customerOnly = result.content;
                 setClients(customerOnly);
             } catch (error) {
                 console.error("Erro ao carregar clientes:", error);

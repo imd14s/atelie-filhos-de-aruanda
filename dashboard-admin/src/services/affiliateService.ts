@@ -1,21 +1,13 @@
 import { api } from '../api/axios';
 import type { AffiliateDashboardMetrics } from '../types/affiliateMetrics';
 import type { AffiliateCouponResponse, ValidateCouponResponse } from '../types/affiliateCoupon';
-import type { CommissionSummary, AffiliateCommission } from '../types/affiliateCommission';
+import type { AffiliateCommission } from '../types/affiliateCommission';
 
 /**
  * Affiliate Service
  * Handles affiliate and public operations for Affiliate Program
  */
 export const AffiliateService = {
-  /**
-   * Get affiliate dashboard metrics
-   * @returns Dashboard metrics with recent sales
-   */
-  getDashboard: async (): Promise<AffiliateDashboardMetrics> => {
-    const { data } = await api.get<AffiliateDashboardMetrics>('/affiliate/dashboard');
-    return data;
-  },
 
   /**
    * Get affiliate coupon information
@@ -36,15 +28,6 @@ export const AffiliateService = {
     const { data } = await api.get<{ content: AffiliateCommission[]; totalElements: number }>(
       `/affiliate/commissions?page=${page}&size=${size}`
     );
-    return data;
-  },
-
-  /**
-   * Get commission summary
-   * @returns Commission summary
-   */
-  getCommissionSummary: async (): Promise<CommissionSummary> => {
-    const { data } = await api.get<CommissionSummary>('/affiliate/commissions/summary');
     return data;
   },
 

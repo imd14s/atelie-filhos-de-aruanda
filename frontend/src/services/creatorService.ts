@@ -118,7 +118,13 @@ export const affiliatePublicService = {
   validateCoupon: async (code: string): Promise<{ valid: boolean; affiliate: Affiliate | null }> => {
     try {
       const response = await api.get(`/affiliate/${code}/validate`, { headers: TENANT_HEADER });
-      return response.data;
+      // Backend retorna 200 (ResponseEntity<Void>) quando o cupom é válido.
+      // Se a resposta tiver um body com dados do affiliate, usamos ele.
+      // Caso contrário, interpretamos o 200 como "cupom válido, sem dados extras".
+      if (response.data && typeof response.data === 'object' && 'valid' in response.data) {
+        return response.data;
+      }
+      return { valid: true, affiliate: null };
     } catch (error) {
       console.error('[affiliatePublicService] Erro ao validar cupom:', error);
       return { valid: false, affiliate: null };

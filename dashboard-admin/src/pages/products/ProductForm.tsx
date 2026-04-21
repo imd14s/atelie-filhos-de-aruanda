@@ -557,10 +557,20 @@ export function ProductForm() {
       // As per backend logic, product base fields takes the first variant if price/stock are 0
       // Identifica o ID do pai (preferindo o selecionado)
       const rawParentId = parentVariantId || (finalVariants.length > 0 ? finalVariants[0].id : undefined);
+      const parentVariant = finalVariants.find(v => v.id === rawParentId) || finalVariants[0];
       
       const payload = {
         category: finalCategoryId,
         active: true,
+        // Campos raiz obrigatórios no ProductCreateRequest — derivados da variante principal
+        name: parentVariant?.title || finalVariants[0]?.title || '',
+        description: parentVariant?.description || finalVariants[0]?.description || '',
+        price: parentVariant?.price ?? finalVariants[0]?.price ?? 0,
+        originalPrice: parentVariant?.originalPrice ?? finalVariants[0]?.originalPrice ?? null,
+        weight: parentVariant?.weight ?? finalVariants[0]?.weight ?? 0,
+        height: parentVariant?.height ?? finalVariants[0]?.height ?? 0,
+        width: parentVariant?.width ?? finalVariants[0]?.width ?? 0,
+        length: parentVariant?.length ?? finalVariants[0]?.length ?? 0,
 variants: finalVariants.map(v => {
     const isTemp = v.id?.startsWith('temp-');
     const isMain = v.id === rawParentId;
@@ -582,7 +592,7 @@ variants: finalVariants.map(v => {
     variantPayload.description = v.description?.replace(/&nbsp;/g, ' ');
     variantPayload.price = v.price;
     variantPayload.originalPrice = v.originalPrice ?? null;
-    variantPayload.stockQuantity = v.stock;
+    variantPayload.stock = v.stock;
     variantPayload.weight = v.weight;
     variantPayload.height = v.height;
     variantPayload.width = v.width;

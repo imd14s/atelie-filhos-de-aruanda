@@ -27,9 +27,9 @@ export function TeamPage() {
     const loadUsers = async () => {
         setLoading(true);
         try {
-            const data = await UserService.getAll();
+            const result = await UserService.getAll();
             // Exibe apenas membros da equipe (ADMIN e EMPLOYEE)
-            const teamOnly = data.filter(u => u.role === 'ADMIN' || u.role === 'EMPLOYEE');
+            const teamOnly = result.content.filter(u => u.role === 'ADMIN' || u.role === 'EMPLOYEE');
             setUsers(teamOnly);
         } catch (error) {
             console.error('Erro ao carregar usuários', error);

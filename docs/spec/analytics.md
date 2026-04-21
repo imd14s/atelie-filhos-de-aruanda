@@ -49,18 +49,21 @@ sequenceDiagram
 
 ## APIs REST
 
-### Analytics Dashboard (`/api/analytics`) - RBAC: ADMIN
+### Analytics Dashboard (`/api/analytics`) - RBAC: ADMIN (GETs) / Público (POST)
 
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| GET | `/api/analytics/dashboard` | Métricas gerais do dashboard |
-| GET | `/api/analytics/demographics` | Métricas demográficas |
-| GET | `/api/analytics/funnel` | Funil de conversão |
-| GET | `/api/analytics/performance` | Métricas de performance |
-| GET | `/api/analytics/products/top` | Produtos mais vendidos |
-| GET | `/api/analytics/retention` | Métricas de retenção |
-| GET | `/api/analytics/customer/{id}` | Perfil do cliente |
-| POST | `/api/analytics/events` | Registrar evento |
+> **Implementação:** Todos os `@GetMapping` possuem `@PreAuthorize("hasRole('ADMIN')")`.
+> O `POST /events` permanece público para a loja registrar eventos de navegação.
+
+| Método | Endpoint | Descrição | Acesso |
+|--------|----------|-----------|--------|
+| GET | `/api/analytics/dashboard` | Métricas gerais do dashboard | ADMIN |
+| GET | `/api/analytics/demographics` | Métricas demográficas | ADMIN |
+| GET | `/api/analytics/funnel` | Funil de conversão | ADMIN |
+| GET | `/api/analytics/performance` | Métricas de performance | ADMIN |
+| GET | `/api/analytics/product-performance` | Performance de produtos | ADMIN |
+| GET | `/api/analytics/retention` | Métricas de retenção | ADMIN |
+| GET | `/api/analytics/customer-profile` | Perfil do cliente (por query) | ADMIN |
+| POST | `/api/analytics/events` | Registrar evento | Público |
 
 ### Dashboard (`/api/dashboard`) - RBAC: ADMIN, EMPLOYEE
 

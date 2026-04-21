@@ -128,9 +128,9 @@ export function SubscriptionPlansPage() {
             setImageFile(null);
             setImagePreview(null);
         } catch (error: unknown) {
-            const err = error as { response?: { data?: { message?: string } }, message?: string };
+            const err = error as { response?: { data?: { detail?: string; message?: string; error?: string } }, message?: string };
             console.error('Erro ao salvar plano:', error);
-            addToast('Erro ao salvar plano: ' + (err.response?.data?.message || err.message || 'Erro desconhecido'), 'error');
+            addToast('Erro ao salvar plano: ' + (err.response?.data?.detail || err.response?.data?.message || err.response?.data?.error || err.message || 'Erro desconhecido'), 'error');
         } finally {
             setIsSaving(false);
         }

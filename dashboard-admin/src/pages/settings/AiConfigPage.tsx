@@ -58,9 +58,9 @@ export function AiConfigPage() {
             await api.post('/configs/ai', formData);
             setSuccessMsg('Configurações salvas com sucesso!');
         } catch (error: unknown) {
-            const err = error as { response?: { data?: { message?: string } } };
+            const err = error as { response?: { data?: { detail?: string; message?: string } } };
             console.error('Erro ao salvar configuração de IA:', error);
-            setErrorMsg(err.response?.data?.message || 'Erro ao salvar configuração.');
+            setErrorMsg(err.response?.data?.detail || err.response?.data?.message || 'Erro ao salvar configuração.');
         } finally {
             setIsLoading(false);
         }

@@ -12,6 +12,7 @@ import java.util.List;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import com.atelie.ecommerce.application.dto.analytics.AnalyticsEventRequest;
 
@@ -26,23 +27,27 @@ public class AnalyticsController {
     }
 
     @GetMapping("/dashboard")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<DashboardMetricsResponse> getDashboardMetrics(
             @RequestParam(required = false, defaultValue = "30d") String period) {
         return ResponseEntity.ok(analyticsService.getDashboardMetrics(period));
     }
 
     @GetMapping("/funnel")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<FunnelMetricsResponse> getFunnelMetrics(
             @RequestParam(required = false, defaultValue = "30d") String period) {
         return ResponseEntity.ok(analyticsService.getFunnelMetrics(period));
     }
 
     @GetMapping("/retention")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<RetentionMetricsResponse> getRetentionMetrics() {
         return ResponseEntity.ok(analyticsService.getRetentionMetrics());
     }
 
     @GetMapping("/customer-profile")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CustomerProfileResponse> getCustomerProfile(
             @RequestParam String query) {
         CustomerProfileResponse profile = analyticsService.getCustomerProfile(query);
@@ -53,17 +58,20 @@ public class AnalyticsController {
     }
 
     @GetMapping("/performance")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PerformanceMetricsResponse> getPerformanceMetrics() {
         return ResponseEntity.ok(analyticsService.getPerformanceMetrics());
     }
 
     @GetMapping("/product-performance")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<ProductPerformanceResponse>> getProductPerformance(
             @RequestParam(required = false, defaultValue = "30d") String period) {
         return ResponseEntity.ok(analyticsService.getProductPerformanceMetrics(period));
     }
 
     @GetMapping("/demographics")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<DemographicMetricsResponse> getDemographicMetrics() {
         return ResponseEntity.ok(analyticsService.getDemographicMetrics());
     }

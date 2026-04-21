@@ -548,9 +548,9 @@ const templatesContent = templatesRes.data.content || [];
             setEditingTemplate(null);
             alert('Template salvo com sucesso!');
         } catch (error: unknown) {
-            const err = error as { response?: { data?: { message?: string } } };
+            const err = error as { response?: { data?: { detail?: string; message?: string } } };
             console.error('Error saving template:', err.response?.data || error);
-            alert(`Erro ao salvar template: ${err.response?.data?.message || 'Erro desconhecido'}`);
+            alert(`Erro ao salvar template: ${err.response?.data?.detail || err.response?.data?.message || 'Erro desconhecido'}`);
         } finally {
             setIsSavingTemplate(false);
         }
@@ -577,9 +577,9 @@ const templatesContent = templatesRes.data.content || [];
             setNewTemplate({ name: '', slug: '', subject: '', content: '', signatureId: null, active: true });
             alert('Template criado com sucesso!');
         } catch (error: unknown) {
-            const err = error as { response?: { data?: { message?: string } } };
+            const err = error as { response?: { data?: { detail?: string; message?: string } } };
             console.error('Error creating template:', err.response?.data || error);
-            alert(`Erro ao criar template: ${err.response?.data?.message || 'Erro do servidor'}`);
+            alert(`Erro ao criar template: ${err.response?.data?.detail || err.response?.data?.message || 'Erro do servidor'}`);
         } finally {
             setIsSavingTemplate(false);
         }
@@ -633,9 +633,9 @@ const loadCampaigns = useCallback(async () => {
             setNewCampaign({ name: '', subject: '', content: '', status: 'PENDING', totalRecipients: 0, sentCount: 0, audience: 'NEWSLETTER_SUBSCRIBERS', signatureId: null });
             alert(newCampaign.id ? 'Campanha atualizada!' : 'Campanha criada com sucesso!');
         } catch (error: unknown) {
-            const err = error as { response?: { data?: { message?: string } } };
+            const err = error as { response?: { data?: { detail?: string; message?: string } } };
             console.error('Error saving campaign:', err.response?.data || error);
-            alert(`Erro ao salvar campanha: ${err.response?.data?.message || 'Erro interno'}`);
+            alert(`Erro ao salvar campanha: ${err.response?.data?.detail || err.response?.data?.message || 'Erro interno'}`);
         } finally {
             setIsSavingCampaign(false);
         }
@@ -714,9 +714,9 @@ const loadCampaigns = useCallback(async () => {
             loadDesignData();
             alert('Assinatura salva!');
         } catch (error: unknown) {
-            const err = error as { response?: { data?: { message?: string } } };
+            const err = error as { response?: { data?: { detail?: string; message?: string } } };
             console.error('Error saving signature:', err.response?.data || error);
-            alert(`Erro ao salvar assinatura: ${err.response?.data?.message || 'Erro desconhecido'}`);
+            alert(`Erro ao salvar assinatura: ${err.response?.data?.detail || err.response?.data?.message || 'Erro desconhecido'}`);
         } finally {
             setIsSavingSignature(false);
         }

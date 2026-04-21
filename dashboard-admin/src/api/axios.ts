@@ -9,6 +9,7 @@ export const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
     'X-App-ID': 'dashboard',
+    'X-Tenant-ID': 'atelie-aruanda',
   },
   withCredentials: true,
 });

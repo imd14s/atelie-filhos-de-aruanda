@@ -12,9 +12,9 @@ interface PaginatedResponse<T> {
 }
 
 export const UserService = {
-  getAll: async (): Promise<User[]> => {
-    const { data } = await api.get<PaginatedResponse<User>>('/admin/users');
-    return data.content;
+  getAll: async (params?: { role?: string; search?: string; page?: number; size?: number }): Promise<{ content: User[]; totalElements: number; totalPages: number }> => {
+    const { data } = await api.get<PaginatedResponse<User>>('/admin/users', { params });
+    return { content: data.content, totalElements: data.totalElements, totalPages: data.totalPages };
   },
 
   create: async (user: CreateUserDTO) => {

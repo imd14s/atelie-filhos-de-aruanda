@@ -9,14 +9,8 @@ export function isVideoUrl(url: string | null | undefined): boolean {
     if (!url) return false;
     const lower = url.toLowerCase().split('?')[0]; // ignora query params
     
-    // 1. Checagem por extensão
-    const hasVideoExtension = VIDEO_EXTENSIONS.some(ext => lower.endsWith(ext));
-    if (hasVideoExtension) return true;
-
-    // 2. Checagem por padrão Cloudinary (se contém /video/upload/ é um recurso de vídeo)
-    if (lower.includes('/video/upload/')) return true;
-
-    return false;
+    // Checagem por extensão de arquivo (compatível com MinIO/S3)
+    return VIDEO_EXTENSIONS.some(ext => lower.endsWith(ext));
 }
 
 /**
