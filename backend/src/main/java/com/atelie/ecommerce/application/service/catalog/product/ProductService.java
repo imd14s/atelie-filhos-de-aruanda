@@ -284,6 +284,13 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
 						entity.setCategory(cat);
 					}
 					break;
+				case "parentVariantId":
+					if (value != null) {
+						entity.setParentVariantId(UUID.fromString(value.toString()));
+					} else {
+						entity.setParentVariantId(null);
+					}
+					break;
 				case "variants":
 					if (value instanceof List<?> variantsList) {
 						movements.addAll(patchVariants(entity, variantsList));
@@ -291,6 +298,10 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
 					break;
 			}
 		});
+
+		// Garante sincronização de mídias e variante principal após o patch
+		sanitizeAndMapEntityImages(entity, entity.getVariants(), null, new HashMap<>());
+		syncImagesFromVariants(entity);
 
 		ProductEntity saved = productGateway.save(entity);
 
@@ -314,6 +325,45 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
 
 				ProductVariantEntity variant = existingById.get(variantId);
 				if (variant == null) continue;
+
+				if (variantMap.get("title") != null) variant.setName(variantMap.get("title").toString());
+				if (variantMap.get("description") != null) variant.setDescription(variantMap.get("description").toString());
+				if (variantMap.get("price") != null) variant.setPrice(new BigDecimal(variantMap.get("price").toString()));
+				if (variantMap.containsKey("originalPrice")) variant.setOriginalPrice(variantMap.get("originalPrice") != null ? new BigDecimal(variantMap.get("originalPrice").toString()) : null);
+				if (variantMap.containsKey("color")) variant.setColor(variantMap.get("color") != null ? variantMap.get("color").toString() : null);
+				if (variantMap.containsKey("size")) variant.setSize(variantMap.get("size") != null ? variantMap.get("size").toString() : null);
+				
+				if (variantMap.get("weight") != null) variant.setWeight(new BigDecimal(variantMap.get("weight").toString()));
+				if (variantMap.get("height") != null) variant.setHeight(new BigDecimal(variantMap.get("height").toString()));
+				if (variantMap.get("width") != null) variant.setWidth(new BigDecimal(variantMap.get("width").toString()));
+				if (variantMap.get("length") != null) variant.setLength(new BigDecimal(variantMap.get("length").toString()));
+				
+				if (variantMap.get("active") != null) variant.setActive((Boolean) variantMap.get("active"));
+				if (variantMap.get("isMain") != null) {
+					boolean isMain = (Boolean) variantMap.get("isMain");
+					variant.setIsMain(isMain);
+					if (isMain) entity.setParentVariantId(variant.getId());
+				}
+
+				if (variantMap.get("media") instanceof List<?> mediaList) {
+					List<ProductMedia> domainMedia = mediaList.stream()
+						.filter(m -> m instanceof Map)
+						.map(m -> {
+							Map<?, ?> mMap = (Map<?, ?>) m;
+							return ProductMedia.builder()
+								.url(mMap.get("url") != null ? mMap.get("url").toString() : null)
+								.type(mMap.get("type") != null ? mMap.get("type").toString() : "IMAGE")
+								.isMain(mMap.get("isMain") != null && (Boolean) mMap.get("isMain"))
+								.build();
+						})
+						.collect(Collectors.toList());
+					
+					String mainUrl = variantMap.get("imageUrl") != null ? variantMap.get("imageUrl").toString() : variant.getImageUrl();
+					syncMedia(variant, variant.getImages(), mainUrl, domainMedia, new HashMap<>());
+				} else if (variantMap.containsKey("imageUrl")) {
+					String mainUrl = variantMap.get("imageUrl") != null ? variantMap.get("imageUrl").toString() : null;
+					syncMedia(variant, variant.getImages(), mainUrl, null, new HashMap<>());
+				}
 
 				if (variantMap.get("stock") != null) {
 					int newStock = Integer.parseInt(variantMap.get("stock").toString());
@@ -453,6 +503,19 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
         } else if (variants != null) {
             for (ProductVariantEntity v : variants) {
                 syncMedia(v, v.getImages(), v.getImageUrl(), null, cidMap);
+            }
+        }
+
+        // IMPORTANT: Sync ProductEntity.media to avoid orphanRemoval wiping out the variant media
+        if (productEntity.getMedia() == null) {
+            productEntity.setMedia(new HashSet<>());
+        }
+        productEntity.getMedia().clear();
+        if (variants != null) {
+            for (ProductVariantEntity v : variants) {
+                if (v.getMedia() != null) {
+                    productEntity.getMedia().addAll(v.getMedia());
+                }
             }
         }
     }

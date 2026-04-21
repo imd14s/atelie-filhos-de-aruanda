@@ -79,6 +79,7 @@ public class SecurityConfig {
 		.requestMatchers(HttpMethod.GET, "/api/reviews/product/**").permitAll()
 		.requestMatchers(HttpMethod.GET, "/api/config/public/**").permitAll()
 		.requestMatchers(HttpMethod.GET, "/api/media/public/**").permitAll()
+		.requestMatchers(HttpMethod.GET, "/local-media/**").permitAll()
 		.requestMatchers(HttpMethod.GET, "/api/health").permitAll()
 
                         // Documentos: validação pública de CPF/CNPJ

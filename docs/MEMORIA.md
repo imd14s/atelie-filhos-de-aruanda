@@ -2,6 +2,18 @@
 
 Este documento registra as decisões técnicas, causas raiz e padrões adotados para resolver as falhas sistêmicas de integração e DDT.
 
+## 0. Imagens não sendo exibidas (Erro 401 Unauthorized) em ambiente local (2026-04-21)
+
+### O Problema
+Ao cadastrar ou visualizar produtos, as imagens salvas localmente (`/local-media/...`) não eram exibidas no Dashboard ou no Frontend da Loja, apesar do backend processar e retornar a URL corretamente.
+
+### Causa Raiz
+* **Falta de Permissão no SecurityConfig:** O `LocalMediaController` é ativado em ambiente de desenvolvimento/teste e mapeado em `@RequestMapping("/local-media")`. No entanto, o `SecurityConfig.java` não tinha uma regra de liberação `.requestMatchers(HttpMethod.GET, "/local-media/**").permitAll()`. Isso forçava a avaliação pelo `.anyRequest().authenticated()`, e como as tags `<img>` dos frontends não enviam o token JWT de forma nativa na requisição de imagem, o backend recusava o carregamento com `401 Unauthorized`.
+
+### Solução Adotada
+* **Permissão Adicionada:** Incluído `requestMatchers(HttpMethod.GET, "/local-media/**").permitAll()` no `SecurityConfig.java` logo após o `/api/media/public/**`.
+* O backend compila e inicializa corretamente com a regra de proteção adequada para ambiente local.
+
 ## 1. Backend não compila - 100+ erros de compilação (2026-04-16)
 
 ### O Problema

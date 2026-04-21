@@ -294,4 +294,71 @@ public class ProductMediaIntegrityTest {
                 .andExpect(jsonPath("$.variants[0].media[?(@.url=='http://real-image.jpg')].main").value(true))
                 .andExpect(jsonPath("$.variants[0].media[?(@.url=='http://video.mp4')].main").value(false));
     }
+    
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void patchProduct_UpdateMediaAndMainVariant_ShouldSucceed() throws Exception {
+        // 1. Criar produto inicial com 1 variante
+        var createReq = new ProductCreateRequest();
+        createReq.setName("Patch Test Product");
+        createReq.setPrice(BigDecimal.TEN);
+        createReq.setWeight(BigDecimal.ONE);
+        createReq.setHeight(BigDecimal.ONE);
+        createReq.setWidth(BigDecimal.ONE);
+        createReq.setLength(BigDecimal.ONE);
+        createReq.setCategoryId(category.getId());
+        createReq.setActive(true);
+        var v = new ProductCreateRequest.VariantRequest();
+        v.setName("Patch Test - Main");
+        v.setSku("SKU-PATCH-1");
+        v.setPrice(BigDecimal.TEN);
+        v.setStock(10);
+        v.setIsMain(true);
+        v.setWeight(BigDecimal.ONE);
+        v.setHeight(BigDecimal.ONE);
+        v.setWidth(BigDecimal.ONE);
+        v.setLength(BigDecimal.ONE);
+        createReq.setVariants(List.of(v));
+
+        String resp = mockMvc.perform(multipart("/api/products")
+                .file(new org.springframework.mock.web.MockMultipartFile("product", "", "application/json", objectMapper.writeValueAsString(createReq).getBytes()))
+                .contentType(MediaType.MULTIPART_FORM_DATA))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        
+        UUID productId = UUID.fromString(objectMapper.readTree(resp).get("id").asText());
+        UUID variantId = UUID.fromString(objectMapper.readTree(resp).get("variants").get(0).get("id").asText());
+
+        // 2. Patch para adicionar mídia e trocar título via JSON
+        java.util.Map<String, Object> patchReq = new java.util.HashMap<>();
+        patchReq.put("name", "Patch Test Product Updated");
+        
+        java.util.Map<String, Object> vPatch = new java.util.HashMap<>();
+        vPatch.put("id", variantId.toString());
+        vPatch.put("title", "Patch Test Variant Updated");
+        
+        java.util.Map<String, Object> media = new java.util.HashMap<>();
+        media.put("url", "http://patch-image.jpg");
+        media.put("type", "IMAGE");
+        media.put("isMain", true);
+        
+        vPatch.put("media", List.of(media));
+        vPatch.put("imageUrl", "http://patch-image.jpg");
+        
+        patchReq.put("variants", List.of(vPatch));
+
+        mockMvc.perform(patch("/api/products/" + productId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(patchReq)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Patch Test Product Updated"))
+                .andExpect(jsonPath("$.imageUrl").value("http://patch-image.jpg"))
+                .andExpect(jsonPath("$.variants[0].title").value("Patch Test Variant Updated"));
+        
+        // 3. Verificar no banco se a mídia foi persistida
+        var product = productRepository.findById(productId).orElseThrow();
+        var variantEntity = product.getVariants().get(0);
+        assert !variantEntity.getMedia().isEmpty() : "Media list should not be empty after patch";
+        assert variantEntity.getMedia().iterator().next().getUrl().equals("http://patch-image.jpg");
+    }
 }

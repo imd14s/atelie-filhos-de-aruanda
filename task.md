@@ -1,0 +1,1 @@
+- [x] Corrigido o problema de exibição de imagens no backend e frontends, permitindo acesso público à rota `/local-media/**` no `SecurityConfig.java`.
