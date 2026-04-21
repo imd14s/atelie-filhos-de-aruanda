@@ -263,10 +263,7 @@ const CheckoutPage: React.FC = () => {
                 try {
                     const orderId = String(successOrder.orderId);
                     const updatedOrder = await orderService.getOrderById(orderId);
-                    console.log(`[Checkout Polling] Status do pedido ${orderId}: ${updatedOrder.status}`);
-
                     if (updatedOrder.status === 'PAID') {
-                        console.log(`[Checkout Polling] Pagamento CONFIRMADO para ${orderId}. Atualizando UI...`);
                         setIsPaid(true);
                         clearInterval(intervalId);
                     }
@@ -306,7 +303,6 @@ const CheckoutPage: React.FC = () => {
             }
 
             try {
-                console.log('[Checkout] Inicializando CardForm (Sem Parcelas Internas)...');
                 const cf = mp.cardForm({
                     amount: total.toFixed(2),
                     iframe: true,
@@ -325,14 +321,10 @@ const CheckoutPage: React.FC = () => {
                     callbacks: {
                         onFormMounted: (error: unknown) => {
                             if (error) {
-                                console.error('[Checkout] Erro ao montar fields:', error);
                                 cardFormRef.current = null;
-                            } else {
-                                console.log('[Checkout] CardForm montado com sucesso.');
                             }
                         },
                         onBinChange: (bin: string) => {
-                            console.log('[Checkout] BIN alterado:', bin);
                             if (bin && bin.length >= 6) {
                                 handleFetchInstallments(total, bin);
                             }
@@ -392,11 +384,9 @@ const CheckoutPage: React.FC = () => {
         return () => {
             mounted = false;
             if (cardFormRef.current) {
-                console.log('[Checkout] Desmontando CardForm (Cleanup)...');
                 try {
                     cardFormRef.current.unmount();
                 } catch (e) {
-                    console.error('[Checkout] Erro ao desmontar cardForm:', e);
                 }
                 cardFormRef.current = null;
             }
@@ -407,7 +397,6 @@ const CheckoutPage: React.FC = () => {
     // Atualiza o valor do formulário sem remontar
     useEffect(() => {
         if (cardFormRef.current && total) {
-            console.log('[Checkout] Atualizando valor no CardForm:', total);
             try {
                 cardFormRef.current.update('amount', total.toFixed(2));
             } catch (e) {

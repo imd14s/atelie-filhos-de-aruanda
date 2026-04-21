@@ -81,12 +81,10 @@ export async function initDynamicAnalytics(): Promise<void> {
 
     if (data.ga4Enabled && data.ga4MeasurementId) {
       window.gtag('config', data.ga4MeasurementId);
-      console.log('[Analytics] GA4 Initialized');
     }
 
     if (data.adsEnabled && data.adsConversionId) {
       window.gtag('config', data.adsConversionId);
-      console.log('[Analytics] Google Ads Initialized');
     }
 
   } catch (error) {

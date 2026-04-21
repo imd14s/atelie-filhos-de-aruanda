@@ -13,7 +13,7 @@ import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
 import com.atelie.ecommerce.application.service.ai.AiContentService;
-import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
+import com.atelie.ecommerce.domain.media.MediaStorageProvider;
 import com.atelie.ecommerce.domain.catalog.model.Category;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import jakarta.persistence.EntityManager;
@@ -60,7 +60,7 @@ class ProductServiceDDTTest {
   private ProductPersistenceMapper persistenceMapper;
 
     @Mock
-    private CloudinaryService cloudinaryService;
+    private MediaStorageProvider storageProvider;
 
     @Mock
     private AiContentService aiService;
@@ -84,7 +84,7 @@ class ProductServiceDDTTest {
         productService = new ProductService(
             productGateway,
             categoryGateway,
-            cloudinaryService,
+            storageProvider,
             eventPublisher,
             inventoryService,
             persistenceMapper,

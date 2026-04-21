@@ -1,25 +1,74 @@
+version: '3.8'
+
 services:
   db:
     image: postgres:16-alpine
     container_name: atelie_db
     environment:
-      POSTGRES_USER: atelie_user
-      POSTGRES_PASSWORD: ***REMOVED***
-      POSTGRES_DB: atelie_db
+      POSTGRES_USER: ${DB_USER:-atelie_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-***REMOVED***}
+      POSTGRES_DB: ${DB_NAME:-atelie_db}
       TZ: America/Sao_Paulo
     ports:
       - "5432:5432"
     volumes:
       - ecommerce_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U atelie_user -d atelie_db"]
+      test: ["CMD-SHELL", "pg_isready -U $${DB_USER:-atelie_user} -d $${DB_NAME:-atelie_db}"]
       interval: 10s
       timeout: 5s
       retries: 5
-    mem_limit: 512m
-    cpus: "1"
     networks:
       - atelie-network
+
+  minio:
+    image: minio/minio:latest
+    container_name: atelie_minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${AWS_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${AWS_SECRET_KEY}
+    volumes:
+      - minio_data:/data
+    networks:
+      - atelie-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.minio.rule=Host(`${MINIO_HOST:-minio.ateliefilhosdearuanda.com.br}`)"
+      - "traefik.http.routers.minio.entrypoints=websecure"
+      - "traefik.http.routers.minio.tls.certresolver=myresolver"
+      - "traefik.http.services.minio.loadbalancer.server.port=9000"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: atelie-backend:latest
+    container_name: atelie_backend
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - DB_URL=jdbc:postgresql://db:5432/${DB_NAME:-atelie_db}
+      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
+      - AWS_SECRET_KEY=${AWS_SECRET_KEY}
+      - S3_BUCKET=${S3_BUCKET:-atelie-media}
+      - S3_ENDPOINT=http://minio:9000
+      - S3_PUBLIC_URL=${S3_PUBLIC_URL:-https://minio.ateliefilhosdearuanda.com.br}
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    networks:
+      - atelie-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.atelie-api.rule=Host(`${API_HOST:-api.ateliefilhosdearuanda.com.br}`)"
+      - "traefik.http.routers.atelie-api.entrypoints=websecure"
+      - "traefik.http.routers.atelie-api.tls.certresolver=myresolver"
+      - "traefik.http.services.atelie-api.loadbalancer.server.port=8000"
 
 networks:
   atelie-network:
@@ -27,3 +76,4 @@ networks:
 
 volumes:
   ecommerce_postgres_data:
+  minio_data:

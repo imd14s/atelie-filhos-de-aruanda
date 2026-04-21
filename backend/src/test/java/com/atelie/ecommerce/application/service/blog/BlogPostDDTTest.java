@@ -6,7 +6,7 @@ import com.atelie.ecommerce.domain.blog.model.BlogPost;
 import com.atelie.ecommerce.domain.blog.repository.BlogRepository;
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
-import com.atelie.ecommerce.infrastructure.service.media.MediaStorageService;
+import com.atelie.ecommerce.domain.media.MediaGateway;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,7 +42,7 @@ class BlogPostDDTTest {
     private UserRepository userRepository;
 
     @Mock
-    private MediaStorageService mediaStorageService;
+    private MediaGateway mediaGateway;
 
     @InjectMocks
     private BlogService blogService;
@@ -168,7 +168,7 @@ class BlogPostDDTTest {
         // 3. Excluir e Verificar Limpeza de Mídia
         blogService.deletePost(postId);
         
-        verify(mediaStorageService).delete(coverUrl);
+        verify(mediaGateway).delete(coverUrl);
         verify(blogRepository).deletePost(postId);
     }
 }

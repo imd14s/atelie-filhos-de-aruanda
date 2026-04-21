@@ -33,16 +33,13 @@ public class ValidDocumentDynamicallyValidator implements ConstraintValidator<Va
                     .orElse(null);
 
             if (documento == null || documento.isBlank()) {
-                System.out.println("[VALIDATOR] Documento NULO ou VAZIO para objeto: " + value.getClass().getSimpleName());
                 return true;
             }
 
             if (tipoDocumentoRaw == null) {
-                System.out.println("[VALIDATOR] TipoDocumento NULO para objeto: " + value.getClass().getSimpleName());
                 return false;
             }
 
-            System.out.println("[VALIDATOR] Doc: " + documento + " | Tipo: " + tipoDocumentoRaw);
             ValidDocument.DocumentType documentType;
             if (tipoDocumentoRaw instanceof ValidDocument.DocumentType) {
                 documentType = (ValidDocument.DocumentType) tipoDocumentoRaw;
@@ -54,18 +51,13 @@ public class ValidDocumentDynamicallyValidator implements ConstraintValidator<Va
             String docOnlyNumbers = documento.replaceAll("[^0-9]", "");
 
             if (documentType == ValidDocument.DocumentType.CPF) {
-                boolean valid = cpfValidator.isValid(docOnlyNumbers, null);
-                System.out.println("[VALIDATOR] Resultado CPF: " + valid);
-                return valid;
+                return cpfValidator.isValid(docOnlyNumbers, null);
             } else if (documentType == ValidDocument.DocumentType.CNPJ) {
-                boolean valid = cnpjValidator.isValid(docOnlyNumbers, null);
-                System.out.println("[VALIDATOR] Resultado CNPJ: " + valid);
-                return valid;
+                return cnpjValidator.isValid(docOnlyNumbers, null);
             }
 
             return true;
         } catch (Exception e) {
-            System.out.println("[VALIDATOR] ERRO: " + e.getMessage());
             return false;
         }
     }

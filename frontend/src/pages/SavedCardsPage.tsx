@@ -63,7 +63,6 @@ const SavedCardsPage: React.FC = () => {
                 }
 
                 try {
-                    console.log("[SavedCardsPage] Inicializando CardForm...");
                     const cf = mp.cardForm({
                         amount: '1.0',
                         iframe: true,
@@ -82,11 +81,8 @@ const SavedCardsPage: React.FC = () => {
                         callbacks: {
                             onFormMounted: (error: unknown) => {
                                     if (error) {
-                                        console.error('[SavedCardsPage] Erro ao montar form:', error);
                                         addToast('Erro ao carregar campos seguros. Tente recarregar a página.', 'error');
                                         cardFormRef.current = null;
-                                    } else {
-                                        console.log('[SavedCardsPage] CardForm montado com sucesso.');
                                     }
                                 },
                                 onSubmit: async (event: React.FormEvent) => {
@@ -135,11 +131,9 @@ const SavedCardsPage: React.FC = () => {
             mounted = false;
             // Opção 1: Chamada obrigatória do unmount() para limpar iframes e listeners PCI
             if (cardFormRef.current) {
-                console.log('[SavedCardsPage] Desmontando CardForm (Cleanup)...');
                 try {
                     cardFormRef.current.unmount();
                 } catch (e) {
-                    console.error('[SavedCardsPage] Erro ao desmontar cardForm:', e);
                 }
                 cardFormRef.current = null;
             }

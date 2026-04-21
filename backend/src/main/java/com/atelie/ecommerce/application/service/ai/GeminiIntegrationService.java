@@ -64,7 +64,6 @@ public class GeminiIntegrationService {
                     mimeType = getMimeTypeFromUrl(imageUrl);
                 }
             } catch (Exception e) {
-                System.err.println("Erro ao carregar imagem para o Gemini: " + e.getMessage());
                 // Silently ignore image error and proceed with text only
             }
         }
@@ -173,7 +172,6 @@ public class GeminiIntegrationService {
                             parts.add(imagePart);
                         }
                     } catch (Exception e) {
-                        System.err.println("Erro ao carregar imagem para moderação: " + e.getMessage());
                     }
                 }
             }
@@ -227,7 +225,6 @@ public class GeminiIntegrationService {
             return resultMap;
 
         } catch (Exception e) {
-            System.err.println("Erro na moderação Gemini: " + e.getMessage());
             return Map.of("safe", true, "score", BigDecimal.ONE, "reason", ""); // Default to safe if IA fails
         }
     }

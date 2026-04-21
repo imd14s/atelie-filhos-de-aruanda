@@ -77,7 +77,6 @@ public class RuleMatcher {
             return new RuleMatch(true, "legacy_matched");
 
         } catch (Exception e) {
-            System.err.println("Erro ao avaliar regra: " + e.getMessage());
             return new RuleMatch(false, "invalid_match_json");
         }
     }

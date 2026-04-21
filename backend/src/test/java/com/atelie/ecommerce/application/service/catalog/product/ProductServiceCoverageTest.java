@@ -12,7 +12,7 @@ import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariant
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity;
-import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
+import com.atelie.ecommerce.domain.media.MediaStorageProvider;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.application.service.ai.AiContentService;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
@@ -48,7 +48,7 @@ class ProductServiceCoverageTest {
     @Mock private ProductGateway productGateway;
     @Mock private CategoryGateway categoryGateway;
     @Mock private JpaServiceProviderRepository providerRepository;
-    @Mock private CloudinaryService cloudinaryService;
+    @Mock private MediaStorageProvider storageProvider;
     @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private InventoryService inventoryService;
     @Mock private ProductPersistenceMapper persistenceMapper;
@@ -67,7 +67,7 @@ class ProductServiceCoverageTest {
         productService = new ProductService(
             productGateway,
             categoryGateway,
-            cloudinaryService,
+            storageProvider,
             eventPublisher,
             inventoryService,
             persistenceMapper,
@@ -128,12 +128,12 @@ class ProductServiceCoverageTest {
         MultipartFile file = mock(MultipartFile.class);
         when(file.isEmpty()).thenReturn(false);
         when(file.getOriginalFilename()).thenReturn("test.jpg");
-        when(cloudinaryService.upload(any(MultipartFile.class))).thenReturn("http://url.com");
+        when(storageProvider.upload(any(MultipartFile.class))).thenReturn("http://url.com");
         
         Product domain = Product.builder().name("P").build();
         productService.saveProduct(domain, new MultipartFile[]{file});
         
-        verify(cloudinaryService).upload(file);
+        verify(storageProvider).upload(file);
     }
 
     @Test

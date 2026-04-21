@@ -14,7 +14,7 @@ import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEnt
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
-import com.atelie.ecommerce.infrastructure.service.media.CloudinaryService;
+import com.atelie.ecommerce.domain.media.MediaStorageProvider;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.application.service.ai.AiContentService;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
@@ -97,7 +97,7 @@ class ProductCompleteDDTTest {
     @Mock private ProductGateway productGateway;
     @Mock private CategoryGateway categoryGateway;
     @Mock private JpaServiceProviderRepository providerRepository;
-    @Mock private CloudinaryService cloudinaryService;
+    @Mock private MediaStorageProvider storageProvider;
     @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private InventoryService inventoryService;
     @Mock private ProductPersistenceMapper persistenceMapper;
@@ -118,7 +118,7 @@ class ProductCompleteDDTTest {
         productService = new ProductService(
             productGateway,
             categoryGateway,
-            cloudinaryService,
+            storageProvider,
             eventPublisher,
             inventoryService,
             persistenceMapper,

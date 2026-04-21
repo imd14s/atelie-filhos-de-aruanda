@@ -4,10 +4,10 @@ import org.springframework.web.multipart.MultipartFile;
 
 /**
  * Interface for media storage providers.
- * Implementations: CloudinaryService (prod), LocalStorageService (dev/test).
+ * Implementations: S3StorageService (prod-vps), CloudinaryService (legacy-cloud), LocalStorageService (dev/test).
  * 
  * This interface abstracts the storage backend, allowing seamless switching
- * between cloud storage (Cloudinary) and local filesystem without code changes.
+ * between cloud storage (S3/MinIO, Cloudinary) and local filesystem without code changes.
  */
 public interface MediaStorageProvider {
 

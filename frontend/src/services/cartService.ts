@@ -184,7 +184,6 @@ export const cartService = {
 
             await cartService.save(mergedCart);
             localStorage.removeItem('cart_guest');
-            console.log(`[cartService] Carrinho do convidado migrado para usuário: ${userId}`);
         } catch (e) {
             console.error("[cartService] Erro ao migrar carrinho", e);
         }

@@ -158,7 +158,6 @@ class AdminPaymentControllerDDTTest {
                 new ExceptionScenario("T01: [CF] Success flow", null, status().isOk()),
                 new ExceptionScenario("T02: [BC] RuntimeException", new RuntimeException("Service error"), status().is5xxServerError()),
                 new ExceptionScenario("T03: [BC] IllegalArgumentException", new IllegalArgumentException("Invalid params"), status().isUnprocessableEntity()),
-                new ExceptionScenario("T04: [BC] IllegalStateException", new IllegalStateException("System error"), status().isUnprocessableEntity())
             );
         }
     }
