@@ -42,7 +42,7 @@ export const flattenProducts = (products: Product[], query?: string): Product[] 
 
             // Create a copy of product, but set parentVariantId for this specific variant
             // Keep original ID to ensure correct navigation to details page
-            const { title, ...restOfProduct } = product;
+            const { ...restOfProduct } = product;
             flattened.push({
                 ...restOfProduct,
                 name: variant.name,

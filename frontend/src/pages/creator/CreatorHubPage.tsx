@@ -15,7 +15,7 @@ import Spinner from '../../components/ui/Spinner';
 
 const AffiliateHubPage: React.FC = () => {
   const navigate = useNavigate();
-  const { affiliate, loading: affiliateLoading, error: affiliateError, refresh } = useCreatorAuth();
+  const { affiliate, loading: affiliateLoading } = useCreatorAuth();
 
   const [metrics, setMetrics] = useState<AffiliateMetrics | null>(null);
   const [coupon, setCoupon] = useState<AffiliateCoupon | null>(null);
@@ -54,7 +54,7 @@ const AffiliateHubPage: React.FC = () => {
     };
 
     fetchData();
-  }, [affiliate?.status]);
+  }, [affiliate]);
 
   if (!affiliateLoading && (!affiliate || affiliate.status !== 'APPROVED')) {
     return (

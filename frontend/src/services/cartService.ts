@@ -1,5 +1,4 @@
 import api from './api';
-import analyticsService from './analyticsService';
 import { User, CartItem, Product } from '../types';
 import { TENANT_HEADER } from './productService';
 
@@ -12,7 +11,7 @@ const getAuthUser = (): User | null => {
     try {
         const userStr = localStorage.getItem('user');
         return userStr ? JSON.parse(userStr) : null;
-    } catch (error) {
+    } catch {
         return null;
     }
 };
@@ -21,7 +20,7 @@ export const cartService = {
     get: async (): Promise<CartItem[]> => {
         const user = getAuthUser();
         const cartKey = user ? `cart_user_${user.id}` : 'cart_guest';
-        let cartData = JSON.parse(localStorage.getItem(cartKey) || '[]');
+        const cartData = JSON.parse(localStorage.getItem(cartKey) || '[]');
         let cart = Array.isArray(cartData) ? cartData : (cartData.items || []);
 
         if (user) {
@@ -34,8 +33,8 @@ export const cartService = {
                     cart = remoteCart.items;
                     localStorage.setItem(cartKey, JSON.stringify(cart));
                 }
-            } catch (error) {
-                console.error('[cartService] Error fetching remote cart:', error);
+            } catch {
+                console.error('[cartService] Error fetching remote cart');
             }
         }
 
@@ -70,8 +69,8 @@ export const cartService = {
                 await api.put('/cart', cart, {
                     headers: TENANT_HEADER
                 });
-            } catch (error) {
-                console.error('[cartService] Error syncing cart:', error);
+            } catch {
+                console.error('[cartService] Error syncing cart');
             }
         }
         window.dispatchEvent(new Event('cart-updated'));
@@ -130,7 +129,7 @@ export const cartService = {
             throw new Error("Invalid quantity: must be between 1 and 99");
         }
 
-        let cart = await cartService.get();
+        const cart = await cartService.get();
         const vId = variantId || "";
         const item = cart.find(item =>
             item.id === productId && item.variantId === vId
@@ -153,8 +152,8 @@ export const cartService = {
                 await api.delete('/cart', {
                     headers: TENANT_HEADER
                 });
-            } catch (error) {
-                console.error('[cartService] Error clearing remote cart:', error);
+            } catch {
+                console.error('[cartService] Error clearing remote cart');
             }
         }
         window.dispatchEvent(new Event('cart-updated'));
@@ -162,6 +161,7 @@ export const cartService = {
 
     migrate: async (userId: string): Promise<void> => {
         try {
+            console.debug('[cartService] Starting cart migration for user:', userId);
             const guestCartJson = localStorage.getItem('cart_guest');
             const guestCart: CartItem[] = guestCartJson ? JSON.parse(guestCartJson) : [];
             
@@ -184,8 +184,8 @@ export const cartService = {
 
             await cartService.save(mergedCart);
             localStorage.removeItem('cart_guest');
-        } catch (error) {
-            console.error("[cartService] Error migrating cart", error);
+        } catch {
+            console.error("[cartService] Error migrating cart");
         }
     }
 };

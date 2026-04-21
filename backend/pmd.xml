@@ -1,0 +1,60 @@
+<?xml version="1.0"?>
+<ruleset name="Custom PMD Rules"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+
+    <description>Custom PMD rules for Atelie Filhos de Aruanda</description>
+
+    <!-- Avoid variables with short names (less than 2 characters) -->
+    <rule name="AvoidShortVariableNames"
+          language="java"
+          message="Variable names should be at least 2 characters long"
+          class="net.sourceforge.pmd.lang.rule.XPathRule">
+        <description>Detects single-letter variable names</description>
+        <priority>3</priority>
+        <properties>
+            <property name="xpath">
+                <value>
+                    //VariableDeclaratorId[not(matches(@Image, '^[a-z][a-zA-Z0-9]{1,}$'))]
+                </value>
+            </property>
+        </properties>
+    </rule>
+
+    <!-- Avoid parameters with short names -->
+    <rule name="AvoidShortParameterNames"
+          language="java"
+          message="Parameter names should be at least 2 characters long"
+          class="net.sourceforge.pmd.lang.rule.XPathRule">
+        <description>Detects single-letter parameter names</description>
+        <priority>3</priority>
+        <properties>
+            <property name="xpath">
+                <value>
+                    //MethodDeclaration/MethodParameter[not(matches(@Image, '^[a-z][a-zA-Z0-9]{1,}$'))]
+                </value>
+            </property>
+        </properties>
+    </rule>
+
+    <!-- Naming Conventions -->
+    <rule ref="category/java/naming.xml/MethodNamingConventions"/>
+    <rule ref="category/java/naming.xml/VariableNamingConventions"/>
+    <rule ref="category/java/naming.xml/ConstantNamingConventions"/>
+
+    <!-- Code Style -->
+    <rule ref="category/java/codestyle.xml/ShortClassName"/>
+    <rule ref="category/java/codestyle.xml/UnnecessaryVariableRightShift"/>
+
+    <!-- Best Practices -->
+    <rule ref="category/java/bestpractices.xml/UnusedPrivateField"/>
+    <rule ref="category/java/bestpractices.xml/UnusedPrivateMethod"/>
+    <rule ref="category/java/bestpractices.xml/UnusedLocalVariable"/>
+
+    <!-- Error Prone -->
+    <rule ref="category/java/errorprone.xml/EmptyIfStmt"/>
+    <rule ref="category/java/errorprone.xml/EmptyWhileStmt"/>
+    <rule ref="category/java/errorprone.xml/EmptyTryBlock"/>
+
+</ruleset>

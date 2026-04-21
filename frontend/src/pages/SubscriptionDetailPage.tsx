@@ -32,7 +32,6 @@ const SubscriptionDetailPage: React.FC = () => {
       } catch (err: unknown) {
         const errorObj = err as { response?: { status?: number; data?: { message?: string } } };
         const status = errorObj?.response?.status;
-        const serverMessage = errorObj?.response?.data?.message || '';
         
         if (status === 404) {
           setError({ type: 'not_found', message: 'Assinatura não encontrada' });

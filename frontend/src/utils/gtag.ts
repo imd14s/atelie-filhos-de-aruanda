@@ -65,7 +65,7 @@ export async function initDynamicAnalytics(): Promise<void> {
     if (!data.ga4Enabled && !data.adsEnabled) return;
 
     window.dataLayer = window.dataLayer || [];
-    function gtag(){ window.dataLayer.push(arguments); }
+    function gtag(..._args: unknown[]){ window.dataLayer.push(_args); }
     window.gtag = window.gtag || gtag;
     window.gtag('js', new Date());
 

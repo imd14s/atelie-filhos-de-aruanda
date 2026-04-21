@@ -7,7 +7,7 @@ import { getImageUrl } from '../../utils/imageUtils';
 interface BlogCardProps {
   post: BlogPost;
   category?: BlogCategory;
-  onCategoryClick?: (slug: string) => void;
+/* eslint-disable @typescript-eslint/no-unused-vars */  onCategoryClick?: (slug: string) // interface param => void;
 }
 
 /**

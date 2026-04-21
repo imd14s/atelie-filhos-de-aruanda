@@ -1,15 +1,24 @@
 import { api } from '../api/axios';
 import type { SystemConfig, CreateConfigDTO } from '../types/config';
 
+interface BackendConfig {
+  key?: string;
+  value?: string;
+  configJson?: string;
+  configKey?: string;
+  configValue?: string;
+  content?: BackendConfig[];
+}
+
 export const ConfigService = {
-    getAll: async (): Promise<SystemConfig[]> => {
-        const { data } = await api.get<any>('/admin/configs');
-        return (data.content || []).map((c: any) => ({
-            configKey: c.key || c.configKey,
-            configValue: c.value || c.configValue,
-            configJson: c.configJson
-        }));
-    },
+  getAll: async (): Promise<SystemConfig[]> => {
+    const { data } = await api.get<BackendConfig>('/admin/configs');
+    return (data.content || []).map((c: BackendConfig) => ({
+      configKey: c.key || c.configKey,
+      configValue: c.value || c.configValue,
+      configJson: c.configJson
+    }));
+  },
 
     upsert: async (config: CreateConfigDTO) => {
         return api.post('/admin/configs', config);

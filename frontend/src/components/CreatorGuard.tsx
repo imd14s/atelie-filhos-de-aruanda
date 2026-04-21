@@ -35,7 +35,7 @@ export const AffiliateGuard: React.FC<AffiliateGuardProps> = ({
  */
 export const ApprovedAffiliateGuard: React.FC<{ children: React.ReactNode; fallback?: React.ReactNode }> = ({
   children,
-  fallback = null,
+  
 }) => {
   return <AffiliateGuard requireApproval={true}>{children}</AffiliateGuard>;
 };

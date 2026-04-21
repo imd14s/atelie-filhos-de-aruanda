@@ -86,17 +86,17 @@ public class CategoryService {
                 .map(this::mapToDomain);
     }
 
-    public com.atelie.ecommerce.domain.catalog.model.Category findById(UUID id) {
-        CategoryEntity entity = repository.findById(id)
-                .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Categoria não encontrada."));
-        return mapToDomain(entity);
-    }
+public com.atelie.ecommerce.domain.catalog.model.Category findById(UUID categoryId) {
+    CategoryEntity entity = repository.findById(categoryId)
+    .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Categoria não encontrada."));
+    return mapToDomain(entity);
+}
 
-    @CacheEvict(value = "categories", allEntries = true)
-    @Transactional
-    public void delete(UUID id) {
-        CategoryEntity category = repository.findById(id)
-                .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Categoria não encontrada."));
+@CacheEvict(value = "categories", allEntries = true)
+@Transactional
+public void delete(UUID categoryId) {
+    CategoryEntity category = repository.findById(categoryId)
+    .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Categoria não encontrada."));
 
         // Se for a própria categoria 'Outros', não permite deletar para manter a integridade do sistema
         if ("Outros".equalsIgnoreCase(category.getName())) {
@@ -126,11 +126,11 @@ public class CategoryService {
         }
     }
 
-    @CacheEvict(value = "categories", allEntries = true)
-    @Transactional
-    public com.atelie.ecommerce.domain.catalog.model.Category update(UUID id, CreateCategoryRequest request) {
-        CategoryEntity entity = repository.findById(id)
-                .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Categoria não encontrada."));
+@CacheEvict(value = "categories", allEntries = true)
+@Transactional
+public com.atelie.ecommerce.domain.catalog.model.Category update(UUID categoryId, CreateCategoryRequest request) {
+    CategoryEntity entity = repository.findById(categoryId)
+    .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Categoria não encontrada."));
 
         // Validar nome duplicado (se mudou o nome)
         if (!entity.getName().equalsIgnoreCase(request.name()) && repository.existsByNameIgnoreCase(request.name())) {

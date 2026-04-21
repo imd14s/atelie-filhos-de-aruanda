@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { Star, Clock, X } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Star, X } from 'lucide-react';
 import SEO from '../components/SEO';
 import { useOutletContext } from 'react-router-dom';
 import ReviewForm from '../components/ReviewForm';
 import api from '../services/api';
 import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
-import { User, Review, Product } from '../types';
+import { User, Review } from '../types';
 
 interface UserContext {
     user: User | null;
@@ -26,15 +26,7 @@ const ReviewsPage: React.FC = () => {
     const [loading, setLoading] = useState<boolean>(true);
     const [reviewItem, setReviewItem] = useState<PendingReviewItem | null>(null);
 
-    useEffect(() => {
-        if (user) {
-            fetchReviews();
-        } else {
-            setLoading(false);
-        }
-    }, [user, activeTab]);
-
-    const fetchReviews = () => {
+    const fetchReviews = useCallback(() => {
         setLoading(true);
         const endpoint = activeTab === 'pending'
             ? `/catalog/reviews/me/pending`
@@ -53,7 +45,18 @@ const ReviewsPage: React.FC = () => {
                 console.error("Error fetching reviews:", err);
                 setLoading(false);
             });
-    };
+    }, [activeTab]);
+
+    useEffect(() => {
+        const init = async () => {
+            if (user) {
+                fetchReviews();
+            } else {
+                setLoading(false);
+            }
+        };
+        init();
+    }, [user, activeTab, fetchReviews]);
 
     if (!user) return null;
 

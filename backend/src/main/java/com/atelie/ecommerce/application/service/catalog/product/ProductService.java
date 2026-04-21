@@ -60,10 +60,10 @@ private final JpaProductVariantRepository variantRepository;
 
     private record InventoryMovementRequest(UUID variantId, MovementType type, Integer quantity, String reason, String source) {}
 
-    public Product findById(UUID id) {
-        return productGateway.findById(id)
-                .orElseThrow(() -> new NotFoundException("Product not found with id: " + id));
-    }
+public Product findById(UUID productId) {
+    return productGateway.findById(productId)
+    .orElseThrow(() -> new NotFoundException("Product not found with id: " + productId));
+}
 
     @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
     @CacheEvict(value = "products", allEntries = true)
@@ -79,12 +79,12 @@ mapToEntity(product, entity);
 
 if (product.getCategoryId() != null) {
 CategoryEntity category = categoryGateway.findById(product.getCategoryId())
-.map(c -> {
-CategoryEntity ce = new CategoryEntity();
-ce.setId(c.getId());
-ce.setName(c.getName());
-return ce;
-})
+    .map(categoryItem -> {
+        CategoryEntity categoryEntity = new CategoryEntity();
+        categoryEntity.setId(categoryItem.getId());
+        categoryEntity.setName(categoryItem.getName());
+        return categoryEntity;
+    })
 .orElseThrow(() -> new NotFoundException("Categoria não encontrada: " + product.getCategoryId()));
 entity.setCategory(category);
 }
@@ -95,16 +95,15 @@ entity.setCategory(category);
         Map<UUID, ProductVariantEntity> domainIdToEntityMap = new HashMap<>();
         List<ProductVariantEntity> variantEntities = new ArrayList<>();
         
-        for (var vDto : product.getVariants()) {
-            // Validações de segurança
-            validateVariantSecurity(vDto);
-            
-            ProductVariantEntity ve = new ProductVariantEntity();
-            mapVariantToEntity(vDto, ve, entity, product);
-            ve.setProduct(entity);
-            if (vDto.getId() != null) domainIdToEntityMap.put(vDto.getId(), ve);
-            variantEntities.add(ve);
-        }
+for (var variantDto : product.getVariants()) {
+    validateVariantSecurity(variantDto);
+
+    ProductVariantEntity variantEntity = new ProductVariantEntity();
+    mapVariantToEntity(variantDto, variantEntity, entity, product);
+    variantEntity.setProduct(entity);
+    if (variantDto.getId() != null) domainIdToEntityMap.put(variantDto.getId(), variantEntity);
+    variantEntities.add(variantEntity);
+}
 
 UUID explicitParentId = product.getParentVariantId();
 boolean foundMain = false;
@@ -115,12 +114,12 @@ foundMain = true;
 }
 
 if (!foundMain) {
-for (var ve : variantEntities) {
-if (Boolean.TRUE.equals(ve.getIsMain())) {
-foundMain = true;
-break;
-}
-}
+    for (var variantEntity : variantEntities) {
+        if (Boolean.TRUE.equals(variantEntity.getIsMain())) {
+            foundMain = true;
+            break;
+        }
+    }
 }
 
 if (!foundMain && !variantEntities.isEmpty()) {
@@ -155,21 +154,21 @@ return persistenceMapper.toDomain(saved);
     @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
     @CacheEvict(value = "products", allEntries = true)
     @Transactional
-    public Product updateProduct(UUID id, Product product, MultipartFile[] images) {
-        ProductEntity existing = productGateway.findByIdWithLock(id)
-.orElseThrow(() -> new NotFoundException("Product not found: " + id));
+public Product updateProduct(UUID productId, Product product, MultipartFile[] images) {
+    ProductEntity existing = productGateway.findByIdWithLock(productId)
+    .orElseThrow(() -> new NotFoundException("Produto não encontrado: " + productId));
 
 Set<String> oldUrls = collectAllImageUrls(existing);
     Map<String, String> cidMap = uploadAndMapImages(images);
 
     variantRepository.resetMainVariant(existing.getId());
 
-    existing.getVariants().forEach(v -> {
-      v.setIsMain(false);
-      if (v.getMedia() != null) {
-        v.getMedia().forEach(m -> m.setIsCover(false));
-      }
-    });
+existing.getVariants().forEach(variantItem -> {
+    variantItem.setIsMain(false);
+    if (variantItem.getMedia() != null) {
+        variantItem.getMedia().forEach(mediaItem -> mediaItem.setIsCover(false));
+    }
+});
 
     entityManager.flush();
 
@@ -188,22 +187,21 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
 
       // Valida APENAS as variantes que vieram no payload, não todas do banco
       // Isso evita erro de duplicidade quando o frontend envia apenas 2 de 5 variantes
-      List<ProductVariantEntity> variantsFromPayload = new ArrayList<>();
-      for (var v : product.getVariants()) {
-        // Encontra a entidade correspondente no existing
+List<ProductVariantEntity> variantsFromPayload = new ArrayList<>();
+    for (var variantItem : product.getVariants()) {
         var existingVariant = existing.getVariants().stream()
-          .filter(ev -> Objects.equals(ev.getId(), v.getId()))
-          .findFirst()
-          .orElse(null);
+        .filter(ev -> Objects.equals(ev.getId(), variantItem.getId()))
+        .findFirst()
+        .orElse(null);
         if (existingVariant != null) {
-          variantsFromPayload.add(existingVariant);
+            variantsFromPayload.add(existingVariant);
         }
-      }
+    }
 
-      log.debug("APOS_UPDATE: variantes do payload={}", variantsFromPayload.size());
-      for (var v : variantsFromPayload) {
-        log.debug("APOS_UPDATE: variante id={}, sku={}", v.getId(), v.getSku());
-      }
+    log.debug("APOS_UPDATE: variantes do payload={}", variantsFromPayload.size());
+    for (var variantEntity : variantsFromPayload) {
+        log.debug("APOS_UPDATE: variante id={}, sku={}", variantEntity.getId(), variantEntity.getSku());
+    }
 
       // Valida apenas as variantes do payload
       validateVariantsSku(existing, variantsFromPayload);
@@ -220,8 +218,8 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
     existing.setUpdatedAt(LocalDateTime.now());
     ProductEntity saved = productGateway.save(existing);
 
-    for (InventoryMovementRequest req : movements) {
-        inventoryService.addMovement(req.variantId(), req.type(), req.quantity(), req.reason(), "ProductService");
+    for (InventoryMovementRequest movementRequest : movements) {
+        inventoryService.addMovement(movementRequest.variantId(), movementRequest.type(), movementRequest.quantity(), movementRequest.reason(), "ProductService");
     }
 
     // Não publica evento no update para evitar disparar listeners desnecessariamente
@@ -252,9 +250,9 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
 	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
 	@Transactional
 	@CacheEvict(value = "products", allEntries = true)
-	public Product patchProduct(UUID id, Map<String, Object> updates) {
-		ProductEntity entity = productGateway.findByIdWithLock(id)
-			.orElseThrow(() -> new NotFoundException("Produto não encontrado: " + id));
+public Product patchProduct(UUID productId, Map<String, Object> updates) {
+    ProductEntity entity = productGateway.findByIdWithLock(productId)
+    .orElseThrow(() -> new NotFoundException("Produto não encontrado: " + productId));
 
 		List<InventoryMovementRequest> movements = new ArrayList<>();
 
@@ -277,13 +275,13 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
 				case "height": entity.setHeight(value != null ? new BigDecimal(value.toString()) : null); break;
 				case "width": entity.setWidth(value != null ? new BigDecimal(value.toString()) : null); break;
 				case "length": entity.setLength(value != null ? new BigDecimal(value.toString()) : null); break;
-				case "category":
-					if (value != null) {
-						CategoryEntity cat = new CategoryEntity();
-						cat.setId(UUID.fromString(value.toString()));
-						entity.setCategory(cat);
-					}
-					break;
+case "category":
+        if (value != null) {
+            CategoryEntity categoryItem = new CategoryEntity();
+            categoryItem.setId(UUID.fromString(value.toString()));
+            entity.setCategory(categoryItem);
+        }
+        break;
 				case "parentVariantId":
 					if (value != null) {
 						entity.setParentVariantId(UUID.fromString(value.toString()));
@@ -477,43 +475,43 @@ List<InventoryMovementRequest> movements = new ArrayList<>();
                 if (vDto.getSku() != null && !vDto.getSku().isBlank()) dtoBySku.put(vDto.getSku(), vDto);
             }
 
-            Set<ProductVariant> usedDtos = new HashSet<>();
-for (int variantIndex = 0; variantIndex < variants.size(); variantIndex++) {
-        ProductVariantEntity v = variants.get(variantIndex);
-                ProductVariant matchedDto = (v.getId() != null) ? dtoById.get(v.getId()) : null;
-                if (matchedDto == null && v.getSku() != null) matchedDto = dtoBySku.get(v.getSku());
-                if (matchedDto == null && variantIndex < dtoVariants.size() && !usedDtos.contains(dtoVariants.get(variantIndex))) matchedDto = dtoVariants.get(variantIndex);
+Set<ProductVariant> usedDtos = new HashSet<>();
+    for (int variantIndex = 0; variantIndex < variants.size(); variantIndex++) {
+        ProductVariantEntity variantEntity = variants.get(variantIndex);
+        ProductVariant matchedDto = (variantEntity.getId() != null) ? dtoById.get(variantEntity.getId()) : null;
+        if (matchedDto == null && variantEntity.getSku() != null) matchedDto = dtoBySku.get(variantEntity.getSku());
+        if (matchedDto == null && variantIndex < dtoVariants.size() && !usedDtos.contains(dtoVariants.get(variantIndex))) matchedDto = dtoVariants.get(variantIndex);
 
-                String domainImageUrl = null;
-                List<ProductMedia> domainMedia = null;
-                Collection<String> domainImages = null;
+        String domainImageUrl = null;
+        List<ProductMedia> domainMedia = null;
+        Collection<String> domainImages = null;
 
-                if (matchedDto != null) {
-                    usedDtos.add(matchedDto);
-                    domainMedia = matchedDto.getMedia();
-                    domainImages = matchedDto.getImages();
-                    domainImageUrl = matchedDto.getImageUrl();
-                }
-                
-                Collection<String> finalImages = (domainImages != null && !domainImages.isEmpty()) ? domainImages : v.getImages();
-                String finalMainUrl = (domainImageUrl != null && !domainImageUrl.isBlank()) ? domainImageUrl : v.getImageUrl();
-                
-                syncMedia(v, finalImages, finalMainUrl, domainMedia, cidMap);
-            }
-        } else if (variants != null) {
-            for (ProductVariantEntity v : variants) {
-                syncMedia(v, v.getImages(), v.getImageUrl(), null, cidMap);
-            }
+        if (matchedDto != null) {
+            usedDtos.add(matchedDto);
+            domainMedia = matchedDto.getMedia();
+            domainImages = matchedDto.getImages();
+            domainImageUrl = matchedDto.getImageUrl();
         }
 
-        // IMPORTANT: Sync ProductEntity.media to avoid orphanRemoval wiping out the variant media
-        if (productEntity.getMedia() == null) {
-            productEntity.setMedia(new HashSet<>());
+        Collection<String> finalImages = (domainImages != null && !domainImages.isEmpty()) ? domainImages : variantEntity.getImages();
+        String finalMainUrl = (domainImageUrl != null && !domainImageUrl.isBlank()) ? domainImageUrl : variantEntity.getImageUrl();
+
+        syncMedia(variantEntity, finalImages, finalMainUrl, domainMedia, cidMap);
+    }
+    } else if (variants != null) {
+        for (ProductVariantEntity variantItem : variants) {
+            syncMedia(variantItem, variantItem.getImages(), variantItem.getImageUrl(), null, cidMap);
         }
-        productEntity.getMedia().clear();
-        if (variants != null) {
-            for (ProductVariantEntity v : variants) {
-                if (v.getMedia() != null) {
+    }
+
+    // IMPORTANT: Sync ProductEntity.media to avoid orphanRemoval wiping out the variant media
+    if (productEntity.getMedia() == null) {
+        productEntity.setMedia(new HashSet<>());
+    }
+    productEntity.getMedia().clear();
+    if (variants != null) {
+        for (ProductVariantEntity variantItem : variants) {
+            if (variantItem.getMedia() != null) {
                     productEntity.getMedia().addAll(v.getMedia());
                 }
             }
@@ -570,20 +568,20 @@ for (int variantIndex = 0; variantIndex < variants.size(); variantIndex++) {
             final String finalUrl = url;
             final int currentOrder = order++;
             
-            ProductMediaEntity me = mediaSet.stream()
-                    .filter(m -> m.getUrl().equals(finalUrl))
-                    .findFirst()
-                    .orElseGet(() -> {
-                        ProductMediaEntity m = ProductMediaEntity.builder()
-                                .url(finalUrl)
-                                .product(variant.getProduct())
-                                .variant(variant)
-                                .build();
-                        mediaSet.add(m);
-                        return m;
-                    });
+ProductMediaEntity mediaEntity = mediaSet.stream()
+            .filter(mediaItem -> mediaItem.getUrl().equals(finalUrl))
+            .findFirst()
+            .orElseGet(() -> {
+                ProductMediaEntity newMedia = ProductMediaEntity.builder()
+                .url(finalUrl)
+                .product(variant.getProduct())
+                .variant(variant)
+                .build();
+                mediaSet.add(newMedia);
+                return newMedia;
+            });
 
-            me.setSortOrder(currentOrder);
+        mediaEntity.setSortOrder(currentOrder);
             
             // Determine media type: 1. From DTO, 2. Guess from URL, 3. Default to IMAGE
             String type = urlToTypeMap.get(url);
@@ -654,90 +652,90 @@ private void prepareVariants(ProductEntity product, List<ProductVariantEntity> v
       if (variantEntity.getIsMain() == null) variantEntity.setIsMain(false);
     }
     
-    for (var v : variants) {
-      log.debug("PREPARE_VARIANTS: variante final - id={}, sku={}", v.getId(), v.getSku());
+for (var variantEntity : variants) {
+        log.debug("PREPARE_VARIANTS: variante final - id={}, sku={}", variantEntity.getId(), variantEntity.getSku());
     }
-  }
+}
 
-    private String generateAutoSku(ProductEntity product, int index) {
-        return "SKU-" + (product.getId() != null ? product.getId().toString().substring(0, 8).toUpperCase() : "TEMP") + "-" + index;
-    }
+private String generateAutoSku(ProductEntity product, int index) {
+    return "SKU-" + (product.getId() != null ? product.getId().toString().substring(0, 8).toUpperCase() : "TEMP") + "-" + index;
+}
 
-    private void createDefaultVariant(ProductEntity product) {
-        ProductVariantEntity v = new ProductVariantEntity();
-        v.setProduct(product);
-        v.setId(UUID.randomUUID());
-        v.setName(product.getName());
-        v.setSku(generateAutoSku(product, 1));
-        v.setPrice(BigDecimal.ZERO);
-        v.setStock(0);
-        v.setIsMain(true);
-        v.setActive(true);
-        product.getVariants().add(v);
-    }
+private void createDefaultVariant(ProductEntity product) {
+    ProductVariantEntity variantEntity = new ProductVariantEntity();
+    variantEntity.setProduct(product);
+    variantEntity.setId(UUID.randomUUID());
+    variantEntity.setName(product.getName());
+    variantEntity.setSku(generateAutoSku(product, 1));
+    variantEntity.setPrice(BigDecimal.ZERO);
+    variantEntity.setStock(0);
+    variantEntity.setIsMain(true);
+    variantEntity.setActive(true);
+    product.getVariants().add(variantEntity);
+}
 
 private List<InventoryMovementRequest> updateVariants(ProductEntity existing, List<ProductVariant> newVariants, Product productDTO) {
     List<InventoryMovementRequest> movements = new ArrayList<>();
     Map<UUID, ProductVariantEntity> existingById = existing.getVariants().stream()
-      .filter(v -> v.getId() != null)
-      .collect(Collectors.toMap(ProductVariantEntity::getId, v -> v, (v1, v2) -> v1));
+.filter(variantItem -> variantItem.getId() != null)
+    .collect(Collectors.toMap(ProductVariantEntity::getId, variantItem -> variantItem, (v1, v2) -> v1));
 
-    log.debug("UPDATE_VARIANTS: produtoId={}, variantes existentes no DB: {}, variantes recebidas no payload: {}", 
-      existing.getId(), existing.getVariants().size(), newVariants.size());
-    
-    for (var v : newVariants) {
-      log.debug("UPDATE_VARIANTS: processando variante payload - id={}, sku={}", v.getId(), v.getSku());
+    log.debug("UPDATE_VARIANTS: produtoId={}, variantes existentes no DB: {}, variantes recebidas no payload: {}",
+    existing.getId(), existing.getVariants().size(), newVariants.size());
+
+    for (var variantItem : newVariants) {
+        log.debug("UPDATE_VARIANTS: processando variante payload - id={}, sku={}", variantItem.getId(), variantItem.getSku());
     }
 
     List<ProductVariantEntity> toKeep = new ArrayList<>();
     List<ProductVariantEntity> toAdd = new ArrayList<>();
 
-    for (var v : newVariants) {
-      ProductVariantEntity ve = null;
-      
-      if (v.getId() != null) {
-        ve = existingById.get(v.getId());
-        log.debug("UPDATE_VARIANTS: buscando por ID={}, encontrado={}", v.getId(), ve != null);
-      }
-      
-      if (ve == null && v.getSku() != null) {
-        ve = existing.getVariants().stream().filter(ev -> v.getSku().equals(ev.getSku())).findFirst().orElse(null);
-        log.debug("UPDATE_VARIANTS: buscando por SKU={}, encontrado={}", v.getSku(), ve != null);
-      }
+    for (var variantItem : newVariants) {
+        ProductVariantEntity variantEntity = null;
 
-      if (ve != null) {
-        log.debug("UPDATE_VARIANTS: atualizando variante existente - id={}, sku={}", ve.getId(), ve.getSku());
-        int oldStock = ve.getStock() != null ? ve.getStock() : 0;
-        int newStock = v.getStock() != null ? v.getStock() : 0;
-        mapVariantToEntity(v, ve, existing, productDTO);
-        toKeep.add(ve);
-        if (oldStock != newStock) {
-          movements.add(new InventoryMovementRequest(ve.getId(), newStock > oldStock ? MovementType.IN : MovementType.OUT, Math.abs(newStock - oldStock), "Ajuste manual", "Dashboard"));
+        if (variantItem.getId() != null) {
+            variantEntity = existingById.get(variantItem.getId());
+            log.debug("UPDATE_VARIANTS: buscando por ID={}, encontrado={}", variantItem.getId(), variantEntity != null);
         }
-      } else {
-        log.debug("UPDATE_VARIANTS: CRIANDO NOVA variante - sku={}", v.getSku());
-        ProductVariantEntity nve = new ProductVariantEntity();
-        nve.setProduct(existing);
-        nve.setId(UUID.randomUUID());
-        mapVariantToEntity(v, nve, existing, productDTO);
-        toAdd.add(nve);
-        movements.add(new InventoryMovementRequest(nve.getId(), MovementType.IN, nve.getStock(), "Nova variante", "Dashboard"));
-      }
-    }
 
-    log.debug("UPDATE_VARIANTS: toKeep={}, toAdd={}", toKeep.size(), toAdd.size());
-    log.debug("UPDATE_VARIANTS: existing antes do addAll={}", existing.getVariants().size());
+        if (variantEntity == null && variantItem.getSku() != null) {
+            variantEntity = existing.getVariants().stream().filter(ev -> variantItem.getSku().equals(ev.getSku())).findFirst().orElse(null);
+            log.debug("UPDATE_VARIANTS: buscando por SKU={}, encontrado={}", variantItem.getSku(), variantEntity != null);
+        }
 
-    // Adiciona as novas variantes na lista do produto
-    if (!toAdd.isEmpty()) {
-        existing.getVariants().addAll(toAdd);
-        log.debug("UPDATE_VARIANTS: adicionadas {} novas variantes", toAdd.size());
+        if (variantEntity != null) {
+            log.debug("UPDATE_VARIANTS: atualizando variante existente - id={}, sku={}", variantEntity.getId(), variantEntity.getSku());
+            int oldStock = variantEntity.getStock() != null ? variantEntity.getStock() : 0;
+            int newStock = variantItem.getStock() != null ? variantItem.getStock() : 0;
+            mapVariantToEntity(variantItem, variantEntity, existing, productDTO);
+            toKeep.add(variantEntity);
+            if (oldStock != newStock) {
+                movements.add(new InventoryMovementRequest(variantEntity.getId(), newStock > oldStock ? MovementType.IN : MovementType.OUT, Math.abs(newStock - oldStock), "Ajuste manual", "Dashboard"));
+            }
+        } else {
+            log.debug("UPDATE_VARIANTS: CRIANDO NOVA variante - sku={}", variantItem.getSku());
+            ProductVariantEntity newVariant = new ProductVariantEntity();
+            newVariant.setProduct(existing);
+            newVariant.setId(UUID.randomUUID());
+mapVariantToEntity(variantItem, newVariant, existing, productDTO);
+        toAdd.add(newVariant);
+        movements.add(new InventoryMovementRequest(newVariant.getId(), MovementType.IN, newVariant.getStock(), "Nova variante", "Dashboard"));
     }
+}
 
-    log.debug("DEPOIS_UPDATE: variantes no existing={}", existing.getVariants().size());
-    for (var v : existing.getVariants()) {
-        log.debug("DEPOIS_UPDATE: variante id={}, sku={}, isMain={}", v.getId(), v.getSku(), v.getIsMain());
-    }
+log.debug("UPDATE_VARIANTS: toKeep={}, toAdd={}", toKeep.size(), toAdd.size());
+log.debug("UPDATE_VARIANTS: existing antes do addAll={}", existing.getVariants().size());
+
+// Adiciona as novas variantes na lista do produto
+if (!toAdd.isEmpty()) {
+    existing.getVariants().addAll(toAdd);
+    log.debug("UPDATE_VARIANTS: adicionadas {} novas variantes", toAdd.size());
+}
+
+log.debug("DEPOIS_UPDATE: variantes no existing={}", existing.getVariants().size());
+for (var variantEntity : existing.getVariants()) {
+    log.debug("DEPOIS_UPDATE: variante id={}, sku={}, isMain={}", variantEntity.getId(), variantEntity.getSku(), variantEntity.getIsMain());
+}
 
     return movements;
 }
@@ -802,10 +800,10 @@ private void validateVariantsSkuAgainstDatabase(List<ProductVariantEntity> varia
         }
     }
 
-    @Transactional
-    public void updateImageUrl(UUID id, String newUrl) {
-        ProductEntity p = findEntityById(id);
-        ProductVariantEntity main = p.ensureMainVariant();
+@Transactional
+public void updateImageUrl(UUID productId, String newUrl) {
+    ProductEntity productEntity = findEntityById(productId);
+    ProductVariantEntity main = productEntity.ensureMainVariant();
         main.setImageUrl(newUrl);
         
         ProductMediaEntity media = ProductMediaEntity.builder()
@@ -819,15 +817,15 @@ private void validateVariantsSkuAgainstDatabase(List<ProductVariantEntity> varia
         
         main.getMedia().clear();
         main.getMedia().add(media);
-        productGateway.save(p);
-    }
+productGateway.save(productEntity);
+}
 
-    @Transactional
-    public void toggleProductActive(UUID id) {
-        ProductEntity entity = findEntityById(id);
-        entity.setActive(!entity.isActive());
-        productGateway.save(entity);
-    }
+@Transactional
+public void toggleProductActive(UUID productId) {
+    ProductEntity entity = findEntityById(productId);
+    entity.setActive(!entity.isActive());
+    productGateway.save(entity);
+}
 
     public Map<String, String> generateProductInfo(String name, String imageUrl) {
         return aiService.generateProductInfo(name, imageUrl);
@@ -869,7 +867,7 @@ private void validateVariantsSkuAgainstDatabase(List<ProductVariantEntity> varia
                 storageProvider.deleteByPublicId(publicId);
             }
         } catch (Exception e) {
-            log.error("Error deleting image from storage: {}", url, e);
+            log.error("Erro ao deletar imagem do storage: {}", url, e);
         }
     }
 
@@ -890,7 +888,7 @@ private void validateVariantsSkuAgainstDatabase(List<ProductVariantEntity> varia
         entity.setAlertEnabled(!entity.isAlertEnabled());
         productGateway.save(entity);
         return productGateway.findById(id)
-                .orElseThrow(() -> new NotFoundException("Product not found."));
+                .orElseThrow(() -> new NotFoundException("Produto não encontrado."));
     }
 
     /**

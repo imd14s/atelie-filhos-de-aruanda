@@ -24,4 +24,5 @@ description:
 # Regras de trabalho
 - Nunca modifique um Test eles são fontes de verdade.
 - Nunca modifique o projeto Backend sem autorização.
+- Nunca modifique arquivos de configuração que validão codigos como `checkstyle.xml`, `pmd.xml`, `eslint.config.js`, `pre-push.sh`.
 - Sempre que tiver que mexe em um Test explique para ao usuario porque precisa modificar e aguarde autorização.

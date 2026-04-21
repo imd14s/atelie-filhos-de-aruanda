@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BlogService, BlogPost, BlogCategory } from '../../services/blog.service';
 import { Search } from 'lucide-react';
@@ -12,11 +12,7 @@ export function BlogListPage() {
   const [categorySearch, setCategorySearch] = useState('');
   const categorySlug = searchParams.get('category');
 
-  useEffect(() => {
-    fetchInitialData();
-  }, [categorySlug]);
-
-  const fetchInitialData = async () => {
+  const fetchInitialData = useCallback(async () => {
     try {
       setLoading(true);
       const [postsData, categoriesData] = await Promise.all([
@@ -30,7 +26,11 @@ export function BlogListPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [categorySlug]);
+
+  useEffect(() => {
+    fetchInitialData();
+  }, [fetchInitialData]);
 
   const filteredCategories = categories.filter((cat: BlogCategory) =>
     cat.name.toLowerCase().includes(categorySearch.toLowerCase())

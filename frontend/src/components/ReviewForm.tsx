@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, ChangeEvent, FormEvent } from 'react';
+import React, { useState, useRef, ChangeEvent, FormEvent } from 'react';
 import { Star, Upload, X, AlertTriangle, Loader2, CheckCircle, Play } from 'lucide-react';
 import { productService } from '../services/productService';
 import { CreateReviewData } from '../types';

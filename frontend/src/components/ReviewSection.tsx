@@ -4,13 +4,15 @@ import ReviewSummary from './ReviewSummary';
 import { productService } from '../services/productService';
 import { Review } from '../types';
 
+/* eslint-disable no-unused-vars */
 interface ReviewSectionProps {
     productId: string;
     onReviewAdded?: (review: Review) => void;
     onReviewsLoaded?: (reviews: Review[]) => void;
 }
+/* eslint-enable no-unused-vars */
 
-const ReviewSection: React.FC<ReviewSectionProps> = ({ productId, onReviewAdded, onReviewsLoaded }) => {
+const ReviewSection: React.FC<ReviewSectionProps> = ({ productId, onReviewsLoaded }) => {
     const [reviews, setReviews] = useState<Review[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
 

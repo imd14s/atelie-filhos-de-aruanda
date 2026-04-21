@@ -9,7 +9,7 @@ import { User } from '../types';
 import PasswordChangeForm from '../components/profile/PasswordChangeForm';
 import UserEditModal from '../components/profile/UserEditModal';
 import SEO from '../components/SEO';
-import { formatPhone } from '../utils/formatters';
+
 import { AffiliateGuard } from '../components/CreatorGuard';
 
 interface UserContext {
@@ -26,7 +26,7 @@ const ProfilePage: React.FC = () => {
     const [loading, setLoading] = useState<boolean>(false);
     const [actionMsg, setActionMsg] = useState<string>('');
 
-    const handleUpdateSuccess = (updatedData: Partial<User>) => {
+    const handleUpdateSuccess = (_updatedData: Partial<User>) => {
         setActionMsg('Perfil atualizado com sucesso!');
         setModal(null);
         setTimeout(() => setActionMsg(''), 3000);

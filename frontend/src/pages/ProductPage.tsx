@@ -6,7 +6,7 @@ import { authService } from '../services/authService';
 import { orderService, configService } from '../services/orderService';
 import SEO from '../components/SEO';
 import { useFavorites } from '../context/FavoritesContext';
-import { ShoppingBag, ShieldCheck, Truck, RefreshCcw, ChevronLeft, Play, X, Maximize2, Heart, CreditCard } from 'lucide-react';
+import { ShoppingBag, ShieldCheck, Truck, ChevronLeft, Play, X, Maximize2, Heart } from 'lucide-react';
 import { getImageUrl, resolveMainMedia, isVideoUrl } from '../utils/imageUtils';
 import { stripHtml } from '../utils/stringUtils';
 import { trackViewItem, trackAddToCart } from '../utils/gtag';
@@ -30,7 +30,7 @@ const ProductPage: React.FC = () => {
     const [product, setProduct] = useState<Product | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
     const [quantity, setQuantity] = useState<number | string>(1);
-    const [added, setAdded] = useState<boolean>(false);
+    
     const [recommendations, setRecommendations] = useState<Product[]>([]);
     const [loadingRecs, setLoadingRecs] = useState<boolean>(false);
     const { addToast } = useToast();
@@ -163,7 +163,7 @@ const ProductPage: React.FC = () => {
         });
     }, [product?.id, currentVariant?.id]);
 
-    const availableAttributes = useMemo(() => {
+    const _availableAttributes = useMemo(() => {
         if (!product?.variants) return {};
         const attrs: Record<string, Set<string>> = {};
         product.variants.forEach(variant => {
@@ -229,7 +229,7 @@ const ProductPage: React.FC = () => {
         return imgs;
     }, [currentVariant, product]);
 
-    const handleOptionSelect = (key: string, value: string) => {
+    const _handleOptionSelect = (key: string, value: string) => {
         const newOptions = { ...selectedOptions, [key]: value };
         setSelectedOptions(newOptions);
 
@@ -309,8 +309,8 @@ const ProductPage: React.FC = () => {
 						if (savedCards && savedCards.length > 0 && savedCards[0].first_six_digits) {
 							bin = savedCards[0].first_six_digits;
 						}
-					} catch (cardError) {
-						// Silencioso: Fallback já está definido
+					} catch (err) {
+						console.warn("[ProductPage] Card fetch error:", err);
 					}
 				}
 
@@ -424,10 +424,8 @@ const ProductPage: React.FC = () => {
             variantId: currentVariant?.id
         });
 
-        addToast(`${product.name} adicionado ao carrinho!`, "success");
-        setAdded(true);
-        setTimeout(() => setAdded(false), 3000);
-    };
+addToast(`${product.name} adicionado ao carrinho!`, "success");
+};
 
     const handleMouseMove = (e: React.MouseEvent) => {
         if (!mainImageRef.current || isVideoUrl(mainMedia)) return;

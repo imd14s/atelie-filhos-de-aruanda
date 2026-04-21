@@ -5,6 +5,7 @@ import { useOutletContext } from 'react-router-dom';
 import cardService from '../services/cardService';
 import { useMercadoPago } from '../hooks/useMercadoPago';
 import { User, Card } from '../types';
+import type { CardFormInstance } from '../types/mercadopago';
 import { translateMPError, mapCardFormErrors } from '../utils/paymentUtils';
 import { useToast } from '../context/ToastContext';
 
@@ -22,7 +23,7 @@ const brandLogos: Record<string, string> = {
 
 const SavedCardsPage: React.FC = () => {
     const { user } = useOutletContext<UserContext>();
-    const { mp, loading: mpLoading, isConfigured, error: mpError } = useMercadoPago();
+    const { mp, loading: mpLoading, isConfigured, error: _mpError } = useMercadoPago();
     const [cards, setCards] = useState<Card[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [showAddForm, setShowAddForm] = useState<boolean>(false);
@@ -129,14 +130,15 @@ const SavedCardsPage: React.FC = () => {
 
         return () => {
             mounted = false;
-            // Opção 1: Chamada obrigatória do unmount() para limpar iframes e listeners PCI
-            if (cardFormRef.current) {
-                try {
-                    cardFormRef.current.unmount();
-                } catch (e) {
-                }
-                cardFormRef.current = null;
-            }
+// Opção 1: Chamada obrigatória do unmount() para limpar iframes e listeners PCI
+if (cardFormRef.current) {
+  try {
+    cardFormRef.current.unmount();
+  } catch (err) {
+    console.warn("[SavedCards] Unmount error:", err);
+  }
+  cardFormRef.current = null;
+}
         };
     }, [showAddForm, mp, isConfigured, formKey]);
     const fetchCards = () => {

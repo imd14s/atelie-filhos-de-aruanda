@@ -10,16 +10,16 @@ const UnsubscribeNewsletter: React.FC = () => {
     const hasAttempted = useRef<boolean>(false);
 
     useEffect(() => {
-        const token = searchParams.get('token');
-        if (!token) {
-            setStatus('error');
-            setMessage('Link de cancelamento inválido. Se o problema persistir, entre em contato com nosso suporte.');
-            return;
-        }
-
         const unsubscribeToken = async () => {
             if (hasAttempted.current) return;
             hasAttempted.current = true;
+
+            const token = searchParams.get('token');
+            if (!token) {
+                setStatus('error');
+                setMessage('Link de cancelamento inválido. Se o problema persistir, entre em contato com nosso suporte.');
+                return;
+            }
 
             try {
                 const response = await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/newsletter/unsubscribe`, { token });

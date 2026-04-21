@@ -321,18 +321,17 @@ const handleDeliveredClick = async (e: React.MouseEvent, id: string) => {
                 </div>
             </div>
 
-            {/* Mobile Cards - Mobile only */}
-            <div className="md:hidden space-y-4 px-4 pb-20">
-                {isLoading ? (
-                    [...Array(3)].map((_, i) => (
-                        <div key={i} className="h-40 bg-gray-100 rounded-xl animate-pulse" />
-                    ))
-) : filteredOrders.length === 0 ? (
-  <div className="text-center py-10 text-gray-400 font-medium">
-    No orders found.
-  </div>
-</div>
-                ) : (
+{/* Mobile Cards - Mobile only */}
+<div className="md:hidden space-y-4 px-4 pb-20">
+  {isLoading ? (
+    [...Array(3)].map((_, i) => (
+      <div key={i} className="h-40 bg-gray-100 rounded-xl animate-pulse" />
+    ))
+  ) : filteredOrders.length === 0 ? (
+    <div className="text-center py-10 text-gray-400 font-medium">
+      No orders found.
+    </div>
+  ) : (
                     filteredOrders.map((order) => (
                         <MobileCard
                             key={order.id}

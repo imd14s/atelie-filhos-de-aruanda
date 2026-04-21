@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useOutletContext } from 'react-router-dom';
 import { ChevronLeft, Package, Truck, CreditCard, MapPin, Clock, CheckCircle, Loader2, AlertCircle, LucideIcon, Star, X, Phone } from 'lucide-react';
 import SEO from '../components/SEO';
@@ -43,22 +43,22 @@ const OrderDetailPage: React.FC = () => {
     const [confirmingDelivery, setConfirmingDelivery] = useState(false);
     const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
-    const fetchOrder = () => {
+    const fetchOrder = useCallback(() => {
         if (id) {
             orderService.getOrderById(id)
                 .then(data => setOrder(data))
                 .catch(() => setError('Pedido não encontrado.'))
                 .finally(() => setLoading(false));
         }
-    };
+    }, [id]);
 
     useEffect(() => {
         fetchOrder();
-    }, [id]);
+    }, [id, fetchOrder]);
 
     // Polling de status para PIX
     useEffect(() => {
-        let intervalId: NodeJS.Timeout;
+        let intervalId: ReturnType<typeof setInterval>;
 
         if (id && order && order.status === 'PENDING' && order.paymentMethod === 'pix') {
             intervalId = setInterval(async () => {
@@ -77,7 +77,7 @@ const OrderDetailPage: React.FC = () => {
         return () => {
             if (intervalId) clearInterval(intervalId);
         };
-    }, [id, order?.status, order?.paymentMethod]);
+    }, [id, order]);
 
     const handleCancelOrder = async () => {
         if (!id) return;
@@ -132,8 +132,7 @@ const OrderDetailPage: React.FC = () => {
         </div>
     );
 
-    const status = statusMap[order.status] || statusMap.PENDING;
-    const StatusIcon = status.icon;
+    const STATUS = statusMap[order.status] || statusMap.PENDING;
     const subtotal = order.totalAmount || order.total || 0;
     const shipping = order.shippingCost || 0;
     const discount = order.discount || 0;
@@ -172,10 +171,10 @@ const OrderDetailPage: React.FC = () => {
                         </div>
                         <span 
                             data-testid="order-status"
-                            className={`px-3 py-1.5 text-xs uppercase font-bold tracking-wider rounded flex items-center gap-1.5 w-fit ${statusMap[order.status]?.color || statusMap.PENDING.color}`}
+                            className={`px-3 py-1.5 text-xs uppercase font-bold tracking-wider rounded flex items-center gap-1.5 w-fit ${STATUS.color || statusMap.PENDING.color}`}
                         >
-                            {React.createElement(statusMap[order.status]?.icon || statusMap.PENDING.icon, { size: 14 })}
-                            {statusMap[order.status]?.label || statusMap.PENDING.label}
+                            {React.createElement(STATUS.icon || statusMap.PENDING.icon, { size: 14 })}
+                            {STATUS.label || statusMap.PENDING.label}
                         </span>
                     </div>
                 </div>
@@ -509,7 +508,7 @@ const OrderDetailPage: React.FC = () => {
                             </h3>
                             <div className="space-y-4 text-sm text-[#0f2A44]/70 leading-relaxed font-lato">
                                 <p>
-                                    Como seu pedido já está <strong className="text-[var(--azul-profundo)]">{statusMap[order.status]?.label.toLowerCase()}</strong>, o cancelamento automático não é mais possível pelo portal.
+                                    Como seu pedido já está <strong className="text-[var(--azul-profundo)]">{STATUS.label.toLowerCase()}</strong>, o cancelamento automático não é mais possível pelo portal.
                                 </p>
                                 <p>
                                     Para solicitar o cancelamento ou devolução (Direito de Arrependimento), por favor entre em contato com nossa central de atendimento via WhatsApp:

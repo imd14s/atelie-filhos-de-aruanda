@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
+/* global MercadoPagoInstance */
+import { useState, useEffect } from 'react';
 import { usePayment, PaymentSettings } from '../context/PaymentContext';
 
 // A tipagem de Window.MercadoPago está no src/types/mercadopago.d.ts
@@ -14,14 +15,13 @@ interface UseMercadoPago {
 export const useMercadoPago = (): UseMercadoPago => {
     const { settings, loading: paymentLoading, error: paymentError } = usePayment();
     const [mp, setMp] = useState<MercadoPagoInstance | null>(null);
-    const [sdkLoading, setSdkLoading] = useState<boolean>(true);
+    const [sdkLoadingState, setSdkLoadingState] = useState<boolean>(true);
     const [sdkError, setSdkError] = useState<string | null>(null);
 
     const isConfigured = !!settings?.mercadoPago?.publicKey && settings.mercadoPago.publicKey !== 'YOUR_PUBLIC_KEY';
 
     useEffect(() => {
         if (paymentLoading || !isConfigured || !settings?.mercadoPago?.publicKey) {
-            if (!paymentLoading) setSdkLoading(false);
             return;
         }
 
@@ -62,17 +62,17 @@ export const useMercadoPago = (): UseMercadoPago => {
                     });
                     if (mounted) {
                         setMp(mpInstance);
-                        setSdkLoading(false);
+                        setSdkLoadingState(false);
                     }
                 } else if (mp) {
-                    setSdkLoading(false);
+                    setSdkLoadingState(false);
                 }
             } catch (err) {
                 const message = err instanceof Error ? err.message : 'Erro ao inicializar Mercado Pago';
                 console.error('[useMercadoPago] Erro:', err);
                 if (mounted) {
                     setSdkError(message);
-                    setSdkLoading(false);
+                    setSdkLoadingState(false);
                 }
             }
         };
@@ -86,7 +86,7 @@ export const useMercadoPago = (): UseMercadoPago => {
 
     return { 
         mp, 
-        loading: paymentLoading || sdkLoading, 
+        loading: paymentLoading || (isConfigured && sdkLoadingState), 
         isConfigured, 
         error: paymentError || sdkError, 
         config: settings?.mercadoPago?.methods || null 

@@ -356,31 +356,81 @@
         </executions>
       </plugin>
 
-      <plugin>
-        <groupId>org.pitest</groupId>
-        <artifactId>pitest-maven</artifactId>
-        <version>1.15.3</version>
-        <dependencies>
-          <dependency>
-            <groupId>org.pitest</groupId>
-            <artifactId>pitest-junit5-plugin</artifactId>
-            <version>1.2.1</version>
-          </dependency>
-        </dependencies>
-        <configuration>
-          <targetClasses>
-            <param>com.atelie.ecommerce.application.service.*</param>
-          </targetClasses>
-          <targetTests>
-            <param>com.atelie.ecommerce.application.service.*</param>
-          </targetTests>
-          <outputFormats>
-            <outputFormat>HTML</outputFormat>
-          </outputFormats>
-          <timestampedReports>false</timestampedReports>
-        </configuration>
-      </plugin>
-    </plugins>
+<plugin>
+<groupId>org.pitest</groupId>
+<artifactId>pitest-maven</artifactId>
+<version>1.15.3</version>
+<dependencies>
+<dependency>
+<groupId>org.pitest</groupId>
+<artifactId>pitest-junit5-plugin</artifactId>
+<version>1.2.1</version>
+</dependency>
+</dependencies>
+<configuration>
+<targetClasses>
+<param>com.atelie.ecommerce.application.service.*</param>
+</targetClasses>
+<targetTests>
+<param>com.atelie.ecommerce.application.service.*</param>
+</targetTests>
+<outputFormats>
+<outputFormat>HTML</outputFormat>
+</outputFormats>
+<timestampedReports>false</timestampedReports>
+</configuration>
+</plugin>
+
+<plugin>
+<groupId>org.apache.maven.plugins</groupId>
+<artifactId>maven-checkstyle-plugin</artifactId>
+<version>3.5.0</version>
+<dependencies>
+<dependency>
+<groupId>com.google.guava</groupId>
+<artifactId>guava</artifactId>
+<version>33.3.1-jre</version>
+</dependency>
+</dependencies>
+<executions>
+<execution>
+<id>validate</id>
+<phase>validate</phase>
+<goals>
+<goal>check</goal>
+</goals>
+</execution>
+</executions>
+<configuration>
+<configLocation>checkstyle.xml</configLocation>
+<encoding>UTF-8</encoding>
+<consoleOutput>true</consoleOutput>
+<failsOnError>true</failsOnError>
+<linkXRef>false</linkXRef>
+</configuration>
+</plugin>
+
+<plugin>
+<groupId>org.apache.maven.plugins</groupId>
+<artifactId>maven-pmd-plugin</artifactId>
+<version>3.21.2</version>
+<executions>
+<execution>
+<id>validate</id>
+<phase>validate</phase>
+<goals>
+<goal>check</goal>
+</goals>
+</execution>
+</executions>
+<configuration>
+<rulesets>
+<ruleset>pmd.xml</ruleset>
+</rulesets>
+<printFailingErrors>true</printFailingErrors>
+</configuration>
+</plugin>
+</plugins>
   </build>
 
 </project>

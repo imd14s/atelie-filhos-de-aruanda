@@ -31,7 +31,7 @@ const OrdersPage: React.FC = () => {
     const [searchTerm, setSearchTerm] = useState<string>('');
     const [confirmingDelivery, setConfirmingDelivery] = useState<Order | null>(null);
     const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [_error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         if (user) {
@@ -109,7 +109,7 @@ const OrdersPage: React.FC = () => {
         }
     };
 
-    const handleAddAllToCart = (dateOrders: Order[]) => {
+    const _handleAddAllToCart = (dateOrders: Order[]) => {
         dateOrders.forEach(order => {
             (order.items || []).forEach(item => {
                 const productId = item.productId || item.product?.id;

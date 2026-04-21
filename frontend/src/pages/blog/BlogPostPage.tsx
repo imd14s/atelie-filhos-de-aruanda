@@ -1,16 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ChevronLeft,
   ChevronRight,
   Calendar,
-  User,
   Tag as TagIcon,
   MessageSquare,
-  Share2,
-  ShoppingBag,
-  ArrowRight,
-  Play,
   Check,
   Star
 } from 'lucide-react';
@@ -46,25 +41,7 @@ export function BlogPostPage() {
 
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    fetchPostData();
-  }, [slug]);
-
-  // Sincronizar dots com o scroll
-  useEffect(() => {
-    const handleScroll = () => {
-      if (scrollRef.current) {
-        setScrollPosition(scrollRef.current.scrollLeft);
-      }
-    };
-    const el = scrollRef.current;
-    if (el) {
-      el.addEventListener('scroll', handleScroll);
-    }
-    return () => el?.removeEventListener('scroll', handleScroll);
-  }, [citedProducts]);
-
-  const fetchPostData = async () => {
+  const fetchPostData = useCallback(async () => {
     if (!slug) {
       navigate('/blog', { replace: true });
       return;
@@ -112,7 +89,25 @@ export function BlogPostPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [slug, navigate]);
+
+  useEffect(() => {
+    fetchPostData();
+  }, [fetchPostData]);
+
+  // Sincronizar dots com o scroll
+  useEffect(() => {
+    const handleScroll = () => {
+      if (scrollRef.current) {
+        setScrollPosition(scrollRef.current.scrollLeft);
+      }
+    };
+    const el = scrollRef.current;
+    if (el) {
+      el.addEventListener('scroll', handleScroll);
+    }
+    return () => el?.removeEventListener('scroll', handleScroll);
+  }, [citedProducts]);
 
   const submitComment = async (e: React.FormEvent) => {
     e.preventDefault();

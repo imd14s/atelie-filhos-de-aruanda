@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Copy, Share2, Check, TrendingUp } from 'lucide-react';
+import { Copy, Share2, Check } from 'lucide-react';
 import { AffiliateCoupon } from '../../types'
 import { formatPercentage } from '../../utils/creatorFormatters';
 

@@ -1,11 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, BarChart3, Plus } from 'lucide-react';
+import { Users, Plus } from 'lucide-react';
 import { AffiliateList } from '../../components/affiliates/AffiliateList';
 import { AffiliateApprovalModal } from '../../components/affiliates/AffiliateApprovalModal';
 import { AffiliateCreateModal } from '../../components/affiliates/AffiliateCreateModal';
 import { AffiliateAdminService } from '../../services/affiliateAdminService';
-import { AffiliateMetricsCard, AffiliateMetricsCardSkeleton } from '../../components/affiliates/AffiliateMetricsCard';
 import type { Affiliate, AffiliateApprovalRequest, AdminAffiliateMetrics } from '../../types';
 
 /**
@@ -13,27 +12,24 @@ import type { Affiliate, AffiliateApprovalRequest, AdminAffiliateMetrics } from 
  * Main dashboard page for affiliate management
  */
 export function AffiliatesPage() {
- const navigate = useNavigate();
- const [selectedAffiliate, setSelectedAffiliate] = useState<Affiliate | null>(null);
- const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
- const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
- const [metricsData, setMetricsData] = useState<AdminAffiliateMetrics[]>([]);
- const [metricsLoading, setMetricsLoading] = useState(true);
+const navigate = useNavigate();
+const [selectedAffiliate, setSelectedAffiliate] = useState<Affiliate | null>(null);
+const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
+const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+const [metricsData, setMetricsData] = useState<AdminAffiliateMetrics[]>([]);
 
- useEffect(() => {
-   const loadMetrics = async () => {
-     try {
-       const metrics = await AffiliateAdminService.getAllAffiliatesMetrics();
-       setMetricsData(metrics);
-     } catch (error) {
-       console.error('Error loading affiliate metrics:', error);
-     } finally {
-       setMetricsLoading(false);
-     }
-   };
+useEffect(() => {
+const loadMetrics = async () => {
+  try {
+    const metrics = await AffiliateAdminService.getAllAffiliatesMetrics();
+    setMetricsData(metrics);
+  } catch (error) {
+    console.error('Error loading affiliate metrics:', error);
+  }
+};
 
-   loadMetrics();
- }, []);
+loadMetrics();
+}, []);
 
   /**
    * Handles opening approval modal for a affiliate

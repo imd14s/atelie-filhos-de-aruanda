@@ -8,7 +8,7 @@ interface Toast {
 }
 
 interface ToastContextType {
-    addToast: (message: string, type?: 'success' | 'error' | 'info') => void;
+    addToast: (_message: string, _type?: 'success' | 'error' | 'info') => void;
 }
 
 const ToastContext = createContext<ToastContextType | null>(null);

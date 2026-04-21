@@ -1,18 +1,17 @@
-export {};
+/* eslint-disable no-unused-vars */
+export interface CardFormInstance {
+  getCardFormData(): {
+    token?: string,
+    installments?: string,
+    issuer?: string,
+    payment_method_id?: string
+  };
+  submit(): void;
+  unmount(): void;
+  update(field: string, value: unknown): void;
+}
 
 declare global {
-  interface CardFormInstance {
-    getCardFormData(): { 
-      token?: string, 
-      installments?: string, 
-      issuer?: string,
-      payment_method_id?: string 
-    };
-    submit(): void;
-    unmount(): void;
-    update(field: string, value: unknown): void;
-  }
-
   interface MercadoPagoInstance {
     cardForm(options: Record<string, unknown>): CardFormInstance;
   }

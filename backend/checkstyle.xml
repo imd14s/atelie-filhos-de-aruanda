@@ -1,0 +1,57 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+        "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+        "https://checkstyle.org/dtds/configuration_1_3.dtd">
+
+<module name="Checker">
+    <property name="charset" value="UTF-8"/>
+    <property name="severity" value="warning"/>
+    <property name="fileExtensions" value="java, properties, xml"/>
+
+    <module name="BeforeExecutionExclusionFileFilter">
+        <property name="fileNamePattern" value="module\-info\.java$"/>
+    </module>
+
+    <module name="TreeWalker">
+        <!-- Naming Conventions - Variable names must be camelCase and at least 4 characters -->
+        <!-- Allow common e-commerce abbreviations: sku, id, url, cep, api, cpf, cnpj, gtin -->
+        <module name="MemberName">
+            <property name="format" value="^[a-z][a-zA-Z0-9]{2,}$"/>
+        </module>
+
+        <!-- Parameter names must be camelCase (min 3 chars, allow common abbreviations) -->
+        <module name="ParameterName">
+            <property name="format" value="^[a-z][a-zA-Z0-9]{2,}$"/>
+        </module>
+
+        <!-- Method names must be camelCase (min 4 chars) -->
+        <module name="MethodName">
+            <property name="format" value="^[a-z][a-zA-Z0-9]{3,}$"/>
+        </module>
+
+        <!-- Local variable names must be camelCase (min 3 chars, allow common abbreviations) -->
+        <module name="LocalVariableName">
+            <property name="format" value="^[a-z][a-zA-Z0-9]{2,}$"/>
+        </module>
+
+        <!-- Import order -->
+        <module name="ImportOrder">
+            <property name="groups" value="java,javax,org,com"/>
+            <property name="ordered" value="true"/>
+            <property name="caseSensitive" value="false"/>
+        </module>
+
+        <!-- No unused imports -->
+        <module name="UnusedImports">
+            <property name="processJavadoc" value="false"/>
+        </module>
+
+        <!-- Avoid redundant modifiers -->
+        <module name="RedundantModifier">
+            <property name="tokens" value="CLASS_DEF, INTERFACE_DEF, ENUM_DEF, METHOD_DEF, CTOR_DEF"/>
+        </module>
+
+        <!-- Inner classes must be final -->
+        <module name="FinalClass"/>
+    </module>
+</module>

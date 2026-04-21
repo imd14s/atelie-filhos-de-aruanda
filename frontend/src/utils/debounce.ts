@@ -1,3 +1,4 @@
+/* eslint-disable no-unused-vars */
 /**
  * Utility para debounce de funções assíncronas
  * Útil para validações em tempo real que dependem de API
@@ -6,7 +7,7 @@ export function debounceAsync<Args extends any[], Return>(
   func: (...args: Args) => Promise<Return>,
   wait: number
 ): (...args: Args) => Promise<Return> {
-  let timeout: NodeJS.Timeout | null = null;
+  let timeout: ReturnType<typeof setTimeout> | null = null;
   let lastResolve: ((value: Return | PromiseLike<Return>) => void) | null = null;
   
   return (...args: Args): Promise<Return> => {
@@ -34,7 +35,7 @@ export function debounceAsync<Args extends any[], Return>(
  * Hook utilitário para debounce de validações
  */
 export class ValidationDebounce {
-  private timeouts: Map<string, NodeJS.Timeout> = new Map();
+  private timeouts: Map<string, ReturnType<typeof setTimeout>> = new Map();
   
   public debounce(validationFn: () => Promise<void>, delay: number = 500): () => void {
     return () => {

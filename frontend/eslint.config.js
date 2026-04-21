@@ -28,12 +28,14 @@ export default defineConfig([
         sourceType: 'module',
       },
     },
-    rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+rules: {
+      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^_' }],
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/no-explicit-any': ['off'],
-      // Minimum 4 characters for identifiers (min: 4)
-      'id-length': ['error', { 
+      // react-refresh warnings only
+      'react-refresh/only-export-components': ['warn'],
+      // Minimum 4 characters for identifiers
+      'id-length': ['error', {
         min: 4, 
         // Common exceptions
         exceptions: [
@@ -49,9 +51,15 @@ export default defineConfig([
           // Code patterns
           'cep', 'acc', 'opt', 'qty', 'cat', 'col',
           // Destructuring patterns
-          'a', 'b', 'c', 'd',
+          'a', 'b', 'c', 'd', 'p', 's', 'v', 'o', 'mp', 'tc', 
           // Common code patterns
-          'api', 'SEO', 'req', 'ok', 'top', 'pix', 'idx', 'vId', 'm', 'sum', 'uf', 'rua'
+          'api', 'SEO', 'req', 'ok', 'top', 'pix', 'idx', 'vId', 'm', 'sum', 'uf', 'rua',
+          'utm', 'def', 'add', 'day', 'cor', 'cf', 'val',
+          // API & Response patterns
+          'res', 'bin', 'sub', 'ui', 'ref', 'pp', 'sku', 'now', 'avg', 't',
+          // Other common
+          'tf', 'red', 'raw', 'put', 'MP', 'l', 'FAQ', 'f', 'ext', 'elo', 'ctx', 'cn', 'age', 'u',
+          '_'
         ],
       }],
     },

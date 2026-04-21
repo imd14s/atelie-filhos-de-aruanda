@@ -57,11 +57,11 @@ public class PaymentService {
         BigDecimal amount = request.getAmount();
 
         Order order = orderRepository.findById(orderId.toString())
-                .orElseThrow(() -> new NotFoundException("Order not found: " + orderId));
+                .orElseThrow(() -> new NotFoundException("Pedido não encontrado: " + orderId));
 
         // Segurança Zero Trust: Validação de integridade do montante
         if (amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new BusinessException("invalid amount: Payment amount must be greater than zero.");
+            throw new BusinessException("invalid amount: O valor do pagamento deve ser maior que zero.");
         }
 
 	// Segurança Zero Trust: Validação de montante
@@ -70,7 +70,7 @@ public class PaymentService {
 		.subtract(order.getDiscount() != null ? order.getDiscount() : BigDecimal.ZERO);
 	
 	if (expectedAmount.compareTo(amount) != 0) {
-            throw new ForbiddenException("Payment amount mismatch.");
+            throw new ForbiddenException("Divergência de valores no pagamento.");
         }
 
         // Validação de parcelas para pagamento com cartão
@@ -85,7 +85,7 @@ public class PaymentService {
             try {
                 token = gatewayPort.createCardToken(customerId, cardId, null);
             } catch (RuntimeException e) {
-                throw new PaymentProcessingException("Failed to tokenize card: " + e.getMessage());
+                throw new PaymentProcessingException("Falha ao tokenizar cartão: " + e.getMessage());
             }
             request = request.toBuilder().token(token).build();
         }
@@ -94,14 +94,14 @@ public class PaymentService {
         String paymentMethod = request.getPaymentMethod();
         if (paymentMethod != null && paymentMethod.toLowerCase().contains("card")) {
             if (request.getToken() == null && request.getCardId() == null) {
-                throw new PaymentProcessingException("Payment failed: token or cardId is required for card payment.");
+                throw new PaymentProcessingException("Falha no pagamento: token ou cardId é obrigatório para pagamento com cartão.");
             }
         }
 
         TransactionResult result = gatewayPort.processPayment(request);
 
         if (result.isError()) {
-            throw new PaymentProcessingException("Payment failed: " + result.getErrorMessage());
+            throw new PaymentProcessingException("Falha no pagamento: " + result.getErrorMessage());
         }
 
         Map<String, Object> raw = result.getRawPayload();

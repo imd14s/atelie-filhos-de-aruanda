@@ -1,30 +1,28 @@
 import React, { useState, FormEvent, ChangeEvent } from "react";
-import { X, Mail, Lock, User, Key, Eye, EyeOff, Loader2 } from "lucide-react";
+import { X, Mail, Lock, User, Key, Loader2 } from "lucide-react";
 import { GoogleLogin, CredentialResponse } from "@react-oauth/google";
 import { authService } from "../services/authService";
-import { VITE_GOOGLE_CLIENT_ID } from "../config/env";
 import Button from "./ui/Button";
 import { Input } from "./ui/Input";
 import { useToast } from "../context/ToastContext";
 
 interface AuthModalProps {
-    isOpen: boolean;
-    onClose: () => void;
+  isOpen: boolean;
+  onClose: () => void;
 }
 
 type AuthView = "LOGIN" | "REGISTER" | "VERIFY" | "RECOVERY";
 
 const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
-    const [view, setView] = useState<AuthView>("LOGIN");
-    const [email, setEmail] = useState<string>("");
-    const [password, setPassword] = useState<string>("");
-    const [name, setName] = useState<string>("");
-    const [code, setCode] = useState<string>("");
-    const [loading, setLoading] = useState<boolean>(false);
-const [error, setError] = useState<string | null>(null);
+  const [view, setView] = useState<AuthView>("LOGIN");
+  const [email, setEmail] = useState<string>("");
+  const [password, setPassword] = useState<string>("");
+  const [name, setName] = useState<string>("");
+  const [code, setCode] = useState<string>("");
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState<boolean>(false);
-    const { addToast } = useToast();
+  const { addToast } = useToast();
 
     if (!isOpen) return null;
 
@@ -61,7 +59,6 @@ const [error, setError] = useState<string | null>(null);
         setCode("");
         setLoading(false);
         setError(null);
-        setShowPassword(false);
     };
 
     const handleClose = () => {
@@ -79,6 +76,7 @@ const [error, setError] = useState<string | null>(null);
             handleClose();
             window.location.reload();
         } catch (err) {
+            console.error("[Login] Error:", err);
             setError("E-mail ou senha incorretos.");
             addToast("E-mail ou senha incorretos.", "error");
         } finally {
@@ -126,6 +124,7 @@ const handleRegister = async (e: FormEvent) => {
             addToast("Conta verificada com sucesso! Faça login para continuar.", "success");
             setView("LOGIN");
         } catch (err) {
+            console.error("[Verify] Error:", err);
             addToast("Código de verificação inválido ou expirado.", "error");
         } finally {
             setLoading(false);
@@ -133,21 +132,22 @@ const handleRegister = async (e: FormEvent) => {
     };
 
 const handleRequestReset = async (e: FormEvent) => {
-  e.preventDefault();
-  setLoading(true);
-  setError(null);
-  try {
-    await authService.requestPasswordReset(email);
-    addToast("Instruções enviadas para seu e-mail.", "success");
-    setSuccessMessage("Instruções enviadas para seu e-mail.");
-    setView("LOGIN");
-  } catch (err) {
-    const errorMsg = "Erro: Não encontramos uma conta com este e-mail.";
-    addToast(errorMsg, "error");
-    setError(errorMsg);
-  } finally {
-    setLoading(false);
-  }
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+        await authService.requestPasswordReset(email);
+        addToast("Instruções enviadas para seu e-mail.", "success");
+        setSuccessMessage("Instruções enviadas para seu e-mail.");
+        setView("LOGIN");
+    } catch (err) {
+        console.error("[RequestReset] Error:", err);
+        const errorMsg = "Erro: Não encontramos uma conta com este e-mail.";
+        addToast(errorMsg, "error");
+        setError(errorMsg);
+    } finally {
+        setLoading(false);
+    }
 };
 
     return (
@@ -174,7 +174,7 @@ const handleRequestReset = async (e: FormEvent) => {
                             {view === "LOGIN" && "Entre na sua conta para continuar"}
                             {view === "REGISTER" && "Cadastre-se para aproveitar ofertas"}
                             {view === "VERIFY" && `Código enviado para ${email}`}
-                            {view === "RECOVERY" && "Informe seu e-mail para recuperar o acesso"}
+                            {view === "RECOVERY" && successMessage ? successMessage : "Informe seu e-mail para recuperar o acesso"}
                         </p>
                     </div>
 

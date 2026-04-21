@@ -2,30 +2,24 @@ import React, { useState, useEffect, FormEvent } from 'react';
 import { ShoppingCart, User, Menu, X, LogOut, ChevronDown, ChevronRight } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { authService } from '../services/authService';
-import { cartService } from '../services/cartService';
 import { useUI } from '../context/UIContext';
 import SearchBar from './SearchBar';
 import NavMenu from './NavMenu';
 import { useIsMobile } from '../hooks/useIsMobile';
-import { User as UserType, Cart } from '../types';
 
 const Header: React.FC = () => {
-    const isMobileViewport = useIsMobile(768);
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const { 
-        isCartOpen, setIsCartOpen, 
-        isAuthOpen, setIsAuthOpen, 
-        user, cart 
-    } = useUI();
+  const isMobileViewport = useIsMobile(768);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const {
+    isCartOpen, setIsCartOpen,
+    isAuthOpen, setIsAuthOpen,
+    user, cart
+  } = useUI();
 
-    const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
 
-    const navigate = useNavigate();
-    const location = useLocation();
-
-    useEffect(() => {
-        setIsMenuOpen(false); // Fecha o menu mobile ao trocar de página
-    }, [location.pathname]);
+const navigate = useNavigate();
+const location = useLocation();
 
     const cartQuantity = cart?.items?.reduce((acc, item) => acc + (item.quantity || 0), 0) || 0;
 

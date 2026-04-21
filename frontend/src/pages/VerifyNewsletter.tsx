@@ -12,16 +12,16 @@ const VerifyNewsletter: React.FC = () => {
     const hasAttempted = useRef<boolean>(false);
 
     useEffect(() => {
-        const token = searchParams.get('token');
-        if (!token) {
-            setStatus('error');
-            setMessage('Link de verificação inválido ou expirado.');
-            return;
-        }
-
         const verifyToken = async () => {
             if (hasAttempted.current) return;
             hasAttempted.current = true;
+
+            const token = searchParams.get('token');
+            if (!token) {
+                setStatus('error');
+                setMessage('Link de verificação inválido ou expirado.');
+                return;
+            }
 
             try {
                 const response = await axios.post<{ message: string }>(

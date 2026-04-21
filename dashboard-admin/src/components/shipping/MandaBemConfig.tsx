@@ -43,16 +43,15 @@ export function MandaBemConfig({ config, onChange }: MandaBemConfigProps) {
                         </p>
                     </div>
                 </div>
-                <div className="flex items-center gap-3 p-3 bg-amber-50 rounded-xl border border-amber-100">
-                    <Info size={16} className="text-amber-500 shrink-0" />
-                    <p className="text-xs text-amber-700">
-                        Você encontra suas credenciais no painel do Manda Bem em <strong>Configurações → Integrações</strong>.
-                    </p>
-                </div>
-            </section>
+<div className="flex items-center gap-3 p-3 bg-amber-50 rounded-xl border border-amber-100">
+  <Info size={16} className="text-amber-500 shrink-0" />
+  <p className="text-xs text-amber-700">
+    Você encontra suas credenciais no painel do Manda Bem em <strong>Configurações → Integrações</strong>.
+  </p>
+</div>
 
-            {/* Origem e Entrega */}
-            <section className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
+{/* Origem e Entrega */}
+<section className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
                 <div className="flex items-center gap-2 text-indigo-600 font-bold mb-2">
                     <MapPin size={20} />
                     <h2>Origem e Entrega</h2>

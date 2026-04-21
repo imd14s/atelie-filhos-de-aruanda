@@ -1,4 +1,4 @@
-import React, { useState, useEffect, ChangeEvent, FormEvent } from 'react';
+import React, { useState, useEffect, useCallback, ChangeEvent, FormEvent } from 'react';
 import { MapPin, Plus, Pencil, Trash2, X, Loader2, Home } from 'lucide-react';
 import SEO from '../components/SEO';
 import { useOutletContext } from 'react-router-dom';
@@ -23,30 +23,33 @@ const emptyAddress: Address = {
 };
 
 const AddressesPage: React.FC = () => {
-    const { user } = useOutletContext<UserContext>();
-    const { addToast } = useToast();
-    const [addresses, setAddresses] = useState<Address[]>([]);
-    const [loading, setLoading] = useState<boolean>(true);
-    const [showForm, setShowForm] = useState<boolean>(false);
-    const [editingId, setEditingId] = useState<string | null>(null);
-    const [formData, setFormData] = useState<Address>({ ...emptyAddress });
-    const [saving, setSaving] = useState<boolean>(false);
+  const { user } = useOutletContext<UserContext>();
+  const { addToast } = useToast();
+  const [addresses, setAddresses] = useState<Address[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [showForm, setShowForm] = useState<boolean>(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formData, setFormData] = useState<Address>({ ...emptyAddress });
+  const [saving, setSaving] = useState<boolean>(false);
 
-    useEffect(() => {
-        if (user) {
-            fetchAddresses();
-        } else {
-            setLoading(false);
-        }
-    }, [user]);
+  const fetchAddresses = useCallback(() => {
+    setLoading(true);
+    addressService.list()
+      .then(data => setAddresses(data))
+      .catch(() => setAddresses([]))
+      .finally(() => setLoading(false));
+  }, []);
 
-    const fetchAddresses = () => {
-        setLoading(true);
-        addressService.list()
-            .then(data => setAddresses(data))
-            .catch(() => setAddresses([]))
-            .finally(() => setLoading(false));
+  useEffect(() => {
+    const load = async () => {
+      if (user) {
+        fetchAddresses();
+      } else {
+        setLoading(false);
+      }
     };
+    load();
+  }, [user, fetchAddresses]);
 
     const handleEdit = (addr: Address) => {
         setEditingId(addr.id || null);
@@ -76,7 +79,8 @@ const AddressesPage: React.FC = () => {
             await addressService.delete(id);
             setAddresses(prev => prev.filter(a => a.id !== id));
             addToast("Endereço removido com sucesso!", "success");
-        } catch {
+        } catch (err) {
+            console.error("[DeleteAddress] Error:", err);
             addToast("Erro ao remover endereço.", "error");
         }
     };

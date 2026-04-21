@@ -35,13 +35,13 @@ public class CouponService {
 @Transactional
 public Coupon create(Coupon coupon) {
     if (couponGateway.findByCode(coupon.getCode()).isPresent()) {
-        throw new IllegalArgumentException("Coupon code already exists.");
+        throw new IllegalArgumentException("Código de cupom já existe.");
     }
 
     if (coupon.getType() == Coupon.CouponType.PERCENTAGE
             && coupon.getValue() != null
             && coupon.getValue().compareTo(new BigDecimal("50")) > 0) {
-        throw new IllegalArgumentException("Maximum allowed discount is 50%");
+        throw new IllegalArgumentException("Desconto máximo permitido é 50%");
     }
 
     if (coupon.getUsedCount() == null) {

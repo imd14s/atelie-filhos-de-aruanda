@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { ChevronLeft, ChevronDown, CreditCard, ShoppingBag, Truck, ShieldCheck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, Mail, User as UserIcon, MapPin, Hash, FileText, Pencil } from 'lucide-react';
+import { ChevronLeft, CreditCard, Truck, ShieldCheck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, Mail, User as UserIcon, MapPin, FileText, Pencil } from 'lucide-react';
 import { cartService } from '../services/cartService';
 import { authService } from '../services/authService';
 import { orderService, configService } from '../services/orderService';
@@ -11,8 +11,9 @@ import { getUTM } from '../utils/utm';
 import SEO from '../components/SEO';
 import { useMercadoPago } from '../hooks/useMercadoPago';
 import { User, Address, Card, Coupon, ShippingOption, CartItem, Order, CreateOrderData, CheckoutResponse, InstallmentOption } from '../types';
+import type { CardFormInstance } from '../types/mercadopago';
 import PixPaymentDisplay from '../components/checkout/PixPaymentDisplay';
-import { translateMPError, mapCardFormErrors } from '../utils/paymentUtils';
+import { mapCardFormErrors } from '../utils/paymentUtils';
 import { useToast } from '../context/ToastContext';
 
 interface CheckoutFormData {
@@ -36,7 +37,7 @@ interface CheckoutFormData {
 }
 
 // Validação de documento via backend (Fase 7)
-const validateDocumentBackend = async (document: string, documentType: 'CPF' | 'CNPJ'): Promise<string | null> => {
+const _validateDocumentBackend = async (document: string, documentType: 'CPF' | 'CNPJ'): Promise<string | null> => {
     try {
         await orderService.validateDocument(document, documentType);
         return null; // Válido
@@ -117,12 +118,10 @@ const CheckoutPage: React.FC = () => {
 
     const { addToast } = useToast();
     const { mp, loading: mpLoading, isConfigured, error: mpError, config } = useMercadoPago();
-    const [cardForm, setCardForm] = useState<CardFormInstance | null>(null);
-    const cardFormRef = useRef<CardFormInstance | null>(null);
-    const successRef = useRef<HTMLDivElement>(null);
-    const pixDataRef = useRef<HTMLDivElement>(null);
-    const [formKey, setFormKey] = useState<number>(Date.now());
-    const pendingOrderRef = useRef<CreateOrderData | null>(null);
+const cardFormRef = useRef<CardFormInstance | null>(null);
+const [formKey, _setFormKey] = useState<number>(Date.now());
+const pendingOrderRef = useRef<CreateOrderData | null>(null);
+const successRef = useRef<HTMLDivElement>(null);
     const [isPaid, setIsPaid] = useState<boolean>(false);
     const [showCvvModal, setShowCvvModal] = useState<boolean>(false);
     const [cvv, setCvv] = useState<string>('');
@@ -254,11 +253,10 @@ const CheckoutPage: React.FC = () => {
         }
     }, [formData.metodoPagamento]);
 
-    // Polling de status para PIX
-    useEffect(() => {
-        let intervalId: NodeJS.Timeout;
-
-        if (successOrder && formData.metodoPagamento === 'pix' && !isPaid) {
+// Polling de status para PIX
+useEffect(() => {
+  let intervalId: ReturnType<typeof setTimeout>;
+  if (successOrder && formData.metodoPagamento === 'pix' && !isPaid) {
             intervalId = setInterval(async () => {
                 try {
                     const orderId = String(successOrder.orderId);
@@ -373,7 +371,7 @@ const CheckoutPage: React.FC = () => {
                 });
                 
                 cardFormRef.current = cf;
-                setCardForm(cf);
+                
             } catch (e) {
                 console.error("[Checkout] Erro crítico ao inicializar CardForm", e);
             }
@@ -383,15 +381,15 @@ const CheckoutPage: React.FC = () => {
 
         return () => {
             mounted = false;
-            if (cardFormRef.current) {
-                try {
-                    cardFormRef.current.unmount();
-                } catch (e) {
-                }
-                cardFormRef.current = null;
-            }
-            setCardForm(null);
-        };
+if (cardFormRef.current) {
+  try {
+    cardFormRef.current.unmount();
+  } catch {
+    // Ignore unmount errors
+}
+cardFormRef.current = null;
+}
+};
     }, [mp, isConfigured, isAddingNewCard, formData.metodoPagamento, config, formKey]);
 
     // Atualiza o valor do formulário sem remontar
@@ -809,9 +807,9 @@ const handleSubmit = async (e: React.FormEvent) => {
                                         Seu pedido <strong>#{successOrder.orderId}</strong> foi recebido com sucesso. 
                                         Para finalizar, realize o pagamento via PIX abaixo:
                                     </p>
-                                    <div ref={pixDataRef} className="w-full">
-                                        <PixPaymentDisplay payment={successOrder.payment} />
-                                    </div>
+<div className="w-full">
+  <PixPaymentDisplay payment={successOrder.payment} />
+</div>
                                 </div>
                             ) : (
                                 <p className="font-lato text-base text-[var(--azul-profundo)]/60">

@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import { Buffer } from 'buffer'
 if (typeof (window as unknown as { global: unknown }).global === 'undefined') {
   (window as unknown as { global: unknown }).global = window;
@@ -29,10 +30,14 @@ interface WebVitalsMetric {
   value: number;
 }
 
+// eslint-disable-next-line no-unused-vars
+type GtagFunc = (event: string, action: string, params: Record<string, unknown>) => void;
+
 // 3. Web Vitals Reporting to GA4
 function sendToAnalytics({ name, delta, id, value }: WebVitalsMetric) {
-  if (typeof (window as unknown as { gtag: Function }).gtag === 'function') {
-    (window as unknown as { gtag: Function }).gtag('event', name, {
+  const gtag = (window as unknown as { gtag?: GtagFunc }).gtag;
+  if (typeof gtag === 'function') {
+    gtag('event', name, {
       value: delta,
       metric_id: id,
       metric_value: value,

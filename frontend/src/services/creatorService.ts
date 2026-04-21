@@ -2,9 +2,6 @@ import api from './api';
 import {
   Affiliate,
   AffiliateRequest,
-  AffiliateApprovalRequest,
-  AffiliateCommissionConfigRequest,
-  AffiliateCouponConfigRequest,
   AffiliateSupportMessageRequest,
   AffiliateCoupon,
   AffiliateCommission,

@@ -1,9 +1,9 @@
 import React, { useState, ChangeEvent } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { X, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
 import { cartService } from '../services/cartService';
 import { orderService } from '../services/orderService';
-import { getImageUrl, getFirstImageFromList, resolveMainMedia } from '../utils/imageUtils';
+import { getImageUrl } from '../utils/imageUtils';
 import Button from './ui/Button';
 import { useToast } from '../context/ToastContext';
 import { CartItem, ShippingOption } from '../types';
@@ -12,7 +12,7 @@ interface CartDrawerProps {
     isOpen: boolean;
     onClose: () => void;
     cartItems: CartItem[];
-    onUpdateCart: (cart: { items: CartItem[] }) => void;
+    onUpdateCart: (_cart: { items: CartItem[] }) => void;
 }
 
 const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onUpdateCart }) => {
@@ -23,7 +23,6 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
     const { addToast } = useToast();
     const [calculateLoading, setCalculateLoading] = useState<boolean>(false);
     const [shippingError, setShippingError] = useState<string | null>(null);
-    const [quantityError, setQuantityError] = useState<string | null>(null);
 
     const subtotal = cartItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
 
@@ -65,17 +64,15 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
 
         if (totalItems > 50) {
             addToast("Limite máximo de 50 itens no carrinho", "error");
-            setQuantityError("Limite máximo de 50 itens");
             return;
         }
 
         if (newQty > 99) {
             addToast("Limite máximo de 99 unidades por item", "error");
-            setQuantityError("Máximo 99 por item");
             return;
         }
 
-        setQuantityError(null);
+        
         const updatedCart = await cartService.updateQuantity(id, newQty, variantId);
         onUpdateCart({ items: updatedCart });
     };

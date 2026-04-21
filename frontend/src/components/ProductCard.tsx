@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { cartService } from '../services/cartService';
 import { useFavorites } from '../context/FavoritesContext';
 import { ShoppingBag, Check, Heart } from 'lucide-react';
-import { getImageUrl, getFirstImageFromList, resolveMainMedia } from '../utils/imageUtils';
+import { getImageUrl, resolveMainMedia } from '../utils/imageUtils';
 import Button from './ui/Button';
 import Spinner from './ui/Spinner';
 import { useToast } from '../context/ToastContext';
@@ -11,30 +11,30 @@ import { Product } from '../types';
 import analyticsService from '../services/analyticsService';
 
 interface ProductCardProps {
-    product: Product;
-    initialIsFavorite?: boolean;
+  product: Product;
+  initialIsFavorite?: boolean;
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
-    const favoritesContext = useFavorites();
-    const navigate = useNavigate();
-    const [loading, setLoading] = useState<boolean>(false);
-    const [added, setAdded] = useState<boolean>(false);
-    const { addToast } = useToast();
+  const favoritesContext = useFavorites();
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState<boolean>(false);
+  const [added, setAdded] = useState<boolean>(false);
+  const { addToast } = useToast();
 
-	if (!favoritesContext) return null;
+  const { isFavorite: checkFavorite, toggleFavorite, loading: favLoading } = favoritesContext || {};
+  const selectedVariant = product.variants?.find(v => v.id === product.parentVariantId) || product.variants?.[0];
+  const isFavorite = selectedVariant?.id && favoritesContext ? checkFavorite(product.id, selectedVariant.id) : false;
 
-	const { isFavorite: checkFavorite, toggleFavorite, loading: favLoading } = favoritesContext;
-	const selectedVariant = product.variants?.find(v => v.id === product.parentVariantId) || product.variants?.[0];
-	const isFavorite = selectedVariant?.id ? checkFavorite(product.id, selectedVariant.id) : false;
+  useEffect(() => {
+    const handleFavoritesUpdated = () => {
+      // Force re-render by depending on context which already has favorites
+    };
+    window.addEventListener('favorites-updated', handleFavoritesUpdated);
+    return () => window.removeEventListener('favorites-updated', handleFavoritesUpdated);
+  }, []);
 
-    useEffect(() => {
-        const handleFavoritesUpdated = () => {
-            // Force re-render by depending on context which already has favorites
-        };
-        window.addEventListener('favorites-updated', handleFavoritesUpdated);
-        return () => window.removeEventListener('favorites-updated', handleFavoritesUpdated);
-    }, []);
+  if (!favoritesContext) return null;
 
     const handleContainerClick = () => {
         const url = product.parentVariantId 

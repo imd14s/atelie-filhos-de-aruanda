@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { PackageOpen, Clock, Settings, Search, PackageCheck } from 'lucide-react';
 import SEO from '../components/SEO';
 import { useOutletContext, Link } from 'react-router-dom';
@@ -15,15 +15,7 @@ const SubscriptionsPage: React.FC = () => {
     const [loading, setLoading] = useState<boolean>(true);
     const [searchTerm, setSearchTerm] = useState<string>('');
 
-    useEffect(() => {
-        if (user) {
-            fetchSubscriptions();
-        } else {
-            setLoading(false);
-        }
-    }, [user]);
-
-    const fetchSubscriptions = () => {
+    const fetchSubscriptions = useCallback(() => {
         setLoading(true);
         subscriptionService.getUserSubscriptions()
             .then(data => {
@@ -34,7 +26,18 @@ const SubscriptionsPage: React.FC = () => {
                 console.error("Error fetching subscriptions:", err);
                 setLoading(false);
             });
-    };
+    }, []);
+
+    useEffect(() => {
+        const load = async () => {
+            if (user) {
+                fetchSubscriptions();
+            } else {
+                setLoading(false);
+            }
+        };
+        load();
+    }, [user, fetchSubscriptions]);
 
     const handleToggleStatus = (sub: UserSubscription) => {
         const action = sub.status === 'ACTIVE'
@@ -74,7 +77,6 @@ const SubscriptionsPage: React.FC = () => {
             <SEO title="Minhas Assinaturas" description="Gerencie suas entregas recorrentes." />
 
             <div className="max-w-5xl mx-auto px-4 pt-8">
-                {/* Header */}
                 <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                         <h1 className="text-2xl font-bold text-[var(--azul-profundo)]">Assinaturas</h1>
@@ -85,7 +87,6 @@ const SubscriptionsPage: React.FC = () => {
                     </Link>
                 </div>
 
-                {/* Filtros */}
                 <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6">
                     <div className="relative w-full md:w-1/2 lg:w-1/3">
                         <input
@@ -102,7 +103,6 @@ const SubscriptionsPage: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Banner Educativo */}
                 <div className="bg-white rounded-md p-4 mb-6 shadow-sm border border-gray-200 flex items-center gap-4">
                     <div className="w-12 h-12 flex items-center justify-center bg-blue-50 text-[var(--azul-profundo)] rounded-full shrink-0">
                         <PackageCheck size={24} />
@@ -113,12 +113,10 @@ const SubscriptionsPage: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Lista de Assinaturas */}
                 <div className="space-y-4">
                     {filteredSubscriptions.map(sub => (
                         <div key={sub.id} className="bg-white rounded-md shadow-sm border border-gray-200 overflow-hidden flex flex-col md:flex-row p-6 gap-6 relative">
 
-                            {/* Badges */}
                             <div className="absolute top-4 right-4 flex gap-2">
                                 <span className={`px-2 py-1 text-[10px] uppercase font-bold tracking-wider rounded ${sub.status === 'ACTIVE' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'
                                     }`}>
@@ -126,7 +124,6 @@ const SubscriptionsPage: React.FC = () => {
                                 </span>
                             </div>
 
-                            {/* Detalhes do Plano */}
                             <div className="flex-1">
                                 <h3 className="text-[var(--azul-profundo)] font-bold text-lg mb-1 pr-16">{sub.plan?.name}</h3>
                                 <div className="text-sm font-bold text-gray-900 mb-4">
@@ -145,7 +142,6 @@ const SubscriptionsPage: React.FC = () => {
                                     </div>
                                 </div>
 
-                                {/* Itens do Kit (se houver) */}
                                 {sub.items && sub.items.length > 0 && (
                                     <div className="mt-4 pt-4 border-t border-gray-50">
                                         <p className="text-[10px] uppercase font-bold text-gray-400 mb-2">Produtos no Kit:</p>
@@ -160,7 +156,6 @@ const SubscriptionsPage: React.FC = () => {
                                 )}
                             </div>
 
-                            {/* Ações */}
                             <div className="w-full md:w-48 flex flex-col justify-center gap-2 shrink-0 md:border-l border-gray-100 md:pl-6">
                                 <Link
                                     to={`/assinaturas/gerenciar/${sub.id}`}

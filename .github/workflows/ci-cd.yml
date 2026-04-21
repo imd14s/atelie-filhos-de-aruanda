@@ -1,0 +1,138 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master, develop ]
+
+jobs:
+  validate:
+    name: Validate & Lint
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Install Frontend dependencies
+        working-directory: ./frontend
+        run: npm ci
+
+      - name: Install Dashboard Admin dependencies
+        working-directory: ./dashboard-admin
+        run: npm ci
+
+      - name: Frontend - Typecheck (STRICT)
+        working-directory: ./frontend
+        run: npm run typecheck
+
+      - name: Frontend - Lint (STRICT - Zero Tolerance)
+        working-directory: ./frontend
+        run: |
+          npm run lint 2>&1 | tee lint-results.txt
+          if grep -q "✖.*error" lint-results.txt; then
+            echo "❌ Lint found errors"
+            exit 1
+          fi
+
+      - name: Frontend - Build
+        working-directory: ./frontend
+        run: npm run build
+
+      - name: Dashboard Admin - Typecheck (STRICT)
+        working-directory: ./dashboard-admin
+        run: npm run typecheck
+
+      - name: Dashboard Admin - Lint (STRICT - Zero Tolerance)
+        working-directory: ./dashboard-admin
+        run: |
+          npm run lint 2>&1 | tee lint-results.txt
+          if grep -q "✖.*error" lint-results.txt; then
+            echo "❌ Lint found errors"
+            exit 1
+          fi
+
+      - name: Dashboard Admin - Build
+        working-directory: ./dashboard-admin
+        run: npm run build
+
+      - name: Backend - Compile
+        working-directory: ./backend
+        run: mvn clean compile -q
+
+      - name: Backend - Test
+        working-directory: ./backend
+        run: mvn test
+
+  build:
+    name: Build Production
+    runs-on: ubuntu-latest
+    needs: validate
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Frontend - Build Production
+        working-directory: ./frontend
+        run: npm run build
+
+      - name: Dashboard Admin - Build Production
+        working-directory: ./dashboard-admin
+        run: npm run build
+
+      - name: Backend - Package
+        working-directory: ./backend
+        run: mvn package -DskipTests
+
+  security:
+    name: Security Audit
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Audit Frontend dependencies
+        working-directory: ./frontend
+        run: npm audit --audit-level=moderate
+        continue-on-error: true
+
+      - name: Audit Dashboard Admin dependencies
+        working-directory: ./dashboard-admin
+        run: npm audit --audit-level=moderate
+        continue-on-error: true

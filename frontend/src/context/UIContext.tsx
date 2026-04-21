@@ -5,11 +5,11 @@ import { Cart, User } from '../types';
 
 interface UIContextType {
     isCartOpen: boolean;
-    setIsCartOpen: (open: boolean) => void;
+    setIsCartOpen: (_open: boolean) => void;
     isAuthOpen: boolean;
-    setIsAuthOpen: (open: boolean) => void;
+    setIsAuthOpen: (_open: boolean) => void;
     cart: Cart;
-    setCart: (cart: Cart) => void;
+    setCart: (_cart: Cart) => void;
     user: User | null;
     setUser: (user: User | null) => void;
     refreshCart: () => Promise<void>;

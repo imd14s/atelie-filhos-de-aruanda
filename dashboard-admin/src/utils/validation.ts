@@ -2,7 +2,7 @@
  * Regular expression pattern to detect SQL injection attempts
  * Matches common SQL keywords and syntax
  */
-const SQL_INJECTION_PATTERN = /('|\-\-|;|\bdrop\b|\bdelete\b|\binsert\b|\bupdate\b|\bexec\b|\bexecute\b|\bselect\b|\bunion\b|\bcreate\b|\balter\b|\btruncate\b)/i;
+const SQL_INJECTION_PATTERN = /('|--|;|\bdrop\b|\bdelete\b|\binsert\b|\bupdate\b|\bexec\b|\bexecute\b|\bselect\b|\bunion\b|\bcreate\b|\balter\b|\btruncate\b)/i;
 
 /**
  * Regular expression pattern to detect XSS (Cross-Site Scripting) attacks

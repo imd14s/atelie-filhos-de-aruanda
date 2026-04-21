@@ -4,9 +4,9 @@ import { Product } from '../types';
 
 interface FavoritesContextType {
     favorites: string[];
-    isFavorite: (productId: string, variantId?: string) => boolean;
-    toggleFavorite: (product: Product, variantId?: string) => Promise<boolean>;
-    refreshFavorites: () => Promise<void>;
+    isFavorite: (_productId: string, _variantId?: string) => boolean;
+    toggleFavorite: (_product: Product, _variantId?: string) => Promise<boolean>;
+    refreshFavorites: (_signal?: AbortSignal) => Promise<void>;
     loading: boolean;
     initialized: boolean;
 }
