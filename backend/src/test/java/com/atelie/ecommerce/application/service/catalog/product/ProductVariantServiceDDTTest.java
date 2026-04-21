@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.application.service.catalog.product;
 
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
-import com.atelie.ecommerce.domain.catalog.product.dto.CreateVariantRequest;
+import com.atelie.ecommerce.application.dto.catalog.product.CreateVariantRequest;
 import com.atelie.ecommerce.domain.exception.ConflictException;
 import com.atelie.ecommerce.domain.exception.InvalidEntityException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;

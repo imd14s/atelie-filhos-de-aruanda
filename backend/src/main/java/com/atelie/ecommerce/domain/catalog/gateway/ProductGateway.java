@@ -42,10 +42,6 @@ public interface ProductGateway {
 
     Page<Product> findByCategory_Id(UUID categoryId, Pageable pageable);
 
-    Page<Product> findByMarketplaces_CodeAndActiveTrue(String code, Pageable pageable);
-
-    Page<Product> findByMarketplaces_CodeAndCategory_IdAndActiveTrue(String code, UUID categoryId, Pageable pageable);
-
     Page<Product> searchAndFilter(String searchTerm, UUID categoryId, BigDecimal minPrice, BigDecimal maxPrice, Boolean active, Pageable pageable);
 
     long count();

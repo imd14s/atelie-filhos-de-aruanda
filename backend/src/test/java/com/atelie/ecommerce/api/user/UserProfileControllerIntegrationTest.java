@@ -1,6 +1,6 @@
 package com.atelie.ecommerce.api.user;
 
-import com.atelie.ecommerce.application.dto.user.ChangePasswordRequest;
+import com.atelie.ecommerce.application.dto.auth.ChangePasswordRequest;
 import com.atelie.ecommerce.application.service.user.UserDeletionService;
 import com.atelie.ecommerce.application.service.user.UserProfileService;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
@@ -62,7 +62,7 @@ class UserProfileControllerIntegrationTest {
 
                 ChangePasswordRequest request = new ChangePasswordRequest("old-password", "new-password",
                                 "new-password");
-                var domainRequest = new com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest("old-password", "new-password", "new-password");
+                var domainRequest = new com.atelie.ecommerce.application.dto.auth.ChangePasswordRequest("old-password", "new-password", "new-password");
                 doNothing().when(userProfileService).changePassword(any(UUID.class), 
                     eq(domainRequest));
 

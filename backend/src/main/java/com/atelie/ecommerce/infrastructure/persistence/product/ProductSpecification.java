@@ -12,9 +12,8 @@ import java.util.UUID;
 
 public class ProductSpecification {
 
-    public static Specification<ProductEntity> filterProducts(String query, UUID categoryId, String marketplace, String stockFilter) {
+    public static Specification<ProductEntity> filterProducts(String query, UUID categoryId, String stockFilter) {
         return (root, cq, cb) -> {
-            // DISTINCT garantido se o resultado multiplicar as linhas (como joins)
             cq.distinct(true);
             
             List<Predicate> predicates = new ArrayList<>();
@@ -22,7 +21,6 @@ public class ProductSpecification {
 
             Join<ProductEntity, ProductVariantEntity> variantsJoin = root.join("variants", JoinType.INNER);
             
-            // Text Search (Name, SKU, Description from the main variant or product)
             if (query != null && !query.isBlank()) {
                 List<String> tokens = SearchNormalizer.tokenize(query);
                 if (!tokens.isEmpty()) {
@@ -49,55 +47,23 @@ public class ProductSpecification {
                         );
                         Predicate productNameMatch = cb.like(translateProductName, searchPattern);
                         
-                        jakarta.persistence.criteria.Expression<String> translateVariantDesc = cb.function(
-                                "translate",
-                                String.class,
-                                cb.lower(variantsJoin.get("description")),
-                                cb.literal(SearchNormalizer.ACCENTED_CHARS),
-                                cb.literal(SearchNormalizer.PLAIN_CHARS)
-                        );
-                        Predicate variantDescMatch = cb.like(translateVariantDesc, searchPattern);
-
-                        jakarta.persistence.criteria.Expression<String> translateProductDesc = cb.function(
-                                "translate",
-                                String.class,
-                                cb.lower(root.get("description")),
-                                cb.literal(SearchNormalizer.ACCENTED_CHARS),
-                                cb.literal(SearchNormalizer.PLAIN_CHARS)
-                        );
-                        Predicate productDescMatch = cb.like(translateProductDesc, searchPattern);
-                        
-                        Predicate skuMatch = cb.like(cb.lower(variantsJoin.get("sku")), searchPattern);
-                        
-                        // OR clause for current token in any field
-                        tokenPredicates.add(cb.or(variantNameMatch, productNameMatch, variantDescMatch, productDescMatch, skuMatch));
+                        Predicate or = cb.or(variantNameMatch, productNameMatch);
+                        tokenPredicates.add(or);
                     }
-                    // AND clause combine all tokens (e.g. "vela" AND "7")
                     predicates.add(cb.and(tokenPredicates.toArray(new Predicate[0])));
                 }
             }
 
-            // Category Filter
             if (categoryId != null) {
                 predicates.add(cb.equal(root.get("category").get("id"), categoryId));
             }
 
-            // Marketplace Filter
-            if (marketplace != null && !marketplace.isBlank()) {
-                Join<ProductEntity, com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity> marketplacesJoin = root.join("marketplaces", JoinType.INNER);
-                predicates.add(cb.equal(marketplacesJoin.get("code"), marketplace));
-            }
-
-            // Stock Filter
             if (stockFilter != null && !stockFilter.isBlank()) {
-                // By business rules: Main variant defines the product's representative stock
                 Predicate isMainVariant = cb.isTrue(variantsJoin.get("isMain"));
                 
                 if (stockFilter.equalsIgnoreCase("out")) {
-                    // Out of stock (<= 0)
                     predicates.add(cb.and(isMainVariant, cb.lessThanOrEqualTo(variantsJoin.get("stock"), 0)));
                 } else if (stockFilter.equalsIgnoreCase("low")) {
-                    // Low stock (> 0 && <= 10) // 10 is the generic threshold for low stock alert
                     predicates.add(cb.and(
                             isMainVariant,
                             cb.greaterThan(variantsJoin.get("stock"), 0),

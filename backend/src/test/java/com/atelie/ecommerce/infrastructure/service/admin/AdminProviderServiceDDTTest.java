@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.infrastructure.service.admin;
 
 import com.atelie.ecommerce.application.service.admin.AdminProviderService;
-import com.atelie.ecommerce.domain.admin.dto.ServiceProviderRequest;
+import com.atelie.ecommerce.application.dto.admin.ServiceProviderRequest;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.service.model.ServiceProvider;
 import com.atelie.ecommerce.domain.service.model.ServiceType;

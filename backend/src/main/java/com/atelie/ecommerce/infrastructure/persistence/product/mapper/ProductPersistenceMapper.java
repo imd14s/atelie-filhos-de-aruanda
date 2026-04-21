@@ -27,14 +27,12 @@ public interface ProductPersistenceMapper {
     @Mapping(target = "stock", expression = "java(entity.calculateTotalStock())")
     @Mapping(target = "media", source = "media", qualifiedByName = "mapMediaToDomain")
     @Mapping(target = "discountPercentage", ignore = true)
-    @Mapping(target = "marketplaces", source = "marketplaces", qualifiedByName = "mapMarketplacesToIds")
     @Mapping(target = "lastNotifiedPrice", source = "lastNotifiedPrice")
     Product toDomain(ProductEntity entity);
 
     @Mapping(target = "category", ignore = true)
     @Mapping(target = "variants", ignore = true) 
     @Mapping(target = "media", ignore = true)
-    @Mapping(target = "marketplaces", ignore = true)
     @Mapping(target = "lastNotifiedPrice", ignore = true)
     ProductEntity toEntity(Product product);
 
@@ -63,13 +61,5 @@ public interface ProductPersistenceMapper {
     default Page<ProductVariant> toDomainVariantsPage(Page<ProductVariantEntity> entities) {
         if (entities == null) return Page.empty();
         return entities.map(this::toDomainVariant);
-    }
-
-    @Named("mapMarketplacesToIds")
-    default Set<UUID> mapMarketplacesToIds(Set<ServiceProviderEntity> marketplaces) {
-        if (marketplaces == null) return new HashSet<>();
-        return marketplaces.stream()
-                .map(ServiceProviderEntity::getId)
-                .collect(Collectors.toSet());
     }
 }

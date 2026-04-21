@@ -47,7 +47,6 @@ public class Product {
     
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-    private java.util.Set<UUID> marketplaces;
     private BigDecimal lastNotifiedPrice;
 
     public Integer getDiscountPercentage() {

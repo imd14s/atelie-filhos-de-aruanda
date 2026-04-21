@@ -62,20 +62,10 @@ public class AdminProviderController {
      * @param request Dados para criação do provedor.
      * @return DTO do provedor criado ou existente.
      */
-    @PostMapping
+@PostMapping
     @Operation(summary = "Criar novo provedor")
     public ResponseEntity<ServiceProviderResponse> create(@Valid @RequestBody ServiceProviderRequest request) {
-        com.atelie.ecommerce.domain.admin.dto.ServiceProviderRequest domain = 
-            new com.atelie.ecommerce.domain.admin.dto.ServiceProviderRequest(
-                request.name(),
-                request.serviceType(),
-                request.code(),
-                request.priority(),
-                request.driverKey(),
-                request.healthEnabled(),
-                request.enabled()
-            );
-        ServiceProvider result = providerService.create(domain);
+        ServiceProvider result = providerService.create(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toResponse(result));
     }
 
@@ -86,20 +76,10 @@ public class AdminProviderController {
      * @param request Novos dados do provedor.
      * @return DTO do provedor atualizado.
      */
-    @PutMapping("/{id}")
+@PutMapping("/{id}")
     @Operation(summary = "Atualizar provedor")
     public ResponseEntity<ServiceProviderResponse> update(@PathVariable UUID id, @Valid @RequestBody ServiceProviderRequest request) {
-        com.atelie.ecommerce.domain.admin.dto.ServiceProviderRequest domain = 
-            new com.atelie.ecommerce.domain.admin.dto.ServiceProviderRequest(
-                request.name(),
-                request.serviceType(),
-                request.code(),
-                request.priority(),
-                request.driverKey(),
-                request.healthEnabled(),
-                request.enabled()
-            );
-        ServiceProvider result = providerService.update(id, domain);
+        ServiceProvider result = providerService.update(id, request);
         return ResponseEntity.ok(mapper.toResponse(result));
     }
 

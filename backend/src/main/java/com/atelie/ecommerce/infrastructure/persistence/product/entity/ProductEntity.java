@@ -2,7 +2,6 @@ package com.atelie.ecommerce.infrastructure.persistence.product.entity;
 
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
-import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.BatchSize;
@@ -23,7 +22,7 @@ public class ProductEntity {
     @Builder
     public ProductEntity(UUID id, Boolean active, Boolean alertEnabled, CategoryEntity category,
                          UUID parentVariantId, List<ProductVariantEntity> variants,
-                         Set<ProductMediaEntity> media, Set<ServiceProviderEntity> marketplaces,
+                         Set<ProductMediaEntity> media,
                          LocalDateTime createdAt, LocalDateTime updatedAt, BigDecimal lastNotifiedPrice,
                          String name, String description, BigDecimal price, BigDecimal originalPrice,
                          BigDecimal weight, BigDecimal height, BigDecimal width, BigDecimal length,
@@ -37,8 +36,6 @@ public class ProductEntity {
         if (this.variants == null) this.variants = new ArrayList<>();
         this.media = media != null ? media : new HashSet<>();
         if (this.media == null) this.media = new HashSet<>();
-        this.marketplaces = marketplaces != null ? marketplaces : new HashSet<>();
-        if (this.marketplaces == null) this.marketplaces = new HashSet<>();
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
         this.lastNotifiedPrice = lastNotifiedPrice;
@@ -75,14 +72,6 @@ public class ProductEntity {
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @BatchSize(size = 20)
     private Set<ProductMediaEntity> media = new HashSet<>();
-
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-        name = "product_marketplaces",
-        joinColumns = @JoinColumn(name = "product_id"),
-        inverseJoinColumns = @JoinColumn(name = "provider_id")
-    )
-    private Set<ServiceProviderEntity> marketplaces = new HashSet<>();
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;

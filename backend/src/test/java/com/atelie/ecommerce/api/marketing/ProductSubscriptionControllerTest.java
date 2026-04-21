@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.marketing;
 
 import com.atelie.ecommerce.application.dto.marketing.ProductSubscriptionResponse;
-import com.atelie.ecommerce.application.dto.marketing.SubscriptionRequest;
+import com.atelie.ecommerce.domain.subscription.dto.SubscriptionRequest;
 import com.atelie.ecommerce.application.service.marketing.ProductSubscriptionService;
 import com.atelie.ecommerce.domain.marketing.model.ProductSubscription;
 import com.atelie.ecommerce.TestConstants;

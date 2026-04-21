@@ -51,7 +51,9 @@ services:
     env_file: .env
     environment:
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE}
-      - DB_URL=jdbc:postgresql://db:5432/${DB_NAME:-atelie_db}
+      - STORAGE_PROVIDER=${STORAGE_PROVIDER}
+      - STORAGE_LOCAL_PATH=${STORAGE_LOCAL_PATH}
+      - STORAGE_LOCAL_BASE_URL=${STORAGE_LOCAL_BASE_URL}
       - S3_ENDPOINT=http://minio:9000
     depends_on:
       db:

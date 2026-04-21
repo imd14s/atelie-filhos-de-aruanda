@@ -164,7 +164,7 @@ public class ProductControllerIntegrationTest {
         org.springframework.data.domain.Page<com.atelie.ecommerce.domain.catalog.model.Product> page = 
                 new org.springframework.data.domain.PageImpl<>(List.of(domain), pageableRequest, 1);
 
-        given(productService.searchAndFilterProducts(any(), any(), any(), any(), any())).willReturn(page);
+        given(productService.searchAndFilterProducts(any(), any(), any(), any())).willReturn(page);
 
         mockMvc.perform(get("/api/products")
                 .param("categoryId", category.getId().toString())

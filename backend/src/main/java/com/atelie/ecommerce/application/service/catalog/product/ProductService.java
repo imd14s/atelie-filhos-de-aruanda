@@ -774,18 +774,12 @@ private void validateVariantsSkuAgainstDatabase(List<ProductVariantEntity> varia
         return productGateway.fullTextSearch(query, pageable);
     }
 
-    public Page<Product> searchAndFilterProducts(String query, UUID categoryId, String marketplace, String stockFilter, Pageable pageable) {
+    public Page<Product> searchAndFilterProducts(String query, UUID categoryId, String stockFilter, Pageable pageable) {
         if (query != null && !query.isBlank()) {
             return productGateway.fullTextSearch(query, pageable);
         }
-        if (categoryId != null && marketplace != null && !marketplace.isBlank()) {
-            return productGateway.findByMarketplaces_CodeAndCategory_IdAndActiveTrue(marketplace, categoryId, pageable);
-        }
         if (categoryId != null) {
             return productGateway.findByCategory_Id(categoryId, pageable);
-        }
-        if (marketplace != null && !marketplace.isBlank()) {
-            return productGateway.findByMarketplaces_CodeAndActiveTrue(marketplace, pageable);
         }
         return productGateway.findByActiveTrue(pageable);
     }

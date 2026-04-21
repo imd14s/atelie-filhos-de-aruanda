@@ -318,23 +318,15 @@ class ProductServiceDDTTest {
         Pageable pageable = PageRequest.of(0, 10);
         Page<Product> page = new PageImpl<>(Collections.emptyList());
 
-        if ("query".equals(scenario.searchField())) {
-            when(productGateway.fullTextSearch(eq("teste"), any())).thenReturn(page);
-            productService.searchAndFilterProducts("teste", null, null, null, pageable);
-            verify(productGateway).fullTextSearch(eq("teste"), any());
-        } else if ("category".equals(scenario.searchField())) {
-            when(productGateway.findByCategory_Id(eq(scenario.categoryId()), any())).thenReturn(page);
-            productService.searchAndFilterProducts(null, scenario.categoryId(), null, null, pageable);
-            verify(productGateway).findByCategory_Id(eq(scenario.categoryId()), any());
-        } else if ("marketplace".equals(scenario.searchField())) {
-            when(productGateway.findByMarketplaces_CodeAndActiveTrue(eq("ML"), any())).thenReturn(page);
-            productService.searchAndFilterProducts(null, null, "ML", null, pageable);
-            verify(productGateway).findByMarketplaces_CodeAndActiveTrue(eq("ML"), any());
-        } else if ("combined".equals(scenario.searchField())) {
-            when(productGateway.findByMarketplaces_CodeAndCategory_IdAndActiveTrue(eq("ML"), eq(scenario.categoryId()), any())).thenReturn(page);
-            productService.searchAndFilterProducts(null, scenario.categoryId(), "ML", null, pageable);
-            verify(productGateway).findByMarketplaces_CodeAndCategory_IdAndActiveTrue(eq("ML"), eq(scenario.categoryId()), any());
-        }
+if ("query".equals(scenario.searchField())) {
+        when(productGateway.fullTextSearch(eq("teste"), any())).thenReturn(page);
+        productService.searchAndFilterProducts("teste", null, null, pageable);
+        verify(productGateway).fullTextSearch(eq("teste"), any());
+    } else if ("category".equals(scenario.searchField())) {
+        when(productGateway.findByCategory_Id(eq(scenario.categoryId()), any())).thenReturn(page);
+        productService.searchAndFilterProducts(null, scenario.categoryId(), null, pageable);
+        verify(productGateway).findByCategory_Id(eq(scenario.categoryId()), any());
+    }
     }
 
     private void testUpdateMissing(ServiceScenario scenario) {

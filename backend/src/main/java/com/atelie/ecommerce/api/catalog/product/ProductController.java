@@ -43,29 +43,27 @@ public class ProductController {
     private final ProductRequestMapper requestMapper;
     private final ProductAssembler productAssembler;
 
-    /**
-     * Lists products with filters for search query, category, marketplace, and stock.
+/**
+     * Lists products with filters for search query, category, and stock.
      * 
      * @param categoryId Optional category ID.
      * @param q Textual search term.
-     * @param marketplace Marketplace code.
      * @param stockFilter Stock level filter.
      * @param pageable Pagination settings.
      * @return Page of ProductResponse.
      */
-@GetMapping
-public ResponseEntity<Page<ProductResponse>> getAll(
-        @RequestParam(required = false) UUID categoryId,
-        @RequestParam(required = false) String q,
-        @RequestParam(required = false) String marketplace,
-        @RequestParam(required = false) String stockFilter,
-        Pageable pageable) {
+    @GetMapping
+    public ResponseEntity<Page<ProductResponse>> getAll(
+            @RequestParam(required = false) UUID categoryId,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String stockFilter,
+            Pageable pageable) {
 
-    log.debug("Listing products with filters: q={}, categoryId={}, marketplace={}, stockFilter={}", q, categoryId, marketplace, stockFilter);
-    return ResponseEntity.ok(productService.searchAndFilterProducts(q, categoryId, marketplace, stockFilter, pageable)
-            .map(responseMapper::toResponse)
-            .map(productAssembler::toModel));
-}
+        log.debug("Listing products with filters: q={}, categoryId={}, stockFilter={}", q, categoryId, stockFilter);
+        return ResponseEntity.ok(productService.searchAndFilterProducts(q, categoryId, stockFilter, pageable)
+                .map(responseMapper::toResponse)
+                .map(productAssembler::toModel));
+    }
 
     /**
      * Fetches complete product details by ID.

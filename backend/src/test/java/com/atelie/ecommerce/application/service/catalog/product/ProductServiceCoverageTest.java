@@ -77,12 +77,11 @@ class ProductServiceCoverageTest {
             variantRepository
         );
 
-        productId = UUID.randomUUID();
-        productEntity = new ProductEntity();
-        productEntity.setId(productId);
-        productEntity.setName("Test Product");
-        productEntity.setMarketplaces(new HashSet<>());
-        productEntity.setVariants(new ArrayList<>());
+productId = UUID.randomUUID();
+    productEntity = new ProductEntity();
+    productEntity.setId(productId);
+    productEntity.setName("Test Product");
+    productEntity.setVariants(new ArrayList<>());
 
         lenient().doNothing().when(securityValidator).validateField(anyString(), anyString(), anyBoolean(), anyBoolean(), anyBoolean());
         lenient().when(securityValidator.sanitizeHtml(anyString())).thenAnswer(inv -> inv.getArgument(0));
@@ -150,18 +149,14 @@ class ProductServiceCoverageTest {
         verify(productGateway).save(any(ProductEntity.class));
     }
 
-    @Test
-    @DisplayName("Deve tratar remoção de marketplaces")
-    void updateProduct_MarketplaceRemoval() {
-        ServiceProviderEntity provider = new ServiceProviderEntity();
-        provider.setCode("MKT");
-        productEntity.getMarketplaces().add(provider);
-        
+@Test
+    @DisplayName("Deve atualizar produto corretamente")
+    void updateProduct_ValidUpdate() {
         when(productGateway.findByIdWithLock(productId)).thenReturn(Optional.of(productEntity));
-        
+
         Product update = Product.builder().id(productId).build();
         productService.updateProduct(productId, update, null);
-        
+
         verify(productGateway).save(any(ProductEntity.class));
     }
 
@@ -222,24 +217,19 @@ class ProductServiceCoverageTest {
         verify(productGateway).save(productEntity);
     }
 
-    @Test
+@Test
     @DisplayName("Deve listar produtos ativos com filtros")
     void getAllActiveProducts_AllBranches() {
         Pageable p = PageRequest.of(0, 10);
         UUID catId = UUID.randomUUID();
-        String mkt = "site";
-        
-        lenient().when(productGateway.findByMarketplaces_CodeAndCategory_IdAndActiveTrue(anyString(), any(UUID.class), any(Pageable.class))).thenReturn(Page.empty());
+
         lenient().when(productGateway.findByCategory_Id(any(UUID.class), any(Pageable.class))).thenReturn(Page.empty());
-        lenient().when(productGateway.findByMarketplaces_CodeAndActiveTrue(anyString(), any())).thenReturn(Page.empty());
         lenient().when(productGateway.findByActiveTrue(any())).thenReturn(Page.empty());
-        
-        productService.searchAndFilterProducts(null, catId, mkt, null, p);
-        productService.searchAndFilterProducts(null, catId, null, null, p);
-        productService.searchAndFilterProducts(null, null, mkt, null, p);
-        productService.searchAndFilterProducts(null, null, null, null, p);
-        
-        verify(productGateway, atLeastOnce()).findByMarketplaces_CodeAndActiveTrue(eq(mkt), eq(p));
+
+        productService.searchAndFilterProducts(null, catId, null, p);
+        productService.searchAndFilterProducts(null, null, null, p);
+
+        verify(productGateway, atLeastOnce()).findByCategory_Id(any(UUID.class), any(Pageable.class));
         verify(productGateway, atLeastOnce()).findByActiveTrue(eq(p));
     }
 

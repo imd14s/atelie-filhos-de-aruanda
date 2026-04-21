@@ -114,7 +114,7 @@ class UserProfileServiceDDTTest {
             when(passwordEncoder.matches("old_pass", "encoded_password")).thenReturn(true);
             when(passwordEncoder.encode("new_pass")).thenReturn("new_encoded");
 
-            var request = new com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest(
+            var request = new com.atelie.ecommerce.application.dto.auth.ChangePasswordRequest(
                     "old_pass", "new_pass", "new_pass");
 
             assertDoesNotThrow(() -> service.changePassword(userId, request));
@@ -130,7 +130,7 @@ class UserProfileServiceDDTTest {
             when(userRepository.findById(userId)).thenReturn(Optional.of(user));
             when(passwordEncoder.matches("wrong_pass", "encoded_password")).thenReturn(false);
 
-            var request = new com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest(
+            var request = new com.atelie.ecommerce.application.dto.auth.ChangePasswordRequest(
                     "wrong_pass", "new_pass", "new_pass");
 
             assertThrows(BusinessException.class, () -> service.changePassword(userId, request));
@@ -143,7 +143,7 @@ class UserProfileServiceDDTTest {
             User user = createUser();
             when(userRepository.findById(userId)).thenReturn(Optional.of(user));
 
-            var request = new com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest(
+            var request = new com.atelie.ecommerce.application.dto.auth.ChangePasswordRequest(
                     "old_pass", "new_pass", "different_pass");
 
             assertThrows(BusinessException.class, () -> service.changePassword(userId, request));
@@ -155,7 +155,7 @@ class UserProfileServiceDDTTest {
         void changePassword_UserNotFound_ShouldThrow() {
             when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
-            var request = new com.atelie.ecommerce.domain.user.dto.ChangePasswordRequest(
+            var request = new com.atelie.ecommerce.application.dto.auth.ChangePasswordRequest(
                     "old_pass", "new_pass", "new_pass");
 
             assertThrows(NotFoundException.class, () -> service.changePassword(userId, request));

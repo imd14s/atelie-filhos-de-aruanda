@@ -94,16 +94,6 @@ public class ProductPersistenceGateway implements ProductGateway {
     }
 
     @Override
-    public Page<Product> findByMarketplaces_CodeAndActiveTrue(String code, Pageable pageable) {
-        return repository.findByMarketplaces_CodeAndActiveTrue(code, pageable).map(mapper::toDomain);
-    }
-
-    @Override
-    public Page<Product> findByMarketplaces_CodeAndCategory_IdAndActiveTrue(String code, UUID categoryId, Pageable pageable) {
-        return repository.findByMarketplaces_CodeAndCategory_IdAndActiveTrue(code, categoryId, pageable).map(mapper::toDomain);
-    }
-
-    @Override
     public Page<Product> searchAndFilter(String searchTerm, UUID categoryId, BigDecimal minPrice, BigDecimal maxPrice, Boolean active, Pageable pageable) {
         if (searchTerm != null && !searchTerm.isBlank()) {
             return fullTextSearch(searchTerm, pageable);

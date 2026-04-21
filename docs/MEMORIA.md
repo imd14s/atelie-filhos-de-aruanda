@@ -1301,3 +1301,53 @@ const isFavorite = selectedVariant?.id ? checkFavorite(product.id, selectedVaria
 3. **Frontend deve validar variantId** - Sempre passar variante ao verificar favoritos
 4. **Testes com mock escondem bugs** - O teste `favorites-ranking.spec.ts` usava mock com valores, não detectou o problema
 
+---
+
+## 23. Arquivos Fontes Perdidos no Build (2026-04-21)
+
+### O Problema
+Build falhou com 7+ erros de compilação após `mvn clean`. Erros indicando que classes compiladas existiam em `target/` mas os arquivos `.java` originais não existiam em `src/`:
+
+1. `AnalyticsEventRequest` e `AnalyticsEventMetadata` - pacote `application.dto.analytics` não existia
+2. `LocalStorageService` - não existia em `infrastructure.service.media`
+3. `ProductVariantController` e `AdminProviderController` - tentavam usar DTOs de domínio que não existiam
+
+### Causa Raiz
+Os arquivos-fonte foram removidos ou nunca foram commitados, mas as classes compiladas permaneciam em `target/` de builds anteriores. Um `mvn clean` remove `target/` e expõe os arquivos ausentes.
+
+### Solução Aplicada
+
+#### 1. Recriados arquivos DTO de Analytics:
+- `application/dto/analytics/AnalyticsEventMetadata.java` - record com pagePath, referrer, label, value, category
+- `application/dto/analytics/AnalyticsEventRequest.java` - record com eventType, productId, userId, sessionId, deviceType, browser, country, state, city, metadata
+
+#### 2. Recriado LocalStorageService:
+- `infrastructure/service/media/LocalStorageService.java` - implementa MediaGateway + MediaStorageProvider
+- Armazena arquivos em disco local (`./uploads/`)
+- Ativado via `@ConditionalOnProperty(name="app.storage.provider", havingValue="local")`
+- Métodos: upload(), loadPublic(), findById(), getUrl(), getContent(), delete(), deleteByPublicId(), extractPublicId(), transformToWebP()
+
+#### 3. Corrigidos Controllers com conversão indevida:
+- `ProductVariantController.java` - removida conversão desnecessária para domain DTO, passava application DTO diretamente ao service
+- `AdminProviderController.java` - mesma correção, removida conversão para domain DTO que não existia
+
+### Arquivos Criados/Alterados
+- `backend/src/main/java/com/atelie/ecommerce/application/dto/analytics/AnalyticsEventMetadata.java` (novo)
+- `backend/src/main/java/com/atelie/ecommerce/application/dto/analytics/AnalyticsEventRequest.java` (novo)
+- `backend/src/main/java/com/atelie/ecommerce/infrastructure/service/media/LocalStorageService.java` (novo)
+- `backend/src/main/java/com/atelie/ecommerce/api/catalog/product/ProductVariantController.java` (corrigido)
+- `backend/src/main/java/com/atelie/ecommerce/api/admin/AdminProviderController.java` (corrigido)
+
+### Verificação
+```bash
+cd backend
+mvn clean compile -DskipTests
+# BUILD SUCCESS
+```
+
+### Lições Aprendidas
+1. **target/ não é fonte da verdade** - sempre manter sources no git
+2. **Build limpo é obrigatório** - testar com `mvn clean` periodicamente
+3. **DTOs de aplicação servem aos services** - não converter desnecessariamente para domain DTOs
+4. **Interfaces definem contratos** - LocalStorageService implementa MediaGateway E MediaStorageProvider
+

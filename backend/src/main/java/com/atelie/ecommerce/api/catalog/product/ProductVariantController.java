@@ -33,15 +33,12 @@ public class ProductVariantController {
      * @param request Dados da nova variante.
      * @return DTO de resposta da variante criada.
      */
-    @PostMapping("/{productId}/variants")
+@PostMapping("/{productId}/variants")
     @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ProductVariantResponse> create(
-            @PathVariable UUID productId,
-            @RequestBody @Valid CreateVariantRequest request) {
-        var domain = new com.atelie.ecommerce.domain.catalog.product.dto.CreateVariantRequest(
-            request.sku(), request.gtin(), request.price(), request.initialStock(), request.color(), request.size()
-        );
-        ProductVariant variant = service.create(productId, domain);
+    @PathVariable UUID productId,
+    @RequestBody @Valid CreateVariantRequest request) {
+        ProductVariant variant = service.create(productId, request);
         return ResponseEntity.ok(responseMapper.toVariantResponse(variant));
     }
 

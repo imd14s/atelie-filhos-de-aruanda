@@ -100,14 +100,13 @@ public class ProductControllerTest {
                 1
         );
 
-        when(productService.searchAndFilterProducts(eq(q), eq(catId), eq(mkt), any(), any()))
-                .thenReturn(mockPage);
+when(productService.searchAndFilterProducts(eq(q), eq(catId), any(), any()))
+        .thenReturn(mockPage);
 
         // Act & Assert
-        var request = get("/api/products");
-        if (q != null) request.param("q", q);
-        if (catId != null) request.param("categoryId", catId.toString());
-        if (mkt != null) request.param("marketplace", mkt);
+var request = get("/api/products");
+    if (q != null) request.param("q", q);
+    if (catId != null) request.param("categoryId", catId.toString());
 
         mockMvc.perform(request.contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
@@ -115,16 +114,15 @@ public class ProductControllerTest {
                 .andExpect(jsonPath("$.content[0].title", is(expectedTitle)));
     }
 
-    private static Stream<Arguments> provideSearchFilters() {
-        UUID catId = UUID.randomUUID();
-        return Stream.of(
-            Arguments.of("CF-TermoSimples", "vela", null, null, "Vela Branca"),
-            Arguments.of("CF-Categoria", null, catId, null, "Produto da Categoria"),
-            Arguments.of("CF-Marketplace", null, null, "MERCADO_LIVRE", "Produto ML"),
-            Arguments.of("CF-BuscaAcents", "exú", null, null, "Tridente de Exú"),
-            Arguments.of("CF-Vazio", "", null, null, "Qualquer Produto")
-        );
-    }
+private static Stream<Arguments> provideSearchFilters() {
+    UUID catId = UUID.randomUUID();
+    return Stream.of(
+        Arguments.of("CF-TermoSimples", "vela", null, null, "Vela Branca"),
+        Arguments.of("CF-Categoria", null, catId, null, "Produto da Categoria"),
+        Arguments.of("CF-BuscaAcents", "exú", null, null, "Tridente de Exú"),
+        Arguments.of("CF-Vazio", "", null, null, "Qualquer Produto")
+    );
+}
 
     @DisplayName("DDT: Detalhes do Produto - Sucesso/Falha")
     @ParameterizedTest(name = "{0}: GET /api/products/{1}")

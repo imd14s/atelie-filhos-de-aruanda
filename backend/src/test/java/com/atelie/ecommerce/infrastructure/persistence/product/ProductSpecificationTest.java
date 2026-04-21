@@ -111,12 +111,11 @@ class ProductSpecificationTest {
     @ParameterizedTest(name = "[{index}] {0} - q=''{1}'', stock=''{2}''")
     @MethodSource("searchMatrix")
     void testSearch(SearchCase testCase) {
-        Specification<ProductEntity> spec = ProductSpecification.filterProducts(
-                testCase.query(),
-                null,
-                null,
-                testCase.stockFilter()
-        );
+Specification<ProductEntity> spec = ProductSpecification.filterProducts(
+        testCase.query(),
+        null,
+        testCase.stockFilter()
+    );
 
         List<ProductEntity> results = repository.findAll(spec);
         
