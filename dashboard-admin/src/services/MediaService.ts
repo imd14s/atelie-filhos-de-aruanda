@@ -11,7 +11,7 @@ export const MediaService = {
         formData.append('file', file);
         formData.append('public', 'true');
 
-        const { data } = await api.post<UploadResponse>('/media/upload', formData, {
+        const { data } = await api.post<UploadResponse>('/media', formData, {
             headers: { 'Content-Type': 'multipart/form-data' },
             onUploadProgress: (progressEvent) => {
                 if (onProgress && progressEvent.total) {

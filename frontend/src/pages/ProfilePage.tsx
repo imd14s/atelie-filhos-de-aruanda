@@ -102,8 +102,8 @@ const ProfilePage: React.FC = () => {
             formData.append('public', 'true');
 
             // 1. Upload da imagem
-            const uploadResp = await api.post('/media/upload', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' }
+            const uploadResp = await api.post('/media', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' },
             });
 
             // 2. A url retornada direta do Cloudinary (storageKey)

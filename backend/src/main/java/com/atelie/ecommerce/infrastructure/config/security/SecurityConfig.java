@@ -124,6 +124,7 @@ public class SecurityConfig {
 
 		// Marketing e Analytics (Refatorados na Fase 6 - Batch 1)
 		.requestMatchers(HttpMethod.POST, "/api/analytics/events").permitAll()
+		.requestMatchers(HttpMethod.GET, "/api/analytics/**").hasAnyRole("ADMIN", "EMPLOYEE")
 		.requestMatchers("/api/marketing/**").authenticated()
 		.requestMatchers("/api/analytics-settings/**").authenticated()
 		.requestMatchers("/api/abandoned-carts/**").authenticated()
