@@ -1,18 +1,20 @@
 package com.atelie.ecommerce.api.marketing;
- 
 import com.atelie.ecommerce.application.dto.marketing.EmailQueueResponse;
 import com.atelie.ecommerce.application.service.marketing.EmailQueueService;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
- 
 import java.util.UUID;
-
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+
+ 
+ 
+
  
 /**
  * Controller para gestão da fila de e-mails de marketing.

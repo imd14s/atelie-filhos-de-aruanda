@@ -4,6 +4,8 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+
+
 /**
  * DTO para recebimento de formulários de contato (CP-6.3).
  * Implementado como Record para imutabilidade e clareza.

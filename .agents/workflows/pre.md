@@ -3,10 +3,11 @@ description:
 ---
 
 # Padrão de Código
- - Todo codigo devem ser escritos em inglês 
- - Usando o padrão camelCase para renomear variáveis e funções.
- - Nunca deve usar apenas uma letra para renomear, sempre um use nomes descritivos.
- - Sempre comentar cada função explicando o que ela faz oque ela espera e oque ele retorna.
+- Todo codigo devem ser escritos em inglês
+- Usando o padrão camelCase para renomear variáveis e funções.
+- Nomes devem ter no mínimo 4 caracteres (exceções: sku, url, cep, api, cpf, cnpj, gtin).
+- Nunca deve usar apenas uma letra para renomear, sempre um use nomes descritivos.
+- Sempre comentar cada função explicando o que ela faz oque ela espera e oque ele retorna.
 
 # workflow de contexto 
  - sempre Leia ./docs/MASTER_INDEX.md

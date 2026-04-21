@@ -37,8 +37,8 @@ public class GeminiIntegrationService {
     public Map<String, String> generateProductInfo(String title, String imageUrl) {
         AiConfig geminiConfig = aiConfigService.getGeminiConfig();
 
-        String key = aiConfigService.getGeminiApiKey();
-        if (key == null || key.isBlank()) {
+        String apiKey = aiConfigService.getGeminiApiKey();
+        if (apiKey == null || apiKey.isBlank()) {
             throw new BusinessException("Chave da API do Gemini não configurada.");
         }
 
@@ -68,11 +68,11 @@ public class GeminiIntegrationService {
             }
         }
 
-        return callGeminiVisionApi(key, prompt, base64Image, mimeType);
+        return callGeminiVisionApi(apiKey, prompt, base64Image, mimeType);
     }
 
     private Map<String, String> callGeminiVisionApi(String apiKey, String prompt, String base64Image, String mimeType) {
-        String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key="
+        String apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key="
                 + apiKey;
 
         String responseRaw = null;
@@ -135,8 +135,8 @@ public class GeminiIntegrationService {
     }
 
     public Map<String, Object> moderateReview(String comment, List<Map<String, String>> media) {
-        String key = aiConfigService.getGeminiApiKey();
-        if (key == null || key.isBlank()) {
+        String apiKey = aiConfigService.getGeminiApiKey();
+        if (apiKey == null || apiKey.isBlank()) {
             throw new BusinessException("Chave da API do Gemini não configurada.");
         }
 
@@ -152,10 +152,10 @@ public class GeminiIntegrationService {
         parts.add(textPart);
 
         if (media != null) {
-            for (Map<String, String> m : media) {
-                if ("IMAGE".equals(m.get("type"))) {
+            for (Map<String, String> mediaItem : media) {
+                if ("IMAGE".equals(mediaItem.get("type"))) {
                     try {
-                        String imageUrl = m.get("url");
+                        String imageUrl = mediaItem.get("url");
                         String idStr = imageUrl.substring(imageUrl.lastIndexOf("/") + 1);
                         long mediaId = Long.parseLong(idStr);
                         byte[] bytes = mediaGateway.getContent(mediaId);
@@ -192,7 +192,7 @@ public class GeminiIntegrationService {
     }
 
     private Map<String, Object> callGeminiMultiPartApi(String apiKey, List<Object> parts) {
-        String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key="
+        String apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key="
                 + apiKey;
 
         try {

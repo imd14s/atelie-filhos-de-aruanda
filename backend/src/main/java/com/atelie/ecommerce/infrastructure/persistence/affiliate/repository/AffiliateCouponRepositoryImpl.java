@@ -18,8 +18,8 @@ public class AffiliateCouponRepositoryImpl implements AffiliateCouponRepository 
     private final AffiliatePersistenceMapper mapper;
 
     @Override
-    public Optional<AffiliateCoupon> findById(UUID id) {
-        return jpaRepository.findById(id).map(mapper::toDomain);
+    public Optional<AffiliateCoupon> findById(UUID couponId) {
+        return jpaRepository.findById(couponId).map(mapper::toDomain);
     }
 
     @Override

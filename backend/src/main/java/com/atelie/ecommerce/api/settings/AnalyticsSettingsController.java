@@ -1,13 +1,15 @@
 package com.atelie.ecommerce.api.settings;
-
-import com.atelie.ecommerce.application.service.config.dto.AnalyticsConfigResponse;
 import com.atelie.ecommerce.application.service.config.SystemConfigService;
+import com.atelie.ecommerce.application.service.config.dto.AnalyticsConfigResponse;
 import com.atelie.ecommerce.domain.config.SystemConfig;
+import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
+
+
+
 
 @RestController
 @RequestMapping("/api/settings/analytics")

@@ -34,7 +34,7 @@ public class TokenProvider {
     private Key key;
 
     @PostConstruct
-    public void init() {
+    public void initialize() {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 

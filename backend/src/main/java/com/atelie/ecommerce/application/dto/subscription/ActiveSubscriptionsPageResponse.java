@@ -2,6 +2,8 @@ package com.atelie.ecommerce.application.dto.subscription;
 
 import java.util.List;
 
+
+
 /**
  * Paginated response for active subscriptions list.
  * Contains pagination metadata and list of users with active subscriptions.

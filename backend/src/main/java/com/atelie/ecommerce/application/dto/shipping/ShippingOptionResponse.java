@@ -1,10 +1,12 @@
 package com.atelie.ecommerce.application.dto.shipping;
 
+import java.math.BigDecimal;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import java.math.BigDecimal;
+
+
 
 /**
  * DTO para representação profissional de uma opção de frete.

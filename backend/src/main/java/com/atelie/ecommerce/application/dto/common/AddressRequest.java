@@ -5,6 +5,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Builder;
 
+
+
 /**
  * DTO para requisições de endereço, agora como Record para garantir imutabilidade e 
  * conformidade com a arquitetura moderna do projeto.

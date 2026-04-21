@@ -3,6 +3,8 @@ package com.atelie.ecommerce.application.dto.marketing;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
+
+
 /**
  * DTO para atualização das configurações de recuperação de carrinho abandonado.
  * Segue o padrão de Records para imutabilidade e clareza (CP-6.3).

@@ -5,6 +5,8 @@ import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.util.List;
 
+
+
 /**
  * DTO para solicitação de validação de cupom.
  */

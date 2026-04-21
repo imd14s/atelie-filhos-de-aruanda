@@ -1,19 +1,19 @@
 package com.atelie.ecommerce.api.admin;
-
 import com.atelie.ecommerce.api.affiliate.mapper.AffiliateCommissionMapper;
 import com.atelie.ecommerce.api.affiliate.mapper.AffiliateMapper;
 import com.atelie.ecommerce.application.dto.affiliate.*;
-
 import com.atelie.ecommerce.application.service.affiliate.AffiliateCommissionService;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateMetricsService;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
-import com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,9 +23,12 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+
+
+
+
+
+
 
 /**
  * Controller administrativo para gestão do Affiliate Program.

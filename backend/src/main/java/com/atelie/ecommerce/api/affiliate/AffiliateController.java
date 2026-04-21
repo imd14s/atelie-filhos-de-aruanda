@@ -1,13 +1,12 @@
 package com.atelie.ecommerce.api.affiliate;
-
+import com.atelie.ecommerce.api.affiliate.mapper.AffiliateCommissionMapper;
+import com.atelie.ecommerce.api.affiliate.mapper.AffiliateMapper;
 import com.atelie.ecommerce.application.dto.affiliate.*;
 import com.atelie.ecommerce.application.security.UserPrincipal;
-import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateCommissionService;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateMetricsService;
-import com.atelie.ecommerce.api.affiliate.mapper.AffiliateMapper;
-import com.atelie.ecommerce.api.affiliate.mapper.AffiliateCommissionMapper;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
@@ -15,14 +14,17 @@ import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.UUID;
+
+
+
+
 
 /**
  * Controller para operações do Affiliate.

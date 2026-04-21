@@ -1,24 +1,22 @@
 package com.atelie.ecommerce.application.service.marketing;
 
-import com.atelie.ecommerce.application.service.config.DynamicConfigService;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
 import com.atelie.ecommerce.domain.auth.gateway.UserGateway;
 import com.atelie.ecommerce.domain.marketing.gateway.EmailCampaignGateway;
 import com.atelie.ecommerce.domain.marketing.gateway.NewsletterGateway;
 import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
+import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductFavoriteRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
-
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 
 @Service
 @RequiredArgsConstructor
@@ -82,9 +80,9 @@ public class EmailCampaignService {
 
         List<EmailQueue> pendingEmails = emailQueueService.findByCampaignIdAndStatus(id,
                 EmailQueue.EmailStatus.PENDING);
-        for (EmailQueue q : pendingEmails) {
-            q.setStatus(EmailQueue.EmailStatus.FAILED);
-            emailQueueService.save(q);
+        for (EmailQueue emailItem : pendingEmails) {
+            emailItem.setStatus(EmailQueue.EmailStatus.FAILED);
+            emailQueueService.save(emailItem);
         }
 
         existing.setStatus(EmailCampaign.CampaignStatus.FAILED);
@@ -110,8 +108,8 @@ public class EmailCampaignService {
         String signatureHtml = "";
         if (campaign.getSignatureId() != null) {
             try {
-                EmailSignature sig = signatureService.findById(campaign.getSignatureId());
-                signatureHtml = signatureService.generateHtml(sig);
+                EmailSignature signature = signatureService.findById(campaign.getSignatureId());
+                signatureHtml = signatureService.generateHtml(signature);
             } catch (Exception e) {
                 // Ignore if signature not found
             }

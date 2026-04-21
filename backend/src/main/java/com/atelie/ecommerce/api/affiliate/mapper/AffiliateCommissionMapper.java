@@ -1,15 +1,17 @@
 package com.atelie.ecommerce.api.affiliate.mapper;
-
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateCommissionDTO;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateCommissionStatementDTO;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateCommissionSummaryDTO;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateCommission;
 import com.atelie.ecommerce.domain.affiliate.model.CommissionStatus;
-import org.springframework.stereotype.Component;
-
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.springframework.stereotype.Component;
+
+
+
+
 
 /**
  * Mapper para conversão entre AffiliateCommission e DTOs.

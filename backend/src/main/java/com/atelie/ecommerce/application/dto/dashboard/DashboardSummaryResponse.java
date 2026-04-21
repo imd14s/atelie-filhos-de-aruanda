@@ -1,8 +1,10 @@
 package com.atelie.ecommerce.application.dto.dashboard;
 
+import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;
-import java.math.BigDecimal;
+
+
 
 /**
  * DTO para o resumo consolidado do dashboard administrativo.

@@ -6,7 +6,6 @@ import com.atelie.ecommerce.application.dto.subscription.SubscriptionCustomizati
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionCustomizationEntity;

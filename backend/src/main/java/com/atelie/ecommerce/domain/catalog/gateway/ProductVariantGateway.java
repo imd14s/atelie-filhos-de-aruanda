@@ -1,8 +1,9 @@
 package com.atelie.ecommerce.domain.catalog.gateway;
 
-import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import java.util.Optional;
 import java.util.UUID;
+
+import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 
 /**
  * Porto (Port) para Gestão de Variantes de Produto.

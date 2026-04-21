@@ -2,6 +2,8 @@ package com.atelie.ecommerce.application.dto.admin;
 
 import java.math.BigDecimal;
 
+
+
 /**
  * DTO para resposta consolidada do painel administrativo.
  * Substitui o uso de Map genérico para garantir integridade do contrato da API.

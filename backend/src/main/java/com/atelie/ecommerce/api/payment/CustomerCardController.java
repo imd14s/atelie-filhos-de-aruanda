@@ -1,11 +1,12 @@
 package com.atelie.ecommerce.api.payment;
-
 import com.atelie.ecommerce.application.dto.payment.SaveCardRequest;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient;
 import com.atelie.ecommerce.application.service.user.UserService;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.payment.model.SavedCard;
 import jakarta.validation.Valid;
+import java.util.Collections;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -14,8 +15,9 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Collections;
-import java.util.List;
+
+
+
 
 /**
  * Controller for managing customer credit cards through Mercado Pago.

@@ -4,6 +4,8 @@ import com.atelie.ecommerce.domain.service.model.ServiceType;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+
+
 public record ServiceRoutingRuleResponse(
         UUID id,
         ServiceType serviceType,

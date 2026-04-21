@@ -1,11 +1,11 @@
 package com.atelie.ecommerce.api.marketing;
-
+import com.atelie.ecommerce.api.marketing.mapper.NewsletterMapper;
 import com.atelie.ecommerce.application.dto.marketing.NewsletterMessageResponse;
 import com.atelie.ecommerce.application.dto.marketing.NewsletterTokenRequest;
-import com.atelie.ecommerce.api.marketing.mapper.NewsletterMapper;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.NewsletterService;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -16,7 +16,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.UUID;
+
+
+
 
 @Slf4j
 @RestController

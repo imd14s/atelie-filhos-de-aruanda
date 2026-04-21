@@ -36,7 +36,7 @@ public class AuditService {
         log.info(">>> AUDIT CLEANUP: Deletados {} logs mais antigos que 90 dias.", deletedCount);
     }
 
-    public void log(AuditAction action, AuditResource resource, String resourceId, String details, UserPrincipal principal) {
+    public void logEvent(AuditAction action, AuditResource resource, String resourceId, String details, UserPrincipal principal) {
         String userId = "system";
         String userName = "System";
         String userEmail = "system@atelie.com";

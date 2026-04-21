@@ -8,7 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface AffiliateCommissionRepository {
-    Optional<AffiliateCommission> findById(UUID id);
+    Optional<AffiliateCommission> findById(UUID commissionId);
     List<AffiliateCommission> findByAffiliateId(UUID affiliateId);
     List<AffiliateCommission> findByOrderId(UUID orderId);
     List<AffiliateCommission> findByAffiliateIdAndStatus(UUID affiliateId, com.atelie.ecommerce.domain.affiliate.model.CommissionStatus status);

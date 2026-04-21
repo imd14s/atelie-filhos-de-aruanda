@@ -1,10 +1,12 @@
 package com.atelie.ecommerce.api.subscription.mapper;
-
-import com.atelie.ecommerce.application.dto.subscription.UserSubscriptionResponse;
 import com.atelie.ecommerce.application.dto.subscription.UserSubscriptionItemResponse;
+import com.atelie.ecommerce.application.dto.subscription.UserSubscriptionResponse;
 import com.atelie.ecommerce.domain.subscription.model.Subscription;
 import org.mapstruct.Mapper;
 import org.mapstruct.ReportingPolicy;
+
+
+
 
 /**
  * Mapper para conversão entre Domain Model de Assinatura e DTOs de Resposta (CP-1.5).

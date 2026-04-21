@@ -52,7 +52,7 @@ public class ServiceProviderConfigService {
     private String scrubSensitiveData(String json) {
         if (json == null || json.isBlank()) return json;
         try {
-            var map = objectMapper.readValue(json, java.util.Map.class);
+            var dataMap = objectMapper.readValue(json, java.util.Map.class);
             
             // Lista de chaves que NUNCA devem ir para o banco
             java.util.List<String> sensitiveKeys = java.util.List.of(
@@ -62,14 +62,14 @@ public class ServiceProviderConfigService {
             );
 
             boolean modified = false;
-            for (String key : sensitiveKeys) {
-                if (map.containsKey(key)) {
-                    map.remove(key);
+            for (String sensitiveKey : sensitiveKeys) {
+                if (dataMap.containsKey(sensitiveKey)) {
+                    dataMap.remove(sensitiveKey);
                     modified = true;
                 }
             }
 
-            return modified ? objectMapper.writeValueAsString(map) : json;
+            return modified ? objectMapper.writeValueAsString(dataMap) : json;
         } catch (Exception e) {
             return json; // Em caso de erro no parse, mantém o original para não quebrar a funcionalidade
         }

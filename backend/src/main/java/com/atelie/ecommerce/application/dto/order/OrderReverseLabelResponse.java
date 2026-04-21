@@ -3,6 +3,8 @@ package com.atelie.ecommerce.application.dto.order;
 import lombok.Builder;
 import lombok.Getter;
 
+
+
 /**
  * DTO para resposta de geração de etiqueta de logística reversa.
  * Substitui o uso de Map genérico para garantir um contrato de API profissional e tipado.

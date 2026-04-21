@@ -1,12 +1,12 @@
 package com.atelie.ecommerce.api.admin;
-
+import com.atelie.ecommerce.api.admin.mapper.AdminUserResponseMapper;
 import com.atelie.ecommerce.application.dto.admin.AdminUserResponse;
 import com.atelie.ecommerce.application.dto.admin.AdminUserUpdateRequest;
 import com.atelie.ecommerce.application.dto.admin.CreateUserDTO;
-import com.atelie.ecommerce.api.admin.mapper.AdminUserResponseMapper;
-import com.atelie.ecommerce.application.service.admin.AdminUserService;
 import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.admin.AdminUserService;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,7 +16,10 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.UUID;
+
+
+
+
 
 /**
  * Controller para gestão de usuários administrativa.

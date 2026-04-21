@@ -5,6 +5,8 @@ import jakarta.validation.constraints.NotBlank; // Importante!
 import jakarta.validation.constraints.NotEmpty;
 import java.util.List;
 
+
+
 public record CreateOrderRequest(
                 @NotBlank(message = "Source é obrigatório") String source,
 

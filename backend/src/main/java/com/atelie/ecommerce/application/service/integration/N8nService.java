@@ -1,7 +1,6 @@
 package com.atelie.ecommerce.application.service.integration;
 
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import java.util.HashMap;
@@ -34,7 +33,7 @@ public class N8nService {
             return;
 
         try {
-            String url = configService.requireString(N8N_URL_KEY);
+            String webhookUrl = configService.requireString(N8N_URL_KEY);
             Map<String, Object> payload = new HashMap<>();
             payload.put("event", "LOW_STOCK_ALERT");
             payload.put("product", productName);
@@ -42,7 +41,7 @@ public class N8nService {
             payload.put("threshold", threshold);
             payload.put("message", "Produto " + productName + " crítico!");
 
-            restTemplate.postForEntity(url, payload, String.class);
+            restTemplate.postForEntity(webhookUrl, payload, String.class);
             log.info("N8N Alert Sent: Product={} Stock={}", productName, currentStock);
         } catch (Exception e) {
             log.error("Failed to send N8N alert", e);

@@ -1,14 +1,14 @@
 package com.atelie.ecommerce.domain.payment.port;
 
-import com.atelie.ecommerce.domain.payment.model.SavedCard;
-import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
-import com.atelie.ecommerce.domain.payment.model.TransactionResult;
-import com.atelie.ecommerce.domain.payment.model.TransactionSearchResult;
-
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+
+import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
+import com.atelie.ecommerce.domain.payment.model.SavedCard;
+import com.atelie.ecommerce.domain.payment.model.TransactionResult;
+import com.atelie.ecommerce.domain.payment.model.TransactionSearchResult;
 
 /**
  * Porta de domínio para abstrair as operações de gateways de pagamento.

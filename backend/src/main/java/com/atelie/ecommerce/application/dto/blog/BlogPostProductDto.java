@@ -1,12 +1,14 @@
 package com.atelie.ecommerce.application.dto.blog;
 
+import java.math.BigDecimal;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
-import java.util.UUID;
+
+
 
 /**
  * DTO para vinculação entre Posts do Blog e Produtos da Loja.

@@ -25,7 +25,7 @@ public class J3FlexCepService {
     }
 
     @PostConstruct
-    public void init() {
+    public void initialize() {
         loadCeps();
     }
 
@@ -48,9 +48,9 @@ public class J3FlexCepService {
                 }
                 String[] parts = line.split(",");
                 if (parts.length >= 2) {
-                    String cep = normalizeCep(parts[1]);
-                    if (!cep.isEmpty()) {
-                        validCeps.add(cep);
+                    String postalCode = normalizeCep(parts[1]);
+                    if (!postalCode.isEmpty()) {
+                        validCeps.add(postalCode);
                         count++;
                     }
                 }
@@ -61,15 +61,15 @@ public class J3FlexCepService {
         }
     }
 
-    public boolean isEligible(String cep) {
-        if (cep == null)
+    public boolean isEligible(String postalCode) {
+        if (postalCode == null)
             return false;
-        return validCeps.contains(normalizeCep(cep));
+        return validCeps.contains(normalizeCep(postalCode));
     }
 
-    private String normalizeCep(String cep) {
-        if (cep == null)
+    private String normalizeCep(String postalCode) {
+        if (postalCode == null)
             return "";
-        return cep.trim().replaceAll("\\D+", "");
+        return postalCode.trim().replaceAll("\\D+", "");
     }
 }

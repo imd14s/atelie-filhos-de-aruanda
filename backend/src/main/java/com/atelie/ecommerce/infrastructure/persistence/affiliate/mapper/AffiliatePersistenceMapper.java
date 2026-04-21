@@ -7,8 +7,6 @@ import com.atelie.ecommerce.infrastructure.persistence.affiliate.entity.Affiliat
 import com.atelie.ecommerce.infrastructure.persistence.affiliate.entity.AffiliateSupportMessageEntity;
 import org.springframework.stereotype.Component;
 
-import java.util.UUID;
-
 @Component
 public class AffiliatePersistenceMapper {
 

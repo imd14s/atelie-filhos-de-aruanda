@@ -2,6 +2,8 @@ package com.atelie.ecommerce.application.dto.payment;
 
 import java.math.BigDecimal;
 
+
+
 /**
  * Resposta padrão para transações de pagamento.
  */

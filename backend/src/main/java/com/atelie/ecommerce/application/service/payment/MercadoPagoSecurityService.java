@@ -44,33 +44,33 @@ public class MercadoPagoSecurityService {
 
             // Parse Signature Header (ts=123,v1=hex)
             String[] parts = signatureHeader.split(",");
-            String ts = null;
-            String v1 = null;
+            String timestamp = null;
+            String hashV1 = null;
             for (String part : parts) {
-                if (part.startsWith("ts=")) ts = part.substring(3);
-                else if (part.startsWith("v1=")) v1 = part.substring(3);
+                if (part.startsWith("ts=")) timestamp = part.substring(3);
+                else if (part.startsWith("v1=")) hashV1 = part.substring(3);
             }
 
-            if (ts == null || v1 == null) {
+            if (timestamp == null || hashV1 == null) {
                 log.warn("[SECURITY] Malformed x-signature header: {}", signatureHeader);
                 return false;
             }
 
             // Manifest format: id:[data.id];request-id:[x-request-id];ts:[ts];
-            String manifest = "id:" + dataId + ";request-id:" + requestId + ";ts:" + ts + ";";
+            String manifest = "id:" + dataId + ";request-id:" + requestId + ";ts:" + timestamp + ";";
             
             Mac sha256HMAC = Mac.getInstance("HmacSHA256");
             sha256HMAC.init(new SecretKeySpec(webhookSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
             byte[] hashBytes = sha256HMAC.doFinal(manifest.getBytes(StandardCharsets.UTF_8));
             
             StringBuilder hexString = new StringBuilder();
-            for (byte b : hashBytes) {
-                String hex = Integer.toHexString(0xff & b);
-                if (hex.length() == 1) hexString.append('0');
-                hexString.append(hex);
+            for (byte hashByte : hashBytes) {
+                String hexValue = Integer.toHexString(0xff & hashByte);
+                if (hexValue.length() == 1) hexString.append('0');
+                hexString.append(hexValue);
             }
 
-            boolean isValid = hexString.toString().equalsIgnoreCase(v1);
+            boolean isValid = hexString.toString().equalsIgnoreCase(hashV1);
             if (!isValid) {
                 log.error("[SECURITY] Signature mismatch! dataId={}, manifest={}", dataId, manifest);
             }

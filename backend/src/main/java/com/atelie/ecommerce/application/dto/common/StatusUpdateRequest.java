@@ -1,6 +1,8 @@
 package com.atelie.ecommerce.application.dto.common;
- 
+
 import jakarta.validation.constraints.NotNull;
+
+ 
  
 /**
  * DTO genérico para atualização de status (ativo/inativo, habilitado/desabilitado).

@@ -1,5 +1,4 @@
 package com.atelie.ecommerce.api.admin;
- 
 import com.atelie.ecommerce.application.dto.admin.SystemConfigRequestDTO;
 import com.atelie.ecommerce.application.dto.admin.SystemConfigResponse;
 import com.atelie.ecommerce.application.service.config.SystemConfigService;
@@ -14,9 +13,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
+
+
  
-import java.util.List;
-import java.util.stream.Collectors;
+ 
+
  
 /**
  * Controller administrativo para gestão de configurações do sistema.

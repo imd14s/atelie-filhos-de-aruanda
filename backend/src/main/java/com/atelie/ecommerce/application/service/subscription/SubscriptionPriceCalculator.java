@@ -43,10 +43,10 @@ public class SubscriptionPriceCalculator {
             return BigDecimal.ZERO;
         }
         return products.stream()
-                .map(p -> {
-                    BigDecimal price = p.getPrice() != null ? p.getPrice() : BigDecimal.ZERO;
-                    int qty = p.getQuantity() != null ? p.getQuantity() : 1;
-                    return price.multiply(BigDecimal.valueOf(qty));
+                .map(product -> {
+                    BigDecimal price = product.getPrice() != null ? product.getPrice() : BigDecimal.ZERO;
+                    int quantity = product.getQuantity() != null ? product.getQuantity() : 1;
+                    return price.multiply(BigDecimal.valueOf(quantity));
                 })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }

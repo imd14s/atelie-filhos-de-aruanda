@@ -1,13 +1,13 @@
 package com.atelie.ecommerce.api.marketing;
-
+import com.atelie.ecommerce.api.marketing.mapper.CouponMapper;
 import com.atelie.ecommerce.application.dto.marketing.CouponResponseDTO;
 import com.atelie.ecommerce.application.dto.marketing.CouponValidationRequest;
 import com.atelie.ecommerce.application.dto.marketing.CouponValidationResponse;
-import com.atelie.ecommerce.api.marketing.mapper.CouponMapper;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.CouponService;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -17,7 +17,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.UUID;
+
+
+
 
 /**
  * Controller público para consulta e validação de cupons.

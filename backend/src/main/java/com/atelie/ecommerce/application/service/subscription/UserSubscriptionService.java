@@ -12,7 +12,6 @@ import com.atelie.ecommerce.infrastructure.persistence.customer.repository.JpaUs
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionItemEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionPlanRepository;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionRepository;
 import lombok.RequiredArgsConstructor;
@@ -149,28 +148,28 @@ public class UserSubscriptionService {
 
     @Transactional
     public void cancelSubscription(UUID userId, UUID id) {
-        var sub = subscriptionRepository.findById(id)
+        var subscription = subscriptionRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Assinatura não encontrada"));
 
-        if (!sub.getUser().getId().equals(userId)) {
+        if (!subscription.getUser().getId().equals(userId)) {
             throw new org.springframework.security.access.AccessDeniedException("Não autorizado");
         }
 
-        sub.setStatus("CANCELLED");
-        subscriptionRepository.save(sub);
+        subscription.setStatus("CANCELLED");
+        subscriptionRepository.save(subscription);
     }
 
     @Transactional
     public Subscription updateStatus(UUID userId, UUID id, String status, boolean isAdmin) {
-        var sub = subscriptionRepository.findById(id)
+        var subscription = subscriptionRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Assinatura não encontrada"));
 
-        if (!isAdmin && !sub.getUser().getId().equals(userId)) {
+        if (!isAdmin && !subscription.getUser().getId().equals(userId)) {
             throw new org.springframework.security.access.AccessDeniedException("Não autorizado");
         }
 
-        sub.setStatus(status);
-        return toDomain(subscriptionRepository.save(sub));
+        subscription.setStatus(status);
+        return toDomain(subscriptionRepository.save(subscription));
     }
 
     private Subscription toDomain(SubscriptionEntity entity) {

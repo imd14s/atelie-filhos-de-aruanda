@@ -1,6 +1,8 @@
 package com.atelie.ecommerce.application.dto.admin;
- 
+
 import com.atelie.ecommerce.domain.config.SystemConfig;
+
+ 
  
 /**
  * DTO de resposta para configurações do sistema.

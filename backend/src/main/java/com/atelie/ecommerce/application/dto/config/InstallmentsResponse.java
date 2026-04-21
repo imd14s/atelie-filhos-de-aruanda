@@ -3,6 +3,8 @@ package com.atelie.ecommerce.application.dto.config;
 import java.math.BigDecimal;
 import java.util.List;
 
+
+
 /**
  * DTO para resposta de opções de parcelamento.
  * Estrutura baseada no retorno do Mercado Pago.

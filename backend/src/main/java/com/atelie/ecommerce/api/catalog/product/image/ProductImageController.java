@@ -1,14 +1,17 @@
 package com.atelie.ecommerce.api.catalog.product.image;
-
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.domain.catalog.model.ProductImageResponse;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.UUID;
+
+
+
+
 
 /**
  * Controller para gestão de imagens vinculadas a produtos específicos.

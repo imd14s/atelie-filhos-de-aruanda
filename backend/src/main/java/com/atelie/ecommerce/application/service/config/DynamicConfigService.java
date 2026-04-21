@@ -21,21 +21,21 @@ public class DynamicConfigService {
     }
 
     public String getString(String key) {
-        String val = gateway.findByKey(key)
+        String configValue = gateway.findByKey(key)
                 .map(SystemConfig::value)
                 .orElse(null);
 
-        if (val == null) {
-            val = environment.getProperty(key);
+        if (configValue == null) {
+            configValue = environment.getProperty(key);
         }
-        return val;
+        return configValue;
     }
 
     public String requireString(String key) {
-        String v = getString(key);
-        if (v == null)
+        String configValue = getString(key);
+        if (configValue == null)
             throw new IllegalStateException("Config ausente (banco e ENV): " + key);
-        return v;
+        return configValue;
     }
 
     public boolean requireBoolean(String key) {
@@ -50,26 +50,26 @@ public class DynamicConfigService {
         log.debug("A atualização manual de configurações não é mais necessária (Spring Cache ativo).");
     }
 
-    public String get(String key, String defaultValue) {
-        String val = getString(key);
-        return val != null ? val : defaultValue;
+    public String getValue(String key, String defaultValue) {
+        String configValue = getString(key);
+        return configValue != null ? configValue : defaultValue;
     }
 
     public long getLong(String key, long defaultValue) {
-        String val = getString(key);
-        if (val == null)
+        String configValue = getString(key);
+        if (configValue == null)
             return defaultValue;
         try {
-            return Long.parseLong(val);
+            return Long.parseLong(configValue);
         } catch (NumberFormatException e) {
             return defaultValue;
         }
     }
 
     public boolean getBoolean(String key, boolean defaultValue) {
-        String val = getString(key);
-        if (val == null) return defaultValue;
-        return Boolean.parseBoolean(val);
+        String configValue = getString(key);
+        if (configValue == null) return defaultValue;
+        return Boolean.parseBoolean(configValue);
     }
 
     @SuppressWarnings("unchecked")

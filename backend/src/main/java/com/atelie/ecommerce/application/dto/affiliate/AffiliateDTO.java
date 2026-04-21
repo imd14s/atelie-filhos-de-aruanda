@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+
+
 /**
  * DTO para resposta completa de dados do Affiliate.
  * Utilizado para retornar informações completas sobre um affiliate.

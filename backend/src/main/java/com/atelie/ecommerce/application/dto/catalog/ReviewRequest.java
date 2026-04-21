@@ -1,7 +1,9 @@
 package com.atelie.ecommerce.application.dto.catalog;
 
-import lombok.Data;
 import java.util.List;
+import lombok.Data;
+
+
 
 @Data
 public class ReviewRequest {

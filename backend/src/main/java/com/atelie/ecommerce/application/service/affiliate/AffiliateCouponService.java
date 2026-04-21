@@ -8,7 +8,7 @@ import java.util.UUID;
 
 @Service
 public interface AffiliateCouponService {
-    AffiliateCoupon findById(UUID id);
+    AffiliateCoupon findById(UUID couponId);
     AffiliateCoupon findByAffiliateId(UUID affiliateId);
     AffiliateCoupon generateCouponForAffiliate(UUID affiliateId, BigDecimal discountPercentage);
     AffiliateCoupon updateDiscountPercentage(UUID affiliateId, BigDecimal newPercentage);

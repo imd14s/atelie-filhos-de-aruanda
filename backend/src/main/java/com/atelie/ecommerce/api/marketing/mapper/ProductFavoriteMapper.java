@@ -1,11 +1,13 @@
 package com.atelie.ecommerce.api.marketing.mapper;
-
 import com.atelie.ecommerce.application.dto.marketing.FavoriteResponseDTO;
 import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductFavoriteEntity;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
+
+
+
 
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface ProductFavoriteMapper {

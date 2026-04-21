@@ -1,19 +1,18 @@
 package com.atelie.ecommerce.application.dto.catalog.product;
 
-import com.atelie.ecommerce.application.dto.admin.ServiceProviderResponse;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.hateoas.RepresentationModel;
 import org.springframework.hateoas.server.core.Relation;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
-import java.util.ArrayList;
-import com.fasterxml.jackson.annotation.JsonProperty;
+
+
 
 @Getter
 @Setter

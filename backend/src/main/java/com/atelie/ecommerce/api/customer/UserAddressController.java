@@ -1,22 +1,24 @@
 package com.atelie.ecommerce.api.customer;
-
-import com.atelie.ecommerce.application.dto.customer.UserAddressRequest;
+import com.atelie.ecommerce.api.customer.mapper.UserAddressMapper;
 import com.atelie.ecommerce.application.dto.common.AddressRequest;
+import com.atelie.ecommerce.application.dto.customer.UserAddressRequest;
 import com.atelie.ecommerce.application.dto.customer.UserAddressResponse;
+import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.customer.UserAddressService;
 import com.atelie.ecommerce.domain.customer.model.UserAddress;
-import com.atelie.ecommerce.api.customer.mapper.UserAddressMapper;
-import com.atelie.ecommerce.application.security.UserPrincipal;
 import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
+
+
+
 
 /**
  * Controller para gestão de endereços do usuário autenticado.

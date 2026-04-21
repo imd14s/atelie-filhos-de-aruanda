@@ -1,18 +1,18 @@
 package com.atelie.ecommerce.api.catalog.product.mapper;
-
 import com.atelie.ecommerce.application.dto.catalog.product.ProductMediaResponse;
 import com.atelie.ecommerce.application.dto.catalog.product.ProductResponse;
 import com.atelie.ecommerce.application.dto.catalog.product.ProductVariantResponse;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
-import org.springframework.stereotype.Component;
-
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Collectors;
+import org.springframework.stereotype.Component;
+
+
+
+
+
 
 @Component
 public class ProductResponseMapper {

@@ -1,16 +1,19 @@
 package com.atelie.ecommerce.api.auth;
-
-import com.atelie.ecommerce.application.dto.auth.*;
 import com.atelie.ecommerce.api.auth.util.AuthCookieHelper;
-import com.atelie.ecommerce.application.service.auth.AuthService;
+import com.atelie.ecommerce.application.dto.auth.*;
 import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.auth.AuthService;
 import com.atelie.ecommerce.domain.auth.model.Role;
-import jakarta.validation.Valid;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
+
+
+
 
 @RestController
 @RequestMapping("/api/auth")

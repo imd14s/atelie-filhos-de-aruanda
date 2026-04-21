@@ -1,6 +1,8 @@
 package com.atelie.ecommerce.api.common.exception;
-
 import java.util.List;
+
+
+
 
 /**
  * Exception thrown when address validation fails.

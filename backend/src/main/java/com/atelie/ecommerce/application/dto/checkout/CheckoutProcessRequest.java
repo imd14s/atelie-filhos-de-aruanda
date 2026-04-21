@@ -8,6 +8,8 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.util.List;
 
+
+
 @ValidDocumentDynamically(message = "{checkout.document.invalid}")
 public record CheckoutProcessRequest(
     @NotBlank(message = "{checkout.name.required}")

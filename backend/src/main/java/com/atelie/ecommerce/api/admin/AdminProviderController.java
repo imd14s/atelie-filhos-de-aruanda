@@ -1,23 +1,24 @@
 package com.atelie.ecommerce.api.admin;
-
+import com.atelie.ecommerce.api.admin.mapper.ServiceProviderMapper;
 import com.atelie.ecommerce.application.dto.admin.ServiceProviderRequest;
 import com.atelie.ecommerce.application.dto.admin.ServiceProviderResponse;
-import com.atelie.ecommerce.api.admin.mapper.ServiceProviderMapper;
 import com.atelie.ecommerce.application.service.admin.AdminProviderService;
 import com.atelie.ecommerce.domain.service.model.ServiceProvider;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
-import org.springframework.security.access.prepost.PreAuthorize;
+
+
+
+
 
 /**
  * Controller focado no gerenciamento de Provedores Logísticos/Pagamento na visão do ADMIN.

@@ -1,17 +1,21 @@
 package com.atelie.ecommerce.application.service.catalog.product;
 
-import com.atelie.ecommerce.domain.catalog.model.ProductImageResponse;
-import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
-import com.atelie.ecommerce.domain.exception.NotFoundException;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
+
 import com.atelie.ecommerce.domain.catalog.event.ProductSavedEvent;
-import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.domain.catalog.gateway.CategoryGateway;
 import com.atelie.ecommerce.domain.catalog.gateway.ProductGateway;
 import com.atelie.ecommerce.domain.catalog.model.Product;
+import com.atelie.ecommerce.domain.catalog.model.ProductImageResponse;
 import com.atelie.ecommerce.domain.catalog.model.ProductMedia;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
-import com.atelie.ecommerce.domain.exception.InvalidEntityException;
+import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.domain.media.MediaStorageProvider;
 import com.atelie.ecommerce.application.service.ai.AiContentService;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
@@ -24,8 +28,6 @@ import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPer
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.jsoup.Jsoup;
-import org.jsoup.safety.Safelist;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
@@ -34,12 +36,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.*;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -303,7 +299,7 @@ case "category":
 
 		ProductEntity saved = productGateway.save(entity);
 
-		for (InventoryMovementRequest req : movements) {
+		for (InventoryMovementRequest request : movements) {
 			inventoryService.addMovement(req.variantId(), req.type(), req.quantity(), req.reason(), req.source());
 		}
 
@@ -450,12 +446,12 @@ case "category":
     private Map<String, String> uploadAndMapImages(MultipartFile[] images) {
         Map<String, String> cidMap = new HashMap<>();
         if (images != null) {
-        for (MultipartFile img : images) {
-            if (!img.isEmpty()) {
-                String cid = img.getOriginalFilename();
-                if (cid != null && !cidMap.containsKey(cid)) {
-                    String url = storageProvider.upload(img);
-                    cidMap.put(cid, url);
+        for (MultipartFile imageFile : images) {
+            if (!imageFile.isEmpty()) {
+                String fileName = imageFile.getOriginalFilename();
+                if (fileName != null && !cidMap.containsKey(fileName)) {
+                    String imageUrl = storageProvider.upload(imageFile);
+                    cidMap.put(fileName, imageUrl);
                 }
             }
         }
@@ -532,14 +528,14 @@ Set<ProductVariant> usedDtos = new HashSet<>();
         }
 
         if (domainMedia != null) {
-            domainMedia.forEach(m -> {
-                String url = m.getUrl();
-                if (url != null && !url.startsWith("blob:") && !url.startsWith("data:")) {
-                    String resolvedUrl = replaceCid(url, cidMap);
+            domainMedia.forEach(media -> {
+                String imageUrl = media.getUrl();
+                if (imageUrl != null && !imageUrl.startsWith("blob:") && !imageUrl.startsWith("data:")) {
+                    String resolvedUrl = replaceCid(imageUrl, cidMap);
                     if (resolvedUrl != null && !resolvedUrl.startsWith("cid:")) {
                         processedUrls.add(resolvedUrl);
-                        if (m.getType() != null) {
-                            urlToTypeMap.put(resolvedUrl, m.getType());
+                        if (media.getType() != null) {
+                            urlToTypeMap.put(resolvedUrl, media.getType());
                         }
                     }
                 }
@@ -564,8 +560,8 @@ Set<ProductVariant> usedDtos = new HashSet<>();
         ProductMediaEntity imageFallback = null;
 
         int order = 0;
-        for (String url : processedUrls) {
-            final String finalUrl = url;
+        for (String imageUrl : processedUrls) {
+            final String finalUrl = imageUrl;
             final int currentOrder = order++;
             
 ProductMediaEntity mediaEntity = mediaSet.stream()
@@ -609,17 +605,17 @@ ProductMediaEntity mediaEntity = mediaSet.stream()
         variant.setImageUrl(coverCandidate != null ? coverCandidate.getUrl() : (imageFallback != null ? imageFallback.getUrl() : null));
     }
 
-    private String replaceCid(String url, Map<String, String> cidMap) {
-        if (url != null && url.startsWith("cid:")) {
-            return cidMap.getOrDefault(url.substring(4), url);
+    private String replaceCid(String imageUrl, Map<String, String> cidMap) {
+        if (imageUrl != null && imageUrl.startsWith("cid:")) {
+            return cidMap.getOrDefault(imageUrl.substring(4), imageUrl);
         }
-        return url;
+        return imageUrl;
     }
 
-    private Set<String> collectAllImageUrls(ProductEntity p) {
+    private Set<String> collectAllImageUrls(ProductEntity productEntity) {
         Set<String> urls = new HashSet<>();
-        p.getMedia().forEach(m -> urls.add(m.getUrl()));
-        p.getVariants().forEach(v -> v.getMedia().forEach(m -> urls.add(m.getUrl())));
+        productEntity.getMedia().forEach(media -> urls.add(media.getUrl()));
+        productEntity.getVariants().forEach(variant -> variant.getMedia().forEach(media -> urls.add(media.getUrl())));
         return urls;
     }
 
@@ -754,25 +750,25 @@ private void validateVariantsSku(ProductEntity product, List<ProductVariantEntit
       .toList();
     
     log.debug("VALIDATE_SKU: produtoId={}, total variantes={}, distintas={}", product.getId(), variants.size(), distinctVariants.size());
-    for (var v : distinctVariants) {
-      log.debug("VALIDATE_SKU: variante id={}, sku={}", v.getId(), v.getSku());
+    for (var variant : distinctVariants) {
+      log.debug("VALIDATE_SKU: variante id={}, sku={}", variant.getId(), variant.getSku());
     }
     
     Set<String> seen = new HashSet<>();
     int count = 0;
-    for (var v : distinctVariants) {
+    for (var variant : distinctVariants) {
       count++;
-      String sku = v.getSku();
-      log.debug("VALIDATE_SKU: iteracao={}, sku original={}, isBlank={}", count, sku, sku == null || sku.isBlank());
-      if (sku == null || sku.isBlank()) {
+      String productSku = variant.getSku();
+      log.debug("VALIDATE_SKU: iteracao={}, sku original={}, isBlank={}", count, productSku, productSku == null || productSku.isBlank());
+      if (productSku == null || productSku.isBlank()) {
         log.debug("VALIDATE_SKU: pulando SKU null/blank");
         continue;
       }
-      boolean added = seen.add(sku);
-      log.debug("VALIDATE_SKU: verificando sku={}, seen.add retornou={}, seen.size={}, seen={}", sku, added, seen.size(), seen);
+      boolean added = seen.add(productSku);
+      log.debug("VALIDATE_SKU: verificando sku={}, seen.add retornou={}, seen.size={}, seen={}", productSku, added, seen.size(), seen);
       if (!added) {
-        log.error("VALIDATE_SKU: SKU DUPLICADO ENCONTRADO - sku={}", sku);
-        throw new DuplicateResourceException("SKU duplicado na lista: " + sku);
+        log.error("VALIDATE_SKU: SKU DUPLICADO ENCONTRADO - sku={}", productSku);
+        throw new DuplicateResourceException("SKU duplicado na lista: " + productSku);
       }
     }
     log.debug("VALIDATE_SKU: validacao concluida com sucesso, total verificado={}", count);
@@ -787,8 +783,8 @@ private void validateVariantsSkuAgainstDatabase(List<ProductVariantEntity> varia
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("Arquivo inválido");
         }
-        String url = storageProvider.upload(file);
-        return ProductImageResponse.of(url);
+        String imageUrl = storageProvider.upload(file);
+        return ProductImageResponse.of(imageUrl);
     }
 
     private void syncImagesFromVariants(ProductEntity product) {
@@ -796,7 +792,7 @@ private void validateVariantsSkuAgainstDatabase(List<ProductVariantEntity> varia
         ProductVariantEntity main = product.getMainVariant();
         if (main != null) {
             product.setParentVariantId(main.getId());
-            product.getVariants().forEach(v -> v.setIsMain(v == main));
+            product.getVariants().forEach(variant -> variant.setIsMain(variant == main));
         }
     }
 
@@ -808,7 +804,7 @@ public void updateImageUrl(UUID productId, String newUrl) {
         
         ProductMediaEntity media = ProductMediaEntity.builder()
                 .url(newUrl)
-                .product(p)
+                .product(productEntity)
                 .variant(main)
                 .isCover(true)
                 .type("IMAGE")
@@ -833,13 +829,13 @@ public void toggleProductActive(UUID productId) {
 
     @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
     @Transactional
-    public void deleteProduct(UUID id) {
-        ProductEntity p = findEntityById(id);
-        productGateway.delete(p);
+    public void deleteProduct(UUID productId) {
+        ProductEntity productEntity = findEntityById(productId);
+        productGateway.delete(productEntity);
     }
 
-    private ProductEntity findEntityById(UUID id) {
-        return productGateway.findEntityById(id).orElseThrow(() -> new NotFoundException("Produto não encontrado"));
+    private ProductEntity findEntityById(UUID productId) {
+        return productGateway.findEntityById(productId).orElseThrow(() -> new NotFoundException("Produto não encontrado"));
     }
 
     public Page<Product> searchProducts(String query, Pageable pageable) {
@@ -859,32 +855,32 @@ public void toggleProductActive(UUID productId) {
         return productGateway.findByActiveTrue(pageable);
     }
 
-    private void deleteImageFromCloudinary(String url) {
-        if (url == null) return;
+    private void deleteImageFromCloudinary(String imageUrl) {
+        if (imageUrl == null) return;
         try {
-            String publicId = storageProvider.extractPublicId(url);
+            String publicId = storageProvider.extractPublicId(imageUrl);
             if (publicId != null) {
                 storageProvider.deleteByPublicId(publicId);
             }
         } catch (Exception e) {
-            log.error("Erro ao deletar imagem do storage: {}", url, e);
+            log.error("Erro ao deletar imagem do storage: {}", imageUrl, e);
         }
     }
 
-    private String extractPublicId(String url) {
+    private String extractPublicId(String imageUrl) {
         try {
-            int lastSlash = url.lastIndexOf("/");
-            int lastDot = url.lastIndexOf(".");
+            int lastSlash = imageUrl.lastIndexOf("/");
+            int lastDot = imageUrl.lastIndexOf(".");
             if (lastSlash != -1 && lastDot != -1 && lastDot > lastSlash) {
-                return url.substring(lastSlash + 1, lastDot);
+                return imageUrl.substring(lastSlash + 1, lastDot);
             }
         } catch (Exception ignored) {}
         return null;
     }
 
     @Transactional
-    public Product toggleAlert(UUID id) {
-        ProductEntity entity = findEntityById(id);
+    public Product toggleAlert(UUID productId) {
+        ProductEntity entity = findEntityById(productId);
         entity.setAlertEnabled(!entity.isAlertEnabled());
         productGateway.save(entity);
         return productGateway.findById(id)

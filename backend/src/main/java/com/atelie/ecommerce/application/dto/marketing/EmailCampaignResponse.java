@@ -1,9 +1,11 @@
 package com.atelie.ecommerce.application.dto.marketing;
 
-import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
 import com.atelie.ecommerce.domain.marketing.model.EmailCampaign.CampaignStatus;
+import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
 import java.time.LocalDateTime;
 import java.util.UUID;
+
+
 
 public record EmailCampaignResponse(
     UUID id,

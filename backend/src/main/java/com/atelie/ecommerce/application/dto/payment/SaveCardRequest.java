@@ -2,6 +2,8 @@ package com.atelie.ecommerce.application.dto.payment;
 
 import jakarta.validation.constraints.NotBlank;
 
+
+
 /**
  * DTO para representar o token de cartão gerado pelo SDK do Mercado Pago.
  */

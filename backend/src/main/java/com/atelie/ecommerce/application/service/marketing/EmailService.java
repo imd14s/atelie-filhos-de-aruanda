@@ -82,9 +82,9 @@ public class EmailService {
         String content = email.getContent();
         if (email.getSignatureId() != null) {
             try {
-                var sig = signatureService.findById(email.getSignatureId());
-                if (sig != null) {
-                    content += "<br><br>" + signatureService.generateHtml(sig);
+                var signature = signatureService.findById(email.getSignatureId());
+                if (signature != null) {
+                    content += "<br><br>" + signatureService.generateHtml(signature);
                 }
             } catch (Exception e) {
                 log.warn("Could not load signature {}: {}", email.getSignatureId(), e.getMessage());

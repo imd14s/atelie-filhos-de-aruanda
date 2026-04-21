@@ -29,7 +29,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.text.Normalizer;
-import java.util.regex.Pattern;
 
 @Slf4j
 @Service
@@ -393,9 +392,9 @@ public class BlogService {
                     if (prod != null) {
                         name = prod.getName(); price = prod.getPrice(); imageUrl = prod.getImageUrl();
                     } else {
-                        var v = variantRepository.findById(p.getProductId()).orElse(null);
-                        if (v != null) {
-                            name = v.getName(); price = v.getPrice(); imageUrl = v.getImageUrl();
+                        var variant = variantRepository.findById(p.getProductId()).orElse(null);
+                        if (variant != null) {
+                            name = variant.getName(); price = variant.getPrice(); imageUrl = variant.getImageUrl();
                         }
                     }
                     return new BlogPostDetail.BlogPostProductDetail(p.getProductId(), p.getPosition(), name, price, imageUrl);

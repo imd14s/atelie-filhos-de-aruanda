@@ -1,19 +1,21 @@
 package com.atelie.ecommerce.api.subscription;
-
+import com.atelie.ecommerce.api.subscription.mapper.UserSubscriptionMapper;
 import com.atelie.ecommerce.application.dto.subscription.SubscriptionRequestDTO;
 import com.atelie.ecommerce.application.dto.subscription.UserSubscriptionResponse;
-import com.atelie.ecommerce.api.subscription.mapper.UserSubscriptionMapper;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.subscription.UserSubscriptionService;
 import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
+
+
+
 
 /**
  * Controller para gestão de assinaturas do usuário autenticado.

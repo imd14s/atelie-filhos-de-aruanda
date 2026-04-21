@@ -1,12 +1,10 @@
 package com.atelie.ecommerce.api.affiliate;
-
+import com.atelie.ecommerce.api.affiliate.mapper.AffiliateMapper;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateDTO;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateRequest;
-import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService;
-import com.atelie.ecommerce.api.affiliate.mapper.AffiliateMapper;
+import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
-import com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -15,7 +13,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.UUID;
+
+
+
+
+
 
 /**
  * Controller público para operações de Affiliate.

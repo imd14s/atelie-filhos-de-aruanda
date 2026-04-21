@@ -1,10 +1,12 @@
 package com.atelie.ecommerce.application.dto.marketing;
 
+import java.time.LocalDateTime;
+import java.util.UUID;
 import lombok.Builder;
 import lombok.Getter;
 
-import java.time.LocalDateTime;
-import java.util.UUID;
+
+
 
 /**
  * DTO para resposta de assinante da newsletter.

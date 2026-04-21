@@ -5,6 +5,8 @@ import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+
+
 public record EmailTemplateResponse(
 UUID id,
 String name,

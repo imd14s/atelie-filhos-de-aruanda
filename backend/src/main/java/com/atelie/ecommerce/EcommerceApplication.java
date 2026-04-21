@@ -17,7 +17,7 @@ public class EcommerceApplication {
     }
 
     @jakarta.annotation.PostConstruct
-    public void init() {
+    public void initializeTimeZone() {
         java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/Sao_Paulo"));
     }
 

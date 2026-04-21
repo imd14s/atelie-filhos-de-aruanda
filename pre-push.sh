@@ -35,10 +35,12 @@ if ! mvn test 2>&1 | tee -a "$LOG_FILE"; then
   exit 1
 fi
 
-# 1.3 Checkstyle (se configurado)
+# 1.3 Checkstyle (BLOQUEANTE - deve passar)
 echo " 🔍 Verificando padrões de código Backend..." | tee -a "$LOG_FILE"
 if ! mvn checkstyle:check -q 2>&1 | tee -a "$LOG_FILE"; then
-  echo -e "\n⚠️  Checkstyle falhou, mas não bloqueia o push." | tee -a "$LOG_FILE"
+echo -e "\n❌ Checkstyle falhou! Push cancelado." | tee -a "$LOG_FILE"
+echo "Copie o conteúdo de '$LOG_FILE' e envie para a IA analisar."
+exit 1
 fi
 
 cd "$ROOT_DIR" || exit 1

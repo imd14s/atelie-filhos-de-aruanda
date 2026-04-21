@@ -5,6 +5,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 
+
+
 /**
  * DTO para criação administrativa de um novo criador.
  * Envolve a criação do usuário e do perfil de criador simultaneamente.

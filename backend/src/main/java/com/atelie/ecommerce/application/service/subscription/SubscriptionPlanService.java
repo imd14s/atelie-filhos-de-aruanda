@@ -2,7 +2,6 @@ package com.atelie.ecommerce.application.service.subscription;
 
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.exception.MediaStorageException;
-import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.media.MediaGateway;
 import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionPlanGateway;
 import com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan;
@@ -17,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 

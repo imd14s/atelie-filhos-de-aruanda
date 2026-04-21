@@ -1,13 +1,14 @@
 package com.atelie.ecommerce.application.dto.catalog.product;
 
-import lombok.Builder;
-import lombok.Data;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
-import java.util.ArrayList;
 import java.util.UUID;
+import lombok.Builder;
+import lombok.Data;
+
+
 
 @Data
 @Builder

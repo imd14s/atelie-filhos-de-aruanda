@@ -50,30 +50,30 @@ public class CommunicationService {
     }
 
     private Map<String, Object> emailContextToMap(EmailContext context) {
-        Map<String, Object> map = new HashMap<>();
-        if (context.name() != null) map.put("name", context.name());
-        if (context.code() != null) map.put("code", context.code());
-        if (context.resetLink() != null) map.put("reset_link", context.resetLink());
-        if (context.orderId() != null) map.put("order_id", context.orderId());
-        if (context.customerName() != null) map.put("customer_name", context.customerName());
-        if (context.productName() != null) map.put("product_name", context.productName());
-        if (context.totalAmount() != null) map.put("total_amount", context.totalAmount().toString());
-        if (context.trackingUrl() != null) map.put("tracking_url", context.trackingUrl());
-        if (context.reason() != null) map.put("reason", context.reason());
-        if (context.subject() != null) map.put("subject", context.subject());
-        if (context.customerMessage() != null) map.put("customer_message", context.customerMessage());
-        if (context.replyContent() != null) map.put("reply_content", context.replyContent());
-        if (context.statusMessage() != null) map.put("status_message", context.statusMessage());
-        if (context.checkoutLink() != null) map.put("checkout_link", context.checkoutLink());
-        if (context.userName() != null) map.put("user_name", context.userName());
-        if (context.articleTitle() != null) map.put("article_title", context.articleTitle());
-        if (context.commentContent() != null) map.put("comment_content", context.commentContent());
-        if (context.authorName() != null) map.put("author_name", context.authorName());
-        if (context.rating() != null) map.put("rating", context.rating());
-        if (context.productLink() != null) map.put("product_link", context.productLink());
-        if (context.discountPercentage() != null) map.put("discount_percentage", context.discountPercentage().toString());
-        if (context.newPrice() != null) map.put("new_price", context.newPrice().toString());
-        return map;
+        Map<String, Object> contextMap = new HashMap<>();
+        if (context.name() != null) contextMap.put("name", context.name());
+        if (context.code() != null) contextMap.put("code", context.code());
+        if (context.resetLink() != null) contextMap.put("reset_link", context.resetLink());
+        if (context.orderId() != null) contextMap.put("order_id", context.orderId());
+        if (context.customerName() != null) contextMap.put("customer_name", context.customerName());
+        if (context.productName() != null) contextMap.put("product_name", context.productName());
+        if (context.totalAmount() != null) contextMap.put("total_amount", context.totalAmount().toString());
+        if (context.trackingUrl() != null) contextMap.put("tracking_url", context.trackingUrl());
+        if (context.reason() != null) contextMap.put("reason", context.reason());
+        if (context.subject() != null) contextMap.put("subject", context.subject());
+        if (context.customerMessage() != null) contextMap.put("customer_message", context.customerMessage());
+        if (context.replyContent() != null) contextMap.put("reply_content", context.replyContent());
+        if (context.statusMessage() != null) contextMap.put("status_message", context.statusMessage());
+        if (context.checkoutLink() != null) contextMap.put("checkout_link", context.checkoutLink());
+        if (context.userName() != null) contextMap.put("user_name", context.userName());
+        if (context.articleTitle() != null) contextMap.put("article_title", context.articleTitle());
+        if (context.commentContent() != null) contextMap.put("comment_content", context.commentContent());
+        if (context.authorName() != null) contextMap.put("author_name", context.authorName());
+        if (context.rating() != null) contextMap.put("rating", context.rating());
+        if (context.productLink() != null) contextMap.put("product_link", context.productLink());
+        if (context.discountPercentage() != null) contextMap.put("discount_percentage", context.discountPercentage().toString());
+        if (context.newPrice() != null) contextMap.put("new_price", context.newPrice().toString());
+        return contextMap;
     }
 
     @Transactional

@@ -10,11 +10,6 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity;
-import java.util.UUID;
-import java.util.Set;
-import java.util.HashSet;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -1,6 +1,5 @@
 package com.atelie.ecommerce.infrastructure.bootstrap;
 
-import com.atelie.ecommerce.domain.affiliate.model.AffiliateStatus;
 import com.atelie.ecommerce.domain.marketing.model.Coupon.CouponType;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;

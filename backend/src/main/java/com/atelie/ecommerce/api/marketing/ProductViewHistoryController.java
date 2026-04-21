@@ -1,20 +1,22 @@
 package com.atelie.ecommerce.api.marketing;
-
-import com.atelie.ecommerce.application.dto.marketing.HistoryRequest;
-import com.atelie.ecommerce.application.service.marketing.ProductViewHistoryService;
-import com.atelie.ecommerce.application.dto.marketing.ProductViewHistoryResponse;
 import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
+import com.atelie.ecommerce.application.dto.marketing.HistoryRequest;
+import com.atelie.ecommerce.application.dto.marketing.ProductViewHistoryResponse;
 import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.marketing.ProductViewHistoryService;
 import jakarta.validation.Valid;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import java.util.UUID;
+
+
+
 
 /**
  * Controller para gestão do histórico de visualização de produtos.

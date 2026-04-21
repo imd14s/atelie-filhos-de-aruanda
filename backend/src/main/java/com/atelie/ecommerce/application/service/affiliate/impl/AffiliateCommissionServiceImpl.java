@@ -24,8 +24,8 @@ public class AffiliateCommissionServiceImpl implements AffiliateCommissionServic
 
     @Override
     @Transactional(readOnly = true)
-    public AffiliateCommission findById(UUID id) {
-        return commissionRepository.findById(id)
+    public AffiliateCommission findById(UUID commissionId) {
+        return commissionRepository.findById(commissionId)
                 .orElseThrow(() -> new NotFoundException("Comissão não encontrada."));
     }
 
@@ -73,14 +73,14 @@ public class AffiliateCommissionServiceImpl implements AffiliateCommissionServic
     public void releaseCommissions(UUID affiliateId) {
         List<AffiliateCommission> pendingCommissions = commissionRepository.findByAffiliateIdAndStatus(affiliateId, CommissionStatus.PENDING);
         
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime currentTime = LocalDateTime.now();
         pendingCommissions.stream()
-                .filter(c -> c.getAvailableAt() != null && now.isAfter(c.getAvailableAt()))
-                .forEach(c -> {
-                    c.setStatus(CommissionStatus.AVAILABLE);
-                    c.setUpdatedAt(now);
-                    commissionRepository.save(c);
-                    log.info("Comissão {} liberada para o criador {}", c.getId(), affiliateId);
+                .filter(commission -> commission.getAvailableAt() != null && currentTime.isAfter(commission.getAvailableAt()))
+                .forEach(commission -> {
+                    commission.setStatus(CommissionStatus.AVAILABLE);
+                    commission.setUpdatedAt(currentTime);
+                    commissionRepository.save(commission);
+                    log.info("Comissão {} liberada para o criador {}", commission.getId(), affiliateId);
                 });
     }
 

@@ -1,27 +1,26 @@
 package com.atelie.ecommerce.application.service.checkout;
 
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest;
+import com.atelie.ecommerce.domain.checkout.dto.CheckoutResult;
+import com.atelie.ecommerce.domain.order.dto.CreateOrderRequest;
+import com.atelie.ecommerce.domain.order.model.Order;
+import com.atelie.ecommerce.domain.payment.model.PaymentMetadata;
+import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
+import com.atelie.ecommerce.domain.payment.model.PaymentResponse;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.application.service.user.UserProfileService;
-import com.atelie.ecommerce.domain.checkout.dto.CheckoutProcessRequest;
-import com.atelie.ecommerce.domain.checkout.dto.CheckoutResult;
-import com.atelie.ecommerce.domain.order.model.Order;
-import com.atelie.ecommerce.domain.order.dto.CreateOrderRequest;
-import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
-import com.atelie.ecommerce.domain.payment.model.PaymentResponse;
-import com.atelie.ecommerce.domain.payment.model.PaymentMetadata;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.UUID;
-import java.util.Objects;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 /**
  * Serviço de orquestração de checkout unificado.

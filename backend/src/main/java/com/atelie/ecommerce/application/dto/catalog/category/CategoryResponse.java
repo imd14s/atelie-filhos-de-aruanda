@@ -2,6 +2,8 @@ package com.atelie.ecommerce.application.dto.catalog.category;
 
 import java.util.UUID;
 
+
+
 public class CategoryResponse {
 
     private UUID id;

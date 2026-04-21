@@ -18,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -134,13 +133,13 @@ public class ReviewService {
     public record PendingReviewProduct(UUID id, UUID orderId, String name, List<String> images) {}
 
     public List<Review> getAllReviews(String status) {
-        List<Review> all = reviewRepository.findAll();
+        List<Review> allReviews = reviewRepository.findAll();
         if ("pending".equalsIgnoreCase(status)) {
-            return all.stream().filter(r -> !r.isApproved()).collect(Collectors.toList());
+            return allReviews.stream().filter(review -> !review.isApproved()).collect(Collectors.toList());
         } else if ("replied".equalsIgnoreCase(status)) {
-            return all.stream().filter(r -> r.getReply() != null && !r.getReply().trim().isEmpty()).collect(Collectors.toList());
+            return allReviews.stream().filter(review -> review.getReply() != null && !review.getReply().trim().isEmpty()).collect(Collectors.toList());
         }
-        return all;
+        return allReviews;
     }
 
     public Page<Review> getAllReviewsPaginated(Pageable pageable) {
@@ -172,8 +171,8 @@ public class ReviewService {
                 .orElseThrow(() -> new NotFoundException("Avaliação não encontrada."));
         
         if (review.getMediaUrls() != null) {
-            for (String url : review.getMediaUrls()) {
-                mediaGateway.delete(url);
+            for (String mediaUrl : review.getMediaUrls()) {
+                mediaGateway.delete(mediaUrl);
             }
         }
 

@@ -4,6 +4,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
 
+
+
 /**
  * DTO para solicitação de nova pergunta sobre um produto.
  */

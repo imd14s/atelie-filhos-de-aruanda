@@ -3,6 +3,8 @@ package com.atelie.ecommerce.application.dto.marketing;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+
+
 public record ProductQuestionResponse(
         UUID id,
         UUID productId,

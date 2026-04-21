@@ -1,20 +1,22 @@
 package com.atelie.ecommerce.api.analytics;
-
+import com.atelie.ecommerce.application.dto.analytics.AnalyticsEventRequest;
+import com.atelie.ecommerce.application.service.analytics.AnalyticsService;
 import com.atelie.ecommerce.domain.analytics.model.CustomerProfileResponse;
 import com.atelie.ecommerce.domain.analytics.model.DashboardMetricsResponse;
-import com.atelie.ecommerce.domain.analytics.model.FunnelMetricsResponse;
 import com.atelie.ecommerce.domain.analytics.model.DemographicMetricsResponse;
-import com.atelie.ecommerce.domain.analytics.model.ProductPerformanceResponse;
+import com.atelie.ecommerce.domain.analytics.model.FunnelMetricsResponse;
 import com.atelie.ecommerce.domain.analytics.model.PerformanceMetricsResponse;
+import com.atelie.ecommerce.domain.analytics.model.ProductPerformanceResponse;
 import com.atelie.ecommerce.domain.analytics.model.RetentionMetricsResponse;
-import com.atelie.ecommerce.application.service.analytics.AnalyticsService;
-import java.util.List;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import com.atelie.ecommerce.application.dto.analytics.AnalyticsEventRequest;
+
+
+
 
 @RestController
 @RequestMapping("/api/analytics")

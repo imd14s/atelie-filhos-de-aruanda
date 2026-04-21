@@ -1,22 +1,24 @@
 package com.atelie.ecommerce.api.marketing;
-
 import com.atelie.ecommerce.application.dto.marketing.CampaignStatusUpdateRequest;
 import com.atelie.ecommerce.application.dto.marketing.EmailCampaignRequest;
 import com.atelie.ecommerce.application.dto.marketing.EmailCampaignResponse;
 import com.atelie.ecommerce.application.service.marketing.EmailCampaignService;
 import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.UUID;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PageableDefault;
+
+
+
 
 /**
  * Controller para gerenciamento de campanhas de e-mail marketing.

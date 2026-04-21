@@ -1,32 +1,35 @@
 package com.atelie.ecommerce.api.catalog.product;
-
+import com.atelie.ecommerce.api.catalog.product.hateoas.ProductAssembler;
+import com.atelie.ecommerce.api.catalog.product.mapper.ProductRequestMapper;
+import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
+import com.atelie.ecommerce.application.dto.catalog.product.ProductCreateRequest;
+import com.atelie.ecommerce.application.dto.catalog.product.ProductResponse;
+import com.atelie.ecommerce.application.dto.catalog.product.ProductUpdateRequest;
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductImageResponse;
-import com.atelie.ecommerce.application.dto.catalog.product.ProductCreateRequest;
-import com.atelie.ecommerce.application.dto.catalog.product.ProductUpdateRequest;
-import com.atelie.ecommerce.application.dto.catalog.product.ProductResponse;
-import com.atelie.ecommerce.api.catalog.product.mapper.ProductRequestMapper;
-import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
-import com.atelie.ecommerce.api.catalog.product.hateoas.ProductAssembler;
-
+import jakarta.validation.Valid;
 import java.util.Map;
 import java.util.UUID;
-
-import org.springframework.security.access.prepost.PreAuthorize;
-
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.hateoas.server.core.Relation;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.validation.Valid;
-import lombok.extern.slf4j.Slf4j;
-import lombok.RequiredArgsConstructor;
+
+
+
+
+
+
+
+
 
 /**
  * Main controller for product catalog management.

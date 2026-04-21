@@ -103,26 +103,26 @@ public class ShippingAutomationService {
                 cartPayload.put("from", from);
                 
                 // Destinatário (Cliente)
-                Map<String, Object> to = new HashMap<>();
-                to.put("name", order.getCustomerName() != null ? order.getCustomerName() : "");
-                to.put("email", order.getCustomerEmail() != null ? order.getCustomerEmail() : "");
-                to.put("phone", order.getUserId() != null ? order.getUserId().toString() : ""); // ID convertida para String
-                to.put("document", order.getCustomerDocument() != null ? order.getCustomerDocument() : "");
-                to.put("address", order.getShippingStreet() != null ? order.getShippingStreet() : "");
-                to.put("number", order.getShippingNumber() != null ? order.getShippingNumber() : "");
-                to.put("district", order.getShippingNeighborhood() != null ? order.getShippingNeighborhood() : "");
-                to.put("city", order.getShippingCity() != null ? order.getShippingCity() : "");
-                to.put("state_abbr", order.getShippingState() != null ? order.getShippingState() : "");
-                to.put("postal_code", order.getShippingZipCode() != null ? order.getShippingZipCode() : "");
-                cartPayload.put("to", to);
+                Map<String, Object> recipientData = new HashMap<>();
+                recipientData.put("name", order.getCustomerName() != null ? order.getCustomerName() : "");
+                recipientData.put("email", order.getCustomerEmail() != null ? order.getCustomerEmail() : "");
+                recipientData.put("phone", order.getUserId() != null ? order.getUserId().toString() : ""); // ID convertida para String
+                recipientData.put("document", order.getCustomerDocument() != null ? order.getCustomerDocument() : "");
+                recipientData.put("address", order.getShippingStreet() != null ? order.getShippingStreet() : "");
+                recipientData.put("number", order.getShippingNumber() != null ? order.getShippingNumber() : "");
+                recipientData.put("district", order.getShippingNeighborhood() != null ? order.getShippingNeighborhood() : "");
+                recipientData.put("city", order.getShippingCity() != null ? order.getShippingCity() : "");
+                recipientData.put("state_abbr", order.getShippingState() != null ? order.getShippingState() : "");
+                recipientData.put("postal_code", order.getShippingZipCode() != null ? order.getShippingZipCode() : "");
+                cartPayload.put("to", recipientData);
 
                 // Produtos
                 List<Map<String, Object>> products = order.getItems().stream().map(item -> {
-                    Map<String, Object> p = new HashMap<>();
-                    p.put("name", item.getProductName());
-                    p.put("quantity", item.getQuantity());
-                    p.put("unitary_value", item.getPrice());
-                    return p;
+                    Map<String, Object> productData = new HashMap<>();
+                    productData.put("name", item.getProductName());
+                    productData.put("quantity", item.getQuantity());
+                    productData.put("unitary_value", item.getPrice());
+                    return productData;
                 }).collect(Collectors.toList());
                 cartPayload.put("products", products);
 

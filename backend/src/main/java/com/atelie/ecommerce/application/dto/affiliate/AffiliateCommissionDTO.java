@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+
+
 /**
  * DTO para dados de comissão do affiliate.
  * Utilizado para retornar informações sobre comissões geradas.

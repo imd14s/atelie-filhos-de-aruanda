@@ -1,14 +1,16 @@
 package com.atelie.ecommerce.api.dashboard;
-
 import com.atelie.ecommerce.application.dto.dashboard.AutomationStatusResponse;
-import com.atelie.ecommerce.domain.dashboard.model.DashboardSummaryResponse;
 import com.atelie.ecommerce.application.service.dashboard.DashboardService;
 import com.atelie.ecommerce.application.service.integration.N8nService;
+import com.atelie.ecommerce.domain.dashboard.model.DashboardSummaryResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+
+
 
 /**
  * Controller para fornecer dados ao dashboard administrativo.

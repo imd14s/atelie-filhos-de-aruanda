@@ -2,6 +2,8 @@ package com.atelie.ecommerce.application.dto.affiliate;
 
 import java.math.BigDecimal;
 
+
+
 /**
  * DTO para atualização de informações de um criador existente.
  */

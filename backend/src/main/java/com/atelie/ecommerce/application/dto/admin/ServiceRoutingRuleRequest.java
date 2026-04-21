@@ -4,6 +4,8 @@ import com.atelie.ecommerce.domain.service.model.ServiceType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+
+
 public record ServiceRoutingRuleRequest(
         @NotNull(message = "Service Type is required") ServiceType serviceType,
         @NotBlank(message = "Match JSON is required") String matchJson,

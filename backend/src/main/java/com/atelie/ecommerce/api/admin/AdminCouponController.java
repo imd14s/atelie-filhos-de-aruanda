@@ -1,12 +1,12 @@
 package com.atelie.ecommerce.api.admin;
-
+import com.atelie.ecommerce.api.marketing.mapper.CouponMapper;
 import com.atelie.ecommerce.application.dto.marketing.CouponRequestDTO;
 import com.atelie.ecommerce.application.dto.marketing.CouponResponseDTO;
 import com.atelie.ecommerce.application.dto.marketing.CouponStatusRequest;
-import com.atelie.ecommerce.api.marketing.mapper.CouponMapper;
 import com.atelie.ecommerce.application.service.marketing.CouponService;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,7 +17,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.UUID;
+
+
+
+
 
 /**
  * Controller administrativo para gestão de cupons.

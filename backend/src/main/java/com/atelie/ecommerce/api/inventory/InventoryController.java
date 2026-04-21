@@ -1,15 +1,17 @@
 package com.atelie.ecommerce.api.inventory;
-
 import com.atelie.ecommerce.application.dto.inventory.InventoryAdjustmentRequest;
 import com.atelie.ecommerce.application.dto.inventory.InventoryBalanceResponse;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.UUID;
+
+
+
 
 @RestController
 @RequestMapping("/api/inventory")

@@ -2,6 +2,8 @@ package com.atelie.ecommerce.application.dto.customer;
 
 import java.util.UUID;
 
+
+
 public record UserAddressResponse(
         UUID id,
         String label,

@@ -1,9 +1,8 @@
 package com.atelie.ecommerce.api.common.controller;
-
 import com.atelie.ecommerce.infrastructure.persistence.media.JpaMediaAssetRepository;
 import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetEntity;
 import com.atelie.ecommerce.infrastructure.service.media.LocalStorageService;
-import lombok.RequiredArgsConstructor;
+import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -15,7 +14,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Optional;
+
+
+
+
 
 /**
  * Controller to serve locally stored media files in development/test environments.

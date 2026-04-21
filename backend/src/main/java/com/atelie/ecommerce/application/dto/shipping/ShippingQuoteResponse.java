@@ -1,9 +1,11 @@
 package com.atelie.ecommerce.application.dto.shipping;
 
-import lombok.*;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.*;
+
+
 
 /**
  * Resposta de cotação de frete consolidada.

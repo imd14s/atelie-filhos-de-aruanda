@@ -11,14 +11,14 @@ public class AiContentService {
      */
     public String generateDescription(String productName, String context) {
         String name = (productName == null || productName.isBlank()) ? "Produto" : productName.trim();
-        String ctx = (context == null) ? "" : context.trim();
+        String descriptionContext = (context == null) ? "" : context.trim();
 
-        if (ctx.isBlank()) {
+        if (descriptionContext.isBlank()) {
             return name + " — descrição gerada automaticamente para catálogo. " +
                    "Produto selecionado com cuidado, com foco em qualidade e boa experiência.";
         }
 
-        return name + " — " + ctx + " " +
+        return name + " — " + descriptionContext + " " +
                "Descrição gerada automaticamente para catálogo, com foco em clareza e conversão.";
     }
 

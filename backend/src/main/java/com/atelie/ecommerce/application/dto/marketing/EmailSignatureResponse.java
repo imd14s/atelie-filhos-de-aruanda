@@ -4,6 +4,8 @@ import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+
+
 public record EmailSignatureResponse(
     UUID id,
     String name,

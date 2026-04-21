@@ -1,5 +1,4 @@
 package com.atelie.ecommerce.api.admin;
-
 import com.atelie.ecommerce.application.dto.common.CacheStatusResponse;
 import com.atelie.ecommerce.domain.common.event.EntityChangedEvent;
 import org.springframework.context.ApplicationEventPublisher;
@@ -8,6 +7,10 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+
+
+
 
 @RestController
 @RequestMapping("/api/admin/cache")

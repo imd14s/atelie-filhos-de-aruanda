@@ -20,7 +20,7 @@ public class FileStorageService {
         this.mediaGateway = mediaGateway;
     }
 
-    public String save(MultipartFile file) {
+    public String saveFile(MultipartFile file) {
         try {
             var asset = mediaGateway.upload(file.getBytes(), file.getOriginalFilename(), file.getContentType(), true);
             return "/api/media/public/" + asset.getId();

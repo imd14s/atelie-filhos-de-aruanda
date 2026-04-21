@@ -51,16 +51,16 @@ public class AffiliateMetricsServiceImpl implements AffiliateMetricsService {
         BigDecimal paid = BigDecimal.ZERO;
         BigDecimal totalCommissions = BigDecimal.ZERO;
 
-        for (AffiliateCommission c : commissions) {
-            BigDecimal val = c.getValue() != null ? c.getValue() : BigDecimal.ZERO;
-            totalCommissions = totalCommissions.add(val);
+        for (AffiliateCommission commission : commissions) {
+            BigDecimal commissionValue = commission.getValue() != null ? commission.getValue() : BigDecimal.ZERO;
+            totalCommissions = totalCommissions.add(commissionValue);
 
-            if (c.getStatus() == CommissionStatus.PENDING) {
-                pending = pending.add(val);
-            } else if (c.getStatus() == CommissionStatus.AVAILABLE) {
-                available = available.add(val);
-            } else if (c.getStatus() == CommissionStatus.PAID) {
-                paid = paid.add(val);
+            if (commission.getStatus() == CommissionStatus.PENDING) {
+                pending = pending.add(commissionValue);
+            } else if (commission.getStatus() == CommissionStatus.AVAILABLE) {
+                available = available.add(commissionValue);
+            } else if (commission.getStatus() == CommissionStatus.PAID) {
+                paid = paid.add(commissionValue);
             }
         }
 

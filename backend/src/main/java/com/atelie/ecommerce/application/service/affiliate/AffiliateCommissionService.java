@@ -11,7 +11,7 @@ import java.util.UUID;
  * Define os contratos para operações de comissões.
  */
 public interface AffiliateCommissionService {
-    AffiliateCommission findById(UUID id);
+    AffiliateCommission findById(UUID commissionId);
     List<AffiliateCommission> findByAffiliateId(UUID affiliateId);
     AffiliateCommission calculateCommission(UUID affiliateId, UUID orderId, BigDecimal orderSubtotal, BigDecimal commissionRate);
     AffiliateCommission recordCommission(UUID affiliateId, UUID orderId, BigDecimal value);

@@ -6,6 +6,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
 
+
+
 public record EmailTemplateRequest(
     @NotBlank(message = "O nome do template é obrigatório")
     String name,

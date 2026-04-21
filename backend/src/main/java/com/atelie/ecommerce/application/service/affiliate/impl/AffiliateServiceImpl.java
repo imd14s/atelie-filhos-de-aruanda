@@ -10,8 +10,6 @@ import com.atelie.ecommerce.domain.affiliate.repository.AffiliateRepository;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateCreateRequest;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateUpdateRequest;
-import com.atelie.ecommerce.domain.auth.UserRepository;
-import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.application.service.auth.PasswordResetService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,9 +34,9 @@ public class AffiliateServiceImpl implements AffiliateService {
     }
 
     @Override
-    public Affiliate findById(UUID id) {
-        return affiliateRepository.findById(id)
-                .orElseThrow(() -> new AffiliateNotFoundException("Affiliate not found with id: " + id));
+    public Affiliate findById(UUID affiliateId) {
+        return affiliateRepository.findById(affiliateId)
+                .orElseThrow(() -> new AffiliateNotFoundException("Affiliate not found with id: " + affiliateId));
     }
 
     @Override
@@ -149,8 +147,8 @@ return userRepository.findById(userId)
 
     @Override
     @Transactional
-    public Affiliate update(UUID id, AffiliateUpdateRequest request) {
-        Affiliate affiliate = findById(id);
+    public Affiliate update(UUID affiliateId, AffiliateUpdateRequest request) {
+        Affiliate affiliate = findById(affiliateId);
 
         // Atualiza campos do afiliado
         if (request.code() != null) affiliate.setCode(request.code());
@@ -189,8 +187,8 @@ return userRepository.findById(userId)
 
     @Override
     @Transactional
-    public Affiliate approve(UUID id, java.math.BigDecimal commissionRate) {
-        Affiliate affiliate = findById(id);
+    public Affiliate approve(UUID affiliateId, java.math.BigDecimal commissionRate) {
+        Affiliate affiliate = findById(affiliateId);
 
         if (!affiliate.canBeApproved()) {
             throw new AffiliateInvalidStatusException("Affiliate cannot be approved. Current status: " + affiliate.getStatus());
@@ -213,8 +211,8 @@ return userRepository.findById(userId)
 
     @Override
     @Transactional
-    public Affiliate reject(UUID id, String reason) {
-        Affiliate affiliate = findById(id);
+    public Affiliate reject(UUID affiliateId, String reason) {
+        Affiliate affiliate = findById(affiliateId);
 
         if (!affiliate.canBeApproved()) {
             throw new AffiliateInvalidStatusException("Affiliate cannot be rejected. Current status: " + affiliate.getStatus());
@@ -230,8 +228,8 @@ return userRepository.findById(userId)
 
     @Override
     @Transactional
-    public Affiliate suspend(UUID id, String reason) {
-        Affiliate affiliate = findById(id);
+    public Affiliate suspend(UUID affiliateId, String reason) {
+        Affiliate affiliate = findById(affiliateId);
 
         if (!affiliate.canBeSuspended()) {
             throw new AffiliateInvalidStatusException("Affiliate cannot be suspended. Current status: " + affiliate.getStatus());
@@ -246,8 +244,8 @@ return userRepository.findById(userId)
 
     @Override
     @Transactional
-    public Affiliate reinstate(UUID id) {
-        Affiliate affiliate = findById(id);
+    public Affiliate reinstate(UUID affiliateId) {
+        Affiliate affiliate = findById(affiliateId);
 
         if (!affiliate.canBeReinstated()) {
             throw new AffiliateInvalidStatusException("Affiliate cannot be reinstated. Current status: " + affiliate.getStatus());
@@ -268,8 +266,8 @@ return userRepository.findById(userId)
 
     @Override
     @Transactional
-    public void updateCommissionRate(UUID id, java.math.BigDecimal rate) {
-        Affiliate affiliate = findById(id);
+    public void updateCommissionRate(UUID affiliateId, java.math.BigDecimal rate) {
+        Affiliate affiliate = findById(affiliateId);
         if (!Affiliate.isValidCommissionRate(rate)) {
             throw new AffiliateInvalidStatusException("Invalid commission rate.");
         }

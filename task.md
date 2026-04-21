@@ -1,315 +1,284 @@
-## 4. BACKEND - Correções Checkstyle (PARA AGENTES)
+# Tarefas de Correção - Checkstyle Backend
 
-### Configuração Lint
-- **Comando:** `cd backend && mvn checkstyle:check`
-- **Regra:** Mínimo 4 caracteres para nomes de variáveis, parâmetros e métodos
-- **Padrão:** camelCase
+## Resumo das Violações
 
-### Violações Detectadas (~150+)
+| Tipo de Violação | Quantidade |
+|------------------|------------|
+| ImportOrder | 1693 |
+| ParameterName | 479 |
+| LocalVariableName | 159 |
+| MethodName | 87 |
+| UnusedImports | 117 |
+| **Total** | **2535** |
 
-#### Agente Backend 1: Product & Category Services
-**Arquivos:**
-- `backend/src/main/java/com/atelie/ecommerce/application/service/catalog/product/ProductService.java` (~50 violações)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/catalog/product/ProductVariantService.java` (~2 violações)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/catalog/product/GtinGeneratorService.java` (~4 violações)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/catalog/category/CategoryService.java` (~3 violações)
+---
 
-**Violações comuns:**
-- `v`, `ve` → `variantItem`, `variantEntity`
-- `id` → `itemId`, `productId`, `categoryId` (parâmetros)
-- `url` → `imageUrl`, `mediaUrl`
-- `m` → `mediaItem`
-- `p` → `productItem`
+## Task 1: Corrigir ImportOrder em Services do Domínio
+**Arquivos:** ~50 arquivos
 
-#### Agente Backend 2: Auth & User Services
-**Arquivos:**
-- `backend/src/main/java/com/atelie/ecommerce/application/service/auth/AuthService.java` (~1 violação)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/user/UserService.java` (~0 violações)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/user/UserPromotionService.java` (~0 violações)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/user/UserDeletionService.java` (~0 violações)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/user/UserProfileService.java` (~0 violações)
+Corrigir ordem de imports nos arquivos do domínio:
+- `domain/auth/*`
+- `domain/catalog/*`
+- `domain/order/*`
+- `domain/payment/*`
+- `domain/shipping/*`
 
-**Violações comuns:**
-- `now` → `currentDate`, `now`
+**Padrão correto:**
+```
+1. java.*
+2. javax.*
+3. org.*
+4. com.atelie.ecommerce.domain.*
+5. com.atelie.ecommerce.application.*
+6. com.atelie.ecommerce.infrastructure.*
+7. com.atelie.ecommerce.api.*
+```
 
-#### Agente Backend 3: Affiliate Services
-**Arquivos:**
-- `backend/src/main/java/com/atelie/ecommerce/application/service/affiliate/AffiliateService.java` (~8 violações)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/affiliate/AffiliateCouponService.java` (~1 violação)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/affiliate/AffiliateCommissionService.java` (~1 violação)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/affiliate/impl/AffiliateServiceImpl.java` (~6 violações)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/affiliate/impl/AffiliateCommissionServiceImpl.java` (~2 violações)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/affiliate/impl/AffiliateCouponServiceImpl.java` (~1 violação)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/affiliate/impl/AffiliateMetricsServiceImpl.java` (~2 violações)
+---
 
-**Violações comuns:**
-- `id` → `affiliateId`, `couponId`, `commissionId`
-- `c` → `commissionItem`
-- `val` → `commissionValue`
+## Task 2: Corrigir ImportOrder em Application Services
+**Arquivos:** ~80 arquivos
 
-#### Agente Backend 4: Shipping & Config Services
-**Arquivos:**
-- `backend/src/main/java/com/atelie/ecommerce/application/service/shipping/ShippingService.java` (~4 violações)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/shipping/J3FlexCepService.java` (~3 violações)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/shipping/MelhorEnvioAuthService.java` (~0 violações)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/config/DynamicConfigService.java` (~10 violações)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/config/SystemConfigService.java` (~3 violações)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/config/ServiceRoutingRuleService.java` (~2 violações)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/config/ServiceProviderConfigService.java` (~3 violações)
+Corrigir ordem de imports nos services:
+- `application/service/catalog/*`
+- `application/service/order/*`
+- `application/service/checkout/*`
+- `application/service/auth/*`
+- `application/service/marketing/*`
 
-**Violações comuns:**
-- `cep` → `zipCode`
-- `p` → `shippingProduct`
-- `opt` → `shippingOption`
-- `val` → `configValue`
+### Task 2.1: catalog/product
+- ProductService.java ✓
+- ProductVariantService.java ✓
+- GtinGeneratorService.java
+
+### Task 2.2: order
+- OrderService.java ✓
+
+### Task 2.3: checkout
+- CheckoutService.java ✓
+
+### Task 2.4: auth
+- AuthService.java ✓
+- PasswordResetService.java ✓
+
+### Task 2.5: marketing
+- EmailCampaignService.java ✓
+- CouponService.java
+- CommunicationService.java
+
+---
+
+## Task 3: Corrigir ImportOrder em Controllers e DTOs
+**Arquivos:** ~60 arquivos
+
+Corrigir ordem de imports:
+- `api/admin/*`
+- `api/auth/*`
+- `api/catalog/*`
+- `application/dto/*`
+
+### Task 3.1: api/admin/*
+- AdminController.java
+- AdminUserController.java
+- AdminOrderController.java
+- AdminConfigController.java
+
+### Task 3.2: api/catalog/*
+- ProductController.java
+- CategoryController.java
+
+### Task 3.3: application/dto/*
+- ProductResponse.java
+- OrderRequest.java
+
+---
+
+## Task 4: Corrigir UnusedImports
+**Arquivos:** ~40 arquivos
+
+Remover imports não utilizados (117 violações):
+- ProductService.java
+- ProductVariantService.java
+- AffiliateServiceImpl.java
+- PublicConfigService.java
+- InvoiceService.java
+- OrderService.java
+- E outros...
+
+### Task 4.1: ProductService
+- Remover imports não utilizados
+
+### Task 4.2: OrderService
+- Remover imports não utilizados
+
+---
+
+## Task 5: Corrigir ParameterName (id, key, cep, etc)
+**Arquivos:** ~80 arquivos
+
+Renomear parâmetros com menos de 4 caracteres:
+- `id` → `userId`, `orderId`, `productId`
 - `key` → `configKey`, `settingKey`
+- `cep` → `postalCode`, `zipCode`
+- `p` → `product`, `param`
+- `val` → `value`, `amount`
 
-#### Agente Backend 5: Other Services (Marketplace, Fiscal, etc)
-**Arquivos:**
-- `backend/src/main/java/com/atelie/ecommerce/application/service/marketing/CouponService.java` (~0 violações)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/payment/PaymentService.java` (~0 violações)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/checkout/CheckoutService.java` (~0 violações)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/media/MediaApplicationService.java` (~1 violação)
-- `backend/src/main/java/com/atelie/ecommerce/application/service/inventory/InventoryService.java` (~0 violações)
+### Task 5.1: ProductService / ProductVariantService
+- `id` → `productId`, `variantId`
+- `p` → `productEntity`
+- `url` → `imageUrl`
 
----
+### Task 5.2: Affiliate Services
+- `id` → `affiliateId`, `couponId`, `commissionId`
+- `c` → `commission`
+- `val` → `amount`
 
-## Notas
+### Task 5.3: Shipping Services
+- `cep` → `postalCode`
+- `p` → `productEntity`
+- `opt` → `shippingOption`
 
-- **Testes NÃO devem ser modificados** (fonte de verdade por pre.md)
-- **Backend NÃO modificar sem autorização** (requer aprovação)
-- Priorizar serviços (services/) primeiro, depois páginas
+### Task 5.4: Config Services
+- `key` → `configKey`, `settingKey`
+- `val` → `configValue`
+- `env` → `environment`
+- `map` → `configMap`
 
-## 5. FRONTEND - Correções ESLint (PARA AGENTES)
+### Task 5.5: Order Services
+- `id` → `orderId`
+- `to` → `targetObject`
 
-### Situação Atual (após correção humana)
-- **Total de erros:** 80 erros, 78 warnings
-- **Já corrigido:** ~30 erros (por humana + 2 agentes)
-- **RESTANTE:** ~50 erros (para outros agentes)
+### Task 5.6: Payment Services
+- `val` → `amount`
+- `bin` → `cardBin`
+- `raw` → `rawData`
+- `ts` → `timestamp`
+- `v1`/`v2` → `version`
+- `b`/`hex` → `bytes`/`hexValue`
 
-### Configuração Lint
-- **Comando:** `cd frontend && npm run lint`
-- **Regras ativas:**
-  - `id-length`: mínimo 4 caracteres para identificadores
-  - `no-unused-vars`: variáveis não usadas são erros
-  - `prefer-const`: usar const quando não há reatribuição
-
-### Erros Atuais (80 erros, 78 warnings)
-
----
-
-### Agente Frontend 1: Componentes Core
-**Arquivos (~28 erros):**
-- `src/components/AuthModal.tsx` (~5 erros)
-  - successMessage, showPassword → remover estados não usados
-  - underscore props em callbacks não utilizados
-- `src/components/CartDrawer.tsx` (~2 erros)
-  - cart, quantityError → prefixar com underscore
-- `src/components/Header.tsx` (~1 erro)
-  - setState em effect (warning, não bloqueante)
-- `src/components/CreatorGuard.tsx` (~1 erro)
-  - fallback → prefixar com underscore
-- `src/components/FilterSidebar.tsx` (~1 erro)
-  - slug → prefixar com underscore
-- `src/context/UIContext.tsx` (~4 erros)
-  - _open, _cart, user → estados não usados (são parte da interface)
-- `src/context/ToastContext.tsx` (~2 erros)
-  - message, type → prefixar com underscore
-- `src/context/FavoritesContext.tsx` (~4 erros)
-  - productId, variantId, product → prefixar com underscore
-
-**Comandos de verificação:**
-```bash
-cd frontend && npm run lint 2>&1 | grep "components/AuthModal\|components/CartDrawer\|components/Header\|context/UIContext\|context/ToastContext\|context/FavoritesContext"
-```
-
-**Correções comuns:**
-- Variáveis não usadas → remover ou prefixar com `_`
-- Parâmetros de callback não usados → prefixar com `_`
-- Imports não utilizados → remover da linha de import
+### Task 5.7: Analytics Services
+- `g` → `group`
+- `age` → `ageGroup`
+- `dtf` → `dateTimeFormatter`
 
 ---
 
-### Agente Frontend 2: Páginas Principais
-**Arquivos (~18 erros):**
-- `src/pages/CheckoutPage.tsx` (~5 erros)
-  - translateMPError, cardForm, setFormKey → prefixar com underscore
-  - NodeJS → adicionar tipo correto ou remover
-  - CardFormInstance → verificar import
-- `src/pages/ProductPage.tsx` (~4 erros)
-  - added, availableAttributes → prefixar com underscore
-  - _cardError → remover completamente
-- `src/pages/OrdersPage.tsx` (~2 erros)
-  - error, handleAddAllToCart → prefixar com underscore
-- `src/pages/SavedCardsPage.tsx` (~2 erros)
-  - e, err → prefixar com underscore
-  - empty block → adicionar comentário ou usar variável
-- `src/pages/ProfilePage.tsx` (~3 erros)
-  - _updatedData, err → prefixar com underscore
+## Task 6: Corrigir LocalVariableName
+**Arquivos:** ~30 arquivos
 
-**Comandos de verificação:**
-```bash
-cd frontend && npm run lint 2>&1 | grep "pages/CheckoutPage\|pages/ProductPage\|pages/OrdersPage\|pages/SavedCardsPage\|pages/ProfilePage"
-```
+Renomear variáveis locais curtas:
+- `v` → `variant`, `value`
+- `p` → `product`, `param`
+- `url` → `imageUrl`, `productUrl`
+- `img` → `image`
+- `cid` → `categoryId`
+- `cep` → `postalCode`
 
-**Correções específicas:**
+### Task 6.1: ProductService
+- `req` → `request`
+- `img` → `imageFile`
+- `cid` → `fileName`
+- `url` → `imageUrl`
+- `m` → `media`
+- `v` → `variant`
+- `p` → `productEntity`
 
-#### CheckoutPage.tsx
-```typescript
-// Remover imports não usados
-import { ... } from 'lucide-react';
+### Task 6.2: Auth Services
+- `now` → `currentTime`
 
-// Prefixar funções não usadas
-const _translateMPError = ...
-const _cardForm = ...
-const _setFormKey = ...
+### Task 6.3: Affiliate Services
+- `now` → `currentTime`
+- `c` → `commission`
+- `val` → `amount`
 
-// Adicionar NodeJS ao ambiente ou usar tipo correto
-// No vite-env.d.ts ou eslint.config.js
-```
+### Task 6.4: Shipping Services
+- `cep` → `postalCode`
+- `p` → `productEntity`
+- `opt` → `shippingOption`
 
-#### ProductPage.tsx
-```typescript
-// Remover estado added completamente se não usado
-// OU usar em algum lugar do JSX
-const [added, setAdded] = useState<boolean>(false);
-
-// Remover availableAttributes completamente
-// OU usar no componente
-```
+### Task 6.5: Config Services
+- `val` → `configValue`
+- `v` → `value`
+- `key` → `configKey`
+- `map` → `configMap`
 
 ---
 
-### Agente Frontend 3: Páginas Secundárias
-**Arquivos (~12 erros):**
-- `src/pages/ReviewsPage.tsx` (~2 erros)
-  - Erro: variável antes de declarada → mover fetchReviews antes do useEffect
-- `src/pages/SubscriptionsPage.tsx` (~2 erros)
-  - Mesmo erro: variável antes deurada
-- `src/pages/AddressesPage.tsx` (~1 erro)
-  - Mesmo erro de variável
-- `src/pages/SubscriptionDetailPage.tsx` (~1 erro)
-  - serverMessage → prefixar com underscore
-- `src/pages/VerifyNewsletter.tsx` (~1 erro)
-  - setState em effect (react-hooks/set-state-in-effect)
-- `src/pages/UnsubscribeNewsletter.tsx` (~1 erro)
-  - Mesmo problema de setState em effect
-- `src/pages/OrderDetailPage.tsx` (~1 erro)
-  - NodeJS não definido
+## Task 7: Corrigir MethodName (nome de métodos)
+**Arquivos:** ~35 arquivos
 
-**Correção padrão (variável antes declarada):**
-```typescript
-// ERRADO (gera erro):
-useEffect(() => { fetchData(); }, []);
-const fetchData = () => { ... };
+Renomear métodos com menos de 5 caracteres:
+- `save` → `saveEntity` ou `saveData`
+- `list` → `listAll` ou `listEntities`
+- `get` → `getData` ou `getById`
+- `init` → `initialize`
+- `log` → `logEvent`
+- `of` → `ofEntity` (factory methods)
 
-// CORRETO:
-const fetchData = () => { ... };
-useEffect(() => { fetchData(); }, []);
-```
+### Task 7.1: CategoryService
+- `list` → `listAll`
+
+### Task 7.2: FileStorageService
+- `save` → `saveFile`
+
+### Task 7.3: EcommerceApplication
+- `main` → `mainMethod` (ou exceção)
+- `init` → `initialize`
 
 ---
 
-### Agente Frontend 4: Hooks & Utils
-**Arquivos (~10 erros):**
-- `src/main.tsx` (~2 erros)
-  - Function type → usar tipo mais específico
-- `src/utils/debounce.ts` (~3 erros)
-  - args, value → prefixar com underscore
-  - NodeJS não definido
-- `src/utils/gtag.ts` (~1 erro)
-  - arguments → usar rest parameters
-- `src/utils/productUtils.ts` (~1 erro)
-  - title → prefixar com underscore
-- `src/hooks/useMercadoPago.ts` (~1 erro)
-  - useMemo não usado
-  - MercadoPagoInstance não definido
+## Task 8: Corrigir métodos especiales em Repositories
+**Arquivos:** ~30 repositories
 
-**Correção Utils:**
-```typescript
-// debounce.ts - adicionar NodeJS aos globals
-/// <reference types="node" />
+Corrigir nomes de métodos Spring Data:
+- `save` → `saveEntity`
+- `findByCategory_Id` → `findByCategoryId`
 
-// gtag.ts - usar rest parameters
-function trackEvent(...args: any[]) { ... }
-```
+### Task 8.1: ProductRepository
+- `findByCategory_Id` → `findByCategoryId`
+
+### Task 8.2: ProductVariantRepository
+- `findByCategory_Id` → `findByCategoryId`
+
+### Task 8.3: OrderRepository
+- `findByCategory_Id` → `findByCategoryId`
 
 ---
 
-### Agente Frontend 5: Services & Types
-**Arquivos (~8 erros):**
-- `src/services/cartService.ts` (~4 erros)
-  - analyticsService → remover
-  - error → prefixar
-  - prefer-const: cartData, cart
-  - userId → prefixar
-- `src/services/contactService.ts` (~1 erro)
-  - AxiosError não usado
-- `src/types/mercadopago.d.ts` (~5 erros)
-  - field, value, options, publicKey não usados
+## Task 9: Corrigir DTOs e Response Objects
+**Arquivos:** ~15 arquivos
 
-**Correção cartService:**
-```typescript
-// Remover analyticsService do import
-import { cartService } from '../services/cartService';
-
-// Usar const em vez de let
-const cartData = ...
-const cart = ...
-
-// Prefixar parâmetros não usados
-function getCart(userId: string) { ... }
-function getCart(_userId: string) { ... }
-```
+Corrigir factory methods e getters:
+- `of` → `ofEntity`
+- `id`, `sku`, `name`, `url`, `type`, `size` em métodos
 
 ---
 
-### Comandos de Verificação Global
-```bash
-# Ver todos os erros
-cd frontend && npm run lint
+## Task 10: Corrigir Application Main e Config
+**Arquivos:** 3 arquivos
 
-# Contar erros
-cd frontend && npm run lint 2>&1 | grep "error   " | grep -v "warning" | wc -l
+- EcommerceApplication.java
+- TokenProvider.java
+- LocalStorageService.java
 
-# Ver erros por arquivo
-cd frontend && npm run lint 2>&1 | grep "^/home" | sort | uniq
-
-# Ver erros por tipo
-cd frontend && npm run lint 2>&1 | grep "error   " | awk '{print $NF}' | sort | uniq -c | sort -rn
-```
+Corrigir:
+- `main` → `mainMethod` (ou adicionar exceção)
+- `init` → `initialize`
 
 ---
 
-### Checklist de Verificação por Agente
+## Observações
 
-- [ ] Rodar `npm run lint` antes de iniciar
-- [ ] Rodar `npm run lint` após cada correção
-- [ ] Verificar se o código continua compilando (`npm run typecheck`)
-- [ ] Não modificar testes (*.test.tsx)
-- [ ] Não modificar arquivos que já estão funcionando
-- [ ] Commitar alterações regularmente
+1. **Exceções necessárias:** Para métodos nativos do Java/Spring como `main`, `save` (Spring Data), `get`, `set` (DTOs), considere adicionar exceções no checkstyle.xml
 
----
+2. **Prioridade sugerida:**
+   - Task 4 (UnusedImports) - Mais simples
+   - Task 1-3 (ImportOrder) - Automatizável
+   - Task 5-7 (Nomenclatura) - Requer análise
+   - Task 8-10 (Métodos especiais) - Requer cuidado
 
-### Notas Importantes
-
-1. **Erros complexos (não bloquearãobuild):**
-   - react-hooks/set-state-in-effect → warning apenas
-   - react-refresh/only-export-components → warning apenas
-
-2. **Erros que requerem atenção especial:**
-   - NodeJS não definido → adicionar types/node ou usar tipo correcto
-   - CardFormInstance → verificar em mercadopago.d.ts
-   - Function type → substituir por tipos específicos
-
-3. **Ordem recomendada:**
-   1. Agente 1 (componentes core) - mais erros, impacto amplo
-   2. Agente 2 (páginas principais) - alto uso
-   3. Agente 3 (páginas secundárias) - correção padrão
-   4. Agente 4 (hooks/utils) - tipos e configurações
-   5. Agente 5 (services) - menor impacto
-
----
-
-## Fim das Correções ESLint
+3. **Recomendação:** Considere afrouxar as regras para:
+   - Métodos `save` em repositories (Spring Data JPA)
+   - Métodos `get/set` em DTOs
+   - Parâmetro `id` em métodos de serviço
+   - Parâmetros amplamente aceitos: `sku`, `url`, `cep`, `api`, `cpf`, `cnpj`, `gtin`

@@ -43,7 +43,7 @@ public class SubscriptionCouponService {
         
         List<SubscriptionCouponEntity> coupons = new java.util.ArrayList<>();
         
-        for (int i = 0; i < couponCount; i++) {
+        for (int index = 0; index < couponCount; index++) {
             SubscriptionCouponEntity coupon = SubscriptionCouponEntity.builder()
                     .subscription(subscription)
                     .code(generateCouponCode())
@@ -126,10 +126,10 @@ public class SubscriptionCouponService {
     ) {}
 
     private String generateCouponCode() {
-        StringBuilder sb = new StringBuilder("AFDA-");
-        for (int i = 0; i < 8; i++) {
-            sb.append(CHARS.charAt(RANDOM.nextInt(CHARS.length())));
+        StringBuilder codeBuilder = new StringBuilder("AFDA-");
+        for (int index = 0; index < 8; index++) {
+            codeBuilder.append(CHARS.charAt(RANDOM.nextInt(CHARS.length())));
         }
-        return sb.toString();
+        return codeBuilder.toString();
     }
 }

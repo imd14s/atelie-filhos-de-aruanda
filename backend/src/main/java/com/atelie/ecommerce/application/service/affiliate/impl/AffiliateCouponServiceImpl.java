@@ -28,8 +28,8 @@ public class AffiliateCouponServiceImpl implements AffiliateCouponService {
 
     @Override
     @Transactional(readOnly = true)
-    public AffiliateCoupon findById(UUID id) {
-        return affiliateCouponRepository.findById(id)
+    public AffiliateCoupon findById(UUID couponId) {
+        return affiliateCouponRepository.findById(couponId)
                 .orElseThrow(() -> new NotFoundException("Cupom de criador não encontrado."));
     }
 

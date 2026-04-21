@@ -1,9 +1,10 @@
 package com.atelie.ecommerce.domain.catalog.repository;
 
-import com.atelie.ecommerce.domain.catalog.model.Product;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.List;
+
+import com.atelie.ecommerce.domain.catalog.model.Product;
 
 public interface ProductRepository {
     Optional<Product> findById(UUID id);

@@ -1,7 +1,6 @@
 package com.atelie.ecommerce.domain.marketing.dto;
 
 import java.math.BigDecimal;
-import java.util.UUID;
 
 public record EmailContext(
     String name,

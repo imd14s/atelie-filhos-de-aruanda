@@ -104,27 +104,27 @@ public class PaymentService {
             throw new PaymentProcessingException("Falha no pagamento: " + result.getErrorMessage());
         }
 
-        Map<String, Object> raw = result.getRawPayload();
+        Map<String, Object> rawPayload = result.getRawPayload();
         
         PaymentMetadata.CardMetadata cardMetadata = null;
-        if (raw != null && raw.get("card") instanceof Map<?, ?> cardRaw) {
+        if (rawPayload != null && rawPayload.get("card") instanceof Map<?, ?> cardData) {
             cardMetadata = new PaymentMetadata.CardMetadata(
-                (String) cardRaw.get("id"),
-                (String) cardRaw.get("last_four_digits"),
-                cardRaw.get("expiration_month") instanceof Integer m ? m : null,
-                cardRaw.get("expiration_year") instanceof Integer y ? y : null,
-                (String) cardRaw.get("cardholder_name")
+                (String) cardData.get("id"),
+                (String) cardData.get("last_four_digits"),
+                cardData.get("expiration_month") instanceof Integer month ? month : null,
+                cardData.get("expiration_year") instanceof Integer year ? year : null,
+                (String) cardData.get("cardholder_name")
             );
         }
 
         PaymentMetadata metadata = null;
-        if (raw != null) {
+        if (rawPayload != null) {
             metadata = new PaymentMetadata(
-                (String) raw.get("qr_code"),
-                (String) raw.get("qr_code_base64"),
-                (String) raw.get("status_detail"),
-                (String) raw.get("external_id"),
-                (String) raw.get("mp_public_key_used"),
+                (String) rawPayload.get("qr_code"),
+                (String) rawPayload.get("qr_code_base64"),
+                (String) rawPayload.get("status_detail"),
+                (String) rawPayload.get("external_id"),
+                (String) rawPayload.get("mp_public_key_used"),
                 cardMetadata
             );
         }

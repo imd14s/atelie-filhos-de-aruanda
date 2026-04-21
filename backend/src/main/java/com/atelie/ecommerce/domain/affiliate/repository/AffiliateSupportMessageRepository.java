@@ -7,7 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface AffiliateSupportMessageRepository {
-    Optional<AffiliateSupportMessage> findById(UUID id);
+    Optional<AffiliateSupportMessage> findById(UUID messageId);
     List<AffiliateSupportMessage> findByAffiliateId(UUID affiliateId);
     List<AffiliateSupportMessage> findByAffiliateIdOrderByCreatedAtDesc(UUID affiliateId);
     AffiliateSupportMessage save(AffiliateSupportMessage message);

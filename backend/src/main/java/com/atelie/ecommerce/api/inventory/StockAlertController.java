@@ -1,5 +1,4 @@
 package com.atelie.ecommerce.api.inventory;
-
 import com.atelie.ecommerce.application.dto.inventory.StockAlertConfigRequest;
 import com.atelie.ecommerce.application.dto.inventory.StockAlertConfigResponse;
 import com.atelie.ecommerce.application.service.inventory.StockAlertService;
@@ -13,6 +12,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+
+
 
 @RestController
 @RequestMapping("/api/admin/stock-alerts")

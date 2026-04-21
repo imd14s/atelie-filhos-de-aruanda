@@ -2,6 +2,8 @@ package com.atelie.ecommerce.application.dto.subscription;
 
 import java.util.UUID;
 
+
+
 /**
  * Response DTO for listing users with active subscriptions.
  * Contains user basic info plus subscription details.

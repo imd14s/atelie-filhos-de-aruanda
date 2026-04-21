@@ -1,7 +1,6 @@
 package com.atelie.ecommerce.api.catalog.category;
-
-import com.atelie.ecommerce.application.dto.catalog.category.CreateCategoryRequest;
 import com.atelie.ecommerce.application.dto.catalog.category.CategoryResponse;
+import com.atelie.ecommerce.application.dto.catalog.category.CreateCategoryRequest;
 import com.atelie.ecommerce.application.dto.common.ErrorResponse;
 import com.atelie.ecommerce.application.service.catalog.category.CategoryService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -18,7 +17,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+
+
+
+
+
 
 @RestController
 @RequestMapping("/api/categories")

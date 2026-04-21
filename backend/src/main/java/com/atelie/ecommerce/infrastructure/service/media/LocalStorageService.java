@@ -60,7 +60,7 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
     }
 
     @PostConstruct
-    public void init() {
+    public void initialize() {
         try {
             Files.createDirectories(uploadDir);
             log.info("LocalStorageService initialized - uploadDir: {}, baseUrl: {}", uploadDir, baseUrl);

@@ -1,9 +1,7 @@
 package com.atelie.ecommerce.application.service.common;
 
 import com.atelie.ecommerce.domain.auth.gateway.UserGateway;
-import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.marketing.gateway.NewsletterGateway;
-import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

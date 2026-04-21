@@ -1,8 +1,9 @@
 package com.atelie.ecommerce.domain.auth.gateway;
 
-import com.atelie.ecommerce.domain.auth.model.User;
 import java.util.Optional;
 import java.util.UUID;
+
+import com.atelie.ecommerce.domain.auth.model.User;
 
 /**
  * Interface de Gateway para persistência e recuperação de Usuários.

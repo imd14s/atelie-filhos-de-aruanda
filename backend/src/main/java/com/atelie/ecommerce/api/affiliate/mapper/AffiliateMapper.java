@@ -1,13 +1,15 @@
 package com.atelie.ecommerce.api.affiliate.mapper;
-
+import com.atelie.ecommerce.application.dto.affiliate.AffiliateCouponDTO;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateDTO;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateRequest;
-import com.atelie.ecommerce.application.dto.affiliate.AffiliateCouponDTO;
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateStatus;
 import org.springframework.stereotype.Component;
 
-import java.util.UUID;
+
+
+
+
 
 /**
  * Mapper para conversão entre Affiliate e DTOs.

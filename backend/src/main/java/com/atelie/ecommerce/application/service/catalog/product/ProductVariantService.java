@@ -1,26 +1,25 @@
 package com.atelie.ecommerce.application.service.catalog.product;
 
-import com.atelie.ecommerce.application.dto.catalog.product.CreateVariantRequest;
+import java.math.BigDecimal;
+import java.util.UUID;
+
+import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
+import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
 import com.atelie.ecommerce.domain.exception.ConflictException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
-import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
-import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.domain.inventory.MovementType;
-import com.atelie.ecommerce.domain.common.validation.SecurityValidator;
+import com.atelie.ecommerce.application.dto.catalog.product.CreateVariantRequest;
+import com.atelie.ecommerce.application.service.inventory.InventoryService;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
+import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.UUID;
-import java.math.BigDecimal;
 
 /**
  * Service para gestão de variantes de produtos.
@@ -56,16 +55,16 @@ public class ProductVariantService {
         ProductEntity product = productRepository.findById(productId)
                 .orElseThrow(() -> new NotFoundException("Produto pai não encontrado"));
 
-        String sku = (request.sku() == null || request.sku().isBlank())
+        String variantSku = (request.sku() == null || request.sku().isBlank())
                 ? "SKU-" + product.getId().toString().substring(0, 8).toUpperCase() + "-"
                         + UUID.randomUUID().toString().substring(0, 4)
                 : request.sku();
 
-        if (variantRepository.existsBySku(sku)) {
+        if (variantRepository.existsBySku(variantSku)) {
             if (request.sku() != null && !request.sku().isBlank()) {
-                throw new ConflictException("SKU já existe: " + sku);
+                throw new ConflictException("SKU já existe: " + variantSku);
             }
-            sku = "SKU-" + product.getId().toString().substring(0, 8).toUpperCase() + "-"
+            variantSku = "SKU-" + product.getId().toString().substring(0, 8).toUpperCase() + "-"
                     + UUID.randomUUID().toString().substring(0, 4);
         }
 
@@ -81,7 +80,7 @@ public class ProductVariantService {
 
         ProductVariantEntity variant = new ProductVariantEntity(
                 product,
-                sku,
+                variantSku,
                 gtin,
                 price,
                 stock,

@@ -1,8 +1,10 @@
 package com.atelie.ecommerce.application.dto.admin;
 
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
+
+
 
 @Data
 @NoArgsConstructor

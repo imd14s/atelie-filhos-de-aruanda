@@ -5,6 +5,8 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import java.util.UUID;
 
+
+
 public record EmailSignatureRequest(
     @NotBlank(message = "O nome da assinatura é obrigatório")
     String name,

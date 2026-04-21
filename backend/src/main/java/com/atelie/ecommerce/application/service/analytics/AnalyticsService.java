@@ -3,7 +3,6 @@ package com.atelie.ecommerce.application.service.analytics;
 import com.atelie.ecommerce.domain.analytics.model.CustomerCartItem;
 import com.atelie.ecommerce.domain.analytics.model.CustomerFavoriteItem;
 import com.atelie.ecommerce.domain.analytics.model.DemographicMetricsResponse;
-import com.atelie.ecommerce.domain.analytics.model.MetricEntry;
 import com.atelie.ecommerce.domain.analytics.model.DashboardMetricsResponse;
 import com.atelie.ecommerce.domain.analytics.model.FunnelMetricsResponse;
 import com.atelie.ecommerce.domain.analytics.model.ProductPerformanceResponse;
@@ -11,7 +10,6 @@ import com.atelie.ecommerce.domain.analytics.model.PerformanceMetricsResponse;
 import com.atelie.ecommerce.domain.analytics.model.RetentionMetricsResponse;
 import com.atelie.ecommerce.domain.analytics.model.CustomerProfileResponse;
 import com.atelie.ecommerce.application.dto.analytics.AnalyticsEventMetadata;
-import java.util.ArrayList;
 import java.util.HashMap;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
@@ -35,12 +33,10 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -249,14 +245,14 @@ public class AnalyticsService {
                 ? totalSpent.divide(BigDecimal.valueOf(validOrderCount), 2, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO;
 
-        DateTimeFormatter dtf = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+        DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
                 .withZone(ZoneId.systemDefault());
 
         List<CustomerProfileResponse.CustomerOrder> recentOrders = orders.stream()
                 .limit(20)
                 .map(o -> new CustomerProfileResponse.CustomerOrder(
                         o.getId().toString(),
-                        o.getCreatedAt() != null ? dtf.format(o.getCreatedAt()) : "—",
+                        o.getCreatedAt() != null ? dateTimeFormatter.format(o.getCreatedAt()) : "—",
                         (o.getStatus() != null ? o.getStatus().name() : "PENDING"),
                         o.getTotalAmount() != null ? o.getTotalAmount() : BigDecimal.ZERO,
                         o.getItems() != null ? o.getItems().size() : 0,
@@ -413,19 +409,19 @@ public class AnalyticsService {
         Map<String, Long> ageGroups = new java.util.HashMap<>();
         Map<String, Long> genderGroups = new java.util.HashMap<>();
         
-        userRepository.findAll().forEach(u -> {
+        userRepository.findAll().forEach(user -> {
             // Sexo/Gênero
-            if (u.getGender() != null) {
-                String g = u.getGender().equalsIgnoreCase("M") ? "Masculino" : 
-                           u.getGender().equalsIgnoreCase("F") ? "Feminino" : "Outro";
-                genderGroups.put(g, genderGroups.getOrDefault(g, 0L) + 1);
+            if (user.getGender() != null) {
+                String genderLabel = user.getGender().equalsIgnoreCase("M") ? "Masculino" : 
+                           user.getGender().equalsIgnoreCase("F") ? "Feminino" : "Outro";
+                genderGroups.put(genderLabel, genderGroups.getOrDefault(genderLabel, 0L) + 1);
             }
 
             // Idade
-            if (u.getBirthDate() != null) {
-                int age = java.time.Period.between(u.getBirthDate(), java.time.LocalDate.now()).getYears();
-                String group = getAgeGroup(age);
-                ageGroups.put(group, ageGroups.getOrDefault(group, 0L) + 1);
+            if (user.getBirthDate() != null) {
+                int userAge = java.time.Period.between(user.getBirthDate(), java.time.LocalDate.now()).getYears();
+                String ageGroup = getAgeGroup(userAge);
+                ageGroups.put(ageGroup, ageGroups.getOrDefault(ageGroup, 0L) + 1);
             }
         });
 

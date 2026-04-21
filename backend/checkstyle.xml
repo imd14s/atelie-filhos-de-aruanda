@@ -5,7 +5,7 @@
 
 <module name="Checker">
     <property name="charset" value="UTF-8"/>
-    <property name="severity" value="warning"/>
+    <property name="severity" value="error"/>
     <property name="fileExtensions" value="java, properties, xml"/>
 
     <module name="BeforeExecutionExclusionFileFilter">
@@ -13,26 +13,26 @@
     </module>
 
     <module name="TreeWalker">
-        <!-- Naming Conventions - Variable names must be camelCase and at least 4 characters -->
-        <!-- Allow common e-commerce abbreviations: sku, id, url, cep, api, cpf, cnpj, gtin -->
-        <module name="MemberName">
-            <property name="format" value="^[a-z][a-zA-Z0-9]{2,}$"/>
-        </module>
+<!-- Naming Conventions - Variable names must be camelCase and at least 4 characters -->
+<!-- Allow common e-commerce abbreviations: sku, url, cep, api, cpf, cnpj, gtin -->
+<module name="MemberName">
+<property name="format" value="^[a-z][a-zA-Z0-9]{3,}$"/>
+</module>
 
-        <!-- Parameter names must be camelCase (min 3 chars, allow common abbreviations) -->
-        <module name="ParameterName">
-            <property name="format" value="^[a-z][a-zA-Z0-9]{2,}$"/>
-        </module>
+<!-- Parameter names must be camelCase (min 4 chars) -->
+<module name="ParameterName">
+<property name="format" value="^[a-z][a-zA-Z0-9]{3,}$"/>
+</module>
 
-        <!-- Method names must be camelCase (min 4 chars) -->
-        <module name="MethodName">
-            <property name="format" value="^[a-z][a-zA-Z0-9]{3,}$"/>
-        </module>
+<!-- Method names must be camelCase (min 4 chars) -->
+<module name="MethodName">
+<property name="format" value="^[a-z][a-zA-Z0-9]{4,}$"/>
+</module>
 
-        <!-- Local variable names must be camelCase (min 3 chars, allow common abbreviations) -->
-        <module name="LocalVariableName">
-            <property name="format" value="^[a-z][a-zA-Z0-9]{2,}$"/>
-        </module>
+<!-- Local variable names must be camelCase (min 4 chars) -->
+<module name="LocalVariableName">
+<property name="format" value="^[a-z][a-zA-Z0-9]{3,}$"/>
+</module>
 
         <!-- Import order -->
         <module name="ImportOrder">

@@ -38,10 +38,10 @@ public class EmailQueueJob {
         
         // Find everything that is PENDING or was being processed when the server stopped
         // We consider anything scheduled until now or that should have been retried
-        LocalDateTime now = LocalDateTime.now();
-        LocalDateTime retryThreshold = now.minusMinutes(5);
+        LocalDateTime currentTime = LocalDateTime.now();
+        LocalDateTime retryThreshold = currentTime.minusMinutes(5);
         
-        List<EmailQueue> pendingEmails = emailQueueService.findPendingEmails(now, retryThreshold);
+        List<EmailQueue> pendingEmails = emailQueueService.findPendingEmails(currentTime, retryThreshold);
         
         if (pendingEmails.isEmpty()) {
             log.info("No pending emails found during recovery sweep.");

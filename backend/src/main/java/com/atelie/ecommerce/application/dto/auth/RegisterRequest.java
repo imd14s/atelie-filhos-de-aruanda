@@ -5,9 +5,11 @@ import com.atelie.ecommerce.application.validator.ValidPhoneBR;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
 import lombok.Data;
 
-import java.time.LocalDate;
+
+
 
 @Data
 public class RegisterRequest {

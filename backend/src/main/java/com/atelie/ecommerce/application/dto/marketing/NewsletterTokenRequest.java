@@ -4,6 +4,8 @@ import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.Setter;
 
+
+
 /**
  * DTO para requisição de verificação ou cancelamento de assinatura de newsletter.
  * Erradica o uso de Map genérico nos endpoints de marketing.

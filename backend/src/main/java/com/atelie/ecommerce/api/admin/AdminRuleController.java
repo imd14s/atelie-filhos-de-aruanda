@@ -1,22 +1,25 @@
 package com.atelie.ecommerce.api.admin;
-
 import com.atelie.ecommerce.application.dto.admin.ServiceRoutingRuleRequest;
 import com.atelie.ecommerce.application.dto.admin.ServiceRoutingRuleResponse;
+import com.atelie.ecommerce.application.service.config.ServiceRoutingRuleService;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.application.service.config.ServiceRoutingRuleService;
 import com.atelie.ecommerce.domain.service.model.ServiceRoutingRule;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
 import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
+
+
+
+
 
 /**
  * Controller administrativo para gestão de regras de roteamento.

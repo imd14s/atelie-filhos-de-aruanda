@@ -1,7 +1,9 @@
 package com.atelie.ecommerce.application.dto.auth;
 
-import lombok.*;
 import java.util.UUID;
+import lombok.*;
+
+
 
 @Data
 @AllArgsConstructor

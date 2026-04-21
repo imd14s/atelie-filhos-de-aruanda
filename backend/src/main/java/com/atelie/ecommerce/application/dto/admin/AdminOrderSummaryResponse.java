@@ -4,6 +4,8 @@ import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
+
+
 /**
  * DTO para resumo de pedido na listagem administrativa.
  * Otimizado para visualização em tabelas, reduzindo o payload de resposta.

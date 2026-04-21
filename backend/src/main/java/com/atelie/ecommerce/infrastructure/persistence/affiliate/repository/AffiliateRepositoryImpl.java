@@ -20,8 +20,8 @@ public class AffiliateRepositoryImpl implements AffiliateRepository {
     private final AffiliatePersistenceMapper mapper;
 
     @Override
-    public Optional<Affiliate> findById(UUID id) {
-        return jpaRepository.findById(id).map(mapper::toDomain);
+    public Optional<Affiliate> findById(UUID affiliateId) {
+        return jpaRepository.findById(affiliateId).map(mapper::toDomain);
     }
 
     @Override

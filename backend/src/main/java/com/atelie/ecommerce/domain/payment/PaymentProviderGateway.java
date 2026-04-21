@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.domain.payment;
 
-import com.atelie.ecommerce.domain.payment.model.PaymentProvider;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+
+import com.atelie.ecommerce.domain.payment.model.PaymentProvider;
 
 /**
  * Gateway para operações de provedores de pagamento.

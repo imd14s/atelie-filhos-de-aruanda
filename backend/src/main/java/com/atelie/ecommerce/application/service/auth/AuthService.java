@@ -1,28 +1,28 @@
 package com.atelie.ecommerce.application.service.auth;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+import com.atelie.ecommerce.domain.auth.dto.GoogleUserInfo;
+import com.atelie.ecommerce.domain.auth.model.Role;
+import com.atelie.ecommerce.domain.auth.model.User;
+import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.exception.ConflictException;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
-import com.atelie.ecommerce.domain.auth.UserRepository;
-import com.atelie.ecommerce.domain.auth.model.User;
-import com.atelie.ecommerce.domain.auth.model.Role;
-import com.atelie.ecommerce.domain.auth.dto.GoogleUserInfo;
-import com.atelie.ecommerce.infrastructure.security.TokenProvider;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.CommunicationService;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
+import com.atelie.ecommerce.infrastructure.security.TokenProvider;
 import com.atelie.ecommerce.infrastructure.service.GoogleAuthService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.security.access.AccessDeniedException;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Service
 @Slf4j
@@ -440,10 +440,10 @@ if (Boolean.FALSE.equals(user.getEmailVerified())) {
 }
 
     private void validateLoginAttempts(User user) {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime currentTime = LocalDateTime.now();
 
-        if (user.getLoginLockedUntil() != null && user.getLoginLockedUntil().isAfter(now)) {
-            long minutesLeft = java.time.Duration.between(now, user.getLoginLockedUntil()).toMinutes();
+        if (user.getLoginLockedUntil() != null && user.getLoginLockedUntil().isAfter(currentTime)) {
+            long minutesLeft = java.time.Duration.between(currentTime, user.getLoginLockedUntil()).toMinutes();
             throw new com.atelie.ecommerce.domain.exception.BusinessException(
                     "Conta temporariamente bloqueada devido a múltiplas tentativas de login. Tente novamente em " + minutesLeft + " minutos.");
         }

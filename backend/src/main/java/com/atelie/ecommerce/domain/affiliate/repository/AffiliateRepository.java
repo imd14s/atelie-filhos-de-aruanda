@@ -7,7 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface AffiliateRepository {
-    Optional<Affiliate> findById(UUID id);
+    Optional<Affiliate> findById(UUID affiliateId);
     Optional<Affiliate> findByUserId(UUID userId);
     Optional<Affiliate> findByCode(String code);
     Affiliate save(Affiliate affiliate);

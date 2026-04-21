@@ -25,7 +25,7 @@ class TokenProviderTest {
 		ReflectionTestUtils.setField(tokenProvider, "secret", secret);
 		ReflectionTestUtils.setField(tokenProvider, "expirationMs", 86400000L);
 		ReflectionTestUtils.setField(tokenProvider, "rolesClaim", "roles");
-		tokenProvider.init();
+		tokenProvider.initialize();
 	}
 
 	@Test
@@ -60,7 +60,7 @@ class TokenProviderTest {
         ReflectionTestUtils.setField(shortLivedProvider, "secret", secret);
         ReflectionTestUtils.setField(shortLivedProvider, "expirationMs", 1L); // 1 millisecond
         ReflectionTestUtils.setField(shortLivedProvider, "rolesClaim", "roles");
-        shortLivedProvider.init();
+        shortLivedProvider.initialize();
 
         UserDetails userDetails = new User("expireduser", "password",
                 Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER")));

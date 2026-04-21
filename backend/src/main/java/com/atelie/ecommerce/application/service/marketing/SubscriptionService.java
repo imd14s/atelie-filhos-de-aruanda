@@ -38,18 +38,18 @@ public class SubscriptionService {
     @Transactional
     public void processDailyRenewals() {
         log.info("Starting daily subscription renewal process...");
-        LocalDateTime now = LocalDateTime.now();
-        List<Subscription> toRenew = subscriptionRepository.findByStatusAndNextBillingAtLessThanEqual(
-                Subscription.SubscriptionStatus.ACTIVE.name(), now)
+        LocalDateTime currentTime = LocalDateTime.now();
+        List<Subscription> renewals = subscriptionRepository.findByStatusAndNextBillingAtLessThanEqual(
+                Subscription.SubscriptionStatus.ACTIVE.name(), currentTime)
                 .stream()
                 .map(this::toDomain)
                 .collect(Collectors.toList());
 
-        for (Subscription sub : toRenew) {
+        for (Subscription renewal : renewals) {
             try {
-                processRenewal(sub);
+                processRenewal(renewal);
             } catch (Exception e) {
-                log.error("Failed to renew subscription {}: {}", sub.getId(), e.getMessage());
+                log.error("Failed to renew subscription {}: {}", renewal.getId(), e.getMessage());
             }
         }
     }
@@ -87,7 +87,7 @@ public class SubscriptionService {
     }
 
     private void generateRewardCoupons(UUID userId) {
-        for (int i = 0; i < 2; i++) {
+        for (int index = 0; index < 2; index++) {
             String code = "SUB-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
             Coupon coupon = Coupon.builder()
                     .code(code)

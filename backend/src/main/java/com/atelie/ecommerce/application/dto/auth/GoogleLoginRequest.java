@@ -3,6 +3,8 @@ package com.atelie.ecommerce.application.dto.auth;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 
+
+
 /**
  * Payload enviado pelo frontend (Google Identity Services
  * via @react-oauth/google).

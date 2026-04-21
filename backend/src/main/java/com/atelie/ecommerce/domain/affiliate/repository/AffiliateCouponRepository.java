@@ -6,7 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface AffiliateCouponRepository {
-    Optional<AffiliateCoupon> findById(UUID id);
+    Optional<AffiliateCoupon> findById(UUID couponId);
     Optional<AffiliateCoupon> findByAffiliateId(UUID affiliateId);
     Optional<AffiliateCoupon> findByCouponId(UUID couponId);
     AffiliateCoupon save(AffiliateCoupon coupon);

@@ -1,12 +1,14 @@
 package com.atelie.ecommerce.application.dto.user;
 
+import java.time.LocalDate;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDate;
-import java.util.UUID;
+
+
 
 @Data
 @AllArgsConstructor

@@ -1,6 +1,5 @@
 package com.atelie.ecommerce.domain.analytics.model;
 
-import java.util.List;
 import java.util.Map;
 
 public record DemographicMetricsResponse(

@@ -1,7 +1,8 @@
 package com.atelie.ecommerce.application.dto.affiliate;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+
+
 
 /**
  * DTO para métricas do dashboard do affiliate.
