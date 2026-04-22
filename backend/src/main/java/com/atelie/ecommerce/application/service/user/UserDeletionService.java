@@ -1,10 +1,13 @@
 package com.atelie.ecommerce.application.service.user;
 
-
 import java.util.UUID;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.cart.gateway.CartGateway;
@@ -17,75 +20,74 @@ import com.atelie.ecommerce.domain.marketing.gateway.ProductViewHistoryGateway;
 import com.atelie.ecommerce.domain.media.MediaGateway;
 import com.atelie.ecommerce.domain.order.gateway.OrderGateway;
 import com.atelie.ecommerce.domain.review.gateway.ReviewGateway;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class UserDeletionService {
 
-    private final UserRepository userRepository;
-    private final AddressGateway addressGateway;
-    private final ProductFavoriteGateway favoriteGateway;
-    private final CartGateway cartGateway;
-    private final OrderGateway orderGateway;
-    private final ReviewGateway reviewGateway;
-    private final ProductQuestionGateway questionGateway;
-    private final ProductSubscriptionGateway subscriptionGateway;
-    private final ProductViewHistoryGateway viewHistoryGateway;
-    private final MediaGateway mediaGateway;
+	private final UserRepository userRepository;
+	private final AddressGateway addressGateway;
+	private final ProductFavoriteGateway favoriteGateway;
+	private final CartGateway cartGateway;
+	private final OrderGateway orderGateway;
+	private final ReviewGateway reviewGateway;
+	private final ProductQuestionGateway questionGateway;
+	private final ProductSubscriptionGateway subscriptionGateway;
+	private final ProductViewHistoryGateway viewHistoryGateway;
+	private final MediaGateway mediaGateway;
 
-    /**
-     * Exclui um usuário e limpa seus dados relacionados.
-     * 
-     * @param userId ID do usuário a ser excluído
-     */
-    @Transactional
-    public void deleteUser(UUID userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
+	/**
+	 * Exclui um usuário e limpa seus dados relacionados.
+	 *
+	 * @param userId
+	 *            ID do usuário a ser excluído
+	 */
+	@Transactional
+	public void deleteUser(UUID userId) {
+		User user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
-        log.info("Iniciando processo de exclusão para o usuário: {} ({})", user.getName(), userId);
+		log.info("Iniciando processo de exclusão para o usuário: {} ({})", user.getName(), userId);
 
-        // 1. Limpar endereços
-        addressGateway.deleteByUserId(userId);
-        log.debug("Endereços excluídos para o usuário {}", userId);
+		// 1. Limpar endereços
+		addressGateway.deleteByUserId(userId);
+		log.debug("Endereços excluídos para o usuário {}", userId);
 
-        // 2. Limpar favoritos
-        favoriteGateway.deleteByUserId(userId);
-        log.debug("Favoritos excluídos para o usuário {}", userId);
+		// 2. Limpar favoritos
+		favoriteGateway.deleteByUserId(userId);
+		log.debug("Favoritos excluídos para o usuário {}", userId);
 
-        // 3. Limpar carrinho
-        cartGateway.deleteByUserId(userId);
-        log.debug("Carrinho excluído para o usuário {}", userId);
+		// 3. Limpar carrinho
+		cartGateway.deleteByUserId(userId);
+		log.debug("Carrinho excluído para o usuário {}", userId);
 
-        // 4. Limpar Histórico de Visualização
-        viewHistoryGateway.deleteAllByUserId(userId);
-        log.debug("Histórico de visualização excluído para o usuário {}", userId);
+		// 4. Limpar Histórico de Visualização
+		viewHistoryGateway.deleteAllByUserId(userId);
+		log.debug("Histórico de visualização excluído para o usuário {}", userId);
 
-        // 5. Limpar Perguntas de Produtos (mandatório pois userId é non-nullable)
-        questionGateway.deleteByUserId(userId);
-        log.debug("Perguntas de produtos excluídas para o usuário {}", userId);
+		// 5. Limpar Perguntas de Produtos (mandatório pois userId é non-nullable)
+		questionGateway.deleteByUserId(userId);
+		log.debug("Perguntas de produtos excluídas para o usuário {}", userId);
 
-        // 6. Limpar Assinaturas de Produtos (mandatório pois userId é non-nullable)
-        subscriptionGateway.deleteByUserId(userId);
-        log.debug("Assinaturas de produtos excluídas para o usuário {}", userId);
+		// 6. Limpar Assinaturas de Produtos (mandatório pois userId é non-nullable)
+		subscriptionGateway.deleteByUserId(userId);
+		log.debug("Assinaturas de produtos excluídas para o usuário {}", userId);
 
-        // 7. Limpar Avaliações
-        reviewGateway.deleteByUserId(userId);
-        log.debug("Avaliações excluídas para o usuário {}", userId);
+		// 7. Limpar Avaliações
+		reviewGateway.deleteByUserId(userId);
+		log.debug("Avaliações excluídas para o usuário {}", userId);
 
-        // 8. Anonimizar Pedidos (Garante integridade sem perder histórico de vendas)
-        orderGateway.nullifyUserId(userId);
-        log.debug("Pedidos anonimizados para o usuário {}", userId);
+		// 8. Anonimizar Pedidos (Garante integridade sem perder histórico de vendas)
+		orderGateway.nullifyUserId(userId);
+		log.debug("Pedidos anonimizados para o usuário {}", userId);
 
-        // 9. Deletar Mídia Física (Avatar)
-        if (user.getPhotoUrl() != null) {
-            mediaGateway.delete(user.getPhotoUrl());
-        }
+		// 9. Deletar Mídia Física (Avatar)
+		if (user.getPhotoUrl() != null) {
+			mediaGateway.delete(user.getPhotoUrl());
+		}
 
-        // 10. Excluir o usuário
-        userRepository.delete(user);
-        log.info("Usuário {} excluído com sucesso do sistema.", userId);
-    }
+		// 10. Excluir o usuário
+		userRepository.delete(user);
+		log.info("Usuário {} excluído com sucesso do sistema.", userId);
+	}
 }

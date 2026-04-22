@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.application.dto.payment;
 
-
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+
 /**
  * DTO para representação segura e profissional de cartões salvos do cliente.
  * Padronizado em CamelCase para integração com o Ateliê.
@@ -14,15 +14,15 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class CardResponse {
-    private String id;
-    private String lastFourDigits;
-    private String issuerName;
-    private String paymentMethodId;
-    private String thumbnail;
-    private Integer expirationMonth;
-    private Integer expirationYear;
-    
-    // Campo para erros controlados (ex: validação do MP)
-    private boolean error;
-    private String message;
+	private String id;
+	private String lastFourDigits;
+	private String issuerName;
+	private String paymentMethodId;
+	private String thumbnail;
+	private Integer expirationMonth;
+	private Integer expirationYear;
+
+	// Campo para erros controlados (ex: validação do MP)
+	private boolean error;
+	private String message;
 }

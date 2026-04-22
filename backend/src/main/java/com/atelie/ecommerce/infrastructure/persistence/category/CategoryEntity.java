@@ -1,66 +1,96 @@
 package com.atelie.ecommerce.infrastructure.persistence.category;
 
-
 import java.time.LocalDateTime;
 import java.util.UUID;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+
 @Entity
 @Table(name = "categories")
 public class CategoryEntity {
 
-    @Id
-    @Column(name = "id")
-    private UUID categoryId;
+	@Id
+	@Column(name = "id")
+	private UUID categoryId;
 
-    private String name;
+	private String name;
 
-    private Boolean active;
+	private Boolean active;
 
-    @Column(name = "created_at")
-    private LocalDateTime createdAt;
+	@Column(name = "created_at")
+	private LocalDateTime createdAt;
 
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
+	@Column(name = "updated_at")
+	private LocalDateTime updatedAt;
 
-    public CategoryEntity() {}
+	public CategoryEntity() {
+	}
 
-    public CategoryEntity(String name, Boolean active) {
-        this.categoryId = UUID.randomUUID();
-        this.name = name;
-        this.active = active;
-        this.createdAt = LocalDateTime.now();
-        this.updatedAt = LocalDateTime.now();
-    }
+	public CategoryEntity(String name, Boolean active) {
+		this.categoryId = UUID.randomUUID();
+		this.name = name;
+		this.active = active;
+		this.createdAt = LocalDateTime.now();
+		this.updatedAt = LocalDateTime.now();
+	}
 
-    // Getters e Setters manuais para garantir compatibilidade sem depender do Lombok agora
-    public UUID getId() { return categoryId; }
-    public void setId(UUID id) { this.categoryId = id; }
+	// Getters e Setters manuais para garantir compatibilidade sem depender do
+	// Lombok agora
+	public UUID getId() {
+		return categoryId;
+	}
 
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
+	public void setId(UUID id) {
+		this.categoryId = id;
+	}
 
-    @PrePersist
-    protected void onPrePersist() {
-        if (createdAt == null) createdAt = LocalDateTime.now();
-        if (updatedAt == null) updatedAt = LocalDateTime.now();
-    }
+	public String getName() {
+		return name;
+	}
 
-    @PreUpdate
-    protected void onPreUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
+	public void setName(String name) {
+		this.name = name;
+	}
 
-    public Boolean getActive() { return active; }
-    public void setActive(Boolean active) { this.active = active; }
+	@PrePersist
+	protected void onPrePersist() {
+		if (createdAt == null)
+			createdAt = LocalDateTime.now();
+		if (updatedAt == null)
+			updatedAt = LocalDateTime.now();
+	}
 
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+	@PreUpdate
+	protected void onPreUpdate() {
+		updatedAt = LocalDateTime.now();
+	}
 
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
-    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+	public Boolean getActive() {
+		return active;
+	}
+
+	public void setActive(Boolean active) {
+		this.active = active;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	public LocalDateTime getUpdatedAt() {
+		return updatedAt;
+	}
+
+	public void setUpdatedAt(LocalDateTime updatedAt) {
+		this.updatedAt = updatedAt;
+	}
 }

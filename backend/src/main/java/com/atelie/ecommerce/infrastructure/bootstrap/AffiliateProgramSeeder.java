@@ -1,6 +1,5 @@
 package com.atelie.ecommerce.infrastructure.bootstrap;
 
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -9,10 +8,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+
 import com.atelie.ecommerce.domain.marketing.model.Coupon.CouponType;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.infrastructure.persistence.affiliate.entity.AffiliateCommissionEntity;
@@ -29,11 +33,9 @@ import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaCouponReposi
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.CouponEntity;
 import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+
 /**
- * Seeder for Affiliate Program data.
- * Scoped to dev and test profiles only.
+ * Seeder for Affiliate Program data. Scoped to dev and test profiles only.
  * Ensures at least 10 items in each affiliate-related table.
  */
 @Component
@@ -42,211 +44,168 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class AffiliateProgramSeeder implements CommandLineRunner {
 
-    private final JpaUserRepository userRepository;
-    private final JpaAffiliateRepository affiliateRepository;
-    private final JpaCouponRepository couponRepository;
-    private final JpaAffiliateCouponRepository affiliateCouponRepository;
-    private final JpaOrderRepository orderRepository;
-    private final JpaAffiliateCommissionRepository commissionRepository;
-    private final JpaAffiliateSupportMessageRepository supportMessageRepository;
+	private final JpaUserRepository userRepository;
+	private final JpaAffiliateRepository affiliateRepository;
+	private final JpaCouponRepository couponRepository;
+	private final JpaAffiliateCouponRepository affiliateCouponRepository;
+	private final JpaOrderRepository orderRepository;
+	private final JpaAffiliateCommissionRepository commissionRepository;
+	private final JpaAffiliateSupportMessageRepository supportMessageRepository;
 
-    private final Random random = new Random();
+	private final Random random = new Random();
 
-    @Override
-    @Transactional
-    public void run(String... args) {
-        if (affiliateRepository.count() >= 10) {
-            log.info("ℹ️ AffiliateProgramSeeder: Data already seeded (10+ affiliates). Skipping.");
-            return;
-        }
+	@Override
+	@Transactional
+	public void run(String... args) {
+		if (affiliateRepository.count() >= 10) {
+			log.info("ℹ️ AffiliateProgramSeeder: Data already seeded (10+ affiliates). Skipping.");
+			return;
+		}
 
-        log.info("🚀 AffiliateProgramSeeder: Starting data seeding for dev/test...");
+		log.info("🚀 AffiliateProgramSeeder: Starting data seeding for dev/test...");
 
-        try {
-            seedProgram();
-            log.info("✅ AffiliateProgramSeeder: Seeding completed successfully.");
-        } catch (Exception e) {
-            log.error("❌ AffiliateProgramSeeder: Failed to seed data", e);
-        }
+		try {
+			seedProgram();
+			log.info("✅ AffiliateProgramSeeder: Seeding completed successfully.");
+		} catch (Exception e) {
+			log.error("❌ AffiliateProgramSeeder: Failed to seed data", e);
+		}
+	}
+
+	private void seedProgram() {
+		// 1. Seed Users and Affiliates
+		List<AffiliateEntity> affiliates = new ArrayList<>();
+for (int index = 1; index <= 12; index++) {
+      UserEntity user = createAndSaveUser(index);
+			AffiliateEntity affiliate = createAndSaveAffiliate(user, i);
+			affiliates.add(affiliate);
+		}
+
+		// 2. Seed Coupons and Link to Affiliates
+for (int index = 0; index < affiliates.size(); index++) {
+      AffiliateEntity affiliate = affiliates.get(index);
+      if (affiliate.getStatus().equals("APPROVED")) {
+        CouponEntity coupon = createAndSaveCoupon(index);
+        createAndSaveAffiliateCoupon(affiliate, coupon);
+      }
     }
 
-    private void seedProgram() {
-        // 1. Seed Users and Affiliates
-        List<AffiliateEntity> affiliates = new ArrayList<>();
-        for (int i = 1; i <= 12; i++) {
-            UserEntity user = createAndSaveUser(i);
-            AffiliateEntity affiliate = createAndSaveAffiliate(user, i);
-            affiliates.add(affiliate);
-        }
+		// 3. Seed Orders and Commissions
+		// Using users as customers (buying from affiliates)
+		List<UserEntity> customers = userRepository.findAll();
+for (int index = 0; index < 15; index++) {
+      AffiliateEntity affiliate = affiliates.get(random.nextInt(affiliates.size()));
+      if (!affiliate.getStatus().equals("APPROVED"))
+        continue;
 
-        // 2. Seed Coupons and Link to Affiliates
-        for (int i = 0; i < affiliates.size(); i++) {
-            AffiliateEntity affiliate = affiliates.get(i);
-            if (affiliate.getStatus().equals("APPROVED")) {
-                CouponEntity coupon = createAndSaveCoupon(i);
-                createAndSaveAffiliateCoupon(affiliate, coupon);
-            }
-        }
-
-        // 3. Seed Orders and Commissions
-        // Using users as customers (buying from affiliates)
-        List<UserEntity> customers = userRepository.findAll();
-        for (int i = 0; i < 15; i++) {
-            AffiliateEntity affiliate = affiliates.get(random.nextInt(affiliates.size()));
-            if (!affiliate.getStatus().equals("APPROVED")) continue;
-
-            UserEntity customer = customers.get(random.nextInt(customers.size()));
-            OrderEntity order = createAndSaveOrder(customer, i);
-            createAndSaveCommission(affiliate, order, i);
-        }
-
-        // 4. Seed Support Messages
-        for (int i = 0; i < 12; i++) {
-            AffiliateEntity affiliate = affiliates.get(random.nextInt(affiliates.size()));
-            createAndSaveSupportMessage(affiliate, i);
-        }
+      UserEntity customer = customers.get(random.nextInt(customers.size()));
+      OrderEntity order = createAndSaveOrder(customer, index);
+      createAndSaveCommission(affiliate, order, index);
     }
 
-    private UserEntity createAndSaveUser(int index) {
-        UserEntity user = UserEntity.builder()
-                .id(UUID.randomUUID())
-                .name("Affiliate User " + index)
-                .email("affiliate" + index + "@test.com")
-                .password("$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZRGdjGj/n3.rsS/lW1pCPBJ3eGVjS") // "123456"
-                .role("CUSTOMER")
-                .active(true)
-                .emailVerified(true)
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .build();
-        return userRepository.save(user);
+		// 4. Seed Support Messages
+for (int index = 0; index < 12; index++) {
+      AffiliateEntity affiliate = affiliates.get(random.nextInt(affiliates.size()));
+      createAndSaveSupportMessage(affiliate, index);
     }
+	}
 
-    private AffiliateEntity createAndSaveAffiliate(UserEntity user, int index) {
-        String[] statuses = {"APPROVED", "APPROVED", "APPROVED", "PENDING", "SUSPENDED", "REJECTED"};
-        String status = statuses[index % statuses.length];
+	private UserEntity createAndSaveUser(int index) {
+		UserEntity user = UserEntity.builder().id(UUID.randomUUID()).name("Affiliate User " + index)
+				.email("affiliate" + index + "@test.com")
+				.password("$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZRGdjGj/n3.rsS/lW1pCPBJ3eGVjS") // "123456"
+				.role("CUSTOMER").active(true).emailVerified(true).createdAt(LocalDateTime.now())
+				.updatedAt(LocalDateTime.now()).build();
+		return userRepository.save(user);
+	}
 
-        AffiliateEntity affiliate = AffiliateEntity.builder()
-                .id(UUID.randomUUID())
-                .userId(user.getId())
-                .name(user.getName())
-                .email(user.getEmail())
-                .status(status)
-                .code("AFFILIATE" + index + "CODE")
-                .commissionRate(new BigDecimal(random.nextInt(15) + 5)) // 5-20%
-                .appliedAt(LocalDateTime.now().minusDays(30))
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .build();
+	private AffiliateEntity createAndSaveAffiliate(UserEntity user, int index) {
+		String[] statuses = {"APPROVED", "APPROVED", "APPROVED", "PENDING", "SUSPENDED", "REJECTED"};
+		String status = statuses[index % statuses.length];
 
-        if (status.equals("APPROVED")) {
-            affiliate.setApprovedAt(LocalDateTime.now().minusDays(25));
-        } else if (status.equals("REJECTED")) {
-            affiliate.setRejectedAt(LocalDateTime.now().minusDays(5));
-            affiliate.setRejectionReason("Perfil incompleto ou inconsistente.");
-        } else if (status.equals("SUSPENDED")) {
-            affiliate.setSuspendedAt(LocalDateTime.now().minusDays(2));
-            affiliate.setSuspensionReason("Atividade suspeita detectada.");
-        }
+		AffiliateEntity affiliate = AffiliateEntity.builder().id(UUID.randomUUID()).userId(user.getId())
+				.name(user.getName()).email(user.getEmail()).status(status).code("AFFILIATE" + index + "CODE")
+				.commissionRate(new BigDecimal(random.nextInt(15) + 5)) // 5-20%
+				.appliedAt(LocalDateTime.now().minusDays(30)).createdAt(LocalDateTime.now())
+				.updatedAt(LocalDateTime.now()).build();
 
-        return affiliateRepository.save(affiliate);
-    }
+		if (status.equals("APPROVED")) {
+			affiliate.setApprovedAt(LocalDateTime.now().minusDays(25));
+		} else if (status.equals("REJECTED")) {
+			affiliate.setRejectedAt(LocalDateTime.now().minusDays(5));
+			affiliate.setRejectionReason("Perfil incompleto ou inconsistente.");
+		} else if (status.equals("SUSPENDED")) {
+			affiliate.setSuspendedAt(LocalDateTime.now().minusDays(2));
+			affiliate.setSuspensionReason("Atividade suspeita detectada.");
+		}
 
-    private CouponEntity createAndSaveCoupon(int index) {
-        CouponEntity coupon = CouponEntity.builder()
-                .code("COUPON_AFFILIATE_" + index)
-                .type(CouponType.PERCENTAGE)
-                .value(new BigDecimal("5.00"))
-                .usageLimit(100)
-                .usageLimitPerUser(1)
-                .active(true)
-                .isPublic(false)
-                .requiresSubscription(false)
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .build();
-        return couponRepository.save(coupon);
-    }
+		return affiliateRepository.save(affiliate);
+	}
 
-    private void createAndSaveAffiliateCoupon(AffiliateEntity affiliate, CouponEntity coupon) {
-        AffiliateCouponEntity affiliateCoupon = AffiliateCouponEntity.builder()
-                .id(UUID.randomUUID())
-                .affiliateId(affiliate.getId())
-                .couponId(coupon.getId())
-                .discountPercentage(coupon.getValue())
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .build();
-        affiliateCouponRepository.save(affiliateCoupon);
-    }
+	private CouponEntity createAndSaveCoupon(int index) {
+		CouponEntity coupon = CouponEntity.builder().code("COUPON_AFFILIATE_" + index).type(CouponType.PERCENTAGE)
+				.value(new BigDecimal("5.00")).usageLimit(100).usageLimitPerUser(1).active(true).isPublic(false)
+				.requiresSubscription(false).createdAt(LocalDateTime.now()).updatedAt(LocalDateTime.now()).build();
+		return couponRepository.save(coupon);
+	}
 
-    private OrderEntity createAndSaveOrder(UserEntity customer, int index) {
-        ZoneId zone = ZoneId.of("America/Sao_Paulo");
-        OrderEntity order = OrderEntity.builder()
-                .id(UUID.randomUUID())
-                .user(customer)
-                .customerName(customer.getName())
-                .customerEmail(customer.getEmail())
-                .status(OrderStatus.DELIVERED)
-                .totalAmount(new BigDecimal(random.nextInt(500) + 100))
-                .paymentMethod("CREDIT_CARD")
-                .source("SITE")
-                .createdAt(OffsetDateTime.now(zone).minusDays(random.nextInt(20) + 1))
-                .updatedAt(OffsetDateTime.now(zone))
-                .build();
-        return orderRepository.save(order);
-    }
+	private void createAndSaveAffiliateCoupon(AffiliateEntity affiliate, CouponEntity coupon) {
+		AffiliateCouponEntity affiliateCoupon = AffiliateCouponEntity.builder().id(UUID.randomUUID())
+				.affiliateId(affiliate.getId()).couponId(coupon.getId()).discountPercentage(coupon.getValue())
+				.createdAt(LocalDateTime.now()).updatedAt(LocalDateTime.now()).build();
+		affiliateCouponRepository.save(affiliateCoupon);
+	}
 
-    private void createAndSaveCommission(AffiliateEntity affiliate, OrderEntity order, int index) {
-        String[] statuses = {"PENDING", "AVAILABLE", "PAID", "CANCELLED"};
-        String status = statuses[index % statuses.length];
+	private OrderEntity createAndSaveOrder(UserEntity customer, int index) {
+		ZoneId zone = ZoneId.of("America/Sao_Paulo");
+		OrderEntity order = OrderEntity.builder().id(UUID.randomUUID()).user(customer).customerName(customer.getName())
+				.customerEmail(customer.getEmail()).status(OrderStatus.DELIVERED)
+				.totalAmount(new BigDecimal(random.nextInt(500) + 100)).paymentMethod("CREDIT_CARD").source("SITE")
+				.createdAt(OffsetDateTime.now(zone).minusDays(random.nextInt(20) + 1))
+				.updatedAt(OffsetDateTime.now(zone)).build();
+		return orderRepository.save(order);
+	}
 
-        BigDecimal commissionValue = order.getTotalAmount()
-                .multiply(affiliate.getCommissionRate())
-                .divide(new BigDecimal("100"), 2, BigDecimal.ROUND_HALF_UP);
+	private void createAndSaveCommission(AffiliateEntity affiliate, OrderEntity order, int index) {
+		String[] statuses = {"PENDING", "AVAILABLE", "PAID", "CANCELLED"};
+		String status = statuses[index % statuses.length];
 
-        AffiliateCommissionEntity commission = AffiliateCommissionEntity.builder()
-                .id(UUID.randomUUID())
-                .affiliateId(affiliate.getId())
-                .orderId(order.getId())
-                .value(commissionValue)
-                .status(status)
-                .createdAt(order.getCreatedAt().toLocalDateTime())
-                .updatedAt(LocalDateTime.now())
-                .build();
+		BigDecimal commissionValue = order.getTotalAmount().multiply(affiliate.getCommissionRate())
+				.divide(new BigDecimal("100"), 2, BigDecimal.ROUND_HALF_UP);
 
-        if (status.equals("AVAILABLE") || status.equals("PAID")) {
-            commission.setAvailableAt(LocalDateTime.now().minusDays(5));
-        }
-        if (status.equals("PAID")) {
-            commission.setPaidAt(LocalDateTime.now().minusDays(1));
-        }
-        if (status.equals("CANCELLED")) {
-            commission.setCancelledAt(LocalDateTime.now());
-            commission.setCancellationReason("Pedido devolvido pelo cliente.");
-        }
+		AffiliateCommissionEntity commission = AffiliateCommissionEntity.builder().id(UUID.randomUUID())
+				.affiliateId(affiliate.getId()).orderId(order.getId()).value(commissionValue).status(status)
+				.createdAt(order.getCreatedAt().toLocalDateTime()).updatedAt(LocalDateTime.now()).build();
 
-        commissionRepository.save(commission);
-    }
+		if (status.equals("AVAILABLE") || status.equals("PAID")) {
+			commission.setAvailableAt(LocalDateTime.now().minusDays(5));
+		}
+		if (status.equals("PAID")) {
+			commission.setPaidAt(LocalDateTime.now().minusDays(1));
+		}
+		if (status.equals("CANCELLED")) {
+			commission.setCancelledAt(LocalDateTime.now());
+			commission.setCancellationReason("Pedido devolvido pelo cliente.");
+		}
 
-    private void createAndSaveSupportMessage(AffiliateEntity affiliate, int index) {
-        String[] statuses = {"PENDING", "ANSWERED", "CLOSED"};
-        String status = statuses[index % statuses.length];
+		commissionRepository.save(commission);
+	}
 
-        AffiliateSupportMessageEntity message = AffiliateSupportMessageEntity.builder()
-                .id(UUID.randomUUID())
-                .affiliateId(affiliate.getId())
-                .message("Dúvida sobre os pagamentos de comissão do mês " + (random.nextInt(12) + 1))
-                .status(status)
-                .createdAt(LocalDateTime.now().minusDays(random.nextInt(10) + 1))
-                .updatedAt(LocalDateTime.now())
-                .build();
+	private void createAndSaveSupportMessage(AffiliateEntity affiliate, int index) {
+		String[] statuses = {"PENDING", "ANSWERED", "CLOSED"};
+		String status = statuses[index % statuses.length];
 
-        if (!status.equals("PENDING")) {
-            message.setResponse("Olá! Verificamos que seu pagamento está agendado para o próximo ciclo quinzenal.");
-            message.setRespondedAt(LocalDateTime.now().minusHours(random.nextInt(48)));
-        }
+		AffiliateSupportMessageEntity message = AffiliateSupportMessageEntity.builder().id(UUID.randomUUID())
+				.affiliateId(affiliate.getId())
+				.message("Dúvida sobre os pagamentos de comissão do mês " + (random.nextInt(12) + 1)).status(status)
+				.createdAt(LocalDateTime.now().minusDays(random.nextInt(10) + 1)).updatedAt(LocalDateTime.now())
+				.build();
 
-        supportMessageRepository.save(message);
-    }
+		if (!status.equals("PENDING")) {
+			message.setResponse("Olá! Verificamos que seu pagamento está agendado para o próximo ciclo quinzenal.");
+			message.setRespondedAt(LocalDateTime.now().minusHours(random.nextInt(48)));
+		}
+
+		supportMessageRepository.save(message);
+	}
 }

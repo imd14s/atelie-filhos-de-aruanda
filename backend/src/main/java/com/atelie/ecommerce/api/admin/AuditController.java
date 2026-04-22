@@ -6,12 +6,14 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+
 import com.atelie.ecommerce.application.dto.admin.AuditLogResponse;
 import com.atelie.ecommerce.application.dto.admin.PerformedBy;
 import com.atelie.ecommerce.application.service.audit.AuditService;
 import com.atelie.ecommerce.domain.audit.model.AuditLog;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/admin/audit-logs")
@@ -19,31 +21,22 @@ import com.atelie.ecommerce.domain.audit.model.AuditLog;
 @PreAuthorize("hasRole('ADMIN')")
 public class AuditController {
 
-    private final AuditService service;
+	private final AuditService service;
 
-    public AuditController(AuditService service) {
-        this.service = service;
-    }
+	public AuditController(AuditService service) {
+		this.service = service;
+	}
 
-    @GetMapping
-    @Operation(summary = "Listar logs", description = "Retorna o histórico de atividades")
-    public Page<AuditLogResponse> listAll(Pageable pageable) {
-        return service.findAll(pageable).map(this::toResponse);
-    }
+	@GetMapping
+	@Operation(summary = "Listar logs", description = "Retorna o histórico de atividades")
+	public Page<AuditLogResponse> listAll(Pageable pageable) {
+		return service.findAll(pageable).map(this::toResponse);
+	}
 
-    private AuditLogResponse toResponse(AuditLog model) {
-        return new AuditLogResponse(
-                model.getId().toString(),
-                model.getAction().name(),
-                model.getResource().name(),
-                model.getResourceId(),
-                model.getDetails(),
-                new PerformedBy(
-                        model.getPerformedByUserId(),
-                        model.getPerformedByUserName(),
-                        model.getPerformedByUserEmail()),
-                model.getTimestamp().toString(),
-                model.getTenantId());
-    }
-
+	private AuditLogResponse toResponse(AuditLog model) {
+		return new AuditLogResponse(model.getId().toString(), model.getAction().name(), model.getResource().name(),
+				model.getResourceId(), model.getDetails(), new PerformedBy(model.getPerformedByUserId(),
+						model.getPerformedByUserName(), model.getPerformedByUserEmail()),
+				model.getTimestamp().toString(), model.getTenantId());
+	}
 }

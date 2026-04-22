@@ -1,15 +1,16 @@
 package com.atelie.ecommerce.application.validator;
 
-
-import org.springframework.stereotype.Component;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
+
+import org.springframework.stereotype.Component;
+
 @Component
 public class ValidCEPValidator implements ConstraintValidator<ValidCEP, String> {
 
-    private static final String CEP_REGEX = "^\\d{5}-?\\d{3}$";
+	private static final String CEP_REGEX = "^\\d{5}-?\\d{3}$";
 
-@Override
+	@Override
 	public boolean isValid(String cep, ConstraintValidatorContext context) {
 		if (cep == null || cep.isBlank()) {
 			return true;

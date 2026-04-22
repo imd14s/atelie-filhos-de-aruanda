@@ -1,60 +1,58 @@
 package com.atelie.ecommerce.domain.catalog.model;
 
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class Product {
-    private UUID productId;
-    private String name;
-    private String description;
-    private BigDecimal price;
-    private BigDecimal originalPrice;
-    private UUID categoryId;
-    private Boolean active;
-    private Boolean alertEnabled;
-    private List<ProductMedia> media;
+	private UUID productId;
+	private String name;
+	private String description;
+	private BigDecimal price;
+	private BigDecimal originalPrice;
+	private UUID categoryId;
+	private Boolean active;
+	private Boolean alertEnabled;
+	private List<ProductMedia> media;
 
-    public List<String> getImages() {
-        if (media == null) return java.util.Collections.emptyList();
-        return media.stream()
-                .filter(m -> !"VIDEO".equals(m.getType()))
-                .map(ProductMedia::getUrl)
-                .toList();
-    }
-    private List<ProductVariant> variants;
-    
-    // Dimensões e peso (baseados na variante principal ou valores padrão)
-    private BigDecimal weight;
-    private BigDecimal height;
-    private BigDecimal width;
-    private BigDecimal length;
-    
-    private String imageUrl;
-    private Integer stock;
-    private UUID parentVariantId;
-    private Integer discountPercentage;
-    
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
-    private BigDecimal lastNotifiedPrice;
+	public List<String> getImages() {
+		if (media == null)
+			return java.util.Collections.emptyList();
+		return media.stream().filter(m -> !"VIDEO".equals(m.getType())).map(ProductMedia::getUrl).toList();
+	}
 
-    public Integer getDiscountPercentage() {
-        if (price != null && originalPrice != null && originalPrice.compareTo(BigDecimal.ZERO) > 0) {
-            return originalPrice.subtract(price)
-                    .divide(originalPrice, 2, java.math.RoundingMode.HALF_UP)
-                    .multiply(BigDecimal.valueOf(100))
-                    .intValue();
-        }
-        return 0;
-    }
+	private List<ProductVariant> variants;
+
+	// Dimensões e peso (baseados na variante principal ou valores padrão)
+	private BigDecimal weight;
+	private BigDecimal height;
+	private BigDecimal width;
+	private BigDecimal length;
+
+	private String imageUrl;
+	private Integer stock;
+	private UUID parentVariantId;
+	private Integer discountPercentage;
+
+	private LocalDateTime createdAt;
+	private LocalDateTime updatedAt;
+	private BigDecimal lastNotifiedPrice;
+
+	public Integer getDiscountPercentage() {
+		if (price != null && originalPrice != null && originalPrice.compareTo(BigDecimal.ZERO) > 0) {
+			return originalPrice.subtract(price).divide(originalPrice, 2, java.math.RoundingMode.HALF_UP)
+					.multiply(BigDecimal.valueOf(100)).intValue();
+		}
+		return 0;
+	}
 }

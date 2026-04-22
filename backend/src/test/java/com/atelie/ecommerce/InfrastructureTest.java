@@ -1,11 +1,12 @@
 package com.atelie.ecommerce;
 
-import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.junit.jupiter.api.Test;
+
 class InfrastructureTest {
-    @Test
-    void shouldValidateJUnitSetup() {
-        assertTrue(true);
-    }
+	@Test
+	void shouldValidateJUnitSetup() {
+		assertTrue(true);
+	}
 }

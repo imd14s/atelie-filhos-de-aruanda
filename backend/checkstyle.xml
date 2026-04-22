@@ -25,20 +25,25 @@
 </module>
 
 <!-- Method names must be camelCase (min 4 chars) -->
-<module name="MethodName">
-<property name="format" value="^[a-z][a-zA-Z0-9]{4,}$"/>
-</module>
+    <!-- Allow 'run' for Spring Boot CommandLineRunner/ApplicationRunner -->
+    <module name="MethodName">
+      <property name="format" value="^([a-z][a-zA-Z0-9]{4,}|run)$"/>
+    </module>
 
 <!-- Local variable names must be camelCase (min 4 chars) -->
 <module name="LocalVariableName">
 <property name="format" value="^[a-z][a-zA-Z0-9]{3,}$"/>
 </module>
 
-        <!-- Import order -->
+<!-- Import order -->
         <module name="ImportOrder">
-            <property name="groups" value="java,javax,org,com"/>
+            <property name="groups" value="java.,javax.,lombok.,jakarta.,org.,com."/>
+            <property name="staticGroups" value="java.,javax.,lombok.,jakarta.,org.,com."/>
             <property name="ordered" value="true"/>
-            <property name="caseSensitive" value="false"/>
+            <property name="caseSensitive" value="true"/>
+            <property name="separated" value="true"/>
+            <property name="separatedStaticGroups" value="true"/>
+            <property name="sortStaticImportsAlphabetically" value="true"/>
         </module>
 
         <!-- No unused imports -->

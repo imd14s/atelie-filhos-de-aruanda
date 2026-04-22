@@ -1,7 +1,12 @@
 package com.atelie.ecommerce.application.service.config;
 
-import com.atelie.ecommerce.domain.config.SystemConfig;
-import com.atelie.ecommerce.domain.config.SystemConfigGateway;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import java.util.List;
+import java.util.Optional;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -13,119 +18,114 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
-import java.util.List;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import com.atelie.ecommerce.domain.config.SystemConfig;
+import com.atelie.ecommerce.domain.config.SystemConfigGateway;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("[DDT] SystemConfigService - Data-Driven Tests")
 class SystemConfigServiceDDTTest {
 
-    @Mock
-    private SystemConfigGateway gateway;
+	@Mock
+	private SystemConfigGateway gateway;
 
-    @InjectMocks
-    private SystemConfigService systemConfigService;
+	@InjectMocks
+	private SystemConfigService systemConfigService;
 
-    @BeforeEach
-    void setUp() {
-    }
+	@BeforeEach
+	void setUp() {
+	}
 
-    @Test
-    @DisplayName("[CF] Get all configs as list should return all configs")
-    void getAllCurrentSystemConfigsAsList_ShouldReturnAll() {
-        SystemConfig config1 = new SystemConfig("KEY_1", "VALUE_1");
-        SystemConfig config2 = new SystemConfig("KEY_2", "VALUE_2");
-        
-        when(gateway.findAll()).thenReturn(List.of(config1, config2));
+	@Test
+	@DisplayName("[CF] Get all configs as list should return all configs")
+	void getAllCurrentSystemConfigsAsList_ShouldReturnAll() {
+		SystemConfig config1 = new SystemConfig("KEY_1", "VALUE_1");
+		SystemConfig config2 = new SystemConfig("KEY_2", "VALUE_2");
 
-        List<SystemConfig> result = systemConfigService.getAllCurrentSystemConfigsAsList();
+		when(gateway.findAll()).thenReturn(List.of(config1, config2));
 
-        assertEquals(2, result.size());
-        verify(gateway).findAll();
-    }
+		List<SystemConfig> result = systemConfigService.getAllCurrentSystemConfigsAsList();
 
-    @Test
-    @DisplayName("[CF] Get all configs as page should return paged results")
-    void getAllCurrentSystemConfigsAsPage_ShouldReturnPaged() {
-        SystemConfig config = new SystemConfig("KEY_1", "VALUE_1");
-        Page<SystemConfig> page = new PageImpl<>(List.of(config), PageRequest.of(0, 10), 1);
+		assertEquals(2, result.size());
+		verify(gateway).findAll();
+	}
 
-        when(gateway.findAll(PageRequest.of(0, 10))).thenReturn(page);
+	@Test
+	@DisplayName("[CF] Get all configs as page should return paged results")
+	void getAllCurrentSystemConfigsAsPage_ShouldReturnPaged() {
+		SystemConfig config = new SystemConfig("KEY_1", "VALUE_1");
+		Page<SystemConfig> page = new PageImpl<>(List.of(config), PageRequest.of(0, 10), 1);
 
-        Page<SystemConfig> result = systemConfigService.getAllCurrentSystemConfigsAsPage(PageRequest.of(0, 10));
+		when(gateway.findAll(PageRequest.of(0, 10))).thenReturn(page);
 
-        assertEquals(1, result.getTotalElements());
-        assertEquals(1, result.getTotalPages());
-    }
+		Page<SystemConfig> result = systemConfigService.getAllCurrentSystemConfigsAsPage(PageRequest.of(0, 10));
 
-    @Test
-    @DisplayName("[CF] Find by key should return config when exists")
-    void findByKey_ExistingKey_ShouldReturnConfig() {
-        SystemConfig config = new SystemConfig("APP_NAME", "Ateliê Filhos de Aruanda");
-        
-        when(gateway.findByKey("APP_NAME")).thenReturn(Optional.of(config));
+		assertEquals(1, result.getTotalElements());
+		assertEquals(1, result.getTotalPages());
+	}
 
-        Optional<SystemConfig> result = systemConfigService.findByKey("APP_NAME");
+	@Test
+	@DisplayName("[CF] Find by key should return config when exists")
+	void findByKey_ExistingKey_ShouldReturnConfig() {
+		SystemConfig config = new SystemConfig("APP_NAME", "Ateliê Filhos de Aruanda");
 
-        assertTrue(result.isPresent());
-        assertEquals("APP_NAME", result.get().key());
-    }
+		when(gateway.findByKey("APP_NAME")).thenReturn(Optional.of(config));
 
-    @Test
-    @DisplayName("[CF] Find by key should return empty when not exists")
-    void findByKey_NonExistingKey_ShouldReturnEmpty() {
-        when(gateway.findByKey("NON_EXISTENT")).thenReturn(Optional.empty());
+		Optional<SystemConfig> result = systemConfigService.findByKey("APP_NAME");
 
-        Optional<SystemConfig> result = systemConfigService.findByKey("NON_EXISTENT");
+		assertTrue(result.isPresent());
+		assertEquals("APP_NAME", result.get().configKey());
+	}
 
-        assertTrue(result.isEmpty());
-    }
+	@Test
+	@DisplayName("[CF] Find by key should return empty when not exists")
+	void findByKey_NonExistingKey_ShouldReturnEmpty() {
+		when(gateway.findByKey("NON_EXISTENT")).thenReturn(Optional.empty());
 
-    @Test
-    @DisplayName("[CF] Upsert should save new config")
-    void upsert_NewKey_ShouldSaveConfig() {
-        doAnswer(invocation -> null).when(gateway).save(any(SystemConfig.class));
+		Optional<SystemConfig> result = systemConfigService.findByKey("NON_EXISTENT");
 
-        systemConfigService.upsert("NEW_KEY", "NEW_VALUE");
-        
-        verify(gateway).save(argThat(config -> "NEW_KEY".equals(config.key())));
-    }
+		assertTrue(result.isEmpty());
+	}
 
-    @Test
-    @DisplayName("[CF] Upsert should update existing config")
-    void upsert_ExistingKey_ShouldUpdateConfig() {
-        SystemConfig existingConfig = new SystemConfig("EXISTING_KEY", "OLD_VALUE");
-        
+	@Test
+	@DisplayName("[CF] Upsert should save new config")
+	void upsert_NewKey_ShouldSaveConfig() {
+		doAnswer(invocation -> null).when(gateway).saveEntity(any(SystemConfig.class));
 
-        systemConfigService.upsert("EXISTING_KEY", "NEW_VALUE");
-        
-        verify(gateway).save(argThat(config -> "EXISTING_KEY".equals(config.key())));
-    }
+		systemConfigService.upsert("NEW_KEY", "NEW_VALUE");
 
-    @Test
-    @DisplayName("[CF] Delete should remove config by key")
-    void delete_ExistingKey_ShouldDeleteConfig() {
-        doNothing().when(gateway).deleteByKey("KEY_TO_DELETE");
+		verify(gateway).saveEntity(argThat(config -> "NEW_KEY".equals(config.configKey())));
+	}
 
-        assertDoesNotThrow(() -> systemConfigService.delete("KEY_TO_DELETE"));
-        
-        verify(gateway).deleteByKey("KEY_TO_DELETE");
-    }
+	@Test
+	@DisplayName("[CF] Upsert should update existing config")
+	void upsert_ExistingKey_ShouldUpdateConfig() {
+		SystemConfig existingConfig = new SystemConfig("EXISTING_KEY", "OLD_VALUE");
 
-    @Test
-    @DisplayName("[BC] Empty list should return empty page")
-    void getAllCurrentSystemConfigsAsPage_EmptyList_ShouldReturnEmptyPage() {
-        Page<SystemConfig> emptyPage = new PageImpl<>(List.of(), PageRequest.of(0, 10), 0);
+		systemConfigService.upsert("EXISTING_KEY", "NEW_VALUE");
 
-        when(gateway.findAll(PageRequest.of(0, 10))).thenReturn(emptyPage);
+		verify(gateway).saveEntity(argThat(config -> "EXISTING_KEY".equals(config.configKey())));
+	}
 
-        Page<SystemConfig> result = systemConfigService.getAllCurrentSystemConfigsAsPage(PageRequest.of(0, 10));
+	@Test
+	@DisplayName("[CF] Delete should remove config by key")
+	void delete_ExistingKey_ShouldDeleteConfig() {
+		doNothing().when(gateway).deleteByKey("KEY_TO_DELETE");
 
-        assertEquals(0, result.getTotalElements());
-        assertTrue(result.isEmpty());
-    }
+		assertDoesNotThrow(() -> systemConfigService.delete("KEY_TO_DELETE"));
+
+		verify(gateway).deleteByKey("KEY_TO_DELETE");
+	}
+
+	@Test
+	@DisplayName("[BC] Empty list should return empty page")
+	void getAllCurrentSystemConfigsAsPage_EmptyList_ShouldReturnEmptyPage() {
+		Page<SystemConfig> emptyPage = new PageImpl<>(List.of(), PageRequest.of(0, 10), 0);
+
+		when(gateway.findAll(PageRequest.of(0, 10))).thenReturn(emptyPage);
+
+		Page<SystemConfig> result = systemConfigService.getAllCurrentSystemConfigsAsPage(PageRequest.of(0, 10));
+
+		assertEquals(0, result.getTotalElements());
+		assertTrue(result.isEmpty());
+	}
 }

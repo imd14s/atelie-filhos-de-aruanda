@@ -1,14 +1,17 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing.entity;
 
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import com.atelie.ecommerce.domain.marketing.model.Coupon.CouponType;
-import jakarta.persistence.*;
+
 import lombok.*;
+
+import jakarta.persistence.*;
+
+import com.atelie.ecommerce.domain.marketing.model.Coupon.CouponType;
+
 @Entity
 @Table(name = "coupons")
 @Data
@@ -17,79 +20,79 @@ import lombok.*;
 @AllArgsConstructor
 public class CouponEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+	@Id
+	@GeneratedValue(strategy = GenerationType.UUID)
+	private UUID id;
 
-    @Column(nullable = false, unique = true)
-    private String code;
+	@Column(nullable = false, unique = true)
+	private String code;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private CouponType type;
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
+	private CouponType type;
 
-    @Column(nullable = false)
-    private BigDecimal value;
+	@Column(nullable = false)
+	private BigDecimal value;
 
-    @Column(name = "start_date")
-    private LocalDateTime startDate;
+	@Column(name = "start_date")
+	private LocalDateTime startDate;
 
-    @Column(name = "end_date")
-    private LocalDateTime endDate;
+	@Column(name = "end_date")
+	private LocalDateTime endDate;
 
-    @Column(name = "usage_limit")
-    private Integer usageLimit;
+	@Column(name = "usage_limit")
+	private Integer usageLimit;
 
-    @Column(name = "usage_limit_per_user")
-    private Integer usageLimitPerUser;
+	@Column(name = "usage_limit_per_user")
+	private Integer usageLimitPerUser;
 
-    @Column(name = "min_purchase_value")
-    private BigDecimal minPurchaseValue;
+	@Column(name = "min_purchase_value")
+	private BigDecimal minPurchaseValue;
 
-    @Column(name = "owner_id")
-    private UUID ownerId;
+	@Column(name = "owner_id")
+	private UUID ownerId;
 
-    @Column(name = "used_count")
-    private Integer usedCount;
+	@Column(name = "used_count")
+	private Integer usedCount;
 
-    private Boolean active;
+	private Boolean active;
 
-    @Column(name = "created_at")
-    private LocalDateTime createdAt;
+	@Column(name = "created_at")
+	private LocalDateTime createdAt;
 
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
+	@Column(name = "updated_at")
+	private LocalDateTime updatedAt;
 
-    @ElementCollection
-    @CollectionTable(name = "coupon_products", joinColumns = @JoinColumn(name = "coupon_id"))
-    @Column(name = "product_id")
-    @Builder.Default
-    private List<UUID> validProductIds = new ArrayList<>();
+	@ElementCollection
+	@CollectionTable(name = "coupon_products", joinColumns = @JoinColumn(name = "coupon_id"))
+	@Column(name = "product_id")
+	@Builder.Default
+	private List<UUID> validProductIds = new ArrayList<>();
 
-    @Column(name = "is_public")
-    private Boolean isPublic;
+	@Column(name = "is_public")
+	private Boolean isPublic;
 
-    @Column(name = "requires_subscription")
-    private Boolean requiresSubscription;
+	@Column(name = "requires_subscription")
+	private Boolean requiresSubscription;
 
-    @PrePersist
-    protected void onCreate() {
-        if (createdAt == null)
-            createdAt = LocalDateTime.now();
-        if (updatedAt == null)
-            updatedAt = LocalDateTime.now();
-        if (active == null)
-            active = true;
-        if (usedCount == null)
-            usedCount = 0;
-        if (usageLimitPerUser == null)
-            usageLimitPerUser = 1;
-        if (minPurchaseValue == null)
-            minPurchaseValue = BigDecimal.ZERO;
-    }
+	@PrePersist
+	protected void onCreate() {
+		if (createdAt == null)
+			createdAt = LocalDateTime.now();
+		if (updatedAt == null)
+			updatedAt = LocalDateTime.now();
+		if (active == null)
+			active = true;
+		if (usedCount == null)
+			usedCount = 0;
+		if (usageLimitPerUser == null)
+			usageLimitPerUser = 1;
+		if (minPurchaseValue == null)
+			minPurchaseValue = BigDecimal.ZERO;
+	}
 
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
+	@PreUpdate
+	protected void onUpdate() {
+		updatedAt = LocalDateTime.now();
+	}
 }

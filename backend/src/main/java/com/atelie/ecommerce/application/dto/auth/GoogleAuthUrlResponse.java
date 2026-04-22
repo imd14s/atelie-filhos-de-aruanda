@@ -3,20 +3,21 @@ package com.atelie.ecommerce.application.dto.auth;
 /**
  * DTO - GoogleAuthUrlResponse
  *
- * Contrato de saída do endpoint:
- * GET /auth/google/url
+ * <p>
+ * Contrato de saída do endpoint: GET /auth/google/url
  */
 public class GoogleAuthUrlResponse {
 
-    private String authUrl;
+	private String authUrl;
 
-    public GoogleAuthUrlResponse() {}
+	public GoogleAuthUrlResponse() {
+	}
 
-    public GoogleAuthUrlResponse(String authUrl) {
-        this.authUrl = authUrl;
-    }
+	public GoogleAuthUrlResponse(String authUrl) {
+		this.authUrl = authUrl;
+	}
 
-    public String getAuthUrl() {
-        return authUrl;
-    }
+	public String getAuthUrl() {
+		return authUrl;
+	}
 }

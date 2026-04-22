@@ -1,7 +1,13 @@
 package com.atelie.ecommerce.application.service.config;
 
-import com.atelie.ecommerce.domain.service.model.ServiceProviderConfig;
-import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -10,146 +16,121 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import com.atelie.ecommerce.domain.service.model.ServiceProviderConfig;
+import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("[DDT] ServiceProviderConfigService - Data-Driven Tests")
 class ServiceProviderConfigServiceDDTTest {
 
-    @Mock
-    private ServiceProviderConfigGateway gateway;
+	@Mock
+	private ServiceProviderConfigGateway gateway;
 
-    @InjectMocks
-    private ServiceProviderConfigService serviceProviderConfigService;
+	@InjectMocks
+	private ServiceProviderConfigService serviceProviderConfigService;
 
-    @BeforeEach
-    void setUp() {
-    }
+	@BeforeEach
+	void setUp() {
+	}
 
-    @Test
-    @DisplayName("[CF] List all configs should return all provider configs")
-    void listAll_ShouldReturnAll() {
-        ServiceProviderConfig config1 = ServiceProviderConfig.builder()
-            .id(UUID.randomUUID())
-            .providerId(UUID.randomUUID())
-            .environment("PROD")
-            .providerCode("MERCADOPAGO")
-            .build();
-            
-        ServiceProviderConfig config2 = ServiceProviderConfig.builder()
-            .id(UUID.randomUUID())
-            .providerId(UUID.randomUUID())
-            .environment("DEV")
-            .providerCode("STRIPE")
-            .build();
+	@Test
+	@DisplayName("[CF] List all configs should return all provider configs")
+	void listAll_ShouldReturnAll() {
+		ServiceProviderConfig config1 = ServiceProviderConfig.builder().id(UUID.randomUUID())
+				.providerId(UUID.randomUUID()).environment("PROD").providerCode("MERCADOPAGO").build();
 
-        when(gateway.findAll()).thenReturn(List.of(config1, config2));
+		ServiceProviderConfig config2 = ServiceProviderConfig.builder().id(UUID.randomUUID())
+				.providerId(UUID.randomUUID()).environment("DEV").providerCode("STRIPE").build();
 
-        List<ServiceProviderConfig> result = serviceProviderConfigService.listAll();
+		when(gateway.findAll()).thenReturn(List.of(config1, config2));
 
-        assertEquals(2, result.size());
-        verify(gateway).findAll();
-    }
+		List<ServiceProviderConfig> result = serviceProviderConfigService.listAll();
 
-    @Test
-    @DisplayName("[CF] Get config by provider and environment should return config")
-    void getConfig_ExistingProviderAndEnv_ShouldReturnConfig() {
-        UUID providerId = UUID.randomUUID();
-        ServiceProviderConfig config = ServiceProviderConfig.builder()
-            .id(UUID.randomUUID())
-            .providerId(providerId)
-            .environment("PROD")
-            .providerCode("MERCADOPAGO")
-            .version(1)
-            .build();
+		assertEquals(2, result.size());
+		verify(gateway).findAll();
+	}
 
-        when(gateway.findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, "PROD"))
-            .thenReturn(Optional.of(config));
+	@Test
+	@DisplayName("[CF] Get config by provider and environment should return config")
+	void getConfig_ExistingProviderAndEnv_ShouldReturnConfig() {
+		UUID providerId = UUID.randomUUID();
+		ServiceProviderConfig config = ServiceProviderConfig.builder().id(UUID.randomUUID()).providerId(providerId)
+				.environment("PROD").providerCode("MERCADOPAGO").version(1).build();
 
-        Optional<ServiceProviderConfig> result = serviceProviderConfigService.getConfig(providerId, "PROD");
+		when(gateway.findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, "PROD"))
+				.thenReturn(Optional.of(config));
 
-        assertTrue(result.isPresent());
-        assertEquals("PROD", result.get().getEnvironment());
-    }
+		Optional<ServiceProviderConfig> result = serviceProviderConfigService.getConfig(providerId, "PROD");
 
-    @Test
-    @DisplayName("[CF] Get config by non-existing provider should return empty")
-    void getConfig_NonExistingProvider_ShouldReturnEmpty() {
-        UUID providerId = UUID.randomUUID();
-        
-        when(gateway.findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, "PROD"))
-            .thenReturn(Optional.empty());
+		assertTrue(result.isPresent());
+		assertEquals("PROD", result.get().getEnvironment());
+	}
 
-        Optional<ServiceProviderConfig> result = serviceProviderConfigService.getConfig(providerId, "PROD");
+	@Test
+	@DisplayName("[CF] Get config by non-existing provider should return empty")
+	void getConfig_NonExistingProvider_ShouldReturnEmpty() {
+		UUID providerId = UUID.randomUUID();
 
-        assertTrue(result.isEmpty());
-    }
+		when(gateway.findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, "PROD"))
+				.thenReturn(Optional.empty());
 
-    @Test
-    @DisplayName("[CF] Upsert new config should create new config with version 1")
-    void upsert_NewConfig_ShouldCreateWithVersion1() {
-        UUID providerId = UUID.randomUUID();
-        
-        when(gateway.findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, "PROD"))
-            .thenReturn(Optional.empty());
-        when(gateway.save(any(ServiceProviderConfig.class))).thenAnswer(invocation -> {
-            ServiceProviderConfig config = invocation.getArgument(0);
-            config.setId(UUID.randomUUID());
-            return config;
-        });
-        doNothing().when(gateway).refresh();
+		Optional<ServiceProviderConfig> result = serviceProviderConfigService.getConfig(providerId, "PROD");
 
-        ServiceProviderConfig result = serviceProviderConfigService.upsert(
-            providerId, "PROD", "MERCADOPAGO", "{\"apiKey\": \"test\"}"
-        );
+		assertTrue(result.isEmpty());
+	}
 
-        assertNotNull(result);
-        assertEquals(1, result.getVersion());
-        assertTrue(result.isActive());
-        verify(gateway).save(any(ServiceProviderConfig.class));
-    }
+	@Test
+	@DisplayName("[CF] Upsert new config should create new config with version 1")
+	void upsert_NewConfig_ShouldCreateWithVersion1() {
+		UUID providerId = UUID.randomUUID();
 
-    @Test
-    @DisplayName("[CF] Upsert existing config should increment version")
-    void upsert_ExistingConfig_ShouldIncrementVersion() {
-        UUID providerId = UUID.randomUUID();
-        
-        ServiceProviderConfig existingConfig = ServiceProviderConfig.builder()
-            .id(UUID.randomUUID())
-            .providerId(providerId)
-            .environment("PROD")
-            .version(2)
-            .build();
+		when(gateway.findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, "PROD"))
+				.thenReturn(Optional.empty());
+		when(gateway.saveEntity(any(ServiceProviderConfig.class))).thenAnswer(invocation -> {
+			ServiceProviderConfig config = invocation.getArgument(0);
+			config.setId(UUID.randomUUID());
+			return config;
+		});
+		doNothing().when(gateway).refresh();
 
-        when(gateway.findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, "PROD"))
-            .thenReturn(Optional.of(existingConfig));
-        when(gateway.save(any(ServiceProviderConfig.class))).thenAnswer(invocation -> {
-            ServiceProviderConfig config = invocation.getArgument(0);
-            return config;
-        });
-        doNothing().when(gateway).refresh();
+		ServiceProviderConfig result = serviceProviderConfigService.upsert(providerId, "PROD", "MERCADOPAGO",
+				"{\"apiKey\": \"test\"}");
 
-        ServiceProviderConfig result = serviceProviderConfigService.upsert(
-            providerId, "PROD", "MERCADOPAGO", "{\"apiKey\": \"new-test\"}"
-        );
+		assertNotNull(result);
+		assertEquals(1, result.getVersion());
+		assertTrue(result.isActive());
+		verify(gateway).save(any(ServiceProviderConfig.class));
+	}
 
-        assertEquals(3, result.getVersion());
-    }
+	@Test
+	@DisplayName("[CF] Upsert existing config should increment version")
+	void upsert_ExistingConfig_ShouldIncrementVersion() {
+		UUID providerId = UUID.randomUUID();
 
-    @Test
-    @DisplayName("[BC] Empty list should return empty")
-    void listAll_EmptyList_ShouldReturnEmpty() {
-        when(gateway.findAll()).thenReturn(List.of());
+		ServiceProviderConfig existingConfig = ServiceProviderConfig.builder().id(UUID.randomUUID())
+				.providerId(providerId).environment("PROD").version(2).build();
 
-        List<ServiceProviderConfig> result = serviceProviderConfigService.listAll();
+		when(gateway.findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, "PROD"))
+				.thenReturn(Optional.of(existingConfig));
+		when(gateway.saveEntity(any(ServiceProviderConfig.class))).thenAnswer(invocation -> {
+			ServiceProviderConfig config = invocation.getArgument(0);
+			return config;
+		});
+		doNothing().when(gateway).refresh();
 
-        assertTrue(result.isEmpty());
-    }
+		ServiceProviderConfig result = serviceProviderConfigService.upsert(providerId, "PROD", "MERCADOPAGO",
+				"{\"apiKey\": \"new-test\"}");
+
+		assertEquals(3, result.getVersion());
+	}
+
+	@Test
+	@DisplayName("[BC] Empty list should return empty")
+	void listAll_EmptyList_ShouldReturnEmpty() {
+		when(gateway.findAll()).thenReturn(List.of());
+
+		List<ServiceProviderConfig> result = serviceProviderConfigService.listAll();
+
+		assertTrue(result.isEmpty());
+	}
 }

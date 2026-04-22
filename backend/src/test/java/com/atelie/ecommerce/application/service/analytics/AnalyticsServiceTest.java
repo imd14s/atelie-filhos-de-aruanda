@@ -59,224 +59,221 @@ import io.micrometer.core.instrument.search.Search;
 @ExtendWith(MockitoExtension.class)
 class AnalyticsServiceTest {
 
-    @Mock
-    private OrderRepository orderRepository;
-    @Mock
-    private JpaProductRepository productRepository;
-    @Mock
-    private JpaOrderItemRepository orderItemRepository;
-    @Mock
-    private JpaOrderRepository orderJpaRepository;
-    @Mock
-    private JpaCartRepository cartRepository;
-    @Mock
-    private JpaProductViewHistoryRepository viewHistoryRepository;
-    @Mock
-    private JpaUserRepository userRepository;
-    @Mock
-    private JpaProductFavoriteRepository favoriteRepository;
-    @Mock
-    private JpaAnalyticsEventRepository analyticsEventRepository;
-    @Mock
-    private MeterRegistry meterRegistry;
+	@Mock
+	private OrderRepository orderRepository;
+	@Mock
+	private JpaProductRepository productRepository;
+	@Mock
+	private JpaOrderItemRepository orderItemRepository;
+	@Mock
+	private JpaOrderRepository orderJpaRepository;
+	@Mock
+	private JpaCartRepository cartRepository;
+	@Mock
+	private JpaProductViewHistoryRepository viewHistoryRepository;
+	@Mock
+	private JpaUserRepository userRepository;
+	@Mock
+	private JpaProductFavoriteRepository favoriteRepository;
+	@Mock
+	private JpaAnalyticsEventRepository analyticsEventRepository;
+	@Mock
+	private MeterRegistry meterRegistry;
 
-    @InjectMocks
-    private AnalyticsService analyticsService;
+	@InjectMocks
+	private AnalyticsService analyticsService;
 
-    @Test
-    void recordEvent_ShouldSaveEvent() {
-        com.atelie.ecommerce.application.dto.analytics.AnalyticsEventMetadata metadata = 
-            new com.atelie.ecommerce.application.dto.analytics.AnalyticsEventMetadata(
-                "/test", null, "test-label", BigDecimal.valueOf(1.0), "test-category"
-            );
+	@Test
+	void recordEvent_ShouldSaveEvent() {
+		com.atelie.ecommerce.application.dto.analytics.AnalyticsEventMetadata metadata = new com.atelie.ecommerce.application.dto.analytics.AnalyticsEventMetadata(
+				"/test", null, "test-label", BigDecimal.valueOf(1.0), "test-category");
 
-        AnalyticsEventRequest request = new AnalyticsEventRequest(
-            "VIEW", productIdRandom(), variantIdRandom(), "session-1",
-            "Desktop", "Chrome", "Brazil", "SP", "Sao Paulo", metadata
-        );
+		AnalyticsEventRequest request = new AnalyticsEventRequest("VIEW", productIdRandom(), variantIdRandom(),
+				"session-1", "Desktop", "Chrome", "Brazil", "SP", "Sao Paulo", metadata);
 
-        when(productRepository.findById(any())).thenReturn(Optional.of(new ProductEntity()));
-        when(userRepository.findById(any())).thenReturn(Optional.of(new UserEntity()));
+		when(productRepository.findById(any())).thenReturn(Optional.of(new ProductEntity()));
+		when(userRepository.findById(any())).thenReturn(Optional.of(new UserEntity()));
 
-        assertDoesNotThrow(() -> analyticsService.recordEvent(request));
-        verify(analyticsEventRepository).save(any(AnalyticsEventEntity.class));
-    }
+		assertDoesNotThrow(() -> analyticsService.recordEvent(request));
+		verify(analyticsEventRepository).save(any(AnalyticsEventEntity.class));
+	}
 
-    private UUID productIdRandom() { return UUID.randomUUID(); }
-    private UUID variantIdRandom() { return UUID.randomUUID(); }
+	private UUID productIdRandom() {
+		return UUID.randomUUID();
+	}
 
-    @Test
-    void getPerformanceMetrics_Success() {
-        Counter counter4xx = mock(Counter.class);
-        Counter counter5xx = mock(Counter.class);
-        Timer timer = mock(Timer.class);
-        
-        when(counter4xx.count()).thenReturn(10.0);
-        when(counter5xx.count()).thenReturn(5.0);
-        when(timer.count()).thenReturn(100L);
-        when(timer.mean(any())).thenReturn(50.0);
+	private UUID variantIdRandom() {
+		return UUID.randomUUID();
+	}
 
-        Search search4xx = mock(Search.class);
-        Search search5xx = mock(Search.class);
-        Search searchHttp = mock(Search.class);
+	@Test
+	void getPerformanceMetrics_Success() {
+		Counter counter4xx = mock(Counter.class);
+		Counter counter5xx = mock(Counter.class);
+		Timer timer = mock(Timer.class);
 
-        when(meterRegistry.find("api.errors.4xx")).thenReturn(search4xx);
-        when(search4xx.counter()).thenReturn(counter4xx);
-        
-        when(meterRegistry.find("api.errors.5xx")).thenReturn(search5xx);
-        when(search5xx.counter()).thenReturn(counter5xx);
-        
-        when(meterRegistry.find("http.server.requests")).thenReturn(searchHttp);
-        when(searchHttp.timer()).thenReturn(timer);
+		when(counter4xx.count()).thenReturn(10.0);
+		when(counter5xx.count()).thenReturn(5.0);
+		when(timer.count()).thenReturn(100L);
+		when(timer.mean(any())).thenReturn(50.0);
 
-        PerformanceMetricsResponse response = analyticsService.getPerformanceMetrics();
+		Search search4xx = mock(Search.class);
+		Search search5xx = mock(Search.class);
+		Search searchHttp = mock(Search.class);
 
-        assertNotNull(response);
-        assertEquals(100, response.totalRequests());
-        assertEquals(15.0, response.errorRate().doubleValue());
-    }
+		when(meterRegistry.find("api.errors.4xx")).thenReturn(search4xx);
+		when(search4xx.counter()).thenReturn(counter4xx);
 
-    @Test
-    void getDemographicMetrics_Success() {
-        when(userRepository.count()).thenReturn(100L);
-        
-        AnalyticsEventEntity event = new AnalyticsEventEntity();
-        event.setDeviceType("Mobile");
-        event.setState("SP");
-        
-        when(analyticsEventRepository.findByCreatedAtAfter(any())).thenReturn(List.of(event));
-        when(userRepository.findAll()).thenReturn(Collections.emptyList());
+		when(meterRegistry.find("api.errors.5xx")).thenReturn(search5xx);
+		when(search5xx.counter()).thenReturn(counter5xx);
 
-        DemographicMetricsResponse response = analyticsService.getDemographicMetrics();
+		when(meterRegistry.find("http.server.requests")).thenReturn(searchHttp);
+		when(searchHttp.timer()).thenReturn(timer);
 
-        assertNotNull(response);
-        
-        assertEquals(1L, response.devices().getOrDefault("Mobile", 0L));
+		PerformanceMetricsResponse response = analyticsService.getPerformanceMetrics();
 
-        assertEquals(1L, response.locations().getOrDefault("SP", 0L));
-    }
+		assertNotNull(response);
+		assertEquals(100, response.totalRequests());
+		assertEquals(15.0, response.errorRate().doubleValue());
+	}
 
-    @Test
-    void getDashboardMetrics_Success() {
-        when(productRepository.countByActiveTrue()).thenReturn(10L);
-        
-        Order order = mock(Order.class);
-        when(order.getStatus()).thenReturn(OrderStatus.PAID);
-        when(order.getTotalAmount()).thenReturn(BigDecimal.TEN);
-        when(order.getCreatedAt()).thenReturn(OffsetDateTime.now());
-        
-        when(orderRepository.findByCreatedAtAfter(any())).thenReturn(List.of(order));
-        when(orderItemRepository.findTopSellingProductsRaw(any(), any())).thenReturn(new ArrayList<>());
+	@Test
+	void getDemographicMetrics_Success() {
+		when(userRepository.count()).thenReturn(100L);
 
-        DashboardMetricsResponse response = analyticsService.getDashboardMetrics("30d");
+		AnalyticsEventEntity event = new AnalyticsEventEntity();
+		event.setDeviceType("Mobile");
+		event.setState("SP");
 
-        assertNotNull(response);
-        assertEquals(10L, response.activeProducts());
-        assertEquals(1, response.totalOrders());
-    }
+		when(analyticsEventRepository.findByCreatedAtAfter(any())).thenReturn(List.of(event));
+		when(userRepository.findAll()).thenReturn(Collections.emptyList());
 
-    @Test
-    void getFunnelMetrics_Success() {
-        when(analyticsEventRepository.countByEventTypeAndCreatedAtAfter(eq("VIEW"), any())).thenReturn(100L);
-        when(analyticsEventRepository.countByEventTypeAndCreatedAtAfter(eq("CART_ADD"), any())).thenReturn(50L);
-        when(orderJpaRepository.countAllOrdersAfter(any())).thenReturn(10L);
-        when(orderJpaRepository.countPaidOrdersAfter(any())).thenReturn(5L);
+		DemographicMetricsResponse response = analyticsService.getDemographicMetrics();
 
-        FunnelMetricsResponse response = analyticsService.getFunnelMetrics("30d");
+		assertNotNull(response);
 
-        assertNotNull(response);
-        assertEquals(100, response.productViews());
-        assertEquals(5.0, response.conversionRate().doubleValue());
-    }
+		assertEquals(1L, response.devices().getOrDefault("Mobile", 0L));
 
-    @Test
-    void getRetentionMetrics_Success() {
-        when(orderJpaRepository.sumTotalSales()).thenReturn(BigDecimal.valueOf(1000));
-        when(orderJpaRepository.countDistinctCustomers()).thenReturn(10L);
-        when(orderJpaRepository.countReturningCustomers()).thenReturn(2L);
-        when(orderJpaRepository.countByStatusNot(any())).thenReturn(20L);
+		assertEquals(1L, response.locations().getOrDefault("SP", 0L));
+	}
 
-        RetentionMetricsResponse response = analyticsService.getRetentionMetrics();
+	@Test
+	void getDashboardMetrics_Success() {
+		when(productRepository.countByActiveTrue()).thenReturn(10L);
 
-        assertNotNull(response);
-        assertEquals(20.0, response.returningRate().doubleValue());
-        assertEquals(100.0, response.lifetimeValue().doubleValue());
-    }
+		Order order = mock(Order.class);
+		when(order.getStatus()).thenReturn(OrderStatus.PAID);
+		when(order.getTotalAmount()).thenReturn(BigDecimal.TEN);
+		when(order.getCreatedAt()).thenReturn(OffsetDateTime.now());
 
-    @Test
-    void getProductPerformanceMetrics_Success() {
-        ProductEntity product = new ProductEntity();
-        UUID productId = UUID.randomUUID();
-        product.setId(productId);
-        product.setName("Produto Teste");
-        product.setPrice(BigDecimal.TEN);
-        
-        when(productRepository.findAll()).thenReturn(List.of(product));
-        
-        AnalyticsEventEntity event = new AnalyticsEventEntity();
-        event.setEventType("VIEW");
-        event.setProduct(product);
-        
-        when(analyticsEventRepository.findByCreatedAtAfter(any())).thenReturn(List.of(event));
+		when(orderRepository.findByCreatedAtAfter(any())).thenReturn(List.of(order));
+		when(orderItemRepository.findTopSellingProductsRaw(any(), any())).thenReturn(new ArrayList<>());
 
-        List<ProductPerformanceResponse> response = analyticsService.getProductPerformanceMetrics("30d");
+		DashboardMetricsResponse response = analyticsService.getDashboardMetrics("30d");
 
-        assertNotNull(response);
-        assertEquals(1, response.size());
-        assertEquals(1L, response.get(0).views());
-    }
+		assertNotNull(response);
+		assertEquals(10L, response.activeProducts());
+		assertEquals(1, response.totalOrders());
+	}
 
-    @ParameterizedTest
-    @MethodSource("customerProfileScenarios")
-    void shouldHandleCustomerProfileScenarios(CustomerProfileScenario scenario) {
-        // Arrange
-        if (scenario.userFound()) {
-            UserEntity user = new UserEntity();
-            user.setId(scenario.userId());
-            user.setName(scenario.name());
-            user.setEmail(scenario.email());
-            user.setCreatedAt(LocalDateTime.now().minusMonths(6));
-            when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.of(user));
-            
-            when(orderJpaRepository.findDistinctByUserIdOrderByCreatedAtDesc(scenario.userId())).thenReturn(Collections.emptyList());
-            when(favoriteRepository.findDistinctByUserId(scenario.userId())).thenReturn(Collections.emptyList());
-            when(cartRepository.findByUserId(scenario.userId())).thenReturn(Optional.empty());
-            when(viewHistoryRepository.findByUserIdOrderByViewedAtDesc(scenario.userId())).thenReturn(Collections.emptyList());
-        } else {
-            when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.empty());
-        }
+	@Test
+	void getFunnelMetrics_Success() {
+		when(analyticsEventRepository.countByEventTypeAndCreatedAtAfter(eq("VIEW"), any())).thenReturn(100L);
+		when(analyticsEventRepository.countByEventTypeAndCreatedAtAfter(eq("CART_ADD"), any())).thenReturn(50L);
+		when(orderJpaRepository.countAllOrdersAfter(any())).thenReturn(10L);
+		when(orderJpaRepository.countPaidOrdersAfter(any())).thenReturn(5L);
 
-        // Act
-        CustomerProfileResponse response = analyticsService.getCustomerProfile(scenario.email());
+		FunnelMetricsResponse response = analyticsService.getFunnelMetrics("30d");
 
-        // Assert
-        if (scenario.userFound()) {
-            assertNotNull(response);
-            assertEquals(scenario.name(), response.name());
-            assertEquals(scenario.email(), response.email());
-            assertNotNull(response.favoritedItems());
-            assertNotNull(response.currentCart());
-            assertNotNull(response.recentViews());
-        } else {
-            assertNull(response);
-        }
-    }
+		assertNotNull(response);
+		assertEquals(100, response.productViews());
+		assertEquals(5.0, response.conversionRate().doubleValue());
+	}
 
-    static Stream<CustomerProfileScenario> customerProfileScenarios() {
-        UUID id1 = UUID.randomUUID();
-        return Stream.of(
-            new CustomerProfileScenario(true, id1, "John Doe", "john@example.com", "Happy Path", null, "LOW"),
-            new CustomerProfileScenario(false, null, null, "unknown@example.com", "User Not Found", "NOT_FOUND", "MEDIUM")
-        );
-    }
+	@Test
+	void getRetentionMetrics_Success() {
+		when(orderJpaRepository.sumTotalSales()).thenReturn(BigDecimal.valueOf(1000));
+		when(orderJpaRepository.countDistinctCustomers()).thenReturn(10L);
+		when(orderJpaRepository.countReturningCustomers()).thenReturn(2L);
+		when(orderJpaRepository.countByStatusNot(any())).thenReturn(20L);
 
-    record CustomerProfileScenario(
-        boolean userFound,
-        UUID userId,
-        String name,
-        String email,
-        String description,
-        String expectedErrorType,
-        String securityLevel
-    ) {}
+		RetentionMetricsResponse response = analyticsService.getRetentionMetrics();
+
+		assertNotNull(response);
+		assertEquals(20.0, response.returningRate().doubleValue());
+		assertEquals(100.0, response.lifetimeValue().doubleValue());
+	}
+
+	@Test
+	void getProductPerformanceMetrics_Success() {
+		ProductEntity product = new ProductEntity();
+		UUID productId = UUID.randomUUID();
+		product.setId(productId);
+		product.setName("Produto Teste");
+		product.setPrice(BigDecimal.TEN);
+
+		when(productRepository.findAll()).thenReturn(List.of(product));
+
+		AnalyticsEventEntity event = new AnalyticsEventEntity();
+		event.setEventType("VIEW");
+		event.setProduct(product);
+
+		when(analyticsEventRepository.findByCreatedAtAfter(any())).thenReturn(List.of(event));
+
+		List<ProductPerformanceResponse> response = analyticsService.getProductPerformanceMetrics("30d");
+
+		assertNotNull(response);
+		assertEquals(1, response.size());
+		assertEquals(1L, response.get(0).views());
+	}
+
+	@ParameterizedTest
+	@MethodSource("customerProfileScenarios")
+	void shouldHandleCustomerProfileScenarios(CustomerProfileScenario scenario) {
+		// Arrange
+		if (scenario.userFound()) {
+			UserEntity user = new UserEntity();
+			user.setId(scenario.userId());
+			user.setName(scenario.name());
+			user.setEmail(scenario.email());
+			user.setCreatedAt(LocalDateTime.now().minusMonths(6));
+			when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.of(user));
+
+			when(orderJpaRepository.findDistinctByUserIdOrderByCreatedAtDesc(scenario.userId()))
+					.thenReturn(Collections.emptyList());
+			when(favoriteRepository.findDistinctByUserId(scenario.userId())).thenReturn(Collections.emptyList());
+			when(cartRepository.findByUserId(scenario.userId())).thenReturn(Optional.empty());
+			when(viewHistoryRepository.findByUserIdOrderByViewedAtDesc(scenario.userId()))
+					.thenReturn(Collections.emptyList());
+		} else {
+			when(userRepository.findByEmail(scenario.email())).thenReturn(Optional.empty());
+		}
+
+		// Act
+		CustomerProfileResponse response = analyticsService.getCustomerProfile(scenario.email());
+
+		// Assert
+		if (scenario.userFound()) {
+			assertNotNull(response);
+			assertEquals(scenario.name(), response.name());
+			assertEquals(scenario.email(), response.email());
+			assertNotNull(response.favoritedItems());
+			assertNotNull(response.currentCart());
+			assertNotNull(response.recentViews());
+		} else {
+			assertNull(response);
+		}
+	}
+
+	static Stream<CustomerProfileScenario> customerProfileScenarios() {
+		UUID id1 = UUID.randomUUID();
+		return Stream.of(
+				new CustomerProfileScenario(true, id1, "John Doe", "john@example.com", "Happy Path", null, "LOW"),
+				new CustomerProfileScenario(false, null, null, "unknown@example.com", "User Not Found", "NOT_FOUND",
+						"MEDIUM"));
+	}
+
+	record CustomerProfileScenario(boolean userFound, UUID userId, String name, String email, String description,
+			String expectedErrorType, String securityLevel) {
+	}
 }

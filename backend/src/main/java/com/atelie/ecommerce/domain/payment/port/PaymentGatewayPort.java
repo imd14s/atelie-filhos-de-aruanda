@@ -1,95 +1,70 @@
 package com.atelie.ecommerce.domain.payment.port;
 
-
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+
 import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
 import com.atelie.ecommerce.domain.payment.model.SavedCard;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;
 import com.atelie.ecommerce.domain.payment.model.TransactionSearchResult;
+
 /**
- * Porta de domínio para abstrair as operações de gateways de pagamento.
- * Permite que o sistema seja independente de um provedor específico (Mercado Pago, Stripe, etc).
+ * Porta de domínio para abstrair as operações de gateways de pagamento. Permite
+ * que o sistema seja independente de um provedor específico (Mercado Pago,
+ * Stripe, etc).
  */
 public interface PaymentGatewayPort {
 
-    /**
-     * Obtém ou cria um ID de cliente no gateway para o usuário informado.
-     */
-    String getOrCreateCustomerId(UUID userId);
+	/** Obtém ou cria um ID de cliente no gateway para o usuário informado. */
+	String getOrCreateCustomerId(UUID userId);
 
-    /**
-     * Salva um cartão no perfil do cliente do gateway.
-     */
-    SavedCard saveCard(String customerId, String cardToken);
+	/** Salva um cartão no perfil do cliente do gateway. */
+	SavedCard saveCard(String customerId, String cardToken);
 
-    /**
-     * Lista cartões salvos do cliente.
-     */
-    List<SavedCard> listCards(String customerId);
+	/** Lista cartões salvos do cliente. */
+	List<SavedCard> listCards(String customerId);
 
-    /**
-     * Cria um token de cartão a partir de um cardId salvo (One-Click Pay).
-     */
-    String createCardToken(String customerId, String cardId, String securityCode);
-    
-    /**
-     * Deleta um cartão do perfil do cliente.
-     */
-    void deleteCard(String customerId, String cardId);
+	/** Cria um token de cartão a partir de um cardId salvo (One-Click Pay). */
+	String createCardToken(String customerId, String cardId, String securityCode);
 
-    /**
-     * Processa um pagamento (PIX, Crédito, etc) baseado no modelo de domínio.
-     */
-    TransactionResult processPayment(PaymentRequest request);
+	/** Deleta um cartão do perfil do cliente. */
+	void deleteCard(String customerId, String cardId);
 
-    /**
-     * Realiza o estorno (parcial ou total) de um pagamento.
-     */
-    TransactionResult refund(String externalId, BigDecimal amount);
+	/** Processa um pagamento (PIX, Crédito, etc) baseado no modelo de domínio. */
+	TransactionResult processPayment(PaymentRequest request);
 
-    /**
-     * Busca um pagamento pela referência externa (Merchant Order ID).
-     */
-    TransactionResult searchByReference(String externalReference);
+	/** Realiza o estorno (parcial ou total) de um pagamento. */
+	TransactionResult refund(String externalId, BigDecimal amount);
 
-    /**
-     * Obtém as opções de parcelamento para um valor e bin de cartão.
-     */
-    TransactionResult getInstallments(BigDecimal amount, String bin, String paymentMethodId);
+	/** Busca um pagamento pela referência externa (Merchant Order ID). */
+	TransactionResult searchByReference(String externalReference);
 
-    /**
-     * Busca transações de forma paginada para gestão administrativa.
-     */
-    TransactionSearchResult searchTransactions(int page, int size);
+	/** Obtém as opções de parcelamento para um valor e bin de cartão. */
+	TransactionResult getInstallments(BigDecimal amount, String bin, String paymentMethodId);
 
-    /**
-     * Busca um pagamento específico pelo seu ID no provedor externo.
-     */
-    TransactionResult findByExternalId(String externalId, boolean isLiveMode);
+	/** Busca transações de forma paginada para gestão administrativa. */
+	TransactionSearchResult searchTransactions(int page, int size);
 
-    // ========== Assinaturas Recorrentes ==========
+	/** Busca um pagamento específico pelo seu ID no provedor externo. */
+	TransactionResult findByExternalId(String externalId, boolean isLiveMode);
 
-    /**
-     * Cria uma assinatura recorrente no gateway.
-     * @return ID da assinatura no gateway
-     */
-    String createSubscription(Map<String, Object> subscriptionData);
+	// ========== Assinaturas Recorrentes ==========
 
-    /**
-     * Cancela uma assinatura no gateway.
-     */
-    void cancelSubscription(String subscriptionId);
+	/**
+	 * Cria uma assinatura recorrente no gateway.
+	 *
+	 * @return ID da assinatura no gateway
+	 */
+	String createSubscription(Map<String, Object> subscriptionData);
 
-    /**
-     * Busca uma assinatura pelo ID.
-     */
-    Map<String, Object> getSubscription(String subscriptionId);
+	/** Cancela uma assinatura no gateway. */
+	void cancelSubscription(String subscriptionId);
 
-    /**
-     * Processa uma cobrança de assinatura.
-     */
-    TransactionResult chargeSubscription(String subscriptionId, BigDecimal amount);
+	/** Busca uma assinatura pelo ID. */
+	Map<String, Object> getSubscription(String subscriptionId);
+
+	/** Processa uma cobrança de assinatura. */
+	TransactionResult chargeSubscription(String subscriptionId, BigDecimal amount);
 }

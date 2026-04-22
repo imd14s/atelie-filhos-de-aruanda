@@ -1,8 +1,11 @@
 package com.atelie.ecommerce.api.marketing;
 
 import java.util.UUID;
-import jakarta.validation.Valid;
+
 import lombok.RequiredArgsConstructor;
+
+import jakarta.validation.Valid;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -17,13 +20,15 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
 import com.atelie.ecommerce.application.dto.marketing.EmailTemplateRequest;
 import com.atelie.ecommerce.application.dto.marketing.EmailTemplateResponse;
 import com.atelie.ecommerce.application.service.marketing.EmailTemplateService;
 import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
 
 /**
- * Controller para gerenciamento de templates de entity-mail de marketing entity automação.
+ * Controller para gerenciamento de templates de entity-mail de marketing entity
+ * automação.
  */
 @RestController
 @RequestMapping("/api/marketing/email-templates")
@@ -31,33 +36,33 @@ import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
 @PreAuthorize("hasRole('ADMIN') or hasRole('EMPLOYEE')")
 public class EmailTemplateController {
 
-    private final EmailTemplateService templateService;
+	private final EmailTemplateService templateService;
 
-    @GetMapping
-    public Page<EmailTemplateResponse> listAll(@PageableDefault(size = 20) Pageable pageable) {
-        return templateService.getAllTemplates(pageable).map(EmailTemplateResponse::fromDomain);
-    }
+	@GetMapping
+	public Page<EmailTemplateResponse> listAll(@PageableDefault(size = 20) Pageable pageable) {
+		return templateService.getAllTemplates(pageable).map(EmailTemplateResponse::fromDomain);
+	}
 
-    @GetMapping("/{id}")
-    public EmailTemplateResponse getById(@PathVariable UUID entityId) {
-        return EmailTemplateResponse.fromDomain(templateService.getTemplateById(id));
-    }
+	@GetMapping("/{id}")
+	public EmailTemplateResponse getById(@PathVariable UUID entityId) {
+		return EmailTemplateResponse.fromDomain(templateService.getTemplateById(id));
+	}
 
-    @PostMapping
-    public ResponseEntity<EmailTemplateResponse> create(@Valid @RequestBody EmailTemplateRequest request) {
-        EmailTemplate template = templateService.saveTemplate(request.toDomain(null));
-        return ResponseEntity.status(HttpStatus.CREATED).body(EmailTemplateResponse.fromDomain(template));
-    }
+	@PostMapping
+	public ResponseEntity<EmailTemplateResponse> create(@Valid @RequestBody EmailTemplateRequest request) {
+		EmailTemplate template = templateService.saveTemplate(request.toDomain(null));
+		return ResponseEntity.status(HttpStatus.CREATED).body(EmailTemplateResponse.fromDomain(template));
+	}
 
-    @PutMapping("/{id}")
-    public EmailTemplateResponse update(@PathVariable UUID entityId, @Valid @RequestBody EmailTemplateRequest request) {
-        EmailTemplate template = templateService.saveTemplate(request.toDomain(id));
-        return EmailTemplateResponse.fromDomain(template);
-    }
+	@PutMapping("/{id}")
+	public EmailTemplateResponse update(@PathVariable UUID entityId, @Valid @RequestBody EmailTemplateRequest request) {
+		EmailTemplate template = templateService.saveTemplate(request.toDomain(id));
+		return EmailTemplateResponse.fromDomain(template);
+	}
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID entityId) {
-        templateService.deleteTemplate(id);
-        return ResponseEntity.noContent().build();
-    }
+	@DeleteMapping("/{id}")
+	public ResponseEntity<Void> delete(@PathVariable UUID entityId) {
+		templateService.deleteTemplate(id);
+		return ResponseEntity.noContent().build();
+	}
 }

@@ -1,8 +1,12 @@
 package com.atelie.ecommerce.api;
 
-import com.atelie.ecommerce.application.dto.shipping.ShippingQuoteRequest;
-import com.atelie.ecommerce.domain.shipping.model.ShippingQuoteVO;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.math.BigDecimal;
+
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,66 +17,52 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.math.BigDecimal;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import com.atelie.ecommerce.application.dto.shipping.ShippingQuoteRequest;
+import com.atelie.ecommerce.domain.shipping.model.ShippingQuoteVO;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 public class StorefrontIntegrationTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+	@Autowired
+	private MockMvc mockMvc;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+	@Autowired
+	private ObjectMapper objectMapper;
 
-    @MockBean
-    private com.atelie.ecommerce.application.service.shipping.ShippingService shippingService;
+	@MockBean
+	private com.atelie.ecommerce.application.service.shipping.ShippingService shippingService;
 
-    @Test
-    void healthCheck_ShouldReturnUp() throws Exception {
-        mockMvc.perform(get("/api/health")
-                        .accept(MediaType.parseMediaType("text/plain;charset=UTF-8")))
-                .andExpect(status().isOk())
-                .andExpect(content().string("OK"));
-    }
+	@Test
+	void healthCheck_ShouldReturnUp() throws Exception {
+		mockMvc.perform(get("/api/health").accept(MediaType.parseMediaType("text/plain;charset=UTF-8")))
+				.andExpect(status().isOk()).andExpect(content().string("OK"));
+	}
 
-    @Test
-    void shippingQuote_WithValidData_ShouldReturnQuote() throws Exception {
-        ShippingQuoteRequest request = new ShippingQuoteRequest();
-        request.setCep("04571010");
-        request.setSubtotal(new BigDecimal("100.00"));
+	@Test
+	void shippingQuote_WithValidData_ShouldReturnQuote() throws Exception {
+		ShippingQuoteRequest request = new ShippingQuoteRequest();
+		request.setCep("04571010");
+		request.setSubtotal(new BigDecimal("100.00"));
 
-        // Mock legitimate response
-        ShippingQuoteVO mockResponse = new ShippingQuoteVO(
-                "TestProvider",
-                true,
-                false,
-                BigDecimal.TEN,
-                BigDecimal.valueOf(100),
-                new java.util.ArrayList<>());
+		// Mock legitimate response
+		ShippingQuoteVO mockResponse = new ShippingQuoteVO("TestProvider", true, false, BigDecimal.TEN,
+				BigDecimal.valueOf(100), new java.util.ArrayList<>());
 
-        Mockito.when(shippingService.quote(Mockito.anyString(), Mockito.any(), Mockito.any(), Mockito.any()))
-                .thenReturn(mockResponse);
+		Mockito.when(shippingService.quote(Mockito.anyString(), Mockito.any(), Mockito.any(), Mockito.any()))
+				.thenReturn(mockResponse);
 
-        mockMvc.perform(post("/api/shipping/quotes")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk());
-    }
+		mockMvc.perform(post("/api/shipping/quotes").contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request))).andExpect(status().isOk());
+	}
 
-    @Test
-    void shippingQuote_InvalidCep_ShouldReturnUnprocessableEntity() throws Exception {
-        String invalidJson = "{\"zipCode\": \"\", \"items\": []}";
+	@Test
+	void shippingQuote_InvalidCep_ShouldReturnUnprocessableEntity() throws Exception {
+		String invalidJson = "{\"zipCode\": \"\", \"items\": []}";
 
-        mockMvc.perform(post("/api/shipping/quotes")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(invalidJson))
-                .andExpect(status().isUnprocessableEntity());
-    }
+		mockMvc.perform(post("/api/shipping/quotes").contentType(MediaType.APPLICATION_JSON).content(invalidJson))
+				.andExpect(status().isUnprocessableEntity());
+	}
 }

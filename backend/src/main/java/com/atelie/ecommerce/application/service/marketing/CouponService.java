@@ -1,6 +1,5 @@
 package com.atelie.ecommerce.application.service.marketing;
 
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -9,218 +8,223 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import com.atelie.ecommerce.domain.catalog.repository.ProductVariantRepository;
 import com.atelie.ecommerce.domain.marketing.gateway.CouponGateway;
 import com.atelie.ecommerce.domain.marketing.gateway.CouponUserUsageGateway;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 import com.atelie.ecommerce.domain.subscription.service.SubscriptionValidationService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class CouponService {
 
-    private final CouponGateway couponGateway;
-    private final ProductVariantRepository variantRepository;
-    private final CouponUserUsageGateway couponUserUsageGateway;
-    private final SubscriptionValidationService subscriptionValidationService;
+	private final CouponGateway couponGateway;
+	private final ProductVariantRepository variantRepository;
+	private final CouponUserUsageGateway couponUserUsageGateway;
+	private final SubscriptionValidationService subscriptionValidationService;
 
-    @Transactional(readOnly = true)
-    public org.springframework.data.domain.Page<Coupon> getAll(org.springframework.data.domain.Pageable pageable) {
-        return couponGateway.findAll(pageable);
-    }
+	@Transactional(readOnly = true)
+	public org.springframework.data.domain.Page<Coupon> getAll(org.springframework.data.domain.Pageable pageable) {
+		return couponGateway.findAll(pageable);
+	}
 
-@Transactional
-public Coupon create(Coupon coupon) {
-    if (couponGateway.findByCode(coupon.getCode()).isPresent()) {
-        throw new IllegalArgumentException("Código de cupom já existe.");
-    }
+	@Transactional
+	public Coupon create(Coupon coupon) {
+		if (couponGateway.findByCode(coupon.getCode()).isPresent()) {
+			throw new IllegalArgumentException("Código de cupom já existe.");
+		}
 
-    if (coupon.getType() == Coupon.CouponType.PERCENTAGE
-            && coupon.getValue() != null
-            && coupon.getValue().compareTo(new BigDecimal("50")) > 0) {
-        throw new IllegalArgumentException("Desconto máximo permitido é 50%");
-    }
+		if (coupon.getType() == Coupon.CouponType.PERCENTAGE && coupon.getValue() != null
+				&& coupon.getValue().compareTo(new BigDecimal("50")) > 0) {
+			throw new IllegalArgumentException("Desconto máximo permitido é 50%");
+		}
 
-    if (coupon.getUsedCount() == null) {
-        coupon.setUsedCount(0);
-    }
-    if (coupon.getActive() == null) {
-        coupon.setActive(true);
-    }
-    if (coupon.getIsPublic() == null) {
-        coupon.setIsPublic(true);
-    }
-    return couponGateway.save(coupon);
-}
+		if (coupon.getUsedCount() == null) {
+			coupon.setUsedCount(0);
+		}
+		if (coupon.getActive() == null) {
+			coupon.setActive(true);
+		}
+		if (coupon.getIsPublic() == null) {
+			coupon.setIsPublic(true);
+		}
+		return couponGateway.saveEntity(coupon);
+	}
 
-    @Transactional(readOnly = true)
-    public Optional<Coupon> findById(UUID id) {
-        return couponGateway.findById(id);
-    }
+	@Transactional(readOnly = true)
+	public Optional<Coupon> findById(UUID couponId) {
+		return couponGateway.findById(couponId);
+	}
 
-    @Transactional(readOnly = true)
-    public Optional<Coupon> findByCode(String code) {
-        return couponGateway.findByCode(code);
-    }
+	@Transactional(readOnly = true)
+	public Optional<Coupon> findByCode(String code) {
+		return couponGateway.findByCode(code);
+	}
 
-    @Transactional
-    public Coupon update(UUID id, Coupon details) {
-        return couponGateway.findById(id).map(existing -> {
-            existing.setCode(details.getCode());
-            existing.setType(details.getType());
-            existing.setValue(details.getValue());
-            existing.setUsageLimit(details.getUsageLimit());
-            existing.setUsageLimitPerUser(details.getUsageLimitPerUser());
-            existing.setMinPurchaseValue(details.getMinPurchaseValue());
-            existing.setStartDate(details.getStartDate());
-            existing.setEndDate(details.getEndDate());
-            existing.setOwnerId(details.getOwnerId());
-            existing.setActive(details.getActive());
-            existing.setValidProductIds(details.getValidProductIds());
-            existing.setIsPublic(details.getIsPublic());
-            existing.setRequiresSubscription(details.getRequiresSubscription());
-            return couponGateway.save(existing);
-        }).orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Cupom não encontrado."));
-    }
+	@Transactional
+	public Coupon update(UUID couponId, Coupon details) {
+		return couponGateway.findById(couponId).map(existing -> {
+			existing.setCode(details.getCode());
+			existing.setType(details.getType());
+			existing.setValue(details.getValue());
+			existing.setUsageLimit(details.getUsageLimit());
+			existing.setUsageLimitPerUser(details.getUsageLimitPerUser());
+			existing.setMinPurchaseValue(details.getMinPurchaseValue());
+			existing.setStartDate(details.getStartDate());
+			existing.setEndDate(details.getEndDate());
+			existing.setOwnerId(details.getOwnerId());
+			existing.setActive(details.getActive());
+			existing.setValidProductIds(details.getValidProductIds());
+			existing.setIsPublic(details.getIsPublic());
+			existing.setRequiresSubscription(details.getRequiresSubscription());
+			return couponGateway.saveEntity(existing);
+		}).orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Cupom não encontrado."));
+	}
 
-    @Transactional
-    public Coupon updateStatus(UUID id, boolean active) {
-        return couponGateway.findById(id).map(coupon -> {
-            coupon.setActive(active);
-            return couponGateway.save(coupon);
-        }).orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Cupom não encontrado."));
-    }
+	@Transactional
+	public Coupon updateStatus(UUID couponId, boolean active) {
+		return couponGateway.findById(couponId).map(coupon -> {
+			coupon.setActive(active);
+			return couponGateway.saveEntity(coupon);
+		}).orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Cupom não encontrado."));
+	}
 
-    @Transactional
-    public void delete(UUID id) {
-        if (couponGateway.existsById(id)) {
-            couponGateway.deleteById(id);
-        } else {
-            throw new com.atelie.ecommerce.domain.exception.NotFoundException("Cupom não encontrado.");
-        }
-    }
+	@Transactional
+	public void delete(UUID couponId) {
+		if (couponGateway.existsById(couponId)) {
+			couponGateway.deleteById(couponId);
+		} else {
+			throw new com.atelie.ecommerce.domain.exception.NotFoundException("Cupom não encontrado.");
+		}
+	}
 
-    @Transactional(readOnly = true)
-    public Page<Coupon> getMyCoupons(UUID userId, Pageable pageable) {
-        return couponGateway.findMyCoupons(userId, pageable);
-    }
+	@Transactional(readOnly = true)
+	public Page<Coupon> getMyCoupons(UUID userId, Pageable pageable) {
+		return couponGateway.findMyCoupons(userId, pageable);
+	}
 
-    public CouponValidationResult validate(String code, UUID userId, BigDecimal cartTotal, List<String> cartProductIds) {
-        Coupon coupon = couponGateway.findByCode(code)
-                .orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Cupom não encontrado."));
+	public CouponValidationResult validate(String code, UUID userId, BigDecimal cartTotal,
+			List<String> cartProductIds) {
+		Coupon coupon = couponGateway.findByCode(code).orElseThrow(
+				() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Cupom não encontrado."));
 
-        // 1. Expiry
-        if (coupon.getEndDate() != null && coupon.getEndDate().isBefore(LocalDateTime.now())) {
-            return CouponValidationResult.invalid("Este cupom expirou.");
-        }
+		// 1. Expiry
+		if (coupon.getEndDate() != null && coupon.getEndDate().isBefore(LocalDateTime.now())) {
+			return CouponValidationResult.invalid("Este cupom expirou.");
+		}
 
-        // 2. Total Usage Limit
-        if (coupon.getUsageLimit() != null && coupon.getUsedCount() >= coupon.getUsageLimit()) {
-            return CouponValidationResult.invalid("Este cupom atingiu o limite de uso.");
-        }
+		// 2. Total Usage Limit
+		if (coupon.getUsageLimit() != null && coupon.getUsedCount() >= coupon.getUsageLimit()) {
+			return CouponValidationResult.invalid("Este cupom atingiu o limite de uso.");
+		}
 
-        // 3. Min Purchase
-        if (coupon.getMinPurchaseValue() != null && cartTotal.compareTo(coupon.getMinPurchaseValue()) < 0) {
-            return CouponValidationResult.invalid("Valor mínimo para este cupom: R$ " + coupon.getMinPurchaseValue());
-        }
+		// 3. Min Purchase
+		if (coupon.getMinPurchaseValue() != null && cartTotal.compareTo(coupon.getMinPurchaseValue()) < 0) {
+			return CouponValidationResult.invalid("Valor mínimo para este cupom: R$ " + coupon.getMinPurchaseValue());
+		}
 
-// 4. Public vs Exclusive (isPublic)
-    if (Boolean.FALSE.equals(coupon.getIsPublic())) {
-        if (coupon.getOwnerId() == null || !userId.equals(coupon.getOwnerId())) {
-            return CouponValidationResult.invalid("Este cupom é exclusivo.");
-        }
-    }
+		// 4. Public vs Exclusive (isPublic)
+		if (Boolean.FALSE.equals(coupon.getIsPublic())) {
+			if (coupon.getOwnerId() == null || !userId.equals(coupon.getOwnerId())) {
+				return CouponValidationResult.invalid("Este cupom é exclusivo.");
+			}
+		}
 
-    // 4.1 Anti auto-compra: Creator não pode usar próprio cupom
-    if (coupon.getOwnerId() != null && userId != null && coupon.getOwnerId().equals(userId)) {
-        return CouponValidationResult.invalid("Criadores não podem usar seus próprios cupons.");
-    }
+		// 4.1 Anti auto-compra: Creator não pode usar próprio cupom
+		if (coupon.getOwnerId() != null && userId != null && coupon.getOwnerId().equals(userId)) {
+			return CouponValidationResult.invalid("Criadores não podem usar seus próprios cupons.");
+		}
 
-    // 5. Subscription requirement
-        if (Boolean.TRUE.equals(coupon.getRequiresSubscription())) {
-            boolean hasActiveSubscription = subscriptionValidationService.hasActiveSubscription(userId);
-            if (!hasActiveSubscription) {
-                return CouponValidationResult.invalid("Este cupom requer assinatura ativa.");
-            }
-        }
+		// 5. Subscription requirement
+		if (Boolean.TRUE.equals(coupon.getRequiresSubscription())) {
+			boolean hasActiveSubscription = subscriptionValidationService.hasActiveSubscription(userId);
+			if (!hasActiveSubscription) {
+				return CouponValidationResult.invalid("Este cupom requer assinatura ativa.");
+			}
+		}
 
-        // 6. Per-user usage limit
-        if (coupon.getUsageLimitPerUser() != null && coupon.getUsageLimitPerUser() > 0) {
-            int userUsageCount = couponUserUsageGateway.getUsageCount(coupon.getId(), userId);
-            if (userUsageCount >= coupon.getUsageLimitPerUser()) {
-                return CouponValidationResult.invalid("Você atingiu o limite de uso deste cupom.");
-            }
-        }
+		// 6. Per-user usage limit
+		if (coupon.getUsageLimitPerUser() != null && coupon.getUsageLimitPerUser() > 0) {
+			int userUsageCount = couponUserUsageGateway.getUsageCount(coupon.getId(), userId);
+			if (userUsageCount >= coupon.getUsageLimitPerUser()) {
+				return CouponValidationResult.invalid("Você atingiu o limite de uso deste cupom.");
+			}
+		}
 
-        // 7. Product Restrictions
-        List<UUID> validIds = coupon.getValidProductIds();
-        if (validIds != null && !validIds.isEmpty()) {
-            if (cartProductIds == null || cartProductIds.isEmpty()) {
-                return CouponValidationResult.invalid("Este cupom é válido apenas para produtos específicos.");
-            }
+		// 7. Product Restrictions
+		List<UUID> validIds = coupon.getValidProductIds();
+		if (validIds != null && !validIds.isEmpty()) {
+			if (cartProductIds == null || cartProductIds.isEmpty()) {
+				return CouponValidationResult.invalid("Este cupom é válido apenas para produtos específicos.");
+			}
 
-            Set<UUID> resolvedProductIds = new HashSet<>();
-            for (String idStr : cartProductIds) {
-                try {
-                    UUID rawId = UUID.fromString(idStr);
-                    resolvedProductIds.add(rawId);
-                    variantRepository.findById(rawId).ifPresent(v -> {
-                        if (v.getProductId() != null) {
-                            resolvedProductIds.add(v.getProductId());
-                        }
-                    });
-                } catch (Exception ignored) {}
-            }
+			Set<UUID> resolvedProductIds = new HashSet<>();
+			for (String idStr : cartProductIds) {
+				try {
+					UUID rawId = UUID.fromString(idStr);
+					resolvedProductIds.add(rawId);
+					variantRepository.findById(rawId).ifPresent(v -> {
+						if (v.getProductId() != null) {
+							resolvedProductIds.add(v.getProductId());
+						}
+					});
+				} catch (Exception ignored) {
+				}
+			}
 
-            boolean hasValidProduct = resolvedProductIds.stream().anyMatch(validIds::contains);
-            if (!hasValidProduct) {
-                return CouponValidationResult.invalid("Este cupom não é válido para os produtos no seu carrinho.");
-            }
-        }
+			boolean hasValidProduct = resolvedProductIds.stream().anyMatch(validIds::contains);
+			if (!hasValidProduct) {
+				return CouponValidationResult.invalid("Este cupom não é válido para os produtos no seu carrinho.");
+			}
+		}
 
-        BigDecimal discountAmount = calculateDiscount(coupon, cartTotal);
-        return CouponValidationResult.valid(coupon, discountAmount);
-    }
+		BigDecimal discountAmount = calculateDiscount(coupon, cartTotal);
+		return CouponValidationResult.valid(coupon, discountAmount);
+	}
 
-    private BigDecimal calculateDiscount(Coupon coupon, BigDecimal cartTotal) {
-        if (Coupon.CouponType.FIXED.equals(coupon.getType())) {
-            return coupon.getValue().min(cartTotal);
-        } else if (Coupon.CouponType.PERCENTAGE.equals(coupon.getType())) {
-            return cartTotal.multiply(coupon.getValue()).divide(new BigDecimal("100"), 2, java.math.RoundingMode.HALF_UP);
-        }
-        return BigDecimal.ZERO;
-    }
+	private BigDecimal calculateDiscount(Coupon coupon, BigDecimal cartTotal) {
+		if (Coupon.CouponType.FIXED.equals(coupon.getType())) {
+			return coupon.getValue().min(cartTotal);
+		} else if (Coupon.CouponType.PERCENTAGE.equals(coupon.getType())) {
+			return cartTotal.multiply(coupon.getValue()).divide(new BigDecimal("100"), 2,
+					java.math.RoundingMode.HALF_UP);
+		}
+		return BigDecimal.ZERO;
+	}
 
-    @Transactional
-    public void incrementUsage(String code, UUID userId) {
-        couponGateway.findByCode(code).ifPresent(coupon -> {
-            coupon.setUsedCount((coupon.getUsedCount() != null ? coupon.getUsedCount() : 0) + 1);
-            couponGateway.save(coupon);
-            
-            if (userId != null) {
-                couponUserUsageGateway.incrementUsage(coupon.getId(), userId);
-            }
-        });
-    }
+	@Transactional
+	public void incrementUsage(String code, UUID userId) {
+		couponGateway.findByCode(code).ifPresent(coupon -> {
+			coupon.setUsedCount((coupon.getUsedCount() != null ? coupon.getUsedCount() : 0) + 1);
+			couponGateway.saveEntity(coupon);
 
-    @Transactional
-    public void decrementUsage(String code, UUID userId) {
-        couponGateway.findByCode(code).ifPresent(coupon -> {
-            if (coupon.getUsedCount() != null && coupon.getUsedCount() > 0) {
-                coupon.setUsedCount(coupon.getUsedCount() - 1);
-                couponGateway.save(coupon);
-            }
-            
-            if (userId != null) {
-                couponUserUsageGateway.decrementUsage(coupon.getId(), userId);
-            }
-        });
-    }
+			if (userId != null) {
+				couponUserUsageGateway.incrementUsage(coupon.getId(), userId);
+			}
+		});
+	}
+
+	@Transactional
+	public void decrementUsage(String code, UUID userId) {
+		couponGateway.findByCode(code).ifPresent(coupon -> {
+			if (coupon.getUsedCount() != null && coupon.getUsedCount() > 0) {
+				coupon.setUsedCount(coupon.getUsedCount() - 1);
+				couponGateway.saveEntity(coupon);
+			}
+
+			if (userId != null) {
+				couponUserUsageGateway.decrementUsage(coupon.getId(), userId);
+			}
+		});
+	}
 }

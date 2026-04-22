@@ -1,33 +1,35 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing;
 
-
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailQueueEntity;
+
 @Repository
 public interface JpaEmailQueueRepository extends JpaRepository<EmailQueueEntity, UUID> {
 
-    @Query("SELECT e FROM EmailQueueEntity e WHERE e.status = 'PENDING' AND e.scheduledAt <= :now " +
-           "AND (e.lastAttemptAt IS NULL OR e.lastAttemptAt <= :retryThreshold) " +
-           "ORDER BY e.priority DESC, e.scheduledAt ASC")
-    List<EmailQueueEntity> findPendingEmails(LocalDateTime now, LocalDateTime retryThreshold);
+	@Query("SELECT e FROM EmailQueueEntity e WHERE e.status = 'PENDING' AND e.scheduledAt <= :now "
+			+ "AND (e.lastAttemptAt IS NULL OR e.lastAttemptAt <= :retryThreshold) "
+			+ "ORDER BY e.priority DESC, e.scheduledAt ASC")
+	List<EmailQueueEntity> findPendingEmails(LocalDateTime now, LocalDateTime retryThreshold);
 
-    long countByStatusAndSentAtAfter(EmailQueue.EmailStatus status, LocalDateTime startOfDay);
+	long countByStatusAndSentAtAfter(EmailQueue.EmailStatus status, LocalDateTime startOfDay);
 
-    long countByCampaignIdAndStatus(UUID campaignId, EmailQueue.EmailStatus status);
+	long countByCampaignIdAndStatus(UUID campaignId, EmailQueue.EmailStatus status);
 
-    List<EmailQueueEntity> findByCampaignIdAndStatus(UUID campaignId, EmailQueue.EmailStatus status);
+	List<EmailQueueEntity> findByCampaignIdAndStatus(UUID campaignId, EmailQueue.EmailStatus status);
 
-    boolean existsByRecipientAndTypeAndStatus(String recipient, String type, EmailQueue.EmailStatus status);
+	boolean existsByRecipientAndTypeAndStatus(String recipient, String type, EmailQueue.EmailStatus status);
 
-    boolean existsByRecipientAndSubject(String recipient, String subject);
+	boolean existsByRecipientAndSubject(String recipient, String subject);
 
-    List<EmailQueueEntity> findByStatus(EmailQueue.EmailStatus status);
+	List<EmailQueueEntity> findByStatus(EmailQueue.EmailStatus status);
 
-    long countByStatus(EmailQueue.EmailStatus status);
+	long countByStatus(EmailQueue.EmailStatus status);
 }

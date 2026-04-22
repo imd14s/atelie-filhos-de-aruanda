@@ -8,8 +8,8 @@ import org.springframework.test.context.ActiveProfiles;
 @ActiveProfiles("test")
 class EcommerceApplicationTests {
 
-    @Test
-    void contextLoads() {
-        // Se o contexto carregar sem erros, este teste passa.
-    }
+	@Test
+	void contextLoads() {
+		// Se o contexto carregar sem erros, este teste passa.
+	}
 }

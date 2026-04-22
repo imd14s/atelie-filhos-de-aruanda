@@ -1,12 +1,15 @@
 package com.atelie.ecommerce.api.settings;
 
 import java.util.List;
-import java.util.stream.Collectors;
 import java.util.UUID;
+import java.util.stream.Collectors;
+
 import jakarta.validation.Valid;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
 import com.atelie.ecommerce.application.dto.common.StatusUpdateRequest;
 import com.atelie.ecommerce.application.dto.settings.InstallmentConfigResponse;
 import com.atelie.ecommerce.application.dto.settings.PaymentProviderRequest;
@@ -16,93 +19,67 @@ import com.atelie.ecommerce.domain.payment.model.InstallmentConfig;
 import com.atelie.ecommerce.domain.payment.model.PaymentProvider;
 
 /**
- * Controller para gestão de configurações de pagamento.
- * Todos os endpoints requerem permissão de ADMIN.
- * Sensibiliza automaticamente campos confidenciais na resposta.
+ * Controller para gestão de configurações de pagamento. Todos os endpoints
+ * requerem permissão de ADMIN. Sensibiliza automaticamente campos confidenciais
+ * na resposta.
  */
 @RestController
 @RequestMapping("/api/settings/payment")
 @PreAuthorize("hasRole('ADMIN')")
 public class PaymentSettingsController {
- 
-    private final PaymentSettingsService paymentService;
- 
-    public PaymentSettingsController(PaymentSettingsService paymentService) {
-        this.paymentService = paymentService;
-    }
- 
-    /**
-     * Lista todos os provedores de pagamento com campos sensíveis mascarados.
-     */
-    @GetMapping
-    public ResponseEntity<List<PaymentProviderResponse>> getAll() {
-        List<PaymentProviderResponse> responses = paymentService.findAll().stream()
-                .map(this::toResponse)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(responses);
-    }
- 
-    /**
-     * Atualiza um provedor de pagamento usando DTO profissional.
-     */
-    @PutMapping("/{id}")
-    public ResponseEntity<PaymentProviderResponse> update(
-            @PathVariable UUID entityId, 
-            @Valid @RequestBody PaymentProviderRequest request) {
-        
-        PaymentProvider domain = PaymentProvider.builder()
-                .name(request.name())
-                .installments(new InstallmentConfig(
-                        request.installments().enabled(),
-                        request.installments().maxInstallments(),
-                        request.installments().freeInstallments(),
-                        request.installments().minInstallmentAmount(),
-                        request.installments().interestRate()
-                ))
-                .build();
- 
-        return paymentService.update(id, domain)
-                .map(this::toResponse)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
-    }
- 
-    /**
-     * Alterna o estado de ativação de um provedor de pagamento (toggle).
-     */
-    @PatchMapping("/{id}/status")
-    public ResponseEntity<PaymentProviderResponse> toggle(
-            @PathVariable UUID entityId, 
-            @Valid @RequestBody StatusUpdateRequest payload) {
-        return paymentService.toggle(id, payload.status())
-                .map(this::toResponse)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
-    }
- 
-    /**
-     * Converte o PaymentProvider para DTO mascarando campos sensíveis entity garantindo tipagem.
-     */
-    private PaymentProviderResponse toResponse(PaymentProvider provider) {
- 
-        InstallmentConfigResponse instDto = null;
-        if (provider.getInstallments() != null) {
-            instDto = new InstallmentConfigResponse(
-                provider.getInstallments().enabled(),
-                provider.getInstallments().maxInstallments(),
-                provider.getInstallments().freeInstallments(),
-                provider.getInstallments().minInstallmentAmount(),
-                provider.getInstallments().interestRate()
-            );
-        }
- 
-        return PaymentProviderResponse.builder()
-                .id(provider.getId())
-                .name(provider.getName())
-                .enabled(provider.isEnabled())
-                .installments(instDto)
-                .createdAt(provider.getCreatedAt())
-                .updatedAt(provider.getUpdatedAt())
-                .build();
-    }
+
+	private final PaymentSettingsService paymentService;
+
+	public PaymentSettingsController(PaymentSettingsService paymentService) {
+		this.paymentService = paymentService;
+	}
+
+	/** Lista todos os provedores de pagamento com campos sensíveis mascarados. */
+	@GetMapping
+	public ResponseEntity<List<PaymentProviderResponse>> getAll() {
+		List<PaymentProviderResponse> responses = paymentService.findAll().stream().map(this::toResponse)
+				.collect(Collectors.toList());
+		return ResponseEntity.ok(responses);
+	}
+
+	/** Atualiza um provedor de pagamento usando DTO profissional. */
+	@PutMapping("/{id}")
+	public ResponseEntity<PaymentProviderResponse> update(@PathVariable UUID entityId,
+			@Valid @RequestBody PaymentProviderRequest request) {
+
+		PaymentProvider domain = PaymentProvider.builder().name(request.name())
+				.installments(new InstallmentConfig(request.installments().enabled(),
+						request.installments().maxInstallments(), request.installments().freeInstallments(),
+						request.installments().minInstallmentAmount(), request.installments().interestRate()))
+				.build();
+
+		return paymentService.update(id, domain).map(this::toResponse).map(ResponseEntity::ok)
+				.orElse(ResponseEntity.notFound().build());
+	}
+
+	/** Alterna o estado de ativação de um provedor de pagamento (toggle). */
+	@PatchMapping("/{id}/status")
+	public ResponseEntity<PaymentProviderResponse> toggle(@PathVariable UUID entityId,
+			@Valid @RequestBody StatusUpdateRequest payload) {
+		return paymentService.toggle(id, payload.status()).map(this::toResponse).map(ResponseEntity::ok)
+				.orElse(ResponseEntity.notFound().build());
+	}
+
+	/**
+	 * Converte o PaymentProvider para DTO mascarando campos sensíveis entity
+	 * garantindo tipagem.
+	 */
+	private PaymentProviderResponse toResponse(PaymentProvider provider) {
+
+		InstallmentConfigResponse instDto = null;
+		if (provider.getInstallments() != null) {
+			instDto = new InstallmentConfigResponse(provider.getInstallments().enabled(),
+					provider.getInstallments().maxInstallments(), provider.getInstallments().freeInstallments(),
+					provider.getInstallments().minInstallmentAmount(), provider.getInstallments().interestRate());
+		}
+
+		return PaymentProviderResponse.builder().id(provider.getId()).name(provider.getName())
+				.enabled(provider.isEnabled()).installments(instDto).createdAt(provider.getCreatedAt())
+				.updatedAt(provider.getUpdatedAt()).build();
+	}
 }

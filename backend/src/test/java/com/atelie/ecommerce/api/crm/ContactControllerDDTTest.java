@@ -1,9 +1,13 @@
 package com.atelie.ecommerce.api.crm;
 
-import com.atelie.ecommerce.application.service.crm.CustomerMessageService;
-import com.atelie.ecommerce.application.service.marketing.CommunicationService;
-import com.atelie.ecommerce.domain.crm.model.CustomerMessage;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import java.util.Map;
+import java.util.UUID;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,103 +18,85 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.Map;
-import java.util.UUID;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import com.atelie.ecommerce.application.service.crm.CustomerMessageService;
+import com.atelie.ecommerce.application.service.marketing.CommunicationService;
+import com.atelie.ecommerce.domain.crm.model.CustomerMessage;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class ContactControllerDDTTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+	@Autowired
+	private MockMvc mockMvc;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+	@Autowired
+	private ObjectMapper objectMapper;
 
-    @MockBean
-    private CustomerMessageService messageService;
+	@MockBean
+	private CustomerMessageService messageService;
 
-    @MockBean
-    private CommunicationService communicationService;
+	@MockBean
+	private CommunicationService communicationService;
 
-    @BeforeEach
-    void setUp() {
-        lenient().doNothing().when(communicationService).sendAutomation(any(), any(), any(Map.class));
-    }
+	@BeforeEach
+	void setUp() {
+		lenient().doNothing().when(communicationService).sendAutomation(any(), any(), any(Map.class));
+	}
 
-    @Test
-    void submitContactForm_ValidRequest_ReturnsNoContent() throws Exception {
-        CustomerMessage message = CustomerMessage.builder()
-            .id("msg-" + UUID.randomUUID())
-            .name("John Doe")
-            .email("john@example.com")
-            .subject("Support Request")
-            .message("Need help please")
-            .build();
+	@Test
+	void submitContactForm_ValidRequest_ReturnsNoContent() throws Exception {
+		CustomerMessage message = CustomerMessage.builder().id("msg-" + UUID.randomUUID()).name("John Doe")
+				.email("john@example.com").subject("Support Request").message("Need help please").build();
 
-        when(messageService.receiveContactForm(any(CustomerMessage.class))).thenReturn(message);
+		when(messageService.receiveContactForm(any(CustomerMessage.class))).thenReturn(message);
 
-        String requestBody = "{\"name\":\"John Doe\",\"email\":\"john@example.com\",\"subject\":\"Support Request\",\"message\":\"Need help please\"}";
+		String requestBody = "{\"name\":\"John Doe\",\"email\":\"john@example.com\",\"subject\":\"Support Request\",\"message\":\"Need help please\"}";
 
-        mockMvc.perform(post("/api/contact")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(requestBody))
-            .andExpect(status().isNoContent());
+		mockMvc.perform(post("/api/contact").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+				.andExpect(status().isNoContent());
 
-        verify(messageService, times(1)).receiveContactForm(any(CustomerMessage.class));
-    }
+		verify(messageService, times(1)).receiveContactForm(any(CustomerMessage.class));
+	}
 
-    @Test
-    void submitContactForm_MissingName_ReturnsUnprocessableEntity() throws Exception {
-        String requestBody = "{\"email\":\"john@example.com\",\"subject\":\"Support Request\",\"message\":\"Need help please\"}";
+	@Test
+	void submitContactForm_MissingName_ReturnsUnprocessableEntity() throws Exception {
+		String requestBody = "{\"email\":\"john@example.com\",\"subject\":\"Support Request\",\"message\":\"Need help please\"}";
 
-        mockMvc.perform(post("/api/contact")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(requestBody))
-            .andExpect(status().isUnprocessableEntity());
+		mockMvc.perform(post("/api/contact").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+				.andExpect(status().isUnprocessableEntity());
 
-        verify(messageService, never()).receiveContactForm(any());
-    }
+		verify(messageService, never()).receiveContactForm(any());
+	}
 
-    @Test
-    void submitContactForm_MissingEmail_ReturnsUnprocessableEntity() throws Exception {
-        String requestBody = "{\"name\":\"John Doe\",\"subject\":\"Support Request\",\"message\":\"Need help please\"}";
+	@Test
+	void submitContactForm_MissingEmail_ReturnsUnprocessableEntity() throws Exception {
+		String requestBody = "{\"name\":\"John Doe\",\"subject\":\"Support Request\",\"message\":\"Need help please\"}";
 
-        mockMvc.perform(post("/api/contact")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(requestBody))
-            .andExpect(status().isUnprocessableEntity());
+		mockMvc.perform(post("/api/contact").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+				.andExpect(status().isUnprocessableEntity());
 
-        verify(messageService, never()).receiveContactForm(any());
-    }
+		verify(messageService, never()).receiveContactForm(any());
+	}
 
-    @Test
-    void submitContactForm_InvalidEmailFormat_ReturnsUnprocessableEntity() throws Exception {
-        String requestBody = "{\"name\":\"John Doe\",\"email\":\"invalid-email\",\"subject\":\"Support Request\",\"message\":\"Need help please\"}";
+	@Test
+	void submitContactForm_InvalidEmailFormat_ReturnsUnprocessableEntity() throws Exception {
+		String requestBody = "{\"name\":\"John Doe\",\"email\":\"invalid-email\",\"subject\":\"Support Request\",\"message\":\"Need help please\"}";
 
-        mockMvc.perform(post("/api/contact")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(requestBody))
-            .andExpect(status().isUnprocessableEntity());
+		mockMvc.perform(post("/api/contact").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+				.andExpect(status().isUnprocessableEntity());
 
-        verify(messageService, never()).receiveContactForm(any());
-    }
+		verify(messageService, never()).receiveContactForm(any());
+	}
 
-    @Test
-    void submitContactForm_EmptyMessage_ReturnsUnprocessableEntity() throws Exception {
-        String requestBody = "{\"name\":\"John Doe\",\"email\":\"john@example.com\",\"subject\":\"Support Request\",\"message\":\"\"}";
+	@Test
+	void submitContactForm_EmptyMessage_ReturnsUnprocessableEntity() throws Exception {
+		String requestBody = "{\"name\":\"John Doe\",\"email\":\"john@example.com\",\"subject\":\"Support Request\",\"message\":\"\"}";
 
-        mockMvc.perform(post("/api/contact")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(requestBody))
-            .andExpect(status().isUnprocessableEntity());
+		mockMvc.perform(post("/api/contact").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+				.andExpect(status().isUnprocessableEntity());
 
-        verify(messageService, never()).receiveContactForm(any());
-    }
+		verify(messageService, never()).receiveContactForm(any());
+	}
 }

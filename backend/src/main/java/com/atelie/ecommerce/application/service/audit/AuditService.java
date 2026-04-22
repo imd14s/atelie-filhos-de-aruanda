@@ -1,72 +1,67 @@
 package com.atelie.ecommerce.application.service.audit;
 
-
 import java.time.LocalDateTime;
 import java.util.List;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.domain.audit.gateway.AuditGateway;
 import com.atelie.ecommerce.domain.audit.model.AuditAction;
 import com.atelie.ecommerce.domain.audit.model.AuditLog;
 import com.atelie.ecommerce.domain.audit.model.AuditResource;
 import com.atelie.ecommerce.infrastructure.tenant.TenantContext;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+
 @Service
 @Slf4j
 @RequiredArgsConstructor
 public class AuditService {
 
-    private final AuditGateway auditGateway;
+	private final AuditGateway auditGateway;
 
-    /**
-     * Retenção de logs: Deleta registros mais antigos que 90 dias.
-     * Roda todo dia à meia-noite.
-     */
-    @Scheduled(cron = "0 0 0 * * *")
-    @Transactional
-    public void cleanupOldLogs() {
-        java.time.Instant limitDate = java.time.Instant.now().minus(90, java.time.temporal.ChronoUnit.DAYS);
-        long deletedCount = auditGateway.deleteByTimestampBefore(limitDate);
-        log.info(">>> AUDIT CLEANUP: Deletados {} logs mais antigos que 90 dias.", deletedCount);
-    }
+	/**
+	 * Retenção de logs: Deleta registros mais antigos que 90 dias. Roda todo dia à
+	 * meia-noite.
+	 */
+	@Scheduled(cron = "0 0 0 * * *")
+	@Transactional
+	public void cleanupOldLogs() {
+		java.time.Instant limitDate = java.time.Instant.now().minus(90, java.time.temporal.ChronoUnit.DAYS);
+		long deletedCount = auditGateway.deleteByTimestampBefore(limitDate);
+		log.info(">>> AUDIT CLEANUP: Deletados {} logs mais antigos que 90 dias.", deletedCount);
+	}
 
-    public void logEvent(AuditAction action, AuditResource resource, String resourceId, String details, UserPrincipal principal) {
-        String userId = "system";
-        String userName = "System";
-        String userEmail = "system@atelie.com";
+	public void logEvent(AuditAction action, AuditResource resource, String resourceId, String details,
+			UserPrincipal principal) {
+		String userId = "system";
+		String userName = "System";
+		String userEmail = "system@atelie.com";
 
-        if (principal != null) {
-            userId = principal.getId();
-            userName = principal.getName();
-            userEmail = principal.getEmail();
-        }
+		if (principal != null) {
+			userId = principal.getId();
+			userName = principal.getName();
+			userEmail = principal.getEmail();
+		}
 
-        AuditLog auditLog = AuditLog.builder()
-                .action(action)
-                .resource(resource)
-                .resourceId(resourceId)
-                .details(details)
-                .performedByUserId(userId)
-                .performedByUserName(userName)
-                .performedByUserEmail(userEmail)
-                .tenantId(TenantContext.getTenant())
-                .timestamp(LocalDateTime.now())
-                .build();
+		AuditLog auditLog = AuditLog.builder().action(action).resource(resource).resourceId(resourceId).details(details)
+				.performedByUserId(userId).performedByUserName(userName).performedByUserEmail(userEmail)
+				.tenantId(TenantContext.getTenant()).timestamp(LocalDateTime.now()).build();
 
-        auditGateway.save(auditLog);
-    }
+		auditGateway.saveEntity(auditLog);
+	}
 
-    public List<AuditLog> findAll() {
-        return auditGateway.findAll();
-    }
+	public List<AuditLog> findAll() {
+		return auditGateway.findAll();
+	}
 
-    public Page<AuditLog> findAll(Pageable pageable) {
-        return auditGateway.findAll(pageable);
-    }
+	public Page<AuditLog> findAll(Pageable pageable) {
+		return auditGateway.findAll(pageable);
+	}
 }

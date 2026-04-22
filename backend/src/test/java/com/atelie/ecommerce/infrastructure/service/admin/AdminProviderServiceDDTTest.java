@@ -1,11 +1,15 @@
 package com.atelie.ecommerce.infrastructure.service.admin;
 
-import com.atelie.ecommerce.application.service.admin.AdminProviderService;
-import com.atelie.ecommerce.application.dto.admin.ServiceProviderRequest;
-import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.domain.service.model.ServiceProvider;
-import com.atelie.ecommerce.domain.service.model.ServiceType;
-import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Stream;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -19,358 +23,324 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.stream.Stream;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import com.atelie.ecommerce.application.dto.admin.ServiceProviderRequest;
+import com.atelie.ecommerce.application.service.admin.AdminProviderService;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.domain.service.model.ServiceProvider;
+import com.atelie.ecommerce.domain.service.model.ServiceType;
+import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class AdminProviderServiceDDTTest {
 
-    @Mock
-    private ServiceProviderGateway gateway;
-
-    @InjectMocks
-    private AdminProviderService service;
-
-    private UUID providerId;
-
-    @BeforeEach
-    void setUp() {
-        providerId = UUID.randomUUID();
-    }
-
-    private ServiceProvider createProvider(UUID id, String code, String name) {
-        return ServiceProvider.builder()
-                .id(id)
-                .code(code)
-                .name(name)
-                .serviceType(ServiceType.PAYMENT)
-                .enabled(true)
-                .priority(1)
-                .driverKey("TestDriver")
-                .healthEnabled(true)
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .build();
-    }
-
-    private ServiceProvider createProvider(String code, String name) {
-        return createProvider(UUID.randomUUID(), code, name);
-    }
-
-    @Nested
-    @DisplayName("Criação de Provider")
-    class CreateProvider {
-
-        @ParameterizedTest
-        @MethodSource("provideCreateScenarios")
-        @DisplayName("[CF] {0}")
-        void create_Scenarios(CreateScenario scenario) {
-            if (scenario.existingCode() != null) {
-                when(gateway.findByCode(scenario.code())).thenReturn(
-                        Optional.of(createProvider(scenario.code(), "Existing")));
-            } else {
-                when(gateway.findByCode(scenario.code())).thenReturn(Optional.empty());
-            }
-
-            when(gateway.save(any(ServiceProvider.class))).thenAnswer(inv -> inv.getArgument(0));
-
-            ServiceProviderRequest request = new ServiceProviderRequest(
-                    scenario.name(), scenario.serviceType(), scenario.code(),
-                    scenario.priority(), scenario.driverKey(),
-                    scenario.healthEnabled(), scenario.enabled());
-
-            ServiceProvider result = service.create(request);
-
-            assertNotNull(result);
-            // Quando provider existente, retorna o existente (não o novo nome)
-            assertEquals(scenario.existingCode() != null ? "Existing" : scenario.name(), result.getName());
-            assertEquals(scenario.code(), result.getCode());
-
-            // Quando provider não existe, deve salvar. Quando existe, retorna o existente.
-            if (scenario.existingCode() == null) {
-                verify(gateway).save(any(ServiceProvider.class));
-            } else {
-                verify(gateway, never()).save(any());
-            }
-        }
-
-        static Stream<CreateScenario> provideCreateScenarios() {
-            return Stream.of(
-                    new CreateScenario("T01: Criar provider MercadoPago",
-                            "MercadoPago", ServiceType.PAYMENT, "MERCADO_PAGO",
-                            1, "MercadoPagoDriver", true, true, null),
-
-                    new CreateScenario("T02: Criar provider MELHOR_ENVIO",
-                            "Melhor Envio", ServiceType.SHIPPING, "MELHOR_ENVIO",
-                            1, "MelhorEnvioDriver", true, true, null),
-
-                    new CreateScenario("T03: Criar provider com prioridade baixa",
-                            "Provider Backup", ServiceType.PAYMENT, "BACKUP",
-                            99, "BackupDriver", false, false, null),
-
-                    new CreateScenario("T04: Provider já existente retorna o mesmo",
-                            "New Name", ServiceType.PAYMENT, "EXISTING",
-                            1, "ExistingDriver", true, true, "EXISTING")
-            );
-        }
-
-        record CreateScenario(String description, String name, ServiceType serviceType, String code,
-                Integer priority, String driverKey, boolean healthEnabled, boolean enabled,
-                String existingCode) {}
-    }
-
-    @Nested
-    @DisplayName("Atualização de Provider")
-    class UpdateProvider {
-
-        @ParameterizedTest
-        @MethodSource("provideUpdateScenarios")
-        @DisplayName("[CF] {0}")
-        void update_Scenarios(UpdateScenario scenario) {
-            ServiceProvider existing = createProvider(providerId, "OLD_CODE", "Old Provider");
-
-            if (scenario.notFound()) {
-                when(gateway.findById(providerId)).thenReturn(Optional.empty());
-            } else {
-                when(gateway.findById(providerId)).thenReturn(Optional.of(existing));
-            }
-
-            when(gateway.save(any(ServiceProvider.class))).thenAnswer(inv -> inv.getArgument(0));
-
-            ServiceProviderRequest request = new ServiceProviderRequest(
-                    scenario.newName(), scenario.newType(), scenario.newCode(),
-                    scenario.newPriority(), scenario.newDriverKey(),
-                    scenario.newHealthEnabled(), scenario.newEnabled());
-
-            if (scenario.expectedError() != null) {
-                assertThrows(scenario.expectedError(), () -> service.update(providerId, request));
-            } else {
-                ServiceProvider result = service.update(providerId, request);
-
-                assertEquals(scenario.newName(), result.getName());
-                assertEquals(scenario.newCode(), result.getCode());
-                assertEquals(scenario.newType(), result.getServiceType());
-            }
-        }
-
-        static Stream<UpdateScenario> provideUpdateScenarios() {
-            return Stream.of(
-                    new UpdateScenario("T05: Atualizar nome e código",
-                            "New Name", ServiceType.PAYMENT, "NEW_CODE", 1, "Driver", true, true, null, false),
-
-                    new UpdateScenario("T06: Atualizar prioridade",
-                            "Provider", ServiceType.SHIPPING, "CODE", 99, "Driver", true, true, null, false),
-
-                    new UpdateScenario("T07: Desabilitar provider",
-                            "Provider", ServiceType.PAYMENT, "CODE", 1, "Driver", false, false, null, false),
-
-                    new UpdateScenario("T08: Trocar tipo de serviço",
-                            "Provider", ServiceType.MARKETPLACE, "CODE", 1, "Driver", true, true, null, false),
-
-                    new UpdateScenario("T09: Atualizar provider inexistente",
-                            "New", ServiceType.PAYMENT, "NEW", 1, "Driver", true, true,
-                            NotFoundException.class, true)
-            );
-        }
-
-        record UpdateScenario(String description, String newName, ServiceType newType, String newCode,
-                Integer newPriority, String newDriverKey, boolean newHealthEnabled, boolean newEnabled,
-                Class<? extends Exception> expectedError, boolean notFound) {}
-    }
-
-    @Nested
-    @DisplayName("Toggle de Provider")
-    class ToggleProvider {
+	@Mock
+	private ServiceProviderGateway gateway;
+
+	@InjectMocks
+	private AdminProviderService service;
+
+	private UUID providerId;
+
+	@BeforeEach
+	void setUp() {
+		providerId = UUID.randomUUID();
+	}
+
+	private ServiceProvider createProvider(UUID id, String code, String name) {
+		return ServiceProvider.builder().id(id).code(code).name(name).serviceType(ServiceType.PAYMENT).enabled(true)
+				.priority(1).driverKey("TestDriver").healthEnabled(true).createdAt(LocalDateTime.now())
+				.updatedAt(LocalDateTime.now()).build();
+	}
+
+	private ServiceProvider createProvider(String code, String name) {
+		return createProvider(UUID.randomUUID(), code, name);
+	}
+
+	@Nested
+	@DisplayName("Criação de Provider")
+	class CreateProvider {
+
+		@ParameterizedTest
+		@MethodSource("provideCreateScenarios")
+		@DisplayName("[CF] {0}")
+		void create_Scenarios(CreateScenario scenario) {
+			if (scenario.existingCode() != null) {
+				when(gateway.findByCode(scenario.code()))
+						.thenReturn(Optional.of(createProvider(scenario.code(), "Existing")));
+			} else {
+				when(gateway.findByCode(scenario.code())).thenReturn(Optional.empty());
+			}
+
+			when(gateway.save(any(ServiceProvider.class))).thenAnswer(inv -> inv.getArgument(0));
+
+			ServiceProviderRequest request = new ServiceProviderRequest(scenario.name(), scenario.serviceType(),
+					scenario.code(), scenario.priority(), scenario.driverKey(), scenario.healthEnabled(),
+					scenario.enabled());
+
+			ServiceProvider result = service.create(request);
+
+			assertNotNull(result);
+			// Quando provider existente, retorna o existente (não o novo nome)
+			assertEquals(scenario.existingCode() != null ? "Existing" : scenario.name(), result.getName());
+			assertEquals(scenario.code(), result.getCode());
+
+			// Quando provider não existe, deve salvar. Quando existe, retorna o existente.
+			if (scenario.existingCode() == null) {
+				verify(gateway).save(any(ServiceProvider.class));
+			} else {
+				verify(gateway, never()).save(any());
+			}
+		}
+
+		static Stream<CreateScenario> provideCreateScenarios() {
+			return Stream.of(
+					new CreateScenario("T01: Criar provider MercadoPago", "MercadoPago", ServiceType.PAYMENT,
+							"MERCADO_PAGO", 1, "MercadoPagoDriver", true, true, null),
+					new CreateScenario("T02: Criar provider MELHOR_ENVIO", "Melhor Envio", ServiceType.SHIPPING,
+							"MELHOR_ENVIO", 1, "MelhorEnvioDriver", true, true, null),
+					new CreateScenario("T03: Criar provider com prioridade baixa", "Provider Backup",
+							ServiceType.PAYMENT, "BACKUP", 99, "BackupDriver", false, false, null),
+					new CreateScenario("T04: Provider já existente retorna o mesmo", "New Name", ServiceType.PAYMENT,
+							"EXISTING", 1, "ExistingDriver", true, true, "EXISTING"));
+		}
+
+		record CreateScenario(String description, String name, ServiceType serviceType, String code, Integer priority,
+				String driverKey, boolean healthEnabled, boolean enabled, String existingCode) {
+		}
+	}
+
+	@Nested
+	@DisplayName("Atualização de Provider")
+	class UpdateProvider {
+
+		@ParameterizedTest
+		@MethodSource("provideUpdateScenarios")
+		@DisplayName("[CF] {0}")
+		void update_Scenarios(UpdateScenario scenario) {
+			ServiceProvider existing = createProvider(providerId, "OLD_CODE", "Old Provider");
+
+			if (scenario.notFound()) {
+				when(gateway.findById(providerId)).thenReturn(Optional.empty());
+			} else {
+				when(gateway.findById(providerId)).thenReturn(Optional.of(existing));
+			}
+
+			when(gateway.save(any(ServiceProvider.class))).thenAnswer(inv -> inv.getArgument(0));
+
+			ServiceProviderRequest request = new ServiceProviderRequest(scenario.newName(), scenario.newType(),
+					scenario.newCode(), scenario.newPriority(), scenario.newDriverKey(), scenario.newHealthEnabled(),
+					scenario.newEnabled());
+
+			if (scenario.expectedError() != null) {
+				assertThrows(scenario.expectedError(), () -> service.update(providerId, request));
+			} else {
+				ServiceProvider result = service.update(providerId, request);
+
+				assertEquals(scenario.newName(), result.getName());
+				assertEquals(scenario.newCode(), result.getCode());
+				assertEquals(scenario.newType(), result.getServiceType());
+			}
+		}
+
+		static Stream<UpdateScenario> provideUpdateScenarios() {
+			return Stream.of(
+					new UpdateScenario("T05: Atualizar nome e código", "New Name", ServiceType.PAYMENT, "NEW_CODE", 1,
+							"Driver", true, true, null, false),
+					new UpdateScenario("T06: Atualizar prioridade", "Provider", ServiceType.SHIPPING, "CODE", 99,
+							"Driver", true, true, null, false),
+					new UpdateScenario("T07: Desabilitar provider", "Provider", ServiceType.PAYMENT, "CODE", 1,
+							"Driver", false, false, null, false),
+					new UpdateScenario("T08: Trocar tipo de serviço", "Provider", ServiceType.MARKETPLACE, "CODE", 1,
+							"Driver", true, true, null, false),
+					new UpdateScenario("T09: Atualizar provider inexistente", "New", ServiceType.PAYMENT, "NEW", 1,
+							"Driver", true, true, NotFoundException.class, true));
+		}
+
+		record UpdateScenario(String description, String newName, ServiceType newType, String newCode,
+				Integer newPriority, String newDriverKey, boolean newHealthEnabled, boolean newEnabled,
+				Class<? extends Exception> expectedError, boolean notFound) {
+		}
+	}
 
-        @Test
-        @DisplayName("[CF] T10: Habilitar provider")
-        void toggle_Enable_ShouldSetEnabledTrue() {
-            ServiceProvider existing = createProvider(providerId, "CODE", "Provider");
-            existing = ServiceProvider.builder()
-                    .id(existing.getId())
-                    .code(existing.getCode())
-                    .name(existing.getName())
-                    .serviceType(existing.getServiceType())
-                    .enabled(false)
-                    .build();
+	@Nested
+	@DisplayName("Toggle de Provider")
+	class ToggleProvider {
 
-            when(gateway.findById(providerId)).thenReturn(Optional.of(existing));
-            when(gateway.save(any(ServiceProvider.class))).thenAnswer(inv -> inv.getArgument(0));
+		@Test
+		@DisplayName("[CF] T10: Habilitar provider")
+		void toggle_Enable_ShouldSetEnabledTrue() {
+			ServiceProvider existing = createProvider(providerId, "CODE", "Provider");
+			existing = ServiceProvider.builder().id(existing.getId()).code(existing.getCode()).name(existing.getName())
+					.serviceType(existing.getServiceType()).enabled(false).build();
 
-            ServiceProvider result = service.toggle(providerId, true);
+			when(gateway.findById(providerId)).thenReturn(Optional.of(existing));
+			when(gateway.save(any(ServiceProvider.class))).thenAnswer(inv -> inv.getArgument(0));
 
-            assertTrue(result.isEnabled());
-            verify(gateway).save(any(ServiceProvider.class));
-        }
+			ServiceProvider result = service.toggle(providerId, true);
 
-        @Test
-        @DisplayName("[CF] T11: Desabilitar provider")
-        void toggle_Disable_ShouldSetEnabledFalse() {
-            ServiceProvider existing = createProvider(providerId, "CODE", "Provider");
+			assertTrue(result.isEnabled());
+			verify(gateway).save(any(ServiceProvider.class));
+		}
 
-            when(gateway.findById(providerId)).thenReturn(Optional.of(existing));
-            when(gateway.save(any(ServiceProvider.class))).thenAnswer(inv -> inv.getArgument(0));
+		@Test
+		@DisplayName("[CF] T11: Desabilitar provider")
+		void toggle_Disable_ShouldSetEnabledFalse() {
+			ServiceProvider existing = createProvider(providerId, "CODE", "Provider");
 
-            ServiceProvider result = service.toggle(providerId, false);
+			when(gateway.findById(providerId)).thenReturn(Optional.of(existing));
+			when(gateway.save(any(ServiceProvider.class))).thenAnswer(inv -> inv.getArgument(0));
 
-            assertFalse(result.isEnabled());
-        }
+			ServiceProvider result = service.toggle(providerId, false);
 
-        @Test
-        @DisplayName("[BC] T12: Toggle provider inexistente lança NotFoundException")
-        void toggle_NotFound_ShouldThrow() {
-            when(gateway.findById(providerId)).thenReturn(Optional.empty());
+			assertFalse(result.isEnabled());
+		}
 
-            assertThrows(NotFoundException.class, () -> service.toggle(providerId, true));
-        }
-    }
+		@Test
+		@DisplayName("[BC] T12: Toggle provider inexistente lança NotFoundException")
+		void toggle_NotFound_ShouldThrow() {
+			when(gateway.findById(providerId)).thenReturn(Optional.empty());
 
-    @Nested
-    @DisplayName("Deleção de Provider")
-    class DeleteProvider {
+			assertThrows(NotFoundException.class, () -> service.toggle(providerId, true));
+		}
+	}
 
-        @Test
-        @DisplayName("[CF] T13: Deletar provider existente")
-        void delete_Existing_ShouldRemove() {
-            ServiceProvider existing = createProvider(providerId, "CODE", "Provider");
+	@Nested
+	@DisplayName("Deleção de Provider")
+	class DeleteProvider {
 
-            when(gateway.findById(providerId)).thenReturn(Optional.of(existing));
+		@Test
+		@DisplayName("[CF] T13: Deletar provider existente")
+		void delete_Existing_ShouldRemove() {
+			ServiceProvider existing = createProvider(providerId, "CODE", "Provider");
 
-            assertDoesNotThrow(() -> service.delete(providerId));
+			when(gateway.findById(providerId)).thenReturn(Optional.of(existing));
 
-            verify(gateway).deleteById(providerId);
-        }
+			assertDoesNotThrow(() -> service.delete(providerId));
 
-        @Test
-        @DisplayName("[BC] T14: Deletar provider inexistente lança NotFoundException")
-        void delete_NotFound_ShouldThrow() {
-            when(gateway.findById(providerId)).thenReturn(Optional.empty());
+			verify(gateway).deleteById(providerId);
+		}
 
-            assertThrows(NotFoundException.class, () -> service.delete(providerId));
+		@Test
+		@DisplayName("[BC] T14: Deletar provider inexistente lança NotFoundException")
+		void delete_NotFound_ShouldThrow() {
+			when(gateway.findById(providerId)).thenReturn(Optional.empty());
 
-            verify(gateway, never()).deleteById(any());
-        }
-    }
+			assertThrows(NotFoundException.class, () -> service.delete(providerId));
 
-    @Nested
-    @DisplayName("Listagem e Busca")
-    class QueryProviders {
+			verify(gateway, never()).deleteById(any());
+		}
+	}
 
-        @Test
-        @DisplayName("[CF] T15: Listar todos providers")
-        void findAll_WithoutFilter_ShouldReturnAll() {
-            List<ServiceProvider> providers = List.of(
-                    createProvider("P1", "Provider 1"),
-                    createProvider("P2", "Provider 2")
-            );
+	@Nested
+	@DisplayName("Listagem e Busca")
+	class QueryProviders {
 
-            when(gateway.findAllByEnabled(null)).thenReturn(providers);
+		@Test
+		@DisplayName("[CF] T15: Listar todos providers")
+		void findAll_WithoutFilter_ShouldReturnAll() {
+			List<ServiceProvider> providers = List.of(createProvider("P1", "Provider 1"),
+					createProvider("P2", "Provider 2"));
 
-            List<ServiceProvider> result = service.findAllByEnabled(null);
+			when(gateway.findAllByEnabled(null)).thenReturn(providers);
 
-            assertEquals(2, result.size());
-        }
+			List<ServiceProvider> result = service.findAllByEnabled(null);
 
-        @Test
-        @DisplayName("[CF] T16: Listar providers habilitados")
-        void findAll_EnabledOnly_ShouldReturnEnabled() {
-            List<ServiceProvider> enabled = List.of(createProvider("P1", "Enabled"));
+			assertEquals(2, result.size());
+		}
 
-            when(gateway.findAllByEnabled(true)).thenReturn(enabled);
+		@Test
+		@DisplayName("[CF] T16: Listar providers habilitados")
+		void findAll_EnabledOnly_ShouldReturnEnabled() {
+			List<ServiceProvider> enabled = List.of(createProvider("P1", "Enabled"));
 
-            List<ServiceProvider> result = service.findAllByEnabled(true);
+			when(gateway.findAllByEnabled(true)).thenReturn(enabled);
 
-            assertEquals(1, result.size());
-        }
+			List<ServiceProvider> result = service.findAllByEnabled(true);
 
-        @Test
-        @DisplayName("[CF] T17: Buscar provider por ID")
-        void findById_Existing_ShouldReturn() {
-            ServiceProvider provider = createProvider(providerId, "CODE", "Provider");
+			assertEquals(1, result.size());
+		}
 
-            when(gateway.findById(providerId)).thenReturn(Optional.of(provider));
+		@Test
+		@DisplayName("[CF] T17: Buscar provider por ID")
+		void findById_Existing_ShouldReturn() {
+			ServiceProvider provider = createProvider(providerId, "CODE", "Provider");
 
-            ServiceProvider result = service.findById(providerId);
+			when(gateway.findById(providerId)).thenReturn(Optional.of(provider));
 
-            assertNotNull(result);
-            assertEquals(providerId, result.getId());
-        }
+			ServiceProvider result = service.findById(providerId);
 
-        @Test
-        @DisplayName("[BC] T18: Buscar provider inexistente lança NotFoundException")
-        void findById_NotFound_ShouldThrow() {
-            when(gateway.findById(providerId)).thenReturn(Optional.empty());
+			assertNotNull(result);
+			assertEquals(providerId, result.getId());
+		}
 
-            assertThrows(NotFoundException.class, () -> service.findById(providerId));
-        }
+		@Test
+		@DisplayName("[BC] T18: Buscar provider inexistente lança NotFoundException")
+		void findById_NotFound_ShouldThrow() {
+			when(gateway.findById(providerId)).thenReturn(Optional.empty());
 
-        @Test
-        @DisplayName("[CF] T19: Lista vazia retorna corretamente")
-        void findAllByEnabled_Empty_ShouldReturnEmptyList() {
-            when(gateway.findAllByEnabled(true)).thenReturn(List.of());
+			assertThrows(NotFoundException.class, () -> service.findById(providerId));
+		}
 
-            List<ServiceProvider> result = service.findAllByEnabled(true);
+		@Test
+		@DisplayName("[CF] T19: Lista vazia retorna corretamente")
+		void findAllByEnabled_Empty_ShouldReturnEmptyList() {
+			when(gateway.findAllByEnabled(true)).thenReturn(List.of());
 
-            assertTrue(result.isEmpty());
-        }
-    }
+			List<ServiceProvider> result = service.findAllByEnabled(true);
 
-    @Nested
-    @DisplayName("Segurança e Validação")
-    class SecurityValidation {
+			assertTrue(result.isEmpty());
+		}
+	}
 
-        @Test
-        @DisplayName("[SI] T20: Criar provider com dados sanitizados")
-        void create_WithSanitizedData_ShouldPersist() {
-            when(gateway.findByCode("SAFE_CODE")).thenReturn(Optional.empty());
-            when(gateway.save(any(ServiceProvider.class))).thenAnswer(inv -> inv.getArgument(0));
+	@Nested
+	@DisplayName("Segurança e Validação")
+	class SecurityValidation {
 
-            ServiceProviderRequest request = new ServiceProviderRequest(
-                    "Safe Provider", ServiceType.PAYMENT, "SAFE_CODE", 1, "SafeDriver", true, true);
+		@Test
+		@DisplayName("[SI] T20: Criar provider com dados sanitizados")
+		void create_WithSanitizedData_ShouldPersist() {
+			when(gateway.findByCode("SAFE_CODE")).thenReturn(Optional.empty());
+			when(gateway.save(any(ServiceProvider.class))).thenAnswer(inv -> inv.getArgument(0));
 
-            ServiceProvider result = service.create(request);
+			ServiceProviderRequest request = new ServiceProviderRequest("Safe Provider", ServiceType.PAYMENT,
+					"SAFE_CODE", 1, "SafeDriver", true, true);
 
-            assertNotNull(result);
-            assertEquals("SAFE_CODE", result.getCode());
-        }
+			ServiceProvider result = service.create(request);
 
-        @Test
-        @DisplayName("[SI] T21: Driver key null não causa erro")
-        void create_WithNullDriverKey_ShouldWork() {
-            when(gateway.findByCode("CODE")).thenReturn(Optional.empty());
-            when(gateway.save(any(ServiceProvider.class))).thenAnswer(inv -> inv.getArgument(0));
+			assertNotNull(result);
+			assertEquals("SAFE_CODE", result.getCode());
+		}
 
-            ServiceProviderRequest request = new ServiceProviderRequest(
-                    "Provider", ServiceType.PAYMENT, "CODE", 1, null, true, true);
+		@Test
+		@DisplayName("[SI] T21: Driver key null não causa erro")
+		void create_WithNullDriverKey_ShouldWork() {
+			when(gateway.findByCode("CODE")).thenReturn(Optional.empty());
+			when(gateway.save(any(ServiceProvider.class))).thenAnswer(inv -> inv.getArgument(0));
 
-            ServiceProvider result = service.create(request);
+			ServiceProviderRequest request = new ServiceProviderRequest("Provider", ServiceType.PAYMENT, "CODE", 1,
+					null, true, true);
 
-            assertNull(result.getDriverKey());
-        }
+			ServiceProvider result = service.create(request);
 
-        @Test
-        @DisplayName("[SI] T22: Provider duplicado retorna existente (idempotência)")
-        void create_DuplicateCode_ShouldReturnExisting() {
-            ServiceProvider existing = createProvider("DUP_CODE", "Existing");
+			assertNull(result.getDriverKey());
+		}
 
-            when(gateway.findByCode("DUP_CODE")).thenReturn(Optional.of(existing));
+		@Test
+		@DisplayName("[SI] T22: Provider duplicado retorna existente (idempotência)")
+		void create_DuplicateCode_ShouldReturnExisting() {
+			ServiceProvider existing = createProvider("DUP_CODE", "Existing");
 
-            ServiceProviderRequest request = new ServiceProviderRequest(
-                    "New Name", ServiceType.PAYMENT, "DUP_CODE", 1, "Driver", true, true);
+			when(gateway.findByCode("DUP_CODE")).thenReturn(Optional.of(existing));
 
-            ServiceProvider result = service.create(request);
+			ServiceProviderRequest request = new ServiceProviderRequest("New Name", ServiceType.PAYMENT, "DUP_CODE", 1,
+					"Driver", true, true);
 
-            assertEquals(existing.getId(), result.getId());
-            assertEquals("Existing", result.getName());
-            verify(gateway, never()).save(any());
-        }
-    }
+			ServiceProvider result = service.create(request);
+
+			assertEquals(existing.getId(), result.getId());
+			assertEquals("Existing", result.getName());
+			verify(gateway, never()).save(any());
+		}
+	}
 }

@@ -1,83 +1,94 @@
 package com.atelie.ecommerce.infrastructure.persistence.order;
 
-
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
+
 @Repository
 public interface JpaOrderRepository extends JpaRepository<OrderEntity, UUID> {
-    
-    @Modifying
-    @Transactional
-    @Query("UPDATE OrderEntity o SET o.user = null WHERE o.user.id = :userId")
-    void nullifyUserId(UUID userId);
 
-    // Soma o total de vendas (apenas pedidos pagos ou entregues)
-    @Query("SELECT SUM(o.totalAmount) FROM OrderEntity o WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED')")
-    BigDecimal sumTotalSales();
+	@Modifying
+	@Transactional
+	@Query("UPDATE OrderEntity o SET o.user = null WHERE o.user.id = :userId")
+	void nullifyUserId(UUID userId);
 
-    // Conta quantos pedidos estão pendentes
-    @Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.status = 'PENDING'")
-    long countPendingOrders();
+	// Soma o total de vendas (apenas pedidos pagos ou entregues)
+	@Query("SELECT SUM(o.totalAmount) FROM OrderEntity o WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED')")
+	BigDecimal sumTotalSales();
 
-@org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "items.variant.media", "user" })
-long countByStatusNot(OrderStatus status);
+	// Conta quantos pedidos estão pendentes
+	@Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.status = 'PENDING'")
+	long countPendingOrders();
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "items.variant.media", "user" })
-    java.util.List<OrderEntity> findDistinctByCreatedAtAfter(OffsetDateTime date);
+	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"items", "items.product", "items.variant",
+			"items.variant.media", "user"})
+	long countByStatusNot(OrderStatus status);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "items.variant.media", "user" })
-    java.util.Optional<OrderEntity> findByExternalIdAndSource(String externalId, String source);
+	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"items", "items.product", "items.variant",
+			"items.variant.media", "user"})
+	java.util.List<OrderEntity> findDistinctByCreatedAtAfter(OffsetDateTime date);
 
-@Query("SELECT COUNT(o) > 0 FROM OrderEntity o JOIN o.items i WHERE o.user.id = :userId AND o.status = :status AND i.product.id = :productId")
-boolean existsByUserIdAndStatusAndProductId(UUID userId, OrderStatus status, UUID productId);
+	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"items", "items.product", "items.variant",
+			"items.variant.media", "user"})
+	java.util.Optional<OrderEntity> findByExternalIdAndSource(String externalId, String source);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "items.variant.media", "user" })
-    java.util.List<OrderEntity> findDistinctByUserIdOrderByCreatedAtDesc(UUID userId);
+	@Query("SELECT COUNT(o) > 0 FROM OrderEntity o JOIN o.items i WHERE o.user.id = :userId AND o.status = :status AND i.product.id = :productId")
+	boolean existsByUserIdAndStatusAndProductId(UUID userId, OrderStatus status, UUID productId);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "user" })
-    @Query("SELECT DISTINCT o FROM OrderEntity o WHERE o.documentExpiryDate <= :now")
-    java.util.List<OrderEntity> findOrdersWithExpiredDocuments(OffsetDateTime now);
+	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"items", "items.product", "items.variant",
+			"items.variant.media", "user"})
+	java.util.List<OrderEntity> findDistinctByUserIdOrderByCreatedAtDesc(UUID userId);
 
-    // --- Analytics Queries ---
+	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"items", "items.product", "items.variant",
+			"user"})
+	@Query("SELECT DISTINCT o FROM OrderEntity o WHERE o.documentExpiryDate <= :now")
+	java.util.List<OrderEntity> findOrdersWithExpiredDocuments(OffsetDateTime now);
 
-    @Query("SELECT COUNT(DISTINCT o.user.id) FROM OrderEntity o WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED')")
-    long countDistinctCustomers();
+	// --- Analytics Queries ---
 
-    @Query("SELECT COUNT(DISTINCT o.user.id) FROM OrderEntity o WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED') AND o.user.id IN (" +
-           "SELECT o2.user.id FROM OrderEntity o2 WHERE o2.status IN ('PAID', 'SHIPPED', 'DELIVERED') GROUP BY o2.user.id HAVING COUNT(o2) > 1)")
-    long countReturningCustomers();
+	@Query("SELECT COUNT(DISTINCT o.user.id) FROM OrderEntity o WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED')")
+	long countDistinctCustomers();
 
-    @Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED') AND o.createdAt >= :since")
-    long countPaidOrdersAfter(OffsetDateTime since);
+	@Query("SELECT COUNT(DISTINCT o.user.id) FROM OrderEntity o WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED') AND o.user.id IN ("
+			+ "SELECT o2.user.id FROM OrderEntity o2 WHERE o2.status IN ('PAID', 'SHIPPED', 'DELIVERED') GROUP BY o2.user.id HAVING COUNT(o2) > 1)")
+	long countReturningCustomers();
 
-    @Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.createdAt >= :since")
-    long countAllOrdersAfter(OffsetDateTime since);
+	@Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.status IN ('PAID', 'SHIPPED', 'DELIVERED') AND o.createdAt >= :since")
+	long countPaidOrdersAfter(OffsetDateTime since);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "items.variant.media", "user" })
-    java.util.List<OrderEntity> findByUserId(UUID userId);
+	@Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.createdAt >= :since")
+	long countAllOrdersAfter(OffsetDateTime since);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "items.variant.media", "user" })
-    org.springframework.data.domain.Page<OrderEntity> findByUserId(UUID userId, org.springframework.data.domain.Pageable pageable);
+	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"items", "items.product", "items.variant",
+			"items.variant.media", "user"})
+	java.util.List<OrderEntity> findByUserId(UUID userId);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "items.variant.media", "user" })
-    @Query("SELECT DISTINCT o FROM OrderEntity o WHERE o.user.email = :email ORDER BY o.createdAt DESC")
-    java.util.List<OrderEntity> findDistinctByUserEmailOrderByCreatedAtDesc(String email);
+	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"items", "items.product", "items.variant",
+			"items.variant.media", "user"})
+	org.springframework.data.domain.Page<OrderEntity> findByUserId(UUID userId,
+			org.springframework.data.domain.Pageable pageable);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant", "items.variant.media", "user" })
-    @Query("SELECT DISTINCT o FROM OrderEntity o WHERE o.user.name LIKE %:name% ORDER BY o.createdAt DESC")
-    java.util.List<OrderEntity> findDistinctByUserNameContainingOrderByCreatedAtDesc(String name);
+	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"items", "items.product", "items.variant",
+			"items.variant.media", "user"})
+	@Query("SELECT DISTINCT o FROM OrderEntity o WHERE o.user.email = :email ORDER BY o.createdAt DESC")
+	java.util.List<OrderEntity> findDistinctByUserEmailOrderByCreatedAtDesc(String email);
 
-    @Query("SELECT SUM(o.totalAmount) FROM OrderEntity o WHERE o.id IN (SELECT cc.orderId FROM AffiliateCommissionEntity cc WHERE cc.affiliateId = :affiliateId)")
-    BigDecimal sumTotalSalesByAffiliate(UUID affiliateId);
+	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"items", "items.product", "items.variant",
+			"items.variant.media", "user"})
+	@Query("SELECT DISTINCT o FROM OrderEntity o WHERE o.user.name LIKE %:name% ORDER BY o.createdAt DESC")
+	java.util.List<OrderEntity> findDistinctByUserNameContainingOrderByCreatedAtDesc(String name);
 
-    @Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.id IN (SELECT cc.orderId FROM AffiliateCommissionEntity cc WHERE cc.affiliateId = :affiliateId)")
-    Integer countOrdersByAffiliate(UUID affiliateId);
+	@Query("SELECT SUM(o.totalAmount) FROM OrderEntity o WHERE o.id IN (SELECT cc.orderId FROM AffiliateCommissionEntity cc WHERE cc.affiliateId = :affiliateId)")
+	BigDecimal sumTotalSalesByAffiliate(UUID affiliateId);
+
+	@Query("SELECT COUNT(o) FROM OrderEntity o WHERE o.id IN (SELECT cc.orderId FROM AffiliateCommissionEntity cc WHERE cc.affiliateId = :affiliateId)")
+	Integer countOrdersByAffiliate(UUID affiliateId);
 }

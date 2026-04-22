@@ -1,18 +1,20 @@
 package com.atelie.ecommerce.application.service.marketing;
 
-
 import java.util.List;
 import java.util.UUID;
 
+import lombok.RequiredArgsConstructor;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO;
 import com.atelie.ecommerce.domain.marketing.gateway.ProductFavoriteGateway;
 import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
-import lombok.RequiredArgsConstructor;
+
 /**
- * Serviço de aplicação para gestão de favoritos (CP-1.5).
- * Desacoplado da infraestrutura, utiliza o gateway (Porta de Domínio).
+ * Serviço de aplicação para gestão de favoritos (CP-1.5). Desacoplado da
+ * infraestrutura, utiliza o gateway (Porta de Domínio).
  */
 @Service
 @RequiredArgsConstructor
@@ -31,7 +33,7 @@ public class ProductFavoriteService {
 			favoriteGateway.delete(userId, productId, variantId);
 			return null;
 		} else {
-			return favoriteGateway.save(userId, productId, variantId);
+			return favoriteGateway.saveEntity(userId, productId, variantId);
 		}
 	}
 

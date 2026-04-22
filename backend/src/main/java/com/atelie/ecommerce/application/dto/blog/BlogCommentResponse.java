@@ -1,27 +1,28 @@
 package com.atelie.ecommerce.application.dto.blog;
 
-
 import java.time.LocalDateTime;
 import java.util.UUID;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class BlogCommentResponse {
-    private UUID id;
-    private UUID postId;
-    private String postTitle;
-    private String postSlug;
-    private UUID userId;
-    private String userName; // To display who made the comment
-    private String userPhotoUrl;
-    private String content;
-    private String status;
-    private LocalDateTime createdAt;
-    private String reply;
-    private LocalDateTime repliedAt;
+	private UUID id;
+	private UUID postId;
+	private String postTitle;
+	private String postSlug;
+	private UUID userId;
+	private String userName; // To display who made the comment
+	private String userPhotoUrl;
+	private String content;
+	private String status;
+	private LocalDateTime createdAt;
+	private String reply;
+	private LocalDateTime repliedAt;
 }

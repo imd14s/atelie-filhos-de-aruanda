@@ -1,32 +1,34 @@
 package com.atelie.ecommerce.application.dto.subscription;
 
-
 import java.util.List;
 import java.util.UUID;
+
+import lombok.*;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import lombok.*;
+
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class SubscriptionCustomizationRequest {
 
-    @NotNull(message = "ID do template é obrigatório")
-    private UUID templateId;
+	@NotNull(message = "ID do template é obrigatório")
+	private UUID templateId;
 
-    @NotNull(message = "ID do plano é obrigatório")
-    private UUID planId;
+	@NotNull(message = "ID do plano é obrigatório")
+	private UUID planId;
 
-    @NotEmpty(message = "Seleção de produtos é obrigatória")
-    private List<UUID> selectedProductIds;
+	@NotEmpty(message = "Seleção de produtos é obrigatória")
+	private List<UUID> selectedProductIds;
 
-    @NotBlank(message = "Frequência é obrigatória")
-    private String frequency;
+	@NotBlank(message = "Frequência é obrigatória")
+	private String frequency;
 
-    @Builder.Default
-    private Integer quantity = 1;
+	@Builder.Default
+	private Integer quantity = 1;
 
-    private String notes;
+	private String notes;
 }

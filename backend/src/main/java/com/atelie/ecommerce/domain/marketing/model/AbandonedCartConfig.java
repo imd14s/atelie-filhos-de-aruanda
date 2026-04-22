@@ -1,11 +1,12 @@
 package com.atelie.ecommerce.domain.marketing.model;
 
-
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+
 import lombok.*;
+
 @Getter
 @Setter
 @Builder
@@ -13,10 +14,10 @@ import lombok.*;
 @AllArgsConstructor
 public class AbandonedCartConfig {
 
-    private UUID id;
-    private Boolean enabled;
-    @Builder.Default
-    private List<CartTrigger> triggers = new ArrayList<>();
-    private CartMetadata metadata;
-    private LocalDateTime updatedAt;
+	private UUID id;
+	private Boolean enabled;
+	@Builder.Default
+	private List<CartTrigger> triggers = new ArrayList<>();
+	private CartMetadata metadata;
+	private LocalDateTime updatedAt;
 }

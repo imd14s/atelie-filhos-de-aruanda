@@ -1,15 +1,18 @@
 package com.atelie.ecommerce.application.validator;
 
-
 import java.lang.annotation.*;
+
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
+
 @Documented
 @Constraint(validatedBy = ValidPhoneBRValidator.class)
 @Target({ElementType.FIELD})
 @Retention(RetentionPolicy.RUNTIME)
 public @interface ValidPhoneBR {
-    String message() default "Telefone inválido";
-    Class<?>[] groups() default {};
-    Class<? extends Payload>[] payload() default {};
+	String message() default "Telefone inválido";
+
+	Class<?>[] groups() default {};
+
+	Class<? extends Payload>[] payload() default {};
 }

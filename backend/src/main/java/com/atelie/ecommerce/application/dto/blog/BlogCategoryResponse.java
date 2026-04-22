@@ -1,21 +1,22 @@
 package com.atelie.ecommerce.application.dto.blog;
 
-
 import java.time.LocalDateTime;
 import java.util.UUID;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class BlogCategoryResponse {
-    private UUID id;
-    private String name;
-    private UUID parentId;
-    private Boolean active;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+	private UUID id;
+	private String name;
+	private UUID parentId;
+	private Boolean active;
+	private LocalDateTime createdAt;
+	private LocalDateTime updatedAt;
 }

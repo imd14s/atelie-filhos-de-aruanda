@@ -1,9 +1,10 @@
 package com.atelie.ecommerce.application.validator;
 
-
-import org.springframework.stereotype.Component;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
+
+import org.springframework.stereotype.Component;
+
 @Component
 public class ValidPhoneBRValidator implements ConstraintValidator<ValidPhoneBR, String> {
 
