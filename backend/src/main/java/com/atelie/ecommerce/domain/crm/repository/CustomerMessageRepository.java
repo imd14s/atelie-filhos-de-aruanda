@@ -8,7 +8,7 @@ import com.atelie.ecommerce.domain.crm.model.CustomerMessage;
 public interface CustomerMessageRepository {
 	CustomerMessage saveEntity(CustomerMessage message);
 
-	Optional<CustomerMessage> findById(String id);
+	Optional<CustomerMessage> findById(String identifier);
 
 	List<CustomerMessage> findAll();
 

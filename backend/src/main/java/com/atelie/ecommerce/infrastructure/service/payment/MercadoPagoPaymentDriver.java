@@ -165,7 +165,7 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 			// Webhooks: URL de notificação configurada no dashboard
 			Map<String, Object> webhooksConfig = (Map<String, Object>) config.get("webhooks");
 			if (webhooksConfig != null) {
-				String notificationUrl = (String) webhooksConfig.get("url");
+				String notificationUrl = (String) webhooksConfig.get("resourceUri");
 				if (notificationUrl != null && !notificationUrl.trim().isEmpty()) {
 					mpRequest.put("notification_url", notificationUrl);
 				}
@@ -299,7 +299,7 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 
 			// SEGURANÇA (LGPD): Ofuscando logs de payload
 			log.info(">>>> [MP-DEBUG] ENVIANDO PAYLOAD PARA MERCADO PAGO:");
-			log.info(">>>> [MP-DEBUG] URL: {}", url);
+			log.info(">>>> [MP-DEBUG] URL: {}", apiUrl);
 			log.info(">>>> [MP-DEBUG] PAYLOAD: {}", obfuscatePayload(mpRequest));
 			log.info(">>>> [MP-DEBUG] DEVICE_ID: {}", deviceId);
 
@@ -307,7 +307,7 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 
 			Map mpResponse;
 			try {
-				mpResponse = restClient.post().uri(url).headers(h -> {
+				mpResponse = restClient.post().uri(apiUrl).headers(h -> {
 					h.setContentType(MediaType.APPLICATION_JSON);
 					h.setBearerAuth(accessToken);
 					h.set("X-Idempotency-Key", idempotencyKey);
@@ -376,13 +376,13 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 		}
 	}
 
-	private String obfuscateString(Object val) {
-		if (val == null)
+	private String obfuscateString(Object value) {
+		if (value == null)
 			return null;
-String stringValue = val.toString();
-    if (stringValue.length() < 4)
-      return "***";
-    return stringValue.substring(0, 3) + "***" + stringValue.substring(stringValue.length() - 1);
+		String stringValue = value.toString();
+		if (stringValue.length() < 4)
+			return "***";
+		return stringValue.substring(0, 3) + "***" + stringValue.substring(stringValue.length() - 1);
 	}
 
 	private BigDecimal coerceToBigDecimal(Object value) {

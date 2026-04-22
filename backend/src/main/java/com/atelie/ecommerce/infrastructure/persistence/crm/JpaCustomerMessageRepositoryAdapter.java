@@ -42,8 +42,8 @@ public class JpaCustomerMessageRepositoryAdapter implements CustomerMessageRepos
 
 private CustomerMessageEntity toEntity(CustomerMessage domain) {
     CustomerMessageEntity entity = new CustomerMessageEntity();
-    if (domain.getId() != null)
-        entity.setMessageId(UUID.fromString(domain.getId()));
+    if (domain.getMessageId() != null)
+        entity.setMessageId(UUID.fromString(domain.getMessageId()));
 		entity.setName(domain.getName());
 		entity.setEmail(domain.getEmail());
 		entity.setSubject(domain.getSubject());
@@ -56,7 +56,7 @@ private CustomerMessageEntity toEntity(CustomerMessage domain) {
 	}
 
 private CustomerMessage toDomain(CustomerMessageEntity entity) {
-    return CustomerMessage.builder().id(entity.getMessageId().toString()).name(entity.getName()).email(entity.getEmail())
+    return CustomerMessage.builder().messageId(entity.getMessageId().toString()).name(entity.getName()).email(entity.getEmail())
 				.subject(entity.getSubject()).message(entity.getMessage()).reply(entity.getReply())
 				.replied(entity.isReplied()).createdAt(entity.getCreatedAt()).repliedAt(entity.getRepliedAt()).build();
 	}

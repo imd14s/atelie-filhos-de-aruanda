@@ -9,11 +9,11 @@ import com.atelie.ecommerce.domain.customer.model.UserAddress;
 public interface UserAddressRepository {
 	List<UserAddress> findByUserId(UUID userId);
 
-	Optional<UserAddress> findById(UUID id);
+	Optional<UserAddress> findById(UUID identifier);
 
 	List<UserAddress> findByUserIdAndIsDefaultTrue(UUID userId);
 
 	UserAddress saveEntity(UserAddress address);
 
-	void deleteById(UUID id);
+	void deleteById(UUID identifier);
 }

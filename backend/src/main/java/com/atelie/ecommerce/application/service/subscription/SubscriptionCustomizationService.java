@@ -51,7 +51,7 @@ public class SubscriptionCustomizationService {
 				.orElseThrow(() -> new NotFoundException("Plano não encontrado"));
 
 		SubscriptionPlanTemplateEntity template = templateRepository
-				.findByPlanIdAndActiveTrueAndId(planId, request.getTemplateId())
+				.findByPlanIdAndActiveTrueAndIdentifier(planId, request.getTemplateId())
 				.orElseThrow(() -> new NotFoundException("Template não encontrado para este plano"));
 
 		validateCustomization(request, template);
@@ -83,7 +83,7 @@ public class SubscriptionCustomizationService {
 	public SubscriptionCustomizationCalculateResponse calculate(UUID templateId, UUID planId,
 			List<UUID> selectedProductIds, String frequency, Integer quantity) {
 
-		SubscriptionPlanTemplateEntity template = templateRepository.findByPlanIdAndActiveTrueAndId(planId, templateId)
+		SubscriptionPlanTemplateEntity template = templateRepository.findByPlanIdAndActiveTrueAndIdentifier(planId, templateId)
 				.orElseThrow(() -> new NotFoundException("Template não encontrado"));
 
 		SubscriptionPlanEntity plan = planRepository.findById(planId)
@@ -136,7 +136,7 @@ public class SubscriptionCustomizationService {
 				.orElseThrow(() -> new NotFoundException("Plano não encontrado"));
 
 		SubscriptionPlanTemplateEntity template = templateRepository
-				.findByPlanIdAndActiveTrueAndId(request.getPlanId(), request.getTemplateId())
+				.findByPlanIdAndActiveTrueAndIdentifier(request.getPlanId(), request.getTemplateId())
 				.orElseThrow(() -> new NotFoundException("Template não encontrado"));
 
 		validateCustomization(request, template);
@@ -171,7 +171,7 @@ public class SubscriptionCustomizationService {
 	@Transactional(readOnly = true)
 	public SubscriptionCustomizationResponse getCustomization(UUID customizationId, UUID userId) {
 		SubscriptionCustomizationEntity customization = customizationRepository
-				.findByIdAndUserId(customizationId, userId)
+				.findByIdentifierAndUserId(customizationId, userId)
 				.orElseThrow(() -> new NotFoundException("Personalização não encontrada"));
 		return toFullResponse(customization);
 	}

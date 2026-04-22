@@ -45,8 +45,8 @@ public class CategoryEntity {
 		return categoryId;
 	}
 
-	public void setId(UUID id) {
-		this.categoryId = id;
+	public void setId(UUID categoryId) {
+		this.categoryId = categoryId;
 	}
 
 	public String getName() {

@@ -20,5 +20,5 @@ public interface JpaSubscriptionCustomizationRepository extends JpaRepository<Su
 	Optional<SubscriptionCustomizationEntity> findByUserIdAndPlanIdAndStatus(UUID userId, UUID planId,
 			SubscriptionCustomizationEntity.SubscriptionCustomizationStatus status);
 
-	Optional<SubscriptionCustomizationEntity> findByIdAndUserId(UUID id, UUID userId);
+	Optional<SubscriptionCustomizationEntity> findByIdentifierAndUserId(UUID identifier, UUID userId);
 }

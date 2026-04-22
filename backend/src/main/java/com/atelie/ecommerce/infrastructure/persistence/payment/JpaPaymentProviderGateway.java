@@ -68,14 +68,14 @@ public class JpaPaymentProviderGateway implements PaymentProviderGateway {
 				.createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
 	}
 
-	private java.math.BigDecimal mapToBigDecimal(Object val) {
-		if (val == null)
+	private java.math.BigDecimal mapToBigDecimal(Object value) {
+		if (value == null)
 			return java.math.BigDecimal.ZERO;
-		if (val instanceof java.math.BigDecimal bd)
+		if (value instanceof java.math.BigDecimal bd)
 			return bd;
-		if (val instanceof Number n)
+		if (value instanceof Number n)
 			return java.math.BigDecimal.valueOf(n.doubleValue());
-		if (val instanceof String s)
+		if (value instanceof String s)
 			return new java.math.BigDecimal(s);
 		return java.math.BigDecimal.ZERO;
 	}

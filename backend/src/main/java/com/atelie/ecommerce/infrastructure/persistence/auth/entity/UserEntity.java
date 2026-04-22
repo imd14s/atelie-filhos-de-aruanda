@@ -132,12 +132,12 @@ public class UserEntity {
 	}
 
 	// Explicit getters/setters for build compatibility
-	public UUID getId() {
+	public UUID getUserId() {
 		return userId;
 	}
 
-	public void setId(UUID id) {
-		this.userId = id;
+	public void setUserId(UUID userId) {
+		this.userId = userId;
 	}
 
 	public String getName() {

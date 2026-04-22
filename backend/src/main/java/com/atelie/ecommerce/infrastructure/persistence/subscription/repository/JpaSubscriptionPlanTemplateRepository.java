@@ -16,7 +16,7 @@ public interface JpaSubscriptionPlanTemplateRepository extends JpaRepository<Sub
 
 	Optional<SubscriptionPlanTemplateEntity> findFirstByPlanIdAndActiveTrue(UUID planId);
 
-	Optional<SubscriptionPlanTemplateEntity> findByPlanIdAndActiveTrueAndId(UUID planId, UUID id);
+	Optional<SubscriptionPlanTemplateEntity> findByPlanIdAndActiveTrueAndIdentifier(UUID planId, UUID identifier);
 
 	List<SubscriptionPlanTemplateEntity> findByActiveTrue();
 }

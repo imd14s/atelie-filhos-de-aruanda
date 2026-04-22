@@ -43,8 +43,8 @@ public class JpaServiceRoutingRuleGateway extends BaseCachingGateway implements 
 	}
 
 	@Override
-	public Optional<ServiceRoutingRule> findById(java.util.UUID id) {
-		return repository.findById(id).map(this::toDomain);
+	public Optional<ServiceRoutingRule> findById(java.util.UUID ruleId) {
+		return repository.findById(ruleId).map(this::toDomain);
 	}
 
 	@Override
@@ -68,11 +68,11 @@ public class JpaServiceRoutingRuleGateway extends BaseCachingGateway implements 
 	}
 
 	@Override
-	public void deleteById(java.util.UUID id) {
-		repository.deleteById(id);
+	public void deleteById(java.util.UUID ruleId) {
+		repository.deleteById(ruleId);
 	}
 
-	private ServiceRoutingRule toDomain(ServiceRoutingRuleEntity e) {
+	private ServiceRoutingRule toDomain(ServiceRoutingRuleEntity entity) {
 		return new ServiceRoutingRule(e.getId(), e.getServiceType(), e.getProviderCode(), e.getEnabled(),
 				e.getPriority(), e.getMatchJson(), e.getBehaviorJson(), null, // createdAt not mapped in entity
 				e.getUpdatedAt());

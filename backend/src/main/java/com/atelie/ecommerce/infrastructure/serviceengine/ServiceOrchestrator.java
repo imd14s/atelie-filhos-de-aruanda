@@ -73,13 +73,13 @@ public class ServiceOrchestrator {
 		return new ServiceResult(driverSuccess, provider.getCode(), payload, error);
 	}
 
-	private BigDecimal toBigDecimal(Object val) {
-		if (val == null)
+	private BigDecimal toBigDecimal(Object value) {
+		if (value == null)
 			return BigDecimal.ZERO;
-		if (val instanceof BigDecimal)
-			return (BigDecimal) val;
+		if (value instanceof BigDecimal)
+			return (BigDecimal) value;
 		try {
-			return new BigDecimal(val.toString());
+			return new BigDecimal(value.toString());
 		} catch (Exception e) {
 			return BigDecimal.ZERO;
 		}

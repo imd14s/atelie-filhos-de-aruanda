@@ -22,8 +22,8 @@ public class AffiliateSupportMessageRepositoryImpl implements AffiliateSupportMe
 	private final AffiliatePersistenceMapper mapper;
 
 	@Override
-	public Optional<AffiliateSupportMessage> findById(UUID id) {
-		return jpaRepository.findById(id).map(mapper::toDomain);
+	public Optional<AffiliateSupportMessage> findById(UUID messageId) {
+		return jpaRepository.findById(messageId).map(mapper::toDomain);
 	}
 
 	@Override

@@ -8,13 +8,22 @@ import lombok.Getter;
 @Getter
 @Builder
 public class CustomerMessage {
- private String messageId;
-	private String name;
-	private String email;
-	private String subject;
-	private String message;
-	private String reply;
-	private LocalDateTime createdAt;
-	private LocalDateTime repliedAt;
-	private boolean replied;
+    private String messageId;
+    private String name;
+    private String email;
+    private String subject;
+    private String message;
+    private String reply;
+    private LocalDateTime createdAt;
+    private LocalDateTime repliedAt;
+    private boolean replied;
+
+    // Compatibility getters/setters for legacy code
+    public String getId() {
+        return this.messageId;
+    }
+
+    public void setId(String identifier) {
+        this.messageId = identifier;
+    }
 }

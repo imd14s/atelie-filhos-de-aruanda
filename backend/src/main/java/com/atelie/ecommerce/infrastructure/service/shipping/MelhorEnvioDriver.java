@@ -427,19 +427,19 @@ public class MelhorEnvioDriver implements ServiceDriver {
 		}
 	}
 
-	private BigDecimal toBigDecimal(Object val) {
-		if (val == null)
+	private BigDecimal toBigDecimal(Object value) {
+		if (value == null)
 			return BigDecimal.ZERO;
-		if (val instanceof BigDecimal)
-			return (BigDecimal) val;
+		if (value instanceof BigDecimal)
+			return (BigDecimal) value;
 		try {
-			return new BigDecimal(val.toString());
+			return new BigDecimal(value.toString());
 		} catch (Exception e) {
 			return BigDecimal.ZERO;
 		}
 	}
 
-	private Map<String, Object> error(String msg) {
-		return Map.of("error", true, "error_message", msg);
+	private Map<String, Object> error(String errorMessage) {
+		return Map.of("error", true, "error_message", errorMessage);
 	}
 }

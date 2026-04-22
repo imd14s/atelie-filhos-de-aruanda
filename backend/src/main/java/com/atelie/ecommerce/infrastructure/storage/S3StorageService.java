@@ -109,16 +109,16 @@ public class S3StorageService implements MediaStorageProvider {
 	}
 
 	@Override
-	public String extractPublicId(String url) {
-		if (url == null || !url.contains(bucket))
+	public String extractPublicId(String resourceUri) {
+		if (resourceUri == null || !resourceUri.contains(bucket))
 			return null;
-		String[] parts = url.split(bucket + "/");
+		String[] parts = resourceUri.split(bucket + "/");
 		return parts.length > 1 ? parts[1] : null;
 	}
 
 	@Override
-	public String transformToWebP(String url) {
-		return url;
+	public String transformToWebP(String resourceUri) {
+		return resourceUri;
 	}
 
 	private boolean isImage(String contentType) {
@@ -131,15 +131,15 @@ public class S3StorageService implements MediaStorageProvider {
 			String fileExtension = originalName.substring(originalName.lastIndexOf("."));
 			// Se for imagem, a extensão será .webp após o processamento, então aqui pegamos
 			// apenas a base
-if (isImageByExtension(fileExtension))
-        return base;
-      return base + fileExtension;
+			if (isImageByExtension(fileExtension))
+				return base;
+			return base + fileExtension;
 		}
 		return base;
 	}
 
-	private boolean isImageByExtension(String ext) {
-		String lower = ext.toLowerCase();
+	private boolean isImageByExtension(String extension) {
+		String lower = extension.toLowerCase();
 		return lower.equals(".jpg") || lower.equals(".jpeg") || lower.equals(".png") || lower.equals(".gif")
 				|| lower.equals(".webp");
 	}

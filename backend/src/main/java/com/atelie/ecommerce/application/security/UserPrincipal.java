@@ -49,7 +49,7 @@ public class UserPrincipal implements UserDetails {
 			roleName = "ROLE_" + roleName;
 		}
 
-		return new UserPrincipal(user.getId().toString(), user.getName(), user.getEmail(), user.getPassword(),
+		return new UserPrincipal(user.getUserId().toString(), user.getName(), user.getEmail(), user.getPassword(),
 				user.getPhotoUrl(), Boolean.TRUE.equals(user.getActive()),
 				List.of(new SimpleGrantedAuthority(roleName)), Boolean.TRUE.equals(user.getSubscribedNewsletter()),
 				user.getCellphone(), user.getDocument(), user.getDocumentType(), user.getBirthDate(), user.getGender());

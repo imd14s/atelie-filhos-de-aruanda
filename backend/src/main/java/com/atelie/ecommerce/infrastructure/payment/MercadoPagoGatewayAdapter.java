@@ -127,12 +127,12 @@ Map<String, Object> itemMap = new HashMap<>();
 	}
 
 	@Override
-	public TransactionResult getInstallments(BigDecimal amount, String bin, String paymentMethodId) {
+	public TransactionResult getInstallments(BigDecimal amount, String cardBin, String paymentMethodId) {
 		Map<String, Object> request = new HashMap<>();
 		request.put("action", "GET_INSTALLMENTS");
 		request.put("amount", amount);
-		if (bin != null)
-			request.put("bin", bin);
+		if (cardBin != null)
+			request.put("bin", cardBin);
 		if (paymentMethodId != null)
 			request.put("payment_method_id", paymentMethodId);
 
@@ -168,21 +168,21 @@ Map<String, Object> itemMap = new HashMap<>();
 	}
 
 	private com.atelie.ecommerce.domain.payment.model.TransactionSummary mapToTransactionSummary(
-			Map<String, Object> map) {
-		if (map == null)
+			Map<String, Object> summaryMap) {
+		if (summaryMap == null)
 			return null;
 
 		return new com.atelie.ecommerce.domain.payment.model.TransactionSummary(
-				map.get("id") != null ? map.get("id").toString() : null,
-				map.get("external_reference") != null ? map.get("external_reference").toString() : null,
-				(String) map.getOrDefault("status", "pending"), (String) map.get("status_detail"),
-				(String) map.get("payment_method_id"),
-				map.get("transaction_amount") != null ? new BigDecimal(map.get("transaction_amount").toString()) : null,
-				map.get("date_created") != null
-						? java.time.OffsetDateTime.parse(map.get("date_created").toString())
+				summaryMap.get("id") != null ? summaryMap.get("id").toString() : null,
+				summaryMap.get("external_reference") != null ? summaryMap.get("external_reference").toString() : null,
+				(String) summaryMap.getOrDefault("status", "pending"), (String) summaryMap.get("status_detail"),
+				(String) summaryMap.get("payment_method_id"),
+				summaryMap.get("transaction_amount") != null ? new BigDecimal(summaryMap.get("transaction_amount").toString()) : null,
+				summaryMap.get("date_created") != null
+						? java.time.OffsetDateTime.parse(summaryMap.get("date_created").toString())
 						: null,
-				map.get("date_last_updated") != null
-						? java.time.OffsetDateTime.parse(map.get("date_last_updated").toString())
+				summaryMap.get("date_last_updated") != null
+						? java.time.OffsetDateTime.parse(summaryMap.get("date_last_updated").toString())
 						: null);
 	}
 

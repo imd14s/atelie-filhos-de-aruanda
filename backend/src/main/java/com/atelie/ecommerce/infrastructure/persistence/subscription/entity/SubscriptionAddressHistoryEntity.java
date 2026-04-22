@@ -26,7 +26,7 @@ public class SubscriptionAddressHistoryEntity {
 	private UUID addressId;
 
 	@Column(name = "cep", nullable = false)
-	private String cep;
+	private String postalCode;
 
 	@Column(name = "street")
 	private String street;
@@ -35,7 +35,17 @@ public class SubscriptionAddressHistoryEntity {
 	private String city;
 
 	@Column(name = "state")
-	private String state;
+    private String state;
+
+    // Compatibility getters/setters for legacy field name 'cep'
+    public String getCep() {
+        return postalCode;
+    }
+
+    public void setCep(String postalCode) {
+        this.postalCode = postalCode;
+    }
+
 
 	@Column(name = "used_at", nullable = false)
 	private LocalDateTime usedAt;

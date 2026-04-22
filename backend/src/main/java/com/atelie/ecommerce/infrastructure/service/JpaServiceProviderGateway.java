@@ -51,8 +51,8 @@ public class JpaServiceProviderGateway extends BaseCachingGateway implements Ser
 	}
 
 	@Override
-	public Optional<ServiceProvider> findById(UUID id) {
-		return repository.findById(id).map(mapper::toDomain);
+	public Optional<ServiceProvider> findById(UUID providerId) {
+		return repository.findById(providerId).map(mapper::toDomain);
 	}
 
 	@Override
@@ -76,8 +76,8 @@ public class JpaServiceProviderGateway extends BaseCachingGateway implements Ser
 
 	@Override
 	@Transactional
-	public void deleteById(UUID id) {
-		repository.deleteById(id);
+	public void deleteById(UUID providerId) {
+		repository.deleteById(providerId);
 		refresh();
 	}
 

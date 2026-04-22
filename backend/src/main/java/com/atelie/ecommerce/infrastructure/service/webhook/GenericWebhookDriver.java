@@ -22,7 +22,7 @@ public abstract class GenericWebhookDriver implements ServiceDriver {
 	@Override
 	@SuppressWarnings("unchecked")
 	public Map<String, Object> execute(Map<String, Object> request, Map<String, Object> config) {
-		String webhookUrl = (String) config.get("url");
+		String webhookUrl = (String) config.get("resourceUri");
 		String authToken = (String) config.get("auth_token");
 
 		if (webhookUrl == null)
@@ -36,7 +36,7 @@ public abstract class GenericWebhookDriver implements ServiceDriver {
 		HttpEntity<Map<String, Object>> entity = new HttpEntity<>(request, headers);
 
 		try {
-			Map<String, Object> response = restTemplate.postForObject(url, entity, Map.class);
+			Map<String, Object> response = restTemplate.postForObject(webhookUrl, entity, Map.class);
 			Map<String, Object> result = new HashMap<>();
 			result.put("provider", "WEBHOOK_" + serviceType().name());
 			result.put("raw_response", response);

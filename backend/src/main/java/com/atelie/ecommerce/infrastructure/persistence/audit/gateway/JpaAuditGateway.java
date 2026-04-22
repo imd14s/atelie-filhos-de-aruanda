@@ -23,13 +23,13 @@ public class JpaAuditGateway implements AuditGateway {
 	private final JpaAuditLogRepository auditLogRepository;
 
 	@Override
-	public void saveEntity(AuditLog log) {
-		AuditLogEntity entity = AuditLogEntity.builder().action(log.getAction()).resource(log.getResource())
-				.resourceId(log.getResourceId()).details(log.getDetails()).performedByUserId(log.getPerformedByUserId())
-				.performedByUserName(log.getPerformedByUserName()).performedByUserEmail(log.getPerformedByUserEmail())
-				.tenantId(log.getTenantId())
-				.timestamp(log.getTimestamp() != null
-						? log.getTimestamp().atZone(ZoneId.systemDefault()).toInstant()
+	public void saveEntity(AuditLog auditLog) {
+		AuditLogEntity entity = AuditLogEntity.builder().action(auditLog.getAction()).resource(auditLog.getResource())
+				.resourceId(auditLog.getResourceId()).details(auditLog.getDetails()).performedByUserId(auditLog.getPerformedByUserId())
+				.performedByUserName(auditLog.getPerformedByUserName()).performedByUserEmail(auditLog.getPerformedByUserEmail())
+				.tenantId(auditLog.getTenantId())
+				.timestamp(auditLog.getTimestamp() != null
+						? auditLog.getTimestamp().atZone(ZoneId.systemDefault()).toInstant()
 						: Instant.now())
 				.build();
 		auditLogRepository.save(entity);

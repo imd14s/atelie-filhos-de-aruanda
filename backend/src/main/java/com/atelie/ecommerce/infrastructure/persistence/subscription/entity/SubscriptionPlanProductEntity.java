@@ -22,7 +22,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 public class SubscriptionPlanProductEntity {
 
 	@EmbeddedId
-	private SubscriptionPlanProductId id;
+	private SubscriptionPlanProductId planProductId;
 
 	@JsonIgnore
 	@ManyToOne(fetch = FetchType.LAZY)
