@@ -36,8 +36,8 @@ public class AdminProviderConfigController {
 
 	@GetMapping("/{providerId}/{env}")
 	public ResponseEntity<ServiceProviderConfigResponse> getConfig(@PathVariable UUID providerId,
-			@PathVariable String env) {
-		return service.getConfig(providerId, env).map(this::toResponse).map(ResponseEntity::ok)
+			@PathVariable("env") String environment) {
+		return service.getConfig(providerId, environment).map(this::toResponse).map(ResponseEntity::ok)
 				.orElse(ResponseEntity.noContent().build());
 	}
 

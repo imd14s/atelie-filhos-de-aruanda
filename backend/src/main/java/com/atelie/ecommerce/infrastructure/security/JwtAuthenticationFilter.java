@@ -24,13 +24,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
 	private final TokenProvider tokenProvider;
 	private final CustomUserDetailsService userDetailsService;
-	private final Environment env;
+	private final Environment springEnvironment;
 
 	public JwtAuthenticationFilter(TokenProvider tokenProvider, CustomUserDetailsService userDetailsService,
-			Environment env) {
+			Environment springEnvironment) {
 		this.tokenProvider = tokenProvider;
 		this.userDetailsService = userDetailsService;
-		this.env = env;
+		this.springEnvironment = springEnvironment;
 	}
 
 	@Override
@@ -104,7 +104,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 			return;
 		}
 
-		boolean useClaimRoles = Boolean.parseBoolean(env.getProperty("JWT_USE_CLAIM_ROLES", "true"));
+		boolean useClaimRoles = Boolean.parseBoolean(springEnvironment.getProperty("JWT_USE_CLAIM_ROLES", "true"));
 
 		try {
 			if (useClaimRoles) {

@@ -5,10 +5,14 @@ import java.util.UUID;
 import lombok.Builder;
 import lombok.Data;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 @Data
 @Builder
 public class SubscriptionPlanProductResponse {
-	private UUID id;
+
+@JsonProperty("id")
+private UUID identifier;
 	private UUID productId;
 	private String productName;
 	private Integer quantity;

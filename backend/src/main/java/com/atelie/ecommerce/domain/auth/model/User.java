@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class User {
-	private UUID id;
+ private UUID userId;
 	private String name;
 	private String email;
 	private String password;

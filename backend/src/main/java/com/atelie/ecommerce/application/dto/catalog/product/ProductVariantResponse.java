@@ -13,9 +13,13 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @Data
 @Builder
 public class ProductVariantResponse {
-	private UUID variantId;
-	private String sku;
-	private String gtin;
+private UUID variantId;
+
+@JsonProperty("sku")
+private String skuCode;
+
+@JsonProperty("gtin")
+private String gtin;
 	private BigDecimal price;
 	private BigDecimal originalPrice;
 

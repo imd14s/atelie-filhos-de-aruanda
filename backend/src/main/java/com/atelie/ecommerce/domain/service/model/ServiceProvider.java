@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ServiceProvider {
-	private UUID id;
+ private UUID providerId;
 	private ServiceType serviceType;
 	private String code;
 	private String name;

@@ -42,10 +42,10 @@ public class DashboardMessageController {
 	}
 
 	@PostMapping("/{id}/reply")
-	public ResponseEntity<MessageResponse> reply(@PathVariable String id,
+	public ResponseEntity<MessageResponse> reply(@PathVariable("id") String messageId,
 			@Valid @RequestBody MessageReplyRequest body) {
 		String reply = body.reply();
-		CustomerMessage saved = messageService.replyToMessage(id, reply);
+		CustomerMessage saved = messageService.replyToMessage(messageId, reply);
 		return ResponseEntity.ok(toResponse(saved));
 	}
 

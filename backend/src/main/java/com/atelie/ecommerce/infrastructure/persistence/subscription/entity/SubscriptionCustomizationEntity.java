@@ -18,9 +18,10 @@ import jakarta.persistence.*;
 @EqualsAndHashCode(exclude = {"selectedProductIds"})
 public class SubscriptionCustomizationEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	private UUID id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id")
+    private UUID customizationId;
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "user_id", nullable = false)
@@ -70,10 +71,10 @@ public class SubscriptionCustomizationEntity {
 	@Column(name = "updated_at")
 	private LocalDateTime updatedAt;
 
-	@PrePersist
-	protected void onCreate() {
-		if (id == null)
-			id = UUID.randomUUID();
+    @PrePersist
+    protected void onCreate() {
+        if (customizationId == null)
+            customizationId = UUID.randomUUID();
 		createdAt = LocalDateTime.now();
 		updatedAt = LocalDateTime.now();
 		if (status == null)

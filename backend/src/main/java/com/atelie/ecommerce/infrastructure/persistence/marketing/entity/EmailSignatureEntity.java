@@ -24,9 +24,10 @@ import jakarta.persistence.Table;
 @AllArgsConstructor
 public class EmailSignatureEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	private UUID id;
+@Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id")
+    private UUID signatureId;
 
 	@Column(nullable = false)
 	private String name; // Nome interno para identificação

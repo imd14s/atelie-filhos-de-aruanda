@@ -19,13 +19,13 @@ public interface ServiceProviderGateway {
 
 	Page<ServiceProvider> findAll(Pageable pageable);
 
-	java.util.Optional<ServiceProvider> findById(UUID id);
+ java.util.Optional<ServiceProvider> findById(UUID identifier);
 
 	java.util.Optional<ServiceProvider> findByCode(String code);
 
 	ServiceProvider saveEntity(ServiceProvider provider);
 
-	void deleteById(UUID id);
+ void deleteById(UUID identifier);
 
 	// Contrato para limpeza de cache
 	void refresh();

@@ -42,7 +42,7 @@ public interface PaymentGatewayPort {
 	TransactionResult searchByReference(String externalReference);
 
 	/** Obtém as opções de parcelamento para um valor e bin de cartão. */
-	TransactionResult getInstallments(BigDecimal amount, String bin, String paymentMethodId);
+ TransactionResult getInstallments(BigDecimal amount, String binNumber, String paymentMethodId);
 
 	/** Busca transações de forma paginada para gestão administrativa. */
 	TransactionSearchResult searchTransactions(int page, int size);

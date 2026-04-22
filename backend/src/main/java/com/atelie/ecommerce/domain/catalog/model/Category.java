@@ -19,7 +19,7 @@ public class Category {
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
 
-	public static Category create(UUID id, String name, Boolean active) {
-		return Category.builder().categoryId(id).name(name).active(active).build();
-	}
+ public static Category create(UUID identifier, String name, Boolean active) {
+  return Category.builder().categoryId(identifier).name(name).active(active).build();
+ }
 }

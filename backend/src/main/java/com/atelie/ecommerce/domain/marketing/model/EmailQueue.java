@@ -11,7 +11,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class EmailQueue {
-	private UUID id;
+ private UUID queueId;
 	private String recipient;
 	private String subject;
 	private String content;

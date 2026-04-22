@@ -58,15 +58,7 @@ public interface MediaStorageProvider {
 	 *            The full URL of the file
 	 * @return The public identifier
 	 */
-	String extractPublicId(String url);
+ String extractPublicId(String imageUrl);
 
-	/**
-	 * Transforms an image URL to WebP format (if supported). For local storage,
-	 * returns the URL unchanged.
-	 *
-	 * @param url
-	 *            The original URL
-	 * @return The transformed URL or original if transformation not supported
-	 */
-	String transformToWebP(String url);
+ String transformToWebP(String imageUrl);
 }

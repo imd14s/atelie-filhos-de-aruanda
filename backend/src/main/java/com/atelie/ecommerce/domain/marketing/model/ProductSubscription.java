@@ -11,7 +11,7 @@ import lombok.Data;
 @Data
 @Builder
 public class ProductSubscription {
-	private UUID id;
+ private UUID subscriptionId;
 	private UUID userId;
 	private UUID productId;
 	private Integer frequencyDays;

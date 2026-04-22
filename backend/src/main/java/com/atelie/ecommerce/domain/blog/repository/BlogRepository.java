@@ -18,7 +18,7 @@ public interface BlogRepository {
 	// Artigos (Posts)
 	BlogPost savePost(BlogPost post);
 
-	Optional<BlogPost> findPostById(UUID id);
+	Optional<BlogPost> findPostById(UUID postId);
 
 	Optional<BlogPost> findPostBySlug(String slug);
 
@@ -28,12 +28,12 @@ public interface BlogRepository {
 
 	List<BlogPost> findPostsByCategoryList(UUID categoryId, boolean activeOnly);
 
-	void deletePost(UUID id);
+	void deletePost(UUID postId);
 
 	// Categorias (Categories)
 	BlogCategory saveCategory(BlogCategory category);
 
-	Optional<BlogCategory> findCategoryById(UUID id);
+	Optional<BlogCategory> findCategoryById(UUID categoryId);
 
 	Page<BlogCategory> findAllCategories(boolean activeOnly, Pageable pageable);
 
@@ -41,7 +41,7 @@ public interface BlogRepository {
 
 	List<BlogCategory> findCategoriesByParent(UUID parentId, boolean activeOnly);
 
-	void deleteCategory(UUID id);
+	void deleteCategory(UUID categoryId);
 
 	// Vinculação de Produtos
 	void savePostProducts(UUID postId, List<BlogPostProduct> products);
@@ -53,11 +53,11 @@ public interface BlogRepository {
 	// Comentários
 	BlogComment saveComment(BlogComment comment);
 
-	Optional<BlogComment> findCommentById(UUID id);
+	Optional<BlogComment> findCommentById(UUID commentId);
 
 	Page<BlogComment> findCommentsByPost(UUID postId, String status, Pageable pageable);
 
 	Page<BlogComment> findAllComments(String status, Pageable pageable);
 
-	void deleteComment(UUID id);
+	void deleteComment(UUID commentId);
 }

@@ -15,9 +15,10 @@ import jakarta.persistence.*;
 @AllArgsConstructor
 public class CouponUsageEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	private UUID id;
+@Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id")
+    private UUID usageId;
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "coupon_id", nullable = false)

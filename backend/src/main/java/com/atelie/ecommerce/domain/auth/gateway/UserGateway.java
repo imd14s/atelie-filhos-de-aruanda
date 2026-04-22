@@ -27,7 +27,7 @@ public interface UserGateway {
 	 *            UUID do usuário.
 	 * @return Optional contendo o usuário se encontrado.
 	 */
-	Optional<User> findById(UUID id);
+ Optional<User> findById(UUID identifier);
 
 	/**
 	 * Salva ou atualiza um usuário.
@@ -61,7 +61,7 @@ public interface UserGateway {
 	 * Busca a entidade JPA de usuário (uso temporário para transição). TODO:
 	 * Remover após refatoração completa.
 	 */
-	com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity findEntityById(UUID id);
+ com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity findEntityById(UUID identifier);
 
 	/**
 	 * Busca a entidade JPA de usuário pelo e-mail (uso temporário para transição).

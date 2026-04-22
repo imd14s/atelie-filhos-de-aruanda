@@ -47,21 +47,21 @@ public class JpaSubscriptionGateway implements SubscriptionGateway {
 		repository.deleteById(subscriptionId);
 	}
 
-	private Subscription toDomain(SubscriptionEntity entity) {
-		return Subscription.builder().id(entity.getId()).userId(entity.getUser().getId())
-				.planId(entity.getPlan().getId()).planName(entity.getPlan().getName()).status(
-						entity.getStatus())
-				.frequency(
-						entity.getFrequency())
-				.totalPrice(entity.getTotalPrice()).nextBillingAt(entity.getNextBillingAt())
-				.createdAt(entity.getCreatedAt())
-				.items(entity.getItems() != null
-						? entity.getItems().stream()
-								.map(item -> Subscription.SubscriptionItem.builder()
-										.productId(item.getProduct().getId()).productName(item.getProduct().getName())
-										.quantity(item.getQuantity()).unitPrice(item.getUnitPrice()).build())
-								.collect(Collectors.toList())
-						: List.of())
-				.build();
-	}
+    private Subscription toDomain(SubscriptionEntity entity) {
+        return Subscription.builder().id(entity.getSubscriptionId()).userId(entity.getUser().getUserId())
+                .planId(entity.getPlan().getPlanId()).planName(entity.getPlan().getName()).status(
+                        entity.getStatus())
+                .frequency(
+                        entity.getFrequency())
+                .totalPrice(entity.getTotalPrice()).nextBillingAt(entity.getNextBillingAt())
+                .createdAt(entity.getCreatedAt())
+                .items(entity.getItems() != null
+                        ? entity.getItems().stream()
+                                .map(item -> Subscription.SubscriptionItem.builder()
+                                        .productId(item.getProduct().getProductId()).productName(item.getProduct().getName())
+                                        .quantity(item.getQuantity()).unitPrice(item.getUnitPrice()).build())
+                                .collect(Collectors.toList())
+                        : List.of())
+                .build();
+    }
 }

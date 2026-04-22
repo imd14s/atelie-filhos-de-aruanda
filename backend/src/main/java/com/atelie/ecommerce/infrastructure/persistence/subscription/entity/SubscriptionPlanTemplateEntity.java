@@ -18,13 +18,14 @@ import jakarta.persistence.*;
 @EqualsAndHashCode(exclude = {"preSelectedProductIds", "availableFrequencies"})
 public class SubscriptionPlanTemplateEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	private UUID id;
+@Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id")
+    private UUID templateId;
 
-	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "plan_id", nullable = false)
-	private SubscriptionPlanEntity plan;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "plan_id", nullable = false)
+    private SubscriptionPlanEntity plan;
 
 	@Column(name = "min_products")
 	@Builder.Default
@@ -64,10 +65,10 @@ public class SubscriptionPlanTemplateEntity {
 	@Column(name = "updated_at")
 	private LocalDateTime updatedAt;
 
-	@PrePersist
-	protected void onCreate() {
-		if (id == null)
-			id = UUID.randomUUID();
+    @PrePersist
+    protected void onCreate() {
+        if (templateId == null)
+            templateId = UUID.randomUUID();
 		createdAt = LocalDateTime.now();
 		updatedAt = LocalDateTime.now();
 		if (active == null)

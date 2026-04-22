@@ -18,7 +18,7 @@ import lombok.With;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SavedCard implements Serializable {
-	private String id;
+ private String cardId;
 	private String lastFourDigits;
 	private String issuerName;
 	private String paymentMethodId;

@@ -9,9 +9,7 @@ public interface SystemConfigGateway {
 
 	Page<SystemConfig> findAll(Pageable pageable);
 
-	Optional<SystemConfig> findByKey(String key);
+ Optional<SystemConfig> findByKey(String configKey);
 
-	void saveEntity(SystemConfig config);
-
-	void deleteByKey(String key);
+ void deleteByKey(String configKey);
 }

@@ -9,7 +9,7 @@ import lombok.Getter;
 @Getter
 @Builder
 public class AuditLog {
-	private UUID id;
+ private UUID auditId;
 	private AuditAction action;
 	private AuditResource resource;
 	private String resourceId;

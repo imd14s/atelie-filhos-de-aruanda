@@ -9,5 +9,5 @@ public interface ReviewGateway {
 	void deleteByUserId(UUID userId);
 
 	/** Remove uma avaliação específica pelo seu ID. */
-	void deleteById(UUID id);
+ void deleteById(UUID identifier);
 }

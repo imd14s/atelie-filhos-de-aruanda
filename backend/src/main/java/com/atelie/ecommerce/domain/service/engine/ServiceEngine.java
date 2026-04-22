@@ -17,5 +17,5 @@ public interface ServiceEngine {
 	 *            Contexto da execução (dados variáveis)
 	 * @return O provedor resolvido e a estratégia utilizada
 	 */
-	ResolvedProvider resolve(ServiceType type, ServiceContext ctx);
+ ResolvedProvider resolve(ServiceType type, ServiceContext context);
 }

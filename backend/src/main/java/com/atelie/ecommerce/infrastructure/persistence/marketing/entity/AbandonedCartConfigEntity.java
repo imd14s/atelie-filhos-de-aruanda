@@ -22,9 +22,10 @@ import org.hibernate.type.SqlTypes;
 @AllArgsConstructor
 public class AbandonedCartConfigEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	private UUID id;
+@Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id")
+    private UUID abandonedConfigId;
 
 	private Boolean enabled;
 

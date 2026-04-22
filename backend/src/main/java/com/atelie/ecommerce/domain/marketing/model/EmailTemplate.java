@@ -15,7 +15,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class EmailTemplate {
-	private UUID id;
+ private UUID templateId;
 	private String name;
 	private String subject;
 	private String content;

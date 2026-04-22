@@ -10,12 +10,16 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class UserSubscriptionResponse {
-	private UUID id;
+
+@JsonProperty("id")
+private UUID identifier;
 	private UUID planId;
 	private String planName;
 	private String frequency;

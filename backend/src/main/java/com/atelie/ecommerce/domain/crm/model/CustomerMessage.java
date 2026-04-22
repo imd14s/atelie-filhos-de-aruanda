@@ -8,7 +8,7 @@ import lombok.Getter;
 @Getter
 @Builder
 public class CustomerMessage {
-	private String id;
+ private String messageId;
 	private String name;
 	private String email;
 	private String subject;

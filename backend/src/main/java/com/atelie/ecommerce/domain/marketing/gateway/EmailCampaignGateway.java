@@ -14,13 +14,13 @@ public interface EmailCampaignGateway {
 
 	Page<EmailCampaign> findAll(Pageable pageable);
 
-	Optional<EmailCampaign> findById(UUID id);
+Optional<EmailCampaign> findById(UUID identifier);
 
-	EmailCampaign saveEntity(EmailCampaign emailCampaign);
+EmailCampaign saveEntity(EmailCampaign emailCampaign);
 
-	void deleteById(UUID id);
+void deleteById(UUID identifier);
 
-	boolean existsById(UUID id);
+boolean existsById(UUID identifier);
 
 	void deleteAll();
 

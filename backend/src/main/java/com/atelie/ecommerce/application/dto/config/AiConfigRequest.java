@@ -9,15 +9,18 @@ import lombok.NoArgsConstructor;
 
 import jakarta.validation.constraints.NotBlank;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 /** DTO para criação ou atualização de configurações de IA. */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class AiConfigRequest {
-	private UUID id;
+@JsonProperty("id")
+private UUID identifier;
 
-	@NotBlank(message = "O nome da IA é obrigatório")
+@NotBlank(message = "O nome da IA é obrigatório")
 	private String nomeIa;
 
 	private String prePrompt;

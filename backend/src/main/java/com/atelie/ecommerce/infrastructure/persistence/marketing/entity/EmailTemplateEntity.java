@@ -30,9 +30,10 @@ import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 @lombok.EqualsAndHashCode(exclude = {"createdAt", "updatedAt"})
 public class EmailTemplateEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	private UUID id;
+@Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id")
+    private UUID templateId;
 
 	@Column(nullable = false)
 	private String name;

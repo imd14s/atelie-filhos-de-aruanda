@@ -12,8 +12,9 @@ import jakarta.persistence.Table;
 @Table(name = "configuracoes_ia")
 public class AiConfigEntity {
 
-	@Id
-	private UUID id;
+    @Id
+    @Column(name = "id")
+    private UUID configId;
 
 	@Column(name = "nome_ia", nullable = false)
 	private String nomeIa;
@@ -30,13 +31,13 @@ public class AiConfigEntity {
 	public AiConfigEntity() {
 	}
 
-	public UUID getId() {
-		return id;
-	}
+    public UUID getId() {
+        return configId;
+    }
 
-	public void setId(UUID id) {
-		this.id = id;
-	}
+    public void setId(UUID configId) {
+        this.configId = configId;
+    }
 
 	public String getNomeIa() {
 		return nomeIa;

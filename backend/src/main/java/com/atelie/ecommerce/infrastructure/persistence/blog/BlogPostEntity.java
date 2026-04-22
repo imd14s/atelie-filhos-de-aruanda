@@ -19,8 +19,9 @@ import jakarta.persistence.Table;
 @Setter
 public class BlogPostEntity {
 
-	@Id
-	private UUID id;
+@Id
+    @Column(name = "id")
+    private UUID postId;
 
 	@Column(nullable = false)
 	private String title;
@@ -51,10 +52,10 @@ public class BlogPostEntity {
 	@Column(name = "updated_at")
 	private LocalDateTime updatedAt;
 
-	@PrePersist
-	protected void onCreate() {
-		if (id == null)
-			id = UUID.randomUUID();
+@PrePersist
+    protected void onCreate() {
+        if (postId == null)
+            postId = UUID.randomUUID();
 		if (createdAt == null)
 			createdAt = LocalDateTime.now();
 		if (updatedAt == null)

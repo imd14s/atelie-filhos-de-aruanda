@@ -15,15 +15,15 @@ public interface EmailTemplateGateway {
 
 	Page<EmailTemplate> findAll(Pageable pageable);
 
-	Optional<EmailTemplate> findById(UUID id);
+Optional<EmailTemplate> findById(UUID identifier);
 
-	Optional<EmailTemplate> findByAutomationTypeAndActiveIsTrue(AutomationType automationType);
+Optional<EmailTemplate> findByAutomationTypeAndActiveIsTrue(AutomationType automationType);
 
-	EmailTemplate saveEntity(EmailTemplate emailTemplate);
+EmailTemplate saveEntity(EmailTemplate emailTemplate);
 
-	void deleteById(UUID id);
+void deleteById(UUID identifier);
 
-	boolean existsById(UUID id);
+boolean existsById(UUID identifier);
 
 	void deleteAll();
 }

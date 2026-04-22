@@ -38,10 +38,10 @@ public class RateLimitFilter implements Filter {
 	private final Cache<String, Bucket> buckets = Caffeine.newBuilder().maximumSize(10_000)
 			.expireAfterAccess(Duration.ofMinutes(5)).build();
 
-	private final Environment env;
+	private final Environment springEnvironment;
 
-	public RateLimitFilter(Environment env) {
-		this.env = env;
+	public RateLimitFilter(Environment springEnvironment) {
+		this.springEnvironment = springEnvironment;
 	}
 
 	@Override
@@ -49,7 +49,7 @@ public class RateLimitFilter implements Filter {
 			throws IOException, ServletException {
 
 		// Bypass para testes de integração
-		if (Arrays.asList(env.getActiveProfiles()).contains("test")) {
+		if (Arrays.asList(springEnvironment.getActiveProfiles()).contains("test")) {
 			chain.doFilter(request, response);
 			return;
 		}

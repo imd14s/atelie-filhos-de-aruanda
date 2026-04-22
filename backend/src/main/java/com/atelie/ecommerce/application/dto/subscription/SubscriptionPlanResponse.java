@@ -7,10 +7,14 @@ import java.util.UUID;
 import lombok.Builder;
 import lombok.Data;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 @Data
 @Builder
 public class SubscriptionPlanResponse {
-	private UUID id;
+
+@JsonProperty("id")
+private UUID identifier;
 	private String type;
 	private String name;
 	private String description;

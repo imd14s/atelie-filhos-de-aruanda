@@ -66,9 +66,9 @@ public class PublicConfigController {
 	 */
 	@GetMapping("/mercado-pago/installments")
 	public ResponseEntity<InstallmentsResponse> getInstallments(@RequestParam BigDecimal amount,
-			@RequestParam(required = false) String bin, @RequestParam(required = false) String paymentMethodId) {
-		log.debug("Fetching dynamic installments for amount: {} (BIN: {}, PM: {})", amount, bin, paymentMethodId);
-		TransactionResult result = paymentService.getInstallments(amount, bin, paymentMethodId);
+			@RequestParam(value = "bin", required = false) String cardBin, @RequestParam(required = false) String paymentMethodId) {
+		log.debug("Fetching dynamic installments for amount: {} (BIN: {}, PM: {})", amount, cardBin, paymentMethodId);
+		TransactionResult result = paymentService.getInstallments(amount, cardBin, paymentMethodId);
 
 		if (result.isError() || result.getRawPayload() == null || !result.getRawPayload().containsKey("installments")) {
 			return ResponseEntity.badRequest().build();
@@ -88,9 +88,9 @@ public class PublicConfigController {
 		return ResponseEntity.ok(new InstallmentsResponse(options));
 	}
 
-	private InstallmentsResponse.InstallmentOption mapToInstallmentOption(Map<String, Object> map) {
+	private InstallmentsResponse.InstallmentOption mapToInstallmentOption(Map<String, Object> installmentMap) {
 		@SuppressWarnings("unchecked")
-		Map<String, Object> issuerMap = (Map<String, Object>) map.get("issuer");
+		Map<String, Object> issuerMap = (Map<String, Object>) installmentMap.get("issuer");
 		InstallmentsResponse.Issuer issuer = null;
 		if (issuerMap != null) {
 			issuer = new InstallmentsResponse.Issuer(String.valueOf(issuerMap.get("id")),
@@ -98,7 +98,7 @@ public class PublicConfigController {
 		}
 
 		@SuppressWarnings("unchecked")
-		List<Map<String, Object>> payerCostsList = (List<Map<String, Object>>) map.get("payer_costs");
+		List<Map<String, Object>> payerCostsList = (List<Map<String, Object>>) installmentMap.get("payer_costs");
 		List<InstallmentsResponse.PayerCost> payerCosts = Collections.emptyList();
 
 		if (payerCostsList != null) {
@@ -110,20 +110,20 @@ public class PublicConfigController {
 					.collect(Collectors.toList());
 		}
 
-		return new InstallmentsResponse.InstallmentOption((String) map.get("payment_method_id"),
-				(String) map.get("payment_type_id"), issuer, payerCosts);
+		return new InstallmentsResponse.InstallmentOption((String) installmentMap.get("payment_method_id"),
+				(String) installmentMap.get("payment_type_id"), issuer, payerCosts);
 	}
 
-	private BigDecimal mapToBigDecimal(Object val) {
-		if (val == null)
+	private BigDecimal mapToBigDecimal(Object value) {
+		if (value == null)
 			return BigDecimal.ZERO;
-		if (val instanceof BigDecimal bd)
+		if (value instanceof BigDecimal bd)
 			return bd;
-		if (val instanceof Double d)
+		if (value instanceof Double d)
 			return BigDecimal.valueOf(d);
-		if (val instanceof Integer index)
+		if (value instanceof Integer index)
 			return BigDecimal.valueOf(index);
-		if (val instanceof String s)
+		if (value instanceof String s)
 			return new BigDecimal(s);
 		return BigDecimal.ZERO;
 	}

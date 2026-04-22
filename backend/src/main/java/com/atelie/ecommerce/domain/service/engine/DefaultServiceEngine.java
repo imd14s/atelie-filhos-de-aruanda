@@ -27,7 +27,7 @@ public class DefaultServiceEngine implements ServiceEngine {
 	}
 
 	@Override
-	public ResolvedProvider resolve(ServiceType type, ServiceContext ctx) {
+ public ResolvedProvider resolve(ServiceType type, ServiceContext context) {
 		List<ServiceProvider> providers = providerGateway.findEnabledByTypeOrdered(type);
 		if (providers == null || providers.isEmpty()) {
 			throw new IllegalStateException("No enabled providers for service type: " + type);
@@ -51,22 +51,22 @@ public class DefaultServiceEngine implements ServiceEngine {
 		return new ResolvedProvider(providers.get(0), "DEFAULT_PRIORITY");
 	}
 
-	private RouteContext toRouteContext(ServiceContext ctx) {
-		String postalCode = (String) ctx.attributes().getOrDefault("cep", "");
+ private RouteContext toRouteContext(ServiceContext context) {
+  String postalCode = (String) context.attributes().getOrDefault("cep", "");
 
-		// Mantém a lógica de fallback se ctx.orderTotal() vier zero (embora
-		// Orchestrator agora garanta)
-		BigDecimal total = ctx.orderTotal();
-		if ((total == null || total.compareTo(BigDecimal.ZERO) == 0) && ctx.attributes().containsKey("subtotal")) {
-			Object subtotal = ctx.attributes().get("subtotal");
-if (subtotal instanceof BigDecimal)
-        total = (BigDecimal) subtotal;
-		}
+  // Mantém a lógica de fallback se context.orderTotal() vier zero (embora
+  // Orchestrator agora garanta)
+  BigDecimal total = context.orderTotal();
+  if ((total == null || total.compareTo(BigDecimal.ZERO) == 0) && context.attributes().containsKey("subtotal")) {
+   Object subtotal = context.attributes().get("subtotal");
+   if (subtotal instanceof BigDecimal)
+    total = (BigDecimal) subtotal;
+ }
 
-		return new RouteContext(ctx.country() != null ? ctx.country() : "BR", postalCode, total, ctx.attributes() // <---
-																											// Passando
-																											// o mapa
-																											// completo!
-		);
-	}
+ return new RouteContext(context.country() != null ? context.country() : "BR", postalCode, total, context.attributes() // <---
+  // Passando
+  // o mapa
+  // completo!
+ );
+ }
 }

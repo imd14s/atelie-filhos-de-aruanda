@@ -16,9 +16,10 @@ import jakarta.persistence.*;
 @AllArgsConstructor
 public class SubscriptionCouponEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	private UUID id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id")
+    private UUID subscriptionCouponId;
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "subscription_id", nullable = false)
@@ -60,10 +61,10 @@ public class SubscriptionCouponEntity {
 	@Column(name = "created_at")
 	private LocalDateTime createdAt;
 
-	@PrePersist
-	protected void onCreate() {
-		if (id == null)
-			id = UUID.randomUUID();
+    @PrePersist
+    protected void onCreate() {
+        if (subscriptionCouponId == null)
+            subscriptionCouponId = UUID.randomUUID();
 		createdAt = LocalDateTime.now();
 		if (active == null)
 			active = true;

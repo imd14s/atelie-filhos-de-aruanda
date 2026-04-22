@@ -7,6 +7,8 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 /**
  * DTO para representação profissional de uma opção de frete. Padronizado em
  * CamelCase para integração com o Ateliê.
@@ -16,7 +18,9 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class ShippingOptionResponse {
-	private String id;
+
+@JsonProperty("id")
+private String identifier;
 	private String name;
 	private BigDecimal price;
 	private Integer deliveryTime;

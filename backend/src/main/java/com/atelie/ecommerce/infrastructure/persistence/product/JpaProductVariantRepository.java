@@ -18,32 +18,53 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface JpaProductVariantRepository extends JpaRepository<ProductVariantEntity, UUID> {
 
-	@Lock(LockModeType.PESSIMISTIC_WRITE)
-	@Query("SELECT v FROM ProductVariantEntity v WHERE v.id = ?1")
-	Optional<ProductVariantEntity> findByIdWithLock(UUID id);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT v FROM ProductVariantEntity v WHERE v.variantId = ?1")
+    Optional<ProductVariantEntity> findByIdWithLock(UUID id);
 
-	List<ProductVariantEntity> findByProductId(UUID productId);
+    List<ProductVariantEntity> findByProduct_ProductId(UUID productId);
 
-	Page<ProductVariantEntity> findByProductId(UUID productId, Pageable pageable);
+    Page<ProductVariantEntity> findByProduct_ProductId(UUID productId, Pageable pageable);
 
-	boolean existsBySku(String sku);
+    boolean existsByProductSku(String productSku);
 
-	@Query("SELECT COUNT(v) > 0 FROM ProductVariantEntity v WHERE v.sku = ?1 AND v.id != ?2")
-	boolean existsBySkuAndIdNot(String sku, UUID id);
+    @Query("SELECT COUNT(v) > 0 FROM ProductVariantEntity v WHERE v.productSku = ?1 AND v.variantId != ?2")
+    boolean existsByProductSkuAndVariantIdNot(String productSku, UUID variantId);
 
-	Optional<ProductVariantEntity> findBySku(String sku);
+    Optional<ProductVariantEntity> findByProductSku(String productSku);
 
-	// Decremento Atômico no Nível da VARIANTE
-	@Modifying
-	@Query("UPDATE ProductVariantEntity v SET v.stock = v.stock - :quantity WHERE v.id = :id AND v.stock >= :quantity")
-	int decrementStock(@Param("id") UUID id, @Param("quantity") int quantity);
+    // Decremento Atômico no Nível da VARIANTE
+    @Modifying
+    @Query("UPDATE ProductVariantEntity v SET v.stockQuantity = v.stockQuantity - :quantity WHERE v.variantId = :variantId AND v.stockQuantity >= :quantity")
+    int decrementStock(@Param("variantId") UUID variantId, @Param("quantity") int quantity);
 
-	// Incremento Atômico
-	@Modifying
-	@Query("UPDATE ProductVariantEntity v SET v.stock = v.stock + :quantity WHERE v.id = :id")
-	void incrementStock(@Param("id") UUID id, @Param("quantity") int quantity);
+    // Incremento Atômico
+    @Modifying
+    @Query("UPDATE ProductVariantEntity v SET v.stockQuantity = v.stockQuantity + :quantity WHERE v.variantId = :variantId")
+    void incrementStock(@Param("variantId") UUID variantId, @Param("quantity") int quantity);
 
-	@Modifying
-	@Query("UPDATE ProductVariantEntity v SET v.isMain = false WHERE v.product.id = :productId")
-	void resetMainVariant(@Param("productId") UUID productId);
+    @Modifying
+    @Query("UPDATE ProductVariantEntity v SET v.isMain = false WHERE v.product.productId = :productId")
+    void resetMainVariant(@Param("productId") UUID productId);
+
+    // Compatibility aliases
+    default boolean existsBySku(String sku) {
+        return existsByProductSku(sku);
+    }
+
+    default Optional<ProductVariantEntity> findBySku(String sku) {
+        return findByProductSku(sku);
+    }
+
+    default boolean existsBySkuAndIdNot(String sku, UUID id) {
+        return existsByProductSkuAndVariantIdNot(sku, id);
+    }
+
+    default List<ProductVariantEntity> findByProductId(UUID productId) {
+        return findByProduct_ProductId(productId);
+    }
+
+    default Page<ProductVariantEntity> findByProductId(UUID productId, Pageable pageable) {
+        return findByProduct_ProductId(productId, pageable);
+    }
 }

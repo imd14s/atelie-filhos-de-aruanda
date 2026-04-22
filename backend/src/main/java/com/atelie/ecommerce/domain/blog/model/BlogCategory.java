@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class BlogCategory {
-	private UUID id;
+ private UUID categoryId;
 	private String name;
 
 	private UUID parentId;

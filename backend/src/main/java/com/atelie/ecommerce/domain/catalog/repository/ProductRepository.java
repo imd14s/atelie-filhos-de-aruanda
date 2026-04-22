@@ -7,11 +7,11 @@ import java.util.UUID;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 
 public interface ProductRepository {
-	Optional<Product> findById(UUID id);
+	Optional<Product> findById(UUID productId);
 
 	List<Product> findAll();
 
 	Product saveEntity(Product product);
 
-	void deleteById(UUID id);
+	void deleteById(UUID productId);
 }

@@ -39,10 +39,10 @@ public class PaymentRequest {
 	private final List<PaymentItem> items;
 	private final String securityCode;
 
-	@Getter
-	@Builder
-	public static class PaymentItem {
-		private final String id;
+ @Getter
+ @Builder
+ public static class PaymentItem {
+  private final String itemIdentifier;
 		private final String title;
 		private final String description;
 		private final String categoryId;

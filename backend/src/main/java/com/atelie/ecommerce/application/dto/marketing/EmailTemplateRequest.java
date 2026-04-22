@@ -13,8 +13,8 @@ public record EmailTemplateRequest(@NotBlank(message = "O nome do template é ob
 		@NotBlank(message = "O conteúdo do e-mail é obrigatório") String content, UUID signatureId,
 		@NotNull(message = "O tipo de automação é obrigatório") AutomationType automationType,
 		String automationDescription, boolean active) {
-	public EmailTemplate toDomain(UUID id) {
-		return EmailTemplate.builder().id(id).name(name).subject(subject).content(content).signatureId(signatureId)
-				.automationType(automationType).automationDescription(automationDescription).active(active).build();
-	}
+public EmailTemplate toDomain(UUID identifier) {
+return EmailTemplate.builder().id(identifier).name(name).subject(subject).content(content).signatureId(signatureId)
+.automationType(automationType).automationDescription(automationDescription).active(active).build();
+}
 }

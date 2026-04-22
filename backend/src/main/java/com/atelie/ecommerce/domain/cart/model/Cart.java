@@ -15,7 +15,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Cart {
-	private UUID id;
+ private UUID cartId;
 	private UUID userId;
 	@Builder.Default
 	private List<CartItem> items = new ArrayList<>();

@@ -22,11 +22,12 @@ import jakarta.persistence.*;
 @Builder
 public class OrderEntity {
 
-	@Id
-	private UUID id;
+    @Id
+    @Column(name = "id")
+    private UUID orderId;
 
-	@Column(name = "customer_name")
-	private String customerName;
+    @Column(name = "customer_name")
+    private String customerName;
 
 	@Column(name = "customer_email")
 	private String customerEmail;
@@ -143,14 +144,14 @@ public class OrderEntity {
 	@Column(name = "coupon_code")
 	private String couponCode;
 
-	// Getters e Setters Completos
-	public UUID getId() {
-		return id;
-	}
+    // Compatibility getters/setters
+    public UUID getId() {
+        return orderId;
+    }
 
-	public void setId(UUID id) {
-		this.id = id;
-	}
+    public void setId(UUID orderId) {
+        this.orderId = orderId;
+    }
 
 	public String getCustomerName() {
 		return customerName;

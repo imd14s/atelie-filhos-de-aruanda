@@ -26,11 +26,11 @@ public interface UserRepository {
 
 	Page<User> findAll(Pageable pageable);
 
-	Optional<User> findById(UUID id);
+Optional<User> findById(UUID identifier);
 
-	boolean existsById(UUID id);
+boolean existsById(UUID identifier);
 
-	void deleteById(UUID id);
+void deleteById(UUID identifier);
 
 	void delete(User user);
 

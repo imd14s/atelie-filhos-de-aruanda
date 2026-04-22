@@ -74,7 +74,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class Affiliate {
 
-	private UUID id;
+ private UUID affiliateId;
 	private UUID userId;
 	private String name;
 	private String email;

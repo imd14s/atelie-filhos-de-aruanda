@@ -10,7 +10,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ShippingProvider {
-	private UUID id;
+ private UUID providerId;
 	private String name;
 	private boolean enabled;
 	private ShippingConfig config;

@@ -16,8 +16,9 @@ import jakarta.persistence.*;
 @AllArgsConstructor
 public class AffiliateEntity {
 
-	@Id
-	private UUID id;
+    @Id
+    @Column(name = "id")
+    private UUID affiliateId;
 
 	@Column(name = "name", nullable = false)
 	private String name;
@@ -76,15 +77,24 @@ public class AffiliateEntity {
 	@Column(name = "updated_at", nullable = false)
 	private LocalDateTime updatedAt;
 
-	@PrePersist
-	protected void onCreate() {
-		if (id == null)
-			id = UUID.randomUUID();
-		if (createdAt == null)
-			createdAt = LocalDateTime.now();
-		if (updatedAt == null)
-			updatedAt = LocalDateTime.now();
-	}
+    @PrePersist
+    protected void onCreate() {
+        if (affiliateId == null)
+            affiliateId = UUID.randomUUID();
+        if (createdAt == null)
+            createdAt = LocalDateTime.now();
+        if (updatedAt == null)
+            updatedAt = LocalDateTime.now();
+    }
+
+    // Compatibility getters/setters
+    public UUID getId() {
+        return affiliateId;
+    }
+
+    public void setId(UUID affiliateId) {
+        this.affiliateId = affiliateId;
+    }
 
 	@PreUpdate
 	protected void onUpdate() {

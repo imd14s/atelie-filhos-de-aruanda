@@ -26,20 +26,11 @@ public interface MediaGateway {
 	MediaAsset upload(byte[] content, String originalFilename, String contentType, boolean isPublic);
 
 	/** Busca os dados de um ativo de mídia pelo seu ID. */
-	Optional<MediaAsset> findById(Long id);
+ Optional<MediaAsset> findById(Long assetId);
 
-	/** Retorna a URL pública de acesso para a mídia. */
-	Optional<String> getUrl(long id);
+ Optional<String> getUrl(long assetId);
 
-	/**
-	 * Remove uma mídia do storage físico e da persistência baseada na sua URL ou
-	 * identificador.
-	 */
-	void delete(String url);
+ void delete(long assetId);
 
-	/** Remove uma mídia pelo seu identificador único. */
-	void delete(long id);
-
-	/** Retorna o conteúdo binário de um ativo de mídia. */
-	byte[] getContent(long id);
+ byte[] getContent(long assetId);
 }

@@ -9,10 +9,14 @@ import lombok.*;
 @NoArgsConstructor
 @Builder
 public class LoginResponse {
-	@com.fasterxml.jackson.annotation.JsonIgnore
-	private String token;
-	private UUID id;
-	private String name;
+@com.fasterxml.jackson.annotation.JsonIgnore
+private String token;
+
+@JsonProperty("id")
+private UUID identifier;
+
+@JsonProperty("name")
+private String name;
 	private String email;
 	private String role;
 	private boolean emailVerified;

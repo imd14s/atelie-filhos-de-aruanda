@@ -90,17 +90,18 @@ public class ProductCreateRequest {
 		}
 	}
 
-	@Data
-	@Builder
-	@NoArgsConstructor
-	@AllArgsConstructor
-	public static class VariantRequest {
-		private String sku;
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public static class VariantRequest {
+@JsonProperty("sku")
+private String skuCode;
 
-		@JsonProperty("title")
-		@NotBlank(message = "O título da variante é obrigatório.")
-		@Size(max = 255, message = "O título da variante não pode exceder 255 caracteres.")
-		private String name;
+@JsonProperty("title")
+@NotBlank(message = "O título da variante é obrigatório.")
+@Size(max = 255, message = "O título da variante não pode exceder 255 caracteres.")
+private String name;
 
 		private String description;
 
@@ -141,9 +142,9 @@ public class ProductCreateRequest {
 			return null;
 		}
 
-		public String getSku() {
-			return sku;
-		}
+public String getSku() {
+        return skuCode;
+    }
 
 		public String getName() {
 			return name;

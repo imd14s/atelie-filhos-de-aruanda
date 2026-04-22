@@ -9,11 +9,11 @@ import com.atelie.ecommerce.domain.marketing.model.ProductSubscription;
 public interface ProductSubscriptionGateway {
 	ProductSubscription saveEntity(ProductSubscription subscription);
 
-	Optional<ProductSubscription> findById(UUID id);
+Optional<ProductSubscription> findById(UUID identifier);
 
-	List<ProductSubscription> findByUserId(UUID userId);
+List<ProductSubscription> findByUserId(UUID userId);
 
-	void delete(UUID userId, UUID productId);
+void delete(UUID userId, UUID productId);
 
-	void deleteByUserId(UUID userId);
+void deleteByUserId(UUID userId);
 }

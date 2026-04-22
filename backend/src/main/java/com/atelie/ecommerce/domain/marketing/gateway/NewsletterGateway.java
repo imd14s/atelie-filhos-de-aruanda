@@ -42,22 +42,22 @@ public interface NewsletterGateway {
 	 */
 	Page<NewsletterSubscriber> findAll(Pageable pageable);
 
-	/**
-	 * Verifica se um inscrito existe pelo ID.
-	 *
-	 * @param id
-	 *            UUID do inscrito.
-	 * @return true se existir.
-	 */
-	boolean existsById(UUID id);
+/**
+ * Verifica se um inscrito existe pelo ID.
+ *
+ * @param identifier
+ * UUID do inscrito.
+ * @return true se existir.
+ */
+boolean existsById(UUID identifier);
 
-	/**
-	 * Remove um inscrito pelo ID.
-	 *
-	 * @param id
-	 *            UUID do inscrito.
-	 */
-	void deleteById(UUID id);
+/**
+ * Remove um inscrito pelo ID.
+ *
+ * @param identifier
+ * UUID do inscrito.
+ */
+void deleteById(UUID identifier);
 
 	/**
 	 * Salva ou atualiza um inscrito.

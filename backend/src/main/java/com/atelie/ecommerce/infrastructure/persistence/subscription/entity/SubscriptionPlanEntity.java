@@ -21,8 +21,9 @@ import jakarta.persistence.*;
 @EqualsAndHashCode(exclude = {"frequencyRules", "products"})
 public class SubscriptionPlanEntity {
 
-	@Id
-	private UUID id;
+    @Id
+    @Column(name = "id")
+    private UUID planId;
 
 	@Column(nullable = false)
 	private String type; // FIXED, CUSTOM, CUSTOMIZABLE
@@ -90,10 +91,10 @@ public class SubscriptionPlanEntity {
 	@Column(name = "updated_at")
 	private LocalDateTime updatedAt;
 
-	@PrePersist
-	protected void onCreate() {
-		if (id == null)
-			id = UUID.randomUUID();
+    @PrePersist
+    protected void onCreate() {
+        if (planId == null)
+            planId = UUID.randomUUID();
 		createdAt = LocalDateTime.now();
 		updatedAt = LocalDateTime.now();
 		if (active == null)

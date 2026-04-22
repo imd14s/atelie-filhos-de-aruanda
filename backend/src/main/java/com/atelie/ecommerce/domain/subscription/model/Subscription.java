@@ -16,7 +16,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Subscription {
-	private UUID id;
+ private UUID subscriptionId;
 	private UUID userId;
 	private UUID planId;
 	private String planName;
@@ -47,12 +47,12 @@ public class Subscription {
 		private BigDecimal unitPrice;
 	}
 
-	@Data
-	@Builder
-	@NoArgsConstructor
-	@AllArgsConstructor
-	public static class SubscriptionShippingConfig {
-		private UUID id;
+ @Data
+ @Builder
+ @NoArgsConstructor
+ @AllArgsConstructor
+ public static class SubscriptionShippingConfig {
+ private UUID shippingConfigId;
 		private Boolean adminPaysShipping;
 		private BigDecimal shippingCost;
 		private Boolean includeInTotal;

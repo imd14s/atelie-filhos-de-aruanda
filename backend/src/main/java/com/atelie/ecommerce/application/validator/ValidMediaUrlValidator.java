@@ -18,12 +18,12 @@ public class ValidMediaUrlValidator implements ConstraintValidator<ValidMediaUrl
 	private static final String GOOGLE_AVATAR_DOMAIN = "lh3.googleusercontent.com";
 
 	@Override
-	public boolean isValid(String url, ConstraintValidatorContext context) {
-		if (url == null || url.isBlank()) {
+	public boolean isValid(String mediaUrl, ConstraintValidatorContext context) {
+		if (mediaUrl == null || mediaUrl.isBlank()) {
 			return true;
 		}
 
-		String trimmedUrl = url.trim();
+		String trimmedUrl = mediaUrl.trim();
 
 		if (!trimmedUrl.startsWith("http://") && !trimmedUrl.startsWith("https://")) {
 			return false;
@@ -47,7 +47,7 @@ public class ValidMediaUrlValidator implements ConstraintValidator<ValidMediaUrl
 		}
 	}
 
-	private boolean isGoogleAvatarUrl(String url) {
-		return url.toLowerCase().contains("/a/") || url.toLowerCase().contains("/photo");
+	private boolean isGoogleAvatarUrl(String mediaUrl) {
+		return mediaUrl.toLowerCase().contains("/a/") || mediaUrl.toLowerCase().contains("/photo");
 	}
 }

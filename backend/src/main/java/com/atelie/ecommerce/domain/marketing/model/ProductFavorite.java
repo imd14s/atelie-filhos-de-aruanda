@@ -13,8 +13,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ProductFavorite {
-	private UUID userId;
-	private UUID productId;
+ private UUID userIdentifier;
+ private UUID productIdentifier;
 	private UUID variantId;
 	private String productName;
 	private String productImage;

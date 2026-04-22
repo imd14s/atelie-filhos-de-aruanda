@@ -8,9 +8,10 @@ import jakarta.persistence.*;
 @Table(name = "media_assets")
 public class MediaAssetEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private Long id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id")
+    private Long assetId;
 
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 16)
@@ -37,13 +38,13 @@ public class MediaAssetEntity {
 	@Column(name = "created_at", nullable = false)
 	private Instant createdAt = Instant.now();
 
-	public Long getId() {
-		return id;
-	}
+    public Long getId() {
+        return assetId;
+    }
 
-	public void setId(Long id) {
-		this.id = id;
-	}
+    public void setId(Long assetId) {
+        this.assetId = assetId;
+    }
 
 	public MediaAssetType getType() {
 		return type;

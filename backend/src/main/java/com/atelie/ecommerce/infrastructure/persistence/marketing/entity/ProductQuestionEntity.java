@@ -18,12 +18,13 @@ import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEnt
 @Builder
 public class ProductQuestionEntity {
 
-	@Id
-	private UUID id;
+@Id
+    @Column(name = "id")
+    private UUID questionId;
 
-	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "user_id", nullable = false)
-	private UserEntity user;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private UserEntity user;
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "product_id", nullable = false)
@@ -44,13 +45,13 @@ public class ProductQuestionEntity {
 	@Column(name = "answered_at")
 	private LocalDateTime answeredAt;
 
-	@PrePersist
-	protected void onCreate() {
-		if (id == null)
-			id = UUID.randomUUID();
-		if (createdAt == null)
-			createdAt = LocalDateTime.now();
-		if (status == null)
-			status = "PENDING";
-	}
+@PrePersist
+    protected void onCreate() {
+        if (questionId == null)
+            questionId = UUID.randomUUID();
+        if (createdAt == null)
+            createdAt = LocalDateTime.now();
+        if (status == null)
+            status = "PENDING";
+    }
 }

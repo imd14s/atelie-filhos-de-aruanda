@@ -5,10 +5,14 @@ import java.time.LocalDateTime;
 import lombok.Builder;
 import lombok.Data;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 @Data
 @Builder
 public class MessageResponse {
-	private String id;
+
+@JsonProperty("id")
+private String identifier;
 	private String name;
 	private String email;
 	private String subject;

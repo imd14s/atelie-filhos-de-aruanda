@@ -14,9 +14,9 @@ public interface EmailSignatureGateway {
 
 	Page<EmailSignature> findAll(Pageable pageable);
 
-	Optional<EmailSignature> findById(UUID id);
+Optional<EmailSignature> findById(UUID identifier);
 
-	EmailSignature saveEntity(EmailSignature emailSignature);
+EmailSignature saveEntity(EmailSignature emailSignature);
 
-	void deleteById(UUID id);
+void deleteById(UUID identifier);
 }

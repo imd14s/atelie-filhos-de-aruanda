@@ -20,29 +20,29 @@ public interface EmailQueueGateway {
 
 	void saveAll(List<EmailQueue> emailQueues);
 
-	Optional<EmailQueue> findById(UUID id);
+Optional<EmailQueue> findById(UUID identifier);
 
-	List<EmailQueue> findAll();
+List<EmailQueue> findAll();
 
-	Page<EmailQueue> findAll(Pageable pageable);
+Page<EmailQueue> findAll(Pageable pageable);
 
-	List<EmailQueue> findByStatus(EmailQueue.EmailStatus status);
+List<EmailQueue> findByStatus(EmailQueue.EmailStatus status);
 
-	List<EmailQueue> findByCampaignIdAndStatus(UUID campaignId, EmailQueue.EmailStatus status);
+List<EmailQueue> findByCampaignIdAndStatus(UUID campaignId, EmailQueue.EmailStatus status);
 
-	List<EmailQueue> findPendingEmails(LocalDateTime now, LocalDateTime retryThreshold);
+List<EmailQueue> findPendingEmails(LocalDateTime currentDate, LocalDateTime retryThreshold);
 
 	long countByStatusAndSentAtAfter(EmailQueue.EmailStatus status, LocalDateTime startOfDay);
 
-	long countByCampaignIdAndStatus(UUID campaignId, EmailQueue.EmailStatus status);
+long countByCampaignIdAndStatus(UUID campaignId, EmailQueue.EmailStatus status);
 
-	long countByStatus(EmailQueue.EmailStatus status);
+long countByStatus(EmailQueue.EmailStatus status);
 
-	void deleteById(UUID id);
+void deleteById(UUID identifier);
 
-	void deleteAll(List<EmailQueue> emailQueues);
+void deleteAll(List<EmailQueue> emailQueues);
 
-	boolean existsById(UUID id);
+boolean existsById(UUID identifier);
 
 	boolean existsByRecipientAndSubject(String recipient, String subject);
 }

@@ -162,11 +162,11 @@ public class AuthService {
 	}
 
 	@Transactional
-	public String verifyCustomer(String email, String code) {
+	public String verifyCustomer(String email, String verificationCode) {
 		User user = userRepository.findByEmail(email).orElseThrow(
 				() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Usuário não encontrado."));
 
-		if (!code.equals(user.getVerificationCode())) {
+		if (!verificationCode.equals(user.getVerificationCode())) {
 			throw new IllegalArgumentException("Código inválido.");
 		}
 
@@ -184,7 +184,7 @@ public class AuthService {
 	 */
 	@Transactional
 	public com.atelie.ecommerce.application.dto.auth.VerifyCodeResponse validateVerificationCode(String email,
-			String code) {
+			String verificationCode) {
 
 		User user = userRepository.findByEmail(email).orElseThrow(
 				() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Usuário não encontrado."));
@@ -206,7 +206,7 @@ public class AuthService {
 		}
 
 		// Validar código
-		if (!code.equals(user.getVerificationCode())) {
+		if (!verificationCode.equals(user.getVerificationCode())) {
 			// Incrementar tentativas
 			int attempts = user.getVerificationCodeAttempts() != null ? user.getVerificationCodeAttempts() : 0;
 			attempts++;
@@ -294,7 +294,7 @@ public class AuthService {
 	}
 
 	@Transactional
-	public void createEmployee(String name, String email, String password, String role, String cellphone,
+	public void createEmployee(String employeeName, String email, String password, String role, String cellphone,
 			LocalDate birthDate, String gender, UserPrincipal principal) {
 		boolean isAdmin = principal != null
 				&& principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
@@ -312,22 +312,22 @@ public class AuthService {
 
 		Role userRole = role != null ? Role.valueOf(role.toUpperCase()) : Role.EMPLOYEE;
 
-		User newUser = User.builder().name(name).email(email).password(passwordEncoder.encode(password)).role(userRole)
+		User newUser = User.builder().name(employeeName).email(email).password(passwordEncoder.encode(password)).role(userRole)
 				.emailVerified(true).active(true).birthDate(birthDate).gender(gender).cellphone(cellphone).build();
 
 		userRepository.saveEntity(newUser);
 	}
 
 	@Transactional
-	public void register(String email, String password, String name, String role, String cellphone, LocalDate birthDate,
+	public void register(String email, String password, String userName, String role, String cellphone, LocalDate birthDate,
 			String gender, UserPrincipal principal) {
 		boolean isAdmin = principal != null
 				&& principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
 
 		if (isAdmin) {
-			createEmployee(name, email, password, role, cellphone, birthDate, gender, principal);
+			createEmployee(userName, email, password, role, cellphone, birthDate, gender, principal);
 		} else {
-			registerCustomer(email, password, name, cellphone, birthDate, gender);
+			registerCustomer(email, password, userName, cellphone, birthDate, gender);
 		}
 	}
 

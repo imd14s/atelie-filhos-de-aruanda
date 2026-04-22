@@ -34,11 +34,11 @@ public class TokenProvider {
 	@Value("${app.security.jwt.roles-claim}")
 	private String rolesClaim;
 
-	private Key key;
+	private Key signingKey;
 
 	@PostConstruct
 	public void initializeTokenProvider() {
-		this.key = Keys.hmacShaKeyFor(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+		this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8));
 	}
 
 	public String generateToken(Authentication authentication) {
@@ -56,7 +56,7 @@ public class TokenProvider {
 			builder.claim("subscribedNewsletter", up.isSubscribedNewsletter());
 		}
 
-		return builder.signWith(key, SignatureAlgorithm.HS256).compact();
+		return builder.signWith(signingKey, SignatureAlgorithm.HS256).compact();
 	}
 
 	public String getUsernameFromToken(String token) {
@@ -90,7 +90,7 @@ if (rawRoles == null)
 	}
 
 	private Claims getAllClaims(String token) {
-		return Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token).getBody();
+		return Jwts.parserBuilder().setSigningKey(signingKey).build().parseClaimsJws(token).getBody();
 	}
 
 	public <T> T getClaimFromToken(String token, Function<Claims, T> claimsResolver) {

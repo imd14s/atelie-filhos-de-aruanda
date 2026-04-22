@@ -15,9 +15,10 @@ import jakarta.persistence.*;
 @AllArgsConstructor
 public class SubscriptionShippingConfigEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	private UUID id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id")
+    private UUID shippingConfigId;
 
 	@OneToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "subscription_id", nullable = false, unique = true)

@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class BlogPostProduct {
-	private UUID id;
+ private UUID linkId;
 	private UUID postId;
 	private UUID productId;
 	private Integer position;

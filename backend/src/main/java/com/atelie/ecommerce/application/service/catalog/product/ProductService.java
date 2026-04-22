@@ -669,11 +669,11 @@ public class ProductService {
 				: (imageFallback != null ? imageFallback.getUrl() : null));
 	}
 
-	private String replaceCid(String imageUrl, Map<String, String> cidMap) {
-		if (imageUrl != null && imageUrl.startsWith("cid:")) {
-			return cidMap.getOrDefault(imageUrl.substring(4), imageUrl);
+	private String replaceCid(String imageUrlValue, Map<String, String> cidMap) {
+		if (imageUrlValue != null && imageUrlValue.startsWith("cid:")) {
+			return cidMap.getOrDefault(imageUrlValue.substring(4), imageUrlValue);
 		}
-		return imageUrl;
+		return imageUrlValue;
 	}
 
 	private Set<String> collectAllImageUrls(ProductEntity productEntity) {
@@ -865,11 +865,11 @@ public class ProductService {
 	}
 
 	@Transactional
-	public ProductImageResponse uploadImage(MultipartFile file) {
-		if (file == null || file.isEmpty()) {
+	public ProductImageResponse uploadImage(MultipartFile imageFile) {
+		if (imageFile == null || imageFile.isEmpty()) {
 			throw new IllegalArgumentException("Arquivo inválido");
 		}
-		String imageUrl = storageProvider.upload(file);
+		String imageUrl = storageProvider.upload(imageFile);
 		return ProductImageResponse.ofUrl(imageUrl);
 	}
 
@@ -884,12 +884,12 @@ public class ProductService {
 	}
 
 	@Transactional
-	public void updateImageUrl(UUID productId, String newUrl) {
+	public void updateImageUrl(UUID productId, String newImageUrl) {
 		ProductEntity productEntity = findEntityById(productId);
 		ProductVariantEntity main = productEntity.ensureMainVariant();
-		main.setImageUrl(newUrl);
+		main.setImageUrl(newImageUrl);
 
-		ProductMediaEntity media = ProductMediaEntity.builder().url(newUrl).product(productEntity).variant(main)
+		ProductMediaEntity media = ProductMediaEntity.builder().url(newImageUrl).product(productEntity).variant(main)
 				.isCover(true).type("IMAGE").sortOrder(0).build();
 
 		main.getMedia().clear();
@@ -904,8 +904,8 @@ public class ProductService {
 		productGateway.saveEntity(entity);
 	}
 
-	public Map<String, String> generateProductInfo(String name, String imageUrl) {
-		return aiService.generateProductInfo(name, imageUrl);
+	public Map<String, String> generateProductInfo(String productName, String imageUrlValue) {
+		return aiService.generateProductInfo(productName, imageUrlValue);
 	}
 
 	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
@@ -920,42 +920,42 @@ public class ProductService {
 				.orElseThrow(() -> new NotFoundException("Produto não encontrado"));
 	}
 
-	public Page<Product> searchProducts(String query, Pageable pageable) {
-		if (query == null || query.isBlank()) {
+	public Page<Product> searchProducts(String searchQuery, Pageable pageable) {
+		if (searchQuery == null || searchQuery.isBlank()) {
 			return productGateway.findByActiveTrue(pageable);
 		}
-		return productGateway.fullTextSearch(query, pageable);
+		return productGateway.fullTextSearch(searchQuery, pageable);
 	}
 
-	public Page<Product> searchAndFilterProducts(String query, UUID categoryId, String stockFilter, Pageable pageable) {
-		if (query != null && !query.isBlank()) {
-			return productGateway.fullTextSearch(query, pageable);
+	public Page<Product> searchAndFilterProducts(String searchQuery, UUID categoryIdentifier, String stockFilter, Pageable pageable) {
+		if (searchQuery != null && !searchQuery.isBlank()) {
+			return productGateway.fullTextSearch(searchQuery, pageable);
 		}
-		if (categoryId != null) {
-			return productGateway.findByCategoryId(categoryId, pageable);
+		if (categoryIdentifier != null) {
+			return productGateway.findByCategoryId(categoryIdentifier, pageable);
 		}
 		return productGateway.findByActiveTrue(pageable);
 	}
 
-	private void deleteImageFromCloudinary(String imageUrl) {
-		if (imageUrl == null)
+	private void deleteImageFromCloudinary(String imageUrlValue) {
+		if (imageUrlValue == null)
 			return;
 		try {
-			String publicId = storageProvider.extractPublicId(imageUrl);
+			String publicId = storageProvider.extractPublicId(imageUrlValue);
 			if (publicId != null) {
 				storageProvider.deleteByPublicId(publicId);
 			}
 		} catch (Exception e) {
-			log.error("Erro ao deletar imagem do storage: {}", imageUrl, e);
+			log.error("Erro ao deletar imagem do storage: {}", imageUrlValue, e);
 		}
 	}
 
-	private String extractPublicId(String imageUrl) {
+	private String extractPublicId(String imageUrlValue) {
 		try {
-			int lastSlash = imageUrl.lastIndexOf("/");
-			int lastDot = imageUrl.lastIndexOf(".");
+			int lastSlash = imageUrlValue.lastIndexOf("/");
+			int lastDot = imageUrlValue.lastIndexOf(".");
 			if (lastSlash != -1 && lastDot != -1 && lastDot > lastSlash) {
-				return imageUrl.substring(lastSlash + 1, lastDot);
+				return imageUrlValue.substring(lastSlash + 1, lastDot);
 			}
 		} catch (Exception ignored) {
 		}

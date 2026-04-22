@@ -10,7 +10,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class EmailConfig {
-	private UUID id;
+ private UUID emailConfigId;
 	private String mailHost;
 	private Integer mailPort;
 	private String mailUsername;

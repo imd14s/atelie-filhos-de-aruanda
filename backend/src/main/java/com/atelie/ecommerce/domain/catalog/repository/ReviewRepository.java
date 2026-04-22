@@ -12,7 +12,7 @@ import com.atelie.ecommerce.domain.catalog.model.Review;
 public interface ReviewRepository {
 	Review saveEntity(Review review);
 
-	Optional<Review> findById(UUID id);
+	Optional<Review> findById(UUID reviewId);
 
 	Page<Review> findByProductId(UUID productId, Pageable pageable);
 
@@ -28,7 +28,7 @@ public interface ReviewRepository {
 
 	Page<Review> findAll(Pageable pageable);
 
-	void deleteById(UUID id);
+	void deleteById(UUID reviewId);
 
 	void delete(Review review);
 }

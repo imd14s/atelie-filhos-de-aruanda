@@ -17,102 +17,104 @@ import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEnt
 @AllArgsConstructor
 public class InventoryMovementEntity {
 
-	@Id
-	private UUID id;
+    @Id
+    @Column(name = "id")
+    private UUID movementId;
 
-	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "product_id", nullable = false)
-	private ProductEntity product;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "product_id", nullable = false)
+    private ProductEntity product;
 
-	@Column(name = "variant_id")
-	private UUID variantId; // Nova coluna
+    @Column(name = "variant_id")
+    private UUID variantId;
 
-	@Enumerated(EnumType.STRING)
-	@Column(nullable = false)
-	private MovementType type;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "movement_type", nullable = false)
+    private MovementType movementType;
 
-	@Column(nullable = false)
-	private Integer quantity;
+    @Column(nullable = false)
+    private Integer quantity;
 
-	private String reason;
+    private String reason;
 
-	@Column(name = "reference_id")
-	private String referenceId;
+    @Column(name = "reference_id")
+    private String referenceId;
 
-	@Column(name = "created_at", updatable = false)
-	private LocalDateTime createdAt;
+    @Column(name = "created_at", updatable = false)
+    private LocalDateTime createdAt;
 
-	public UUID getId() {
-		return id;
-	}
+    // Compatibility getters/setters
+    public UUID getId() {
+        return movementId;
+    }
 
-	public void setId(UUID id) {
-		this.id = id;
-	}
+    public void setId(UUID movementId) {
+        this.movementId = movementId;
+    }
 
-	public ProductEntity getProduct() {
-		return product;
-	}
+    public MovementType getType() {
+        return movementType;
+    }
 
-	public void setProduct(ProductEntity product) {
-		this.product = product;
-	}
+    public void setType(MovementType movementType) {
+        this.movementType = movementType;
+    }
 
-	public UUID getVariantId() {
-		return variantId;
-	}
+    public ProductEntity getProduct() {
+        return product;
+    }
 
-	public void setVariantId(UUID variantId) {
-		this.variantId = variantId;
-	}
+    public void setProduct(ProductEntity product) {
+        this.product = product;
+    }
 
-	public MovementType getType() {
-		return type;
-	}
+    public UUID getVariantId() {
+        return variantId;
+    }
 
-	public void setType(MovementType type) {
-		this.type = type;
-	}
+    public void setVariantId(UUID variantId) {
+        this.variantId = variantId;
+    }
 
-	public Integer getQuantity() {
-		return quantity;
-	}
+    public Integer getQuantity() {
+        return quantity;
+    }
 
-	public void setQuantity(Integer quantity) {
-		this.quantity = quantity;
-	}
+    public void setQuantity(Integer quantity) {
+        this.quantity = quantity;
+    }
 
-	public String getReason() {
-		return reason;
-	}
+    public String getReason() {
+        return reason;
+    }
 
-	public void setReason(String reason) {
-		this.reason = reason;
-	}
+    public void setReason(String reason) {
+        this.reason = reason;
+    }
 
-	public String getReferenceId() {
-		return referenceId;
-	}
+    public String getReferenceId() {
+        return referenceId;
+    }
 
-	public void setReferenceId(String referenceId) {
-		this.referenceId = referenceId;
-	}
+    public void setReferenceId(String referenceId) {
+        this.referenceId = referenceId;
+    }
 
-	public LocalDateTime getCreatedAt() {
-		return createdAt;
-	}
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
 
-	public void setCreatedAt(LocalDateTime createdAt) {
-		this.createdAt = createdAt;
-	}
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
 
-	@PrePersist
-	protected void onCreate() {
-		if (id == null) {
-			id = UUID.randomUUID();
-		}
-		if (createdAt == null) {
-			createdAt = LocalDateTime.now();
-		}
-	}
+    @PrePersist
+    protected void onCreate() {
+        if (movementId == null) {
+            movementId = UUID.randomUUID();
+        }
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+    }
 }

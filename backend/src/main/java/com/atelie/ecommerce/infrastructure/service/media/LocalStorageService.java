@@ -101,12 +101,12 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 	}
 
 	@Override
-	public Optional<MediaAsset> findById(Long id) {
-		return repo.findById(id).map(mapper::toDomain);
+	public Optional<MediaAsset> findById(Long assetId) {
+		return repo.findById(assetId).map(mapper::toDomain);
 	}
 
-	public Optional<Resource> loadPublic(Long id) {
-		return repo.findById(id).map(asset -> {
+	public Optional<Resource> loadPublic(Long assetId) {
+		return repo.findById(assetId).map(asset -> {
 			String filename = extractFilename(asset.getStorageKey());
 			Path path = uploadDir.resolve(filename);
 			try {
@@ -122,55 +122,55 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 	}
 
 	@Override
-	public Optional<String> getUrl(long id) {
-		return repo.findById(id).map(MediaAssetEntity::getStorageKey);
+	public Optional<String> getUrl(long assetId) {
+		return repo.findById(assetId).map(MediaAssetEntity::getStorageKey);
 	}
 
 	@Override
-	public byte[] getContent(long id) {
-		return getUrl(id).map(url -> {
-			String filename = extractFilename(url);
+	public byte[] getContent(long assetId) {
+		return getUrl(assetId).map(assetUrl -> {
+			String filename = extractFilename(assetUrl);
 			Path path = uploadDir.resolve(filename);
 			try {
 				return Files.readAllBytes(path);
 			} catch (IOException e) {
 				throw new MediaStorageException("Failed to read content from: " + filename, e);
 			}
-		}).orElseThrow(() -> new IllegalArgumentException("Media not found for ID: " + id));
+		}).orElseThrow(() -> new IllegalArgumentException("Media not found for ID: " + assetId));
 	}
 
 	@Override
-	public void delete(long id) {
-		repo.findById(id).ifPresent(asset -> {
+	public void delete(long assetId) {
+		repo.findById(assetId).ifPresent(asset -> {
 			deleteFromDisk(asset.getStorageKey());
 			repo.delete(asset);
 		});
 	}
 
 	@Override
-	public void delete(String url) {
-		if (url == null)
+	public void delete(String assetUrl) {
+		if (assetUrl == null)
 			return;
-		Optional<MediaAssetEntity> asset = repo.findByStorageKey(url);
-		deleteFromDisk(url);
+		Optional<MediaAssetEntity> asset = repo.findByStorageKey(assetUrl);
+		deleteFromDisk(assetUrl);
 		asset.ifPresent(repo::delete);
 	}
 
-	private void deleteFromDisk(String url) {
+	private void deleteFromDisk(String assetUrl) {
 		try {
-			String filename = extractFilename(url);
+			String filename = extractFilename(assetUrl);
 			Path path = uploadDir.resolve(filename);
 			Files.deleteIfExists(path);
 		} catch (Exception e) {
-			log.warn("Failed to delete file from disk: {}", url);
+			log.warn("Failed to delete file from disk: {}", assetUrl);
 		}
 	}
 
-	private String extractFilename(String url) {
-		if (url == null)
+	private String extractFilename(String assetUrl) {
+		if (assetUrl == null)
 			return null;
-		int lastSlash = url.lastIndexOf('/');
-		return lastSlash >= 0 ? url.substring(lastSlash + 1) : url;
+		int lastSlash = assetUrl.lastIndexOf('/');
+		return lastSlash >= 0 ? assetUrl.substring(lastSlash + 1) : assetUrl;
 	}
 
 	@Override
@@ -201,13 +201,13 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 	}
 
 	@Override
-	public String transformToWebP(String url) {
-		return url;
+	public String transformToWebP(String assetUrl) {
+		return assetUrl;
 	}
 
 	@Override
-	public String extractPublicId(String url) {
-		return extractFilename(url);
+	public String extractPublicId(String assetUrl) {
+		return extractFilename(assetUrl);
 	}
 
 	private void validateContent(byte[] content) {

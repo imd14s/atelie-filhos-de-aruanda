@@ -30,14 +30,14 @@ public class ShippingController {
 	}
 
 	@PostMapping("/quotes")
-	public ResponseEntity<ShippingQuoteResponse> quote(@Valid @RequestBody ShippingQuoteRequest req) {
+	public ResponseEntity<ShippingQuoteResponse> quote(@Valid @RequestBody ShippingQuoteRequest quoteRequest) {
 		log.info("[DEBUG] Requisição de frete iniciada - CEP: {}, Subtotal: {}, Itens: {}, Provider Forçado: {}",
-				req.getCep(), req.getSubtotal(), (req.getItems() != null ? req.getItems().size() : 0),
-				req.getProvider());
+				quoteRequest.getCep(), quoteRequest.getSubtotal(), (quoteRequest.getItems() != null ? quoteRequest.getItems().size() : 0),
+				quoteRequest.getProvider());
 
 		long startTime = System.currentTimeMillis();
-		ShippingQuoteVO shippingQuote = shippingService.quote(req.getCep(), req.getSubtotal(), req.getProvider(),
-				req.getItems() != null ? (List<Object>) (List<?>) req.getItems() : null);
+		ShippingQuoteVO shippingQuote = shippingService.quote(quoteRequest.getCep(), quoteRequest.getSubtotal(), quoteRequest.getProvider(),
+				quoteRequest.getItems() != null ? (List<Object>) (List<?>) quoteRequest.getItems() : null);
 
 		ShippingQuoteResponse response = toResponse(shippingQuote);
 
@@ -50,22 +50,22 @@ public class ShippingController {
 		return ResponseEntity.ok(response);
 	}
 
-	private ShippingQuoteResponse toResponse(ShippingQuoteVO vo) {
-		if (vo == null)
+	private ShippingQuoteResponse toResponse(ShippingQuoteVO quoteValue) {
+		if (quoteValue == null)
 			return null;
 
-		List<ShippingOptionResponse> options = vo.options() != null
-				? vo.options().stream().map(this::toOptionResponse).collect(Collectors.toList())
+		List<ShippingOptionResponse> options = quoteValue.options() != null
+				? quoteValue.options().stream().map(this::toOptionResponse).collect(Collectors.toList())
 				: null;
 
-		return ShippingQuoteResponse.builder().provider(vo.provider()).eligible(vo.eligible())
-				.freeShippingApplied(vo.freeShippingApplied()).shippingCost(vo.shippingCost())
-				.freeShippingThreshold(vo.freeShippingThreshold()).options(options).build();
+		return ShippingQuoteResponse.builder().provider(quoteValue.provider()).eligible(quoteValue.eligible())
+				.freeShippingApplied(quoteValue.freeShippingApplied()).shippingCost(quoteValue.shippingCost())
+				.freeShippingThreshold(quoteValue.freeShippingThreshold()).options(options).build();
 	}
 
-	private ShippingOptionResponse toOptionResponse(ShippingOptionVO vo) {
-		return ShippingOptionResponse.builder().id(vo.id()).name(vo.name()).price(vo.price())
-				.deliveryTime(vo.deliveryTime()).freeShipping(vo.freeShipping()).providerCode(vo.providerCode())
+	private ShippingOptionResponse toOptionResponse(ShippingOptionVO optionValue) {
+		return ShippingOptionResponse.builder().id(optionValue.id()).name(optionValue.name()).price(optionValue.price())
+				.deliveryTime(optionValue.deliveryTime()).freeShipping(optionValue.freeShipping()).providerCode(optionValue.providerCode())
 				.build();
 	}
 }

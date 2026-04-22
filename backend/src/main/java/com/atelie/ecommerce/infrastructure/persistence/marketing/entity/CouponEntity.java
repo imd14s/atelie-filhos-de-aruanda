@@ -20,9 +20,10 @@ import com.atelie.ecommerce.domain.marketing.model.Coupon.CouponType;
 @AllArgsConstructor
 public class CouponEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	private UUID id;
+@Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id")
+    private UUID couponId;
 
 	@Column(nullable = false, unique = true)
 	private String code;

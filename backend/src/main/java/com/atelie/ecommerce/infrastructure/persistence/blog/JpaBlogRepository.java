@@ -33,71 +33,71 @@ public class JpaBlogRepository implements BlogRepository {
 	@PersistenceContext
 	private EntityManager entityManager;
 
-	// --- BlogPost Mappers ---
-	private BlogPost mapToDomain(BlogPostEntity entity) {
-		return BlogPost.builder().id(entity.getId()).title(entity.getTitle()).slug(entity.getSlug())
-				.content(entity.getContent()).coverImageUrl(entity.getCoverImageUrl()).videoUrl(entity.getVideoUrl())
-				.categoryId(entity.getCategoryId()).productId(entity.getProductId()).active(entity.getActive())
-				.createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
-	}
+    // --- BlogPost Mappers ---
+    private BlogPost mapToDomain(BlogPostEntity entity) {
+        return BlogPost.builder().id(entity.getPostId()).title(entity.getTitle()).slug(entity.getSlug())
+                .content(entity.getContent()).coverImageUrl(entity.getCoverImageUrl()).videoUrl(entity.getVideoUrl())
+                .categoryId(entity.getCategoryId()).productId(entity.getProductId()).active(entity.getActive())
+                .createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
+    }
 
-	// --- BlogCategory Mappers ---
-	private BlogCategory mapToDomain(BlogCategoryEntity entity) {
-		return BlogCategory.builder().id(entity.getId()).name(entity.getName()).parentId(entity.getParentId())
-				.active(entity.getActive()).createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
-	}
+    // --- BlogCategory Mappers ---
+    private BlogCategory mapToDomain(BlogCategoryEntity entity) {
+        return BlogCategory.builder().id(entity.getCategoryId()).name(entity.getName()).parentId(entity.getParentId())
+                .active(entity.getActive()).createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
+    }
 
-	// --- BlogPostProduct Mappers ---
-	private BlogPostProduct mapToDomain(BlogPostProductEntity entity) {
-		return BlogPostProduct.builder().id(entity.getId()).postId(entity.getPostId()).productId(entity.getProductId())
-				.position(entity.getPosition()).build();
-	}
+    // --- BlogPostProduct Mappers ---
+    private BlogPostProduct mapToDomain(BlogPostProductEntity entity) {
+        return BlogPostProduct.builder().id(entity.getLinkId()).postId(entity.getPostId()).productId(entity.getProductId())
+                .position(entity.getPosition()).build();
+    }
 
-	private BlogPostProductEntity mapToEntity(BlogPostProduct domain) {
-		BlogPostProductEntity entity = new BlogPostProductEntity();
-		if (domain.getId() != null)
-			entity.setId(domain.getId());
-		entity.setPostId(domain.getPostId());
-		entity.setProductId(domain.getProductId());
-		entity.setPosition(domain.getPosition());
-		return entity;
-	}
+    private BlogPostProductEntity mapToEntity(BlogPostProduct domain) {
+        BlogPostProductEntity entity = new BlogPostProductEntity();
+        if (domain.getId() != null)
+            entity.setLinkId(domain.getId());
+        entity.setPostId(domain.getPostId());
+        entity.setProductId(domain.getProductId());
+        entity.setPosition(domain.getPosition());
+        return entity;
+    }
 
-	// --- BlogComment Mappers ---
-	private BlogComment mapToDomain(BlogCommentEntity entity) {
-		return BlogComment.builder().id(entity.getId()).postId(entity.getPostId()).userId(entity.getUserId())
-				.content(entity.getContent()).status(entity.getStatus()).createdAt(entity.getCreatedAt())
-				.reply(entity.getReply()).repliedAt(entity.getRepliedAt()).build();
-	}
+    // --- BlogComment Mappers ---
+    private BlogComment mapToDomain(BlogCommentEntity entity) {
+        return BlogComment.builder().id(entity.getCommentId()).postId(entity.getPostId()).userId(entity.getUserId())
+                .content(entity.getContent()).status(entity.getStatus()).createdAt(entity.getCreatedAt())
+                .reply(entity.getReply()).repliedAt(entity.getRepliedAt()).build();
+    }
 
-	private BlogCommentEntity mapToEntity(BlogComment domain) {
-		BlogCommentEntity entity = new BlogCommentEntity();
-		entity.setId(domain.getId());
-		entity.setPostId(domain.getPostId());
-		entity.setUserId(domain.getUserId());
-		entity.setContent(domain.getContent());
-		entity.setStatus(domain.getStatus());
-		entity.setCreatedAt(domain.getCreatedAt());
-		entity.setReply(domain.getReply());
-		entity.setRepliedAt(domain.getRepliedAt());
-		return entity;
-	}
+    private BlogCommentEntity mapToEntity(BlogComment domain) {
+        BlogCommentEntity entity = new BlogCommentEntity();
+        entity.setCommentId(domain.getId());
+        entity.setPostId(domain.getPostId());
+        entity.setUserId(domain.getUserId());
+        entity.setContent(domain.getContent());
+        entity.setStatus(domain.getStatus());
+        entity.setCreatedAt(domain.getCreatedAt());
+        entity.setReply(domain.getReply());
+        entity.setRepliedAt(domain.getRepliedAt());
+        return entity;
+    }
 
 	// --- BlogRepository Implementation ---
 
-	@Override
-	@Transactional
-	public BlogPost savePost(BlogPost post) {
-		BlogPostEntity entity;
-		if (post.getId() != null) {
-			entity = entityManager.find(BlogPostEntity.class, post.getId());
-			if (entity == null) {
-				entity = new BlogPostEntity();
-				entity.setId(post.getId());
-			}
-		} else {
-			entity = new BlogPostEntity();
-		}
+    @Override
+    @Transactional
+    public BlogPost savePost(BlogPost post) {
+        BlogPostEntity entity;
+        if (post.getId() != null) {
+            entity = entityManager.find(BlogPostEntity.class, post.getId());
+            if (entity == null) {
+                entity = new BlogPostEntity();
+                entity.setPostId(post.getId());
+            }
+        } else {
+            entity = new BlogPostEntity();
+        }
 
 		entity.setTitle(post.getTitle());
 		entity.setSlug(post.getSlug());
@@ -106,19 +106,19 @@ public class JpaBlogRepository implements BlogRepository {
 		entity.setVideoUrl(post.getVideoUrl());
 		entity.setCategoryId(post.getCategoryId());
 		entity.setProductId(post.getProductId());
-		entity.setActive(post.getActive());
+        entity.setActive(post.getActive());
 
-		if (entity.getId() == null) {
-			entityManager.persist(entity);
-		} else {
-			entity = entityManager.merge(entity);
-		}
+        if (entity.getPostId() == null) {
+            entityManager.persist(entity);
+        } else {
+            entity = entityManager.merge(entity);
+        }
 
-		return mapToDomain(entity);
-	}
+        return mapToDomain(entity);
+    }
 
-	@Override
-	public Optional<BlogPost> findPostById(UUID id) {
+    @Override
+    public Optional<BlogPost> findPostById(UUID id) {
 		return postRepository.findById(id).map(this::mapToDomain);
 	}
 
@@ -156,35 +156,35 @@ public class JpaBlogRepository implements BlogRepository {
 		postRepository.deleteById(id);
 	}
 
-	@Override
-	@Transactional
-	public BlogCategory saveCategory(BlogCategory category) {
-		BlogCategoryEntity entity;
-		if (category.getId() != null) {
-			entity = entityManager.find(BlogCategoryEntity.class, category.getId());
-			if (entity == null) {
-				entity = new BlogCategoryEntity();
-				entity.setId(category.getId());
-			}
-		} else {
-			entity = new BlogCategoryEntity();
-		}
+    @Override
+    @Transactional
+    public BlogCategory saveCategory(BlogCategory category) {
+        BlogCategoryEntity entity;
+        if (category.getId() != null) {
+            entity = entityManager.find(BlogCategoryEntity.class, category.getId());
+            if (entity == null) {
+                entity = new BlogCategoryEntity();
+                entity.setCategoryId(category.getId());
+            }
+        } else {
+            entity = new BlogCategoryEntity();
+        }
 
 		entity.setName(category.getName());
 		entity.setParentId(category.getParentId());
 		entity.setActive(category.getActive());
 
-		if (entity.getId() == null) {
-			entityManager.persist(entity);
-		} else {
-			entity = entityManager.merge(entity);
-		}
+        if (entity.getCategoryId() == null) {
+            entityManager.persist(entity);
+        } else {
+            entity = entityManager.merge(entity);
+        }
 
-		return mapToDomain(entity);
-	}
+        return mapToDomain(entity);
+    }
 
-	@Override
-	public Optional<BlogCategory> findCategoryById(UUID id) {
+    @Override
+    public Optional<BlogCategory> findCategoryById(UUID id) {
 		return categoryRepository.findById(id).map(this::mapToDomain);
 	}
 

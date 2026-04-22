@@ -9,12 +9,16 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class BlogPostResponse {
-	private UUID id;
+
+@JsonProperty("id")
+private UUID identifier;
 	private String title;
 	private String slug;
 	private String content; // Rich Text

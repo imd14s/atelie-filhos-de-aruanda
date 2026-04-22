@@ -13,20 +13,20 @@ public interface CouponGateway {
 
 	List<Coupon> findAll(org.springframework.data.domain.Sort sort);
 
-	Optional<Coupon> findById(UUID id);
+Optional<Coupon> findById(UUID identifier);
 
-	Optional<Coupon> findByCode(String code);
+Optional<Coupon> findByCode(String code);
 
-	List<Coupon> findMyCoupons(UUID userId);
+List<Coupon> findMyCoupons(UUID userId);
 
-	org.springframework.data.domain.Page<Coupon> findMyCoupons(UUID userId,
-			org.springframework.data.domain.Pageable pageable);
+org.springframework.data.domain.Page<Coupon> findMyCoupons(UUID userId,
+org.springframework.data.domain.Pageable pageable);
 
-	Coupon saveEntity(Coupon coupon);
+Coupon saveEntity(Coupon coupon);
 
-	void deleteById(UUID id);
+void deleteById(UUID identifier);
 
-	boolean existsById(UUID id);
+boolean existsById(UUID identifier);
 
 	void deleteAll();
 }

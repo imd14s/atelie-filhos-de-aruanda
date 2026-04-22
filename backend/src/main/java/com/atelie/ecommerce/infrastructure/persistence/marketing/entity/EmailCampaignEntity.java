@@ -17,9 +17,10 @@ import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
 @AllArgsConstructor
 public class EmailCampaignEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	private UUID id;
+@Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id")
+    private UUID campaignId;
 
 	@Column(nullable = false)
 	private String name;

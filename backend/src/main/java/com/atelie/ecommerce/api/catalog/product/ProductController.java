@@ -66,11 +66,11 @@ public class ProductController {
 	 */
 	@GetMapping
 	public ResponseEntity<Page<ProductResponse>> getAll(@RequestParam(required = false) UUID categoryId,
-			@RequestParam(required = false) String q, @RequestParam(required = false) String stockFilter,
+			@RequestParam(value = "q", required = false) String query, @RequestParam(required = false) String stockFilter,
 			Pageable pageable) {
 
-		log.debug("Listing products with filters: q={}, categoryId={}, stockFilter={}", q, categoryId, stockFilter);
-		return ResponseEntity.ok(productService.searchAndFilterProducts(q, categoryId, stockFilter, pageable)
+		log.debug("Listing products with filters: query={}, categoryId={}, stockFilter={}", query, categoryId, stockFilter);
+		return ResponseEntity.ok(productService.searchAndFilterProducts(query, categoryId, stockFilter, pageable)
 				.map(responseMapper::toResponse).map(productAssembler::toModel));
 	}
 
@@ -82,8 +82,8 @@ public class ProductController {
 	 * @return Product details.
 	 */
 	@GetMapping("/{id}")
-	public ResponseEntity<ProductResponse> getById(@PathVariable UUID entityId) {
-		return ResponseEntity.ok(productAssembler.toModel(responseMapper.toResponse(productService.findById(id))));
+	public ResponseEntity<ProductResponse> getById(@PathVariable("id") UUID entityId) {
+		return ResponseEntity.ok(productAssembler.toModel(responseMapper.toResponse(productService.findById(entityId))));
 	}
 
 	/**
@@ -120,14 +120,14 @@ public class ProductController {
 	 */
 	@PutMapping(value = "/{id}", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
 	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
-	public ResponseEntity<ProductResponse> update(@PathVariable UUID entityId,
+	public ResponseEntity<ProductResponse> update(@PathVariable("id") UUID entityId,
 			@RequestPart(value = "product") @Valid ProductUpdateRequest request,
 			@RequestPart(value = "images", required = false) MultipartFile[] images) {
 
 		Product product = requestMapper.toDomain(request);
-		product.setId(id);
+		product.setId(entityId);
 
-		Product updatedProduct = productService.updateProduct(id, product, images);
+		Product updatedProduct = productService.updateProduct(entityId, product, images);
 
 		return ResponseEntity.ok(responseMapper.toResponse(updatedProduct));
 	}
@@ -141,17 +141,17 @@ public class ProductController {
 	 */
 	@DeleteMapping("/{id}")
 	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
-	public ResponseEntity<Void> delete(@PathVariable UUID entityId) {
-		productService.deleteProduct(id);
+	public ResponseEntity<Void> delete(@PathVariable("id") UUID entityId) {
+		productService.deleteProduct(entityId);
 		return ResponseEntity.noContent().build();
 	}
 
 	@PatchMapping("/{id}")
 	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
-	public ResponseEntity<ProductResponse> partialUpdate(@PathVariable UUID entityId,
+	public ResponseEntity<ProductResponse> partialUpdate(@PathVariable("id") UUID entityId,
 			@RequestBody Map<String, Object> updates) {
-		log.info("Partial update for product: {}", id);
-		Product updatedProduct = productService.patchProduct(id, updates);
+		log.info("Partial update for product: {}", entityId);
+		Product updatedProduct = productService.patchProduct(entityId, updates);
 		return ResponseEntity.ok(responseMapper.toResponse(updatedProduct));
 	}
 
@@ -165,8 +165,8 @@ public class ProductController {
 	 */
 	@PatchMapping("/{id}/active")
 	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
-	public ResponseEntity<Void> toggleActive(@PathVariable UUID entityId) {
-		productService.toggleProductActive(id);
+	public ResponseEntity<Void> toggleActive(@PathVariable("id") UUID entityId) {
+		productService.toggleProductActive(entityId);
 		return ResponseEntity.ok().build();
 	}
 
@@ -180,8 +180,8 @@ public class ProductController {
 	 */
 	@PatchMapping("/{id}/alert")
 	@PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
-	public ResponseEntity<Void> toggleAlert(@PathVariable UUID entityId) {
-		productService.toggleAlert(id);
+	public ResponseEntity<Void> toggleAlert(@PathVariable("id") UUID entityId) {
+		productService.toggleAlert(entityId);
 		return ResponseEntity.ok().build();
 	}
 

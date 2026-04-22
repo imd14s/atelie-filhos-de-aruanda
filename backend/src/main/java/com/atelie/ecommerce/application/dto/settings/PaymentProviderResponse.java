@@ -8,13 +8,16 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class PaymentProviderResponse {
-	private UUID id;
-	private String name;
+@JsonProperty("id")
+private UUID identifier;
+private String name;
 	private boolean enabled;
 	private InstallmentConfigResponse installments;
 	private LocalDateTime createdAt;

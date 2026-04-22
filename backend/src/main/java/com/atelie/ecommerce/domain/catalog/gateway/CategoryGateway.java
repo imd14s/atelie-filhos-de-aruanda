@@ -25,7 +25,7 @@ public interface CategoryGateway {
 	 *            UUID da categoria.
 	 * @return Optional da categoria.
 	 */
-	Optional<Category> findById(UUID id);
+ Optional<Category> findById(UUID identifier);
 
 	/**
 	 * Busca uma categoria pelo seu nome exato (ignorando caso).
@@ -49,7 +49,7 @@ public interface CategoryGateway {
 	 * @param id
 	 *            UUID da categoria.
 	 */
-	void deleteById(UUID id);
+ void deleteById(UUID identifier);
 
 	/**
 	 * Verifica se uma categoria existe.
@@ -58,5 +58,5 @@ public interface CategoryGateway {
 	 *            UUID da categoria.
 	 * @return true se existir.
 	 */
-	boolean existsById(UUID id);
+ boolean existsById(UUID identifier);
 }

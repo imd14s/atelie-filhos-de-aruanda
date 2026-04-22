@@ -19,8 +19,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CartItem {
-	private UUID id;
-	private UUID cartId;
+ private UUID itemId;
+ private UUID cartIdentifier;
 	private UUID productId;
 	private UUID variantId;
 	private String productName;

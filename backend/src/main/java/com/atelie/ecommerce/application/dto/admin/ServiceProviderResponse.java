@@ -7,12 +7,14 @@ import lombok.Builder;
 import lombok.Data;
 
 import com.atelie.ecommerce.domain.service.model.ServiceType;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 @Data
 @Builder
 public class ServiceProviderResponse {
-	private UUID id;
-	private ServiceType serviceType;
+@JsonProperty("id")
+private UUID identifier;
+private ServiceType serviceType;
 	private String code;
 	private String name;
 	private boolean enabled;

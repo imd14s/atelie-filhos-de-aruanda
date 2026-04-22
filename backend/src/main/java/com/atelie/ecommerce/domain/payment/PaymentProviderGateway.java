@@ -11,7 +11,7 @@ public interface PaymentProviderGateway {
 
 	List<PaymentProvider> findAll();
 
-	Optional<PaymentProvider> findById(UUID id);
+ Optional<PaymentProvider> findById(UUID identifier);
 
 	PaymentProvider saveEntity(PaymentProvider provider);
 }

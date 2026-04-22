@@ -33,12 +33,12 @@ public class ValidDocumentValidator implements ConstraintValidator<ValidDocument
 		return false;
 	}
 
-	private boolean validateCPF(String cpf) {
-		if (cpf.length() != 11) {
+	private boolean validateCPF(String cpfNumber) {
+		if (cpfNumber.length() != 11) {
 			return false;
 		}
 
-		if (isSequential(cpf)) {
+		if (isSequential(cpfNumber)) {
 			return false;
 		}
 
@@ -48,23 +48,23 @@ public class ValidDocumentValidator implements ConstraintValidator<ValidDocument
 
 			digitSum = 0;
 			for (int index = 0; index < 9; index++) {
-				digitSum += Character.getNumericValue(cpf.charAt(i)) * (10 - i);
+				digitSum += Character.getNumericValue(cpfNumber.charAt(index)) * (10 - index);
 			}
 			remainder = digitSum % 11;
 			int firstCheckDigit = remainder < 2 ? 0 : 11 - remainder;
 
-			if (Character.getNumericValue(cpf.charAt(9)) != firstCheckDigit) {
+			if (Character.getNumericValue(cpfNumber.charAt(9)) != firstCheckDigit) {
 				return false;
 			}
 
 			digitSum = 0;
 			for (int index = 0; index < 10; index++) {
-				digitSum += Character.getNumericValue(cpf.charAt(i)) * (11 - i);
+				digitSum += Character.getNumericValue(cpfNumber.charAt(index)) * (11 - index);
 			}
 			remainder = digitSum % 11;
 			int secondCheckDigit = remainder < 2 ? 0 : 11 - remainder;
 
-			return Character.getNumericValue(cpf.charAt(10)) == secondCheckDigit;
+			return Character.getNumericValue(cpfNumber.charAt(10)) == secondCheckDigit;
 		} catch (NumberFormatException e) {
 			return false;
 		}
@@ -112,12 +112,12 @@ public class ValidDocumentValidator implements ConstraintValidator<ValidDocument
 		}
 	}
 
-	private int getCNPJNumericValue(char c) {
-		if (Character.isDigit(c)) {
-			return c - '0';
+	private int getCNPJNumericValue(char character) {
+		if (Character.isDigit(character)) {
+			return character - '0';
 		}
 		// Regra Alfanumérica 2026: ASCII - 48
-		return (int) c - 48;
+		return (int) character - 48;
 	}
 
 	private boolean isSequential(String document) {

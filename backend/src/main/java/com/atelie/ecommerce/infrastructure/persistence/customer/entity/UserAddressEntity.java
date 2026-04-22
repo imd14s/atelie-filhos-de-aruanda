@@ -17,9 +17,9 @@ import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 @AllArgsConstructor
 public class UserAddressEntity {
 
-	@Id
-	@Column(updatable = false)
-	private UUID id;
+    @Id
+    @Column(name = "id", updatable = false)
+    private UUID addressId;
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "user_id", nullable = false, updatable = false)
@@ -58,22 +58,31 @@ public class UserAddressEntity {
 	@Column(name = "updated_at")
 	private LocalDateTime updatedAt;
 
-	@PrePersist
-	protected void onCreate() {
-		if (id == null)
-			id = UUID.randomUUID();
-		createdAt = LocalDateTime.now();
-		updatedAt = LocalDateTime.now();
-		if (isDefault == null)
-			isDefault = false;
-		if (label == null || label.isBlank())
-			label = "Principal";
-		if (neighborhood == null || neighborhood.isBlank())
-			neighborhood = "Centro";
-	}
+    @PrePersist
+    protected void onCreate() {
+        if (addressId == null)
+            addressId = UUID.randomUUID();
+        createdAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
+        if (isDefault == null)
+            isDefault = false;
+        if (label == null || label.isBlank())
+            label = "Principal";
+        if (neighborhood == null || neighborhood.isBlank())
+            neighborhood = "Centro";
+    }
 
-	@PreUpdate
-	protected void onUpdate() {
-		updatedAt = LocalDateTime.now();
-	}
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
+
+    // Compatibility getters/setters
+    public UUID getId() {
+        return addressId;
+    }
+
+    public void setId(UUID addressId) {
+        this.addressId = addressId;
+    }
 }

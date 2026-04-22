@@ -20,16 +20,16 @@ public class PasswordMatchesValidator implements ConstraintValidator<PasswordMat
 	}
 
 	@Override
-	public boolean isValid(Object obj, ConstraintValidatorContext context) {
+	public boolean isValid(Object validationObject, ConstraintValidatorContext context) {
 		try {
-			Field passwordFieldObj = obj.getClass().getDeclaredField(passwordField);
-			Field confirmPasswordFieldObj = obj.getClass().getDeclaredField(confirmPasswordField);
+			Field passwordFieldObj = validationObject.getClass().getDeclaredField(passwordField);
+			Field confirmPasswordFieldObj = validationObject.getClass().getDeclaredField(confirmPasswordField);
 
 			passwordFieldObj.setAccessible(true);
 			confirmPasswordFieldObj.setAccessible(true);
 
-			String password = (String) passwordFieldObj.get(obj);
-			String confirmPassword = (String) confirmPasswordFieldObj.get(obj);
+			String password = (String) passwordFieldObj.get(validationObject);
+			String confirmPassword = (String) confirmPasswordFieldObj.get(validationObject);
 
 			// Se ambos forem null ou vazios, considera válido (validação de required é
 			// outra)

@@ -15,9 +15,10 @@ import jakarta.persistence.*;
 @AllArgsConstructor
 public class NewsletterSubscriberEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	private UUID id;
+@Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id")
+    private UUID subscriberId;
 
 	@Column(nullable = false, unique = true)
 	private String email;

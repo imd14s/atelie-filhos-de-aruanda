@@ -33,9 +33,10 @@ import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 @Builder
 public class CartEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	private UUID id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id")
+    private UUID cartId;
 
 	@OneToOne
 	@JoinColumn(name = "user_id", referencedColumnName = "id")
@@ -58,8 +59,17 @@ public class CartEntity {
 		updatedAt = LocalDateTime.now();
 	}
 
-	@PreUpdate
-	protected void onUpdate() {
-		updatedAt = LocalDateTime.now();
-	}
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
+
+    // Compatibility getters/setters
+    public UUID getId() {
+        return cartId;
+    }
+
+    public void setId(UUID cartId) {
+        this.cartId = cartId;
+    }
 }

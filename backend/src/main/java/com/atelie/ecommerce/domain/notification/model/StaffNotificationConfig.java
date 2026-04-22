@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class StaffNotificationConfig {
-	private UUID id;
+ private UUID notificationConfigId;
 	private UUID userId;
 	private StaffNotificationType eventType;
 	private boolean enabled;

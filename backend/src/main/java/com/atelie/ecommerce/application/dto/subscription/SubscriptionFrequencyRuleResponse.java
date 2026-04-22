@@ -6,10 +6,14 @@ import java.util.UUID;
 import lombok.Builder;
 import lombok.Data;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 @Data
 @Builder
 public class SubscriptionFrequencyRuleResponse {
-	private UUID id;
+
+@JsonProperty("id")
+private UUID identifier;
 	private String frequency;
 	private BigDecimal discountPercentage;
 }

@@ -76,18 +76,21 @@ public class ProductUpdateRequest {
 		private Boolean isMain;
 	}
 
-	@Data
-	@Builder
-	@NoArgsConstructor
-	@AllArgsConstructor
-	public static class VariantRequest {
-		private UUID id;
-		private String sku;
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public static class VariantRequest {
+@JsonProperty("id")
+private UUID identifier;
 
-		@JsonProperty("title")
-		@NotBlank(message = "O título da variante é obrigatório.")
-		@Size(max = 255, message = "O título da variante não pode exceder 255 caracteres.")
-		private String name;
+@JsonProperty("sku")
+private String skuCode;
+
+@JsonProperty("title")
+@NotBlank(message = "O título da variante é obrigatório.")
+@Size(max = 255, message = "O título da variante não pode exceder 255 caracteres.")
+private String name;
 
 		private String description;
 
@@ -121,7 +124,15 @@ public class ProductUpdateRequest {
 		private String color;
 		private String size;
 		private String imageUrl;
-		private List<MediaItem> media;
-		private Boolean isMain;
-	}
+private List<MediaItem> media;
+    private Boolean isMain;
+
+    public UUID getId() {
+        return identifier;
+    }
+
+    public String getSku() {
+        return skuCode;
+    }
+}
 }

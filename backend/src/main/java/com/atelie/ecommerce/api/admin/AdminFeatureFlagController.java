@@ -33,8 +33,8 @@ public class AdminFeatureFlagController {
 	}
 
 	@PostMapping
-	public FeatureFlagResponse createOrUpdate(@Valid @RequestBody FeatureFlagRequest dto) {
-		FeatureFlag flag = featureFlagService.createOrUpdate(dto.getFlagKey(), dto.isEnabled(), dto.getValueJson());
+	public FeatureFlagResponse createOrUpdate(@Valid @RequestBody FeatureFlagRequest featureFlagRequest) {
+		FeatureFlag flag = featureFlagService.createOrUpdate(featureFlagRequest.getFlagKey(), featureFlagRequest.isEnabled(), featureFlagRequest.getValueJson());
 		return FeatureFlagResponse.fromModel(flag);
 	}
 }

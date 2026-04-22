@@ -15,9 +15,10 @@ import jakarta.persistence.*;
 @AllArgsConstructor
 public class EmailConfigEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	private UUID id;
+@Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id")
+    private UUID emailConfigId;
 
 	@Column(name = "mail_host", nullable = false)
 	private String mailHost;

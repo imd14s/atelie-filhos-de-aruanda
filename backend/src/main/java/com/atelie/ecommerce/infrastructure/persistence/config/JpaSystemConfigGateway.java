@@ -39,11 +39,11 @@ public class JpaSystemConfigGateway implements SystemConfigGateway {
 		return repository.findAll(pageable).map(e -> new SystemConfig(e.getConfigKey(), e.getConfigValue()));
 	}
 
-	@Override
-	@Cacheable(value = "systemConfigs", key = "#key")
-	public Optional<SystemConfig> findByKey(String key) {
-		return repository.findById(key).map(e -> new SystemConfig(e.getConfigKey(), e.getConfigValue()));
-	}
+    @Override
+    @Cacheable(value = "systemConfigs", key = "#configKey")
+    public Optional<SystemConfig> findByKey(String configKey) {
+        return repository.findById(configKey).map(e -> new SystemConfig(e.getConfigKey(), e.getConfigValue()));
+    }
 
 	@Override
 	@CacheEvict(value = "systemConfigs", key = "#config.configKey()")
@@ -53,9 +53,9 @@ public class JpaSystemConfigGateway implements SystemConfigGateway {
 		repository.save(entity);
 	}
 
-	@Override
-	@CacheEvict(value = "systemConfigs", key = "#key")
-	public void deleteByKey(String key) {
-		repository.deleteById(key);
-	}
+    @Override
+    @CacheEvict(value = "systemConfigs", key = "#configKey")
+    public void deleteByKey(String configKey) {
+        repository.deleteById(configKey);
+    }
 }

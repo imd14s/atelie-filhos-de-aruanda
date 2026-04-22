@@ -40,21 +40,21 @@ public class AdminConfigController {
 	}
 
 	@PostMapping
-	public ResponseEntity<SystemConfigResponse> upsert(@Valid @RequestBody SystemConfigRequestDTO dto) {
-		if (dto.configKey() == null || dto.configKey().trim().isEmpty()) {
+	public ResponseEntity<SystemConfigResponse> upsert(@Valid @RequestBody SystemConfigRequestDTO configRequest) {
+		if (configRequest.configKey() == null || configRequest.configKey().trim().isEmpty()) {
 			throw new BusinessException("A chave da configuração (configKey) é obrigatória.");
 		}
-		systemConfigService.upsert(dto.configKey(), dto.configValue());
+		systemConfigService.upsert(configRequest.configKey(), configRequest.configValue());
 
-		SystemConfig config = new SystemConfig(dto.configKey(), dto.configValue());
+		SystemConfig config = new SystemConfig(configRequest.configKey(), configRequest.configValue());
 		eventPublisher.publishEvent(new EntityChangedEvent(this, "SYSTEM_CONFIG"));
 
 		return ResponseEntity.ok(SystemConfigResponse.fromDomain(config));
 	}
 
 	@DeleteMapping("/{key}")
-	public ResponseEntity<Void> delete(@PathVariable String key) {
-		systemConfigService.delete(key);
+	public ResponseEntity<Void> delete(@PathVariable("key") String configKey) {
+		systemConfigService.delete(configKey);
 		eventPublisher.publishEvent(new EntityChangedEvent(this, "SYSTEM_CONFIG"));
 		return ResponseEntity.noContent().build();
 	}

@@ -15,11 +15,12 @@ import jakarta.persistence.*;
 @AllArgsConstructor
 public class SubscriptionAddressHistoryEntity {
 
-	@Id
-	private UUID id;
+    @Id
+    @Column(name = "id")
+    private UUID addressHistoryId;
 
-	@Column(name = "subscription_id", nullable = false)
-	private UUID subscriptionId;
+    @Column(name = "subscription_id", nullable = false)
+    private UUID subscriptionId;
 
 	@Column(name = "address_id", nullable = false)
 	private UUID addressId;
@@ -42,10 +43,10 @@ public class SubscriptionAddressHistoryEntity {
 	@Column(name = "is_current")
 	private Boolean isCurrent;
 
-	@PrePersist
-	protected void onCreate() {
-		if (id == null)
-			id = UUID.randomUUID();
+    @PrePersist
+    protected void onCreate() {
+        if (addressHistoryId == null)
+            addressHistoryId = UUID.randomUUID();
 		if (usedAt == null)
 			usedAt = LocalDateTime.now();
 	}

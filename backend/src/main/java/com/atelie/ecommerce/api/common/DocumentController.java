@@ -41,31 +41,31 @@ public class DocumentController {
 		return ResponseEntity.ok(java.util.Map.of("valid", true));
 	}
 
-	private boolean isValidCPF(String cpf) {
-		if (cpf.length() != 11)
+	private boolean isValidCPF(String cpfValue) {
+		if (cpfValue.length() != 11)
 			return false;
-		if (cpf.chars().allMatch(c -> c == cpf.charAt(0)))
+		if (cpfValue.chars().allMatch(c -> c == cpfValue.charAt(0)))
 			return false;
 
 		try {
 			int digitSum = 0;
 			for (int index = 0; index < 9; index++) {
-				digitSum += Character.getNumericValue(cpf.charAt(index)) * (10 - index);
+				digitSum += Character.getNumericValue(cpfValue.charAt(index)) * (10 - index);
 			}
 			int remainder = digitSum % 11;
 			int firstCheckDigit = remainder < 2 ? 0 : 11 - remainder;
 
-			if (Character.getNumericValue(cpf.charAt(9)) != firstCheckDigit)
+			if (Character.getNumericValue(cpfValue.charAt(9)) != firstCheckDigit)
 				return false;
 
 			digitSum = 0;
 			for (int index = 0; index < 10; index++) {
-				digitSum += Character.getNumericValue(cpf.charAt(index)) * (11 - index);
+				digitSum += Character.getNumericValue(cpfValue.charAt(index)) * (11 - index);
 			}
 			remainder = digitSum % 11;
 			int secondCheckDigit = remainder < 2 ? 0 : 11 - remainder;
 
-			return Character.getNumericValue(cpf.charAt(10)) == secondCheckDigit;
+			return Character.getNumericValue(cpfValue.charAt(10)) == secondCheckDigit;
 		} catch (Exception entity) {
 			return false;
 		}

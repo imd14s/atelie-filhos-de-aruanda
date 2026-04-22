@@ -15,7 +15,7 @@ public class RuleMatcher {
 	private final ObjectMapper mapper = new ObjectMapper();
 	private final ExpressionParser parser = new SpelExpressionParser();
 
-	public RuleMatch matches(RouteContext ctx, String matchJson) {
+ public RuleMatch matches(RouteContext context, String matchJson) {
 		try {
 			if (matchJson == null || matchJson.isBlank()) {
 				return new RuleMatch(false, "empty_rule");
@@ -33,13 +33,13 @@ public class RuleMatcher {
 
 				// BLINDAGEM: SimpleEvaluationContext impede execução de métodos arbitrários
 				SimpleEvaluationContext context = SimpleEvaluationContext.forReadOnlyDataBinding()
-						.withRootObject(ctx != null ? ctx : new Object()) // Define #ctx como raiz
-						.build();
+ .withRootObject(context != null ? context : new Object()) // Define #ctx como raiz
+  .build();
 
-				// Disponibiliza a variável #ctx explicitamente também
-				if (ctx != null) {
-					context.setVariable("ctx", ctx);
-				}
+ // Disponibiliza a variável #ctx explicitamente também
+ if (context != null) {
+  context.setVariable("ctx", context);
+ }
 
 				Expression expression = parser.parseExpression(expressionString);
 				Boolean result = expression.getValue(context, Boolean.class);
@@ -53,14 +53,14 @@ public class RuleMatcher {
 			// 2. Legado (Retrocompatibilidade)
 			if (root.hasNonNull("country")) {
 				String country = root.get("country").asText();
-				if (ctx.country() == null || !country.equalsIgnoreCase(ctx.country())) {
+ if (context.country() == null || !country.equalsIgnoreCase(context.country())) {
 					return new RuleMatch(false, "country_mismatch");
 				}
 			}
 
 			if (root.hasNonNull("cep_prefix") && root.get("cep_prefix").isArray()) {
 				boolean prefixMatch = false;
-				String ctxCep = ctx.cep() != null ? ctx.cep().replaceAll("\\D+", "") : "";
+ String ctxCep = context.cep() != null ? context.cep().replaceAll("\\D+", "") : "";
 				Iterator<JsonNode> elements = root.get("cep_prefix").elements();
 				while (elements.hasNext()) {
 					if (ctxCep.startsWith(elements.next().asText())) {
@@ -74,7 +74,7 @@ public class RuleMatcher {
 
 			if (root.hasNonNull("min_total")) {
 				double minTotal = root.get("min_total").asDouble();
-				if (ctx.cartTotal() == null || ctx.cartTotal().doubleValue() < minTotal) {
+ if (context.cartTotal() == null || context.cartTotal().doubleValue() < minTotal) {
 					return new RuleMatch(false, "min_total_mismatch");
 				}
 			}

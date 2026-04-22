@@ -11,5 +11,5 @@ import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 public interface ProductVariantGateway {
 
 	/** Busca uma variante pelo seu ID. */
-	Optional<ProductVariant> findById(UUID id);
+ Optional<ProductVariant> findById(UUID identifier);
 }

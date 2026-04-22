@@ -34,7 +34,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class AffiliateCommission {
 
-	private UUID id;
+ private UUID commissionId;
 	private UUID affiliateId;
 	private UUID orderId;
 	private BigDecimal value;

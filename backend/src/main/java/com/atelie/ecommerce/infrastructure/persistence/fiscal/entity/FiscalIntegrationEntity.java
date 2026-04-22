@@ -18,9 +18,10 @@ import org.hibernate.type.SqlTypes;
 @Setter
 public class FiscalIntegrationEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	private UUID id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id")
+    private UUID integrationId;
 
 	@Column(name = "provider_name", nullable = false, unique = true)
 	private String providerName;
@@ -40,8 +41,17 @@ public class FiscalIntegrationEntity {
 	@Column(name = "updated_at", nullable = false)
 	private Instant updatedAt = Instant.now();
 
-	@PreUpdate
-	public void onUpdate() {
-		this.updatedAt = Instant.now();
-	}
+    @PreUpdate
+    public void onUpdate() {
+        this.updatedAt = Instant.now();
+    }
+
+    // Compatibility getters/setters
+    public UUID getId() {
+        return integrationId;
+    }
+
+    public void setId(UUID integrationId) {
+        this.integrationId = integrationId;
+    }
 }

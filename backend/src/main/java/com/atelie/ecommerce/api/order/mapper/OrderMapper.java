@@ -56,16 +56,16 @@ public interface OrderMapper {
 				order.getShippingZipCode());
 	}
 
-	@Named("toUuid")
-	default UUID toUuid(String val) {
-		if (val == null || val.isBlank())
-			return null;
-		try {
-			return UUID.fromString(val);
-		} catch (Exception entity) {
-			return null;
-		}
-	}
+@Named("toUuid")
+    default UUID toUuid(String value) {
+        if (value == null || value.isBlank())
+            return null;
+        try {
+            return UUID.fromString(value);
+        } catch (Exception entity) {
+            return null;
+        }
+    }
 
 	@Named("formatImageUrl")
 	default String formatImageUrl(String imageUrl) {

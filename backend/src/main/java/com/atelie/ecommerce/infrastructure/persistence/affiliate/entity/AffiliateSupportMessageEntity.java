@@ -23,8 +23,9 @@ import jakarta.persistence.Table;
 @AllArgsConstructor
 public class AffiliateSupportMessageEntity {
 
-	@Id
-	private UUID id;
+    @Id
+    @Column(name = "id")
+    private UUID messageId;
 
 	@Column(name = "affiliate_id", nullable = false)
 	private UUID affiliateId;
@@ -55,8 +56,17 @@ public class AffiliateSupportMessageEntity {
 			updatedAt = LocalDateTime.now();
 	}
 
-	@PreUpdate
-	protected void onUpdate() {
-		updatedAt = LocalDateTime.now();
-	}
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
+
+    // Compatibility getters/setters
+    public UUID getId() {
+        return messageId;
+    }
+
+    public void setId(UUID messageId) {
+        this.messageId = messageId;
+    }
 }

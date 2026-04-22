@@ -24,8 +24,9 @@ import jakarta.persistence.Table;
 @AllArgsConstructor
 public class AffiliateCouponEntity {
 
-	@Id
-	private UUID id;
+    @Id
+    @Column(name = "id")
+    private UUID couponAffiliateId;
 
 	@Column(name = "affiliate_id", nullable = false)
 	private UUID affiliateId;
@@ -50,8 +51,17 @@ public class AffiliateCouponEntity {
 			updatedAt = LocalDateTime.now();
 	}
 
-	@PreUpdate
-	protected void onUpdate() {
-		updatedAt = LocalDateTime.now();
-	}
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
+
+    // Compatibility getters/setters
+    public UUID getId() {
+        return couponAffiliateId;
+    }
+
+    public void setId(UUID couponAffiliateId) {
+        this.couponAffiliateId = couponAffiliateId;
+    }
 }

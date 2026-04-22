@@ -50,43 +50,43 @@ public class ProductRequestMapper {
 				.variants(mapUpdateVariantsToDomain(request.getVariants())).build();
 	}
 
-	private List<ProductVariant> mapCreateVariantsToDomain(List<ProductCreateRequest.VariantRequest> variantRequests) {
-		if (variantRequests == null)
-			return new ArrayList<>();
-		return variantRequests.stream()
-				.map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).name(v.getName())
-						.description(v.getDescription()).price(v.getPrice()).originalPrice(v.getOriginalPrice())
-						.stock(v.getStock()).weight(v.getWeight()).height(v.getHeight()).width(v.getWidth())
-						.length(v.getLength()).color(v.getColor()).size(v.getSize()).imageUrl(v.getImageUrl())
-						.isMain(v.getIsMain())
-						.media(v.getMedia() != null
-								? v.getMedia().stream()
-										.map(m -> ProductMedia.builder().mediaUrl(m.getUrl()).type(m.getType())
-												.isMain(m.getIsMain()).build())
-										.collect(Collectors.toList())
-								: new ArrayList<>())
-						.build())
-				.collect(Collectors.toList());
-	}
+private List<ProductVariant> mapCreateVariantsToDomain(List<ProductCreateRequest.VariantRequest> variantRequests) {
+        if (variantRequests == null)
+            return new ArrayList<>();
+        return variantRequests.stream()
+            .map(v -> ProductVariant.builder().productVariantId(v.getId()).productSku(v.getSku()).name(v.getName())
+                .description(v.getDescription()).price(v.getPrice()).originalPrice(v.getOriginalPrice())
+                .stock(v.getStock()).weight(v.getWeight()).height(v.getHeight()).width(v.getWidth())
+                .length(v.getLength()).color(v.getColor()).size(v.getSize()).imageUrl(v.getImageUrl())
+                .isMain(v.getIsMain())
+                .media(v.getMedia() != null
+                ? v.getMedia().stream()
+                    .map(m -> ProductMedia.builder().mediaUrl(m.getUrl()).type(m.getType())
+                    .isMain(m.getIsMain()).build())
+                    .collect(Collectors.toList())
+                : new ArrayList<>())
+                .build())
+            .collect(Collectors.toList());
+    }
 
-	private List<ProductVariant> mapUpdateVariantsToDomain(List<ProductUpdateRequest.VariantRequest> variantRequests) {
-		if (variantRequests == null)
-			return new ArrayList<>();
-		return variantRequests
-				.stream().map(
-						v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).name(v.getName())
-								.description(v.getDescription()).price(v.getPrice()).originalPrice(v.getOriginalPrice())
-								.stock(v.getStock()).weight(v.getWeight()).height(v.getHeight()).width(v.getWidth())
-								.length(v.getLength()).color(
-										v.getColor())
-								.size(v.getSize()).imageUrl(v.getImageUrl()).isMain(v.getIsMain())
-								.media(v.getMedia() != null
-										? v.getMedia().stream()
-												.map(m -> ProductMedia.builder().mediaUrl(m.getMediaUrl())
-														.type(m.getType()).isMain(m.getIsMain()).build())
-												.collect(Collectors.toList())
-										: new ArrayList<>())
-								.build())
-				.collect(Collectors.toList());
-	}
+    private List<ProductVariant> mapUpdateVariantsToDomain(List<ProductUpdateRequest.VariantRequest> variantRequests) {
+        if (variantRequests == null)
+            return new ArrayList<>();
+        return variantRequests
+            .stream().map(
+                v -> ProductVariant.builder().productVariantId(v.getId()).productSku(v.getSku()).name(v.getName())
+                .description(v.getDescription()).price(v.getPrice()).originalPrice(v.getOriginalPrice())
+                .stock(v.getStock()).weight(v.getWeight()).height(v.getHeight()).width(v.getWidth())
+                .length(v.getLength()).color(
+                    v.getColor())
+                .size(v.getSize()).imageUrl(v.getImageUrl()).isMain(v.getIsMain())
+                .media(v.getMedia() != null
+                ? v.getMedia().stream()
+                    .map(m -> ProductMedia.builder().mediaUrl(m.getMediaUrl())
+                    .type(m.getType()).isMain(m.getIsMain()).build())
+                    .collect(Collectors.toList())
+                : new ArrayList<>())
+                .build())
+            .collect(Collectors.toList());
+    }
 }

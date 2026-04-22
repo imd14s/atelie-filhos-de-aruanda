@@ -456,13 +456,13 @@ public class OrderService {
 	}
 
 	@Transactional(readOnly = true)
-	public Page<Order> getUserOrders(UUID userId, Pageable pageable, UserPrincipal principal) {
+	public Page<Order> getUserOrders(UUID userIdentifier, Pageable pageable, UserPrincipal principal) {
 		if (principal == null
 				|| (!principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))
-						&& !principal.getId().equals(userId.toString()))) {
+						&& !principal.getId().equals(userIdentifier.toString()))) {
 			throw new ForbiddenException("Você não tem permissão.");
 		}
-		return orderRepository.findByUserId(userId.toString(), pageable);
+		return orderRepository.findByUserId(userIdentifier.toString(), pageable);
 	}
 
 	@Transactional(readOnly = true)

@@ -17,13 +17,14 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 @AllArgsConstructor
 public class SubscriptionItemEntity {
 
-	@Id
-	private UUID id;
+@Id
+    @Column(name = "id")
+    private UUID itemId;
 
-	@JsonIgnore
-	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "subscription_id", nullable = false)
-	private SubscriptionEntity subscription;
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "subscription_id", nullable = false)
+    private SubscriptionEntity subscription;
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "product_id", nullable = false)
@@ -39,9 +40,9 @@ public class SubscriptionItemEntity {
 	@Column(name = "unit_price", nullable = false)
 	private BigDecimal unitPrice;
 
-	@PrePersist
-	protected void onCreate() {
-		if (id == null)
-			id = UUID.randomUUID();
-	}
+    @PrePersist
+    protected void onCreate() {
+        if (itemId == null)
+            itemId = UUID.randomUUID();
+    }
 }

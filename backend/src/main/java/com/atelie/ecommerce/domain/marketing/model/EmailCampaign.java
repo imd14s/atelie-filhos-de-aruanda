@@ -10,7 +10,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class EmailCampaign {
-	private UUID id;
+ private UUID campaignId;
 	private String name;
 	private String subject;
 	private String content;

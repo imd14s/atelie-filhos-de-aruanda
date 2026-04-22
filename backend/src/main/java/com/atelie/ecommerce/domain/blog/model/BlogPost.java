@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class BlogPost {
-	private UUID id;
+ private UUID postId;
 	private String title;
 	private String slug; // URL-friendly identifier
 

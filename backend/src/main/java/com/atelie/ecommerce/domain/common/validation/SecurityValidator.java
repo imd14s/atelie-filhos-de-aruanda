@@ -25,7 +25,7 @@ public class SecurityValidator {
 			.compile("(\\.\\./|\\.\\.\\\\ |%2e%2e%2f|%2e%2e/|\\.\\.%2f|%2e%2e%5c)", Pattern.CASE_INSENSITIVE);
 
 	/** Valida um campo individual contra vetores de ataque comuns. */
-	public void validateField(String fieldName, String value, boolean xss, boolean sqli, boolean path) {
+ public void validateField(String fieldName, String value, boolean allowXss, boolean sqli, boolean path) {
 		if (value == null || value.isBlank())
 			return;
 

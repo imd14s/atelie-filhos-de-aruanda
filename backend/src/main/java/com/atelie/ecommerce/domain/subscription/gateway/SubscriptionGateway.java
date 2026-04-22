@@ -1,6 +1,5 @@
 package com.atelie.ecommerce.domain.subscription.gateway;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -13,9 +12,7 @@ import com.atelie.ecommerce.domain.subscription.model.Subscription;
 public interface SubscriptionGateway {
 	Subscription saveEntity(Subscription subscription);
 
-	Optional<Subscription> findById(UUID id);
+ Optional<Subscription> findById(UUID identifier);
 
-	List<Subscription> findByUserId(UUID userId);
-
-	void deleteById(UUID id);
+ void deleteById(UUID identifier);
 }

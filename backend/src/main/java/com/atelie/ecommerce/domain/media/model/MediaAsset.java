@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class MediaAsset {
-	private Long id;
+ private Long assetId;
 	private String storageKey;
 	private String originalFilename;
 	private String mimeType;

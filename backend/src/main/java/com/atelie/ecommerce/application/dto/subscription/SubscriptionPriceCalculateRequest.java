@@ -6,6 +6,8 @@ import java.util.UUID;
 
 import lombok.*;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -16,9 +18,10 @@ public class SubscriptionPriceCalculateRequest {
 
 	private String frequency;
 
-	private List<ProductSelection> selectedProducts;
+private List<ProductSelection> selectedProducts;
 
-	private String cep;
+@JsonProperty("cep")
+private String cepCode;
 
 	private BigDecimal shippingCost;
 

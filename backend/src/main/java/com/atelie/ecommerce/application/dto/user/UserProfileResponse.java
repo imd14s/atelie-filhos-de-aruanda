@@ -8,13 +8,19 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
 public class UserProfileResponse {
-	private UUID id;
-	private String name;
+
+@JsonProperty("id")
+private UUID identifier;
+
+@JsonProperty("name")
+private String name;
 	private String email;
 	private String role;
 	private String photoUrl;

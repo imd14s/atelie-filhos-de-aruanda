@@ -19,9 +19,10 @@ import org.hibernate.type.SqlTypes;
 @AllArgsConstructor
 public class PaymentProviderEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	private UUID id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id")
+    private UUID providerId;
 
 	private String name;
 
@@ -37,13 +38,13 @@ public class PaymentProviderEntity {
 	@Column(name = "updated_at")
 	private LocalDateTime updatedAt;
 
-	public UUID getId() {
-		return id;
-	}
+    public UUID getId() {
+        return providerId;
+    }
 
-	public void setId(UUID id) {
-		this.id = id;
-	}
+    public void setId(UUID providerId) {
+        this.providerId = providerId;
+    }
 
 	public String getName() {
 		return name;

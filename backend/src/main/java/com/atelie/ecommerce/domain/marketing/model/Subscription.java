@@ -10,7 +10,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Subscription {
-	private UUID id;
+ private UUID subscriptionId;
 	private UUID userId;
 	private String planName;
 	private SubscriptionStatus status;

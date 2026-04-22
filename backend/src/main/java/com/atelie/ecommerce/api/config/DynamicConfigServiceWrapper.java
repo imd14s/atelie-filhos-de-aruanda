@@ -14,40 +14,40 @@ public class DynamicConfigServiceWrapper {
 		this.delegate = delegate;
 	}
 
-	public String getString(String key) {
-		return delegate.getString(key);
+	public String getString(String configKey) {
+		return delegate.getString(configKey);
 	}
 
-	public String requireString(String key) {
-		return delegate.requireString(key);
+	public String requireString(String configKey) {
+		return delegate.requireString(configKey);
 	}
 
-	public boolean requireBoolean(String key) {
-		return delegate.requireBoolean(key);
+	public boolean requireBoolean(String configKey) {
+		return delegate.requireBoolean(configKey);
 	}
 
-	public boolean containsKey(String key) {
-		return delegate.containsKey(key);
+	public boolean containsKey(String configKey) {
+		return delegate.containsKey(configKey);
 	}
 
 	public void refresh() {
 		delegate.refresh();
 	}
 
-	public String getValue(String key, String defaultValue) {
-		return delegate.get(key, defaultValue);
+	public String getValue(String configKey, String defaultValue) {
+		return delegate.get(configKey, defaultValue);
 	}
 
-	public long getLong(String key, long defaultValue) {
-		return delegate.getLong(key, defaultValue);
+	public long getLong(String configKey, long defaultValue) {
+		return delegate.getLong(configKey, defaultValue);
 	}
 
-	public boolean getBoolean(String key, boolean defaultValue) {
-		return delegate.getBoolean(key, defaultValue);
+	public boolean getBoolean(String configKey, boolean defaultValue) {
+		return delegate.getBoolean(configKey, defaultValue);
 	}
 
 	@SuppressWarnings("unchecked")
-	public <K, V> java.util.Map<K, V> getMap(String key, java.util.Map<K, V> defaultValue) {
-		return delegate.getMap(key, defaultValue);
+	public <K, V> java.util.Map<K, V> getMap(String configKey, java.util.Map<K, V> defaultValue) {
+		return delegate.getMap(configKey, defaultValue);
 	}
 }

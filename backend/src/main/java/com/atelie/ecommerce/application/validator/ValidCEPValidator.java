@@ -11,12 +11,12 @@ public class ValidCEPValidator implements ConstraintValidator<ValidCEP, String> 
 	private static final String CEP_REGEX = "^\\d{5}-?\\d{3}$";
 
 	@Override
-	public boolean isValid(String cep, ConstraintValidatorContext context) {
-		if (cep == null || cep.isBlank()) {
+	public boolean isValid(String postalCodeValue, ConstraintValidatorContext context) {
+		if (postalCodeValue == null || postalCodeValue.isBlank()) {
 			return true;
 		}
 
-		String cleanCEP = cep.replaceAll("-", "");
+		String cleanCEP = postalCodeValue.replaceAll("-", "");
 
 		if (cleanCEP.length() != 8) {
 			return false;
@@ -26,7 +26,7 @@ public class ValidCEPValidator implements ConstraintValidator<ValidCEP, String> 
 			return false;
 		}
 
-		if (!cep.matches(CEP_REGEX)) {
+		if (!postalCodeValue.matches(CEP_REGEX)) {
 			return false;
 		}
 

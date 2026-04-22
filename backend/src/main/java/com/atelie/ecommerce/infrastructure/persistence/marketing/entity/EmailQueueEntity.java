@@ -17,9 +17,10 @@ import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 @AllArgsConstructor
 public class EmailQueueEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	private UUID id;
+@Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id")
+    private UUID queueId;
 
 	@Column(nullable = false)
 	private String recipient;

@@ -20,13 +20,14 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 @EqualsAndHashCode(exclude = "plan")
 public class SubscriptionFrequencyRuleEntity {
 
-	@Id
-	private UUID id;
+    @Id
+    @Column(name = "id")
+    private UUID ruleId;
 
-	@JsonIgnore
-	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "plan_id", nullable = false)
-	private SubscriptionPlanEntity plan;
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "plan_id", nullable = false)
+    private SubscriptionPlanEntity plan;
 
 	@Column(nullable = false)
 	private String frequency; // WEEKLY, BIWEEKLY, MONTHLY
@@ -34,9 +35,9 @@ public class SubscriptionFrequencyRuleEntity {
 	@Column(name = "discount_percentage")
 	private BigDecimal discountPercentage;
 
-	@PrePersist
-	protected void onCreate() {
-		if (id == null)
-			id = UUID.randomUUID();
-	}
+    @PrePersist
+    protected void onCreate() {
+        if (ruleId == null)
+            ruleId = UUID.randomUUID();
+    }
 }

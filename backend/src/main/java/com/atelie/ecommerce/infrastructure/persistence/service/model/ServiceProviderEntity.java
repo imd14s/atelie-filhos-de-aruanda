@@ -18,8 +18,9 @@ import com.atelie.ecommerce.domain.service.model.ServiceType;
 @Builder
 public class ServiceProviderEntity {
 
-	@Id
-	private UUID id;
+    @Id
+    @Column(name = "id")
+    private UUID providerId;
 
 	@Column(name = "service_type", nullable = false, length = 40)
 	@Enumerated(EnumType.STRING)
@@ -49,10 +50,10 @@ public class ServiceProviderEntity {
 	@Column(name = "updated_at", nullable = false)
 	private LocalDateTime updatedAt;
 
-	// BLINDAGEM: Garante todos os padrões de getter possíveis
-	public UUID getId() {
-		return id;
-	}
+    // BLINDAGEM: Garante todos os padrões de getter possíveis
+    public UUID getId() {
+        return providerId;
+    }
 
 	public com.atelie.ecommerce.domain.service.model.ServiceType getServiceType() {
 		return serviceType;
@@ -98,9 +99,9 @@ public class ServiceProviderEntity {
 		return updatedAt;
 	}
 
-	public void setId(UUID id) {
-		this.id = id;
-	}
+    public void setId(UUID providerId) {
+        this.providerId = providerId;
+    }
 
 	public void setServiceType(ServiceType serviceType) {
 		this.serviceType = serviceType;

@@ -25,8 +25,9 @@ import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 @AllArgsConstructor
 public class StaffNotificationConfigEntity {
 
-	@Id
-	private UUID id;
+    @Id
+    @Column(name = "id")
+    private UUID configId;
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "user_id", nullable = false)
@@ -42,7 +43,16 @@ public class StaffNotificationConfigEntity {
 	@Column(name = "created_at", updatable = false)
 	private LocalDateTime createdAt;
 
-	@UpdateTimestamp
-	@Column(name = "updated_at")
-	private LocalDateTime updatedAt;
+    @UpdateTimestamp
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    // Compatibility getters/setters
+    public UUID getId() {
+        return configId;
+    }
+
+    public void setId(UUID configId) {
+        this.configId = configId;
+    }
 }

@@ -63,7 +63,7 @@ public class ValidCNPJValidator implements ConstraintValidator<ValidCNPJ, String
 			// Cálculo do Primeiro Dígito
 			int digitSum = 0;
 			for (int index = 0; index < 12; index++) {
-				digitSum += getNumericValue(cnpj.charAt(index)) * weightsFirst[i];
+				digitSum += getNumericValue(cnpj.charAt(index)) * weightsFirst[index];
 			}
 			int remainder = digitSum % 11;
 			int firstCheckDigit = remainder < 2 ? 0 : 11 - remainder;
@@ -77,7 +77,7 @@ public class ValidCNPJValidator implements ConstraintValidator<ValidCNPJ, String
 			for (int index = 0; index < 13; index++) {
 				// Para o 13º dígito (que é o primeiro DV), ele é garantido numérico pelo
 				// isValid()
-				digitSum += getNumericValue(cnpj.charAt(index)) * weightsSecond[i];
+				digitSum += getNumericValue(cnpj.charAt(index)) * weightsSecond[index];
 			}
 			remainder = digitSum % 11;
 			int secondCheckDigit = remainder < 2 ? 0 : 11 - remainder;
@@ -92,11 +92,11 @@ public class ValidCNPJValidator implements ConstraintValidator<ValidCNPJ, String
 	 * Converte caracteres para valor numérico conforme regra da RFB: - '0'-'9' ->
 	 * 0-9 - 'A'-'Z' -> ASCII - 48 (A=17, B=18, C=19...)
 	 */
-	private int getNumericValue(char c) {
-		if (Character.isDigit(c)) {
-			return c - '0';
+	private int getNumericValue(char character) {
+		if (Character.isDigit(character)) {
+			return character - '0';
 		}
 		// Regra Alfanumérica: Valor = ASCII - 48
-		return (int) c - 48;
+		return (int) character - 48;
 	}
 }

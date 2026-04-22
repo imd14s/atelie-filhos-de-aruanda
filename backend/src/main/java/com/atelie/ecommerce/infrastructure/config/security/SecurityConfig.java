@@ -241,9 +241,9 @@ public class SecurityConfig {
 		};
 	}
 
-	private static List<String> splitCsv(String raw) {
-		if (raw == null || raw.isBlank())
+	private static List<String> splitCsv(String rawValue) {
+		if (rawValue == null || rawValue.isBlank())
 			return List.of();
-		return Arrays.stream(raw.split(",")).map(String::trim).filter(s -> !s.isBlank()).toList();
+		return Arrays.stream(rawValue.split(",")).map(String::trim).filter(s -> !s.isBlank()).toList();
 	}
 }

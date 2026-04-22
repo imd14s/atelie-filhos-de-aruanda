@@ -10,7 +10,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CouponUsage {
-	private UUID id;
+ private UUID usageId;
 	private Coupon coupon;
 	private UUID userId;
 	private UUID orderId;

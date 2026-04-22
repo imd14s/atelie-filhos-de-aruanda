@@ -11,20 +11,22 @@ import jakarta.persistence.*;
 @Data
 public class ReviewMediaEntity {
 
-	@Id
-	private UUID id;
+    @Id
+    @Column(name = "id")
+    private UUID mediaId;
 
-	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "review_id")
-	private ReviewEntity review;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "review_id")
+    private ReviewEntity review;
 
-	private String url;
+    @Column(name = "url")
+    private String mediaUrl;
 
 	private String type; // IMAGE, VIDEO
 
-	@PrePersist
-	protected void onCreate() {
-		if (id == null)
-			id = UUID.randomUUID();
-	}
+    @PrePersist
+    protected void onCreate() {
+        if (mediaId == null)
+            mediaId = UUID.randomUUID();
+    }
 }

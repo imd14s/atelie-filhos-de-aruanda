@@ -8,12 +8,16 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class BlogCategoryResponse {
-	private UUID id;
+
+@JsonProperty("id")
+private UUID identifier;
 	private String name;
 	private UUID parentId;
 	private Boolean active;

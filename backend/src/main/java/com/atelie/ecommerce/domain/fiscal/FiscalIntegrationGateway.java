@@ -15,7 +15,7 @@ public interface FiscalIntegrationGateway {
 
 	FiscalIntegration saveEntity(FiscalIntegration integration);
 
-	boolean existsById(UUID id);
+ boolean existsById(UUID identifier);
 
-	void deleteById(UUID id);
+ void deleteById(UUID identifier);
 }

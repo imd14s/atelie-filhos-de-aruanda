@@ -17,11 +17,11 @@ public interface ServiceRoutingRuleGateway {
 
 	List<ServiceRoutingRule> findByServiceTypeAndEnabledOrderByPriorityAsc(ServiceType type, boolean enabled);
 
-	Optional<ServiceRoutingRule> findById(UUID id);
+ Optional<ServiceRoutingRule> findById(UUID identifier);
 
 	ServiceRoutingRule saveEntity(ServiceRoutingRule rule);
 
-	void deleteById(UUID id);
+ void deleteById(UUID identifier);
 
 	// Novo contrato para invalidar cache
 	void refresh();

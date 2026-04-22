@@ -16,8 +16,9 @@ import jakarta.persistence.Table;
 @Setter
 public class BlogPostProductEntity {
 
-	@Id
-	private UUID id;
+@Id
+    @Column(name = "id")
+    private UUID linkId;
 
 	@Column(name = "post_id", nullable = false)
 	private UUID postId;
@@ -27,8 +28,8 @@ public class BlogPostProductEntity {
 
 	private Integer position;
 
-	public BlogPostProductEntity() {
-		if (this.id == null)
-			this.id = UUID.randomUUID();
-	}
+public BlogPostProductEntity() {
+        if (this.linkId == null)
+            this.linkId = UUID.randomUUID();
+    }
 }
