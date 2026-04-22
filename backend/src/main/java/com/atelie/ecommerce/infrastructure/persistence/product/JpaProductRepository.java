@@ -60,16 +60,4 @@ extends
 
     long countByActiveTrue();
 
-    // Compatibility aliases
-    default Optional<ProductEntity> findById(UUID productId) {
-        return findByProductId(productId);
-    }
-
-    default List<ProductEntity> findByCategoryId(UUID categoryId) {
-        return findByCategory_Id(categoryId);
-    }
-
-    default Page<ProductEntity> findByCategoryId(UUID categoryId, Pageable pageable) {
-        return findByCategory_Id(categoryId, pageable);
-    }
 }

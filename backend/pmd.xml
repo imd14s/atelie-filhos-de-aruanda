@@ -39,13 +39,13 @@ class="net.sourceforge.pmd.lang.rule.XPathRule">
 </rule>
 
     <!-- Naming Conventions -->
-    <rule ref="category/java/naming.xml/MethodNamingConventions"/>
-    <rule ref="category/java/naming.xml/VariableNamingConventions"/>
-    <rule ref="category/java/naming.xml/ConstantNamingConventions"/>
+    <rule ref="category/java/codestyle.xml/MethodNamingConventions"/>
+    <rule ref="category/java/codestyle.xml/LocalVariableNamingConventions"/>
+    <rule ref="category/java/codestyle.xml/FieldNamingConventions"/>
+    <rule ref="category/java/codestyle.xml/ClassNamingConventions"/>
 
     <!-- Code Style -->
     <rule ref="category/java/codestyle.xml/ShortClassName"/>
-    <rule ref="category/java/codestyle.xml/UnnecessaryVariableRightShift"/>
 
     <!-- Best Practices -->
     <rule ref="category/java/bestpractices.xml/UnusedPrivateField"/>

@@ -47,24 +47,4 @@ public interface JpaProductVariantRepository extends JpaRepository<ProductVarian
     @Query("UPDATE ProductVariantEntity v SET v.isMain = false WHERE v.product.productId = :productId")
     void resetMainVariant(@Param("productId") UUID productId);
 
-    // Compatibility aliases
-    default boolean existsBySku(String stockKeepingUnit) {
-        return existsByProductSku(stockKeepingUnit);
-    }
-
-    default Optional<ProductVariantEntity> findBySku(String stockKeepingUnit) {
-        return findByProductSku(stockKeepingUnit);
-    }
-
-    default boolean existsBySkuAndIdNot(String stockKeepingUnit, UUID identifier) {
-        return existsByProductSkuAndVariantIdNot(stockKeepingUnit, identifier);
-    }
-
-    default List<ProductVariantEntity> findByProductId(UUID productId) {
-        return findByProduct_ProductId(productId);
-    }
-
-    default Page<ProductVariantEntity> findByProductId(UUID productId, Pageable pageable) {
-        return findByProduct_ProductId(productId, pageable);
-    }
 }

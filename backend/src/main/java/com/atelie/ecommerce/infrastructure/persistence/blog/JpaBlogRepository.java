@@ -35,7 +35,7 @@ public class JpaBlogRepository implements BlogRepository {
 
 // --- BlogPost Mappers ---
 private BlogPost mapToDomain(BlogPostEntity entity) {
-return BlogPost.builder().id(entity.getEntityId()).title(entity.getTitle()).slug(entity.getSlug())
+return BlogPost.builder().postId(entity.getEntityId()).title(entity.getTitle()).slug(entity.getSlug())
 .content(entity.getContent()).coverImageUrl(entity.getCoverImageUrl()).videoUrl(entity.getVideoUrl())
 .categoryId(entity.getCategoryId()).productId(entity.getProductId()).active(entity.getActive())
 .createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
@@ -43,19 +43,13 @@ return BlogPost.builder().id(entity.getEntityId()).title(entity.getTitle()).slug
 
 // --- BlogCategory Mappers ---
 private BlogCategory mapToDomain(BlogCategoryEntity entity) {
-return BlogCategory.builder().id(entity.getEntityId()).name(entity.getName()).parentId(entity.getParentId())
-.active(entity.getActive()).createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
-}
-
-// --- BlogPostProduct Mappers ---
-private BlogCategory mapToDomain(BlogCategoryEntity entity) {
-return BlogCategory.builder().id(entity.getEntityId()).name(entity.getName()).parentId(entity.getParentId())
+return BlogCategory.builder().categoryId(entity.getEntityId()).name(entity.getName()).parentId(entity.getParentId())
 .active(entity.getActive()).createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
 }
 
 // --- BlogPostProduct Mappers ---
 private BlogPostProduct mapToDomain(BlogPostProductEntity entity) {
-return BlogPostProduct.builder().id(entity.getLinkId()).postId(entity.getEntityId()).productId(entity.getProductId())
+return BlogPostProduct.builder().linkId(entity.getLinkId()).postId(entity.getEntityId()).productId(entity.getProductId())
 .position(entity.getPosition()).build();
 }
 

@@ -2,6 +2,7 @@ package com.atelie.ecommerce.infrastructure.tenant;
 
 import java.io.IOException;
 
+import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;

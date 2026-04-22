@@ -19,20 +19,4 @@ public interface JpaUserAddressRepository extends JpaRepository<UserAddressEntit
 
     void deleteAllByUserId(UUID userId);
 
-    // Compatibility aliases
-    default List<UserAddressEntity> findByUserId(UUID userId) {
-        return findByUser_UserId(userId);
-    }
-
-    default List<UserAddressEntity> findByUserIdAndIsDefaultTrue(UUID userId) {
-        return findByUser_UserIdAndIsDefaultTrue(userId);
-    }
-
-    default Optional<UserAddressEntity> findFirstByUserIdOrderByIsDefaultDescCreatedAtDesc(UUID userId) {
-        return findFirstByUser_UserIdOrderByIsDefaultDescCreatedAtDesc(userId);
-    }
-
-    default void deleteAllByUserId(UUID userId) {
-        deleteAllByUser_UserId(userId);
-    }
 }

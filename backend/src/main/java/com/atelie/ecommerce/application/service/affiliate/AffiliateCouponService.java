@@ -5,7 +5,6 @@ import java.util.UUID;
 
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon;
 
-@Service
 public interface AffiliateCouponService {
 	AffiliateCoupon findById(UUID couponId);
 

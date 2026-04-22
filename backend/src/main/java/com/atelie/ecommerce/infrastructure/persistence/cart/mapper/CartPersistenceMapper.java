@@ -22,12 +22,12 @@ import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEnt
 @Mapper(componentModel = "spring")
 public interface CartPersistenceMapper {
 
-	@Mapping(target = "userId", source = "user.id")
+	@Mapping(target = "userId", source = "user.userId")
 	Cart toDomain(CartEntity entity);
 
-	@Mapping(target = "cartId", source = "cart.id")
-	@Mapping(target = "productId", source = "product.id")
-	@Mapping(target = "variantId", source = "variant.id")
+	@Mapping(target = "cartIdentifier", source = "cart.id")
+	@Mapping(target = "productId", source = "product.productId")
+	@Mapping(target = "variantId", source = "variant.variantId")
 	@Mapping(target = "productName", source = "product.name")
 	@Mapping(target = "price", source = "product.price")
 	@Mapping(target = "imageUrl", source = "entity", qualifiedByName = "mapBestImageUrl")

@@ -12,6 +12,6 @@ public interface EmailTemplatePersistenceMapper {
 	@Mapping(source = "entityId", target = "templateId")
     EmailTemplate toDomain(EmailTemplateEntity entity);
 
-	@Mapping(source = "templateId", target = "id")
+	@Mapping(source = "templateId", target = "entityId")
     EmailTemplateEntity toEntity(EmailTemplate domain);
 }

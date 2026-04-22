@@ -1,33 +1,29 @@
-# 🛡️ Auditoria Definitiva - Concluída ✅
+# 🛡️ Auditoria Integral - Backend
 
-## 📊 Relatório Final (Build Green)
+## 📋 Checklist de Correção
 
-O processo de saneamento de nomenclatura foi finalizado com sucesso. O backend agora apresenta **0 violações** de `ParameterName` e `MemberName`.
+### 🏗️ Fase 1: Build & Infrastructure
+- [/] Corrigir ruleset do `pmd.xml` (Referência `naming.xml`)
+- [/] Restaurar imports básicos (`java.util.List`, `Optional`) em arquivos críticos:
+    - [ ] `SystemConfigGateway.java`
+    - [ ] `CreateOrderRequest.java`
+    - [ ] `SubscriptionRequest.java`
+- [/] Resolver erros de anotações Lombok/Spring não encontradas (`@Data`, `@Service`, etc.)
 
-### 📋 Status de Conclusão
+### 🔄 Fase 2: Limpeza de Duplicidade
+- [ ] Remover métodos conflitantes em Repositórios:
+    - [ ] `JpaUserAddressRepository.java`
+    - [ ] `JpaProductRepository.java`
+    - [ ] `JpaProductVariantRepository.java`
+- [ ] Remover métodos duplicados em `JpaBlogRepository.java`
 
-#### 🏗️ Infraestrutura & Drivers ✅ CONCLUÍDO
-- `[x]` **Mercado Pago:** `MercadoPagoGatewayAdapter.java`, `MercadoPagoPaymentDriver.java`.
-- `[x]` **Melhor Envio:** `MelhorEnvioDriver.java`.
-- `[x]` **S3 Storage:** `S3StorageService.java`.
-- `[x]` **Config Reader:** `DriverConfigReader.java`.
+### 🌐 Fase 3: Resolução de Ambiguidade
+- [ ] Unificar DTO `CartSyncRequest` e corrigir colisão no `CartController.java`
+- [ ] Corrigir referência ambígua em `AdminConfigController.java`
 
-#### 🧱 Persistência & Suporte ✅ CONCLUÍDO
-- `[x]` **Assinaturas:** `SubscriptionAddressHistoryEntity.java`.
-- `[x]` **Auditoria:** `JpaAuditGateway.java`.
-
-#### 🌐 Todas as fases anteriores ✅ CONCLUÍDO
-- `[x]` **DTOs (API Contracts)**: 100% limpos.
-- `[x]` **Validadores**: 100% limpos.
-- `[x]` **Entidades de Domínio**: 100% limpas.
-
----
-
-## 🛠️ Validação Técnica Realizada
-
-1.  **Checkstyle:** Executado `mvn checkstyle:check` confirmando 0 erros.
-2.  **Compilação:** Executado `mvn clean compile` confirmando que os drivers continuam funcionais (corrigidos bugs de variáveis não declaradas no processo).
-3.  **Compatibilidade:** Preservada a estrutura do banco através de `@Column` e `@Id`.
+### 🧱 Fase 4: Mappers & Domínio
+- [ ] Corrigir `AffiliatePersistenceMapper.java` (Sincronizar campos do `Affiliate` e `AffiliateCoupon`)
+- [ ] Validar getters/setters em entidades e modelos de domínio do módulo `affiliate`
 
 ---
-**Status:** 0 erros remanescentes. **Meta Final Alcançada: 100% Green.**
+**Objetivo:** Build status `SUCCESS` com 0 erros de compilação e 0 violações críticas.

@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.domain.subscription.dto;
 
+import java.util.ArrayList;
 import java.util.UUID;
 
 public record SubscriptionRequest(UUID planId, String frequency, String cardToken, UUID shippingAddressId,

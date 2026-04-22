@@ -4,12 +4,15 @@ import java.util.UUID;
 
 import lombok.*;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
 public class LoginResponse {
-@com.fasterxml.jackson.annotation.JsonIgnore
+@JsonIgnore
 private String token;
 
 @JsonProperty("id")

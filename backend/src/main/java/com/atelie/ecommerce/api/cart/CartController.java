@@ -22,7 +22,6 @@ import com.atelie.ecommerce.application.dto.cart.CartResponseDTO;
 import com.atelie.ecommerce.application.dto.cart.CartSyncRequest;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.cart.CartService;
-import com.atelie.ecommerce.domain.cart.dto.CartSyncRequest;
 import com.atelie.ecommerce.domain.cart.model.Cart;
 
 /**

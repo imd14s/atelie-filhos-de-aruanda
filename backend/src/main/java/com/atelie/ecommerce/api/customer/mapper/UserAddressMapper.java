@@ -11,7 +11,7 @@ import com.atelie.ecommerce.domain.customer.model.UserAddress;
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface UserAddressMapper {
 
-	@Mapping(target = "id", ignore = true)
+	@Mapping(target = "addressId", ignore = true)
 	UserAddress toDomain(UserAddressRequest request);
 
 	UserAddressResponse toResponse(UserAddress domain);

@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.domain.checkout.dto;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 public record CheckoutProcessRequest(String customerName, String customerEmail, String paymentMethod,
