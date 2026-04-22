@@ -106,7 +106,7 @@ public class AdminAffiliateController {
 	@Operation(summary = "Suspender um criador ativo")
 	public ResponseEntity<AffiliateDTO> suspend(@PathVariable UUID affiliateId, @RequestBody Map<String, String> body) {
 		String reason = body.get("reason");
-		Affiliate affiliate = affiliateService.suspend(id, reason);
+		Affiliate affiliate = affiliateService.suspend(affiliateId, reason);
 		String document = affiliateService.getDocumentByUserId(affiliate.getUserId());
 		String cellphone = affiliateService.getCellphoneByUserId(affiliate.getUserId());
 		return ResponseEntity.ok(affiliateMapper.toDTO(affiliate, document, cellphone));
@@ -115,7 +115,7 @@ public class AdminAffiliateController {
 	@PostMapping("/{id}/reinstate")
 	@Operation(summary = "Reativar um criador suspenso")
 	public ResponseEntity<AffiliateDTO> reinstate(@PathVariable UUID affiliateId) {
-		Affiliate affiliate = affiliateService.reinstate(id);
+		Affiliate affiliate = affiliateService.reinstate(affiliateId);
 		String document = affiliateService.getDocumentByUserId(affiliate.getUserId());
 		String cellphone = affiliateService.getCellphoneByUserId(affiliate.getUserId());
 		return ResponseEntity.ok(affiliateMapper.toDTO(affiliate, document, cellphone));
@@ -134,7 +134,7 @@ public class AdminAffiliateController {
 	@Operation(summary = "Atualização completa de dados do criador entity usuário")
 	public ResponseEntity<AffiliateDTO> update(@PathVariable UUID affiliateId,
 			@RequestBody @Valid AffiliateUpdateRequest request) {
-		Affiliate affiliate = affiliateService.update(id, request);
+		Affiliate affiliate = affiliateService.update(affiliateId, request);
 		String document = affiliateService.getDocumentByUserId(affiliate.getUserId());
 		String cellphone = affiliateService.getCellphoneByUserId(affiliate.getUserId());
 		return ResponseEntity.ok(affiliateMapper.toDTO(affiliate, document, cellphone));
@@ -145,7 +145,7 @@ public class AdminAffiliateController {
 	public ResponseEntity<Void> updateCommission(@PathVariable UUID affiliateId,
 			@RequestBody Map<String, java.math.BigDecimal> body) {
 		java.math.BigDecimal rate = body.get("commissionRate");
-		affiliateService.updateCommissionRate(id, rate);
+		affiliateService.updateCommissionRate(affiliateId, rate);
 		return ResponseEntity.noContent().build();
 	}
 
@@ -155,7 +155,7 @@ public class AdminAffiliateController {
 			@RequestBody Map<String, java.math.BigDecimal> body) {
 		java.math.BigDecimal discount = body.get("discountPercentage");
 		com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon affiliateCoupon = affiliateCouponService
-				.updateDiscountPercentage(id, discount);
+				.updateDiscountPercentage(affiliateId, discount);
 		com.atelie.ecommerce.domain.marketing.model.Coupon coupon = couponService
 				.findById(affiliateCoupon.getCouponId())
 				.orElseThrow(() -> new NotFoundException("Cupom de marketing não encontrado."));
@@ -170,7 +170,7 @@ public class AdminAffiliateController {
 		affiliateService.findById(affiliateId);
 
 		List<com.atelie.ecommerce.domain.affiliate.model.AffiliateCommission> commissions = commissionService
-				.findByAffiliateId(id);
+				.findByAffiliateId(affiliateId);
 		return ResponseEntity.ok(commissionMapper.toStatementDTO(commissions));
 	}
 
@@ -180,7 +180,7 @@ public class AdminAffiliateController {
 		// Garantir que o criador exista (Dispara 404 se não encontrado)
 		affiliateService.findById(affiliateId);
 
-		return ResponseEntity.ok(metricsService.getDashboardMetrics(id));
+		return ResponseEntity.ok(metricsService.getDashboardMetrics(affiliateId));
 	}
 
 	@GetMapping("/metrics")

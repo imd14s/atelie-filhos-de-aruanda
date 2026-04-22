@@ -47,9 +47,9 @@ return repository.findById(recordId).map(this::toDomain);
 	private ProductSubscription toDomain(ProductSubscriptionEntity entity) {
 		if (entity == null)
 			return null;
-		return ProductSubscription.builder().id(entity.getId())
-				.userId(entity.getUser() != null ? entity.getUser().getId() : null)
-				.productId(entity.getProduct() != null ? entity.getProduct().getId() : null)
+		return ProductSubscription.builder().subscriptionId(entity.getEntityId())
+				.userId(entity.getUser() != null ? entity.getUser().getUserId() : null)
+				.productId(entity.getProduct() != null ? entity.getProduct().getProductId() : null)
 				.frequencyDays(entity.getFrequencyDays()).nextDelivery(entity.getNextDelivery())
 				.status(entity.getStatus()).price(entity.getPrice()).createdAt(entity.getCreatedAt())
 				.updatedAt(entity.getUpdatedAt()).build();
@@ -59,7 +59,7 @@ return repository.findById(recordId).map(this::toDomain);
 		if (domain == null)
 			return null;
 
-		var entityBuilder = ProductSubscriptionEntity.builder().id(domain.getId())
+		var entityBuilder = ProductSubscriptionEntity.builder().entityId(domain.getSubscriptionId())
 				.frequencyDays(domain.getFrequencyDays()).nextDelivery(domain.getNextDelivery())
 				.status(domain.getStatus()).price(domain.getPrice()).createdAt(domain.getCreatedAt())
 				.updatedAt(domain.getUpdatedAt());
@@ -77,7 +77,7 @@ return repository.findById(recordId).map(this::toDomain);
 
 	@Override
 	public void delete(UUID userId, UUID productId) {
-		repository.findByUserId(userId).stream().filter(s -> s.getProduct().getId().equals(productId)).findFirst()
+		repository.findByUserId(userId).stream().filter(s -> s.getProduct().getProductId().equals(productId)).findFirst()
 				.ifPresent(repository::delete);
 	}
 

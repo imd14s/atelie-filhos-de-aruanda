@@ -99,7 +99,7 @@ public class OrderService {
 				? principal.getId()
 				: (request.userId() != null ? request.userId().toString() : null);
 
-		Order order = Order.builder().id(UUID.randomUUID().toString()).userId(userId).source(request.source())
+		Order order = Order.builder().orderId(UUID.randomUUID().toString()).userId(userId).source(request.source())
 				.externalId(request.externalId() != null ? request.externalId() : UUID.randomUUID().toString())
 				.customerName(request.customerName()).customerEmail(request.customerEmail()).status(OrderStatus.PENDING)
 				.createdAt(OffsetDateTime.now()).updatedAt(OffsetDateTime.now()).utmSource(request.utmSource())
@@ -132,10 +132,10 @@ public class OrderService {
 				variant = variantRepository.findById(finalTVariantId)
 						.orElseThrow(() -> new NotFoundException("Variante não encontrada: " + finalTVariantId));
 			} else {
-				var variants = variantRepository.findByProductId(product.getId());
+				var variants = variantRepository.findByProductId(product.getProductId());
 				if (!variants.isEmpty()) {
 					variant = variants.get(0);
-					finalTVariantId = variant.getId();
+					finalTVariantId = variant.getProductVariantId();
 				} else {
 					throw new IllegalStateException("Produto sem variantes cadastradas.");
 				}
@@ -149,20 +149,20 @@ public class OrderService {
 				throw new IllegalStateException("Estoque insuficiente para '" + product.getName() + "'.");
 			}
 			variant.setStock(variant.getStock() - itemReq.quantity());
-			variantRepository.save(variant);
+			variantRepository.saveEntity(variant);
 
 			inventoryService.addMovement(finalTVariantId, MovementType.OUT, itemReq.quantity(),
-					"Sale Order " + order.getId(), order.getId());
+					"Sale Order " + order.getOrderId(), order.getOrderId());
 
 			BigDecimal finalPrice = (variant.getPrice() != null) ? variant.getPrice() : product.getPrice();
 			BigDecimal itemTotal = finalPrice.multiply(new BigDecimal(itemReq.quantity()));
 			totalOrder = totalOrder.add(itemTotal);
 
 			order.getItems()
-					.add(OrderItem.builder().id(UUID.randomUUID().toString()).productId(product.getId().toString())
+					.add(OrderItem.builder().orderItemId(UUID.randomUUID().toString()).productIdentifier(product.getProductId().toString())
 							.productVariantId(finalTVariantId != null ? finalTVariantId.toString() : null)
-							.productName(product.getName()).sku(variant != null ? variant.getSku() : null)
-							.productImage(variant != null ? variant.getImageUrl() : product.getImageUrl())
+							.productName(product.getName()).skuCode(variant != null ? variant.getProductSku() : null)
+							.productImageUrl(variant != null ? variant.getImageUrl() : product.getImageUrl())
 							.quantity(itemReq.quantity()).price(finalPrice).discount(BigDecimal.ZERO).build());
 		}
 
@@ -200,7 +200,7 @@ public class OrderService {
 		// Desconto por Cupom
 		if (request.couponCode() != null && !request.couponCode().isBlank()) {
 			CouponValidationResult validation = couponService.validate(request.couponCode(), request.userId(),
-					totalOrder, order.getItems().stream().map(OrderItem::getProductId).collect(Collectors.toList()));
+					totalOrder, order.getItems().stream().map(OrderItem::getProductIdentifier).collect(Collectors.toList()));
 
 			if (validation.valid()) {
 				finalDiscount = validation.discountAmount();
@@ -231,14 +231,14 @@ public class OrderService {
 		Order saved = orderRepository.saveEntity(order);
 
 		// Notificação Staff
-		String orderIdStr = saved.getExternalId() != null ? saved.getExternalId() : saved.getId();
+		String orderIdStr = saved.getExternalId() != null ? saved.getExternalId() : saved.getOrderId();
 		var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forStaffAlert(orderIdStr,
 				saved.getCustomerName(),
 				saved.getTotalAmount().add(saved.getShippingCost()).subtract(saved.getDiscount()), null);
 		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_PLACED, emailContext);
 
-		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.CREATE,
-				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, saved.getId(),
+		auditService.logEvent(com.atelie.ecommerce.domain.audit.model.AuditAction.CREATE,
+				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, saved.getOrderId(),
 				"Order created for customer " + order.getCustomerName(), principal);
 
 		return saved;
@@ -293,12 +293,12 @@ public class OrderService {
 			try {
 				handleAffiliateCommission(order);
 			} catch (Exception e) {
-				log.error("Erro ao processar comissão do criador para o pedido {}", order.getId(), e);
+				log.error("Erro ao processar comissão do criador para o pedido {}", order.getOrderId(), e);
 			}
 		}
 
-		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
-				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getId(),
+		auditService.logEvent(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
+				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getOrderId(),
 				"Order marked as PAID (Approved)", principal);
 
 		if (order.getCustomerEmail() != null) {
@@ -309,19 +309,19 @@ public class OrderService {
 					: "Pedido";
 
 			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forOrderConfirmation(
-					order.getExternalId() != null ? order.getExternalId() : order.getId(), order.getCustomerName(),
+					order.getExternalId() != null ? order.getExternalId() : order.getOrderId(), order.getCustomerName(),
 					productNames, order.getTotalAmount());
 			communicationService.sendAutomation(AutomationType.ORDER_PAYMENT_CONFIRMED, order.getCustomerEmail(),
 					emailContext);
 		}
 
-		invoiceService.emitInvoiceForOrder(UUID.fromString(order.getId()));
+		invoiceService.emitInvoiceForOrder(UUID.fromString(order.getOrderId()));
 		shippingAutomationService.automateShipping(order);
 	}
 
 	private void handleAffiliateCommission(Order order) {
 		couponService.findByCode(order.getCouponCode()).ifPresent(coupon -> {
-			affiliateCouponRepository.findByCouponId(coupon.getId()).ifPresent(affiliateCoupon -> {
+			affiliateCouponRepository.findByCouponId(coupon.getCouponId()).ifPresent(affiliateCoupon -> {
 				try {
 					Affiliate affiliate = affiliateService.findById(affiliateCoupon.getAffiliateId());
 					if (AffiliateStatus.APPROVED.equals(affiliate.getStatus())) {
@@ -333,13 +333,13 @@ public class OrderService {
 						BigDecimal commissionValue = AffiliateCommission.calculateCommission(productSubtotal,
 								affiliate.getCommissionRate());
 
-						commissionService.recordCommission(affiliate.getId(), UUID.fromString(order.getId()),
+						commissionService.recordCommission(affiliate.getAffiliateId(), UUID.fromString(order.getOrderId()),
 								commissionValue);
 						log.info("Comissão de R$ {} registrada para o criador {} pelo pedido {}", commissionValue,
-								affiliate.getId(), order.getId());
+								affiliate.getAffiliateId(), order.getOrderId());
 					}
 				} catch (Exception e) {
-					log.error("Falha ao registrar comissão para o criador no pedido {}", order.getId(), e);
+					log.error("Falha ao registrar comissão para o criador no pedido {}", order.getOrderId(), e);
 				}
 			});
 		});
@@ -356,13 +356,13 @@ public class OrderService {
 		order.setStatus(OrderStatus.SHIPPED);
 		orderRepository.saveEntity(order);
 
-		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
-				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getId(), "Order marked as SHIPPED",
+		auditService.logEvent(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
+				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getOrderId(), "Order marked as SHIPPED",
 				principal);
 
 		if (order.getCustomerEmail() != null) {
 			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forOrderShipped(
-					order.getExternalId() != null ? order.getExternalId() : order.getId(), order.getCustomerName(),
+					order.getExternalId() != null ? order.getExternalId() : order.getOrderId(), order.getCustomerName(),
 					order.getTrackingCode() != null ? order.getTrackingCode() : "Disponível no site");
 			communicationService.sendAutomation(AutomationType.ORDER_SHIPPED, order.getCustomerEmail(), emailContext);
 		}
@@ -379,13 +379,13 @@ public class OrderService {
 		order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
 		orderRepository.saveEntity(order);
 
-		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
-				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getId(),
+		auditService.logEvent(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
+				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getOrderId(),
 				"Order marked as OUT_FOR_DELIVERY", principal);
 
 		if (order.getCustomerEmail() != null) {
 			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forOrderShipped(
-					order.getExternalId() != null ? order.getExternalId() : order.getId(), order.getCustomerName(),
+					order.getExternalId() != null ? order.getExternalId() : order.getOrderId(), order.getCustomerName(),
 					null);
 			communicationService.sendAutomation(AutomationType.ORDER_OUT_FOR_DELIVERY, order.getCustomerEmail(),
 					emailContext);
@@ -406,8 +406,8 @@ public class OrderService {
 		order.setStatus(OrderStatus.DELIVERED);
 		orderRepository.saveEntity(order);
 
-		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
-				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getId(), "Order marked as DELIVERED",
+		auditService.logEvent(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
+				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getOrderId(), "Order marked as DELIVERED",
 				principal);
 	}
 
@@ -430,11 +430,11 @@ public class OrderService {
 			if (item.getProductVariantId() != null) {
 				variantRepository.findById(UUID.fromString(item.getProductVariantId())).ifPresent(v -> {
 					v.setStock(v.getStock() + item.getQuantity());
-					variantRepository.save(v);
+					variantRepository.saveEntity(v);
 
 					inventoryService.addMovement(UUID.fromString(item.getProductVariantId()),
 							com.atelie.ecommerce.domain.inventory.MovementType.IN, item.getQuantity(),
-							"Cancelamento do pedido " + order.getId(), order.getId());
+							"Cancelamento do pedido " + order.getOrderId(), order.getOrderId());
 				});
 			}
 		}
@@ -444,7 +444,7 @@ public class OrderService {
 		orderRepository.saveEntity(order);
 
 		// Notificação Staff
-		String orderIdStr = order.getExternalId() != null ? order.getExternalId() : order.getId();
+		String orderIdStr = order.getExternalId() != null ? order.getExternalId() : order.getOrderId();
 		var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forStaffAlert(orderIdStr,
 				order.getCustomerName(), null, reason != null ? reason : "Não especificado");
 		staffNotificationService.notifyStaff(StaffNotificationType.ORDER_CANCELLED, emailContext);

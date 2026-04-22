@@ -86,7 +86,7 @@ entity.setMessageId(UUID.randomUUID());
 	}
 
 private CustomerMessage toDomain(CustomerMessageEntity entity) {
-    return CustomerMessage.builder().id(entity.getMessageId().toString()).name(entity.getName()).email(entity.getEmail())
+    return CustomerMessage.builder().messageId(entity.getMessageId().toString()).name(entity.getName()).email(entity.getEmail())
 				.subject(entity.getSubject()).message(entity.getMessage()).reply(entity.getReply())
 				.createdAt(entity.getCreatedAt()).repliedAt(entity.getRepliedAt()).replied(entity.isReplied()).build();
 	}

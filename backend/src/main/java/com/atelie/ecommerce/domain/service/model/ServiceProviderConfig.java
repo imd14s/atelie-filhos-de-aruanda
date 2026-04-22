@@ -9,7 +9,15 @@ import lombok.Data;
 @Data
 @Builder
 public class ServiceProviderConfig {
- private UUID configId;
+	private UUID configId;
+
+	public UUID getId() {
+		return configId;
+	}
+
+	public void setId(UUID id) {
+		this.configId = id;
+	}
 	private UUID providerId;
 	private String environment;
 	private Integer version;

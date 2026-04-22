@@ -23,6 +23,14 @@ public class SubscriptionFrequencyRuleEntity {
     @Id
     @Column(name = "id")
     private UUID ruleId;
+ 
+    public UUID getId() {
+        return ruleId;
+    }
+
+    public void setId(UUID id) {
+        this.ruleId = id;
+    }
 
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)

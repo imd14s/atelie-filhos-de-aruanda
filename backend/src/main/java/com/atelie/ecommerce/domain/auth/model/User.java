@@ -13,7 +13,15 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class User {
- private UUID userId;
+	private UUID userId;
+
+	public UUID getId() {
+		return userId;
+	}
+
+	public void setId(UUID id) {
+		this.userId = id;
+	}
 	private String name;
 	private String email;
 	private String password;

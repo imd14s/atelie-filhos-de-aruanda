@@ -17,6 +17,7 @@ import com.atelie.ecommerce.domain.affiliate.exception.AffiliateStatusNotAllowed
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateStatus;
 import com.atelie.ecommerce.domain.affiliate.repository.AffiliateRepository;
+import com.atelie.ecommerce.domain.auth.model.User;
 
 @Service
 public class AffiliateServiceImpl implements AffiliateService {
@@ -108,7 +109,7 @@ public class AffiliateServiceImpl implements AffiliateService {
 		});
 
 		// 2. Criar perfil de afiliado aprovado
-		Affiliate affiliate = Affiliate.builder().id(UUID.randomUUID()).userId(user.getId()).name(user.getName())
+		Affiliate affiliate = Affiliate.builder().affiliateId(UUID.randomUUID()).userId(user.getId()).name(user.getName())
 				.email(user.getEmail()).status(AffiliateStatus.APPROVED).code(request.code())
 				.commissionRate(request.commissionRate()).bankCode(request.bankCode()).bankAgency(request.bankAgency())
 				.bankAccount(request.bankAccount()).bankAccountType(request.bankAccountType()).pixKey(request.pixKey())

@@ -45,8 +45,8 @@ public class AdminProviderController {
 	/**
 	 * Lista todos os provedores cadastrados.
 	 *
-	 * @param enabled
-	 *            Opcional: filtrar por provedores habilitados/desabilitados.
+	 * @param pageable
+	 *            Informação de paginação.
 	 * @return Lista de DTOs de resposta dos provedores.
 	 */
 	@GetMapping
@@ -59,13 +59,13 @@ public class AdminProviderController {
 	/**
 	 * Busca um provedor específico pelo ID.
 	 *
-	 * @param id
+	 * @param entityId
 	 *            Identificador único do provedor.
 	 * @return DTO de resposta do provedor.
 	 */
-	@GetMapping("/{id}")
+	@GetMapping("/{entityId}")
 	public ResponseEntity<ServiceProviderResponse> getById(@PathVariable UUID entityId) {
-		return ResponseEntity.ok(mapper.toResponse(providerService.findById(id)));
+		return ResponseEntity.ok(mapper.toResponse(providerService.findById(entityId)));
 	}
 
 	/**
@@ -86,48 +86,48 @@ public class AdminProviderController {
 	/**
 	 * Atualiza integralmente um provedor de serviço (PUT).
 	 *
-	 * @param id
+	 * @param entityId
 	 *            Identificador do provedor a ser atualizado.
 	 * @param request
 	 *            Novos dados do provedor.
 	 * @return DTO do provedor atualizado.
 	 */
-	@PutMapping("/{id}")
+	@PutMapping("/{entityId}")
 	@Operation(summary = "Atualizar provedor")
 	public ResponseEntity<ServiceProviderResponse> update(@PathVariable UUID entityId,
 			@Valid @RequestBody ServiceProviderRequest request) {
-		ServiceProvider result = providerService.update(id, request);
+		ServiceProvider result = providerService.update(entityId, request);
 		return ResponseEntity.ok(mapper.toResponse(result));
 	}
 
 	/**
 	 * Atualiza parcialmente o estado de ativação de um provedor.
 	 *
-	 * @param id
+	 * @param entityId
 	 *            Identificador do provedor.
 	 * @param request
 	 *            Novo estado de ativação envelopado em DTO.
 	 * @return DTO do provedor com estado atualizado.
 	 */
-	@PatchMapping("/{id}")
+	@PatchMapping("/{entityId}")
 	@Operation(summary = "Alternar estado de ativação do provedor")
 	public ResponseEntity<ServiceProviderResponse> patch(@PathVariable UUID entityId,
 			@Valid @RequestBody com.atelie.ecommerce.application.dto.common.StatusUpdateRequest request) {
-		ServiceProvider domain = providerService.toggle(id, request.status());
+		ServiceProvider domain = providerService.toggle(entityId, request.status());
 		return ResponseEntity.ok(mapper.toResponse(domain));
 	}
 
 	/**
-	 * Remove fisicamente um provedor do sistema entity suas configurações
+	 * Remove fisicamente um provedor do sistema e suas configurações
 	 * vinculadas.
 	 *
-	 * @param id
+	 * @param entityId
 	 *            Identificador do provedor.
 	 * @return Status 204 No Content se bem sucedido.
 	 */
-	@DeleteMapping("/{id}")
+	@DeleteMapping("/{entityId}")
 	public ResponseEntity<Void> delete(@PathVariable UUID entityId) {
-		providerService.delete(id);
+		providerService.delete(entityId);
 		return ResponseEntity.noContent().build();
 	}
 }

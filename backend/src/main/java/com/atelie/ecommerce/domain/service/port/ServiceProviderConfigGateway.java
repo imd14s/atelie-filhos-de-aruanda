@@ -22,6 +22,8 @@ public interface ServiceProviderConfigGateway {
 
 	ServiceProviderConfig saveConfig(ServiceProviderConfig config);
 
+	ServiceProviderConfig saveEntity(ServiceProviderConfig config);
+
 	// Novo contrato para invalidar cache
 	void refresh();
 }

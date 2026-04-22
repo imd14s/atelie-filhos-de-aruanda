@@ -46,7 +46,7 @@ public class ProductResponseMapper {
 				? mapDomainMediaToResponse(variant.getMedia())
 				: buildMediaResponse(variant.getImageUrl(), images);
 
-		return ProductVariantResponse.builder().variantId(variant.getProductVariantId()).sku(variant.getProductSku()).gtin(variant.getGtin())
+		return ProductVariantResponse.builder().variantId(variant.getProductVariantId()).skuCode(variant.getProductSku()).gtin(variant.getGtin())
 				.name(variant.getName()).description(variant.getDescription()).price(variant.getPrice())
 				.originalPrice(variant.getOriginalPrice()).stock(variant.getStock()).weight(variant.getWeight())
 				.height(variant.getHeight()).width(variant.getWidth()).length(variant.getLength())
@@ -60,7 +60,7 @@ public class ProductResponseMapper {
 		if (mediaList == null)
 			return new ArrayList<>();
 		return mediaList.stream().map(
-				m -> ProductMediaResponse.builder().mediaUrl(m.getUrl()).type(m.getType()).isMain(m.isMain()).build())
+				m -> ProductMediaResponse.builder().mediaUrl(m.getMediaUrl()).type(m.getType()).isMain(m.isMain()).build())
 				.collect(Collectors.toList());
 	}
 

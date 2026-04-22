@@ -140,6 +140,14 @@ public class UserEntity {
 		this.userId = userId;
 	}
 
+	public UUID getId() {
+		return userId;
+	}
+
+	public void setId(UUID id) {
+		this.userId = id;
+	}
+
 	public String getName() {
 		return name;
 	}

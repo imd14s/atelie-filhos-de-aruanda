@@ -75,7 +75,7 @@ if (rawRoles == null)
 		}
 
 		// fallback seguro (se vier string única)
-		return List.of(String.valueOf(raw));
+		return List.of(String.valueOf(rawRoles));
 	}
 
 	public boolean validateTokenBasic(String token) {

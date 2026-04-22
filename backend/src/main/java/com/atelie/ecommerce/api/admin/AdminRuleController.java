@@ -43,7 +43,7 @@ public class AdminRuleController {
 
 	@GetMapping
 	public List<ServiceRoutingRuleResponse> listAll(@RequestParam(required = false) ServiceType type) {
-		return service.list(type).stream().map(this::toResponse).collect(Collectors.toList());
+		return service.listAll(type).stream().map(this::toResponse).collect(Collectors.toList());
 	}
 
 	@PostMapping
@@ -58,7 +58,7 @@ public class AdminRuleController {
 	}
 
 	@PutMapping("/{id}")
-	public ResponseEntity<ServiceRoutingRuleResponse> update(@PathVariable UUID entityId,
+	public ResponseEntity<ServiceRoutingRuleResponse> update(@PathVariable(name = "id") UUID id,
 			@Valid @RequestBody ServiceRoutingRuleRequest request) {
 		try {
 			return service.update(id, request.serviceType(), request.matchJson(), request.priority(), request.enabled())
@@ -70,7 +70,7 @@ public class AdminRuleController {
 	}
 
 	@DeleteMapping("/{id}")
-	public ResponseEntity<Void> delete(@PathVariable UUID entityId) {
+	public ResponseEntity<Void> delete(@PathVariable(name = "id") UUID id) {
 		service.delete(id);
 		return ResponseEntity.noContent().build();
 	}

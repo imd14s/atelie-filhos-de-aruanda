@@ -24,6 +24,14 @@ public class SubscriptionPlanEntity {
     @Id
     @Column(name = "id")
     private UUID planId;
+ 
+    public UUID getId() {
+        return planId;
+    }
+
+    public void setId(UUID id) {
+        this.planId = id;
+    }
 
 	@Column(nullable = false)
 	private String type; // FIXED, CUSTOM, CUSTOMIZABLE

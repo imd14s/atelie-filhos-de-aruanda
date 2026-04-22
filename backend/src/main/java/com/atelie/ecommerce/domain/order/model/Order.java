@@ -14,7 +14,15 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Order {
- private String orderId;
+	private String orderId;
+
+	public String getId() {
+		return orderId;
+	}
+
+	public void setId(String id) {
+		this.orderId = id;
+	}
 	private String userId;
 	private String customerName;
 	private String customerEmail;

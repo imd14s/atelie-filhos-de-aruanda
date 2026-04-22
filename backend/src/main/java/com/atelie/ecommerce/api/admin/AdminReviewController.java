@@ -52,7 +52,7 @@ public class AdminReviewController {
 			if (product != null) {
 				productName = product.getName();
 				productImage = (product.getMedia() != null && !product.getMedia().isEmpty())
-						? product.getMedia().get(0).getUrl()
+						? product.getMedia().get(0).getMediaUrl()
 						: null;
 			}
 		}
@@ -61,21 +61,21 @@ public class AdminReviewController {
 	}
 
 	@PatchMapping("/{id}/status")
-	public ResponseEntity<Void> approveReview(@PathVariable UUID entityId) {
+	public ResponseEntity<Void> approveReview(@PathVariable UUID id) {
 		reviewService.approveReview(id);
 		return ResponseEntity.noContent().build();
 	}
 
 	@PostMapping("/{id}/replies")
 	@PreAuthorize("hasRole('ADMIN')")
-	public ResponseEntity<Void> replyReview(@PathVariable UUID entityId, @Valid @RequestBody ReviewReplyRequest body) {
+	public ResponseEntity<Void> replyReview(@PathVariable UUID id, @Valid @RequestBody ReviewReplyRequest body) {
 		reviewService.replyReview(id, body.reply());
 		return ResponseEntity.noContent().build();
 	}
 
 	@DeleteMapping("/{id}")
 	@PreAuthorize("hasRole('ADMIN')")
-	public ResponseEntity<Void> deleteReview(@PathVariable UUID entityId) {
+	public ResponseEntity<Void> deleteReview(@PathVariable UUID id) {
 		reviewService.deleteReview(id);
 		return ResponseEntity.noContent().build();
 	}

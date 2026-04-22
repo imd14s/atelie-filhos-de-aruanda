@@ -9,7 +9,16 @@ import com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan;
 public interface SubscriptionPlanGateway {
 
 	/** Busca um plano pelo seu ID. */
- Optional<SubscriptionPlan> findById(UUID identifier);
+	Optional<SubscriptionPlan> findById(UUID identifier);
 
- void deleteById(UUID identifier);
+	/** Lista todos os planos. */
+	java.util.List<SubscriptionPlan> findAll();
+
+	/** Lista apenas os planos ativos. */
+	java.util.List<SubscriptionPlan> findActive();
+
+	/** Salva ou atualiza um plano de assinatura. */
+	SubscriptionPlan saveEntity(SubscriptionPlan domain);
+
+	void deleteById(UUID identifier);
 }

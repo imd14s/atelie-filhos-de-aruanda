@@ -18,6 +18,14 @@ public class ServiceProviderConfigEntity {
 	@Id
 	private UUID configId;
 
+	public UUID getId() {
+		return configId;
+	}
+
+	public void setId(UUID id) {
+		this.configId = id;
+	}
+
 	@Column(name = "provider_id")
 	private UUID providerId; // opcional (DB pode usar provider_id). Nosso teste usa providerCode.
 

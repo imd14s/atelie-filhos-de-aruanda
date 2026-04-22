@@ -25,6 +25,14 @@ public class SubscriptionEntity {
     @Column(name = "id")
     private UUID subscriptionId;
 
+	public UUID getId() {
+		return subscriptionId;
+	}
+
+	public void setId(UUID id) {
+		this.subscriptionId = id;
+	}
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private UserEntity user;

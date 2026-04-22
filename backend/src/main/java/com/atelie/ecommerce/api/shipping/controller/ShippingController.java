@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.api.shipping.controller;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -31,40 +32,28 @@ public class ShippingController {
 
 	@PostMapping("/quotes")
 	public ResponseEntity<ShippingQuoteResponse> quote(@Valid @RequestBody ShippingQuoteRequest quoteRequest) {
-		log.info("[DEBUG] Requisição de frete iniciada - CEP: {}, Subtotal: {}, Itens: {}, Provider Forçado: {}",
-				quoteRequest.getCep(), quoteRequest.getSubtotal(), (quoteRequest.getItems() != null ? quoteRequest.getItems().size() : 0),
-				quoteRequest.getProvider());
+		String cep = quoteRequest.getCepCode();
+		BigDecimal subtotal = quoteRequest.getSubtotal();
+
+		log.info("Calculando frete para CEP: {}, subtotal: {}", cep, subtotal);
 
 		long startTime = System.currentTimeMillis();
-		ShippingQuoteVO shippingQuote = shippingService.quote(quoteRequest.getCep(), quoteRequest.getSubtotal(), quoteRequest.getProvider(),
+		ShippingQuoteVO shippingQuote = shippingService.quote(cep, subtotal, quoteRequest.getProvider(),
 				quoteRequest.getItems() != null ? (List<Object>) (List<?>) quoteRequest.getItems() : null);
 
 		ShippingQuoteResponse response = toResponse(shippingQuote);
-
-		long duration = System.currentTimeMillis() - startTime;
-		log.info(
-				"[DEBUG] Cálculo de frete concluído em {}ms. Provedor Principal: {}, Preço: {}, Opções Disponíveis: {}",
-				duration, response.getProvider(), response.getShippingCost(),
-				(response.getOptions() != null ? response.getOptions().size() : 0));
+		log.info("Cálculo de frete concluído em {}ms", (System.currentTimeMillis() - startTime));
 
 		return ResponseEntity.ok(response);
 	}
 
-	private ShippingQuoteResponse toResponse(ShippingQuoteVO quoteValue) {
-		if (quoteValue == null)
-			return null;
-
-		List<ShippingOptionResponse> options = quoteValue.options() != null
-				? quoteValue.options().stream().map(this::toOptionResponse).collect(Collectors.toList())
-				: null;
-
-		return ShippingQuoteResponse.builder().provider(quoteValue.provider()).eligible(quoteValue.eligible())
-				.freeShippingApplied(quoteValue.freeShippingApplied()).shippingCost(quoteValue.shippingCost())
-				.freeShippingThreshold(quoteValue.freeShippingThreshold()).options(options).build();
+	private ShippingQuoteResponse toResponse(ShippingQuoteVO quote) {
+		return ShippingQuoteResponse.builder().shippingCost(quote.shippingCost())
+				.options(quote.options().stream().map(this::toOptionResponse).collect(Collectors.toList())).build();
 	}
 
 	private ShippingOptionResponse toOptionResponse(ShippingOptionVO optionValue) {
-		return ShippingOptionResponse.builder().id(optionValue.id()).name(optionValue.name()).price(optionValue.price())
+		return ShippingOptionResponse.builder().identifier(optionValue.id()).name(optionValue.name()).price(optionValue.price())
 				.deliveryTime(optionValue.deliveryTime()).freeShipping(optionValue.freeShipping()).providerCode(optionValue.providerCode())
 				.build();
 	}

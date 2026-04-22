@@ -64,7 +64,7 @@ public class ProductVariantService {
 						+ UUID.randomUUID().toString().substring(0, 4)
 				: request.sku();
 
-		if (variantRepository.existsBySku(variantSku)) {
+		if (variantRepository.existsByProductSku(variantSku)) {
 			if (request.sku() != null && !request.sku().isBlank()) {
 				throw new ConflictException("SKU já existe: " + variantSku);
 			}

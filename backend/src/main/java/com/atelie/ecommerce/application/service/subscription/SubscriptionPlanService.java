@@ -51,15 +51,15 @@ public class SubscriptionPlanService {
 	@Transactional
 	public SubscriptionPlan savePlan(SubscriptionPlan domain, MultipartFile image) {
 
-		if (domain.getId() == null) {
-			domain.setId(UUID.randomUUID());
+		if (domain.getPlanId() == null) {
+			domain.setPlanId(UUID.randomUUID());
 		}
 
 		if (image != null && !image.isEmpty()) {
 			try {
 				var mediaAsset = mediaGateway.upload(image.getBytes(), image.getOriginalFilename(),
 						image.getContentType(), true);
-				domain.setImageUrl("/api/media/public/" + mediaAsset.getId());
+				domain.setImageUrl("/api/media/public/" + mediaAsset.getAssetId());
 			} catch (Exception e) {
 				throw new MediaStorageException("Falha ao salvar imagem do plano: " + e.getMessage());
 			}
@@ -68,8 +68,8 @@ public class SubscriptionPlanService {
 		// Garante integridade das relações no domínio se necessário
 		if (domain.getFrequencyRules() != null) {
 			domain.getFrequencyRules().forEach(rule -> {
-				if (rule.getId() == null)
-					rule.setId(UUID.randomUUID());
+				if (rule.getRuleId() == null)
+					rule.setRuleId(UUID.randomUUID());
 			});
 		}
 

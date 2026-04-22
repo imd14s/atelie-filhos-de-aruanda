@@ -17,7 +17,7 @@ public class AdminOrderMapper {
 		if (domain == null)
 			return null;
 
-		return new AdminOrderSummaryResponse(domain.getId(), domain.getCustomerName(), domain.getCustomerEmail(),
+		return new AdminOrderSummaryResponse(domain.getOrderId(), domain.getCustomerName(), domain.getCustomerEmail(),
 				domain.getStatus(), domain.getTotalAmount(), domain.getFinalTotal(), domain.getCreatedAt(),
 				domain.getPaymentMethod(), domain.getShippingProvider(), domain.getTrackingCode());
 	}

@@ -35,7 +35,7 @@ public class ShippingAutomationService {
 
 	public void automateShipping(Order order) {
 		if (com.atelie.ecommerce.domain.order.model.OrderStatus.PAID != order.getStatus()) {
-			log.info("Pedido {} com status {}. Automação de frete aguardando confirmação de pagamento.", order.getId(),
+			log.info("Pedido {} com status {}. Automação de frete aguardando confirmação de pagamento.", order.getOrderId(),
 					order.getStatus());
 			return;
 		}
@@ -46,12 +46,12 @@ public class ShippingAutomationService {
 		}
 
 		if (order.getShippingServiceId() == null || order.getShippingServiceId().isBlank()) {
-			log.warn("Pedido {} sem shippingServiceId configurado. Automação ignorada.", order.getId());
+			log.warn("Pedido {} sem shippingServiceId configurado. Automação ignorada.", order.getOrderId());
 			return;
 		}
 
 		if (order.getItems() == null || order.getItems().isEmpty()) {
-			log.warn("Pedido {} sem itens. Automação ignorada.", order.getId());
+			log.warn("Pedido {} sem itens. Automação ignorada.", order.getOrderId());
 			return;
 		}
 
@@ -77,7 +77,7 @@ public class ShippingAutomationService {
 			// 1. Verificar se precisa adicionar ao carrinho (se não tiver ID externo)
 			if (order.getShippingIdExternal() == null) {
 				log.info("ID externo de frete não encontrado para o pedido {}. Adicionando ao carrinho Melhor Envio...",
-						order.getId());
+						order.getOrderId());
 
 				// Preparar payload para add to cart
 				Map<String, Object> cartPayload = new HashMap<>();
@@ -138,10 +138,10 @@ public class ShippingAutomationService {
 				Map<String, Object> cartResponse = melhorEnvioClient.addToCart(baseUrl, token, cartPayload);
 				if (cartResponse.containsKey("id")) {
 					order.setShippingIdExternal((String) cartResponse.get("id"));
-					log.info("Pedido {} adicionado ao carrinho Melhor Envio. ID: {}", order.getId(),
+					log.info("Pedido {} adicionado ao carrinho Melhor Envio. ID: {}", order.getOrderId(),
 							order.getShippingIdExternal());
 				} else {
-					log.error("Falha ao adicionar ao carrinho Melhor Envio para o pedido {}", order.getId());
+					log.error("Falha ao adicionar ao carrinho Melhor Envio para o pedido {}", order.getOrderId());
 					return;
 				}
 			}
@@ -150,7 +150,7 @@ public class ShippingAutomationService {
 			if (order.getShippingIdExternal() != null) {
 				Map<String, Object> checkoutPayload = Map.of("orders", List.of(order.getShippingIdExternal()));
 				melhorEnvioClient.checkout(baseUrl, token, checkoutPayload);
-				log.info("Etiqueta comprada para o pedido {}", order.getId());
+				log.info("Etiqueta comprada para o pedido {}", order.getOrderId());
 
 				// 2. Gerar Impressão / PDF
 				Map<String, Object> printPayload = Map.of("orders", List.of(order.getShippingIdExternal()));
@@ -168,7 +168,7 @@ public class ShippingAutomationService {
 			orderRepository.saveEntity(order);
 
 		} catch (Exception e) {
-			log.error("Falha na automação de frete para o pedido {}: {}", order.getId(), e.getMessage());
+			log.error("Falha na automação de frete para o pedido {}: {}", order.getOrderId(), e.getMessage());
 		}
 	}
 }

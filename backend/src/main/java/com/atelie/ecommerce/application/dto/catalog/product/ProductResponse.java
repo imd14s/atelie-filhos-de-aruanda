@@ -21,6 +21,10 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public class ProductResponse extends RepresentationModel<ProductResponse> {
 	private UUID productId;
 
+	public UUID getId() {
+		return productId;
+	}
+
 	@JsonProperty("title")
 	private String name;
 

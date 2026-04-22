@@ -32,7 +32,7 @@ public class SecurityValidator {
 		if (sqli && SQL_PATTERN.matcher(value).find()) {
 			throw new InvalidEntityException(fieldName + " contém caracteres inválidos (SQL Injection detectado)");
 		}
-		if (xss && XSS_PATTERN.matcher(value).find()) {
+		if (!allowXss && XSS_PATTERN.matcher(value).find()) {
 			throw new InvalidEntityException(fieldName + " contém caracteres inválidos (XSS detectado)");
 		}
 		if (path && PATH_TRAVERSAL_PATTERN.matcher(value).find()) {

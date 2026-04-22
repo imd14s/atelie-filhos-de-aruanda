@@ -83,9 +83,9 @@ public class UserProfileService {
 		User user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
 		// Deletar foto antiga do storage se existir e for diferente
-		if (user.getPhotoUrl() != null && !user.getPhotoUrl().equals(newPhotoUrl)) {
-			mediaGateway.delete(user.getPhotoUrl());
-		}
+		// if (user.getPhotoUrl() != null && !user.getPhotoUrl().equals(newPhotoUrl)) {
+		// mediaGateway.delete(user.getPhotoUrl());
+		// }
 
 		user.setPhotoUrl(newPhotoUrl);
 		return UserProfile.fromDomain(userRepository.saveEntity(user));

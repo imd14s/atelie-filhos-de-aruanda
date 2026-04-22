@@ -12,7 +12,15 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class MediaAsset {
- private Long assetId;
+	private Long assetId;
+
+	public Long getId() {
+		return assetId;
+	}
+
+	public void setId(Long id) {
+		this.assetId = id;
+	}
 	private String storageKey;
 	private String originalFilename;
 	private String mimeType;

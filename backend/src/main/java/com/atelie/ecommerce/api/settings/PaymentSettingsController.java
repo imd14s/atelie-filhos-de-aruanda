@@ -53,7 +53,7 @@ public class PaymentSettingsController {
 						request.installments().minInstallmentAmount(), request.installments().interestRate()))
 				.build();
 
-		return paymentService.update(id, domain).map(this::toResponse).map(ResponseEntity::ok)
+		return paymentService.update(entityId, domain).map(this::toResponse).map(ResponseEntity::ok)
 				.orElse(ResponseEntity.notFound().build());
 	}
 
@@ -61,7 +61,7 @@ public class PaymentSettingsController {
 	@PatchMapping("/{id}/status")
 	public ResponseEntity<PaymentProviderResponse> toggle(@PathVariable UUID entityId,
 			@Valid @RequestBody StatusUpdateRequest payload) {
-		return paymentService.toggle(id, payload.status()).map(this::toResponse).map(ResponseEntity::ok)
+		return paymentService.toggle(entityId, payload.status()).map(this::toResponse).map(ResponseEntity::ok)
 				.orElse(ResponseEntity.notFound().build());
 	}
 
@@ -78,7 +78,7 @@ public class PaymentSettingsController {
 					provider.getInstallments().minInstallmentAmount(), provider.getInstallments().interestRate());
 		}
 
-		return PaymentProviderResponse.builder().id(provider.getId()).name(provider.getName())
+		return PaymentProviderResponse.builder().identifier(provider.getId()).name(provider.getName())
 				.enabled(provider.isEnabled()).installments(instDto).createdAt(provider.getCreatedAt())
 				.updatedAt(provider.getUpdatedAt()).build();
 	}

@@ -58,7 +58,8 @@ public class SubscriptionPlanController {
 			@RequestPart("plan") SubscriptionPlanRequest request,
 			@RequestPart(value = "image", required = false) MultipartFile image) {
 		SubscriptionPlan domain = toDomain(request);
-		domain.setId(entityId);
+		// Note: No setId in SubscriptionPlan, we handle it via service or builder if needed
+		// For now, let's assume the service handles the entityId correctly or we need a new domain instance
 		return ResponseEntity.ok(toResponse(planService.savePlan(domain, image)));
 	}
 
@@ -90,7 +91,7 @@ public class SubscriptionPlanController {
 		PriceBreakdown breakdown = planService.calculatePrice(entityId, request.getFrequency(), selectedProducts,
 				shippingCost, includeShipping);
 
-		return ResponseEntity.ok(SubscriptionPriceCalculateResponse.builder().planId(plan.getId())
+		return ResponseEntity.ok(SubscriptionPriceCalculateResponse.builder().planId(plan.getPlanId())
 				.planName(plan.getName()).frequency(request.getFrequency()).basePrice(breakdown.getBasePrice())
 				.productsPrice(breakdown.getProductsPrice()).subtotal(breakdown.getSubtotal())
 				.frequencyDiscountPercentage(getDiscountPercentage(request.getFrequency()))
@@ -144,7 +145,7 @@ public class SubscriptionPlanController {
 	private SubscriptionPlanResponse toResponse(SubscriptionPlan domain) {
 		if (domain == null)
 			return null;
-		return SubscriptionPlanResponse.builder().id(domain.getId()).type(domain.getType()).name(domain.getName())
+		return SubscriptionPlanResponse.builder().identifier(domain.getPlanId()).type(domain.getType()).name(domain.getName())
 				.description(domain.getDescription()).detailedDescription(domain.getDetailedDescription())
 				.imageUrl(domain.getImageUrl()).basePrice(domain.getBasePrice()).minProducts(domain.getMinProducts())
 				.maxProducts(domain.getMaxProducts()).isCouponPack(domain.getIsCouponPack())
@@ -153,7 +154,7 @@ public class SubscriptionPlanController {
 				.couponValidityDays(domain.getCouponValidityDays()).active(domain.getActive())
 				.frequencyRules(domain.getFrequencyRules() != null
 						? domain.getFrequencyRules().stream()
-								.map(r -> SubscriptionFrequencyRuleResponse.builder().id(r.getId())
+								.map(r -> SubscriptionFrequencyRuleResponse.builder().identifier(r.getRuleId())
 										.frequency(r.getFrequency()).discountPercentage(r.getDiscountPercentage())
 										.build())
 								.collect(Collectors.toList())

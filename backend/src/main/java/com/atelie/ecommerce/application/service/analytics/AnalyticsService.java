@@ -188,7 +188,7 @@ public class AnalyticsService {
 
 		List<OrderEntity> orders;
 		if (user != null) {
-			orders = orderJpaRepository.findDistinctByUserIdOrderByCreatedAtDesc(user.getId());
+			orders = orderJpaRepository.findDistinctByUserIdOrderByCreatedAtDesc(user.getUserId());
 		} else {
 			// Buscar por nome
 			orders = orderJpaRepository.findDistinctByUserNameContainingOrderByCreatedAtDesc(query.trim());
@@ -227,28 +227,28 @@ public class AnalyticsService {
 						o.getShippingCost() != null ? o.getShippingCost() : BigDecimal.ZERO))
 				.collect(Collectors.toList());
 
-		String memberSince = user.getCreatedAt() != null ? dtf.format(user.getCreatedAt()) : "—";
+		String memberSince = user.getCreatedAt() != null ? dateTimeFormatter.format(user.getCreatedAt()) : "—";
 
 		// Favoritos
 		List<CustomerFavoriteItem> favoritedItems = favoriteRepository
-				.findDistinctByUserId(user.getId()).stream().map(f -> new CustomerFavoriteItem(f.getProduct().getId(),
+				.findDistinctByUserId(user.getUserId()).stream().map(f -> new CustomerFavoriteItem(f.getProduct().getId(),
 						f.getProduct().getName(), f.getProduct().getPrice(), f.getProduct().getFirstImageUrl()))
 				.collect(Collectors.toList());
 
 		// Carrinho Atual
-		List<CustomerCartItem> currentCart = cartRepository.findByUserId(user.getId()).map(c -> c.getItems().stream()
+		List<CustomerCartItem> currentCart = cartRepository.findByUserId(user.getUserId()).map(c -> c.getItems().stream()
 				.map(i -> new CustomerCartItem(i.getProduct().getId(), i.getProduct().getName(), i.getQuantity(),
 						i.getProduct().getPrice(), i.getVariant() != null ? i.getVariant().getName() : null,
 						i.getProduct().getFirstImageUrl()))
 				.collect(Collectors.toList())).orElse(List.of());
 
 		// Histórico de Visualizações
-		List<CustomerFavoriteItem> recentViews = viewHistoryRepository.findByUserIdOrderByViewedAtDesc(user.getId())
+		List<CustomerFavoriteItem> recentViews = viewHistoryRepository.findByUserIdOrderByViewedAtDesc(user.getUserId())
 				.stream().limit(10).map(v -> new CustomerFavoriteItem(v.getProduct().getId(), v.getProduct().getName(),
 						v.getProduct().getPrice(), v.getProduct().getFirstImageUrl()))
 				.collect(Collectors.toList());
 
-		return new CustomerProfileResponse(user.getId().toString(), user.getName(), user.getEmail(), memberSince,
+		return new CustomerProfileResponse(user.getUserId().toString(), user.getName(), user.getEmail(), memberSince,
 				totalSpent, validOrderCount, avgTicket, recentOrders, favoritedItems, currentCart, recentViews);
 	}
 
@@ -316,7 +316,7 @@ public class AnalyticsService {
 		long totalUsers = userRepository.count();
 		List<AnalyticsEventEntity> events = eventsInLast30Days();
 
-		long loggedUsers = events.stream().filter(e -> e.getUser() != null).map(e -> e.getUser().getId()).distinct()
+		long loggedUsers = events.stream().filter(e -> e.getUser() != null).map(e -> e.getUser().getUserId()).distinct()
 				.count();
 
 		Map<String, Long> devices = events.stream().filter(e -> e.getDeviceType() != null)

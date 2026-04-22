@@ -49,14 +49,14 @@ return BlogCategory.builder().categoryId(entity.getEntityId()).name(entity.getNa
 
 // --- BlogPostProduct Mappers ---
 private BlogPostProduct mapToDomain(BlogPostProductEntity entity) {
-return BlogPostProduct.builder().linkId(entity.getLinkId()).postId(entity.getEntityId()).productId(entity.getProductId())
+return BlogPostProduct.builder().linkId(entity.getLinkId()).postId(entity.getPostId()).productId(entity.getProductId())
 .position(entity.getPosition()).build();
 }
 
     private BlogPostProductEntity mapToEntity(BlogPostProduct domain) {
         BlogPostProductEntity entity = new BlogPostProductEntity();
-        if (domain.getId() != null)
-            entity.setLinkId(domain.getId());
+        if (domain.getLinkId() != null)
+            entity.setLinkId(domain.getLinkId());
         entity.setPostId(domain.getPostId());
         entity.setProductId(domain.getProductId());
         entity.setPosition(domain.getPosition());
@@ -65,15 +65,15 @@ return BlogPostProduct.builder().linkId(entity.getLinkId()).postId(entity.getEnt
 
 // --- BlogComment Mappers ---
 private BlogComment mapToDomain(BlogCommentEntity entity) {
-return BlogComment.builder().id(entity.getEntityId()).postId(entity.getPostId()).userId(entity.getUserId())
+return BlogComment.builder().commentId(entity.getEntityId()).blogPostId(entity.getPostId()).userId(entity.getUserId())
 .content(entity.getContent()).status(entity.getStatus()).createdAt(entity.getCreatedAt())
 .reply(entity.getReply()).repliedAt(entity.getRepliedAt()).build();
 }
 
 private BlogCommentEntity mapToEntity(BlogComment domain) {
 BlogCommentEntity entity = new BlogCommentEntity();
-entity.setEntityId(domain.getId());
-entity.setPostId(domain.getPostId());
+entity.setEntityId(domain.getCommentId());
+entity.setPostId(domain.getBlogPostId());
 entity.setUserId(domain.getUserId());
 entity.setContent(domain.getContent());
 entity.setStatus(domain.getStatus());
@@ -89,11 +89,11 @@ return entity;
 @Transactional
 public BlogPost savePost(BlogPost post) {
 BlogPostEntity entity;
-if (post.getId() != null) {
-entity = entityManager.find(BlogPostEntity.class, post.getId());
+if (post.getPostId() != null) {
+entity = entityManager.find(BlogPostEntity.class, post.getPostId());
 if (entity == null) {
 entity = new BlogPostEntity();
-entity.setEntityId(post.getId());
+entity.setEntityId(post.getPostId());
 }
 } else {
 entity = new BlogPostEntity();
@@ -160,11 +160,11 @@ postRepository.deleteById(recordId);
 @Transactional
 public BlogCategory saveCategory(BlogCategory category) {
 BlogCategoryEntity entity;
-if (category.getId() != null) {
-entity = entityManager.find(BlogCategoryEntity.class, category.getId());
+if (category.getCategoryId() != null) {
+entity = entityManager.find(BlogCategoryEntity.class, category.getCategoryId());
 if (entity == null) {
 entity = new BlogCategoryEntity();
-entity.setEntityId(category.getId());
+entity.setEntityId(category.getCategoryId());
 }
 } else {
 entity = new BlogCategoryEntity();

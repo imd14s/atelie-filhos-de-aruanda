@@ -1,5 +1,7 @@
 package com.atelie.ecommerce.application.service.payment;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -178,7 +180,7 @@ public class MercadoPagoCustomerClient {
 	private SavedCard mapToSavedCard(JsonNode node) {
 		if (node == null || node.isMissingNode())
 			return null;
-		return SavedCard.builder().id(node.path("id").asText()).lastFourDigits(node.path("last_four_digits").asText())
+		return SavedCard.builder().cardId(node.path("id").asText()).lastFourDigits(node.path("last_four_digits").asText())
 				.issuerName(node.path("issuer").path("name").asText())
 				.paymentMethodId(node.path("payment_method").path("id").asText())
 				.thumbnail(node.path("payment_method").path("thumbnail").asText())

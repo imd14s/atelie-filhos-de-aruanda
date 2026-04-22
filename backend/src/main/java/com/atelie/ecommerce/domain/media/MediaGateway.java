@@ -32,5 +32,7 @@ public interface MediaGateway {
 
  void delete(long assetId);
 
+	void delete(String storageKey);
+
  byte[] getContent(long assetId);
 }

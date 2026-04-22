@@ -32,17 +32,17 @@ public class RuleMatcher {
 				}
 
 				// BLINDAGEM: SimpleEvaluationContext impede execução de métodos arbitrários
-				SimpleEvaluationContext context = SimpleEvaluationContext.forReadOnlyDataBinding()
- .withRootObject(context != null ? context : new Object()) // Define #ctx como raiz
-  .build();
+				SimpleEvaluationContext evalContext = SimpleEvaluationContext.forReadOnlyDataBinding()
+						.withRootObject(context != null ? context : new Object()) // Define #ctx como raiz
+						.build();
 
- // Disponibiliza a variável #ctx explicitamente também
- if (context != null) {
-  context.setVariable("ctx", context);
- }
+				// Disponibiliza a variável #ctx explicitamente também
+				if (context != null) {
+					evalContext.setVariable("ctx", context);
+				}
 
 				Expression expression = parser.parseExpression(expressionString);
-				Boolean result = expression.getValue(context, Boolean.class);
+				Boolean result = expression.getValue(evalContext, Boolean.class);
 
 				if (Boolean.TRUE.equals(result))
 					return new RuleMatch(true, "spel_matched");

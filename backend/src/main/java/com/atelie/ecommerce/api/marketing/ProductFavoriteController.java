@@ -73,7 +73,7 @@ public class ProductFavoriteController {
 	private FavoriteResponseDTO toResponseDTO(ProductFavorite domain) {
 		if (domain == null)
 			return null;
-		return new FavoriteResponseDTO(domain.getUserId(), domain.getProductId(), domain.getVariantId(),
+		return new FavoriteResponseDTO(domain.getUserIdentifier(), domain.getProductIdentifier(), domain.getVariantId(),
 				domain.getProductName(), domain.getProductImage(), domain.getProductPrice(), null,
 				domain.getCreatedAt());
 	}

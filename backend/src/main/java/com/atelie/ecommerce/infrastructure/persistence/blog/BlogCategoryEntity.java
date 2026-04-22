@@ -34,8 +34,8 @@ private UUID entityId;
 
 @PrePersist
 protected void onCreate() {
-if (id == null)
-id = UUID.randomUUID();
+if (entityId == null)
+entityId = UUID.randomUUID();
 if (createdAt == null)
 createdAt = LocalDateTime.now();
 if (updatedAt == null)

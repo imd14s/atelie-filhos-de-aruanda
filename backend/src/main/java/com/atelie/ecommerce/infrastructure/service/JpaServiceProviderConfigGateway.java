@@ -87,7 +87,7 @@ if (cache.containsKey(cacheKey)) {
 					environment);
 		}
 
-		json.ifPresent(j -> cache.put(key, j));
+		json.ifPresent(j -> cache.put(cacheKey, j));
 		if (lastUpdate.equals(LocalDateTime.MIN))
 			lastUpdate = LocalDateTime.now(clock);
 		return json;
@@ -137,11 +137,17 @@ if (cache.containsKey(cacheKey)) {
 		return toDomain(configRepo.save(entity));
 	}
 
+	@Override
+	public com.atelie.ecommerce.domain.service.model.ServiceProviderConfig saveConfig(
+			com.atelie.ecommerce.domain.service.model.ServiceProviderConfig config) {
+		return saveEntity(config);
+	}
+
 	private com.atelie.ecommerce.domain.service.model.ServiceProviderConfig toDomain(
 			com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderConfigEntity entity) {
 		if (entity == null)
 			return null;
-		return com.atelie.ecommerce.domain.service.model.ServiceProviderConfig.builder().id(entity.getId())
+		return com.atelie.ecommerce.domain.service.model.ServiceProviderConfig.builder().configId(entity.getId())
 				.providerId(entity.getProviderId()).environment(entity.getEnvironment()).version(entity.getVersion())
 				.active(entity.isActive()).providerCode(entity.getProviderCode()).configJson(entity.getConfigJson())
 				.updatedAt(entity.getUpdatedAt()).build();

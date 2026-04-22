@@ -55,7 +55,7 @@ public class JpaSubscriptionPlanGateway implements SubscriptionPlanGateway {
 		if (entity == null)
 			return null;
 
-		return SubscriptionPlan.builder().id(entity.getId()).name(entity.getName()).type(entity.getType())
+		return SubscriptionPlan.builder().planId(entity.getId()).name(entity.getName()).type(entity.getType())
 				.description(entity.getDescription()).detailedDescription(entity.getDetailedDescription())
 				.imageUrl(entity.getImageUrl()).basePrice(entity.getBasePrice()).minProducts(entity.getMinProducts())
 				.maxProducts(entity.getMaxProducts()).isCouponPack(entity.getIsCouponPack())
@@ -65,7 +65,7 @@ public class JpaSubscriptionPlanGateway implements SubscriptionPlanGateway {
 				.createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt())
 				.frequencyRules(entity.getFrequencyRules() != null
 						? entity.getFrequencyRules().stream()
-								.map(r -> SubscriptionPlan.SubscriptionFrequencyRule.builder().id(r.getId())
+								.map(r -> SubscriptionPlan.SubscriptionFrequencyRule.builder().ruleId(r.getId())
 										.frequency(r.getFrequency()).discountPercentage(r.getDiscountPercentage())
 										.build())
 								.collect(Collectors.toList())
@@ -84,7 +84,7 @@ public class JpaSubscriptionPlanGateway implements SubscriptionPlanGateway {
 		if (plan == null)
 			return null;
 
-		SubscriptionPlanEntity entity = SubscriptionPlanEntity.builder().id(plan.getId()).name(plan.getName())
+		SubscriptionPlanEntity entity = SubscriptionPlanEntity.builder().planId(plan.getPlanId()).name(plan.getName())
 				.type(plan.getType()).description(plan.getDescription())
 				.detailedDescription(plan.getDetailedDescription()).imageUrl(plan.getImageUrl())
 				.basePrice(plan.getBasePrice()).minProducts(plan.getMinProducts()).maxProducts(plan.getMaxProducts())
@@ -92,10 +92,10 @@ public class JpaSubscriptionPlanGateway implements SubscriptionPlanGateway {
 				.couponDiscountPercentage(plan.getCouponDiscountPercentage())
 				.couponValidityDays(plan.getCouponValidityDays()).active(plan.getActive())
 				.createdAt(plan.getCreatedAt()).updatedAt(plan.getUpdatedAt()).build();
-
-		if (plan.getFrequencyRules() != null) {
-			entity.setFrequencyRules(plan.getFrequencyRules().stream()
-					.map(r -> SubscriptionFrequencyRuleEntity.builder().id(r.getId()).frequency(r.getFrequency())
+ 
+ 		if (plan.getFrequencyRules() != null) {
+ 			entity.setFrequencyRules(plan.getFrequencyRules().stream()
+ 					.map(r -> SubscriptionFrequencyRuleEntity.builder().ruleId(r.getRuleId()).frequency(r.getFrequency())
 							.discountPercentage(r.getDiscountPercentage()).plan(entity).build())
 					.collect(Collectors.toList()));
 		}
@@ -103,7 +103,7 @@ public class JpaSubscriptionPlanGateway implements SubscriptionPlanGateway {
 		if (plan.getProducts() != null) {
 			entity.setProducts(plan.getProducts().stream()
 					.map(p -> SubscriptionPlanProductEntity.builder()
-							.product(ProductEntity.builder().id(p.getProductId()).build()).quantity(p.getQuantity())
+							.product(ProductEntity.builder().identifier(p.getProductId()).build()).quantity(p.getQuantity())
 							.plan(entity).build())
 					.collect(Collectors.toList()));
 		}

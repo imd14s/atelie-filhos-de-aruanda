@@ -147,7 +147,6 @@ public class LocalStorageService implements MediaGateway, MediaStorageProvider {
 		});
 	}
 
-	@Override
 	public void delete(String assetUrl) {
 		if (assetUrl == null)
 			return;

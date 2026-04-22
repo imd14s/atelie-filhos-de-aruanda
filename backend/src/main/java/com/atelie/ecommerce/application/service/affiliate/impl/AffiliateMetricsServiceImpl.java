@@ -84,7 +84,7 @@ public class AffiliateMetricsServiceImpl implements AffiliateMetricsService {
 		List<AffiliateMetricsDTO> metricsList = new ArrayList<>();
 
 		for (Affiliate affiliate : affiliates) {
-			AffiliateMetricsDTO metrics = getDashboardMetrics(affiliate.getId());
+			AffiliateMetricsDTO metrics = getDashboardMetrics(affiliate.getAffiliateId());
 			metricsList.add(metrics);
 		}
 

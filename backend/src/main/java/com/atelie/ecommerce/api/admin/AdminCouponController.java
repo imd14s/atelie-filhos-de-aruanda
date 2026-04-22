@@ -52,28 +52,28 @@ public class AdminCouponController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(couponMapper.toResponse(couponService.create(coupon)));
 	}
 
-	@GetMapping("/{id}")
+	@GetMapping("/{entityId}")
 	public ResponseEntity<CouponResponseDTO> getById(@PathVariable UUID entityId) {
-		return couponService.findById(id).map(coupon -> ResponseEntity.ok(couponMapper.toResponse(coupon))).orElseThrow(
+		return couponService.findById(entityId).map(coupon -> ResponseEntity.ok(couponMapper.toResponse(coupon))).orElseThrow(
 				() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Cupom não encontrado."));
 	}
 
-	@PutMapping("/{id}")
+	@PutMapping("/{entityId}")
 	public ResponseEntity<CouponResponseDTO> update(@PathVariable UUID entityId,
 			@Valid @RequestBody CouponRequestDTO request) {
 		Coupon details = couponMapper.toEntity(request);
-		return ResponseEntity.ok(couponMapper.toResponse(couponService.update(id, details)));
+		return ResponseEntity.ok(couponMapper.toResponse(couponService.update(entityId, details)));
 	}
 
-	@PatchMapping("/{id}/status")
+	@PatchMapping("/{entityId}/status")
 	public ResponseEntity<CouponResponseDTO> updateStatus(@PathVariable UUID entityId,
 			@Valid @RequestBody CouponStatusRequest request) {
-		return ResponseEntity.ok(couponMapper.toResponse(couponService.updateStatus(id, request.getActive())));
+		return ResponseEntity.ok(couponMapper.toResponse(couponService.updateStatus(entityId, request.getActive())));
 	}
 
-	@DeleteMapping("/{id}")
+	@DeleteMapping("/{entityId}")
 	public ResponseEntity<Void> delete(@PathVariable UUID entityId) {
-		couponService.delete(id);
+		couponService.delete(entityId);
 		return ResponseEntity.noContent().build();
 	}
 }
