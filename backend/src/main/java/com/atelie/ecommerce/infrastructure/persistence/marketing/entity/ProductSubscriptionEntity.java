@@ -21,8 +21,8 @@ import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEnt
 public class ProductSubscriptionEntity {
 
 @Id
-    @Column(name = "id")
-    private UUID subscriptionId;
+@Column(name = "id")
+private UUID entityId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
@@ -51,16 +51,16 @@ public class ProductSubscriptionEntity {
 	private LocalDateTime updatedAt;
 
 @PrePersist
-    protected void onCreate() {
-        if (subscriptionId == null)
-            subscriptionId = UUID.randomUUID();
-        if (createdAt == null)
-            createdAt = LocalDateTime.now();
-        if (updatedAt == null)
-            updatedAt = LocalDateTime.now();
-        if (status == null)
-            status = "ACTIVE";
-    }
+protected void onCreate() {
+if (entityId == null)
+entityId = UUID.randomUUID();
+if (createdAt == null)
+createdAt = LocalDateTime.now();
+if (updatedAt == null)
+updatedAt = LocalDateTime.now();
+if (status == null)
+status = "ACTIVE";
+}
 
 	@PreUpdate
 	protected void onUpdate() {

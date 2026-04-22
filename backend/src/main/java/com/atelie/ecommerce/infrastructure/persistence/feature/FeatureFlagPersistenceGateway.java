@@ -45,8 +45,8 @@ public class FeatureFlagPersistenceGateway implements FeatureFlagGateway {
 		return toDomain(repository.save(entity));
 	}
 
-	private FeatureFlag toDomain(FeatureFlagEntity entity) {
-		return FeatureFlag.builder().id(entity.getId()).flagKey(entity.getFlagKey()).enabled(entity.isEnabled())
-				.valueJson(entity.getValueJson()).updatedAt(entity.getUpdatedAt()).build();
-	}
+private FeatureFlag toDomain(FeatureFlagEntity entity) {
+    return FeatureFlag.builder().id(entity.getFlagId()).flagKey(entity.getFlagKey()).enabled(entity.isEnabled())
+            .valueJson(entity.getValueJson()).updatedAt(entity.getUpdatedAt()).build();
+}
 }

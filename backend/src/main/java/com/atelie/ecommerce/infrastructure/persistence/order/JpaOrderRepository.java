@@ -49,8 +49,8 @@ public interface JpaOrderRepository extends JpaRepository<OrderEntity, UUID> {
 
 	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"items", "items.product", "items.variant",
 			"user"})
-	@Query("SELECT DISTINCT o FROM OrderEntity o WHERE o.documentExpiryDate <= :now")
-	java.util.List<OrderEntity> findOrdersWithExpiredDocuments(OffsetDateTime now);
+	@Query("SELECT DISTINCT o FROM OrderEntity o WHERE o.documentExpiryDate <= :currentDateTime")
+	java.util.List<OrderEntity> findOrdersWithExpiredDocuments(OffsetDateTime currentDateTime);
 
 	// --- Analytics Queries ---
 

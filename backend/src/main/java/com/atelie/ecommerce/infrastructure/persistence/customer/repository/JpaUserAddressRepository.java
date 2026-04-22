@@ -11,13 +11,13 @@ import com.atelie.ecommerce.infrastructure.persistence.customer.entity.UserAddre
 
 @Repository
 public interface JpaUserAddressRepository extends JpaRepository<UserAddressEntity, UUID> {
-    List<UserAddressEntity> findByUser_UserId(UUID userId);
+    List<UserAddressEntity> findByUserId(UUID userId);
 
-    List<UserAddressEntity> findByUser_UserIdAndIsDefaultTrue(UUID userId);
+    List<UserAddressEntity> findByUserIdAndIsDefaultTrue(UUID userId);
 
-    Optional<UserAddressEntity> findFirstByUser_UserIdOrderByIsDefaultDescCreatedAtDesc(UUID userId);
+    Optional<UserAddressEntity> findFirstByUserIdOrderByIsDefaultDescCreatedAtDesc(UUID userId);
 
-    void deleteAllByUser_UserId(UUID userId);
+    void deleteAllByUserId(UUID userId);
 
     // Compatibility aliases
     default List<UserAddressEntity> findByUserId(UUID userId) {

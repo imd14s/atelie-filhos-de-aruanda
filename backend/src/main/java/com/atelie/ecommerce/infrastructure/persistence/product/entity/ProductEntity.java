@@ -29,12 +29,12 @@ import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEnt
 public class ProductEntity {
 
 	@Builder
-	public ProductEntity(UUID id, Boolean active, Boolean alertEnabled, CategoryEntity category, UUID parentVariantId,
+	public ProductEntity(UUID identifier, Boolean active, Boolean alertEnabled, CategoryEntity category, UUID parentVariantId,
 			List<ProductVariantEntity> variants, Set<ProductMediaEntity> media, LocalDateTime createdAt,
 			LocalDateTime updatedAt, BigDecimal lastNotifiedPrice, String name, String description, BigDecimal price,
 			BigDecimal originalPrice, BigDecimal weight, BigDecimal height, BigDecimal width, BigDecimal length,
 			Integer stock) {
-		this.productId = id;
+		this.productId = identifier;
 		this.active = active != null ? active : false;
 		this.alertEnabled = alertEnabled != null ? alertEnabled : false;
 		this.category = category;
@@ -68,8 +68,8 @@ public class ProductEntity {
 		return productId;
 	}
 
-	public void setId(UUID id) {
-		this.productId = id;
+	public void setId(UUID identifier) {
+		this.productId = identifier;
 	}
 
 	private boolean active;

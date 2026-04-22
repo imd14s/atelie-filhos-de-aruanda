@@ -65,11 +65,11 @@ public class EmailQueuePersistenceGateway implements EmailQueueGateway {
 				.collect(Collectors.toList());
 	}
 
-	@Override
-	public List<EmailQueue> findPendingEmails(LocalDateTime now, LocalDateTime retryThreshold) {
-		return repository.findPendingEmails(now, retryThreshold).stream().map(mapper::toDomain)
-				.collect(Collectors.toList());
-	}
+@Override
+public List<EmailQueue> findPendingEmails(LocalDateTime currentTime, LocalDateTime retryThreshold) {
+return repository.findPendingEmails(currentTime, retryThreshold).stream().map(mapper::toDomain)
+.collect(Collectors.toList());
+}
 
 	@Override
 	public long countByStatusAndSentAtAfter(EmailQueue.EmailStatus status, LocalDateTime startOfDay) {

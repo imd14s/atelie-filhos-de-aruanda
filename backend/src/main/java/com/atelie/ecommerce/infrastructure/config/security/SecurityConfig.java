@@ -29,13 +29,13 @@ import com.atelie.ecommerce.infrastructure.security.JwtAuthenticationFilter;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-	private final JwtAuthenticationFilter jwtFilter;
-	private final Environment env;
+private final JwtAuthenticationFilter jwtFilter;
+private final Environment environment;
 
-	public SecurityConfig(JwtAuthenticationFilter jwtFilter, Environment env) {
-		this.jwtFilter = jwtFilter;
-		this.env = env;
-	}
+public SecurityConfig(JwtAuthenticationFilter jwtFilter, Environment environment) {
+    this.jwtFilter = jwtFilter;
+    this.environment = environment;
+}
 
 	/**
 	 * Metodologia: Spring Security 6 + Stateless JWT
@@ -179,8 +179,8 @@ public class SecurityConfig {
 	 */
 	@Bean
 	public CorsConfigurationSource corsConfigurationSource() {
-		String originsRaw = env.getProperty("CORS_ALLOWED_ORIGINS", "");
-		String patternsRaw = env.getProperty("CORS_ALLOWED_ORIGIN_PATTERNS", "");
+		String originsRaw = environment.getProperty("CORS_ALLOWED_ORIGINS", "");
+		String patternsRaw = environment.getProperty("CORS_ALLOWED_ORIGIN_PATTERNS", "");
 
 		List<String> allowedOrigins = splitCsv(originsRaw);
 		List<String> allowedOriginPatterns = splitCsv(patternsRaw);

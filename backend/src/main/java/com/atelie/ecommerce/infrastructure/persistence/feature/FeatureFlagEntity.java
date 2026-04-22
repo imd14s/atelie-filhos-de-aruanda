@@ -25,9 +25,10 @@ import jakarta.persistence.Table;
 @Builder
 public class FeatureFlagEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.AUTO)
-	private UUID id;
+@Id
+@GeneratedValue(strategy = GenerationType.AUTO)
+@Column(name = "id")
+private UUID flagId;
 
 	@Column(name = "flag_key", nullable = false, unique = true)
 	private String flagKey;
@@ -47,14 +48,14 @@ public class FeatureFlagEntity {
 		this.updatedAt = LocalDateTime.now();
 	}
 
-	// Manual Getters/Setters for robustness
-	public UUID getId() {
-		return id;
-	}
+// Manual Getters/Setters for robustness
+public UUID getFlagId() {
+    return flagId;
+}
 
-	public void setId(UUID id) {
-		this.id = id;
-	}
+public void setFlagId(UUID flagId) {
+    this.flagId = flagId;
+}
 
 	public String getFlagKey() {
 		return flagKey;

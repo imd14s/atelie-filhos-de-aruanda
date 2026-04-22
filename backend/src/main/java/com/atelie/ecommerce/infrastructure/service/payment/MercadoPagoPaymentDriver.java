@@ -23,22 +23,22 @@ import com.atelie.ecommerce.infrastructure.serviceengine.ServiceDriver;
 public class MercadoPagoPaymentDriver implements ServiceDriver {
 	private static final Logger log = LoggerFactory.getLogger(MercadoPagoPaymentDriver.class);
 
-	private final RestClient restClient;
-	private final Environment env;
+private final RestClient restClient;
+private final Environment environment;
 
-	@Value("${app.mercadopago.mode}")
-	private String mode;
+@Value("${app.mercadopago.mode}")
+private String mode;
 
-	@Value("${app.mercadopago.sandbox.access-token}")
-	private String sandboxAccessToken;
+@Value("${app.mercadopago.sandbox.access-token}")
+private String sandboxAccessToken;
 
-	@Value("${app.mercadopago.production.access-token}")
-	private String productionAccessToken;
+@Value("${app.mercadopago.production.access-token}")
+private String productionAccessToken;
 
-	public MercadoPagoPaymentDriver(Environment env, RestClient.Builder restClientBuilder) {
-		this.env = env;
-		this.restClient = restClientBuilder.build();
-	}
+public MercadoPagoPaymentDriver(Environment environment, RestClient.Builder restClientBuilder) {
+    this.environment = environment;
+    this.restClient = restClientBuilder.build();
+}
 
 	@Override
 	public String driverKey() {
@@ -523,7 +523,7 @@ String apiUrl = getBaseUrl() + "/v1/payments/" + paymentId + "/refunds";
 		return null;
 	}
 
-	private String getBaseUrl() {
-		return env.getRequiredProperty("MP_API_URL");
-	}
+private String getBaseUrl() {
+    return environment.getRequiredProperty("MP_API_URL");
+}
 }

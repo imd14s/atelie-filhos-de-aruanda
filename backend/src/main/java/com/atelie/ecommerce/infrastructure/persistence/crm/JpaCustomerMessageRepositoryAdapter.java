@@ -26,8 +26,8 @@ public class JpaCustomerMessageRepositoryAdapter implements CustomerMessageRepos
 	}
 
 	@Override
-	public Optional<CustomerMessage> findById(String id) {
-		return jpaRepository.findById(UUID.fromString(id)).map(this::toDomain);
+	public Optional<CustomerMessage> findById(String messageId) {
+		return jpaRepository.findById(UUID.fromString(messageId)).map(this::toDomain);
 	}
 
 	@Override
@@ -40,10 +40,10 @@ public class JpaCustomerMessageRepositoryAdapter implements CustomerMessageRepos
 		return jpaRepository.findByReplied(replied).stream().map(this::toDomain).collect(Collectors.toList());
 	}
 
-	private CustomerMessageEntity toEntity(CustomerMessage domain) {
-		CustomerMessageEntity entity = new CustomerMessageEntity();
-		if (domain.getId() != null)
-			entity.setId(UUID.fromString(domain.getId()));
+private CustomerMessageEntity toEntity(CustomerMessage domain) {
+    CustomerMessageEntity entity = new CustomerMessageEntity();
+    if (domain.getId() != null)
+        entity.setMessageId(UUID.fromString(domain.getId()));
 		entity.setName(domain.getName());
 		entity.setEmail(domain.getEmail());
 		entity.setSubject(domain.getSubject());
@@ -55,8 +55,8 @@ public class JpaCustomerMessageRepositoryAdapter implements CustomerMessageRepos
 		return entity;
 	}
 
-	private CustomerMessage toDomain(CustomerMessageEntity entity) {
-		return CustomerMessage.builder().id(entity.getId().toString()).name(entity.getName()).email(entity.getEmail())
+private CustomerMessage toDomain(CustomerMessageEntity entity) {
+    return CustomerMessage.builder().id(entity.getMessageId().toString()).name(entity.getName()).email(entity.getEmail())
 				.subject(entity.getSubject()).message(entity.getMessage()).reply(entity.getReply())
 				.replied(entity.isReplied()).createdAt(entity.getCreatedAt()).repliedAt(entity.getRepliedAt()).build();
 	}

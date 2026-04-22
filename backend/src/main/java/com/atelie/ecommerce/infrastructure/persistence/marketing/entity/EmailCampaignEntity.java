@@ -20,7 +20,7 @@ public class EmailCampaignEntity {
 @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id")
-    private UUID campaignId;
+    private UUID entityId;
 
 	@Column(nullable = false)
 	private String name;

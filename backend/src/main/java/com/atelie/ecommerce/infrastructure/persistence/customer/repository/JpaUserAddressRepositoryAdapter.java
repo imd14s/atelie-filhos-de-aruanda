@@ -28,8 +28,8 @@ public class JpaUserAddressRepositoryAdapter implements UserAddressRepository {
 	}
 
 	@Override
-	public Optional<UserAddress> findById(UUID id) {
-		return jpaRepository.findById(id).map(this::toDomain);
+	public Optional<UserAddress> findById(UUID identifier) {
+		return jpaRepository.findById(identifier).map(this::toDomain);
 	}
 
 	@Override
@@ -45,8 +45,8 @@ public class JpaUserAddressRepositoryAdapter implements UserAddressRepository {
 	}
 
 	@Override
-	public void deleteById(UUID id) {
-		jpaRepository.deleteById(id);
+	public void deleteById(UUID addressId) {
+		jpaRepository.deleteById(addressId);
 	}
 
 	private UserAddress toDomain(UserAddressEntity entity) {

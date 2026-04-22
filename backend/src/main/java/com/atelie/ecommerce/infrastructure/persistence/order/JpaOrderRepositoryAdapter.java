@@ -73,8 +73,8 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
 	}
 
 	@Override
-	public List<Order> findOrdersWithExpiredDocuments(OffsetDateTime now) {
-		return jpaRepository.findOrdersWithExpiredDocuments(now).stream().map(this::toDomain)
+	public List<Order> findOrdersWithExpiredDocuments(OffsetDateTime currentDateTime) {
+		return jpaRepository.findOrdersWithExpiredDocuments(currentDateTime).stream().map(this::toDomain)
 				.collect(Collectors.toList());
 	}
 

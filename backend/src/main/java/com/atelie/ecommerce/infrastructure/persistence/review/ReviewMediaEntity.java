@@ -11,9 +11,9 @@ import jakarta.persistence.*;
 @Data
 public class ReviewMediaEntity {
 
-    @Id
-    @Column(name = "id")
-    private UUID mediaId;
+@Id
+@Column(name = "id")
+private UUID entityId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "review_id")
@@ -24,9 +24,9 @@ public class ReviewMediaEntity {
 
 	private String type; // IMAGE, VIDEO
 
-    @PrePersist
-    protected void onCreate() {
-        if (mediaId == null)
-            mediaId = UUID.randomUUID();
-    }
+@PrePersist
+protected void onCreate() {
+if (id == null)
+id = UUID.randomUUID();
+}
 }

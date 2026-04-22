@@ -15,8 +15,8 @@ import jakarta.persistence.*;
 public class BlogCategoryEntity {
 
 @Id
-    @Column(name = "id")
-    private UUID categoryId;
+@Column(name = "id")
+private UUID entityId;
 
 	@Column(nullable = false)
 	private String name;
@@ -33,16 +33,16 @@ public class BlogCategoryEntity {
 	private LocalDateTime updatedAt;
 
 @PrePersist
-    protected void onCreate() {
-        if (categoryId == null)
-            categoryId = UUID.randomUUID();
-		if (createdAt == null)
-			createdAt = LocalDateTime.now();
-		if (updatedAt == null)
-			updatedAt = LocalDateTime.now();
-		if (active == null)
-			active = true;
-	}
+protected void onCreate() {
+if (id == null)
+id = UUID.randomUUID();
+if (createdAt == null)
+createdAt = LocalDateTime.now();
+if (updatedAt == null)
+updatedAt = LocalDateTime.now();
+if (active == null)
+active = true;
+}
 
 	@PreUpdate
 	protected void onUpdate() {

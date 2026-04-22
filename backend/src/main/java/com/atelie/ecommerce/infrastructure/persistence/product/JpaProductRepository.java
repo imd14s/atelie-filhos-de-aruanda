@@ -39,9 +39,9 @@ extends
     List<ProductEntity> findCriticalStock();
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"variants", "variants.media", "category"})
-    List<ProductEntity> findByCategory_Id(UUID categoryId);
+    List<ProductEntity> findByCategoryId(UUID categoryId);
 
-    Page<ProductEntity> findByCategory_Id(UUID categoryId, Pageable pageable);
+    Page<ProductEntity> findByCategoryId(UUID categoryId, Pageable pageable);
 
     @Query("SELECT p FROM ProductEntity p JOIN p.variants v WHERE LOWER(v.variantName) LIKE LOWER(CONCAT('%', :variantName, '%'))")
     Page<ProductEntity> findByNameContainingIgnoreCase(

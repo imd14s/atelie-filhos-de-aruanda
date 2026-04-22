@@ -37,8 +37,8 @@ public class ProductPersistenceGateway implements ProductGateway {
 	}
 
 	@Override
-	public List<Product> findAllById(List<UUID> ids) {
-		return repository.findAllById(ids).stream().map(mapper::toDomain).toList();
+	public List<Product> findAllById(List<UUID> identifiers) {
+		return repository.findAllById(identifiers).stream().map(mapper::toDomain).toList();
 	}
 
 	@Override

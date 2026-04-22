@@ -34,10 +34,10 @@ public class JpaProductSubscriptionGateway implements ProductSubscriptionGateway
 		return toDomain(saved);
 	}
 
-	@Override
-	public Optional<ProductSubscription> findById(UUID id) {
-		return repository.findById(id).map(this::toDomain);
-	}
+@Override
+public Optional<ProductSubscription> findById(UUID recordId) {
+return repository.findById(recordId).map(this::toDomain);
+}
 
 	@Override
 	public List<ProductSubscription> findByUserId(UUID userId) {

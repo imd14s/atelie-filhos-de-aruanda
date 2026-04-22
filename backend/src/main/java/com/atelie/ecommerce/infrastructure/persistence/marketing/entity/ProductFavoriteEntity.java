@@ -18,8 +18,8 @@ import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEnt
 @Builder
 public class ProductFavoriteEntity {
 
-	@EmbeddedId
-	private FavoriteId id;
+@EmbeddedId
+private FavoriteId favoriteId;
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@MapsId("userId")

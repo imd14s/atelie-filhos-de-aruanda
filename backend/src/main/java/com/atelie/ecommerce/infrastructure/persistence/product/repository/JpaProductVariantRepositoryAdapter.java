@@ -22,13 +22,13 @@ public class JpaProductVariantRepositoryAdapter implements ProductVariantReposit
 	private final com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository jpaProductRepository;
 
 	@Override
-	public Optional<ProductVariant> findById(UUID id) {
-		return jpaProductVariantRepository.findById(id).map(this::toDomain);
+	public Optional<ProductVariant> findById(UUID variantId) {
+		return jpaProductVariantRepository.findById(variantId).map(this::toDomain);
 	}
 
 	@Override
-	public Optional<ProductVariant> findBySku(String sku) {
-		return jpaProductVariantRepository.findBySku(sku).map(this::toDomain);
+	public Optional<ProductVariant> findBySku(String skuCode) {
+		return jpaProductVariantRepository.findBySku(skuCode).map(this::toDomain);
 	}
 
 	@Override

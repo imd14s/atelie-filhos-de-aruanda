@@ -24,8 +24,8 @@ public class CustomerMessageService {
 
 	@Transactional
 	public CustomerMessage receiveContactForm(CustomerMessage message) {
-		CustomerMessageEntity entity = new CustomerMessageEntity();
-		entity.setId(UUID.randomUUID());
+CustomerMessageEntity entity = new CustomerMessageEntity();
+entity.setMessageId(UUID.randomUUID());
 		entity.setName(message.getName());
 		entity.setEmail(message.getEmail());
 		entity.setSubject(message.getSubject());
@@ -85,8 +85,8 @@ public class CustomerMessageService {
 		return toDomain(saved);
 	}
 
-	private CustomerMessage toDomain(CustomerMessageEntity entity) {
-		return CustomerMessage.builder().id(entity.getId().toString()).name(entity.getName()).email(entity.getEmail())
+private CustomerMessage toDomain(CustomerMessageEntity entity) {
+    return CustomerMessage.builder().id(entity.getMessageId().toString()).name(entity.getName()).email(entity.getEmail())
 				.subject(entity.getSubject()).message(entity.getMessage()).reply(entity.getReply())
 				.createdAt(entity.getCreatedAt()).repliedAt(entity.getRepliedAt()).replied(entity.isReplied()).build();
 	}

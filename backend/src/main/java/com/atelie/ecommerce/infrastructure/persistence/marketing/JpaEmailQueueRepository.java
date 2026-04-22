@@ -14,10 +14,10 @@ import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailQue
 @Repository
 public interface JpaEmailQueueRepository extends JpaRepository<EmailQueueEntity, UUID> {
 
-	@Query("SELECT e FROM EmailQueueEntity e WHERE e.status = 'PENDING' AND e.scheduledAt <= :now "
-			+ "AND (e.lastAttemptAt IS NULL OR e.lastAttemptAt <= :retryThreshold) "
-			+ "ORDER BY e.priority DESC, e.scheduledAt ASC")
-	List<EmailQueueEntity> findPendingEmails(LocalDateTime now, LocalDateTime retryThreshold);
+@Query("SELECT e FROM EmailQueueEntity e WHERE e.status = 'PENDING' AND e.scheduledAt <= :currentTime "
++ "AND (e.lastAttemptAt IS NULL OR e.lastAttemptAt <= :retryThreshold) "
++ "ORDER BY e.priority DESC, e.scheduledAt ASC")
+List<EmailQueueEntity> findPendingEmails(LocalDateTime currentTime, LocalDateTime retryThreshold);
 
 	long countByStatusAndSentAtAfter(EmailQueue.EmailStatus status, LocalDateTime startOfDay);
 

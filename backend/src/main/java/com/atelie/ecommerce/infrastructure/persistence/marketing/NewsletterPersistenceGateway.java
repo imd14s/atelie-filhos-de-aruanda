@@ -40,15 +40,15 @@ public class NewsletterPersistenceGateway implements NewsletterGateway {
 		return repository.findAll(pageable).map(mapper::toDomain);
 	}
 
-	@Override
-	public boolean existsById(UUID id) {
-		return repository.existsById(id);
-	}
+@Override
+public boolean existsById(UUID recordId) {
+return repository.existsById(recordId);
+}
 
-	@Override
-	public void deleteById(UUID id) {
-		repository.deleteById(id);
-	}
+@Override
+public void deleteById(UUID recordId) {
+repository.deleteById(recordId);
+}
 
 	@Override
 	public NewsletterSubscriber saveEntity(NewsletterSubscriber subscriber) {

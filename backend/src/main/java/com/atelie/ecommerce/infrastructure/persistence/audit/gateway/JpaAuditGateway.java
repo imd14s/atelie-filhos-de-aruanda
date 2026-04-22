@@ -51,7 +51,7 @@ public class JpaAuditGateway implements AuditGateway {
 	}
 
 	private AuditLog toDomain(AuditLogEntity entity) {
-		return AuditLog.builder().id(entity.getId()).action(entity.getAction()).resource(entity.getResource())
+		return AuditLog.builder().id(entity.getLogId()).action(entity.getAction()).resource(entity.getResource())
 				.resourceId(entity.getResourceId()).details(entity.getDetails())
 				.performedByUserId(entity.getPerformedByUserId()).performedByUserName(entity.getPerformedByUserName())
 				.performedByUserEmail(entity.getPerformedByUserEmail()).tenantId(entity.getTenantId())

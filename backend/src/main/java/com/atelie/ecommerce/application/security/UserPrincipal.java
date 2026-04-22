@@ -11,7 +11,7 @@ import com.atelie.ecommerce.domain.auth.model.User;
 
 public class UserPrincipal implements UserDetails {
 
-	private final String id;
+	private final String identifier;
 	private final String name;
 	private final String email;
 	private final String password;
@@ -25,10 +25,10 @@ public class UserPrincipal implements UserDetails {
 	private final java.time.LocalDate birthDate;
 	private final String gender;
 
-	public UserPrincipal(String id, String name, String email, String password, String photoUrl, boolean active,
+	public UserPrincipal(String identifier, String name, String email, String password, String photoUrl, boolean active,
 			Collection<? extends GrantedAuthority> authorities, boolean subscribedNewsletter, String cellphone,
 			String document, String documentType, java.time.LocalDate birthDate, String gender) {
-		this.id = id;
+		this.identifier = identifier;
 		this.name = name;
 		this.email = email;
 		this.password = password;
@@ -55,9 +55,9 @@ public class UserPrincipal implements UserDetails {
 				user.getCellphone(), user.getDocument(), user.getDocumentType(), user.getBirthDate(), user.getGender());
 	}
 
-	public static UserPrincipal create(String id, String name, String email, String photoUrl,
+	public static UserPrincipal create(String identifier, String name, String email, String photoUrl,
 			Collection<? extends GrantedAuthority> authorities, boolean subscribedNewsletter) {
-		return new UserPrincipal(id, name, email, null, photoUrl, true, authorities, subscribedNewsletter, null, null,
+		return new UserPrincipal(identifier, name, email, null, photoUrl, true, authorities, subscribedNewsletter, null, null,
 				null, null, null);
 	}
 
@@ -66,7 +66,7 @@ public class UserPrincipal implements UserDetails {
 	}
 
 	public String getId() {
-		return id;
+		return identifier;
 	}
 
 	public String getName() {

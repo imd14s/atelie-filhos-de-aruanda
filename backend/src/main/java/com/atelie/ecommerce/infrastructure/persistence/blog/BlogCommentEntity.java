@@ -15,8 +15,8 @@ import jakarta.persistence.*;
 public class BlogCommentEntity {
 
 @Id
-    @Column(name = "id")
-    private UUID commentId;
+@Column(name = "id")
+private UUID entityId;
 
 	@Column(name = "post_id", nullable = false)
 	private UUID postId;
@@ -40,12 +40,12 @@ public class BlogCommentEntity {
 	private LocalDateTime repliedAt;
 
 @PrePersist
-    protected void onCreate() {
-        if (commentId == null)
-            commentId = UUID.randomUUID();
-		if (createdAt == null)
-			createdAt = LocalDateTime.now();
-		if (status == null)
-			status = "PENDING";
-	}
+protected void onCreate() {
+if (id == null)
+id = UUID.randomUUID();
+if (createdAt == null)
+createdAt = LocalDateTime.now();
+if (status == null)
+status = "PENDING";
+}
 }

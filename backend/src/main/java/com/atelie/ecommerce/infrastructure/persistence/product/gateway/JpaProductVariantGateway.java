@@ -20,7 +20,7 @@ public class JpaProductVariantGateway implements ProductVariantGateway {
 	private final ProductPersistenceMapper mapper;
 
 	@Override
-	public Optional<ProductVariant> findById(UUID id) {
-		return variantRepository.findById(id).map(mapper::toDomainVariant);
+	public Optional<ProductVariant> findById(UUID variantId) {
+		return variantRepository.findById(variantId).map(mapper::toDomainVariant);
 	}
 }

@@ -23,8 +23,9 @@ import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEnt
 @ToString(exclude = {"product", "user"})
 public class AnalyticsEventEntity {
 
-	@Id
-	private UUID id;
+@Id
+@Column(name = "id")
+private UUID eventId;
 
 	@Column(name = "event_type", nullable = false)
 	private String eventType; // VIEW, CART_ADD, PURCHASE, FULLSCREEN, MOUSE_STAY
@@ -62,13 +63,13 @@ public class AnalyticsEventEntity {
 	@Column(name = "created_at", nullable = false)
 	private LocalDateTime createdAt;
 
-	@PrePersist
-	protected void onCreate() {
-		if (id == null) {
-			id = UUID.randomUUID();
-		}
-		if (createdAt == null) {
-			createdAt = LocalDateTime.now();
-		}
-	}
+@PrePersist
+protected void onCreate() {
+    if (eventId == null) {
+        eventId = UUID.randomUUID();
+    }
+    if (createdAt == null) {
+        createdAt = LocalDateTime.now();
+    }
+}
 }

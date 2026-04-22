@@ -12,8 +12,9 @@ import jakarta.persistence.*;
 @Data
 public class CustomerMessageEntity {
 
-	@Id
-	private UUID id;
+@Id
+@Column(name = "id")
+private UUID messageId;
 
 	@Column(nullable = false)
 	private String name;
@@ -38,11 +39,11 @@ public class CustomerMessageEntity {
 
 	private boolean replied;
 
-	@PrePersist
-	protected void onCreate() {
-		if (id == null)
-			id = UUID.randomUUID();
-		if (createdAt == null)
-			createdAt = LocalDateTime.now();
-	}
+@PrePersist
+protected void onCreate() {
+    if (messageId == null)
+        messageId = UUID.randomUUID();
+    if (createdAt == null)
+        createdAt = LocalDateTime.now();
+}
 }

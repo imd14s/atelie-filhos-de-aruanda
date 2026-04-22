@@ -12,7 +12,7 @@ import org.springframework.data.domain.Pageable;
 import com.atelie.ecommerce.domain.order.model.Order;
 
 public interface OrderRepository {
-	Optional<Order> findById(String id);
+	Optional<Order> findById(String identifier);
 
 	Optional<Order> findByExternalIdAndSource(String externalId, String source);
 
@@ -32,7 +32,7 @@ public interface OrderRepository {
 
 	List<Order> findByCreatedAtAfter(OffsetDateTime date);
 
-	List<Order> findOrdersWithExpiredDocuments(OffsetDateTime now);
+	List<Order> findOrdersWithExpiredDocuments(OffsetDateTime currentDateTime);
 
 	BigDecimal sumTotalSalesByAffiliate(UUID affiliateId);
 

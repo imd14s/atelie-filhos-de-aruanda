@@ -11,7 +11,7 @@ import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.Subsc
 
 @Repository
 public interface JpaMarketingSubscriptionRepository extends JpaRepository<SubscriptionEntity, UUID> {
-	List<SubscriptionEntity> findByStatusAndNextBillingAtLessThanEqual(String status, LocalDateTime now);
+List<SubscriptionEntity> findByStatusAndNextBillingAtLessThanEqual(String status, LocalDateTime currentTime);
 
 	List<SubscriptionEntity> findByUserId(UUID userId);
 }

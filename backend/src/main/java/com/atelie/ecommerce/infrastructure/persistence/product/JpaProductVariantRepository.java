@@ -20,11 +20,11 @@ public interface JpaProductVariantRepository extends JpaRepository<ProductVarian
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT v FROM ProductVariantEntity v WHERE v.variantId = ?1")
-    Optional<ProductVariantEntity> findByIdWithLock(UUID id);
+    Optional<ProductVariantEntity> findByIdWithLock(UUID identifier);
 
-    List<ProductVariantEntity> findByProduct_ProductId(UUID productId);
+    List<ProductVariantEntity> findByProductId(UUID productId);
 
-    Page<ProductVariantEntity> findByProduct_ProductId(UUID productId, Pageable pageable);
+    Page<ProductVariantEntity> findByProductId(UUID productId, Pageable pageable);
 
     boolean existsByProductSku(String productSku);
 
@@ -48,16 +48,16 @@ public interface JpaProductVariantRepository extends JpaRepository<ProductVarian
     void resetMainVariant(@Param("productId") UUID productId);
 
     // Compatibility aliases
-    default boolean existsBySku(String sku) {
-        return existsByProductSku(sku);
+    default boolean existsBySku(String stockKeepingUnit) {
+        return existsByProductSku(stockKeepingUnit);
     }
 
-    default Optional<ProductVariantEntity> findBySku(String sku) {
-        return findByProductSku(sku);
+    default Optional<ProductVariantEntity> findBySku(String stockKeepingUnit) {
+        return findByProductSku(stockKeepingUnit);
     }
 
-    default boolean existsBySkuAndIdNot(String sku, UUID id) {
-        return existsByProductSkuAndVariantIdNot(sku, id);
+    default boolean existsBySkuAndIdNot(String stockKeepingUnit, UUID identifier) {
+        return existsByProductSkuAndVariantIdNot(stockKeepingUnit, identifier);
     }
 
     default List<ProductVariantEntity> findByProductId(UUID productId) {

@@ -29,9 +29,10 @@ import com.atelie.ecommerce.domain.audit.model.AuditResource;
 @AllArgsConstructor
 public class AuditLogEntity {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	private UUID id;
+@Id
+@GeneratedValue(strategy = GenerationType.UUID)
+@Column(name = "id")
+private UUID logId;
 
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false)

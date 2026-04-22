@@ -3,6 +3,7 @@ package com.atelie.ecommerce.infrastructure.persistence.marketing.mapper;
 import java.util.List;
 
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.NewsletterSubscriberEntity;
@@ -11,7 +12,7 @@ import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.Newslett
  * Mapper para conversão entre o modelo de domínio NewsletterSubscriber e a
  * entidade NewsletterSubscriberEntity.
  */
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = {}, imports = {java.util.UUID.class})
 public interface NewsletterPersistenceMapper {
 
 	/**
@@ -21,7 +22,8 @@ public interface NewsletterPersistenceMapper {
 	 *            Entidade de banco de dados.
 	 * @return Modelo de domínio.
 	 */
-	NewsletterSubscriber toDomain(NewsletterSubscriberEntity entity);
+	@Mapping(source = "entityId", target = "subscriberId")
+    NewsletterSubscriber toDomain(NewsletterSubscriberEntity entity);
 
 	/**
 	 * Converte um modelo de domínio para a entidade de infraestrutura.
@@ -30,7 +32,8 @@ public interface NewsletterPersistenceMapper {
 	 *            Modelo de domínio.
 	 * @return Entidade de banco de dados.
 	 */
-	NewsletterSubscriberEntity toEntity(NewsletterSubscriber domain);
+	@Mapping(source = "subscriberId", target = "entityId")
+    NewsletterSubscriberEntity toEntity(NewsletterSubscriber domain);
 
 	/**
 	 * Converte uma lista de entidades para uma lista de modelos de domínio.

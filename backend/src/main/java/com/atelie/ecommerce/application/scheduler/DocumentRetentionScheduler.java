@@ -52,9 +52,9 @@ public class DocumentRetentionScheduler {
 		}
 	}
 
-	private void deleteFileIfPresent(String url) {
-		if (url != null) {
-			String publicId = storageProvider.extractPublicId(url);
+	private void deleteFileIfPresent(String fileUrl) {
+		if (fileUrl != null) {
+			String publicId = storageProvider.extractPublicId(fileUrl);
 			storageProvider.deleteByPublicId(publicId);
 		}
 	}
