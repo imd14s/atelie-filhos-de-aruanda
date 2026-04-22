@@ -3,17 +3,12 @@ package com.atelie.ecommerce.api.catalog.product.mapper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
-
 import org.springframework.stereotype.Component;
-
 import com.atelie.ecommerce.application.dto.catalog.product.ProductMediaResponse;
 import com.atelie.ecommerce.application.dto.catalog.product.ProductResponse;
 import com.atelie.ecommerce.application.dto.catalog.product.ProductVariantResponse;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
-
-
-
 
 
 
@@ -29,7 +24,7 @@ public class ProductResponseMapper {
                 : buildMediaResponse(product.getImageUrl(), images);
 
         return ProductResponse.builder()
-                .id(product.getId())
+                .productId(product.getProductId())
                 .name(product.getName())
                 .description(product.getDescription())
                 .price(product.getPrice())
@@ -62,7 +57,7 @@ public class ProductResponseMapper {
                 : buildMediaResponse(variant.getImageUrl(), images);
 
         return ProductVariantResponse.builder()
-                .id(variant.getId())
+                .variantId(variant.getId())
                 .sku(variant.getSku())
                 .gtin(variant.getGtin())
                 .name(variant.getName())
@@ -89,7 +84,7 @@ public class ProductResponseMapper {
     private List<ProductMediaResponse> mapDomainMediaToResponse(List<com.atelie.ecommerce.domain.catalog.model.ProductMedia> mediaList) {
         if (mediaList == null) return new ArrayList<>();
         return mediaList.stream().map(m -> ProductMediaResponse.builder()
-                .url(m.getUrl())
+                .mediaUrl(m.getUrl())
                 .type(m.getType())
                 .isMain(m.isMain())
                 .build()).collect(Collectors.toList());
@@ -99,16 +94,16 @@ public class ProductResponseMapper {
         if (images == null) return new ArrayList<>();
         return images.stream()
                 .filter(java.util.Objects::nonNull)
-                .map(url -> {
+                .map(mediaUrl -> {
                     String type = "IMAGE";
-                    String lower = url.toLowerCase();
+                    String lower = mediaUrl.toLowerCase();
                     if (lower.endsWith(".mp4") || lower.endsWith(".webm") || lower.endsWith(".mov")) {
                         type = "VIDEO";
                     }
                     return ProductMediaResponse.builder()
-                            .url(url)
+                            .mediaUrl(mediaUrl)
                             .type(type)
-                            .isMain(url.equals(mainImageUrl))
+                            .isMain(mediaUrl.equals(mainImageUrl))
                             .build();
                 }).collect(Collectors.toList());
     }

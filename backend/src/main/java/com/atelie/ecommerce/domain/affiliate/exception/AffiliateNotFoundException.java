@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.affiliate.exception;
 
-import com.atelie.ecommerce.domain.exception.NotFoundException;
 
+import com.atelie.ecommerce.domain.exception.NotFoundException;
 /**
  * Exception thrown when a affiliate is not found in the system.
  * 

@@ -1,9 +1,8 @@
 package com.atelie.ecommerce.domain.marketing.model.vo;
 
+
 import java.math.BigDecimal;
-
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
-
 public record CouponValidationResult(
     boolean valid,
     String message,

@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.application.service.subscription;
 
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -8,7 +9,6 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.application.service.shipping.J3FlexCepService;
 import com.atelie.ecommerce.domain.exception.BusinessException;
@@ -23,9 +23,7 @@ import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.Subsc
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionItemEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionPlanRepository;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionRepository;
-
 import lombok.RequiredArgsConstructor;
-
 /**
  * Serviço de aplicação para gestão de assinaturas (CP-1.5).
  * Refatorado para isolar a infraestrutura e retornar Modelos de Domínio.

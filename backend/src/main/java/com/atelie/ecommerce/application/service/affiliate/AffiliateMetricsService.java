@@ -1,11 +1,10 @@
 package com.atelie.ecommerce.application.service.affiliate;
 
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
-
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateMetricsDTO;
-
 /**
  * Interface para o serviço de métricas de Affiliate.
  * Define os contratos para operações de métricas.

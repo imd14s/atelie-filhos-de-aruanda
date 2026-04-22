@@ -7,10 +7,6 @@ import org.springframework.web.bind.annotation.*;
 import com.atelie.ecommerce.application.dto.subscription.ActiveSubscriptionsPageResponse;
 import com.atelie.ecommerce.application.service.subscription.AdminActiveSubscriptionsService;
 
-
-
-
-
 /**
  * Controller for admin operations on subscriptions.
  * Provides endpoints for managing and viewing active subscriptions.

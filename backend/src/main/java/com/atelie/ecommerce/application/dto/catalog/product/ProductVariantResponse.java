@@ -1,21 +1,17 @@
 package com.atelie.ecommerce.application.dto.catalog.product;
 
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
-
 import com.fasterxml.jackson.annotation.JsonProperty;
-
 import lombok.Builder;
 import lombok.Data;
-
-
-
 @Data
 @Builder
 public class ProductVariantResponse {
-    private UUID id;
+    private UUID variantId;
     private String sku;
     private String gtin;
     private BigDecimal price;

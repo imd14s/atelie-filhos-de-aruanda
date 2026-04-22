@@ -3,14 +3,12 @@ package com.atelie.ecommerce.api.subscription;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
-
+import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-
 import com.atelie.ecommerce.application.dto.subscription.SubscriptionFrequencyRuleResponse;
 import com.atelie.ecommerce.application.dto.subscription.SubscriptionPlanProductResponse;
 import com.atelie.ecommerce.application.dto.subscription.SubscriptionPlanRequest;
@@ -21,11 +19,6 @@ import com.atelie.ecommerce.application.service.subscription.SubscriptionPlanSer
 import com.atelie.ecommerce.application.service.subscription.SubscriptionPriceCalculator.PriceBreakdown;
 import com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanTemplateEntity;
-
-
-
-
-
 
 @RestController
 @RequestMapping("/api/subscription-plans")
@@ -51,9 +44,9 @@ public class SubscriptionPlanController {
                 .collect(Collectors.toList()));
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<SubscriptionPlanResponse> getById(@PathVariable UUID id) {
-        return ResponseEntity.ok(toResponse(planService.getById(id)));
+    @GetMapping("/{entityId}")
+    public ResponseEntity<SubscriptionPlanResponse> getById(@PathVariable UUID entityId) {
+        return ResponseEntity.ok(toResponse(planService.getById(entityId)));
     }
 
     @PostMapping(consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
@@ -63,28 +56,28 @@ public class SubscriptionPlanController {
         return ResponseEntity.ok(toResponse(planService.save(toDomain(request), image)));
     }
 
-    @PutMapping(value = "/{id}", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
+    @PutMapping(value = "/{entityId}", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
     public ResponseEntity<SubscriptionPlanResponse> update(
-            @PathVariable UUID id,
+            @PathVariable UUID entityId,
             @RequestPart("plan") SubscriptionPlanRequest request,
             @RequestPart(value = "image", required = false) MultipartFile image) {
         SubscriptionPlan domain = toDomain(request);
-        domain.setId(id);
+        domain.setId(entityId);
         return ResponseEntity.ok(toResponse(planService.save(domain, image)));
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        planService.delete(id);
+    @DeleteMapping("/{entityId}")
+    public ResponseEntity<Void> delete(@PathVariable UUID entityId) {
+        planService.delete(entityId);
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/{id}/calculate")
+    @PostMapping("/{entityId}/calculate")
     public ResponseEntity<SubscriptionPriceCalculateResponse> calculate(
-            @PathVariable UUID id,
+            @PathVariable UUID entityId,
             @RequestBody SubscriptionPriceCalculateRequest request) {
 
-        SubscriptionPlan plan = planService.getById(id);
+        SubscriptionPlan plan = planService.getById(entityId);
 
         List<SubscriptionPlan.SubscriptionPlanProduct> selectedProducts = null;
         if (request.getSelectedProducts() != null && !request.getSelectedProducts().isEmpty()) {
@@ -100,7 +93,7 @@ public class SubscriptionPlanController {
         Boolean includeShipping = request.getIncludeShippingInTotal() != null ? request.getIncludeShippingInTotal() : true;
 
         PriceBreakdown breakdown = planService.calculatePrice(
-                id,
+                entityId,
                 request.getFrequency(),
                 selectedProducts,
                 shippingCost,
@@ -203,16 +196,16 @@ return SubscriptionPlanResponse.builder()
 .build();
 }
 
-@GetMapping("/{id}/templates")
-public ResponseEntity<List<SubscriptionPlanTemplateEntity>> getTemplates(@PathVariable UUID id) {
-return ResponseEntity.ok(planService.getTemplatesByPlanId(id));
+@GetMapping("/{entityId}/templates")
+public ResponseEntity<List<SubscriptionPlanTemplateEntity>> getTemplates(@PathVariable UUID entityId) {
+return ResponseEntity.ok(planService.getTemplatesByPlanId(entityId));
 }
 
-@PostMapping("/{id}/templates")
+@PostMapping("/{entityId}/templates")
 public ResponseEntity<SubscriptionPlanTemplateEntity> createTemplate(
-        @PathVariable UUID id,
+        @PathVariable UUID entityId,
         @RequestBody SubscriptionPlanTemplateEntity template) {
-return ResponseEntity.ok(planService.createTemplate(id, template));
+return ResponseEntity.ok(planService.createTemplate(entityId, template));
 }
 
 @GetMapping("/templates/{templateId}")

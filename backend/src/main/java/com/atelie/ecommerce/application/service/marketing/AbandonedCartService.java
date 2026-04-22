@@ -1,12 +1,12 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+
 import java.util.ArrayList;
 
-import com.atelie.ecommerce.domain.marketing.gateway.AbandonedCartGateway;
-import com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import com.atelie.ecommerce.domain.marketing.gateway.AbandonedCartGateway;
+import com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig;
 @Service
 public class AbandonedCartService {
 

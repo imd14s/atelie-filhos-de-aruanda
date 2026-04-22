@@ -1,9 +1,9 @@
 package com.atelie.ecommerce.api.subscription;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
-
+import java.util.UUID;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,18 +15,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.atelie.ecommerce.api.subscription.mapper.UserSubscriptionMapper;
 import com.atelie.ecommerce.application.dto.subscription.SubscriptionRequestDTO;
 import com.atelie.ecommerce.application.dto.subscription.UserSubscriptionResponse;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.subscription.UserSubscriptionService;
-
-import jakarta.validation.Valid;
-
-
-
-
 
 /**
  * Controller para gestão de assinaturas do usuário autenticado.
@@ -74,7 +67,7 @@ public class UserSubscriptionController {
     }
 
     @PatchMapping("/{id}/status")
-    public ResponseEntity<UserSubscriptionResponse> updateStatus(@AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID id, @RequestParam String status) {
+    public ResponseEntity<UserSubscriptionResponse> updateStatus(@AuthenticationPrincipal UserPrincipal principal, @PathVariable UUID entityId, @RequestParam String status) {
         UUID userId = UUID.fromString(principal.getId());
         boolean isAdmin = principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
         return ResponseEntity.ok(subscriptionMapper.toResponse(subscriptionService.updateStatus(userId, id, status, isAdmin)));

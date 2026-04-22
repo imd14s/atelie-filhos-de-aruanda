@@ -1,15 +1,13 @@
 package com.atelie.ecommerce.infrastructure.service.webhook;
 
+
 import java.util.HashMap;
 import java.util.Map;
-
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestTemplate;
-
 import com.atelie.ecommerce.infrastructure.serviceengine.ServiceDriver;
-
 // Classe base abstrata (não é mais @Component direto)
 public abstract class GenericWebhookDriver implements ServiceDriver {
 

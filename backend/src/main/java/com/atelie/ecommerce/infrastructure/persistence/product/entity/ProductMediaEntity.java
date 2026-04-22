@@ -1,12 +1,12 @@
 package com.atelie.ecommerce.infrastructure.persistence.product.entity;
 
+
+import java.time.LocalDateTime;
+import java.util.UUID;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
-import java.time.LocalDateTime;
-import java.util.UUID;
-
 @Entity
 @Table(name = "product_media")
 @Getter

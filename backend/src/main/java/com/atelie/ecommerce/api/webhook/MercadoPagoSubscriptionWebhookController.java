@@ -1,12 +1,14 @@
 package com.atelie.ecommerce.api.webhook;
+
 import java.util.Map;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoSecurityService;
 import com.atelie.ecommerce.application.service.subscription.SubscriptionRenewalService;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionRepository;
+
 
 
 @RestController
@@ -51,8 +53,8 @@ public class MercadoPagoSubscriptionWebhookController {
                 case "payment" -> handlePayment(root);
                 default -> log.warn("[MercadoPagoWebhook] Topic não tratado: {}", topic);
             }
-        } catch (Exception e) {
-            log.error("[MercadoPagoWebhook] Erro ao processar webhook: {}", e.getMessage(), e);
+        } catch (Exception entity) {
+            log.error("[MercadoPagoWebhook] Erro ao processar webhook: {}", entity.getMessage(), entity);
             return ResponseEntity.ok(Map.of("status", "error_logged")); 
         }
 
@@ -72,7 +74,7 @@ public class MercadoPagoSubscriptionWebhookController {
                     subscriptionRepository.save(sub);
                     log.info("[MercadoPagoWebhook] Assinatura {} vinculada ao MP {}", subId, mpSubscriptionId);
                 });
-            } catch (IllegalArgumentException e) {
+            } catch (IllegalArgumentException entity) {
                 log.warn("[MercadoPagoWebhook] External reference inválido: {}", externalReference);
             }
         }

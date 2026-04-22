@@ -1,15 +1,8 @@
 package com.atelie.ecommerce.api.marketing;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
-
-import com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO;
-import com.atelie.ecommerce.application.dto.marketing.FavoriteRequest;
-import com.atelie.ecommerce.application.dto.marketing.FavoriteResponseDTO;
-import com.atelie.ecommerce.application.security.UserPrincipal;
-import com.atelie.ecommerce.application.service.marketing.ProductFavoriteService;
-import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
+import java.util.UUID;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -17,11 +10,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO;
+import com.atelie.ecommerce.application.dto.marketing.FavoriteRequest;
+import com.atelie.ecommerce.application.dto.marketing.FavoriteResponseDTO;
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.marketing.ProductFavoriteService;
+import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
 
-
- 
- 
- 
 /**
  * Controller para gestão de produtos favoritos (CP-1.5).
  */

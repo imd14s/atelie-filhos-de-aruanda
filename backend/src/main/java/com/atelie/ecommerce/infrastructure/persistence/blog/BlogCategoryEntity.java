@@ -1,12 +1,11 @@
 package com.atelie.ecommerce.infrastructure.persistence.blog;
 
-import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
-
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 @Entity
 @Table(name = "blog_categories")
 @Getter

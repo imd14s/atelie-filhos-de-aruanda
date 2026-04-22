@@ -1,4 +1,12 @@
 package com.atelie.ecommerce.api.subscription;
+
+import java.util.List;
+import java.util.UUID;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
 import com.atelie.ecommerce.application.dto.subscription.SubscriptionCustomizationCalculateResponse;
 import com.atelie.ecommerce.application.dto.subscription.SubscriptionCustomizationRequest;
 import com.atelie.ecommerce.application.dto.subscription.SubscriptionCustomizationResponse;
@@ -8,17 +16,6 @@ import com.atelie.ecommerce.domain.exception.ForbiddenException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionCustomizationEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionCustomizationRepository;
-import jakarta.validation.Valid;
-import java.util.List;
-import java.util.UUID;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
-
-
-
-
 
 @RestController
 @RequestMapping("/api/subscription-customizations")
@@ -34,18 +31,18 @@ public class SubscriptionCustomizationController {
         this.customizationRepository = customizationRepository;
     }
 
-    @GetMapping("/{id}/templates")
-    public ResponseEntity<List<SubscriptionCustomizationResponse>> getTemplates(@PathVariable UUID id) {
-        return ResponseEntity.ok(customizationService.getTemplatesByPlanId(id));
+    @GetMapping("/{entityId}/templates")
+    public ResponseEntity<List<SubscriptionCustomizationResponse>> getTemplates(@PathVariable UUID entityId) {
+        return ResponseEntity.ok(customizationService.getTemplatesByPlanId(entityId));
     }
 
-    @PostMapping("/{id}/customize")
+    @PostMapping("/{entityId}/customize")
     public ResponseEntity<SubscriptionCustomizationResponse> customize(
-            @PathVariable UUID id,
+            @PathVariable UUID entityId,
             @Valid @RequestBody SubscriptionCustomizationRequest request,
             @AuthenticationPrincipal UserPrincipal principal) {
         UUID userId = UUID.fromString(principal.getId());
-        return ResponseEntity.ok(customizationService.customize(id, request, userId));
+        return ResponseEntity.ok(customizationService.customize(entityId, request, userId));
     }
 
     @GetMapping("/customize/calculate")
@@ -73,20 +70,20 @@ public class SubscriptionCustomizationController {
         return ResponseEntity.ok(customizationService.getUserCustomizations(userId));
     }
 
-    @GetMapping("/customizations/{id}")
+    @GetMapping("/customizations/{entityId}")
     public ResponseEntity<SubscriptionCustomizationResponse> getCustomization(
-            @PathVariable UUID id,
+            @PathVariable UUID entityId,
             @AuthenticationPrincipal UserPrincipal principal) {
         UUID userId = UUID.fromString(principal.getId());
         
         // IDOR Protection: Verify ownership
-        SubscriptionCustomizationEntity customization = customizationRepository.findById(id)
+        SubscriptionCustomizationEntity customization = customizationRepository.findById(entityId)
                 .orElseThrow(() -> new NotFoundException("Personalização não encontrada"));
         
         if (customization.getUser() == null || !customization.getUser().getId().equals(userId)) {
             throw new ForbiddenException("Acesso não autorizado a esta personalização");
         }
         
-        return ResponseEntity.ok(customizationService.getCustomization(id, userId));
+        return ResponseEntity.ok(customizationService.getCustomization(entityId, userId));
     }
 }

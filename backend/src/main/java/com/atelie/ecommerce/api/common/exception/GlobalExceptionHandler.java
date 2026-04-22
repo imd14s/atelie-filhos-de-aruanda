@@ -2,21 +2,19 @@ package com.atelie.ecommerce.api.common.exception;
 
 import java.util.HashMap;
 import java.util.Map;
-
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
-import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
-
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import com.atelie.ecommerce.application.dto.common.ErrorResponse;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.ConflictException;
@@ -27,14 +25,10 @@ import com.atelie.ecommerce.domain.exception.MediaStorageException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.exception.UnauthorizedException;
 
-
-
-
-
 /**
  * Handler global de exceções para a API.
  * 
- * Captura todas as exceções e retorna respostas padronizadas seguindo RFC 7807.
+ * Captura todas as exceções entity retorna respostas padronizadas seguindo RFC 7807.
  */
 @Slf4j
 @RestControllerAdvice
@@ -58,11 +52,11 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(MethodArgumentNotValidException.class)
         public ResponseEntity<ErrorResponse> handleValidationErrors(
-                        MethodArgumentNotValidException ex,
+                        MethodArgumentNotValidException exception,
                         HttpServletRequest request) {
 
                 Map<String, String> errors = new HashMap<>();
-                ex.getBindingResult().getAllErrors().forEach(error -> {
+                exception.getBindingResult().getAllErrors().forEach(error -> {
                         String fieldName = error.getObjectName();
                         String errorMessage = error.getDefaultMessage();
                         
@@ -97,11 +91,11 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(jakarta.validation.ConstraintViolationException.class)
         public ResponseEntity<ErrorResponse> handleConstraintViolation(
-                jakarta.validation.ConstraintViolationException ex,
+                jakarta.validation.ConstraintViolationException exception,
                 HttpServletRequest request) {
 
             Map<String, String> errors = new HashMap<>();
-            ex.getConstraintViolations().forEach(violation -> {
+            exception.getConstraintViolations().forEach(violation -> {
                 String propertyPath = violation.getPropertyPath().toString();
                 String message = violation.getMessage();
                 errors.put(propertyPath, message);
@@ -125,10 +119,10 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(HttpMessageNotReadableException.class)
         public ResponseEntity<ErrorResponse> handleMessageNotReadable(
-                        HttpMessageNotReadableException ex,
+                        HttpMessageNotReadableException exception,
                         HttpServletRequest request) {
 
-                log.warn("Erro de desserialização JSON (400 Bad Request): {}", ex.getMessage());
+                log.warn("Erro de desserialização JSON (400 Bad Request): {}", exception.getMessage());
 
                 ErrorResponse response = new ErrorResponse(
                                 "about:blank",
@@ -147,11 +141,11 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(MethodArgumentTypeMismatchException.class)
         public ResponseEntity<ErrorResponse> handleTypeMismatch(
-                        MethodArgumentTypeMismatchException ex,
+                        MethodArgumentTypeMismatchException exception,
                         HttpServletRequest request) {
 
                 String message = String.format("O parâmetro '%s' possui um formato inválido: '%s'", 
-                        ex.getName(), ex.getValue());
+                        exception.getName(), exception.getValue());
                 
                 log.warn("Erro de conversão de parâmetro (400 Bad Request): {}", message);
 
@@ -172,14 +166,14 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(NoHandlerFoundException.class)
         public ResponseEntity<ErrorResponse> handleNoHandlerFound(
-                        NoHandlerFoundException ex,
+                        NoHandlerFoundException exception,
                         HttpServletRequest request) {
 
                 ErrorResponse response = new ErrorResponse(
                                 "about:blank",
                                 "Recurso Não Encontrado",
                                 HttpStatus.NOT_FOUND.value(),
-                                "A rota solicitada não existe: " + ex.getRequestURL(),
+                                "A rota solicitada não existe: " + exception.getRequestURL(),
                                 request.getRequestURI());
 
                 error4xxCounter.increment();
@@ -192,14 +186,14 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(NotFoundException.class)
         public ResponseEntity<ErrorResponse> handleNotFound(
-                        NotFoundException ex,
+                        NotFoundException exception,
                         HttpServletRequest request) {
 
                 ErrorResponse response = new ErrorResponse(
                                 "about:blank",
                                 "Recurso Não Encontrado",
                                 HttpStatus.NOT_FOUND.value(),
-                                ex.getMessage(),
+                                exception.getMessage(),
                                 request.getRequestURI());
 
                 error4xxCounter.increment();
@@ -212,14 +206,14 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(DuplicateResourceException.class)
         public ResponseEntity<ErrorResponse> handleDuplicateResource(
-                        DuplicateResourceException ex,
+                        DuplicateResourceException exception,
                         HttpServletRequest request) {
 
                 ErrorResponse response = new ErrorResponse(
                                 "about:blank",
                                 "Recurso Duplicado",
                                 HttpStatus.CONFLICT.value(),
-                                ex.getMessage(),
+                                exception.getMessage(),
                                 request.getRequestURI());
 
                 error4xxCounter.increment();
@@ -232,14 +226,14 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(ConflictException.class)
         public ResponseEntity<ErrorResponse> handleConflict(
-                        ConflictException ex,
+                        ConflictException exception,
                         HttpServletRequest request) {
 
                 ErrorResponse response = new ErrorResponse(
                                 "about:blank",
                                 "Conflito",
                                 HttpStatus.CONFLICT.value(),
-                                ex.getMessage(),
+                                exception.getMessage(),
                                 request.getRequestURI());
 
                 error4xxCounter.increment();
@@ -252,14 +246,14 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(UnauthorizedException.class)
         public ResponseEntity<ErrorResponse> handleUnauthorized(
-                        UnauthorizedException ex,
+                        UnauthorizedException exception,
                         HttpServletRequest request) {
 
                 ErrorResponse response = new ErrorResponse(
                                 "about:blank",
                                 "Não Autorizado",
                                 HttpStatus.UNAUTHORIZED.value(),
-                                ex.getMessage(),
+                                exception.getMessage(),
                                 request.getRequestURI());
 
                 error4xxCounter.increment();
@@ -272,14 +266,14 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(ForbiddenException.class)
         public ResponseEntity<ErrorResponse> handleForbidden(
-                        ForbiddenException ex,
+                        ForbiddenException exception,
                         HttpServletRequest request) {
 
                 ErrorResponse response = new ErrorResponse(
                                 "about:blank",
                                 "Acesso Negado",
                                 HttpStatus.FORBIDDEN.value(),
-                                ex.getMessage(),
+                                exception.getMessage(),
                                 request.getRequestURI());
 
                 error4xxCounter.increment();
@@ -292,7 +286,7 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
         public ResponseEntity<ErrorResponse> handleAccessDenied(
-                        org.springframework.security.access.AccessDeniedException ex,
+                        org.springframework.security.access.AccessDeniedException exception,
                         HttpServletRequest request) {
 
                 ErrorResponse response = new ErrorResponse(
@@ -312,14 +306,14 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(SecurityException.class)
         public ResponseEntity<ErrorResponse> handleSecurityException(
-                        SecurityException ex,
+                        SecurityException exception,
                         HttpServletRequest request) {
 
                 ErrorResponse response = new ErrorResponse(
                                 "about:blank",
                                 "Acesso Negado",
                                 HttpStatus.FORBIDDEN.value(),
-                                ex.getMessage() != null ? ex.getMessage() : "Acesso negado a este recurso.",
+                                exception.getMessage() != null ? exception.getMessage() : "Acesso negado a este recurso.",
                                 request.getRequestURI());
 
                 error4xxCounter.increment();
@@ -332,7 +326,7 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(org.springframework.security.authentication.BadCredentialsException.class)
         public ResponseEntity<ErrorResponse> handleBadCredentials(
-                        org.springframework.security.authentication.BadCredentialsException ex,
+                        org.springframework.security.authentication.BadCredentialsException exception,
                         HttpServletRequest request) {
 
                 ErrorResponse response = new ErrorResponse(
@@ -352,15 +346,15 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(IllegalArgumentException.class)
         public ResponseEntity<ErrorResponse> handleIllegalArgument(
-                        IllegalArgumentException ex,
+                        IllegalArgumentException exception,
                         HttpServletRequest request) {
 
-                log.warn("Argumento ilegal interceptado (422 Unprocessable): {}", ex.getMessage());
+                log.warn("Argumento ilegal interceptado (422 Unprocessable): {}", exception.getMessage());
                 ErrorResponse response = new ErrorResponse(
                                 "about:blank",
                                 "Argumento Inválido",
                                 HttpStatus.UNPROCESSABLE_ENTITY.value(),
-                                ex.getMessage(),
+                                exception.getMessage(),
                                 request.getRequestURI());
 
                 error4xxCounter.increment();
@@ -373,15 +367,15 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(InvalidEntityException.class)
         public ResponseEntity<ErrorResponse> handleInvalidEntity(
-                        InvalidEntityException ex,
+                        InvalidEntityException exception,
                         HttpServletRequest request) {
 
-                log.warn("Entidade inválida interceptada (422 Unprocessable): {}", ex.getMessage());
+                log.warn("Entidade inválida interceptada (422 Unprocessable): {}", exception.getMessage());
                 ErrorResponse response = new ErrorResponse(
                                 "about:blank",
                                 "Entidade Inválida",
                                 HttpStatus.UNPROCESSABLE_ENTITY.value(),
-                                ex.getMessage(),
+                                exception.getMessage(),
                                 request.getRequestURI());
 
                 error4xxCounter.increment();
@@ -394,14 +388,14 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(BusinessException.class)
         public ResponseEntity<ErrorResponse> handleBusinessException(
-                        BusinessException ex,
+                        BusinessException exception,
                         HttpServletRequest request) {
 
                 ErrorResponse response = new ErrorResponse(
                                 "about:blank",
                                 "Regra de Negócio",
                                 HttpStatus.UNPROCESSABLE_ENTITY.value(),
-                                ex.getMessage(),
+                                exception.getMessage(),
                                 request.getRequestURI());
 
                 error4xxCounter.increment();
@@ -414,16 +408,16 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(MediaStorageException.class)
         public ResponseEntity<ErrorResponse> handleMediaStorageException(
-                        MediaStorageException ex,
+                        MediaStorageException exception,
                         HttpServletRequest request) {
 
-                log.error("Erro no armazenamento de mídia: {}", ex.getMessage(), ex);
+                log.error("Erro no armazenamento de mídia: {}", exception.getMessage(), exception);
 
                 ErrorResponse response = new ErrorResponse(
                                 "about:blank",
                                 "Erro no Upload",
                                 HttpStatus.SERVICE_UNAVAILABLE.value(),
-                                ex.getMessage(),
+                                exception.getMessage(),
                                 request.getRequestURI());
 
                 error5xxCounter.increment();
@@ -436,14 +430,14 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(IllegalStateException.class)
         public ResponseEntity<ErrorResponse> handleIllegalStateException(
-                        IllegalStateException ex,
+                        IllegalStateException exception,
                         HttpServletRequest request) {
 
                 ErrorResponse response = new ErrorResponse(
                                 "about:blank",
                                 "Erro de Processamento",
                                 HttpStatus.UNPROCESSABLE_ENTITY.value(),
-                                ex.getMessage(),
+                                exception.getMessage(),
                                 request.getRequestURI());
 
                 error4xxCounter.increment();
@@ -456,20 +450,20 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
         public ResponseEntity<ErrorResponse> handleDataIntegrity(
-                        org.springframework.dao.DataIntegrityViolationException ex,
+                        org.springframework.dao.DataIntegrityViolationException exception,
                         HttpServletRequest request) {
                 
-                String fullMessage = ex.getMostSpecificCause().getMessage();
+                String fullMessage = exception.getMostSpecificCause().getMessage();
                 log.warn("Violação de integridade de dados (409 Conflict): {}", fullMessage);
                 
-                String message = "Erro de integridade de dados. Verifique os campos obrigatórios e duplicados.";
+                String message = "Erro de integridade de dados. Verifique os campos obrigatórios entity duplicados.";
                 String lowerMsg = fullMessage != null ? fullMessage.toLowerCase() : "";
                 
                 boolean isDuplicate = lowerMsg.contains("duplicate") || lowerMsg.contains("unique constraint") || lowerMsg.contains("já existe");
                 boolean isNull = lowerMsg.contains("null value") || lowerMsg.contains("violates not-null constraint") || lowerMsg.contains("não pode ser nulo");
 
                 if (lowerMsg.contains("sku") || lowerMsg.contains("product_variants_sku") || lowerMsg.contains("ux_product_variants_sku")) {
-                    message = isDuplicate ? "Já existe um produto ou variante com este SKU." : "O SKU é obrigatório e não pôde ser gerado automaticamente.";
+                    message = isDuplicate ? "Já existe um produto ou variante com este SKU." : "O SKU é obrigatório entity não pôde ser gerado automaticamente.";
                 } else if (lowerMsg.contains("idx_product_media_cover") || lowerMsg.contains("idx_product_global_media_cover")) {
                     message = "Cada variante do produto deve ter exatamente uma imagem de capa.";
                 } else if (lowerMsg.contains("idx_product_variant_main")) {
@@ -516,14 +510,14 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(jakarta.persistence.PersistenceException.class)
         public ResponseEntity<ErrorResponse> handleJpaPersistence(
-                        jakarta.persistence.PersistenceException ex,
+                        jakarta.persistence.PersistenceException exception,
                         HttpServletRequest request) {
                 
-                log.error("Erro JPA (PersistenceException): {}", ex.getMessage());
+                log.error("Erro JPA (PersistenceException): {}", exception.getMessage());
                 
-                String message = "Erro ao sincronizar dados com o banco. Pressione F5 e tente novamente.";
-                if (ex.getMessage() != null && ex.getMessage().contains("detached entity")) {
-                    message = "Conflito de estado: A imagem ou variante já existe e não pôde ser atualizada de forma atômica.";
+                String message = "Erro ao sincronizar dados com o banco. Pressione F5 entity tente novamente.";
+                if (exception.getMessage() != null && exception.getMessage().contains("detached entity")) {
+                    message = "Conflito de estado: A imagem ou variante já existe entity não pôde ser atualizada de forma atômica.";
                 }
 
                 ErrorResponse response = new ErrorResponse(
@@ -539,17 +533,17 @@ public class GlobalExceptionHandler {
 
         /**
          * Trata erros de uso incorreto da API de persistência (ex: detached entity passed to persist).
-         * Retorna 500 ou 400 dependendo da causa, mas com log e mensagem tratada.
+         * Retorna 500 ou 400 dependendo da causa, mas com log entity mensagem tratada.
          */
         @ExceptionHandler(org.springframework.dao.InvalidDataAccessApiUsageException.class)
         public ResponseEntity<ErrorResponse> handleInvalidDataAccessUsage(
-                        org.springframework.dao.InvalidDataAccessApiUsageException ex,
+                        org.springframework.dao.InvalidDataAccessApiUsageException exception,
                         HttpServletRequest request) {
                 
-                log.error("Erro de persistência (InvalidDataAccessApiUsageException): {}", ex.getMessage());
+                log.error("Erro de persistência (InvalidDataAccessApiUsageException): {}", exception.getMessage());
                 
                 String message = "Erro ao processar persistência de dados. Verifique se há conflito de IDs ou referências circulares.";
-                if (ex.getMessage() != null && ex.getMessage().contains("detached entity passed to persist")) {
+                if (exception.getMessage() != null && exception.getMessage().contains("detached entity passed to persist")) {
                     message = "Falha de consistência: O sistema tentou salvar uma referência (mídia ou variante) que já existe ou está em estado inconsistente.";
                 }
 
@@ -570,7 +564,7 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(org.springframework.security.core.AuthenticationException.class)
         public ResponseEntity<ErrorResponse> handleAuthenticationException(
-                        org.springframework.security.core.AuthenticationException ex,
+                        org.springframework.security.core.AuthenticationException exception,
                         HttpServletRequest request) {
 
                 ErrorResponse response = new ErrorResponse(
@@ -589,11 +583,11 @@ public class GlobalExceptionHandler {
          */
         @ExceptionHandler(Exception.class)
         public ResponseEntity<ErrorResponse> handleGenericException(
-                        Exception ex,
+                        Exception exception,
                         HttpServletRequest request) {
 
                 // Log detalhado para o desenvolvedor (no console/logs)
-                log.error("Erro inesperado [{}]: {}", ex.getClass().getSimpleName(), ex.getMessage(), ex);
+                log.error("Erro inesperado [{}]: {}", exception.getClass().getSimpleName(), exception.getMessage(), exception);
 
                 ErrorResponse response = new ErrorResponse(
                                 "about:blank",

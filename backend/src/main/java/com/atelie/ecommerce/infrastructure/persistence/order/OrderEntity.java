@@ -1,7 +1,5 @@
 package com.atelie.ecommerce.infrastructure.persistence.order;
 
-import jakarta.persistence.*;
-import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -9,7 +7,8 @@ import java.time.ZoneId;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
-
+import jakarta.persistence.*;
+import lombok.*;
 @Entity
 @Table(name = "orders", indexes = {
     @Index(name = "idx_orders_user", columnList = "user_id"),

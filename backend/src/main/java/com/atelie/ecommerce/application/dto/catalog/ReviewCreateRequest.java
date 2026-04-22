@@ -1,17 +1,13 @@
 package com.atelie.ecommerce.application.dto.catalog;
 
+
 import java.util.List;
 import java.util.UUID;
-
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-
-
-
-
 public record ReviewCreateRequest(
     @NotNull(message = "O ID do produto é obrigatório")
     UUID productId,

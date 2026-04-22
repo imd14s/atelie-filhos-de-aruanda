@@ -1,13 +1,10 @@
 package com.atelie.ecommerce.application.dto.marketing;
 
+
 import java.math.BigDecimal;
 import java.util.List;
-
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-
-
-
 /**
  * DTO para solicitação de validação de cupom.
  */

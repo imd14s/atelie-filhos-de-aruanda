@@ -1,9 +1,7 @@
 package com.atelie.ecommerce.application.dto.settings;
 
-import java.math.BigDecimal;
 
- 
- 
+import java.math.BigDecimal;
 /**
  * Sub-DTO para configurações de parcelamento.
  */

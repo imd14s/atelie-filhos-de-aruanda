@@ -1,15 +1,14 @@
 package com.atelie.ecommerce.domain.order.repository;
 
+
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
-import com.atelie.ecommerce.domain.order.model.Order;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-
+import com.atelie.ecommerce.domain.order.model.Order;
 public interface OrderRepository {
 	Optional<Order> findById(String id);
 	Optional<Order> findByExternalIdAndSource(String externalId, String source);

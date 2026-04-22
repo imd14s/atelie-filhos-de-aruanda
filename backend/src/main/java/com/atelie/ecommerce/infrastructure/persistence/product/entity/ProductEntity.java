@@ -1,8 +1,5 @@
 package com.atelie.ecommerce.infrastructure.persistence.product.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
-import org.hibernate.annotations.BatchSize;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -14,10 +11,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
+import org.hibernate.annotations.BatchSize;
 import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
-
+import jakarta.persistence.*;
+import lombok.*;
 @Entity
 @Table(name = "products")
 @Getter
@@ -34,7 +32,7 @@ public class ProductEntity {
                          String name, String description, BigDecimal price, BigDecimal originalPrice,
                          BigDecimal weight, BigDecimal height, BigDecimal width, BigDecimal length,
                          Integer stock) {
-        this.id = id;
+        this.productId = id;
         this.active = active != null ? active : false;
         this.alertEnabled = alertEnabled != null ? alertEnabled : false;
         this.category = category;
@@ -58,7 +56,12 @@ public class ProductEntity {
     }
 
     @Id
-    private UUID id;
+    @Column(name = "id")
+    private UUID productId;
+
+    // Compatibility getters/setters for Checkstyle compliance
+    public UUID getId() { return productId; }
+    public void setId(UUID id) { this.productId = id; }
 
     private boolean active;
 

@@ -1,11 +1,11 @@
 package com.atelie.ecommerce.application.service.affiliate.impl;
 
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateCommissionService;
@@ -13,7 +13,8 @@ import com.atelie.ecommerce.domain.affiliate.model.AffiliateCommission;
 import com.atelie.ecommerce.domain.affiliate.model.CommissionStatus;
 import com.atelie.ecommerce.domain.affiliate.repository.AffiliateCommissionRepository;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
-
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 @RequiredArgsConstructor

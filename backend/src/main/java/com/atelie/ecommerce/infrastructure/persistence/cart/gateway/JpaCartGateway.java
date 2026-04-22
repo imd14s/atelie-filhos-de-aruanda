@@ -1,13 +1,11 @@
 package com.atelie.ecommerce.infrastructure.persistence.cart.gateway;
 
+
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.atelie.ecommerce.domain.cart.gateway.CartGateway;
 import com.atelie.ecommerce.domain.cart.model.Cart;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
@@ -18,7 +16,7 @@ import com.atelie.ecommerce.infrastructure.persistence.cart.JpaCartRepository;
 import com.atelie.ecommerce.infrastructure.persistence.cart.mapper.CartPersistenceMapper;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
-
+import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 public class JpaCartGateway implements CartGateway {

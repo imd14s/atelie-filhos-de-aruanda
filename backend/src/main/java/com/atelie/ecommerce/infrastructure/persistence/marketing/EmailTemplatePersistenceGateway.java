@@ -1,21 +1,19 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing;
 
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
-import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
-
 import com.atelie.ecommerce.domain.marketing.gateway.EmailTemplateGateway;
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailTemplateEntity;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.mapper.EmailTemplatePersistenceMapper;
-
+import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 public class EmailTemplatePersistenceGateway implements EmailTemplateGateway {
@@ -36,8 +34,8 @@ public class EmailTemplatePersistenceGateway implements EmailTemplateGateway {
     }
 
     @Override
-    public Optional<EmailTemplate> findById(UUID id) {
-        return repository.findById(id).map(mapper::toDomain);
+    public Optional<EmailTemplate> findById(UUID templateId) {
+        return repository.findById(templateId).map(mapper::toDomain);
     }
 
 @Override
@@ -52,13 +50,13 @@ return repository.findByAutomationTypeAndActiveIsTrue(automationType).map(mapper
     }
 
     @Override
-    public void deleteById(UUID id) {
-        repository.deleteById(id);
+    public void deleteById(UUID templateId) {
+        repository.deleteById(templateId);
     }
 
     @Override
-    public boolean existsById(UUID id) {
-        return repository.existsById(id);
+    public boolean existsById(UUID templateId) {
+        return repository.existsById(templateId);
     }
 
     @Override

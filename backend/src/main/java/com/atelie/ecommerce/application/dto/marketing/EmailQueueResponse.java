@@ -1,12 +1,9 @@
 package com.atelie.ecommerce.application.dto.marketing;
 
+
 import java.time.LocalDateTime;
 import java.util.UUID;
-
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
-
- 
- 
 /**
  * DTO de resposta para itens da fila de e-mail.
  */

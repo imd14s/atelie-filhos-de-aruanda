@@ -1,8 +1,5 @@
 package com.atelie.ecommerce.api.dashboard;
-import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
-import com.atelie.ecommerce.application.dto.catalog.product.ProductResponse;
-import com.atelie.ecommerce.application.service.catalog.product.ProductService;
-import com.atelie.ecommerce.domain.catalog.model.Product;
+
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -10,10 +7,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-
-
-
+import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
+import com.atelie.ecommerce.application.dto.catalog.product.ProductResponse;
+import com.atelie.ecommerce.application.service.catalog.product.ProductService;
+import com.atelie.ecommerce.domain.catalog.model.Product;
 
 /**
  * Controller para gestão de produtos no dashboard administrativo.
@@ -44,7 +41,7 @@ public class ProductManagementController {
      * @return Produto atualizado.
      */
     @PatchMapping("/{id}/alert")
-    public ResponseEntity<ProductResponse> toggleAlert(@PathVariable UUID id) {
+    public ResponseEntity<ProductResponse> toggleAlert(@PathVariable UUID entityId) {
         Product product = productService.toggleAlert(id);
         return ResponseEntity.ok(productResponseMapper.toResponse(product));
     }

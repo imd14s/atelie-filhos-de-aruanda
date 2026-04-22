@@ -1,13 +1,11 @@
 package com.atelie.ecommerce.application.dto.admin;
 
+
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
- 
- 
 /**
  * DTO para atualização de configuração de notificação interna.
  */

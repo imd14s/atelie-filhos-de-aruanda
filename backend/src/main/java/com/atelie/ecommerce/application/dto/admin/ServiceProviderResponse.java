@@ -1,13 +1,11 @@
 package com.atelie.ecommerce.application.dto.admin;
 
-import com.atelie.ecommerce.domain.service.model.ServiceType;
+
 import java.time.LocalDateTime;
 import java.util.UUID;
+import com.atelie.ecommerce.domain.service.model.ServiceType;
 import lombok.Builder;
 import lombok.Data;
-
-
-
 @Data
 @Builder
 public class ServiceProviderResponse {

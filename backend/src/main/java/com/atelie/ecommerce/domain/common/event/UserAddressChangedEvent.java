@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.domain.common.event;
 
+
 import java.util.UUID;
 import org.springframework.context.ApplicationEvent;
-
 public class UserAddressChangedEvent extends ApplicationEvent {
 
     private final UUID userId;

@@ -1,15 +1,11 @@
 package com.atelie.ecommerce.api.marketing.mapper;
 
 import org.springframework.stereotype.Component;
-
 import com.atelie.ecommerce.application.dto.marketing.ProductQuestionResponse;
 import com.atelie.ecommerce.domain.marketing.model.ProductQuestion;
 
-
-
-
 /**
- * Mapper para conversão entre o modelo de domínio ProductQuestion e DTOs de resposta.
+ * Mapper para conversão entre o modelo de domínio ProductQuestion entity DTOs de resposta.
  */
 @Component
 public class ProductQuestionMapper {

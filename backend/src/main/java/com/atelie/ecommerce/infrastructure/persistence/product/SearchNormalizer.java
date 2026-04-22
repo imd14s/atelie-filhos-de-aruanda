@@ -1,11 +1,11 @@
 package com.atelie.ecommerce.infrastructure.persistence.product;
 
+
 import java.text.Normalizer;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
-
 /**
  * Normalizes search terms by stripping diacritics and tokenizing.
  * Provides helper constants for SQL translate() accent stripping.

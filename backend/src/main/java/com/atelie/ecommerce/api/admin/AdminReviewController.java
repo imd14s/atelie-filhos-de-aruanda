@@ -1,7 +1,6 @@
 package com.atelie.ecommerce.api.admin;
 
 import java.util.UUID;
-
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -18,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.atelie.ecommerce.api.catalog.mapper.ReviewMapper;
 import com.atelie.ecommerce.application.dto.admin.ReviewReplyRequest;
 import com.atelie.ecommerce.application.dto.catalog.ReviewResponse;
@@ -26,11 +24,6 @@ import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.application.service.review.ReviewService;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.Review;
-
-
-
-
-
 
 @RestController
 @RequestMapping("/api/admin/reviews")
@@ -65,21 +58,21 @@ public class AdminReviewController {
     }
 
     @PatchMapping("/{id}/status")
-    public ResponseEntity<Void> approveReview(@PathVariable UUID id) {
+    public ResponseEntity<Void> approveReview(@PathVariable UUID entityId) {
         reviewService.approveReview(id);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/replies")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> replyReview(@PathVariable UUID id, @Valid @RequestBody ReviewReplyRequest body) {
+    public ResponseEntity<Void> replyReview(@PathVariable UUID entityId, @Valid @RequestBody ReviewReplyRequest body) {
         reviewService.replyReview(id, body.reply());
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> deleteReview(@PathVariable UUID id) {
+    public ResponseEntity<Void> deleteReview(@PathVariable UUID entityId) {
         reviewService.deleteReview(id);
         return ResponseEntity.noContent().build();
     }

@@ -1,15 +1,14 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing.mapper;
 
+
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-
+import org.mapstruct.Mapper;
 import com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig;
 import com.atelie.ecommerce.domain.marketing.model.CartMetadata;
 import com.atelie.ecommerce.domain.marketing.model.CartTrigger;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.AbandonedCartConfigEntity;
-import org.mapstruct.Mapper;
-
 @Mapper(componentModel = "spring")
 public interface AbandonedCartPersistenceMapper {
     AbandonedCartConfig toDomain(AbandonedCartConfigEntity entity);

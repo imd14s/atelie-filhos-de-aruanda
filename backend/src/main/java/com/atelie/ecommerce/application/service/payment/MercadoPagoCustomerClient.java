@@ -1,9 +1,11 @@
 package com.atelie.ecommerce.application.service.payment;
 
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,7 +19,6 @@ import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.payment.model.SavedCard;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-
 /**
  * Client para gerenciar Customers na API do Mercado Pago.
  */
@@ -27,7 +28,7 @@ public class MercadoPagoCustomerClient {
     private static final Logger log = LoggerFactory.getLogger(MercadoPagoCustomerClient.class);
 
     private final RestClient restClient;
-    private final Environment env;
+    private final Environment environment;
     private final UserRepository userRepository;
     private final ObjectMapper objectMapper;
 
@@ -41,11 +42,11 @@ public class MercadoPagoCustomerClient {
     private String productionAccessToken;
 
     public MercadoPagoCustomerClient(
-            Environment env,
+            Environment environment,
             UserRepository userRepository,
             ObjectMapper objectMapper,
             RestClient.Builder restClientBuilder) {
-        this.env = env;
+        this.environment = environment;
         this.userRepository = userRepository;
         this.objectMapper = objectMapper;
 
@@ -275,6 +276,6 @@ public SavedCard saveCard(String customerId, String cardToken) {
     }
 
     private String getBaseUrl() {
-        return env.getProperty("MP_API_URL", "https://api.mercadopago.com");
+        return environment.getProperty("MP_API_URL", "https://api.mercadopago.com");
     }
 }

@@ -1,15 +1,14 @@
 package com.atelie.ecommerce.domain.payment.port;
 
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-
 import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
 import com.atelie.ecommerce.domain.payment.model.SavedCard;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;
 import com.atelie.ecommerce.domain.payment.model.TransactionSearchResult;
-
 /**
  * Porta de domínio para abstrair as operações de gateways de pagamento.
  * Permite que o sistema seja independente de um provedor específico (Mercado Pago, Stripe, etc).

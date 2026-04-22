@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.domain.affiliate.model;
 
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -8,7 +9,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
 /**
 * AffiliateCommission entity representing a commission earned by a Affiliate.
 * 

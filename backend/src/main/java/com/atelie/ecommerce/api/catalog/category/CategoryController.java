@@ -15,22 +15,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.atelie.ecommerce.application.dto.catalog.category.CategoryResponse;
 import com.atelie.ecommerce.application.dto.catalog.category.CreateCategoryRequest;
 import com.atelie.ecommerce.application.dto.common.ErrorResponse;
 import com.atelie.ecommerce.application.service.catalog.category.CategoryService;
-
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
-import io.swagger.v3.oas.annotations.tags.Tag;
-
-
-
-
 
 
 
@@ -76,7 +70,7 @@ public class CategoryController {
             @ApiResponse(responseCode = "200", description = "Categoria encontrada"),
             @ApiResponse(responseCode = "404", description = "Categoria não encontrada")
     })
-    public CategoryResponse getById(@PathVariable java.util.UUID id) {
+    public CategoryResponse getById(@PathVariable java.util.UUID entityId) {
         com.atelie.ecommerce.domain.catalog.model.Category category = service.findById(id);
         return mapToResponse(category);
     }
@@ -90,7 +84,7 @@ public class CategoryController {
             @ApiResponse(responseCode = "400", description = "Categoria padrão não pode ser excluída"),
             @ApiResponse(responseCode = "404", description = "Categoria não encontrada")
     })
-    public void delete(@PathVariable java.util.UUID id) {
+    public void delete(@PathVariable java.util.UUID entityId) {
         service.delete(id);
     }
 
@@ -102,7 +96,7 @@ public class CategoryController {
             @ApiResponse(responseCode = "404", description = "Categoria não encontrada"),
             @ApiResponse(responseCode = "409", description = "Nome de categoria já em uso")
     })
-    public CategoryResponse update(@PathVariable java.util.UUID id, @Valid @RequestBody CreateCategoryRequest request) {
+    public CategoryResponse update(@PathVariable java.util.UUID entityId, @Valid @RequestBody CreateCategoryRequest request) {
         var domain = new com.atelie.ecommerce.domain.catalog.category.dto.CreateCategoryRequest(
             request.getName(), request.getActive()
         );
@@ -111,6 +105,6 @@ public class CategoryController {
     }
 
     private CategoryResponse mapToResponse(com.atelie.ecommerce.domain.catalog.model.Category category) {
-        return new CategoryResponse(category.getId(), category.getName(), category.getActive());
+        return new CategoryResponse(category.getCategoryId(), category.getName(), category.getActive());
     }
 }

@@ -1,10 +1,9 @@
 package com.atelie.ecommerce.api.marketing;
 
 import java.util.UUID;
-
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.atelie.ecommerce.api.marketing.mapper.CouponMapper;
 import com.atelie.ecommerce.application.dto.marketing.CouponResponseDTO;
 import com.atelie.ecommerce.application.dto.marketing.CouponValidationRequest;
@@ -26,12 +24,8 @@ import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.CouponService;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 
-
-
-
-
 /**
- * Controller público para consulta e validação de cupons.
+ * Controller público para consulta entity validação de cupons.
  */
 @Slf4j
 @RestController

@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.domain.service.model;
 
-import lombok.Builder;
-import lombok.Data;
+
 import java.time.LocalDateTime;
 import java.util.UUID;
-
+import lombok.Builder;
+import lombok.Data;
 @Data
 @Builder
 public class ServiceProviderConfig {

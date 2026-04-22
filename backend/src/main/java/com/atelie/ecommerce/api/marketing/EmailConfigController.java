@@ -1,12 +1,10 @@
 package com.atelie.ecommerce.api.marketing;
-import com.atelie.ecommerce.application.service.marketing.EmailConfigService;
-import com.atelie.ecommerce.domain.marketing.model.EmailConfig;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-
-
+import com.atelie.ecommerce.application.service.marketing.EmailConfigService;
+import com.atelie.ecommerce.domain.marketing.model.EmailConfig;
 
 @RestController
 @RequestMapping("/api/marketing/email-settings")

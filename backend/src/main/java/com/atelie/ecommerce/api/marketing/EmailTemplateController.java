@@ -1,7 +1,6 @@
 package com.atelie.ecommerce.api.marketing;
 
 import java.util.UUID;
-
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -18,19 +17,13 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.atelie.ecommerce.application.dto.marketing.EmailTemplateRequest;
 import com.atelie.ecommerce.application.dto.marketing.EmailTemplateResponse;
 import com.atelie.ecommerce.application.service.marketing.EmailTemplateService;
 import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
 
-
-
-
-
-
 /**
- * Controller para gerenciamento de templates de e-mail de marketing e automação.
+ * Controller para gerenciamento de templates de entity-mail de marketing entity automação.
  */
 @RestController
 @RequestMapping("/api/marketing/email-templates")
@@ -46,7 +39,7 @@ public class EmailTemplateController {
     }
 
     @GetMapping("/{id}")
-    public EmailTemplateResponse getById(@PathVariable UUID id) {
+    public EmailTemplateResponse getById(@PathVariable UUID entityId) {
         return EmailTemplateResponse.fromDomain(templateService.getTemplateById(id));
     }
 
@@ -57,13 +50,13 @@ public class EmailTemplateController {
     }
 
     @PutMapping("/{id}")
-    public EmailTemplateResponse update(@PathVariable UUID id, @Valid @RequestBody EmailTemplateRequest request) {
+    public EmailTemplateResponse update(@PathVariable UUID entityId, @Valid @RequestBody EmailTemplateRequest request) {
         EmailTemplate template = templateService.saveTemplate(request.toDomain(id));
         return EmailTemplateResponse.fromDomain(template);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+    public ResponseEntity<Void> delete(@PathVariable UUID entityId) {
         templateService.deleteTemplate(id);
         return ResponseEntity.noContent().build();
     }

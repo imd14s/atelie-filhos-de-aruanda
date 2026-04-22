@@ -1,20 +1,19 @@
 package com.atelie.ecommerce.infrastructure.persistence.product.mapper;
 
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.Named;
+import org.springframework.data.domain.Page;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductMedia;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductMediaEntity;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.Named;
-import org.springframework.data.domain.Page;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.stream.Collectors;
-
 @Mapper(componentModel = "spring")
 public interface ProductPersistenceMapper {
 
@@ -44,7 +43,7 @@ public interface ProductPersistenceMapper {
         if (entities == null) return new ArrayList<>();
         return entities.stream()
                 .map(m -> ProductMedia.builder()
-                        .url(m.getUrl())
+                        .mediaUrl(m.getUrl())
                         .type(m.getType())
                         .isMain(m.getIsCover())
                         .build())

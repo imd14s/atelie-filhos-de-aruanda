@@ -1,11 +1,10 @@
 package com.atelie.ecommerce.domain.marketing.gateway;
 
-import com.atelie.ecommerce.domain.marketing.model.Coupon;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
+import com.atelie.ecommerce.domain.marketing.model.Coupon;
 public interface CouponGateway {
     org.springframework.data.domain.Page<Coupon> findAll(org.springframework.data.domain.Pageable pageable);
     List<Coupon> findAll();

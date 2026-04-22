@@ -1,11 +1,12 @@
 package com.atelie.ecommerce.application.service.integration;
 
+
 import java.util.HashMap;
 import java.util.Map;
+
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
-
 @Service
 public class N8nService {
 

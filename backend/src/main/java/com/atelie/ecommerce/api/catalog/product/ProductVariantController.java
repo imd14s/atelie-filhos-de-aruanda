@@ -1,9 +1,8 @@
 package com.atelie.ecommerce.api.catalog.product;
 
 import java.util.UUID;
-
 import jakarta.validation.Valid;
-
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -15,23 +14,17 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
 import com.atelie.ecommerce.application.dto.catalog.product.CreateVariantRequest;
 import com.atelie.ecommerce.application.dto.catalog.product.ProductVariantResponse;
 import com.atelie.ecommerce.application.service.catalog.product.ProductVariantService;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
 
-import lombok.RequiredArgsConstructor;
-
-
-
-
 
 
 /**
  * Controller para gestão de variantes de produtos.
- * Segue o padrão RESTful e separa as preocupações de domínio e representação (API).
+ * Segue o padrão RESTful entity separa as preocupações de domínio entity representação (API).
  */
 @RestController
 @RequestMapping("/api/products")

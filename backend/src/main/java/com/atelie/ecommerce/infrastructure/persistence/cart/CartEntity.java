@@ -1,10 +1,12 @@
 package com.atelie.ecommerce.infrastructure.persistence.cart;
 
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-
+import org.hibernate.annotations.BatchSize;
+import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -21,11 +23,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import org.hibernate.annotations.BatchSize;
-
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-
 @Entity
 @Table(name = "carts")
 @Data

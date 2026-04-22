@@ -1,25 +1,22 @@
 package com.atelie.ecommerce.application.service.audit;
 
+
 import java.time.LocalDateTime;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.domain.audit.gateway.AuditGateway;
 import com.atelie.ecommerce.domain.audit.model.AuditAction;
 import com.atelie.ecommerce.domain.audit.model.AuditLog;
 import com.atelie.ecommerce.domain.audit.model.AuditResource;
 import com.atelie.ecommerce.infrastructure.tenant.TenantContext;
-
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 @Service
 @Slf4j
 @RequiredArgsConstructor

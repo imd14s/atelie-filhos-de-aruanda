@@ -1,12 +1,10 @@
 package com.atelie.ecommerce.infrastructure.persistence.cart;
 
+
 import java.util.Optional;
 import java.util.UUID;
-
 import org.springframework.data.jpa.repository.JpaRepository;
-
 import com.atelie.ecommerce.infrastructure.persistence.cart.CartEntity;
-
 public interface JpaCartRepository extends JpaRepository<CartEntity, UUID> {
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = { "items", "items.product", "items.variant" })
     Optional<CartEntity> findDistinctByUserId(UUID userId);

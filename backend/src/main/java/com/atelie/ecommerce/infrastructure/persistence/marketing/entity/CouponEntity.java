@@ -1,16 +1,14 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-
 import com.atelie.ecommerce.domain.marketing.model.Coupon.CouponType;
-
+import jakarta.persistence.*;
+import lombok.*;
 @Entity
 @Table(name = "coupons")
 @Data

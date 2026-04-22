@@ -1,15 +1,14 @@
 package com.atelie.ecommerce.infrastructure.persistence.inventory;
 
+
+import java.util.UUID;
+import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.domain.inventory.InventoryGateway;
 import com.atelie.ecommerce.domain.inventory.MovementType;
 import com.atelie.ecommerce.infrastructure.persistence.inventory.entity.InventoryMovementEntity;
 import com.atelie.ecommerce.infrastructure.persistence.inventory.jpa.JpaInventoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-
-import java.util.UUID;
-
 @Component
 @RequiredArgsConstructor
 public class InventoryPersistenceGateway implements InventoryGateway {

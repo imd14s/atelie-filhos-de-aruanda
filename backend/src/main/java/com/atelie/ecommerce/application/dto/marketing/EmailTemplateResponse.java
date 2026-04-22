@@ -1,13 +1,10 @@
 package com.atelie.ecommerce.application.dto.marketing;
 
+
 import java.time.LocalDateTime;
 import java.util.UUID;
-
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
-
-
-
 public record EmailTemplateResponse(
 UUID id,
 String name,

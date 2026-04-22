@@ -1,10 +1,9 @@
 package com.atelie.ecommerce.application.validator;
 
-import java.lang.annotation.*;
 
+import java.lang.annotation.*;
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
-
 @Documented
 @Constraint(validatedBy = NoMaliciousContentValidator.class)
 @Target({ElementType.FIELD, ElementType.PARAMETER})

@@ -2,22 +2,16 @@ package com.atelie.ecommerce.api.cart.mapper;
 
 import java.util.Collections;
 import java.util.List;
-
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.Named;
 import com.atelie.ecommerce.application.dto.cart.CartItemResponseDTO;
 import com.atelie.ecommerce.application.dto.cart.CartResponseDTO;
 import com.atelie.ecommerce.domain.cart.model.Cart;
 import com.atelie.ecommerce.domain.cart.model.CartItem;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.Named;
-
-
-
-
-
 
 /**
- * Mapper para conversão entre o modelo de Domínio Cart e os DTOs de Resposta da API.
+ * Mapper para conversão entre o modelo de Domínio Cart entity os DTOs de Resposta da API.
  * No Ateliê Filhos de Aruanda, a API é desacoplada da persistência, 
  * consumindo apenas objetos de domínio.
  */

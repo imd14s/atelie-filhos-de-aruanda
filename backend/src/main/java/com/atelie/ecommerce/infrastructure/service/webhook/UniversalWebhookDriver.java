@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.infrastructure.service.webhook;
 
+
 import java.util.Map;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
-
 /**
  * Driver Único para qualquer integração via Webhook.
  * Identificado no banco pela driver_key 'universal.webhook'.

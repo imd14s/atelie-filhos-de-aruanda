@@ -1,9 +1,8 @@
 package com.atelie.ecommerce.api.blog;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
-
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -19,18 +18,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.atelie.ecommerce.api.blog.mapper.BlogMapper;
 import com.atelie.ecommerce.application.dto.blog.*;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.blog.BlogService;
-
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-
-
-
-
 
 @RestController
 @RequestMapping("/api/blog")
@@ -68,7 +61,7 @@ public class BlogController {
 
     @GetMapping("/posts/{id}")
     @Operation(summary = "Buscar artigo por ID")
-    public ResponseEntity<BlogPostResponse> getPostById(@PathVariable UUID id) {
+    public ResponseEntity<BlogPostResponse> getPostById(@PathVariable UUID entityId) {
         var detail = blogService.getPostById(id);
         return ResponseEntity.ok(blogMapper.toResponse(detail.post(), detail.products().stream()
                 .map(p -> BlogPostProductDto.builder()

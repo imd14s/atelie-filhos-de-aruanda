@@ -1,9 +1,11 @@
 package com.atelie.ecommerce.application.service.checkout;
 
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.stereotype.Service;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.application.service.marketing.CouponService;
 import com.atelie.ecommerce.domain.catalog.gateway.ProductGateway;
@@ -11,8 +13,6 @@ import com.atelie.ecommerce.domain.catalog.gateway.ProductVariantGateway;
 import com.atelie.ecommerce.domain.marketing.model.vo.CouponValidationResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-
 @Service
 @RequiredArgsConstructor
 @Slf4j

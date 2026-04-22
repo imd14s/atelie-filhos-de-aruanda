@@ -1,15 +1,15 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+
 import java.time.LocalDateTime;
 import java.util.List;
 
-import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
-
+import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 /**
  * Job responsible for recovering emails in the queue.
  * In a Zero-Polling architecture, this component is no longer a periodic scheduler.

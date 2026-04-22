@@ -1,12 +1,12 @@
 package com.atelie.ecommerce.infrastructure.payment;
 
+
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoCustomerClient;
 import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
@@ -17,7 +17,7 @@ import com.atelie.ecommerce.domain.payment.port.PaymentGatewayPort;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
 import com.atelie.ecommerce.infrastructure.serviceengine.ServiceOrchestrator;
 import com.atelie.ecommerce.infrastructure.serviceengine.ServiceResult;
-
+import lombok.RequiredArgsConstructor;
 /**
  * Adaptador de infraestrutura para o Mercado Pago que implementa a interface de domínio.
  */

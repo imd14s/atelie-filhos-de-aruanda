@@ -1,19 +1,15 @@
 package com.atelie.ecommerce.application.dto.marketing;
 
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
-
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
-
-
-
-
 /**
  * DTO para criação e atualização de cupons.
  * Erradica a exposição direta da entidade de domínio nos endpoints de marketing.

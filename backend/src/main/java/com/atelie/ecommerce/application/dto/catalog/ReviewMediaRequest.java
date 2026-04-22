@@ -1,12 +1,10 @@
 package com.atelie.ecommerce.application.dto.catalog;
 
+
 import com.atelie.ecommerce.application.validator.ValidMediaUrl;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-
-
-
 /**
  * DTO para representar mídia (apenas imagem) em uma avaliação de produto.
  * Vídeos não são mais permitidos.

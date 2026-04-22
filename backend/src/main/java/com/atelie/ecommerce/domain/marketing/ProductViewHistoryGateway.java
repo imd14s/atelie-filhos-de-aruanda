@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.domain.marketing;
 
+
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-
 /**
  * Gateway para operações de histórico de visualização de produtos.
  * Abstrai a persistência (JPA) da camada de domínio.

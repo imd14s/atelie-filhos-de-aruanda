@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.marketing.dto;
 
-import java.math.BigDecimal;
 
+import java.math.BigDecimal;
 public record EmailContext(
     String name,
     String code,

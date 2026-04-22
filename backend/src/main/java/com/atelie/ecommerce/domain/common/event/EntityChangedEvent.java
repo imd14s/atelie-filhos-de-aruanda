@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.common.event;
 
-import org.springframework.context.ApplicationEvent;
 
+import org.springframework.context.ApplicationEvent;
 public class EntityChangedEvent extends ApplicationEvent {
     private final String entityType;
 

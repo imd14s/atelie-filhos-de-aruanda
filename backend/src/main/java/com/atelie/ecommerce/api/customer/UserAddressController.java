@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.customer;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.UUID;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,10 +23,6 @@ import com.atelie.ecommerce.application.dto.customer.UserAddressResponse;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.customer.UserAddressService;
 import com.atelie.ecommerce.domain.customer.model.UserAddress;
-
-
-
-
 
 /**
  * Controller para gestão de endereços do usuário autenticado.

@@ -1,11 +1,9 @@
 package com.atelie.ecommerce.application.dto.admin;
 
-import com.atelie.ecommerce.domain.service.model.ServiceType;
+
 import java.time.LocalDateTime;
 import java.util.UUID;
-
-
-
+import com.atelie.ecommerce.domain.service.model.ServiceType;
 public record ServiceRoutingRuleResponse(
         UUID id,
         ServiceType serviceType,

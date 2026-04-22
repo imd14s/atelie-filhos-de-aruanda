@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.infrastructure.persistence.media;
 
+
 import java.time.Instant;
 import jakarta.persistence.*;
-
 @Entity
 @Table(name = "media_assets")
 public class MediaAssetEntity {

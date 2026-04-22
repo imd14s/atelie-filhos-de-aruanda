@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.subscription.model;
 
-import java.math.BigDecimal;
 
+import java.math.BigDecimal;
 public enum SubscriptionFrequency {
     WEEKLY(7, "Semanal", "5.00"),
     BIWEEKLY(15, "Quinzenal", "10.00"),

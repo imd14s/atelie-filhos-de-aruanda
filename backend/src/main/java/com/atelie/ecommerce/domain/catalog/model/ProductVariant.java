@@ -1,23 +1,22 @@
 package com.atelie.ecommerce.domain.catalog.model;
 
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
-
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class ProductVariant {
-    private UUID id;
+    private UUID productVariantId;
     private UUID productId;
-    private String sku;
+    private String productSku;
     private String gtin;
     private String name;
     private String description;

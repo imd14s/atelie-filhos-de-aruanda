@@ -1,11 +1,14 @@
 package com.atelie.ecommerce.application.service.checkout;
 
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
@@ -19,9 +22,6 @@ import com.atelie.ecommerce.domain.payment.model.PaymentRequest;
 import com.atelie.ecommerce.domain.payment.model.PaymentResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 /**
  * Serviço de orquestração de checkout unificado.
  * Responsável por garantir a atomicidade do processo de compra, desde a criação do pedido

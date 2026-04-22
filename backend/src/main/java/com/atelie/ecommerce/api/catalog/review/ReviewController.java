@@ -1,11 +1,10 @@
 package com.atelie.ecommerce.api.catalog.review;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
-
+import java.util.UUID;
 import jakarta.validation.Valid;
-
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -20,7 +19,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.atelie.ecommerce.api.catalog.mapper.ReviewMapper;
 import com.atelie.ecommerce.application.dto.catalog.ReviewCreateRequest;
 import com.atelie.ecommerce.application.dto.catalog.ReviewMediaRequest;
@@ -32,13 +32,6 @@ import com.atelie.ecommerce.application.service.review.ReviewService.PendingRevi
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.Review;
 import com.atelie.ecommerce.domain.media.MediaStorageProvider;
-
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import lombok.RequiredArgsConstructor;
-
-
-
 
 
 
@@ -63,8 +56,8 @@ public ResponseEntity<ReviewResponse> create(
     boolean isCustomer = isCustomerRole(userPrincipal);
 
     List<String> mediaUrls = request.media() != null ? request.media().stream()
-        .map(ReviewMediaRequest::url)
-        .map(url -> isCustomer ? storageProvider.transformToWebP(url) : url)
+        .map(ReviewMediaRequest::mediaUrl)
+        .map(mediaUrl -> isCustomer ? storageProvider.transformToWebP(mediaUrl) : mediaUrl)
         .collect(Collectors.toList()) : List.of();
 
         Review review = reviewService.createReview(

@@ -1,18 +1,18 @@
 package com.atelie.ecommerce.infrastructure.persistence.review;
 
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import jakarta.persistence.EntityManager;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.domain.catalog.model.Review;
 import com.atelie.ecommerce.domain.catalog.repository.ReviewRepository;
 import com.atelie.ecommerce.infrastructure.persistence.review.mapper.ReviewPersistenceMapper;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
-
 @Component
 @RequiredArgsConstructor
 public class JpaReviewRepositoryAdapter implements ReviewRepository {
@@ -29,8 +29,8 @@ public class JpaReviewRepositoryAdapter implements ReviewRepository {
     }
 
     @Override
-    public Optional<Review> findById(UUID id) {
-        return jpaReviewRepository.findById(id).map(mapper::toDomain);
+    public Optional<Review> findById(UUID reviewId) {
+        return jpaReviewRepository.findById(reviewId).map(mapper::toDomain);
     }
 
     @Override
@@ -75,14 +75,14 @@ public class JpaReviewRepositoryAdapter implements ReviewRepository {
     }
 
     @Override
-    public void deleteById(UUID id) {
-        jpaReviewRepository.deleteById(id);
+    public void deleteById(UUID reviewId) {
+        jpaReviewRepository.deleteById(reviewId);
     }
 
     @Override
     public void delete(Review review) {
-        if (review.getId() != null) {
-            jpaReviewRepository.deleteById(review.getId());
+        if (review.getReviewId() != null) {
+            jpaReviewRepository.deleteById(review.getReviewId());
         }
     }
 }

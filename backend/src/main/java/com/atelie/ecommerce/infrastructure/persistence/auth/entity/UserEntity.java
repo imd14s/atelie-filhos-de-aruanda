@@ -1,13 +1,11 @@
 package com.atelie.ecommerce.infrastructure.persistence.auth.entity;
 
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
-
 import jakarta.persistence.*;
-
 import lombok.*;
-
 @Entity
 @Table(name = "users")
 @Data
@@ -17,7 +15,8 @@ import lombok.*;
 public class UserEntity {
 
     @Id
-    private UUID id;
+    @Column(name = "id")
+    private UUID userId;
 
     @Column(nullable = false)
     private String name;
@@ -112,8 +111,8 @@ public class UserEntity {
 
     @PrePersist
     protected void onCreate() {
-        if (id == null)
-            id = UUID.randomUUID();
+        if (userId == null)
+            userId = UUID.randomUUID();
         if (createdAt == null)
             createdAt = LocalDateTime.now();
         if (updatedAt == null)
@@ -133,11 +132,11 @@ public class UserEntity {
 
     // Explicit getters/setters for build compatibility
     public UUID getId() {
-        return id;
+        return userId;
     }
 
     public void setId(UUID id) {
-        this.id = id;
+        this.userId = id;
     }
 
     public String getName() {

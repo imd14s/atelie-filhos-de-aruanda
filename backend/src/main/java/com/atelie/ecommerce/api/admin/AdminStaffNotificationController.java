@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.api.admin;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.UUID;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -17,11 +17,6 @@ import com.atelie.ecommerce.application.service.user.UserService;
 import com.atelie.ecommerce.domain.notification.model.StaffNotificationConfig;
 import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
 
-
-
- 
- 
- 
 /**
  * Controller for managing staff-specific notifications and configurations.
  */

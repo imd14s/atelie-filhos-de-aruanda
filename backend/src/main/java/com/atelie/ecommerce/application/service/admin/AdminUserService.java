@@ -1,7 +1,8 @@
 package com.atelie.ecommerce.application.service.admin;
 
+
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
+
 import org.springframework.data.domain.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -13,7 +14,7 @@ import com.atelie.ecommerce.domain.auth.model.Role;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.exception.ConflictException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
-
+import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class AdminUserService {
@@ -74,8 +75,8 @@ public class AdminUserService {
     }
 
     @Transactional
-    public User update(UUID id, AdminUserUpdateRequest details, UserPrincipal principal) {
-        User user = userRepository.findById(id)
+    public User update(UUID userId, AdminUserUpdateRequest details, UserPrincipal principal) {
+        User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado."));
 
         if (!user.getEmail().equalsIgnoreCase(details.email()) && 
@@ -105,15 +106,15 @@ public class AdminUserService {
     }
 
     @Transactional
-    public void delete(UUID id, UserPrincipal principal) {
-        if (!userRepository.existsById(id)) {
+    public void delete(UUID userId, UserPrincipal principal) {
+        if (!userRepository.existsById(userId)) {
             throw new NotFoundException("Usuário não encontrado.");
         }
-        userRepository.deleteById(id);
+        userRepository.deleteById(userId);
         auditService.log(
             com.atelie.ecommerce.domain.audit.model.AuditAction.DELETE,
             com.atelie.ecommerce.domain.audit.model.AuditResource.USER,
-            id.toString(),
+            userId.toString(),
             "Usuário excluído pelo administrador.",
             principal
         );

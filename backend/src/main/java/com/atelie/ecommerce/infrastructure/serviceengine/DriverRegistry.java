@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.infrastructure.serviceengine;
 
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-
 /**
  * Registry de drivers disponíveis no código.
  * Dashboard escolhe qual driverKey usar via DB.

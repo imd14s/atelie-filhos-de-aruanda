@@ -1,13 +1,10 @@
 package com.atelie.ecommerce.application.dto.order;
 
-import java.util.List;
 
+import java.util.List;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
-
-
-
 public record CreateOrderRequest(
                 @NotBlank(message = "Source é obrigatório") String source,
 

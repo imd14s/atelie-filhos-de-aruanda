@@ -1,23 +1,20 @@
 package com.atelie.ecommerce.infrastructure.config.security;
 
+
 import java.io.IOException;
 import java.time.Duration;
 import java.util.Arrays;
-
-import jakarta.servlet.*;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-
 import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
-
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.Refill;
-
+import jakarta.servlet.*;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 /**
  * Filtro de Rate Limiting por IP usando Bucket4j (Token Bucket)
  * com Caffeine Cache para eviction automática de buckets antigos.

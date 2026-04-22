@@ -1,10 +1,9 @@
 package com.atelie.ecommerce.domain.marketing.model;
 
+
 import java.time.LocalDateTime;
 import java.util.UUID;
-
 import lombok.*;
-
 @Data
 @Builder
 @NoArgsConstructor

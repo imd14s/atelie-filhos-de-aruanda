@@ -1,16 +1,15 @@
 package com.atelie.ecommerce.domain.catalog.model;
 
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
-
 import lombok.Builder;
 import lombok.Getter;
-
 @Getter
 @Builder
 public class Review {
-    private final UUID id;
+    private final UUID reviewId;
     private final UUID productId;
     private final UUID userId;
     private final UUID orderId;
@@ -25,7 +24,7 @@ public class Review {
 
     public Review approve() {
         return Review.builder()
-                .id(this.id)
+                .reviewId(this.reviewId)
                 .productId(this.productId)
                 .userId(this.userId)
                 .orderId(this.orderId)
@@ -42,7 +41,7 @@ public class Review {
 
     public Review withReply(String reply) {
         return Review.builder()
-                .id(this.id)
+                .reviewId(this.reviewId)
                 .productId(this.productId)
                 .userId(this.userId)
                 .orderId(this.orderId)

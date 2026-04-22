@@ -1,10 +1,8 @@
 package com.atelie.ecommerce.application.dto.catalog.category;
 
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-
-
-
 public class CreateCategoryRequest {
 
     @NotBlank(message = "O nome da categoria é obrigatório")

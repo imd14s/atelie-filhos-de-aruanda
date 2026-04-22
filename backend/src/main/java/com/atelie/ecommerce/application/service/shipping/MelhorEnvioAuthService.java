@@ -1,12 +1,12 @@
 package com.atelie.ecommerce.application.service.shipping;
 
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import com.atelie.ecommerce.domain.exception.ShippingException;
 import com.atelie.ecommerce.infrastructure.shipping.melhorenvio.MelhorEnvioClient;
-
 @Service
 public class MelhorEnvioAuthService {
 

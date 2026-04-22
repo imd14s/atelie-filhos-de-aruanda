@@ -1,12 +1,9 @@
 package com.atelie.ecommerce.application.dto.marketing;
 
-import java.util.UUID;
 
+import java.util.UUID;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-
-
-
 public record ProductSubscriptionRequest(
     @NotNull(message = "Product ID is required")
     UUID productId,

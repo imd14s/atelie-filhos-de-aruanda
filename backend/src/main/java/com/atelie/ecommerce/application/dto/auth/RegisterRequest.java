@@ -1,19 +1,13 @@
 package com.atelie.ecommerce.application.dto.auth;
 
-import java.time.LocalDate;
 
+import java.time.LocalDate;
+import com.atelie.ecommerce.application.validator.ValidPassword;
+import com.atelie.ecommerce.application.validator.ValidPhoneBR;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-
-import com.atelie.ecommerce.application.validator.ValidPassword;
-import com.atelie.ecommerce.application.validator.ValidPhoneBR;
-
 import lombok.Data;
-
-
-
-
 @Data
 public class RegisterRequest {
 

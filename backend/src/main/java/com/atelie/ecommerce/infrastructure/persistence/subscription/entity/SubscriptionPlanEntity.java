@@ -1,14 +1,13 @@
 package com.atelie.ecommerce.infrastructure.persistence.subscription.entity;
 
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-
 import jakarta.persistence.*;
 import lombok.*;
-
 @Entity
 @Table(name = "subscription_plans")
 @Getter

@@ -1,26 +1,28 @@
 package com.atelie.ecommerce.api.media;
+
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.atelie.ecommerce.application.dto.media.MediaResponse;
 import com.atelie.ecommerce.application.service.media.MediaApplicationService;
 import com.atelie.ecommerce.domain.media.model.MediaAsset;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+
 
 
 /**
  * Controller para Gestão de Mídia.
- * Segue RESTful e Clean Architecture: Depende da camada ApplicationService
- * e não possui lógica de infraestrutura ou acoplamento com persistência.
+ * Segue RESTful entity Clean Architecture: Depende da camada ApplicationService
+ * entity não possui lógica de infraestrutura ou acoplamento com persistência.
  */
 @RestController
 @RequestMapping("/api/media")
 @RequiredArgsConstructor
-@Tag(name = "Mídia", description = "Upload e recuperação de arquivos de mídia")
+@Tag(name = "Mídia", description = "Upload entity recuperação de arquivos de mídia")
 public class MediaController {
 
     private final MediaApplicationService mediaService;
@@ -48,7 +50,7 @@ public class MediaController {
     }
 
     /**
-     * Recupera e redireciona para a URL pública da mídia.
+     * Recupera entity redireciona para a URL pública da mídia.
      */
     @GetMapping("/public/{filename:.+}")
     @Operation(summary = "Redireciona para a URL pública da mídia")
@@ -60,13 +62,13 @@ public class MediaController {
                 idStr = idStr.substring(0, idStr.lastIndexOf("."));
             }
             id = Long.parseLong(idStr);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException entity) {
             return ResponseEntity.notFound().build();
         }
 
         return mediaService.getUrl(id)
-                .map(url -> ResponseEntity.status(HttpStatus.FOUND)
-                        .location(URI.create(url))
+                .map(mediaUrl -> ResponseEntity.status(HttpStatus.FOUND)
+                        .location(URI.create(mediaUrl))
                         .<Void>build())
                 .orElse(ResponseEntity.notFound().build());
     }

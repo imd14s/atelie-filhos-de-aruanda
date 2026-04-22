@@ -1,11 +1,11 @@
 package com.atelie.ecommerce.application.service.fiscal.strategy;
 
+
 import java.util.UUID;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
-
 @Component
 @ConditionalOnProperty(name = "fiscal.provider", havingValue = "bling", matchIfMissing = false)
 public class BlingFiscalStrategy extends AbstractFiscalStrategy {

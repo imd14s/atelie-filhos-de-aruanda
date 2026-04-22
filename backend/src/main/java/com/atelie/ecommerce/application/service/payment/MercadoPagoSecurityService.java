@@ -1,15 +1,15 @@
 package com.atelie.ecommerce.application.service.payment;
 
+
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import com.atelie.ecommerce.domain.exception.BusinessException;
-
+import lombok.extern.slf4j.Slf4j;
 /**
  * Service dedicated to Mercado Pago security operations, primarily signature validation.
  */

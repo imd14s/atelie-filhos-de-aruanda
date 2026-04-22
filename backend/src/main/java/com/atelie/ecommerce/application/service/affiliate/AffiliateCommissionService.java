@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.application.service.affiliate;
 
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateCommission;
-
 /**
 * Interface para o serviço de comissão de Affiliate.
  * Define os contratos para operações de comissões.

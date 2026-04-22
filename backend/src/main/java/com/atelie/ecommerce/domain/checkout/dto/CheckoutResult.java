@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.checkout.dto;
 
-import java.util.UUID;
 
+import java.util.UUID;
 public record CheckoutResult(
     UUID orderId,
     String orderStatus,

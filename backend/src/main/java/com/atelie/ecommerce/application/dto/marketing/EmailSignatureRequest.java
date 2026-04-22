@@ -1,14 +1,10 @@
 package com.atelie.ecommerce.application.dto.marketing;
 
-import java.util.UUID;
 
+import java.util.UUID;
+import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-
-import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
-
-
-
 public record EmailSignatureRequest(
     @NotBlank(message = "O nome da assinatura é obrigatório")
     String name,

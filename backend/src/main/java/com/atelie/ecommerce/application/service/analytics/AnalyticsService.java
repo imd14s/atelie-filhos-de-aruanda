@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.application.service.analytics;
 
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -14,8 +15,6 @@ import java.util.stream.Collectors;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.atelie.ecommerce.application.dto.analytics.AnalyticsEventMetadata;
 import com.atelie.ecommerce.domain.analytics.model.CustomerCartItem;
 import com.atelie.ecommerce.domain.analytics.model.CustomerFavoriteItem;
@@ -40,11 +39,9 @@ import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderItemReposit
 import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
-
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
-
 @Service
 @org.springframework.transaction.annotation.Transactional(readOnly = true)
 public class AnalyticsService {
@@ -441,12 +438,12 @@ public class AnalyticsService {
         return analyticsEventRepository.findByCreatedAtAfter(LocalDateTime.now().minusDays(30));
     }
 
-    private String getAgeGroup(int age) {
-        if (age < 18) return "Sub-18";
-        if (age <= 24) return "18-24";
-        if (age <= 34) return "25-34";
-        if (age <= 44) return "35-44";
-        if (age <= 54) return "45-54";
+    private String getAgeGroup(int userAge) {
+        if (userAge < 18) return "Sub-18";
+        if (userAge <= 24) return "18-24";
+        if (userAge <= 34) return "25-34";
+        if (userAge <= 44) return "35-44";
+        if (userAge <= 54) return "45-54";
         return "55+";
     }
 

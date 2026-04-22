@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.catalog.event;
 
-import java.util.UUID;
 
+import java.util.UUID;
 /**
  * Evento de domínio emitido quando um produto é salvo/criado.
  *

@@ -1,13 +1,12 @@
 package com.atelie.ecommerce.domain.marketing.gateway;
 
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
-import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-
+import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
 public interface EmailCampaignGateway {
     List<EmailCampaign> findAll();
     Page<EmailCampaign> findAll(Pageable pageable);

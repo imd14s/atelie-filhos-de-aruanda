@@ -1,21 +1,18 @@
 package com.atelie.ecommerce.api.subscription;
-import com.atelie.ecommerce.application.security.UserPrincipal;
-import com.atelie.ecommerce.application.service.subscription.SubscriptionCouponService.CouponValidationResult;
-import com.atelie.ecommerce.application.service.subscription.SubscriptionCouponService;
-import com.atelie.ecommerce.domain.exception.ForbiddenException;
-import com.atelie.ecommerce.domain.exception.NotFoundException;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionCouponEntity;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionRepository;
+
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
-
-
-
+import com.atelie.ecommerce.application.security.UserPrincipal;
+import com.atelie.ecommerce.application.service.subscription.SubscriptionCouponService;
+import com.atelie.ecommerce.application.service.subscription.SubscriptionCouponService.CouponValidationResult;
+import com.atelie.ecommerce.domain.exception.ForbiddenException;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionCouponEntity;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionRepository;
 
 @RestController
 @RequestMapping("/api/subscriptions")

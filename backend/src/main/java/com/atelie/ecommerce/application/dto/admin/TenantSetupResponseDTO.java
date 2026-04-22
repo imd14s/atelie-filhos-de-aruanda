@@ -1,10 +1,8 @@
 package com.atelie.ecommerce.application.dto.admin;
 
+
 import java.time.LocalDateTime;
 import java.util.UUID;
-
-
-
 public record TenantSetupResponseDTO(
     UUID id,
     String name,

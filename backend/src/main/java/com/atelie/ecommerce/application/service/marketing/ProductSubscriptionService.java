@@ -1,18 +1,17 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
-
 import com.atelie.ecommerce.application.service.catalog.product.ProductService;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.marketing.gateway.ProductSubscriptionGateway;
 import com.atelie.ecommerce.domain.marketing.model.ProductSubscription;
-
 @Service
 public class ProductSubscriptionService {
 

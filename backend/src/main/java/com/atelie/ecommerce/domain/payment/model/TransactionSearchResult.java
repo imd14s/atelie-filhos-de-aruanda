@@ -1,9 +1,9 @@
 package com.atelie.ecommerce.domain.payment.model;
 
+
 import java.util.List;
 import lombok.Builder;
 import lombok.Getter;
-
 /**
  * Representa o resultado de uma busca paginada de transações no gateway.
  * Alinhado com a Onda 5 da Mega Operação de Profissionalização na Fase 12-B.

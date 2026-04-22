@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.fiscal.model;
 
-import java.util.UUID;
 
+import java.util.UUID;
 /**
  * Interface para abstração de provedores de Nota Fiscal (NF-e).
  */

@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.infrastructure.persistence.fiscal;
 
+
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -9,7 +10,6 @@ import com.atelie.ecommerce.domain.fiscal.FiscalIntegration;
 import com.atelie.ecommerce.domain.fiscal.FiscalIntegrationGateway;
 import com.atelie.ecommerce.infrastructure.persistence.fiscal.entity.FiscalIntegrationEntity;
 import lombok.RequiredArgsConstructor;
-
 /**
  * Implementação JPA do gateway de integração fiscal.
  */
@@ -50,13 +50,13 @@ public class JpaFiscalIntegrationGateway implements FiscalIntegrationGateway {
     }
 
     @Override
-    public boolean existsById(UUID id) {
-        return repository.existsById(id);
+    public boolean existsById(UUID integrationId) {
+        return repository.existsById(integrationId);
     }
 
     @Override
-    public void deleteById(UUID id) {
-        repository.deleteById(id);
+    public void deleteById(UUID integrationId) {
+        repository.deleteById(integrationId);
     }
 
     private FiscalIntegration toDomain(FiscalIntegrationEntity entity) {

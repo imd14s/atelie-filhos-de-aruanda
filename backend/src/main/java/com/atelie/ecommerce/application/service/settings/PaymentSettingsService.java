@@ -1,15 +1,15 @@
 package com.atelie.ecommerce.application.service.settings;
 
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.atelie.ecommerce.domain.payment.PaymentProviderGateway;
 import com.atelie.ecommerce.domain.payment.model.PaymentProvider;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 /**
  * Serviço de aplicação para gestão de configurações de pagamento.
  * Implementa lógica de mascaramento de dados sensíveis e CRUD de provedores.
@@ -26,8 +26,8 @@ public class PaymentSettingsService {
     }
 
     @Transactional(readOnly = true)
-    public Optional<PaymentProvider> findById(UUID id) {
-        return paymentGateway.findById(id);
+    public Optional<PaymentProvider> findById(UUID paymentId) {
+        return paymentGateway.findById(paymentId);
     }
 
     @Transactional
@@ -36,16 +36,16 @@ public class PaymentSettingsService {
     }
 
     @Transactional
-    public Optional<PaymentProvider> update(UUID id, PaymentProvider payload) {
-        return paymentGateway.findById(id).map(existing -> {
-            payload.setId(id);
+    public Optional<PaymentProvider> update(UUID paymentId, PaymentProvider payload) {
+        return paymentGateway.findById(paymentId).map(existing -> {
+            payload.setId(paymentId);
             return paymentGateway.save(payload);
         });
     }
 
     @Transactional
-    public Optional<PaymentProvider> toggle(UUID id, boolean enabled) {
-        return paymentGateway.findById(id).map(provider -> {
+    public Optional<PaymentProvider> toggle(UUID paymentId, boolean enabled) {
+        return paymentGateway.findById(paymentId).map(provider -> {
             provider.setEnabled(enabled);
             return paymentGateway.save(provider);
         });

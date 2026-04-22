@@ -1,7 +1,6 @@
 package com.atelie.ecommerce.api.admin;
 
 import java.util.UUID;
-
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -19,19 +18,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
+import io.swagger.v3.oas.annotations.Operation;
 import com.atelie.ecommerce.api.admin.mapper.ServiceProviderMapper;
 import com.atelie.ecommerce.application.dto.admin.ServiceProviderRequest;
 import com.atelie.ecommerce.application.dto.admin.ServiceProviderResponse;
 import com.atelie.ecommerce.application.service.admin.AdminProviderService;
 import com.atelie.ecommerce.domain.service.model.ServiceProvider;
-
-import io.swagger.v3.oas.annotations.Operation;
-
-
-
-
-
 
 /**
  * Controller focado no gerenciamento de Provedores Logísticos/Pagamento na visão do ADMIN.
@@ -65,7 +57,7 @@ public class AdminProviderController {
      * @return DTO de resposta do provedor.
      */
     @GetMapping("/{id}")
-    public ResponseEntity<ServiceProviderResponse> getById(@PathVariable UUID id) {
+    public ResponseEntity<ServiceProviderResponse> getById(@PathVariable UUID entityId) {
         return ResponseEntity.ok(mapper.toResponse(providerService.findById(id)));
     }
 
@@ -92,7 +84,7 @@ public class AdminProviderController {
      */
 @PutMapping("/{id}")
     @Operation(summary = "Atualizar provedor")
-    public ResponseEntity<ServiceProviderResponse> update(@PathVariable UUID id, @Valid @RequestBody ServiceProviderRequest request) {
+    public ResponseEntity<ServiceProviderResponse> update(@PathVariable UUID entityId, @Valid @RequestBody ServiceProviderRequest request) {
         ServiceProvider result = providerService.update(id, request);
         return ResponseEntity.ok(mapper.toResponse(result));
     }
@@ -107,20 +99,20 @@ public class AdminProviderController {
     @PatchMapping("/{id}")
     @Operation(summary = "Alternar estado de ativação do provedor")
     public ResponseEntity<ServiceProviderResponse> patch(
-            @PathVariable UUID id, 
+            @PathVariable UUID entityId, 
             @Valid @RequestBody com.atelie.ecommerce.application.dto.common.StatusUpdateRequest request) {
         ServiceProvider domain = providerService.toggle(id, request.status());
         return ResponseEntity.ok(mapper.toResponse(domain));
     }
 
     /**
-     * Remove fisicamente um provedor do sistema e suas configurações vinculadas.
+     * Remove fisicamente um provedor do sistema entity suas configurações vinculadas.
      * 
      * @param id Identificador do provedor.
      * @return Status 204 No Content se bem sucedido.
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+    public ResponseEntity<Void> delete(@PathVariable UUID entityId) {
         providerService.delete(id);
         return ResponseEntity.noContent().build();
     }

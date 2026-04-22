@@ -1,14 +1,12 @@
 package com.atelie.ecommerce.application.validator;
 
-import jakarta.validation.ConstraintValidator;
-import jakarta.validation.ConstraintValidatorContext;
 
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.Set;
-
 import org.springframework.stereotype.Component;
-
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
 @Component
 public class ValidMediaUrlValidator implements ConstraintValidator<ValidMediaUrl, String> {
 

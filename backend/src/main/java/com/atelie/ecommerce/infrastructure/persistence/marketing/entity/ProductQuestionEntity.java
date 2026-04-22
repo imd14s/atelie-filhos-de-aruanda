@@ -1,15 +1,12 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing.entity;
 
+
 import java.time.LocalDateTime;
 import java.util.UUID;
-
-import jakarta.persistence.*;
-
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-
+import jakarta.persistence.*;
 import lombok.*;
-
 @Entity
 @Table(name = "product_questions")
 @Data

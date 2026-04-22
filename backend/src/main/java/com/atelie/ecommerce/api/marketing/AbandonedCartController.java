@@ -1,16 +1,13 @@
 package com.atelie.ecommerce.api.marketing;
 
-import com.atelie.ecommerce.application.dto.marketing.AbandonedCartConfigResponse;
-import com.atelie.ecommerce.application.dto.marketing.AbandonedCartRequest;
-import com.atelie.ecommerce.application.service.marketing.AbandonedCartService;
-import com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-
-
+import com.atelie.ecommerce.application.dto.marketing.AbandonedCartConfigResponse;
+import com.atelie.ecommerce.application.dto.marketing.AbandonedCartRequest;
+import com.atelie.ecommerce.application.service.marketing.AbandonedCartService;
+import com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig;
 
 /**
  * Controller para gestão de configurações de recuperação de carrinho abandonado.

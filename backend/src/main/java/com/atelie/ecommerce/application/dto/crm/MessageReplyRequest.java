@@ -1,9 +1,7 @@
 package com.atelie.ecommerce.application.dto.crm;
 
+
 import jakarta.validation.constraints.NotBlank;
-
-
-
 /**
  * DTO para representar a resposta a uma mensagem de contato do cliente.
  */

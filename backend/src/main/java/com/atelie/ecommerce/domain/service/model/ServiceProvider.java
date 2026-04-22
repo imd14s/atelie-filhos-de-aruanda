@@ -1,13 +1,12 @@
 package com.atelie.ecommerce.domain.service.model;
 
+
+import java.time.LocalDateTime;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDateTime;
-import java.util.UUID;
-
 /**
  * Modelo de domínio para Provedores de Serviço.
  * Representa a entidade de negócio independente de infraestrutura ou persistência.

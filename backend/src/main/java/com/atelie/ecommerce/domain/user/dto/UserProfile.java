@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.domain.user.dto;
 
+
 import java.time.LocalDate;
 import java.util.UUID;
-
 public record UserProfile(
     UUID id,
     String name,

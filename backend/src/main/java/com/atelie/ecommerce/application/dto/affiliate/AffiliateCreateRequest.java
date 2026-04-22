@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.application.dto.affiliate;
 
+
 import java.math.BigDecimal;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-
 /**
  * DTO para criação administrativa de um novo criador.
  * Envolve a criação do usuário e do perfil de criador simultaneamente.

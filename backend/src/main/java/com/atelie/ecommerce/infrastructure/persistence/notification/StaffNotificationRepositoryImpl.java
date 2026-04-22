@@ -1,17 +1,16 @@
 package com.atelie.ecommerce.infrastructure.persistence.notification;
 
-import com.atelie.ecommerce.domain.notification.model.StaffNotificationConfig;
-import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
-import com.atelie.ecommerce.domain.notification.repository.StaffNotificationRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
+import org.springframework.stereotype.Repository;
+import com.atelie.ecommerce.domain.notification.model.StaffNotificationConfig;
+import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
+import com.atelie.ecommerce.domain.notification.repository.StaffNotificationRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import lombok.RequiredArgsConstructor;
 /**
  * Implementação de infraestrutura do repositório de notificações de staff.
  */

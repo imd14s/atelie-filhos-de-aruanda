@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.infrastructure.persistence.service.model;
 
+
 import java.time.LocalDateTime;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -8,7 +9,6 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-
 @Entity
 @Table(name = "service_provider_configs")
 public class ServiceProviderConfigEntity {

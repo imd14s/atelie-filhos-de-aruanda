@@ -1,15 +1,11 @@
 package com.atelie.ecommerce.application.dto.subscription;
 
+
 import java.util.List;
 import java.util.UUID;
-
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
-
-
-
-
 public record SubscriptionRequestDTO(
         @NotNull(message = "Plano é obrigatório")
         UUID planId,

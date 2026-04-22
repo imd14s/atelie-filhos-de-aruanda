@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.domain.payment.model;
 
+
 import java.math.BigDecimal;
 import java.util.Map;
 import lombok.Builder;
 import lombok.Getter;
-
 /**
  * Modelo de domínio para o resultado de uma transação de pagamento.
  * Encapsula o status e detalhes específicos do provedor de forma padronizada.

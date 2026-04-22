@@ -1,11 +1,8 @@
 package com.atelie.ecommerce.api.catalog.mapper;
 
 import org.springframework.stereotype.Component;
-
 import com.atelie.ecommerce.application.dto.catalog.ReviewResponse;
 import com.atelie.ecommerce.domain.catalog.model.Review;
-
-
 
 
 
@@ -15,7 +12,7 @@ public class ReviewMapper {
     public ReviewResponse toResponse(Review review, String productName, String productImage) {
         if (review == null) return null;
         return ReviewResponse.builder()
-                .id(review.getId())
+                .reviewId(review.getReviewId())
                 .productId(review.getProductId())
                 .orderId(review.getOrderId())
                 .userId(review.getUserId())

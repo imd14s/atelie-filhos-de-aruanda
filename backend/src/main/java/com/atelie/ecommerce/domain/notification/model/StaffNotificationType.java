@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.notification.model;
 
-import lombok.Getter;
 
+import lombok.Getter;
 @Getter
 public enum StaffNotificationType {
     ORDER_PLACED("Novo Pedido Realizado"),

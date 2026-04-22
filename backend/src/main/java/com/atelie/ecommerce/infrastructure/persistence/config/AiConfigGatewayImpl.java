@@ -1,16 +1,14 @@
 package com.atelie.ecommerce.infrastructure.persistence.config;
 
+
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
-
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-
 import com.atelie.ecommerce.domain.config.gateway.AiConfigGateway;
 import com.atelie.ecommerce.domain.config.model.AiConfig;
 import com.atelie.ecommerce.infrastructure.persistence.config.mapper.AiConfigPersistenceMapper;
-
+import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 public class AiConfigGatewayImpl implements AiConfigGateway {

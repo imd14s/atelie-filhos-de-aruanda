@@ -1,14 +1,12 @@
 package com.atelie.ecommerce.infrastructure.persistence.cart;
 
-import jakarta.persistence.*;
-import lombok.*;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
-
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-
+import jakarta.persistence.*;
+import lombok.*;
 @Entity
 @Table(name = "cart_items")
 @Data

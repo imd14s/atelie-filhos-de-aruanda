@@ -1,18 +1,15 @@
 package com.atelie.ecommerce.infrastructure.persistence.review;
 
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-
-import jakarta.persistence.*;
-
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-
+import jakarta.persistence.*;
 import lombok.Data;
-
 @Entity
 @Table(name = "reviews")
 @Data

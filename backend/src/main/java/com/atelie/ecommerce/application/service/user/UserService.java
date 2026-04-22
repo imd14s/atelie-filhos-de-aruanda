@@ -1,19 +1,17 @@
 package com.atelie.ecommerce.application.service.user;
 
+
 import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.Role;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
-
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 /**
  * General application service for user management.
  * Provides shared retrieval logic across different administrative and customer-facing components.

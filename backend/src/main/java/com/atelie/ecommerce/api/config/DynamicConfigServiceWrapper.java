@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.api.config;
-import com.atelie.ecommerce.application.service.config.DynamicConfigService;
-import org.springframework.stereotype.Component;
 
+import org.springframework.stereotype.Component;
+import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 
 
 

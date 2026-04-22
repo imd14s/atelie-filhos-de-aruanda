@@ -1,12 +1,12 @@
 package com.atelie.ecommerce.application.listener;
 
+
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import com.atelie.ecommerce.domain.catalog.event.ProductSavedEvent;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
-
 @Component
 public class MultichannelSyncListener {
 

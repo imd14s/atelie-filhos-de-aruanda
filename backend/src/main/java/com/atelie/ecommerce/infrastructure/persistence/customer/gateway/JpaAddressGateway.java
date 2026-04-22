@@ -1,5 +1,10 @@
 package com.atelie.ecommerce.infrastructure.persistence.customer.gateway;
 
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.domain.customer.gateway.AddressGateway;
 import com.atelie.ecommerce.domain.customer.model.UserAddress;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
@@ -7,12 +12,6 @@ import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.atelie.ecommerce.infrastructure.persistence.customer.entity.UserAddressEntity;
 import com.atelie.ecommerce.infrastructure.persistence.customer.repository.JpaUserAddressRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
 @Component
 @RequiredArgsConstructor
 public class JpaAddressGateway implements AddressGateway {

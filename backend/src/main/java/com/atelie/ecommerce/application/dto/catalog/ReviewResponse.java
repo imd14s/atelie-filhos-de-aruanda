@@ -1,17 +1,15 @@
 package com.atelie.ecommerce.application.dto.catalog;
 
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import lombok.Builder;
 import lombok.Data;
-
-
-
 @Data
 @Builder
 public class ReviewResponse {
-    private UUID id;
+    private UUID reviewId;
     private UUID productId;
     private UUID orderId;
     private UUID userId;

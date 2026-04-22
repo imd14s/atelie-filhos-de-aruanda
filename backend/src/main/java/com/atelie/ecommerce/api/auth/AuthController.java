@@ -12,21 +12,18 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.atelie.ecommerce.api.auth.util.AuthCookieHelper;
 import com.atelie.ecommerce.application.dto.auth.GoogleLoginRequest;
 import com.atelie.ecommerce.application.dto.auth.LoginRequest;
 import com.atelie.ecommerce.application.dto.auth.LoginResponse;
 import com.atelie.ecommerce.application.dto.auth.RegisterRequest;
+import com.atelie.ecommerce.application.dto.auth.VerificationResponse;
 import com.atelie.ecommerce.application.dto.auth.VerifyCodeRequest;
 import com.atelie.ecommerce.application.dto.auth.VerifyCodeResponse;
 import com.atelie.ecommerce.application.dto.auth.VerifyRequest;
-import com.atelie.ecommerce.application.dto.auth.VerificationResponse;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.auth.AuthService;
 import com.atelie.ecommerce.domain.auth.model.Role;
-
-
 
 
 

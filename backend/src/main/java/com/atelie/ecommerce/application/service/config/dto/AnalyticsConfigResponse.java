@@ -1,9 +1,8 @@
 package com.atelie.ecommerce.application.service.config.dto;
 
+
 import java.util.List;
-
 import com.atelie.ecommerce.domain.config.SystemConfig;
-
 public record AnalyticsConfigResponse(
         boolean ga4Enabled,
         String ga4MeasurementId,

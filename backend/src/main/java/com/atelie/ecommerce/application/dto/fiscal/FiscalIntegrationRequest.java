@@ -1,11 +1,8 @@
 package com.atelie.ecommerce.application.dto.fiscal;
 
+
 import java.util.UUID;
-
 import jakarta.validation.constraints.NotNull;
-
-
-
 public record FiscalIntegrationRequest(
         UUID id,
         @NotNull(message = "Provider name is required") String providerName,

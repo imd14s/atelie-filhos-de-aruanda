@@ -1,11 +1,11 @@
 package com.atelie.ecommerce.application.service.affiliate.impl;
 
+
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateCreateRequest;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateUpdateRequest;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
@@ -17,7 +17,6 @@ import com.atelie.ecommerce.domain.affiliate.exception.AffiliateStatusNotAllowed
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateStatus;
 import com.atelie.ecommerce.domain.affiliate.repository.AffiliateRepository;
-
 @Service
 public class AffiliateServiceImpl implements AffiliateService {
 

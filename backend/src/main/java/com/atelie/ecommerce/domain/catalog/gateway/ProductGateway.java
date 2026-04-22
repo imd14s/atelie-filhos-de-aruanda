@@ -1,15 +1,13 @@
 package com.atelie.ecommerce.domain.catalog.gateway;
 
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-
 import com.atelie.ecommerce.domain.catalog.model.Product;
-
 /**
  * Interface de Gateway para persistência de Produtos.
  */

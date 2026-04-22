@@ -1,19 +1,16 @@
 package com.atelie.ecommerce.infrastructure.persistence.auth;
 
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
 import org.springframework.stereotype.Component;
-
-import lombok.RequiredArgsConstructor;
-
 import com.atelie.ecommerce.domain.auth.gateway.UserGateway;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.atelie.ecommerce.infrastructure.persistence.auth.mapper.UserPersistenceMapper;
-
+import lombok.RequiredArgsConstructor;
 /**
  * Implementação SQL/JPA do Gateway de Usuários.
  * Desacopla a lógica de negócio da infraestrutura de banco de dados.
@@ -31,8 +28,8 @@ public class UserPersistenceGateway implements UserGateway {
     }
 
     @Override
-    public Optional<User> findById(UUID id) {
-        return repository.findById(id).map(mapper::toDomain);
+    public Optional<User> findById(UUID userId) {
+        return repository.findById(userId).map(mapper::toDomain);
     }
 
     @Override
@@ -66,8 +63,8 @@ public class UserPersistenceGateway implements UserGateway {
     // --- Métodos de Transição (Uso Temporário) ---
 
     @Override
-    public UserEntity findEntityById(UUID id) {
-        return repository.findById(id).orElse(null);
+    public UserEntity findEntityById(UUID userId) {
+        return repository.findById(userId).orElse(null);
     }
 
     @Override

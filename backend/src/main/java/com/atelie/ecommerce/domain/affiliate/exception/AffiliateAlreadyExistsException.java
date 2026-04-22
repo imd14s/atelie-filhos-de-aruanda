@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.affiliate.exception;
 
-import com.atelie.ecommerce.domain.exception.BusinessException;
 
+import com.atelie.ecommerce.domain.exception.BusinessException;
 /**
  * Exception thrown when attempting to create a affiliate that already exists.
  * 

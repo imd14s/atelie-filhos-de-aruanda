@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.subscription.dto;
 
-import java.util.UUID;
 
+import java.util.UUID;
 public record SubscriptionRequest(
     UUID planId,
     String frequency,

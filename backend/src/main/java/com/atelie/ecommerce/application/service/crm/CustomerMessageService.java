@@ -1,18 +1,18 @@
 package com.atelie.ecommerce.application.service.crm;
 
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.atelie.ecommerce.domain.crm.model.CustomerMessage;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.infrastructure.persistence.crm.CustomerMessageEntity;
 import com.atelie.ecommerce.infrastructure.persistence.crm.JpaCustomerMessageRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 @Service
 @RequiredArgsConstructor
 public class CustomerMessageService {
@@ -58,8 +58,8 @@ public class CustomerMessageService {
     }
 
     @Transactional
-    public CustomerMessage replyToMessage(String id, String reply) {
-        CustomerMessageEntity entity = messageRepository.findById(UUID.fromString(id))
+    public CustomerMessage replyToMessage(String messageId, String reply) {
+        CustomerMessageEntity entity = messageRepository.findById(UUID.fromString(messageId))
                 .orElseThrow(() -> new NotFoundException("Mensagem não encontrada"));
 
         entity.setReply(reply);

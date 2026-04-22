@@ -1,14 +1,11 @@
 package com.atelie.ecommerce.application.dto.order;
 
+
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
-
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
-
-
-
 public record OrderResponse(
         UUID id,
         OrderStatus status,

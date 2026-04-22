@@ -1,12 +1,10 @@
 package com.atelie.ecommerce.api.auth.util;
+
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
-
-
-
 
 
 

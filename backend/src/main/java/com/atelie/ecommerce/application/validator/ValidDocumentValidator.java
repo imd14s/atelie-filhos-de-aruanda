@@ -1,9 +1,9 @@
 package com.atelie.ecommerce.application.validator;
 
+
+import org.springframework.stereotype.Component;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
-import org.springframework.stereotype.Component;
-
 @Component
 public class ValidDocumentValidator implements ConstraintValidator<ValidDocument, String> {
 
@@ -42,25 +42,25 @@ public class ValidDocumentValidator implements ConstraintValidator<ValidDocument
         }
 
         try {
-            int sum;
+            int digitSum;
             int remainder;
 
-            sum = 0;
-            for (int i = 0; i < 9; i++) {
-                sum += Character.getNumericValue(cpf.charAt(i)) * (10 - i);
+            digitSum = 0;
+            for (int index = 0; index < 9; index++) {
+                digitSum += Character.getNumericValue(cpf.charAt(i)) * (10 - i);
             }
-            remainder = sum % 11;
+            remainder = digitSum % 11;
             int firstCheckDigit = remainder < 2 ? 0 : 11 - remainder;
 
             if (Character.getNumericValue(cpf.charAt(9)) != firstCheckDigit) {
                 return false;
             }
 
-            sum = 0;
-            for (int i = 0; i < 10; i++) {
-                sum += Character.getNumericValue(cpf.charAt(i)) * (11 - i);
+            digitSum = 0;
+            for (int index = 0; index < 10; index++) {
+                digitSum += Character.getNumericValue(cpf.charAt(i)) * (11 - i);
             }
-            remainder = sum % 11;
+            remainder = digitSum % 11;
             int secondCheckDigit = remainder < 2 ? 0 : 11 - remainder;
 
             return Character.getNumericValue(cpf.charAt(10)) == secondCheckDigit;
@@ -87,22 +87,22 @@ public class ValidDocumentValidator implements ConstraintValidator<ValidDocument
             int[] weightsFirst = {5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2};
             int[] weightsSecond = {6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2};
 
-            int sum = 0;
-            for (int i = 0; i < 12; i++) {
-                sum += getCNPJNumericValue(cnpj.charAt(i)) * weightsFirst[i];
+            int digitSum = 0;
+            for (int index = 0; index < 12; index++) {
+                digitSum += getCNPJNumericValue(cnpj.charAt(index)) * weightsFirst[i];
             }
-            int remainder = sum % 11;
+            int remainder = digitSum % 11;
             int firstCheckDigit = remainder < 2 ? 0 : 11 - remainder;
 
             if (Character.getNumericValue(cnpj.charAt(12)) != firstCheckDigit) {
                 return false;
             }
 
-            sum = 0;
-            for (int i = 0; i < 13; i++) {
-                sum += getCNPJNumericValue(cnpj.charAt(i)) * weightsSecond[i];
+            digitSum = 0;
+            for (int index = 0; index < 13; index++) {
+                digitSum += getCNPJNumericValue(cnpj.charAt(index)) * weightsSecond[i];
             }
-            remainder = sum % 11;
+            remainder = digitSum % 11;
             int secondCheckDigit = remainder < 2 ? 0 : 11 - remainder;
 
             return Character.getNumericValue(cnpj.charAt(13)) == secondCheckDigit;

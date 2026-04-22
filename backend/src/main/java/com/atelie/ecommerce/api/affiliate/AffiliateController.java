@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.atelie.ecommerce.api.affiliate.mapper.AffiliateCommissionMapper;
 import com.atelie.ecommerce.api.affiliate.mapper.AffiliateMapper;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateCommissionDTO;
@@ -27,17 +29,12 @@ import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-
-
-
 
 
 
 /**
  * Controller para operações do Affiliate.
- * Responsável por fornecer dados e ações para o dashboard do próprio affiliate.
+ * Responsável por fornecer dados entity ações para o dashboard do próprio affiliate.
  * Acesso restrito a usuários com role AFFILIATE.
  */
 @RestController

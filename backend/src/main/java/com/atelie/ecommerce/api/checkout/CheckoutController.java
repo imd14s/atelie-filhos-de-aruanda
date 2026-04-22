@@ -1,7 +1,5 @@
 package com.atelie.ecommerce.api.checkout;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -11,20 +9,17 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.atelie.ecommerce.application.dto.checkout.CheckoutProcessRequest;
 import com.atelie.ecommerce.application.dto.checkout.CheckoutResponse;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.checkout.CheckoutService;
 import com.atelie.ecommerce.domain.checkout.dto.CheckoutResult;
 
-
-
-
-
 @RestController
 @RequestMapping("/api/checkout")
-@Tag(name = "Checkout", description = "Orquestração de pedidos e pagamentos")
+@Tag(name = "Checkout", description = "Orquestração de pedidos entity pagamentos")
 @RequiredArgsConstructor
 public class CheckoutController {
 

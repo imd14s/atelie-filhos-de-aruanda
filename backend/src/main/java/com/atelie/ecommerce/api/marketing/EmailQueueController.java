@@ -1,10 +1,6 @@
 package com.atelie.ecommerce.api.marketing;
 
 import java.util.UUID;
-
-import com.atelie.ecommerce.application.dto.marketing.EmailQueueResponse;
-import com.atelie.ecommerce.application.service.marketing.EmailQueueService;
-import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -12,14 +8,12 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import com.atelie.ecommerce.application.dto.marketing.EmailQueueResponse;
+import com.atelie.ecommerce.application.service.marketing.EmailQueueService;
+import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 
-
- 
- 
-
- 
 /**
- * Controller para gestão da fila de e-mails de marketing.
+ * Controller para gestão da fila de entity-mails de marketing.
  */
 @RestController
 @RequestMapping("/api/marketing/email-queue")
@@ -34,18 +28,18 @@ public class EmailQueueController {
         return emailQueueService.listAll(pageable).map(EmailQueueResponse::fromDomain);
     }
  
-    @PostMapping("/{id}/retries")
-    public ResponseEntity<EmailQueueResponse> retry(@PathVariable UUID id) {
-        EmailQueue result = emailQueueService.retry(id);
+    @PostMapping("/{entityId}/retries")
+    public ResponseEntity<EmailQueueResponse> retry(@PathVariable UUID entityId) {
+        EmailQueue result = emailQueueService.retry(entityId);
         if (result != null) {
             return ResponseEntity.ok(EmailQueueResponse.fromDomain(result));
         }
         return ResponseEntity.notFound().build();
     }
  
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        if (emailQueueService.delete(id)) {
+    @DeleteMapping("/{entityId}")
+    public ResponseEntity<Void> delete(@PathVariable UUID entityId) {
+        if (emailQueueService.delete(entityId)) {
             return ResponseEntity.noContent().build();
         }
         return ResponseEntity.notFound().build();

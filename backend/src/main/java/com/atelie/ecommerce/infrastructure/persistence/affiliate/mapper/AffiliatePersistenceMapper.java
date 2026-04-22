@@ -1,12 +1,12 @@
 package com.atelie.ecommerce.infrastructure.persistence.affiliate.mapper;
 
+
+import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.domain.affiliate.model.*;
 import com.atelie.ecommerce.infrastructure.persistence.affiliate.entity.AffiliateCommissionEntity;
 import com.atelie.ecommerce.infrastructure.persistence.affiliate.entity.AffiliateCouponEntity;
 import com.atelie.ecommerce.infrastructure.persistence.affiliate.entity.AffiliateEntity;
 import com.atelie.ecommerce.infrastructure.persistence.affiliate.entity.AffiliateSupportMessageEntity;
-import org.springframework.stereotype.Component;
-
 @Component
 public class AffiliatePersistenceMapper {
 

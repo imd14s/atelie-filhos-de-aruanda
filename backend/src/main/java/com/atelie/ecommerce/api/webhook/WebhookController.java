@@ -1,4 +1,9 @@
 package com.atelie.ecommerce.api.webhook;
+
+import java.util.UUID;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.payment.MercadoPagoSecurityService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
@@ -7,19 +12,11 @@ import com.atelie.ecommerce.domain.exception.ForbiddenException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.util.UUID;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-
-
-
 
 
 
 /**
- * Controller for handling external service webhooks (e.g., Mercado Pago).
+ * Controller for handling external service webhooks (entity.g., Mercado Pago).
  * Follows Clean Architecture by delegating domain logic and persistence to services.
  */
 @Slf4j
@@ -65,7 +62,7 @@ public class WebhookController {
             return ResponseEntity.ok().build();
         }
  
-        // Delegar busca e validação para o service de domínio
+        // Delegar busca entity validação para o service de domínio
         com.atelie.ecommerce.domain.payment.model.TransactionResult payment = 
             paymentService.findByExternalId(dataId, isLiveMode);
  
@@ -89,7 +86,7 @@ public class WebhookController {
                 payment.getStatus(), 
                 dataId
             );
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException entity) {
             throw new BusinessException("Invalid order ID format in external reference: " + orderIdStr);
         }
         
@@ -103,8 +100,8 @@ public class WebhookController {
             if (!dataNode.isMissingNode() && !dataNode.isNull()) return dataNode.asText();
             JsonNode idNode = root.path("id");
             if (!idNode.isMissingNode() && !idNode.isNull()) return idNode.asText();
-        } catch (JsonProcessingException e) {
-            throw new BusinessException("Malformed JSON payload in webhook", e);
+        } catch (JsonProcessingException entity) {
+            throw new BusinessException("Malformed JSON payload in webhook", entity);
         }
         return null;
     }
@@ -113,8 +110,8 @@ public class WebhookController {
         try {
             JsonNode root = objectMapper.readTree(rawPayload);
             return root.path("live_mode").asBoolean(true);
-        } catch (JsonProcessingException e) {
-            throw new BusinessException("Malformed JSON payload in webhook (live_mode check)", e);
+        } catch (JsonProcessingException entity) {
+            throw new BusinessException("Malformed JSON payload in webhook (live_mode check)", entity);
         }
     }
 }

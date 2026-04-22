@@ -8,25 +8,20 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-
+import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.atelie.ecommerce.application.dto.config.InstallmentsResponse;
-import com.atelie.ecommerce.application.service.config.PublicConfigService;
 import com.atelie.ecommerce.application.service.config.dto.AnalyticsConfigResponse;
 import com.atelie.ecommerce.application.service.config.dto.MercadoPagoConfigResponse;
+import com.atelie.ecommerce.application.service.config.PublicConfigService;
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.domain.payment.model.TransactionResult;
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
-
 
 
 
@@ -130,7 +125,7 @@ public class PublicConfigController {
         if (val == null) return BigDecimal.ZERO;
         if (val instanceof BigDecimal bd) return bd;
         if (val instanceof Double d) return BigDecimal.valueOf(d);
-        if (val instanceof Integer i) return BigDecimal.valueOf(i);
+        if (val instanceof Integer index) return BigDecimal.valueOf(index);
         if (val instanceof String s) return new BigDecimal(s);
         return BigDecimal.ZERO;
     }
@@ -160,7 +155,7 @@ public class PublicConfigController {
       MessageDigest md = MessageDigest.getInstance("MD5");
       byte[] digest = md.digest(content.getBytes(StandardCharsets.UTF_8));
       return "\"" + Base64.getEncoder().encodeToString(digest).substring(0, 16) + "\"";
-    } catch (Exception e) {
+    } catch (Exception entity) {
       return "\"" + System.currentTimeMillis() + "\"";
     }
   }

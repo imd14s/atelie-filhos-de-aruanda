@@ -1,11 +1,9 @@
 package com.atelie.ecommerce.application.dto.subscription;
 
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
-
-
-
 public record SubscriptionPlanDTO(
                 UUID id,
                 String type,

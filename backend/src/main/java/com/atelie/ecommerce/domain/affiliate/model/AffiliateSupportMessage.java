@@ -1,13 +1,12 @@
 package com.atelie.ecommerce.domain.affiliate.model;
 
+
 import java.time.LocalDateTime;
 import java.util.UUID;
-
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
 /**
  * AffiliateSupportMessage entity representing a support message from a Affiliate.
  * 

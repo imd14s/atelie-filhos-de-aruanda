@@ -1,16 +1,16 @@
 package com.atelie.ecommerce.infrastructure.persistence.payment;
 
+
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.domain.payment.PaymentProviderGateway;
 import com.atelie.ecommerce.domain.payment.model.InstallmentConfig;
 import com.atelie.ecommerce.domain.payment.model.PaymentProvider;
 import com.atelie.ecommerce.infrastructure.persistence.payment.entity.PaymentProviderEntity;
 import lombok.RequiredArgsConstructor;
-
 /**
  * Implementação JPA do gateway de provedores de pagamento.
  */
@@ -28,8 +28,8 @@ public class JpaPaymentProviderGateway implements PaymentProviderGateway {
     }
 
     @Override
-    public Optional<PaymentProvider> findById(UUID id) {
-        return repository.findById(id).map(this::toDomain);
+    public Optional<PaymentProvider> findById(UUID providerId) {
+        return repository.findById(providerId).map(this::toDomain);
     }
 
     @Override

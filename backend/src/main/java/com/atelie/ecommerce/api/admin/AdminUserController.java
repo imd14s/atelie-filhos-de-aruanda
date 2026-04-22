@@ -16,14 +16,9 @@ import com.atelie.ecommerce.application.dto.admin.CreateUserDTO;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.admin.AdminUserService;
 
-
-
-
-
-
 /**
  * Controller para gestão de usuários administrativa.
- * Segue princípios RESTful e Clean Architecture, delegando lógica para a camada de serviço.
+ * Segue princípios RESTful entity Clean Architecture, delegando lógica para a camada de serviço.
  */
 @RestController
 @RequestMapping("/api/admin/users")
@@ -63,7 +58,7 @@ public class AdminUserController {
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<AdminUserResponse> updateEmployee(
-            @PathVariable UUID id, 
+            @PathVariable UUID entityId, 
             @Valid @RequestBody AdminUserUpdateRequest details,
             @AuthenticationPrincipal UserPrincipal principal) {
         com.atelie.ecommerce.domain.admin.dto.AdminUserUpdateRequest domain = 
@@ -81,7 +76,7 @@ public class AdminUserController {
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> deleteUser(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
+    public ResponseEntity<Void> deleteUser(@PathVariable UUID entityId, @AuthenticationPrincipal UserPrincipal principal) {
         adminUserService.delete(id, principal);
         return ResponseEntity.noContent().build();
     }

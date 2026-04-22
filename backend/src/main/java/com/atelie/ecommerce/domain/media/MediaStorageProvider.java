@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.media;
 
-import org.springframework.web.multipart.MultipartFile;
 
+import org.springframework.web.multipart.MultipartFile;
 /**
  * Interface for media storage providers.
  * Implementations: S3StorageService (prod-vps), CloudinaryService (legacy-cloud), LocalStorageService (dev/test).

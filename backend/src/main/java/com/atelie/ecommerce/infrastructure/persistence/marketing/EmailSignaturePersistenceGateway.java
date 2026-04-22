@@ -1,20 +1,18 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing;
 
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
-import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
-
 import com.atelie.ecommerce.domain.marketing.gateway.EmailSignatureGateway;
 import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailSignatureEntity;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.mapper.EmailSignaturePersistenceMapper;
-
+import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 public class EmailSignaturePersistenceGateway implements EmailSignatureGateway {
@@ -35,8 +33,8 @@ public class EmailSignaturePersistenceGateway implements EmailSignatureGateway {
     }
 
     @Override
-    public Optional<EmailSignature> findById(UUID id) {
-        return repository.findById(id).map(mapper::toDomain);
+    public Optional<EmailSignature> findById(UUID signatureId) {
+        return repository.findById(signatureId).map(mapper::toDomain);
     }
 
     @Override
@@ -46,7 +44,7 @@ public class EmailSignaturePersistenceGateway implements EmailSignatureGateway {
     }
 
     @Override
-    public void deleteById(UUID id) {
-        repository.deleteById(id);
+    public void deleteById(UUID signatureId) {
+        repository.deleteById(signatureId);
     }
 }

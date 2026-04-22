@@ -1,12 +1,10 @@
 package com.atelie.ecommerce.infrastructure.persistence.cart.repository;
 
+
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-
 import com.atelie.ecommerce.domain.cart.model.Cart;
 import com.atelie.ecommerce.domain.cart.model.CartItem;
 import com.atelie.ecommerce.domain.cart.repository.CartRepository;
@@ -18,9 +16,9 @@ import com.atelie.ecommerce.infrastructure.persistence.cart.JpaCartItemRepositor
 import com.atelie.ecommerce.infrastructure.persistence.cart.JpaCartRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariantRepository;
-import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
-
+import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 public class JpaCartRepositoryAdapter implements CartRepository {

@@ -1,13 +1,13 @@
 package com.atelie.ecommerce.application.service.marketing;
 
-import lombok.RequiredArgsConstructor;
+
 import org.springframework.stereotype.Service;
 import com.atelie.ecommerce.domain.auth.gateway.UserGateway;
 import com.atelie.ecommerce.domain.marketing.gateway.NewsletterGateway;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import com.atelie.ecommerce.domain.marketing.model.MarketingMetricsVO;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaEmailQueueRepository;
-
+import lombok.RequiredArgsConstructor;
 /**
  * Service to aggregate marketing metrics from various domains.
  * Refactored to use Domain Gateways for Clean Architecture compliance.

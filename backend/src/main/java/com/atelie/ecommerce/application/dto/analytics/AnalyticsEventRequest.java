@@ -1,11 +1,8 @@
 package com.atelie.ecommerce.application.dto.analytics;
 
+
 import java.util.UUID;
-
 import jakarta.validation.constraints.NotBlank;
-
-
-
 /**
  * Request DTO para gravar um evento de analytics.
  *

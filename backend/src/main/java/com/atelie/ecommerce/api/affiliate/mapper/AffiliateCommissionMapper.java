@@ -10,9 +10,11 @@ import com.atelie.ecommerce.application.dto.affiliate.AffiliateCommissionSummary
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateCommission;
 import com.atelie.ecommerce.domain.affiliate.model.CommissionStatus;
 
+
+
 /**
- * Mapper para conversão entre AffiliateCommission e DTOs.
- * Responsável por traduzir entre camadas de domínio e API.
+ * Mapper para conversão entre AffiliateCommission entity DTOs.
+ * Responsável por traduzir entre camadas de domínio entity API.
  */
 @Component
 public class AffiliateCommissionMapper {
@@ -110,7 +112,7 @@ public class AffiliateCommissionMapper {
         if (status == null) return null;
         try {
             return CommissionStatus.valueOf(status.toUpperCase());
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException entity) {
             return null;
         }
     }

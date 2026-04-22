@@ -1,12 +1,11 @@
 package com.atelie.ecommerce.application.service.affiliate;
 
-import java.util.UUID;
 
+import java.util.UUID;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateCreateRequest;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateUpdateRequest;
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateStatus;
-
 /**
  * Interface para o serviço de Affiliate.
  * Define os contratos para operações de criadores.

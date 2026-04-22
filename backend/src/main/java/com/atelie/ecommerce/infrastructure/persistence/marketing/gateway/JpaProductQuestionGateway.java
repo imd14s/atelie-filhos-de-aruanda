@@ -1,13 +1,11 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing.gateway;
 
+
 import java.util.UUID;
-
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-
 import com.atelie.ecommerce.domain.marketing.gateway.ProductQuestionGateway;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductQuestionRepository;
-
+import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 public class JpaProductQuestionGateway implements ProductQuestionGateway {

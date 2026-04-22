@@ -1,10 +1,8 @@
 package com.atelie.ecommerce.application.dto.marketing;
 
-import jakarta.validation.constraints.NotNull;
-import java.util.UUID;
 
-  
-  
+import java.util.UUID;
+import jakarta.validation.constraints.NotNull;
 /**
  * DTO para solicitação de favorito (adicionar/remover).
  */

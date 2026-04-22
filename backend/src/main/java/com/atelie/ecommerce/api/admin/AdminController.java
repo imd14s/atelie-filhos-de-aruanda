@@ -1,18 +1,17 @@
 package com.atelie.ecommerce.api.admin;
 
 import java.util.List;
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.atelie.ecommerce.application.dto.admin.AdminSummaryResponse;
 import com.atelie.ecommerce.application.dto.admin.TenantResponseDTO;
 import com.atelie.ecommerce.application.service.admin.AdminDashboardService;
 import com.atelie.ecommerce.application.service.admin.dto.AdminSummaryData;
+
 /**
  * Controller de administração geral.
  */

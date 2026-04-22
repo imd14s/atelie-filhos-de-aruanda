@@ -1,11 +1,10 @@
 package com.atelie.ecommerce.infrastructure.persistence.crm;
 
-import jakarta.persistence.*;
-import lombok.Data;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
-
+import jakarta.persistence.*;
+import lombok.Data;
 @Entity
 @Table(name = "customer_messages")
 @Data

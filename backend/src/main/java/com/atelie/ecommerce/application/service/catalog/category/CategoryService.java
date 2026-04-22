@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.application.service.catalog.category;
 
+
 import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -17,7 +18,6 @@ import com.atelie.ecommerce.infrastructure.persistence.category.CategoryEntity;
 import com.atelie.ecommerce.infrastructure.persistence.category.JpaCategoryRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-
 @Service
 @lombok.RequiredArgsConstructor
 public class CategoryService {
@@ -151,7 +151,7 @@ public com.atelie.ecommerce.domain.catalog.model.Category update(UUID categoryId
 
     private com.atelie.ecommerce.domain.catalog.model.Category mapToDomain(CategoryEntity entity) {
         return com.atelie.ecommerce.domain.catalog.model.Category.builder()
-                .id(entity.getId())
+                .categoryId(entity.getId())
                 .name(entity.getName())
                 .active(entity.getActive())
                 .createdAt(entity.getCreatedAt())

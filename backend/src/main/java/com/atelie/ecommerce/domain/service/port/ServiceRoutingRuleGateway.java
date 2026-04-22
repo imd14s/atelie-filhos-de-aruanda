@@ -1,12 +1,11 @@
 package com.atelie.ecommerce.domain.service.port;
 
-import com.atelie.ecommerce.domain.service.model.ServiceRoutingRule;
-import com.atelie.ecommerce.domain.service.model.ServiceType;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
+import com.atelie.ecommerce.domain.service.model.ServiceRoutingRule;
+import com.atelie.ecommerce.domain.service.model.ServiceType;
 public interface ServiceRoutingRuleGateway {
     
     // Core Engine methods

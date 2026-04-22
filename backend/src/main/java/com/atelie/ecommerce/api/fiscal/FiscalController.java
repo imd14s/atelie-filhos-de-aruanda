@@ -1,7 +1,6 @@
 package com.atelie.ecommerce.api.fiscal;
 
 import java.util.UUID;
-
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -18,17 +17,12 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.atelie.ecommerce.api.fiscal.mapper.FiscalMapper;
 import com.atelie.ecommerce.application.dto.fiscal.FiscalIntegrationRequest;
 import com.atelie.ecommerce.application.dto.fiscal.FiscalIntegrationResponse;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.fiscal.FiscalIntegrationService;
 import com.atelie.ecommerce.domain.fiscal.FiscalIntegration;
-
-
-
-
 
 /**
  * Controller para gestão de integrações fiscais.
@@ -73,7 +67,7 @@ public class FiscalController {
      */
     @PutMapping("/{id}")
     public ResponseEntity<FiscalIntegrationResponse> update(
-            @PathVariable UUID id, 
+            @PathVariable UUID entityId, 
             @Valid @RequestBody FiscalIntegrationRequest request,
             @AuthenticationPrincipal UserPrincipal principal) {
         
@@ -97,7 +91,7 @@ public class FiscalController {
      * @return 204 No Content se a remoção foi bem sucedida, ou 404 se não encontrada.
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
+    public ResponseEntity<Void> delete(@PathVariable UUID entityId, @AuthenticationPrincipal UserPrincipal principal) {
         if (!fiscalService.existsById(id)) {
             return ResponseEntity.notFound().build();
         }

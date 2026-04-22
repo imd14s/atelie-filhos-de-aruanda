@@ -1,12 +1,10 @@
 package com.atelie.ecommerce.application.dto.shipping;
 
+
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.*;
-
-
-
 /**
  * Resposta de cotação de frete consolidada.
  * Refatorada para tipagem forte e conformidade CamelCase no Ateliê na Fase 12-B.

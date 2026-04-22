@@ -4,17 +4,12 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
-
 import org.springframework.stereotype.Component;
-
 import com.atelie.ecommerce.application.dto.catalog.product.ProductCreateRequest;
 import com.atelie.ecommerce.application.dto.catalog.product.ProductUpdateRequest;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.model.ProductMedia;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
-
-
-
 
 
 
@@ -81,7 +76,7 @@ public class ProductRequestMapper {
             .isMain(v.getIsMain())
             .media(v.getMedia() != null ? v.getMedia().stream()
                 .map(m -> ProductMedia.builder()
-                    .url(m.getUrl())
+                    .mediaUrl(m.getUrl())
                     .type(m.getType())
                     .isMain(m.getIsMain())
                     .build())
@@ -92,26 +87,26 @@ public class ProductRequestMapper {
     private List<ProductVariant> mapUpdateVariantsToDomain(List<ProductUpdateRequest.VariantRequest> variantRequests) {
         if (variantRequests == null) return new ArrayList<>();
         return variantRequests.stream().map(v -> ProductVariant.builder()
-            .id(v.id())
-            .sku(v.sku())
-            .name(v.name())
-            .description(v.description())
-            .price(v.price())
-            .originalPrice(v.originalPrice())
-            .stock(v.stock())
-            .weight(v.weight())
-            .height(v.height())
-            .width(v.width())
-            .length(v.length())
-            .color(v.color())
-            .size(v.size())
-            .imageUrl(v.imageUrl())
-            .isMain(v.isMain())
-            .media(v.media() != null ? v.media().stream()
+            .id(v.getId())
+            .sku(v.getSku())
+            .name(v.getName())
+            .description(v.getDescription())
+            .price(v.getPrice())
+            .originalPrice(v.getOriginalPrice())
+            .stock(v.getStock())
+            .weight(v.getWeight())
+            .height(v.getHeight())
+            .width(v.getWidth())
+            .length(v.getLength())
+            .color(v.getColor())
+            .size(v.getSize())
+            .imageUrl(v.getImageUrl())
+            .isMain(v.getIsMain())
+            .media(v.getMedia() != null ? v.getMedia().stream()
                 .map(m -> ProductMedia.builder()
-                    .url(m.url())
-                    .type(m.type())
-                    .isMain(m.isMain())
+                    .mediaUrl(m.getMediaUrl())
+                    .type(m.getType())
+                    .isMain(m.getIsMain())
                     .build())
                 .collect(Collectors.toList()) : new ArrayList<>())
             .build()).collect(Collectors.toList());

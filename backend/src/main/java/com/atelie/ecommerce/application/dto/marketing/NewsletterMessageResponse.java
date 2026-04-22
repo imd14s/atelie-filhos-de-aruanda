@@ -1,9 +1,7 @@
 package com.atelie.ecommerce.application.dto.marketing;
 
+
 import java.time.LocalDateTime;
-
-
-
 /**
  * DTO padronizado para respostas de operações de Newsletter.
  * Substitui o uso de Map genérico para garantir tipagem forte e consistência na API.

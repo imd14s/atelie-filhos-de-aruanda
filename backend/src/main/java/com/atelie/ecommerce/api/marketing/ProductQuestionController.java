@@ -1,9 +1,8 @@
 package com.atelie.ecommerce.api.marketing;
 
 import java.util.UUID;
-
 import jakarta.validation.Valid;
-
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -16,18 +15,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.atelie.ecommerce.api.marketing.mapper.ProductQuestionMapper;
 import com.atelie.ecommerce.application.dto.marketing.ProductQuestionRequest;
 import com.atelie.ecommerce.application.dto.marketing.ProductQuestionResponse;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.ProductQuestionService;
 import com.atelie.ecommerce.domain.marketing.model.ProductQuestion;
-
-import lombok.RequiredArgsConstructor;
-
-
-
 
 @RestController
 @RequestMapping("/api/questions")

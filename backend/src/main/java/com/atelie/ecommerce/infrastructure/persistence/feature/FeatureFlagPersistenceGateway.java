@@ -1,17 +1,15 @@
 package com.atelie.ecommerce.infrastructure.persistence.feature;
 
+
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
-
-import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
-
 import com.atelie.ecommerce.domain.feature.gateway.FeatureFlagGateway;
 import com.atelie.ecommerce.domain.feature.model.FeatureFlag;
-
+import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 public class FeatureFlagPersistenceGateway implements FeatureFlagGateway {

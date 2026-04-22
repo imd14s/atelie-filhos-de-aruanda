@@ -1,11 +1,10 @@
 package com.atelie.ecommerce.application.validator;
 
-import java.lang.reflect.Field;
 
+import java.lang.reflect.Field;
+import org.springframework.stereotype.Component;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
-import org.springframework.stereotype.Component;
-
 @Component
 public class PasswordMatchesValidator implements ConstraintValidator<PasswordMatches, Object> {
 

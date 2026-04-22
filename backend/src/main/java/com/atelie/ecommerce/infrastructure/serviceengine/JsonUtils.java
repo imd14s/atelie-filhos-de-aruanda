@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.infrastructure.serviceengine;
 
+
 import java.util.Map;
 import com.fasterxml.jackson.databind.ObjectMapper;
-
 public class JsonUtils {
 
     private static final ObjectMapper mapper = new ObjectMapper();

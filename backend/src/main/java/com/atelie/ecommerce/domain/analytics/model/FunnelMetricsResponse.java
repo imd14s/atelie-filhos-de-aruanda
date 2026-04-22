@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.analytics.model;
 
-import java.math.BigDecimal;
 
+import java.math.BigDecimal;
 public record FunnelMetricsResponse(
         long productViews,
         long cartsCreated,

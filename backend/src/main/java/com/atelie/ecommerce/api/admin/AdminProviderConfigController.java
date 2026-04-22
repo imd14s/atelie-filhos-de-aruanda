@@ -1,7 +1,6 @@
 package com.atelie.ecommerce.api.admin;
 
 import java.util.UUID;
-
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -11,16 +10,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.atelie.ecommerce.application.dto.admin.ServiceProviderConfigRequest;
 import com.atelie.ecommerce.application.dto.admin.ServiceProviderConfigResponse;
 import com.atelie.ecommerce.application.service.config.ServiceProviderConfigService;
 import com.atelie.ecommerce.domain.service.model.ServiceProviderConfig;
-
-
-
-
-
 
 @RestController
 @RequestMapping("/api/admin/provider-configs")

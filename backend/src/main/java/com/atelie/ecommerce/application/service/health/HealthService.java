@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.application.service.health;
 
-import org.springframework.stereotype.Service;
 
+import org.springframework.stereotype.Service;
 /**
  * HealthService.
  *

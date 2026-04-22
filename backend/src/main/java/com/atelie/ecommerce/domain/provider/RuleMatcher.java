@@ -1,15 +1,13 @@
 package com.atelie.ecommerce.domain.provider;
 
-import java.util.Iterator;
 
+import java.util.Iterator;
 import org.springframework.expression.Expression;
 import org.springframework.expression.ExpressionParser;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.expression.spel.support.SimpleEvaluationContext;
-
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-
 public class RuleMatcher {
 
     private final ObjectMapper mapper = new ObjectMapper();

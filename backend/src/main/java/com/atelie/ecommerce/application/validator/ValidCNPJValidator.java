@@ -1,10 +1,9 @@
 package com.atelie.ecommerce.application.validator;
 
-import org.springframework.stereotype.Component;
 
+import org.springframework.stereotype.Component;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
-
 /**
  * Validador de CNPJ compatível com o novo modelo Alfanumérico da Receita Federal (Julho/2026).
  * As 12 primeiras posições podem conter letras e números.
@@ -56,11 +55,11 @@ public class ValidCNPJValidator implements ConstraintValidator<ValidCNPJ, String
             int[] weightsSecond = {6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2};
 
             // Cálculo do Primeiro Dígito
-            int sum = 0;
-            for (int i = 0; i < 12; i++) {
-                sum += getNumericValue(cnpj.charAt(i)) * weightsFirst[i];
+            int digitSum = 0;
+            for (int index = 0; index < 12; index++) {
+                digitSum += getNumericValue(cnpj.charAt(index)) * weightsFirst[i];
             }
-            int remainder = sum % 11;
+            int remainder = digitSum % 11;
             int firstCheckDigit = remainder < 2 ? 0 : 11 - remainder;
 
             if (Character.getNumericValue(cnpj.charAt(12)) != firstCheckDigit) {
@@ -68,12 +67,12 @@ public class ValidCNPJValidator implements ConstraintValidator<ValidCNPJ, String
             }
 
             // Cálculo do Segundo Dígito
-            sum = 0;
-            for (int i = 0; i < 13; i++) {
+            digitSum = 0;
+            for (int index = 0; index < 13; index++) {
                 // Para o 13º dígito (que é o primeiro DV), ele é garantido numérico pelo isValid()
-                sum += getNumericValue(cnpj.charAt(i)) * weightsSecond[i];
+                digitSum += getNumericValue(cnpj.charAt(index)) * weightsSecond[i];
             }
-            remainder = sum % 11;
+            remainder = digitSum % 11;
             int secondCheckDigit = remainder < 2 ? 0 : 11 - remainder;
 
             return Character.getNumericValue(cnpj.charAt(13)) == secondCheckDigit;

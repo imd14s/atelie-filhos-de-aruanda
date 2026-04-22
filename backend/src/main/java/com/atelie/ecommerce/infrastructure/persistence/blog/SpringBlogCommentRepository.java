@@ -1,13 +1,12 @@
 package com.atelie.ecommerce.infrastructure.persistence.blog;
 
+
+import java.util.List;
+import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
-
-import java.util.List;
-import java.util.UUID;
-
 @Repository
 public interface SpringBlogCommentRepository extends JpaRepository<BlogCommentEntity, UUID> {
     Page<BlogCommentEntity> findByPostId(UUID postId, Pageable pageable);

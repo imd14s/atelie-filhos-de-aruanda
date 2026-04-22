@@ -2,22 +2,17 @@ package com.atelie.ecommerce.api.order.mapper;
 
 import java.math.BigDecimal;
 import java.util.UUID;
-
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.Named;
 import com.atelie.ecommerce.application.dto.order.OrderItemResponse;
 import com.atelie.ecommerce.application.dto.order.OrderResponse;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderItem;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.Named;
 
-
- 
- 
- 
 /**
- * Mapper para conversão entre o modelo de Domínio Order e os DTOs de Resposta da API.
- * Centraliza a lógica de formatação de endereços e transformação de URLs para o Frontend.
+ * Mapper para conversão entre o modelo de Domínio Order entity os DTOs de Resposta da API.
+ * Centraliza a lógica de formatação de endereços entity transformação de URLs para o Frontend.
  */
 @Mapper(componentModel = "spring")
 public interface OrderMapper {
@@ -41,7 +36,7 @@ public interface OrderMapper {
         }
         try {
             return UUID.fromString(domain.getId());
-        } catch (Exception e) {
+        } catch (Exception entity) {
             return UUID.randomUUID();
         }
     }
@@ -66,7 +61,7 @@ public interface OrderMapper {
         if (val == null || val.isBlank()) return null;
         try {
             return UUID.fromString(val);
-        } catch (Exception e) {
+        } catch (Exception entity) {
             return null;
         }
     }

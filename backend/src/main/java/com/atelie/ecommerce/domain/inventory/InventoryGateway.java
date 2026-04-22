@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.inventory;
 
-import java.util.UUID;
 
+import java.util.UUID;
 /**
  * Gateway de domínio para operações de inventário.
  * Isola a lógica de negócio do mecanismo de persistência JPA.

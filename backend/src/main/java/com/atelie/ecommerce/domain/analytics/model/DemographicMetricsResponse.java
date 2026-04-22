@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.analytics.model;
 
-import java.util.Map;
 
+import java.util.Map;
 public record DemographicMetricsResponse(
         long loggedUsers,
         long guestUsers,

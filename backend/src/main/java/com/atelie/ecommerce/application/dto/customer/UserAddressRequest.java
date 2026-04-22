@@ -1,10 +1,8 @@
 package com.atelie.ecommerce.application.dto.customer;
 
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
-
-
-
 public record UserAddressRequest(
         String label,
         

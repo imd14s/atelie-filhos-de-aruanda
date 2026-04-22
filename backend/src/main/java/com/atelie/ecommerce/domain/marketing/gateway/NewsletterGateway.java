@@ -1,12 +1,12 @@
 package com.atelie.ecommerce.domain.marketing.gateway;
 
+
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.NewsletterSubscriberEntity;
-
 /**
  * Interface de Gateway para persistência e recuperação de Inscritos na Newsletter.
  * Segue os princípios da Clean Architecture.

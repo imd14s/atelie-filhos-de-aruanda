@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.infrastructure.persistence.service.mapper;
 
-import com.atelie.ecommerce.domain.service.model.ServiceProvider;
-import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity;
+
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-
+import com.atelie.ecommerce.domain.service.model.ServiceProvider;
+import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderEntity;
 @Mapper(componentModel = "spring")
 public interface ServiceProviderPersistenceMapper {
 

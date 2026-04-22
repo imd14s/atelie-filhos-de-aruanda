@@ -1,9 +1,12 @@
 package com.atelie.ecommerce.api.settings;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
-
+import java.util.UUID;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
 import com.atelie.ecommerce.application.dto.common.StatusUpdateRequest;
 import com.atelie.ecommerce.application.dto.settings.InstallmentConfigResponse;
 import com.atelie.ecommerce.application.dto.settings.PaymentProviderRequest;
@@ -11,16 +14,7 @@ import com.atelie.ecommerce.application.dto.settings.PaymentProviderResponse;
 import com.atelie.ecommerce.application.service.settings.PaymentSettingsService;
 import com.atelie.ecommerce.domain.payment.model.InstallmentConfig;
 import com.atelie.ecommerce.domain.payment.model.PaymentProvider;
-import jakarta.validation.Valid;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
 
-
- 
-
- 
- 
 /**
  * Controller para gestão de configurações de pagamento.
  * Todos os endpoints requerem permissão de ADMIN.
@@ -53,7 +47,7 @@ public class PaymentSettingsController {
      */
     @PutMapping("/{id}")
     public ResponseEntity<PaymentProviderResponse> update(
-            @PathVariable UUID id, 
+            @PathVariable UUID entityId, 
             @Valid @RequestBody PaymentProviderRequest request) {
         
         PaymentProvider domain = PaymentProvider.builder()
@@ -78,7 +72,7 @@ public class PaymentSettingsController {
      */
     @PatchMapping("/{id}/status")
     public ResponseEntity<PaymentProviderResponse> toggle(
-            @PathVariable UUID id, 
+            @PathVariable UUID entityId, 
             @Valid @RequestBody StatusUpdateRequest payload) {
         return paymentService.toggle(id, payload.status())
                 .map(this::toResponse)
@@ -87,7 +81,7 @@ public class PaymentSettingsController {
     }
  
     /**
-     * Converte o PaymentProvider para DTO mascarando campos sensíveis e garantindo tipagem.
+     * Converte o PaymentProvider para DTO mascarando campos sensíveis entity garantindo tipagem.
      */
     private PaymentProviderResponse toResponse(PaymentProvider provider) {
  

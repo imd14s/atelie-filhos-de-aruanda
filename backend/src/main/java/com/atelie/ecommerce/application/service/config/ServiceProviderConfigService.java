@@ -1,16 +1,16 @@
 package com.atelie.ecommerce.application.service.config;
 
-import com.atelie.ecommerce.domain.service.model.ServiceProviderConfig;
-import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.atelie.ecommerce.domain.service.model.ServiceProviderConfig;
+import com.atelie.ecommerce.domain.service.port.ServiceProviderConfigGateway;
+import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class ServiceProviderConfigService {
@@ -23,8 +23,8 @@ public class ServiceProviderConfigService {
     }
 
     @Transactional(readOnly = true)
-    public Optional<ServiceProviderConfig> getConfig(UUID providerId, String env) {
-        return gateway.findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, env);
+    public Optional<ServiceProviderConfig> getConfig(UUID providerId, String environment) {
+        return gateway.findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, environment);
     }
 
     private final com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();

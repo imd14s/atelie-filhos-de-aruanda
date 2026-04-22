@@ -1,11 +1,9 @@
 package com.atelie.ecommerce.application.dto.admin;
 
+
 import com.atelie.ecommerce.application.validator.NoMaliciousContent;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-
-
-
 public record TenantSetupRequestDTO(
     @NotBlank(message = "Store name is required")
     @Size(min = 2, max = 100, message = "Store name must be between 2 and 100 characters")

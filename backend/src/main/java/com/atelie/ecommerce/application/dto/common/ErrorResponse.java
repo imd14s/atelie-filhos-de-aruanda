@@ -1,10 +1,8 @@
 package com.atelie.ecommerce.application.dto.common;
 
+
 import java.time.LocalDateTime;
 import java.util.Map;
-
-
-
 /**
  * Resposta de erro padronizada seguindo RFC 7807 (Problem Details for HTTP
  * APIs).

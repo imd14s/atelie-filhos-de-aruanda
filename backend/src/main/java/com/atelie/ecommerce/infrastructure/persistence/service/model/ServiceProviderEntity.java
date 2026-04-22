@@ -1,12 +1,11 @@
 package com.atelie.ecommerce.infrastructure.persistence.service.model;
 
-import com.atelie.ecommerce.domain.service.model.ServiceType;
-import jakarta.persistence.*;
-import lombok.*;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
-
+import com.atelie.ecommerce.domain.service.model.ServiceType;
+import jakarta.persistence.*;
+import lombok.*;
 @Entity
 @Table(name = "service_providers", uniqueConstraints = @UniqueConstraint(name = "ux_service_providers_type_code", columnNames = {
         "service_type", "code" }))

@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -7,7 +8,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.atelie.ecommerce.domain.marketing.model.ProductQuestion;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
@@ -15,9 +15,7 @@ import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductQuest
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductQuestionEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-
 import lombok.RequiredArgsConstructor;
-
 @Service
 @RequiredArgsConstructor
 public class ProductQuestionService {

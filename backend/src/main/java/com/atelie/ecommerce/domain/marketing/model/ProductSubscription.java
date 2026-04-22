@@ -1,13 +1,12 @@
 package com.atelie.ecommerce.domain.marketing.model;
 
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
-
 import lombok.Builder;
 import lombok.Data;
-
 @Data
 @Builder
 public class ProductSubscription {

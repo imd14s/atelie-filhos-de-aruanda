@@ -1,11 +1,9 @@
 package com.atelie.ecommerce.application.dto.marketing;
 
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
-
-
-
 public record CouponResponseDTO(
     UUID id,
     String code,

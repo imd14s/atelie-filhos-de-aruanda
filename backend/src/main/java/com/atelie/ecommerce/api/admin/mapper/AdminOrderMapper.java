@@ -1,16 +1,11 @@
 package com.atelie.ecommerce.api.admin.mapper;
 
 import org.springframework.stereotype.Component;
-
 import com.atelie.ecommerce.application.dto.admin.AdminOrderSummaryResponse;
 import com.atelie.ecommerce.domain.order.model.Order;
 
-
-
-
-
 /**
- * Mapper para conversão entre o modelo de domínio Order e DTOs administrativos.
+ * Mapper para conversão entre o modelo de domínio Order entity DTOs administrativos.
  */
 @Component
 public class AdminOrderMapper {

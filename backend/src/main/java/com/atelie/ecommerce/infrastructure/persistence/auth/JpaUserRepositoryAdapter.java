@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.infrastructure.persistence.auth;
 
+
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -9,7 +10,6 @@ import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.auth.model.Role;
 import com.atelie.ecommerce.domain.auth.model.User;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-
 @Component
 public class JpaUserRepositoryAdapter implements UserRepository {
 
@@ -52,18 +52,18 @@ public class JpaUserRepositoryAdapter implements UserRepository {
     }
 
     @Override
-    public Optional<User> findById(UUID id) {
-        return jpaUserRepository.findById(id).map(this::toDomain);
+    public Optional<User> findById(UUID userId) {
+        return jpaUserRepository.findById(userId).map(this::toDomain);
     }
 
     @Override
-    public boolean existsById(UUID id) {
-        return jpaUserRepository.existsById(id);
+    public boolean existsById(UUID userId) {
+        return jpaUserRepository.existsById(userId);
     }
 
     @Override
-    public void deleteById(UUID id) {
-        jpaUserRepository.deleteById(id);
+    public void deleteById(UUID userId) {
+        jpaUserRepository.deleteById(userId);
     }
 
     @Override
@@ -153,7 +153,7 @@ public class JpaUserRepositoryAdapter implements UserRepository {
         return entity;
     }
 
-    public UserEntity findByIdAsEntity(UUID id) {
-        return jpaUserRepository.findById(id).orElse(null);
+    public UserEntity findByIdAsEntity(UUID userId) {
+        return jpaUserRepository.findById(userId).orElse(null);
     }
 }

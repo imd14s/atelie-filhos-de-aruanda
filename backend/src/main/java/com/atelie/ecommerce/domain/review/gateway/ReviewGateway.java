@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.review.gateway;
 
-import java.util.UUID;
 
+import java.util.UUID;
 /**
  * Porto (Port) para Gestão de Avaliações de Produtos.
  */

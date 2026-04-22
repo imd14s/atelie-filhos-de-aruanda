@@ -1,14 +1,14 @@
 package com.atelie.ecommerce.infrastructure.persistence.affiliate.repository;
 
+
 import java.util.Optional;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateCoupon;
 import com.atelie.ecommerce.domain.affiliate.repository.AffiliateCouponRepository;
 import com.atelie.ecommerce.infrastructure.persistence.affiliate.entity.AffiliateCouponEntity;
 import com.atelie.ecommerce.infrastructure.persistence.affiliate.mapper.AffiliatePersistenceMapper;
-
+import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 public class AffiliateCouponRepositoryImpl implements AffiliateCouponRepository {

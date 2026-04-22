@@ -1,15 +1,12 @@
 package com.atelie.ecommerce.api.crm;
 
-import com.atelie.ecommerce.application.dto.crm.ContactRequest;
-import com.atelie.ecommerce.application.service.crm.CustomerMessageService;
-import com.atelie.ecommerce.domain.crm.model.CustomerMessage;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-
-
+import com.atelie.ecommerce.application.dto.crm.ContactRequest;
+import com.atelie.ecommerce.application.service.crm.CustomerMessageService;
+import com.atelie.ecommerce.domain.crm.model.CustomerMessage;
 
 @RestController
 @RequestMapping("/api/contact")

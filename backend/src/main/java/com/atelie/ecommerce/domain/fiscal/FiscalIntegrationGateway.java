@@ -1,11 +1,10 @@
 package com.atelie.ecommerce.domain.fiscal;
 
+
 import java.util.Optional;
 import java.util.UUID;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-
 /**
  * Gateway para operações de integração fiscal.
  */

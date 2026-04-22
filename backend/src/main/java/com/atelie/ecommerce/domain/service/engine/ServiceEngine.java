@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.service.engine;
 
-import com.atelie.ecommerce.domain.service.model.ServiceType;
 
+import com.atelie.ecommerce.domain.service.model.ServiceType;
 /**
  * Interface Core para Motores de Serviço.
  * Define o contrato para resolução de provedores baseado em regras.

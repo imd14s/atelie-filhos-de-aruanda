@@ -1,19 +1,16 @@
 package com.atelie.ecommerce.infrastructure.persistence.review.mapper;
 
+
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
-import jakarta.persistence.EntityManager;
-
 import org.springframework.stereotype.Component;
-
 import com.atelie.ecommerce.domain.catalog.model.Review;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.review.ReviewEntity;
 import com.atelie.ecommerce.infrastructure.persistence.review.ReviewMediaEntity;
-
+import jakarta.persistence.EntityManager;
 @Component
 public class ReviewPersistenceMapper {
 
@@ -21,7 +18,7 @@ public class ReviewPersistenceMapper {
         if (entity == null) return null;
 
         return Review.builder()
-                .id(entity.getId())
+                .reviewId(entity.getId())
                 .userId(entity.getUser() != null ? entity.getUser().getId() : null)
                 .productId(entity.getProduct() != null ? entity.getProduct().getId() : null)
                 .orderId(entity.getOrderId())
@@ -42,7 +39,7 @@ public class ReviewPersistenceMapper {
         if (domain == null) return null;
 
         ReviewEntity entity = new ReviewEntity();
-        entity.setId(domain.getId());
+        entity.setId(domain.getReviewId());
         entity.setOrderId(domain.getOrderId());
         entity.setRating(domain.getRating());
         entity.setComment(domain.getComment());

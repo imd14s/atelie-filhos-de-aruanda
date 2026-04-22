@@ -1,14 +1,13 @@
 package com.atelie.ecommerce.domain.marketing.gateway;
 
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
-import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-
+import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 /**
  * Interface de gateway para persistência de filas de e-mail.
  * Define operações de domínio sem expor detalhes de JPA.

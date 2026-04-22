@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.infrastructure.service;
 
+
 import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
@@ -10,7 +11,6 @@ import com.atelie.ecommerce.domain.service.model.ServiceType;
 import com.atelie.ecommerce.domain.service.port.ServiceRoutingRuleGateway;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceRoutingRuleRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceRoutingRuleEntity;
-
 @Component
 public class JpaServiceRoutingRuleGateway extends BaseCachingGateway implements ServiceRoutingRuleGateway {
     private final JpaServiceRoutingRuleRepository repository;

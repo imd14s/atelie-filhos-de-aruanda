@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.domain.media;
 
+
 import java.util.Optional;
 import com.atelie.ecommerce.domain.media.model.MediaAsset;
-
 /**
  * Gateway para operações de armazenamento de mídia.
  * Abstrai a implementação concreta (Cloudinary, S3, etc.) da camada de domínio.

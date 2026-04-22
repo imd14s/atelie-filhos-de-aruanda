@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.domain.service.model;
 
+
 import java.time.LocalDateTime;
 import java.util.UUID;
-
 /**
  * matchJson / behaviorJson serão interpretados pela engine.
  * (ex.: "country=BR", "orderTotal>=200", etc)

@@ -1,19 +1,19 @@
 package com.atelie.ecommerce.application.service.admin;
 
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.atelie.ecommerce.application.dto.admin.ServiceProviderRequest;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.service.model.ServiceProvider;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 /**
  * Serviço responsável pela gestão de provedores de serviço (Marketplaces, Pagamentos, Frete, etc).
  * Realiza a orquestração utilizando exclusivamente o ServiceProviderGateway de domínio.
@@ -44,8 +44,8 @@ public class AdminProviderService {
      * Busca um provedor por ID.
      */
     @Transactional(readOnly = true)
-    public ServiceProvider findById(UUID id) {
-        return gateway.findById(id)
+    public ServiceProvider findById(UUID providerId) {
+        return gateway.findById(providerId)
                 .orElseThrow(() -> new NotFoundException("Provedor não encontrado com o ID: " + id));
     }
 

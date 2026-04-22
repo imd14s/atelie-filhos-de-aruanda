@@ -1,11 +1,9 @@
 package com.atelie.ecommerce.application.dto.dashboard;
 
+
 import java.math.BigDecimal;
 import lombok.Builder;
 import lombok.Getter;
-
-
-
 /**
  * DTO para o resumo consolidado do dashboard administrativo.
  * Padronizado em CamelCase para integração profissional com o frontend.

@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.marketing.model;
 
-import lombok.Getter;
 
+import lombok.Getter;
 @Getter
 public enum AutomationType {
     NEWSLETTER_CONFIRM("Confirmação de inscrição na newsletter."),

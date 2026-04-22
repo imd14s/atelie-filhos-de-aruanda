@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.infrastructure.persistence.product;
 
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -13,7 +14,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import jakarta.persistence.LockModeType;
-
 @Repository
 public interface JpaProductVariantRepository extends JpaRepository<ProductVariantEntity, UUID> {
 

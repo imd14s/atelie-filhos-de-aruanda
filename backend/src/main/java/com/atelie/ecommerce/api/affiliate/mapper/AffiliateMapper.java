@@ -1,20 +1,17 @@
 package com.atelie.ecommerce.api.affiliate.mapper;
 
+import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateCouponDTO;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateDTO;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateRequest;
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateStatus;
-import org.springframework.stereotype.Component;
-
-
-
 
 
 
 /**
- * Mapper para conversão entre Affiliate e DTOs.
- * Responsável por traduzir entre camadas de domínio e API.
+ * Mapper para conversão entre Affiliate entity DTOs.
+ * Responsável por traduzir entre camadas de domínio entity API.
  */
 @Component
 public class AffiliateMapper {
@@ -90,12 +87,12 @@ affiliate.getUpdatedAt()
         if (status == null) return null;
         try {
             return AffiliateStatus.valueOf(status.toUpperCase());
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException entity) {
             return null;
         }
     }
     /**
-     * Converte AffiliateCoupon e detalhes do Cupom de Marketing para DTO.
+     * Converte AffiliateCoupon entity detalhes do Cupom de Marketing para DTO.
      * @param affiliateCoupon vínculo do criador
      * @param coupon detalhes do cupom no marketing
      * @return DTO enriquecido

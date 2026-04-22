@@ -1,10 +1,8 @@
 package com.atelie.ecommerce.application.dto.settings;
 
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-
- 
- 
 /**
  * DTO para atualização de Provedor de Pagamento.
  * Segue o padrão de isolamento da camada API.

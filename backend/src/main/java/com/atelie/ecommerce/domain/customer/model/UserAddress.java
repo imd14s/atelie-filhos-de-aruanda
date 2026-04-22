@@ -1,13 +1,12 @@
 package com.atelie.ecommerce.domain.customer.model;
 
+
 import java.util.UUID;
 import java.util.regex.Pattern;
-
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
 @Data
 @Builder
 @NoArgsConstructor

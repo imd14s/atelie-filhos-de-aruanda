@@ -1,15 +1,11 @@
 package com.atelie.ecommerce.application.dto.marketing;
 
+
 import java.util.UUID;
-
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-
 import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import com.atelie.ecommerce.domain.marketing.model.EmailTemplate;
-
-
-
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 public record EmailTemplateRequest(
     @NotBlank(message = "O nome do template é obrigatório")
     String name,

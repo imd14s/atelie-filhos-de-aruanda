@@ -1,14 +1,13 @@
 package com.atelie.ecommerce.domain.cart.model;
 
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
-
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
 /**
  * Modelo de Domínio que representa um item no carrinho.
  * No Ateliê Filhos de Aruanda, o domínio carrega as informações essenciais 

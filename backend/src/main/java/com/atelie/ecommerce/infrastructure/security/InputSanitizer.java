@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.infrastructure.security;
 
-import java.util.regex.Pattern;
 
+import java.util.regex.Pattern;
 /**
  * Input Sanitizer for preventing XSS, SQL Injection, and other security vulnerabilities.
  * 

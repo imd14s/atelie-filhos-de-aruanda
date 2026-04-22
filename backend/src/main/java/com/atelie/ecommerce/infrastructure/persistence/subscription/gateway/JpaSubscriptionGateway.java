@@ -1,16 +1,16 @@
 package com.atelie.ecommerce.infrastructure.persistence.subscription.gateway;
 
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionGateway;
 import com.atelie.ecommerce.domain.subscription.model.Subscription;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionRepository;
-
+import lombok.RequiredArgsConstructor;
 /**
  * Implementação concreta do Gateway de Assinaturas utilizando JPA.
  * Realiza o mapeamento bidirecional Domain/Entity (CP-1.5).
@@ -29,8 +29,8 @@ public class JpaSubscriptionGateway implements SubscriptionGateway {
     }
 
     @Override
-    public Optional<Subscription> findById(UUID id) {
-        return repository.findById(id).map(this::toDomain);
+    public Optional<Subscription> findById(UUID subscriptionId) {
+        return repository.findById(subscriptionId).map(this::toDomain);
     }
 
     @Override
@@ -41,8 +41,8 @@ public class JpaSubscriptionGateway implements SubscriptionGateway {
     }
 
     @Override
-    public void deleteById(UUID id) {
-        repository.deleteById(id);
+    public void deleteById(UUID subscriptionId) {
+        repository.deleteById(subscriptionId);
     }
 
     private Subscription toDomain(SubscriptionEntity entity) {

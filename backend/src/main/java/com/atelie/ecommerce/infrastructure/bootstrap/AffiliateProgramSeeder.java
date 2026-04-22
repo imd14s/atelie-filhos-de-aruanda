@@ -1,27 +1,5 @@
 package com.atelie.ecommerce.infrastructure.bootstrap;
 
-import com.atelie.ecommerce.domain.marketing.model.Coupon.CouponType;
-import com.atelie.ecommerce.domain.order.model.OrderStatus;
-import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
-import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
-import com.atelie.ecommerce.infrastructure.persistence.affiliate.entity.AffiliateCommissionEntity;
-import com.atelie.ecommerce.infrastructure.persistence.affiliate.entity.AffiliateCouponEntity;
-import com.atelie.ecommerce.infrastructure.persistence.affiliate.entity.AffiliateEntity;
-import com.atelie.ecommerce.infrastructure.persistence.affiliate.entity.AffiliateSupportMessageEntity;
-import com.atelie.ecommerce.infrastructure.persistence.affiliate.repository.JpaAffiliateCommissionRepository;
-import com.atelie.ecommerce.infrastructure.persistence.affiliate.repository.JpaAffiliateCouponRepository;
-import com.atelie.ecommerce.infrastructure.persistence.affiliate.repository.JpaAffiliateRepository;
-import com.atelie.ecommerce.infrastructure.persistence.affiliate.repository.JpaAffiliateSupportMessageRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaCouponRepository;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.CouponEntity;
-import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderRepository;
-import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.CommandLineRunner;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -31,7 +9,28 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
-
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+import com.atelie.ecommerce.domain.marketing.model.Coupon.CouponType;
+import com.atelie.ecommerce.domain.order.model.OrderStatus;
+import com.atelie.ecommerce.infrastructure.persistence.affiliate.entity.AffiliateCommissionEntity;
+import com.atelie.ecommerce.infrastructure.persistence.affiliate.entity.AffiliateCouponEntity;
+import com.atelie.ecommerce.infrastructure.persistence.affiliate.entity.AffiliateEntity;
+import com.atelie.ecommerce.infrastructure.persistence.affiliate.entity.AffiliateSupportMessageEntity;
+import com.atelie.ecommerce.infrastructure.persistence.affiliate.repository.JpaAffiliateCommissionRepository;
+import com.atelie.ecommerce.infrastructure.persistence.affiliate.repository.JpaAffiliateCouponRepository;
+import com.atelie.ecommerce.infrastructure.persistence.affiliate.repository.JpaAffiliateRepository;
+import com.atelie.ecommerce.infrastructure.persistence.affiliate.repository.JpaAffiliateSupportMessageRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
+import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaCouponRepository;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.CouponEntity;
+import com.atelie.ecommerce.infrastructure.persistence.order.JpaOrderRepository;
+import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 /**
  * Seeder for Affiliate Program data.
  * Scoped to dev and test profiles only.

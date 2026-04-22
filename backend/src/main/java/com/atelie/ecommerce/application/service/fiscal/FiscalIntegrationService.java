@@ -1,20 +1,19 @@
 package com.atelie.ecommerce.application.service.fiscal;
 
+
 import java.util.UUID;
 
-import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.audit.AuditService;
 import com.atelie.ecommerce.domain.audit.model.AuditAction;
 import com.atelie.ecommerce.domain.audit.model.AuditResource;
 import com.atelie.ecommerce.domain.fiscal.FiscalIntegration;
 import com.atelie.ecommerce.domain.fiscal.FiscalIntegrationGateway;
-
+import lombok.RequiredArgsConstructor;
 /**
  * Serviço de aplicação para gestão de integrações fiscais.
  * Centraliza a lógica de negócio e as regras de persistência.
@@ -56,21 +55,21 @@ public class FiscalIntegrationService {
      * Verifica se existe por ID.
      */
     @Transactional(readOnly = true)
-    public boolean existsById(UUID id) {
-        return fiscalGateway.existsById(id);
+    public boolean existsById(UUID integrationId) {
+        return fiscalGateway.existsById(integrationId);
     }
 
     /**
      * Deleta uma integração por ID.
      */
     @Transactional
-    public void deleteById(UUID id, UserPrincipal principal) {
-        fiscalGateway.deleteById(id);
+    public void deleteById(UUID integrationId, UserPrincipal principal) {
+        fiscalGateway.deleteById(integrationId);
         
         auditService.log(
             AuditAction.DELETE,
             AuditResource.CONFIG,
-            id.toString(),
+            integrationId.toString(),
             "Integração fiscal removida.",
             principal
         );

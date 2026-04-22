@@ -1,8 +1,9 @@
 package com.atelie.ecommerce.application.service.affiliate.impl;
 
+
 import java.math.BigDecimal;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService;
@@ -14,7 +15,7 @@ import com.atelie.ecommerce.domain.affiliate.repository.AffiliateCouponRepositor
 import com.atelie.ecommerce.domain.affiliate.repository.AffiliateRepository;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
-
+import lombok.RequiredArgsConstructor;
 @Slf4j
 @Service
 @RequiredArgsConstructor

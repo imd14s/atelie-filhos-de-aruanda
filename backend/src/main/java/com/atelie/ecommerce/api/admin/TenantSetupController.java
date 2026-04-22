@@ -2,7 +2,6 @@ package com.atelie.ecommerce.api.admin;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
-
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -16,11 +15,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import com.atelie.ecommerce.application.dto.admin.TenantSetupRequestDTO;
 import com.atelie.ecommerce.application.dto.admin.TenantSetupResponseDTO;
-
-
-
-
-
 
 /**
  * Controller for tenant setup wizard.

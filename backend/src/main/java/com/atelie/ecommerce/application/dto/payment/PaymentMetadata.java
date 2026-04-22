@@ -1,9 +1,7 @@
 package com.atelie.ecommerce.application.dto.payment;
 
+
 import com.fasterxml.jackson.annotation.JsonProperty;
-
-
-
 /**
  * Metadados detalhados para o resultado de pagamentos.
  * Substitui o Map<String, Object> genérico do PaymentResponse.

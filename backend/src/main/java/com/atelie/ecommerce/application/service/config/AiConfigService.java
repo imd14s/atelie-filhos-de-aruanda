@@ -1,17 +1,16 @@
 package com.atelie.ecommerce.application.service.config;
 
-import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import com.atelie.ecommerce.domain.config.gateway.AiConfigGateway;
-import com.atelie.ecommerce.domain.config.model.AiConfig;
-import com.atelie.ecommerce.domain.exception.NotFoundException;
 
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.atelie.ecommerce.domain.config.gateway.AiConfigGateway;
+import com.atelie.ecommerce.domain.config.model.AiConfig;
+import com.atelie.ecommerce.domain.exception.NotFoundException;
+import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class AiConfigService {

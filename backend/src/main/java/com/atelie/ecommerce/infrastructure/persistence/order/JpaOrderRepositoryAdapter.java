@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.infrastructure.persistence.order;
 
+
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -11,7 +12,6 @@ import com.atelie.ecommerce.domain.order.model.OrderItem;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
-
 @Component
 @RequiredArgsConstructor
 @org.springframework.transaction.annotation.Transactional(readOnly = true)
@@ -21,8 +21,8 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
     private final EntityManager entityManager;
 
     @Override
-    public Optional<Order> findById(String id) {
-        return jpaRepository.findById(UUID.fromString(id)).map(this::toDomain);
+    public Optional<Order> findById(String orderId) {
+        return jpaRepository.findById(UUID.fromString(orderId)).map(this::toDomain);
     }
 
     @Override

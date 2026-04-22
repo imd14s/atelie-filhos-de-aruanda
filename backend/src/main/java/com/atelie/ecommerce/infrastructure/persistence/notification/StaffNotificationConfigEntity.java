@@ -1,5 +1,10 @@
 package com.atelie.ecommerce.infrastructure.persistence.notification;
 
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 import com.atelie.ecommerce.domain.notification.model.StaffNotificationType;
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import jakarta.persistence.*;
@@ -7,12 +12,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
-
-import java.time.LocalDateTime;
-import java.util.UUID;
-
 @Entity
 @Table(name = "staff_notification_configs", 
        uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "event_type"}))

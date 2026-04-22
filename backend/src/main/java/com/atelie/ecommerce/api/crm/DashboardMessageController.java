@@ -2,20 +2,15 @@ package com.atelie.ecommerce.api.crm;
 
 import java.util.List;
 import java.util.stream.Collectors;
-
-import com.atelie.ecommerce.application.dto.crm.MessageReplyRequest;
-import com.atelie.ecommerce.application.dto.crm.MessageResponse;
-import com.atelie.ecommerce.application.service.crm.CustomerMessageService;
-import com.atelie.ecommerce.domain.crm.model.CustomerMessage;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-
-
-
+import com.atelie.ecommerce.application.dto.crm.MessageReplyRequest;
+import com.atelie.ecommerce.application.dto.crm.MessageResponse;
+import com.atelie.ecommerce.application.service.crm.CustomerMessageService;
+import com.atelie.ecommerce.domain.crm.model.CustomerMessage;
 
 @RestController
 @RequestMapping("/api/admin/messages")

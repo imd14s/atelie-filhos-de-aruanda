@@ -1,8 +1,10 @@
 package com.atelie.ecommerce.infrastructure.persistence.audit.entity;
 
+
 import java.time.Instant;
 import java.util.UUID;
-
+import com.atelie.ecommerce.domain.audit.model.AuditAction;
+import com.atelie.ecommerce.domain.audit.model.AuditResource;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -16,10 +18,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import com.atelie.ecommerce.domain.audit.model.AuditAction;
-import com.atelie.ecommerce.domain.audit.model.AuditResource;
-
 @Entity
 @Table(name = "audit_logs")
 @Data

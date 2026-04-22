@@ -1,14 +1,14 @@
 package com.atelie.ecommerce.application.service.dashboard;
 
+
 import java.math.BigDecimal;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.atelie.ecommerce.domain.dashboard.model.DashboardSummaryResponse;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 /**
  * Service para orquestração de dados do dashboard administrativo.
  * Encapsula a lógica de agregação de métricas e status do sistema.

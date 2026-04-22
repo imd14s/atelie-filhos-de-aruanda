@@ -1,13 +1,12 @@
 package com.atelie.ecommerce.domain.payment.model;
 
+
+import java.io.Serializable;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.With;
-
-import java.io.Serializable;
-
 /**
  * Modelo de domínio puro para representar um cartão salvo no gateway.
  * Independente de provedores externos (Mercado Pago, Stripe, etc).

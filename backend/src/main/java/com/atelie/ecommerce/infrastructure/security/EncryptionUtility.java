@@ -1,10 +1,10 @@
 package com.atelie.ecommerce.infrastructure.security;
 
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.encrypt.Encryptors;
 import org.springframework.security.crypto.encrypt.TextEncryptor;
 import org.springframework.stereotype.Component;
-
 @Component
 public class EncryptionUtility {
 

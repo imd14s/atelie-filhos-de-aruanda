@@ -1,11 +1,11 @@
 package com.atelie.ecommerce.infrastructure.persistence.subscription.gateway;
 
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.domain.subscription.gateway.SubscriptionPlanGateway;
 import com.atelie.ecommerce.domain.subscription.model.SubscriptionPlan;
@@ -14,7 +14,7 @@ import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.Subsc
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionPlanProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.subscription.repository.JpaSubscriptionPlanRepository;
-
+import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 public class JpaSubscriptionPlanGateway implements SubscriptionPlanGateway {
@@ -22,8 +22,8 @@ public class JpaSubscriptionPlanGateway implements SubscriptionPlanGateway {
     private final JpaSubscriptionPlanRepository repository;
 
     @Override
-    public Optional<SubscriptionPlan> findById(UUID id) {
-        return repository.findById(id).map(this::toDomain);
+    public Optional<SubscriptionPlan> findById(UUID subscriptionPlanId) {
+        return repository.findById(subscriptionPlanId).map(this::toDomain);
     }
 
     @Override
@@ -48,8 +48,8 @@ public class JpaSubscriptionPlanGateway implements SubscriptionPlanGateway {
     }
 
     @Override
-    public void deleteById(UUID id) {
-        repository.deleteById(id);
+    public void deleteById(UUID subscriptionPlanId) {
+        repository.deleteById(subscriptionPlanId);
     }
 
     private SubscriptionPlan toDomain(SubscriptionPlanEntity entity) {

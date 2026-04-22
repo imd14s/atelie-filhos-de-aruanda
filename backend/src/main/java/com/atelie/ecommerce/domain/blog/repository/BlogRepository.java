@@ -1,17 +1,15 @@
 package com.atelie.ecommerce.domain.blog.repository;
 
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-
 import com.atelie.ecommerce.domain.blog.model.BlogCategory;
 import com.atelie.ecommerce.domain.blog.model.BlogComment;
 import com.atelie.ecommerce.domain.blog.model.BlogPost;
 import com.atelie.ecommerce.domain.blog.model.BlogPostProduct;
-
 /**
  * Interface Repository (Port) para o sistema de Blog.
  */

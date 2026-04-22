@@ -1,12 +1,12 @@
 package com.atelie.ecommerce.api.marketing.mapper;
+
 import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.application.dto.marketing.NewsletterSubscriberResponse;
 import com.atelie.ecommerce.domain.marketing.model.NewsletterSubscriber;
 
-
 /**
- * Mapper para conversão entre entidades de Newsletter e DTOs.
- * Garante o isolamento do domínio do Ateliê e a consistência dos contratos de API.
+ * Mapper para conversão entre entidades de Newsletter entity DTOs.
+ * Garante o isolamento do domínio do Ateliê entity a consistência dos contratos de API.
  */
 @Component
 public class NewsletterMapper {

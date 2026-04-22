@@ -1,10 +1,9 @@
 package com.atelie.ecommerce.domain.cart.gateway;
 
+
 import java.util.Optional;
 import java.util.UUID;
-
 import com.atelie.ecommerce.domain.cart.model.Cart;
-
 /**
  * Porto (Port) para persistência do Carrinho.
  * Define o contrato para interagir com o armazenamento de dados do carrinho.

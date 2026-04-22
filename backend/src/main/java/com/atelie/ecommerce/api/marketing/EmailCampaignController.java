@@ -1,12 +1,6 @@
 package com.atelie.ecommerce.api.marketing;
 
 import java.util.UUID;
-
-import com.atelie.ecommerce.application.dto.marketing.CampaignStatusUpdateRequest;
-import com.atelie.ecommerce.application.dto.marketing.EmailCampaignRequest;
-import com.atelie.ecommerce.application.dto.marketing.EmailCampaignResponse;
-import com.atelie.ecommerce.application.service.marketing.EmailCampaignService;
-import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -16,14 +10,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-
-
-
-
+import com.atelie.ecommerce.application.dto.marketing.CampaignStatusUpdateRequest;
+import com.atelie.ecommerce.application.dto.marketing.EmailCampaignRequest;
+import com.atelie.ecommerce.application.dto.marketing.EmailCampaignResponse;
+import com.atelie.ecommerce.application.service.marketing.EmailCampaignService;
+import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
 
 /**
- * Controller para gerenciamento de campanhas de e-mail marketing.
+ * Controller para gerenciamento de campanhas de entity-mail marketing.
  */
 @RestController
 @RequestMapping("/api/marketing/campaigns")
@@ -44,18 +38,18 @@ public class EmailCampaignController {
         return campaignService.listAll(pageable).map(EmailCampaignResponse::fromDomain);
     }
 
-    @GetMapping("/{id}")
-    public EmailCampaignResponse getStatus(@PathVariable UUID id) {
-        return EmailCampaignResponse.fromDomain(campaignService.getCampaignStatus(id));
+    @GetMapping("/{entityId}")
+    public EmailCampaignResponse getStatus(@PathVariable UUID entityId) {
+        return EmailCampaignResponse.fromDomain(campaignService.getCampaignStatus(entityId));
     }
 
-    @PatchMapping("/{id}/status")
-    public ResponseEntity<Void> updateStatus(@PathVariable UUID id, @Valid @RequestBody CampaignStatusUpdateRequest request) {
+    @PatchMapping("/{entityId}/status")
+    public ResponseEntity<Void> updateStatus(@PathVariable UUID entityId, @Valid @RequestBody CampaignStatusUpdateRequest request) {
         String action = request.action();
         if ("START".equalsIgnoreCase(action)) {
-            campaignService.startCampaign(id);
+            campaignService.startCampaign(entityId);
         } else if ("CANCEL".equalsIgnoreCase(action)) {
-            campaignService.cancelCampaign(id);
+            campaignService.cancelCampaign(entityId);
         } else {
             // Outras ações poderiam ser implementadas no service (PAUSE, RESUME)
             return ResponseEntity.badRequest().build();
@@ -63,15 +57,15 @@ public class EmailCampaignController {
         return ResponseEntity.ok().build();
     }
 
-    @PutMapping("/{id}")
-    public EmailCampaignResponse updateCampaign(@PathVariable UUID id, @Valid @RequestBody EmailCampaignRequest request) {
-        EmailCampaign campaign = campaignService.updateCampaign(id, request.toDomain(id));
+    @PutMapping("/{entityId}")
+    public EmailCampaignResponse updateCampaign(@PathVariable UUID entityId, @Valid @RequestBody EmailCampaignRequest request) {
+        EmailCampaign campaign = campaignService.updateCampaign(entityId, request.toDomain(entityId));
         return EmailCampaignResponse.fromDomain(campaign);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteCampaign(@PathVariable UUID id) {
-        campaignService.deleteCampaign(id);
+    @DeleteMapping("/{entityId}")
+    public ResponseEntity<Void> deleteCampaign(@PathVariable UUID entityId) {
+        campaignService.deleteCampaign(entityId);
         return ResponseEntity.noContent().build();
     }
 }

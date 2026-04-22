@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.infrastructure.service.media;
 
+
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
@@ -13,10 +14,9 @@ import com.atelie.ecommerce.domain.media.MediaGateway;
 import com.atelie.ecommerce.domain.media.MediaStorageProvider;
 import com.atelie.ecommerce.domain.media.model.MediaAsset;
 import com.atelie.ecommerce.infrastructure.persistence.media.JpaMediaAssetRepository;
-import com.atelie.ecommerce.infrastructure.persistence.media.mapper.MediaPersistenceMapper;
 import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetEntity;
 import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetType;
-
+import com.atelie.ecommerce.infrastructure.persistence.media.mapper.MediaPersistenceMapper;
 @Service
 @ConditionalOnProperty(name = "app.storage.provider", havingValue = "s3")
 public class S3MediaStorageService implements MediaGateway {

@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.domain.analytics.model;
 
+
 import java.math.BigDecimal;
 import java.util.List;
-
 public record CustomerProfileResponse(
         String id,
         String name,

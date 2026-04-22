@@ -1,11 +1,9 @@
 package com.atelie.ecommerce.api.cart;
 
-import java.util.ArrayList;
 import java.util.UUID;
-
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,7 +13,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.atelie.ecommerce.api.cart.mapper.CartMapper;
 import com.atelie.ecommerce.application.dto.cart.CartResponseDTO;
 import com.atelie.ecommerce.application.dto.cart.CartSyncRequest;
@@ -23,11 +20,6 @@ import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.cart.CartService;
 import com.atelie.ecommerce.domain.cart.dto.CartSyncRequest;
 import com.atelie.ecommerce.domain.cart.model.Cart;
-
-
-
-
-
 
 /**
  * Controller para gestão do carrinho do usuário autenticado.

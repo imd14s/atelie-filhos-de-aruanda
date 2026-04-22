@@ -1,13 +1,14 @@
 package com.atelie.ecommerce.application.service.config;
 
+
 import java.util.List;
 import java.util.Optional;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import com.atelie.ecommerce.domain.config.SystemConfig;
 import com.atelie.ecommerce.domain.config.SystemConfigGateway;
-
 @Service
 public class SystemConfigService {
 
@@ -25,16 +26,16 @@ public class SystemConfigService {
         return gateway.findAll(pageable);
     }
 
-    public Optional<SystemConfig> findByKey(String key) {
-        return gateway.findByKey(key);
+    public Optional<SystemConfig> findByKey(String configKey) {
+        return gateway.findByKey(configKey);
     }
 
-    public void upsert(String key, String value) {
-        SystemConfig config = new SystemConfig(key, value);
+    public void upsert(String configKey, String value) {
+        SystemConfig config = new SystemConfig(configKey, value);
         gateway.save(config);
     }
 
-    public void delete(String key) {
-        gateway.deleteByKey(key);
+    public void delete(String configKey) {
+        gateway.deleteByKey(configKey);
     }
 }

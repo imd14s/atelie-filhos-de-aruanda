@@ -1,9 +1,7 @@
 package com.atelie.ecommerce.application.dto.analytics;
 
+
 import java.math.BigDecimal;
-
-
-
 /**
  * Metadata associada a um evento de analytics.
  *

@@ -1,12 +1,10 @@
 package com.atelie.ecommerce.application.dto.marketing;
 
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
-
-
-
 public record ProductSubscriptionResponse(
         UUID id,
         UUID productId,

@@ -1,19 +1,18 @@
 package com.atelie.ecommerce.api.shipping.controller;
+
+import java.util.List;
+import java.util.stream.Collectors;
+import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 import com.atelie.ecommerce.application.dto.shipping.ShippingOptionResponse;
 import com.atelie.ecommerce.application.dto.shipping.ShippingQuoteRequest;
 import com.atelie.ecommerce.application.dto.shipping.ShippingQuoteResponse;
 import com.atelie.ecommerce.application.service.shipping.ShippingService;
 import com.atelie.ecommerce.domain.shipping.model.ShippingOptionVO;
 import com.atelie.ecommerce.domain.shipping.model.ShippingQuoteVO;
-import jakarta.validation.Valid;
-import java.util.List;
-import java.util.stream.Collectors;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-
 
 
 

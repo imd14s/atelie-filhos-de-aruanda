@@ -1,12 +1,11 @@
 package com.atelie.ecommerce.domain.payment.model;
 
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
-
 import lombok.Builder;
 import lombok.Getter;
-
 /**
  * Modelo de domínio para requisição de pagamento.
  * Garante tipagem forte e soberania do domínio sobre detalhes do gateway.

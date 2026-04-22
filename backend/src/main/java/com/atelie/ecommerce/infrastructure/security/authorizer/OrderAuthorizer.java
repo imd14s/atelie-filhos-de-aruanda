@@ -1,13 +1,13 @@
 package com.atelie.ecommerce.infrastructure.security.authorizer;
 
+
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.repository.OrderRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.Authentication;
-import org.springframework.stereotype.Component;
-
 /**
  * Componente responsável pela autorização de acesso a recursos de Pedidos.
  * Utilizado via SpEL em anotações @PreAuthorize nos Controllers.

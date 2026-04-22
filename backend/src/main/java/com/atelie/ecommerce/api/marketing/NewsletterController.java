@@ -1,10 +1,9 @@
 package com.atelie.ecommerce.api.marketing;
 
 import java.util.UUID;
-
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -15,19 +14,14 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.atelie.ecommerce.api.marketing.mapper.NewsletterMapper;
 import com.atelie.ecommerce.application.dto.marketing.NewsletterMessageResponse;
 import com.atelie.ecommerce.application.dto.marketing.NewsletterTokenRequest;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.NewsletterService;
-
-
 
 @Slf4j
 @RestController
@@ -49,7 +43,7 @@ public class NewsletterController {
         log.info("[NewsletterController] Iniciando assinatura para email: {}", email);
         newsletterService.subscribe(email);
         return ResponseEntity.status(HttpStatus.CREATED).body(NewsletterMessageResponse.ofEntity(
-                "Assinatura realizada com sucesso! Você receberá nossas novidades por e-mail.",
+                "Assinatura realizada com sucesso! Você receberá nossas novidades por entity-mail.",
                 email
         ));
     }
@@ -72,12 +66,12 @@ public class NewsletterController {
         return newsletterService.getAllSubscribers(pageable).map(newsletterMapper::toResponse);
     }
 
-    @DeleteMapping("/subscribers/{id}")
+    @DeleteMapping("/subscribers/{entityId}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deleteSubscriber(
-            @PathVariable UUID id,
+            @PathVariable UUID entityId,
             @AuthenticationPrincipal UserPrincipal principal) {
-        newsletterService.deleteSubscriber(id, principal);
+        newsletterService.deleteSubscriber(entityId, principal);
         return ResponseEntity.noContent().build();
     }
 }

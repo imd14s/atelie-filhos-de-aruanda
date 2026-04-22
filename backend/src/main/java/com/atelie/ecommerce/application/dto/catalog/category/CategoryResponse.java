@@ -1,22 +1,20 @@
 package com.atelie.ecommerce.application.dto.catalog.category;
 
+
 import java.util.UUID;
-
-
-
 public class CategoryResponse {
 
-    private UUID id;
+    private UUID categoryId;
     private String name;
     private Boolean active;
 
-    public CategoryResponse(UUID id, String name, Boolean active) {
-        this.id = id;
+    public CategoryResponse(UUID categoryId, String name, Boolean active) {
+        this.categoryId = categoryId;
         this.name = name;
         this.active = active;
     }
 
-    public UUID getId() { return id; }
+    public UUID getCategoryId() { return categoryId; }
     public String getName() { return name; }
     public Boolean getActive() { return active; }
 }

@@ -1,18 +1,16 @@
 package com.atelie.ecommerce.infrastructure.persistence.product.repository;
 
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.domain.catalog.repository.ProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-
+import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 public class JpaProductRepositoryAdapter implements ProductRepository {
@@ -20,8 +18,8 @@ public class JpaProductRepositoryAdapter implements ProductRepository {
     private final JpaProductRepository jpaProductRepository;
 
     @Override
-    public Optional<Product> findById(UUID id) {
-        return jpaProductRepository.findById(id).map(this::toDomain);
+    public Optional<Product> findById(UUID productId) {
+        return jpaProductRepository.findById(productId).map(this::toDomain);
     }
 
     @Override
@@ -39,20 +37,20 @@ public class JpaProductRepositoryAdapter implements ProductRepository {
     }
 
     @Override
-    public void deleteById(UUID id) {
-        jpaProductRepository.deleteById(id);
+    public void deleteById(UUID productId) {
+        jpaProductRepository.deleteById(productId);
     }
 
     private Product toDomain(ProductEntity entity) {
         return Product.builder()
-                .id(entity.getId())
+                .productId(entity.getId())
                 .name(entity.getName())
                 .description(entity.getDescription())
                 .price(entity.getPrice())
                 .active(entity.isActive())
                 .media(entity.getMedia() != null ? entity.getMedia().stream()
                         .map(m -> com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder()
-                                .url(m.getUrl())
+                                .mediaUrl(m.getUrl())
                                 .type(m.getType())
                                 .isMain(m.getIsCover())
                                 .build())

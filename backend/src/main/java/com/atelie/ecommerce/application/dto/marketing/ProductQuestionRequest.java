@@ -1,12 +1,9 @@
 package com.atelie.ecommerce.application.dto.marketing;
 
-import java.util.UUID;
 
+import java.util.UUID;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-
-
-
 /**
  * DTO para solicitação de nova pergunta sobre um produto.
  */

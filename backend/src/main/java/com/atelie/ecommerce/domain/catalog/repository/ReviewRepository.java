@@ -1,14 +1,12 @@
 package com.atelie.ecommerce.domain.catalog.repository;
 
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-
 import com.atelie.ecommerce.domain.catalog.model.Review;
-
 public interface ReviewRepository {
     Review save(Review review);
     Optional<Review> findById(UUID id);

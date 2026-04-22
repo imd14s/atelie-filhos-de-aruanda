@@ -1,17 +1,16 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+
 import java.util.List;
 import java.util.UUID;
 
-import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.atelie.ecommerce.domain.marketing.gateway.EmailSignatureGateway;
 import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
-
+import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class EmailSignatureService {

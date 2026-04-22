@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.dashboard.model;
 
-import java.math.BigDecimal;
 
+import java.math.BigDecimal;
 public record DashboardSummaryVO(
     long totalProducts,
     BigDecimal totalSales,

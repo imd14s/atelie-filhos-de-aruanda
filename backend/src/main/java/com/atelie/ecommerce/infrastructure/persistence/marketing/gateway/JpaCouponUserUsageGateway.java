@@ -1,15 +1,13 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing.gateway;
 
+
 import java.util.UUID;
-
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-
 import com.atelie.ecommerce.domain.marketing.gateway.CouponUserUsageGateway;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaCouponUsageRepository;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.CouponEntity;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.CouponUsageEntity;
-
+import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 public class JpaCouponUserUsageGateway implements CouponUserUsageGateway {

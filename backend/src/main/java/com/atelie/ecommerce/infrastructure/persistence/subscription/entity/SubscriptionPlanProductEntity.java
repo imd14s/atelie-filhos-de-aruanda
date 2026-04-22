@@ -1,13 +1,12 @@
 package com.atelie.ecommerce.infrastructure.persistence.subscription.entity;
 
+
 import java.math.BigDecimal;
 import java.util.UUID;
-
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
-
 @Entity
 @Table(name = "subscription_plan_products")
 @Getter

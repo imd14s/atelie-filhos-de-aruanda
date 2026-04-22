@@ -1,19 +1,18 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing;
 
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.domain.marketing.gateway.EmailCampaignGateway;
 import com.atelie.ecommerce.domain.marketing.model.EmailCampaign;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailCampaignEntity;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.mapper.EmailCampaignPersistenceMapper;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Component;
-
 @Component
 @RequiredArgsConstructor
 public class EmailCampaignPersistenceGateway implements EmailCampaignGateway {
@@ -34,8 +33,8 @@ public class EmailCampaignPersistenceGateway implements EmailCampaignGateway {
     }
 
     @Override
-    public Optional<EmailCampaign> findById(UUID id) {
-        return repository.findById(id).map(mapper::toDomain);
+    public Optional<EmailCampaign> findById(UUID campaignId) {
+        return repository.findById(campaignId).map(mapper::toDomain);
     }
 
     @Override
@@ -45,8 +44,8 @@ public class EmailCampaignPersistenceGateway implements EmailCampaignGateway {
     }
 
     @Override
-    public void deleteById(UUID id) {
-        repository.deleteById(id);
+    public void deleteById(UUID campaignId) {
+        repository.deleteById(campaignId);
     }
 
     @Override
@@ -58,8 +57,8 @@ public class EmailCampaignPersistenceGateway implements EmailCampaignGateway {
     }
 
     @Override
-    public boolean existsById(UUID id) {
-        return repository.existsById(id);
+    public boolean existsById(UUID campaignId) {
+        return repository.existsById(campaignId);
     }
 
     @Override

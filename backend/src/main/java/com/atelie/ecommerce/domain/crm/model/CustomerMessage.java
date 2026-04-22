@@ -1,10 +1,9 @@
 package com.atelie.ecommerce.domain.crm.model;
 
-import java.time.LocalDateTime;
 
+import java.time.LocalDateTime;
 import lombok.Builder;
 import lombok.Getter;
-
 @Getter
 @Builder
 public class CustomerMessage {

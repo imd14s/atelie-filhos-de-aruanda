@@ -1,10 +1,12 @@
 package com.atelie.ecommerce.application.service.payment;
 
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.stereotype.Service;
 import com.atelie.ecommerce.application.service.payment.dto.CreatePixPaymentRequest;
 import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.ForbiddenException;
@@ -20,8 +22,6 @@ import com.atelie.ecommerce.domain.payment.model.TransactionResult;
 import com.atelie.ecommerce.domain.payment.model.TransactionSearchResult;
 import com.atelie.ecommerce.domain.payment.port.PaymentGatewayPort;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-
 /**
  * Serviço de aplicação para gestão de pagamentos.
  * Implementa a lógica de negócio e segurança Zero Trust.
@@ -213,11 +213,11 @@ public class PaymentService {
     /**
      * Obtém as opções de parcelamento.
      */
-    public TransactionResult getInstallments(BigDecimal amount, String bin, String paymentMethodId) {
+    public TransactionResult getInstallments(BigDecimal amount, String cardBin, String paymentMethodId) {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new BusinessException("Valor deve ser maior que zero para consultar parcelas.");
         }
-        return gatewayPort.getInstallments(amount, bin, paymentMethodId);
+        return gatewayPort.getInstallments(amount, cardBin, paymentMethodId);
     }
 
     /**

@@ -1,13 +1,13 @@
 package com.atelie.ecommerce.application.service.inventory;
 
-import com.atelie.ecommerce.domain.inventory.InventoryGateway;
-import com.atelie.ecommerce.domain.inventory.MovementType;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.atelie.ecommerce.domain.inventory.InventoryGateway;
+import com.atelie.ecommerce.domain.inventory.MovementType;
+import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class InventoryService {

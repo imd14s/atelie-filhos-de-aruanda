@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.catalog.model;
 
-import java.util.UUID;
 
+import java.util.UUID;
 /**
  * Value Object para resposta de upload de imagem de produto.
  */

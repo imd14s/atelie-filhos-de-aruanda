@@ -1,13 +1,9 @@
 package com.atelie.ecommerce.application.dto.cart;
 
-import java.util.UUID;
 
+import java.util.UUID;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-
-
-
-
 public record CartItemSyncRequestDTO(
     @NotNull(message = "ID do produto é obrigatório")
     UUID id,

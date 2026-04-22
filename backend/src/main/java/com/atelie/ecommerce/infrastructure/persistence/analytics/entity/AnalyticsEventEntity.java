@@ -1,17 +1,15 @@
 package com.atelie.ecommerce.infrastructure.persistence.analytics.entity;
 
+
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.UUID;
-
-import jakarta.persistence.*;
-import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-
 import com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-
+import jakarta.persistence.*;
+import lombok.*;
 @Entity
 @Table(name = "analytics_events")
 @Data

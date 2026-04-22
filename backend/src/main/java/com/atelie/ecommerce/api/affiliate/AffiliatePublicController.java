@@ -1,32 +1,29 @@
 package com.atelie.ecommerce.api.affiliate;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.atelie.ecommerce.api.affiliate.mapper.AffiliateMapper;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateDTO;
 import com.atelie.ecommerce.application.dto.affiliate.AffiliateRequest;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateCouponService;
 import com.atelie.ecommerce.application.service.affiliate.AffiliateService;
 import com.atelie.ecommerce.domain.affiliate.model.Affiliate;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-
-
-
 
 
 
 /**
  * Controller público para operações de Affiliate.
- * Responsável por permitir que customers solicitem virar affiliates e validar cupons.
+ * Responsável por permitir que customers solicitem virar affiliates entity validar cupons.
  */
 @RestController
 @RequestMapping("/api/affiliate")
 @RequiredArgsConstructor
-@Tag(name = "Affiliate Public", description = "Endpoints públicos para adesão e validação de cupons")
+@Tag(name = "Affiliate Public", description = "Endpoints públicos para adesão entity validação de cupons")
 public class AffiliatePublicController {
 
     private final AffiliateService affiliateService;

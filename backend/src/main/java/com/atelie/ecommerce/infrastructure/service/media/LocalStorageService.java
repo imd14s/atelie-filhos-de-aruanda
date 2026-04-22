@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.infrastructure.service.media;
 
+
 import java.io.IOException;
 import java.math.BigInteger;
 import java.nio.file.Files;
@@ -12,8 +13,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import jakarta.annotation.PostConstruct;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.Resource;
@@ -28,7 +27,8 @@ import com.atelie.ecommerce.infrastructure.persistence.media.JpaMediaAssetReposi
 import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetEntity;
 import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetType;
 import com.atelie.ecommerce.infrastructure.persistence.media.mapper.MediaPersistenceMapper;
-
+import jakarta.annotation.PostConstruct;
+import lombok.extern.slf4j.Slf4j;
 @Service
 @Slf4j
 @ConditionalOnProperty(name = "app.storage.provider", havingValue = "local", matchIfMissing = false)

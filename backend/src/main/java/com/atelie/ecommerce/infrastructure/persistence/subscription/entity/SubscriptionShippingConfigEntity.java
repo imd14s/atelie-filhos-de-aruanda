@@ -1,11 +1,10 @@
 package com.atelie.ecommerce.infrastructure.persistence.subscription.entity;
 
+
 import java.math.BigDecimal;
 import java.util.UUID;
-
 import jakarta.persistence.*;
 import lombok.*;
-
 @Entity
 @Table(name = "subscription_shipping_configs")
 @Data

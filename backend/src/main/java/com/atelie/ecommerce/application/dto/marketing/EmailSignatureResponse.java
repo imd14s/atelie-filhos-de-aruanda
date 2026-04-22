@@ -1,12 +1,9 @@
 package com.atelie.ecommerce.application.dto.marketing;
 
+
 import java.time.LocalDateTime;
 import java.util.UUID;
-
 import com.atelie.ecommerce.domain.marketing.model.EmailSignature;
-
-
-
 public record EmailSignatureResponse(
     UUID id,
     String name,

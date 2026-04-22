@@ -1,19 +1,19 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+
 import java.time.Instant;
 import java.time.LocalDateTime;
 
+import org.springframework.scheduling.TaskScheduler;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 import com.atelie.ecommerce.domain.marketing.event.EmailCreatedEvent;
 import com.atelie.ecommerce.domain.marketing.gateway.EmailQueueGateway;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Async;
-import org.springframework.scheduling.TaskScheduler;
-import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
-
 /**
  * Listener for EmailCreatedEvent.
  * Implements the Push (Event-Driven) logic for email delivery.

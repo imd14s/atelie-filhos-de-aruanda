@@ -1,4 +1,5 @@
 package com.atelie.ecommerce.api.common.controller;
+
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -13,8 +14,6 @@ import org.springframework.web.bind.annotation.RestController;
 import com.atelie.ecommerce.infrastructure.persistence.media.JpaMediaAssetRepository;
 import com.atelie.ecommerce.infrastructure.persistence.media.MediaAssetEntity;
 import com.atelie.ecommerce.infrastructure.service.media.LocalStorageService;
-
-
 
 /**
  * Controller to serve locally stored media files in development/test environments.
@@ -37,7 +36,7 @@ public class LocalMediaController {
     public LocalMediaController(
             LocalStorageService localStorageService,
             JpaMediaAssetRepository mediaRepository,
-            @Value("${app.storage.local.base-url:http://localhost:8000/local-media}") String baseUrl) {
+            @Value("${app.storage.local.base-mediaUrl:http://localhost:8000/local-media}") String baseUrl) {
         this.localStorageService = localStorageService;
         this.mediaRepository = mediaRepository;
         this.baseUrl = baseUrl;
@@ -50,11 +49,11 @@ public class LocalMediaController {
      * @return The file content with appropriate Content-Type
      */
     @GetMapping("/id/{id}")
-    public ResponseEntity<Resource> getById(@PathVariable Long id) {
-        Optional<Resource> resource = localStorageService.loadPublic(id);
+    public ResponseEntity<Resource> getById(@PathVariable("id") Long mediaId) {
+        Optional<Resource> resource = localStorageService.loadPublic(mediaId);
         
         if (resource.isEmpty()) {
-            log.warn("Media not found for ID: {}", id);
+            log.warn("Media not found for ID: {}", mediaId);
             return ResponseEntity.notFound().build();
         }
         
@@ -67,7 +66,7 @@ public class LocalMediaController {
      * Serves a media file by its filename.
      * This endpoint is used when the URL contains the filename directly.
      * 
-     * @param filename The filename (e.g., "1234567890_abc12345.jpg")
+     * @param filename The filename (entity.g., "1234567890_abc12345.jpg")
      * @return The file content with appropriate Content-Type
      */
     @GetMapping("/{filename:.+}")
@@ -75,18 +74,18 @@ public class LocalMediaController {
         log.debug("Serving local media file: {}", filename);
         
         // Build the URL that would have been stored in the database
-        String url = baseUrl + "/" + filename;
+        String mediaUrl = baseUrl + "/" + filename;
         
         // Find media by URL
-        Optional<MediaAssetEntity> assetOpt = mediaRepository.findByStorageKey(url);
+        Optional<MediaAssetEntity> assetOpt = mediaRepository.findByStorageKey(mediaUrl);
         
         if (assetOpt.isEmpty()) {
             log.warn("Media file not found in database: {}", filename);
             return ResponseEntity.notFound().build();
         }
         
-        Long id = assetOpt.get().getId();
-        Optional<Resource> resource = localStorageService.loadPublic(id);
+        Long mediaId = assetOpt.get().getId();
+        Optional<Resource> resource = localStorageService.loadPublic(mediaId);
         
         if (resource.isEmpty()) {
             log.warn("Media file not found on disk: {}", filename);
@@ -108,7 +107,7 @@ public class LocalMediaController {
         }
         try {
             return MediaType.parseMediaType(contentType);
-        } catch (Exception e) {
+        } catch (Exception entity) {
             return MediaType.APPLICATION_OCTET_STREAM;
         }
     }

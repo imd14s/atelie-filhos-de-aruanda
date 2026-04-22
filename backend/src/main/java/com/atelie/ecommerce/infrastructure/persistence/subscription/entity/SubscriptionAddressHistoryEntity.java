@@ -1,11 +1,10 @@
 package com.atelie.ecommerce.infrastructure.persistence.subscription.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
-
+import jakarta.persistence.*;
+import lombok.*;
 @Entity
 @Table(name = "subscription_address_history")
 @Data

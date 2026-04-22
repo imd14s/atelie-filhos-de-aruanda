@@ -1,10 +1,9 @@
 package com.atelie.ecommerce.application.validator;
 
-import jakarta.validation.ConstraintValidator;
-import jakarta.validation.ConstraintValidatorContext;
 
 import org.springframework.stereotype.Component;
-
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
 @Component
 public class ValidPasswordValidator implements ConstraintValidator<ValidPassword, String> {
 

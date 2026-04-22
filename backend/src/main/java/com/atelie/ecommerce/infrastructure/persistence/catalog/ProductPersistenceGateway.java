@@ -1,20 +1,19 @@
 package com.atelie.ecommerce.infrastructure.persistence.catalog;
 
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.domain.catalog.gateway.ProductGateway;
 import com.atelie.ecommerce.domain.catalog.model.Product;
 import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductRepository;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Component;
-
 /**
  * Implementação SQL/JPA do Gateway de Produtos.
  */
@@ -44,18 +43,18 @@ public class ProductPersistenceGateway implements ProductGateway {
     }
  
     @Override
-    public Optional<Product> findById(UUID id) {
-        return repository.findById(id).map(mapper::toDomain);
+    public Optional<Product> findById(UUID productId) {
+        return repository.findById(productId).map(mapper::toDomain);
     }
 
     @Override
-    public Optional<ProductEntity> findEntityById(UUID id) {
-        return repository.findById(id);
+    public Optional<ProductEntity> findEntityById(UUID productId) {
+        return repository.findById(productId);
     }
 
     @Override
-    public Optional<ProductEntity> findByIdWithLock(UUID id) {
-        return repository.findByIdWithLock(id);
+    public Optional<ProductEntity> findByIdWithLock(UUID productId) {
+        return repository.findByIdWithLock(productId);
     }
 
     @Override
@@ -64,13 +63,13 @@ public class ProductPersistenceGateway implements ProductGateway {
     }
 
     @Override
-    public void deleteById(UUID id) {
-        repository.deleteById(id);
+    public void deleteById(UUID productId) {
+        repository.deleteById(productId);
     }
 
     @Override
-    public boolean existsById(UUID id) {
-        return repository.existsById(id);
+    public boolean existsById(UUID productId) {
+        return repository.existsById(productId);
     }
 
     @Override

@@ -1,16 +1,15 @@
 package com.atelie.ecommerce.application.service.customer;
 
+
 import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.atelie.ecommerce.domain.auth.UserRepository;
 import com.atelie.ecommerce.domain.customer.model.UserAddress;
 import com.atelie.ecommerce.domain.customer.repository.UserAddressRepository;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
-
 @Service
 public class UserAddressService {
 

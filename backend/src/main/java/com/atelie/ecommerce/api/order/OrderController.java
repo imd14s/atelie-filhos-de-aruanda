@@ -1,9 +1,19 @@
 package com.atelie.ecommerce.api.order;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
-
+import java.util.UUID;
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
 import com.atelie.ecommerce.api.order.mapper.OrderMapper;
 import com.atelie.ecommerce.application.dto.order.CreateOrderRequest;
 import com.atelie.ecommerce.application.dto.order.OrderResponse;
@@ -14,22 +24,7 @@ import com.atelie.ecommerce.application.service.order.OrderService;
 import com.atelie.ecommerce.application.service.order.ReverseLogisticsService;
 import com.atelie.ecommerce.domain.order.model.Order;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
-import jakarta.validation.Valid;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.web.PageableDefault;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
 
-
- 
- 
- 
 /**
  * Controller for managing customer orders.
  * Aligned with Clean Architecture: delegating business logic to OrderService.
@@ -93,14 +88,14 @@ public class OrderController {
  
     @GetMapping("/{id}")
     @PreAuthorize("@orderAuthorizer.canAccess(#id, authentication)")
-    public ResponseEntity<OrderResponse> getOrder(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
+    public ResponseEntity<OrderResponse> getOrder(@PathVariable UUID entityId, @AuthenticationPrincipal UserPrincipal principal) {
         Order order = orderService.getOrderById(id, principal);
         return ResponseEntity.ok(orderMapper.toResponse(order));
     }
  
     @PatchMapping("/{id}/status")
     @PreAuthorize("@orderAuthorizer.canAccess(#id, authentication)")
-    public ResponseEntity<Void> updateStatus(@PathVariable UUID id, @Valid @RequestBody OrderStatusUpdateRequest request, @AuthenticationPrincipal UserPrincipal principal, Authentication authentication) {
+    public ResponseEntity<Void> updateStatus(@PathVariable UUID entityId, @Valid @RequestBody OrderStatusUpdateRequest request, @AuthenticationPrincipal UserPrincipal principal, Authentication authentication) {
         // Authorization Logic for critical status changes
         if (isCriticalStatus(request.getStatus())) {
             if (!isAdmin(principal, authentication)) {
@@ -121,7 +116,7 @@ public class OrderController {
  
     @PostMapping("/{id}/reverse-logistics")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<OrderReverseLabelResponse> createReverseLabel(@PathVariable UUID id, @RequestParam Integer serviceId) {
+    public ResponseEntity<OrderReverseLabelResponse> createReverseLabel(@PathVariable UUID entityId, @RequestParam Integer serviceId) {
         return ResponseEntity.ok(reverseLogisticsService.createReverseLabel(id, serviceId));
     }
 

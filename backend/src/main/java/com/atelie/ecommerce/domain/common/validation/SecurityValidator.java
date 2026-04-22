@@ -1,12 +1,11 @@
 package com.atelie.ecommerce.domain.common.validation;
 
-import com.atelie.ecommerce.domain.exception.InvalidEntityException;
+
+import java.util.regex.Pattern;
 import org.jsoup.Jsoup;
 import org.jsoup.safety.Safelist;
 import org.springframework.stereotype.Component;
-
-import java.util.regex.Pattern;
-
+import com.atelie.ecommerce.domain.exception.InvalidEntityException;
 /**
  * Utilitário centralizado para validações de segurança em nível de aplicação/serviço.
  */

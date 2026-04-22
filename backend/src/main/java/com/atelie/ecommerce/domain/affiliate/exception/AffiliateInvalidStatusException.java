@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.domain.affiliate.exception;
 
+
 import com.atelie.ecommerce.domain.affiliate.model.AffiliateStatus;
 import com.atelie.ecommerce.domain.exception.BusinessException;
-
 /**
  * Exception thrown when a affiliate's status is invalid for the requested operation.
  * 

@@ -1,10 +1,8 @@
 package com.atelie.ecommerce.application.dto.admin;
 
+
 import lombok.Builder;
 import lombok.Getter;
-
-
-
 /**
  * DTO para representação básica de usuários administrativos na listagem.
  * Concentra dados essenciais para o Dashboard Admin.

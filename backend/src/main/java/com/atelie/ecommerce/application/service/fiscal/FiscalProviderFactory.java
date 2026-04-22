@@ -1,12 +1,12 @@
 package com.atelie.ecommerce.application.service.fiscal;
 
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
-
 import com.atelie.ecommerce.application.service.config.DynamicConfigService;
 import com.atelie.ecommerce.application.service.fiscal.strategy.AbstractFiscalStrategy;
 import com.atelie.ecommerce.application.service.fiscal.strategy.BlingFiscalStrategy;
@@ -14,7 +14,6 @@ import com.atelie.ecommerce.application.service.fiscal.strategy.ENotasFiscalStra
 import com.atelie.ecommerce.application.service.fiscal.strategy.TinyFiscalStrategy;
 import com.atelie.ecommerce.domain.fiscal.model.FiscalProvider;
 import com.atelie.ecommerce.infrastructure.persistence.fiscal.JpaFiscalIntegrationRepository;
-
 @Service
 public class FiscalProviderFactory {
 

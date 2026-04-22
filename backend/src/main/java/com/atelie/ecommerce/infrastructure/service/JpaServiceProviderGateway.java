@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.infrastructure.service;
 
+
 import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
@@ -14,7 +15,6 @@ import com.atelie.ecommerce.domain.service.model.ServiceType;
 import com.atelie.ecommerce.domain.service.port.ServiceProviderGateway;
 import com.atelie.ecommerce.infrastructure.persistence.service.jpa.JpaServiceProviderRepository;
 import com.atelie.ecommerce.infrastructure.persistence.service.mapper.ServiceProviderPersistenceMapper;
-
 @Component
 public class JpaServiceProviderGateway extends BaseCachingGateway implements ServiceProviderGateway {
     private final JpaServiceProviderRepository repository;

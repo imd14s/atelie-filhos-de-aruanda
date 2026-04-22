@@ -1,9 +1,8 @@
 package com.atelie.ecommerce.api.user;
 
 import java.util.UUID;
-
 import jakarta.validation.Valid;
-
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,7 +14,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.atelie.ecommerce.application.dto.auth.ChangePasswordRequest;
 import com.atelie.ecommerce.application.dto.user.UpdatePhotoRequest;
 import com.atelie.ecommerce.application.dto.user.UpdateProfileRequest;
@@ -23,12 +21,6 @@ import com.atelie.ecommerce.application.dto.user.UserProfileResponse;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.user.UserDeletionService;
 import com.atelie.ecommerce.application.service.user.UserProfileService;
-
-import lombok.RequiredArgsConstructor;
-
-
-
-
 
 /**
  * Controller for managing the authenticated user's profile.

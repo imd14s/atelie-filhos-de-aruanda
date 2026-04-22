@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+
 import java.util.List;
 import java.util.UUID;
 
@@ -7,12 +8,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.atelie.ecommerce.domain.marketing.ProductViewHistory;
 import com.atelie.ecommerce.domain.marketing.ProductViewHistoryGateway;
-
 import lombok.RequiredArgsConstructor;
-
 /**
  * Serviço de aplicação para gestão do histórico de visualização de produtos.
  * Segue a Clean Architecture, mediando o acesso entre a API e o Gateway de domínio.

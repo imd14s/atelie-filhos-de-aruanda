@@ -1,8 +1,9 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing.entity;
 
+
 import java.time.LocalDateTime;
 import java.util.UUID;
-
+import com.atelie.ecommerce.domain.marketing.model.AutomationType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -18,9 +19,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
-
-import com.atelie.ecommerce.domain.marketing.model.AutomationType;
-
 @Entity
 @Table(name = "email_templates")
 @Data

@@ -1,21 +1,20 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing;
 
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.domain.marketing.gateway.EmailQueueGateway;
 import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailQueueEntity;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.mapper.EmailQueuePersistenceMapper;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.stereotype.Component;
-
 /**
  * Implementação do Gateway de EmailQueue utilizando JPA para persistência.
  */
@@ -39,8 +38,8 @@ public class EmailQueuePersistenceGateway implements EmailQueueGateway {
     }
 
     @Override
-    public Optional<EmailQueue> findById(UUID id) {
-        return repository.findById(id).map(mapper::toDomain);
+    public Optional<EmailQueue> findById(UUID queueId) {
+        return repository.findById(queueId).map(mapper::toDomain);
     }
 
     @Override
@@ -92,8 +91,8 @@ public class EmailQueuePersistenceGateway implements EmailQueueGateway {
     }
 
     @Override
-    public void deleteById(UUID id) {
-        repository.deleteById(id);
+    public void deleteById(UUID queueId) {
+        repository.deleteById(queueId);
     }
 
     @Override
@@ -102,8 +101,8 @@ public class EmailQueuePersistenceGateway implements EmailQueueGateway {
     }
 
     @Override
-    public boolean existsById(UUID id) {
-        return repository.existsById(id);
+    public boolean existsById(UUID queueId) {
+        return repository.existsById(queueId);
     }
 
     @Override

@@ -1,21 +1,21 @@
 package com.atelie.ecommerce.infrastructure.persistence.category;
 
+
 import java.time.LocalDateTime;
 import java.util.UUID;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
-
 @Entity
 @Table(name = "categories")
 public class CategoryEntity {
 
     @Id
-    private UUID id;
+    @Column(name = "id")
+    private UUID categoryId;
 
     private String name;
 
@@ -30,7 +30,7 @@ public class CategoryEntity {
     public CategoryEntity() {}
 
     public CategoryEntity(String name, Boolean active) {
-        this.id = UUID.randomUUID();
+        this.categoryId = UUID.randomUUID();
         this.name = name;
         this.active = active;
         this.createdAt = LocalDateTime.now();
@@ -38,8 +38,8 @@ public class CategoryEntity {
     }
 
     // Getters e Setters manuais para garantir compatibilidade sem depender do Lombok agora
-    public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
+    public UUID getId() { return categoryId; }
+    public void setId(UUID id) { this.categoryId = id; }
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }

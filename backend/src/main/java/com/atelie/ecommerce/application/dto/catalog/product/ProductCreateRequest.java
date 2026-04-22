@@ -1,9 +1,9 @@
 package com.atelie.ecommerce.application.dto.catalog.product;
 
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
-
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -14,10 +14,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-
-
-
 /**
  * DTO para criação de um novo produto (POST /api/products).
  */
@@ -74,11 +70,12 @@ public class ProductCreateRequest {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class MediaItem {
-        private String url;
+        @JsonProperty("url")
+    private String mediaUrl;
         private String type;
         private Boolean isMain;
 
-        public String getUrl() { return url; }
+        public String getUrl() { return mediaUrl; }
         public String getType() { return type; }
         public Boolean getIsMain() { return isMain != null && isMain; }
     }

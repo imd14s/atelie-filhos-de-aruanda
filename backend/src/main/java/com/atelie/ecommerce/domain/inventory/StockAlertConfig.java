@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.inventory;
 
-import java.util.UUID;
 
+import java.util.UUID;
 public record StockAlertConfig(
     UUID tenantId,
     int threshold,

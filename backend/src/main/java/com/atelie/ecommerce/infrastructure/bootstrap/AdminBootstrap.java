@@ -1,14 +1,13 @@
 package com.atelie.ecommerce.infrastructure.bootstrap;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
-
 import com.atelie.ecommerce.application.service.auth.UserApplicationService;
-
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 /**
  * AdminBootstrap
  * Garante que o usuário Admin exista e esteja com a senha sincronizada com o .env.

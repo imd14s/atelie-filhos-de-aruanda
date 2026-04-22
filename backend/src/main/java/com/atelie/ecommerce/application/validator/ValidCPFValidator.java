@@ -1,10 +1,9 @@
 package com.atelie.ecommerce.application.validator;
 
-import org.springframework.stereotype.Component;
 
+import org.springframework.stereotype.Component;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
-
 @Component
 public class ValidCPFValidator implements ConstraintValidator<ValidCPF, String> {
 
@@ -34,25 +33,25 @@ public class ValidCPFValidator implements ConstraintValidator<ValidCPF, String> 
 
     private boolean validateCheckDigits(String cpf) {
         try {
-            int sum;
+            int digitSum;
             int remainder;
 
-            sum = 0;
-            for (int i = 0; i < 9; i++) {
-                sum += Character.getNumericValue(cpf.charAt(i)) * (10 - i);
+            digitSum = 0;
+            for (int index = 0; index < 9; index++) {
+                digitSum += Character.getNumericValue(cpf.charAt(index)) * (10 - i);
             }
-            remainder = sum % 11;
+            remainder = digitSum % 11;
             int firstCheckDigit = remainder < 2 ? 0 : 11 - remainder;
 
             if (Character.getNumericValue(cpf.charAt(9)) != firstCheckDigit) {
                 return false;
             }
 
-            sum = 0;
-            for (int i = 0; i < 10; i++) {
-                sum += Character.getNumericValue(cpf.charAt(i)) * (11 - i);
+            digitSum = 0;
+            for (int index = 0; index < 10; index++) {
+                digitSum += Character.getNumericValue(cpf.charAt(index)) * (11 - i);
             }
-            remainder = sum % 11;
+            remainder = digitSum % 11;
             int secondCheckDigit = remainder < 2 ? 0 : 11 - remainder;
 
             return Character.getNumericValue(cpf.charAt(10)) == secondCheckDigit;

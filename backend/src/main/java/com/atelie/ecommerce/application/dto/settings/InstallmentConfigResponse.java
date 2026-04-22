@@ -1,9 +1,7 @@
 package com.atelie.ecommerce.application.dto.settings;
 
+
 import java.math.BigDecimal;
-
-
-
 /**
  * Configuração de parcelamento para o provedor de pagamento.
  * Substitui o Map genérico 'installments'.

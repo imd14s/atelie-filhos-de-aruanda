@@ -1,28 +1,22 @@
 package com.atelie.ecommerce.application.dto.catalog.product;
 
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
-
 import org.springframework.hateoas.RepresentationModel;
 import org.springframework.hateoas.server.core.Relation;
-
 import com.fasterxml.jackson.annotation.JsonProperty;
-
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
-
-
-
-
 @Getter
 @Setter
 @Builder
 @Relation(collectionRelation = "items")
 public class ProductResponse extends RepresentationModel<ProductResponse> {
-    private UUID id;
+    private UUID productId;
 
     @JsonProperty("title")
     private String name;

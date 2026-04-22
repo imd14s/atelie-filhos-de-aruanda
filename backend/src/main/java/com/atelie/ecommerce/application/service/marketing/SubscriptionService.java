@@ -1,22 +1,22 @@
 package com.atelie.ecommerce.application.service.marketing;
 
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import com.atelie.ecommerce.domain.marketing.model.Coupon;
-import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
-import com.atelie.ecommerce.domain.marketing.model.Subscription;
-import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaMarketingSubscriptionRepository;
-import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import com.atelie.ecommerce.domain.marketing.model.Coupon;
+import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
+import com.atelie.ecommerce.domain.marketing.model.Subscription;
+import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaMarketingSubscriptionRepository;
+import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.SubscriptionEntity;
 @Service
 public class SubscriptionService {
 

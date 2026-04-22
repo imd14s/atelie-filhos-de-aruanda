@@ -1,17 +1,16 @@
 package com.atelie.ecommerce.infrastructure.persistence.cart.mapper;
 
-import java.util.List;
 
+import java.util.List;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.Named;
 import com.atelie.ecommerce.domain.cart.model.Cart;
 import com.atelie.ecommerce.domain.cart.model.CartItem;
 import com.atelie.ecommerce.infrastructure.persistence.cart.CartEntity;
 import com.atelie.ecommerce.infrastructure.persistence.cart.CartItemEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.Named;
-
 /**
  * Mapper para conversão entre a camada de Persistência (Entity) e a camada de Domínio (Model).
  * No Ateliê Filhos de Aruanda, este mapper é essencial para garantir que a lógica de aplicação

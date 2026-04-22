@@ -1,17 +1,16 @@
 package com.atelie.ecommerce.application.service.inventory;
 
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-
-import com.atelie.ecommerce.application.dto.inventory.StockAlertConfigRequest;
-import com.atelie.ecommerce.application.dto.inventory.StockAlertConfigResponse;
-import com.atelie.ecommerce.domain.inventory.StockAlertConfig;
-import com.atelie.ecommerce.infrastructure.tenant.TenantContext;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.springframework.stereotype.Service;
+import com.atelie.ecommerce.application.dto.inventory.StockAlertConfigRequest;
+import com.atelie.ecommerce.application.dto.inventory.StockAlertConfigResponse;
+import com.atelie.ecommerce.domain.inventory.StockAlertConfig;
+import com.atelie.ecommerce.infrastructure.tenant.TenantContext;
+import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class StockAlertService {

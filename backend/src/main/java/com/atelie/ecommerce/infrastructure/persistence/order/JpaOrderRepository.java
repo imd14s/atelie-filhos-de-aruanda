@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.infrastructure.persistence.order;
 
+
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -10,7 +11,6 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import com.atelie.ecommerce.domain.order.model.OrderStatus;
 import com.atelie.ecommerce.infrastructure.persistence.order.OrderEntity;
-
 @Repository
 public interface JpaOrderRepository extends JpaRepository<OrderEntity, UUID> {
     

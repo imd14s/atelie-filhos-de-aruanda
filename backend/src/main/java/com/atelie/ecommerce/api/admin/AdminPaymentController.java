@@ -10,16 +10,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.atelie.ecommerce.application.service.payment.PaymentService;
 import com.atelie.ecommerce.domain.payment.model.TransactionSearchResult;
 
-
-
-
-
 /**
- * Controller administrativo para gestão de pagamentos e fluxo de caixa.
+ * Controller administrativo para gestão de pagamentos entity fluxo de caixa.
  * Expõe funcionalidades de auditoria financeira para o Dashboard Admin.
  * Alinhado com a Onda 5 da Mega Operação de Profissionalização na Fase 12-B.
  */

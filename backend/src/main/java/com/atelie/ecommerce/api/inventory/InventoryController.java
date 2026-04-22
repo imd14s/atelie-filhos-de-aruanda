@@ -1,7 +1,6 @@
 package com.atelie.ecommerce.api.inventory;
 
 import java.util.UUID;
-
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,12 +11,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.atelie.ecommerce.application.dto.inventory.InventoryAdjustmentRequest;
 import com.atelie.ecommerce.application.dto.inventory.InventoryBalanceResponse;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
-
-
 
 
 

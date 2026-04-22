@@ -1,8 +1,10 @@
 package com.atelie.ecommerce.application.service.config;
 
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+
 import org.springframework.expression.ExpressionParser;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.stereotype.Service;
@@ -13,7 +15,6 @@ import com.atelie.ecommerce.domain.service.port.ServiceRoutingRuleGateway;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
-
 @Service
 @RequiredArgsConstructor
 public class ServiceRoutingRuleService {

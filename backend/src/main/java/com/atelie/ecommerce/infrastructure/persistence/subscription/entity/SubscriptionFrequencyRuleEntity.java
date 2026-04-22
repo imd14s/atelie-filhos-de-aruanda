@@ -1,12 +1,11 @@
 package com.atelie.ecommerce.infrastructure.persistence.subscription.entity;
 
+
 import java.math.BigDecimal;
 import java.util.UUID;
-
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
-
 @Entity
 @Table(name = "subscription_frequency_rules")
 @Getter

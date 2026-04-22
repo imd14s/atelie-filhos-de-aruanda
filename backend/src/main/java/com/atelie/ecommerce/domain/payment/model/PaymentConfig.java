@@ -1,7 +1,7 @@
 package com.atelie.ecommerce.domain.payment.model;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 /**
  * Configuração técnica do provedor de pagamento.
  * Substitui o antigo Map<String, Object> 'config'.

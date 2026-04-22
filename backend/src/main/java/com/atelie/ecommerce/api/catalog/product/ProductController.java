@@ -2,19 +2,9 @@ package com.atelie.ecommerce.api.catalog.product;
 
 import java.util.Map;
 import java.util.UUID;
-
-import com.atelie.ecommerce.api.catalog.product.hateoas.ProductAssembler;
-import com.atelie.ecommerce.api.catalog.product.mapper.ProductRequestMapper;
-import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
-import com.atelie.ecommerce.application.dto.catalog.product.ProductCreateRequest;
-import com.atelie.ecommerce.application.dto.catalog.product.ProductResponse;
-import com.atelie.ecommerce.application.dto.catalog.product.ProductUpdateRequest;
-import com.atelie.ecommerce.application.service.catalog.product.ProductService;
-import com.atelie.ecommerce.domain.catalog.model.Product;
-import com.atelie.ecommerce.domain.catalog.model.ProductImageResponse;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -33,13 +23,15 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-
-
-
-
-
-
-
+import com.atelie.ecommerce.api.catalog.product.hateoas.ProductAssembler;
+import com.atelie.ecommerce.api.catalog.product.mapper.ProductRequestMapper;
+import com.atelie.ecommerce.api.catalog.product.mapper.ProductResponseMapper;
+import com.atelie.ecommerce.application.dto.catalog.product.ProductCreateRequest;
+import com.atelie.ecommerce.application.dto.catalog.product.ProductResponse;
+import com.atelie.ecommerce.application.dto.catalog.product.ProductUpdateRequest;
+import com.atelie.ecommerce.application.service.catalog.product.ProductService;
+import com.atelie.ecommerce.domain.catalog.model.Product;
+import com.atelie.ecommerce.domain.catalog.model.ProductImageResponse;
 
 
 
@@ -87,7 +79,7 @@ public class ProductController {
      * @return Product details.
      */
 @GetMapping("/{id}")
-public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
+public ResponseEntity<ProductResponse> getById(@PathVariable UUID entityId) {
     return ResponseEntity.ok(productAssembler.toModel(responseMapper.toResponse(productService.findById(id))));
 }
 
@@ -122,7 +114,7 @@ public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
     @PutMapping(value = "/{id}", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
     @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
     public ResponseEntity<ProductResponse> update(
-            @PathVariable UUID id,
+            @PathVariable UUID entityId,
             @RequestPart(value = "product") @Valid ProductUpdateRequest request,
             @RequestPart(value = "images", required = false) MultipartFile[] images) {
         
@@ -142,7 +134,7 @@ public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
      */
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+    public ResponseEntity<Void> delete(@PathVariable UUID entityId) {
         productService.deleteProduct(id);
         return ResponseEntity.noContent().build();
     }
@@ -150,7 +142,7 @@ public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
     @PatchMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
     public ResponseEntity<ProductResponse> partialUpdate(
-            @PathVariable UUID id,
+            @PathVariable UUID entityId,
             @RequestBody Map<String, Object> updates) {
         log.info("Partial update for product: {}", id);
         Product updatedProduct = productService.patchProduct(id, updates);
@@ -166,7 +158,7 @@ public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
      */
     @PatchMapping("/{id}/active")
     @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
-    public ResponseEntity<Void> toggleActive(@PathVariable UUID id) {
+    public ResponseEntity<Void> toggleActive(@PathVariable UUID entityId) {
         productService.toggleProductActive(id);
         return ResponseEntity.ok().build();
     }
@@ -180,7 +172,7 @@ public ResponseEntity<ProductResponse> getById(@PathVariable UUID id) {
      */
     @PatchMapping("/{id}/alert")
     @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
-    public ResponseEntity<Void> toggleAlert(@PathVariable UUID id) {
+    public ResponseEntity<Void> toggleAlert(@PathVariable UUID entityId) {
         productService.toggleAlert(id);
         return ResponseEntity.ok().build();
     }

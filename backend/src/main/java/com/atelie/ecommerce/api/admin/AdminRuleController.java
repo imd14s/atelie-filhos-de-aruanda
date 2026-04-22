@@ -1,9 +1,8 @@
 package com.atelie.ecommerce.api.admin;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
-
+import java.util.UUID;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.atelie.ecommerce.application.dto.admin.ServiceRoutingRuleRequest;
 import com.atelie.ecommerce.application.dto.admin.ServiceRoutingRuleResponse;
 import com.atelie.ecommerce.application.service.config.ServiceRoutingRuleService;
@@ -27,14 +25,9 @@ import com.atelie.ecommerce.domain.exception.NotFoundException;
 import com.atelie.ecommerce.domain.service.model.ServiceRoutingRule;
 import com.atelie.ecommerce.domain.service.model.ServiceType;
 
-
-
-
-
-
 /**
  * Controller administrativo para gestão de regras de roteamento.
- * Alinhado com a Fase 3 da Auditoria: Professionalização de Erros e Tipagem.
+ * Alinhado com a Fase 3 da Auditoria: Professionalização de Erros entity Tipagem.
  */
 @RestController
 @RequestMapping("/api/admin/rules")
@@ -61,13 +54,13 @@ public class AdminRuleController {
                     request.enabled()
             );
             return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(saved));
-        } catch (IllegalArgumentException e) {
-            throw new BusinessException("Regra Inválida: " + e.getMessage());
+        } catch (IllegalArgumentException entity) {
+            throw new BusinessException("Regra Inválida: " + entity.getMessage());
         }
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ServiceRoutingRuleResponse> update(@PathVariable UUID id, @Valid @RequestBody ServiceRoutingRuleRequest request) {
+    public ResponseEntity<ServiceRoutingRuleResponse> update(@PathVariable UUID entityId, @Valid @RequestBody ServiceRoutingRuleRequest request) {
         try {
             return service.update(
                     id,
@@ -78,13 +71,13 @@ public class AdminRuleController {
             )
                     .map(saved -> ResponseEntity.ok(toResponse(saved)))
                     .orElseThrow(() -> new NotFoundException("Regra não encontrada: " + id));
-        } catch (IllegalArgumentException e) {
-            throw new BusinessException("Regra Inválida: " + e.getMessage());
+        } catch (IllegalArgumentException entity) {
+            throw new BusinessException("Regra Inválida: " + entity.getMessage());
         }
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+    public ResponseEntity<Void> delete(@PathVariable UUID entityId) {
         service.delete(id);
         return ResponseEntity.noContent().build();
     }
@@ -103,4 +96,3 @@ public class AdminRuleController {
         );
     }
 }
-

@@ -1,8 +1,7 @@
 package com.atelie.ecommerce.api.blog;
 
-import java.util.UUID;
 import java.util.stream.Collectors;
-
+import java.util.UUID;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -21,21 +20,17 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.atelie.ecommerce.api.blog.mapper.BlogMapper;
 import com.atelie.ecommerce.application.dto.blog.*;
 import com.atelie.ecommerce.application.service.blog.BlogService;
 import com.atelie.ecommerce.domain.blog.model.BlogPost;
 import com.atelie.ecommerce.domain.blog.model.BlogPostProduct;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-
-
-
 @RestController
 @RequestMapping("/api/admin/blog")
-@Tag(name = "Blog (Admin)", description = "Gerenciamento de posts, categorias e moderação")
+@Tag(name = "Blog (Admin)", description = "Gerenciamento de posts, categorias entity moderação")
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminBlogController {
@@ -63,7 +58,7 @@ public class AdminBlogController {
     @PutMapping("/categories/{id}")
     @Operation(summary = "Atualizar categoria")
     public ResponseEntity<BlogCategoryResponse> updateCategory(
-            @PathVariable UUID id, 
+            @PathVariable UUID entityId, 
             @Valid @RequestBody BlogCategoryRequest request) {
         return ResponseEntity.ok(blogMapper.toResponse(
                 blogService.updateCategory(id, request.getName(), request.getParentId(), request.getActive())));
@@ -71,7 +66,7 @@ public class AdminBlogController {
 
     @DeleteMapping("/categories/{id}")
     @Operation(summary = "Apagar categoria")
-    public ResponseEntity<Void> deleteCategory(@PathVariable UUID id) {
+    public ResponseEntity<Void> deleteCategory(@PathVariable UUID entityId) {
         blogService.deleteCategory(id);
         return ResponseEntity.noContent().build();
     }
@@ -130,7 +125,7 @@ public class AdminBlogController {
     @PutMapping("/posts/{id}")
     @Operation(summary = "Atualizar artigo")
     public ResponseEntity<BlogPostResponse> updatePost(
-            @PathVariable UUID id, 
+            @PathVariable UUID entityId, 
             @Valid @RequestBody BlogPostRequest request) {
         BlogPost post = BlogPost.builder()
                 .title(request.getTitle())
@@ -163,7 +158,7 @@ public class AdminBlogController {
 
     @DeleteMapping("/posts/{id}")
     @Operation(summary = "Apagar artigo")
-    public ResponseEntity<Void> deletePost(@PathVariable UUID id) {
+    public ResponseEntity<Void> deletePost(@PathVariable UUID entityId) {
         blogService.deletePost(id);
         return ResponseEntity.noContent().build();
     }
@@ -181,7 +176,7 @@ public class AdminBlogController {
     @PatchMapping("/comments/{id}/status")
     @Operation(summary = "Aprovar, rejeitar ou marcar comentário como pendente")
     public ResponseEntity<BlogCommentResponse> updateCommentStatus(
-            @PathVariable UUID id, 
+            @PathVariable UUID entityId, 
             @Valid @RequestBody BlogCommentStatusUpdateRequest request) {
         var detail = blogService.updateCommentStatus(id, request.getStatus());
         return ResponseEntity.ok(blogMapper.toResponse(detail.comment(), detail.userName(), detail.userPhotoUrl(), detail.postTitle()));
@@ -189,7 +184,7 @@ public class AdminBlogController {
 
     @DeleteMapping("/comments/{id}")
     @Operation(summary = "Apagar comentário")
-    public ResponseEntity<Void> deleteComment(@PathVariable UUID id) {
+    public ResponseEntity<Void> deleteComment(@PathVariable UUID entityId) {
         blogService.deleteComment(id);
         return ResponseEntity.noContent().build();
     }
@@ -197,7 +192,7 @@ public class AdminBlogController {
     @PostMapping("/comments/{id}/replies")
     @Operation(summary = "Responder a um comentário")
     public ResponseEntity<BlogCommentResponse> replyComment(
-            @PathVariable UUID id,
+            @PathVariable UUID entityId,
             @Valid @RequestBody BlogCommentReplyRequest request) {
         var detail = blogService.replyComment(id, request.getReply());
         return ResponseEntity.ok(blogMapper.toResponse(detail.comment(), detail.userName(), detail.userPhotoUrl(), detail.postTitle()));

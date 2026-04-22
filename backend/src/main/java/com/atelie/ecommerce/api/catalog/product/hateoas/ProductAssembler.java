@@ -1,13 +1,9 @@
 package com.atelie.ecommerce.api.catalog.product.hateoas;
 
-import com.atelie.ecommerce.application.dto.catalog.product.ProductResponse;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.server.RepresentationModelAssembler;
 import org.springframework.stereotype.Component;
-
-
-
-
+import com.atelie.ecommerce.application.dto.catalog.product.ProductResponse;
 
 
 

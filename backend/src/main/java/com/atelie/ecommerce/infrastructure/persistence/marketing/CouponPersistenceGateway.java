@@ -1,18 +1,17 @@
 package com.atelie.ecommerce.infrastructure.persistence.marketing;
 
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Component;
 import com.atelie.ecommerce.domain.marketing.gateway.CouponGateway;
 import com.atelie.ecommerce.domain.marketing.model.Coupon;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.CouponEntity;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.mapper.CouponPersistenceMapper;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
-import org.springframework.stereotype.Component;
-
 @Component
 @RequiredArgsConstructor
 public class CouponPersistenceGateway implements CouponGateway {
@@ -40,8 +39,8 @@ public class CouponPersistenceGateway implements CouponGateway {
     }
 
     @Override
-    public Optional<Coupon> findById(UUID id) {
-        return repository.findById(id).map(mapper::toDomain);
+    public Optional<Coupon> findById(UUID couponId) {
+        return repository.findById(couponId).map(mapper::toDomain);
     }
 
     @Override
@@ -70,13 +69,13 @@ public class CouponPersistenceGateway implements CouponGateway {
     }
 
     @Override
-    public void deleteById(UUID id) {
-        repository.deleteById(id);
+    public void deleteById(UUID couponId) {
+        repository.deleteById(couponId);
     }
 
     @Override
-    public boolean existsById(UUID id) {
-        return repository.existsById(id);
+    public boolean existsById(UUID couponId) {
+        return repository.existsById(couponId);
     }
 
     @Override

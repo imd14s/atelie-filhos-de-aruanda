@@ -1,9 +1,7 @@
 package com.atelie.ecommerce.application.dto.affiliate;
 
+
 import java.math.BigDecimal;
-
-
-
 /**
  * DTO para métricas do dashboard do affiliate.
  * Utilizado para retornar métricas consolidadas do affiliate.

@@ -1,14 +1,10 @@
 package com.atelie.ecommerce.api.admin.mapper;
-import com.atelie.ecommerce.application.dto.admin.StaffNotificationResponseDTO;
-import com.atelie.ecommerce.domain.notification.model.StaffNotificationConfig;
+
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
-
-
-
-
-
+import com.atelie.ecommerce.application.dto.admin.StaffNotificationResponseDTO;
+import com.atelie.ecommerce.domain.notification.model.StaffNotificationConfig;
 
 @Component
 public class StaffNotificationMapper {

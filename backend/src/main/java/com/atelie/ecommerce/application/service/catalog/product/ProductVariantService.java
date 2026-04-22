@@ -1,5 +1,6 @@
 package com.atelie.ecommerce.application.service.catalog.product;
 
+
 import java.math.BigDecimal;
 import java.util.UUID;
 
@@ -7,7 +8,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import com.atelie.ecommerce.application.dto.catalog.product.CreateVariantRequest;
 import com.atelie.ecommerce.application.service.inventory.InventoryService;
 import com.atelie.ecommerce.domain.catalog.model.ProductVariant;
@@ -20,9 +20,7 @@ import com.atelie.ecommerce.infrastructure.persistence.product.JpaProductVariant
 import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity;
 import com.atelie.ecommerce.infrastructure.persistence.product.mapper.ProductPersistenceMapper;
-
 import lombok.RequiredArgsConstructor;
-
 /**
  * Service para gestão de variantes de produtos.
  * Responsável pela criação, listagem e regras de negócio específicas de variantes (SKU, GTIN, Estoque).

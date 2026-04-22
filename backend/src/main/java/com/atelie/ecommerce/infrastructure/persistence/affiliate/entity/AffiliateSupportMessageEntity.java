@@ -1,8 +1,8 @@
 package com.atelie.ecommerce.infrastructure.persistence.affiliate.entity;
 
+
 import java.time.LocalDateTime;
 import java.util.UUID;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -13,7 +13,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
 @Entity
 @Table(name = "affiliate_support_messages")
 @Data
