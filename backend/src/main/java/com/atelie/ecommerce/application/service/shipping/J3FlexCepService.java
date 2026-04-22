@@ -39,10 +39,10 @@ public class J3FlexCepService {
 
 		logger.info("Carregando CEPs do J3 Flex a partir do classpath: {}", CSV_PATH);
 		int count = 0;
-		try (BufferedReader br = new BufferedReader(new InputStreamReader(resource.getInputStream()))) {
-			String line;
-			boolean firstLine = true;
-			while ((line = br.readLine()) != null) {
+    try (BufferedReader csvReader = new BufferedReader(new InputStreamReader(resource.getInputStream()))) {
+      String line;
+      boolean firstLine = true;
+      while ((line = csvReader.readLine()) != null) {
 				if (firstLine) {
 					firstLine = false;
 					continue; // Pular cabeçalho
@@ -57,8 +57,8 @@ public class J3FlexCepService {
 				}
 			}
 			logger.info("J3 Flex: {} CEPs carregados com sucesso.", count);
-		} catch (Exception e) {
-			logger.error("Erro ao ler o arquivo J3Flex.csv do classpath", e);
+		} catch (Exception exception) {
+			logger.error("Erro ao ler o arquivo J3Flex.csv do classpath", exception);
 		}
 	}
 

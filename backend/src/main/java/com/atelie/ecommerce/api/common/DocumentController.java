@@ -44,7 +44,7 @@ public class DocumentController {
 	private boolean isValidCPF(String cpfValue) {
 		if (cpfValue.length() != 11)
 			return false;
-		if (cpfValue.chars().allMatch(c -> c == cpfValue.charAt(0)))
+        if (cpfValue.chars().allMatch(digitChar -> digitChar == cpfValue.charAt(0)))
 			return false;
 
 		try {
@@ -74,7 +74,7 @@ public class DocumentController {
 	private boolean isValidCNPJ(String cnpj) {
 		if (cnpj.length() != 14)
 			return false;
-		if (cnpj.chars().allMatch(c -> c == cnpj.charAt(0)))
+        if (cnpj.chars().allMatch(digitChar -> digitChar == cnpj.charAt(0)))
 			return false;
 
 		try {

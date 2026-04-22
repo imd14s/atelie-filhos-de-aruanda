@@ -86,19 +86,19 @@ public class AnalyticsService {
 
 		List<Order> periodOrders = orderRepository.findByCreatedAtAfter(startDate);
 
-		List<Order> validOrders = periodOrders.stream().filter(o -> {
-			if (o.getStatus() == null)
-				return false;
-			String safeStatus = OrderStatus.fromSafeString(o.getStatus().name()).name();
-			return "PAID".equals(safeStatus) || "SHIPPED".equals(safeStatus) || "DELIVERED".equals(safeStatus);
-		}).collect(Collectors.toList());
+        List<Order> validOrders = periodOrders.stream().filter(customerOrder -> {
+            if (customerOrder.getStatus() == null)
+                return false;
+            String safeStatus = OrderStatus.fromSafeString(customerOrder.getStatus().name()).name();
+            return "PAID".equals(safeStatus) || "SHIPPED".equals(safeStatus) || "DELIVERED".equals(safeStatus);
+        }).collect(Collectors.toList());
 
-		BigDecimal totalSales = validOrders.stream().map(o -> {
-			BigDecimal subtotal = o.getTotalAmount() != null ? o.getTotalAmount() : BigDecimal.ZERO;
-			BigDecimal shipping = o.getShippingCost() != null ? o.getShippingCost() : BigDecimal.ZERO;
-			BigDecimal discount = o.getDiscount() != null ? o.getDiscount() : BigDecimal.ZERO;
-			return subtotal.add(shipping).subtract(discount);
-		}).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalSales = validOrders.stream().map(customerOrder -> {
+            BigDecimal subtotal = customerOrder.getTotalAmount() != null ? customerOrder.getTotalAmount() : BigDecimal.ZERO;
+            BigDecimal shipping = customerOrder.getShippingCost() != null ? customerOrder.getShippingCost() : BigDecimal.ZERO;
+            BigDecimal discount = customerOrder.getDiscount() != null ? customerOrder.getDiscount() : BigDecimal.ZERO;
+            return subtotal.add(shipping).subtract(discount);
+        }).reduce(BigDecimal.ZERO, BigDecimal::add);
 
 		long totalOrdersCount = validOrders.size();
 
@@ -106,23 +106,23 @@ public class AnalyticsService {
 				? totalSales.divide(BigDecimal.valueOf(totalOrdersCount), 2, RoundingMode.HALF_UP)
 				: BigDecimal.ZERO;
 
-		Map<String, BigDecimal> salesByDateMap = validOrders.stream()
-				.filter(o -> o.getCreatedAt() != null && o.getTotalAmount() != null)
-				.collect(Collectors.groupingBy(o -> o.getCreatedAt().format(DateTimeFormatter.ofPattern("dd/MM")),
-						Collectors.reducing(BigDecimal.ZERO, Order::getTotalAmount, BigDecimal::add)));
+        Map<String, BigDecimal> salesByDateMap = validOrders.stream()
+            .filter(customerOrder -> customerOrder.getCreatedAt() != null && customerOrder.getTotalAmount() != null)
+            .collect(Collectors.groupingBy(customerOrder -> customerOrder.getCreatedAt().format(DateTimeFormatter.ofPattern("dd/MM")),
+                Collectors.reducing(BigDecimal.ZERO, Order::getTotalAmount, BigDecimal::add)));
 
-		List<DashboardMetricsResponse.SalesByDate> salesByDate = salesByDateMap.entrySet().stream()
-				.map(e -> new DashboardMetricsResponse.SalesByDate(e.getKey(), e.getValue()))
-				.sorted(Comparator.comparing(DashboardMetricsResponse.SalesByDate::date)).collect(Collectors.toList());
+        List<DashboardMetricsResponse.SalesByDate> salesByDate = salesByDateMap.entrySet().stream()
+            .map(entry -> new DashboardMetricsResponse.SalesByDate(entry.getKey(), entry.getValue()))
+            .sorted(Comparator.comparing(DashboardMetricsResponse.SalesByDate::date)).collect(Collectors.toList());
 
 		List<Object[]> rawTopProducts = orderItemRepository.findTopSellingProductsRaw(startDate, PageRequest.of(0, 5));
 
-		List<DashboardMetricsResponse.TopProduct> topProducts = rawTopProducts.stream()
-				.filter(row -> row != null && row.length >= 2).map(row -> {
-					String name = row[0] != null ? row[0].toString() : "Produto Desconhecido";
-					int quantity = row[1] != null ? ((Number) row[1]).intValue() : 0;
-					return new DashboardMetricsResponse.TopProduct(name, quantity);
-				}).collect(Collectors.toList());
+    List<DashboardMetricsResponse.TopProduct> topProducts = rawTopProducts.stream()
+            .filter(resultRow -> resultRow != null && resultRow.length >= 2).map(resultRow -> {
+                String name = resultRow[0] != null ? resultRow[0].toString() : "Produto Desconhecido";
+                int quantity = resultRow[1] != null ? ((Number) resultRow[1]).intValue() : 0;
+                return new DashboardMetricsResponse.TopProduct(name, quantity);
+            }).collect(Collectors.toList());
 
 		return new DashboardMetricsResponse(totalSales, totalOrdersCount, averageTicket, activeProducts, salesByDate,
 				topProducts);
@@ -201,50 +201,50 @@ public class AnalyticsService {
 			return null;
 		}
 
-		BigDecimal totalSpent = orders.stream().filter(o -> !OrderStatus.CANCELED.equals(o.getStatus())).map(o -> {
-			BigDecimal subtotal = o.getTotalAmount() != null ? o.getTotalAmount() : BigDecimal.ZERO;
-			BigDecimal shipping = o.getShippingCost() != null ? o.getShippingCost() : BigDecimal.ZERO;
-			BigDecimal discount = o.getDiscount() != null ? o.getDiscount() : BigDecimal.ZERO;
-			return subtotal.add(shipping).subtract(discount);
-		}).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalSpent = orders.stream().filter(customerOrder -> !OrderStatus.CANCELED.equals(customerOrder.getStatus())).map(customerOrder -> {
+            BigDecimal subtotal = customerOrder.getTotalAmount() != null ? customerOrder.getTotalAmount() : BigDecimal.ZERO;
+            BigDecimal shipping = customerOrder.getShippingCost() != null ? customerOrder.getShippingCost() : BigDecimal.ZERO;
+            BigDecimal discount = customerOrder.getDiscount() != null ? customerOrder.getDiscount() : BigDecimal.ZERO;
+            return subtotal.add(shipping).subtract(discount);
+        }).reduce(BigDecimal.ZERO, BigDecimal::add);
 
-		long validOrderCount = orders.stream().filter(o -> !OrderStatus.CANCELED.equals(o.getStatus())).count();
+        long validOrderCount = orders.stream().filter(customerOrder -> !OrderStatus.CANCELED.equals(customerOrder.getStatus())).count();
 
-		BigDecimal avgTicket = validOrderCount > 0
-				? totalSpent.divide(BigDecimal.valueOf(validOrderCount), 2, RoundingMode.HALF_UP)
-				: BigDecimal.ZERO;
+        BigDecimal avgTicket = validOrderCount > 0
+            ? totalSpent.divide(BigDecimal.valueOf(validOrderCount), 2, RoundingMode.HALF_UP)
+            : BigDecimal.ZERO;
 
-		DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
-				.withZone(ZoneId.systemDefault());
+        DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+            .withZone(ZoneId.systemDefault());
 
-		List<CustomerProfileResponse.CustomerOrder> recentOrders = orders.stream().limit(20)
-				.map(o -> new CustomerProfileResponse.CustomerOrder(o.getId().toString(),
-						o.getCreatedAt() != null ? dateTimeFormatter.format(o.getCreatedAt()) : "—",
-						(o.getStatus() != null ? o.getStatus().name() : "PENDING"),
-						o.getTotalAmount() != null ? o.getTotalAmount() : BigDecimal.ZERO,
-						o.getItems() != null ? o.getItems().size() : 0,
-						o.getDiscount() != null ? o.getDiscount() : BigDecimal.ZERO,
-						o.getShippingCost() != null ? o.getShippingCost() : BigDecimal.ZERO))
-				.collect(Collectors.toList());
+        List<CustomerProfileResponse.CustomerOrder> recentOrders = orders.stream().limit(20)
+            .map(customerOrder -> new CustomerProfileResponse.CustomerOrder(customerOrder.getId().toString(),
+                customerOrder.getCreatedAt() != null ? dateTimeFormatter.format(customerOrder.getCreatedAt()) : "—",
+                (customerOrder.getStatus() != null ? customerOrder.getStatus().name() : "PENDING"),
+                customerOrder.getTotalAmount() != null ? customerOrder.getTotalAmount() : BigDecimal.ZERO,
+                customerOrder.getItems() != null ? customerOrder.getItems().size() : 0,
+                customerOrder.getDiscount() != null ? customerOrder.getDiscount() : BigDecimal.ZERO,
+                customerOrder.getShippingCost() != null ? customerOrder.getShippingCost() : BigDecimal.ZERO))
+            .collect(Collectors.toList());
 
 		String memberSince = user.getCreatedAt() != null ? dateTimeFormatter.format(user.getCreatedAt()) : "—";
 
 		// Favoritos
-		List<CustomerFavoriteItem> favoritedItems = favoriteRepository
-				.findDistinctByUserId(user.getId()).stream().map(f -> new CustomerFavoriteItem(f.getProduct().getId(),
-						f.getProduct().getName(), f.getProduct().getPrice(), f.getProduct().getFirstImageUrl()))
+    List<CustomerFavoriteItem> favoritedItems = favoriteRepository
+        .findDistinctByUserId(user.getId()).stream().map(favoriteProduct -> new CustomerFavoriteItem(favoriteProduct.getProduct().getId(),
+        favoriteProduct.getProduct().getName(), favoriteProduct.getProduct().getPrice(), favoriteProduct.getProduct().getFirstImageUrl()))
 				.collect(Collectors.toList());
 
-		List<CustomerCartItem> currentCart = cartRepository.findByUserId(user.getId()).map(c -> c.getItems().stream()
-				.map(i -> new CustomerCartItem(i.getProduct().getId(), i.getProduct().getName(), i.getQuantity(),
-						i.getProduct().getPrice(), i.getVariant() != null ? i.getVariant().getName() : null,
-						i.getProduct().getFirstImageUrl()))
+    List<CustomerCartItem> currentCart = cartRepository.findByUserId(user.getId()).map(customer -> customer.getItems().stream()
+        .map(itemIndex -> new CustomerCartItem(itemIndex.getProduct().getId(), itemIndex.getProduct().getName(), itemIndex.getQuantity(),
+            itemIndex.getProduct().getPrice(), itemIndex.getVariant() != null ? itemIndex.getVariant().getName() : null,
+            itemIndex.getProduct().getFirstImageUrl()))
 				.collect(Collectors.toList())).orElse(List.of());
 
 		// Histórico de Visualizações
 		List<CustomerFavoriteItem> recentViews = viewHistoryRepository.findByUserIdOrderByViewedAtDesc(user.getId())
-				.stream().limit(10).map(v -> new CustomerFavoriteItem(v.getProduct().getId(), v.getProduct().getName(),
-						v.getProduct().getPrice(), v.getProduct().getFirstImageUrl()))
+            .stream().limit(10).map(productView -> new CustomerFavoriteItem(productView.getProduct().getId(), productView.getProduct().getName(),
+                productView.getProduct().getPrice(), productView.getProduct().getFirstImageUrl()))
 				.collect(Collectors.toList());
 
 		return new CustomerProfileResponse(user.getId().toString(), user.getName(), user.getEmail(), memberSince,
@@ -288,12 +288,12 @@ public class AnalyticsService {
 		List<AnalyticsEventEntity> events = analyticsEventRepository.findByCreatedAtAfter(start);
 
 		return productRepository.findAll().stream().map(product -> {
-			long views = events.stream().filter(e -> "VIEW".equals(e.getEventType()) && e.getProduct() != null
-					&& product.getId().equals(e.getProduct().getId())).count();
-			long cartAdds = events.stream().filter(e -> "CART_ADD".equals(e.getEventType()) && e.getProduct() != null
-					&& product.getId().equals(e.getProduct().getId())).count();
-			long purchases = events.stream().filter(e -> "PURCHASE".equals(e.getEventType()) && e.getProduct() != null
-					&& product.getId().equals(e.getProduct().getId())).count();
+            long views = events.stream().filter(event -> "VIEW".equals(event.getEventType()) && event.getProduct() != null
+                && product.getId().equals(event.getProduct().getId())).count();
+            long cartAdds = events.stream().filter(event -> "CART_ADD".equals(event.getEventType()) && event.getProduct() != null
+                && product.getId().equals(event.getProduct().getId())).count();
+            long purchases = events.stream().filter(event -> "PURCHASE".equals(event.getEventType()) && event.getProduct() != null
+                && product.getId().equals(event.getProduct().getId())).count();
 
 			BigDecimal abandonmentRate = cartAdds > 0
 					? BigDecimal.valueOf(cartAdds - purchases)
@@ -315,14 +315,14 @@ public class AnalyticsService {
 		long totalUsers = userRepository.count();
 		List<AnalyticsEventEntity> events = eventsInLast30Days();
 
-		long loggedUsers = events.stream().filter(e -> e.getUser() != null).map(e -> e.getUser().getId()).distinct()
-				.count();
+        long loggedUsers = events.stream().filter(event -> event.getUser() != null).map(event -> event.getUser().getId()).distinct()
+            .count();
 
-		Map<String, Long> devices = events.stream().filter(e -> e.getDeviceType() != null)
-				.collect(Collectors.groupingBy(AnalyticsEventEntity::getDeviceType, Collectors.counting()));
+        Map<String, Long> devices = events.stream().filter(event -> event.getDeviceType() != null)
+            .collect(Collectors.groupingBy(AnalyticsEventEntity::getDeviceType, Collectors.counting()));
 
-		Map<String, Long> locations = events.stream().filter(e -> e.getState() != null)
-				.collect(Collectors.groupingBy(AnalyticsEventEntity::getState, Collectors.counting()));
+        Map<String, Long> locations = events.stream().filter(event -> event.getState() != null)
+            .collect(Collectors.groupingBy(AnalyticsEventEntity::getState, Collectors.counting()));
 
 		// FAIXA ETÁRIA E GÊNERO
 		Map<String, Long> ageGroups = new java.util.HashMap<>();

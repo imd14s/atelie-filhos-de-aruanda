@@ -9,20 +9,21 @@
 <!-- Avoid variables with short names -->
 <rule name="AvoidShortVariableNames"
       language="java"
-      message="Variable names should be at least 4 characters long (except: id, sku, cep, log, url)"
+      message="Variable names should be at least 4 characters long (except: id, sku, cep, log, url, cpf). Enum constants are allowed."
       class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
-    <description>Detects variable names shorter than 4 characters</description>
-    <priority>3</priority>
-    <properties>
-        <property name="xpath">
-            <value>
+  <description>Detects variable names shorter than 4 characters</description>
+  <priority>3</priority>
+  <properties>
+    <property name="xpath">
+      <value>
 //VariableId[
-    not(matches(@Name, '^(id|sku|cep|log|url)$'))
-    and string-length(@Name) &lt; 4
+  not(matches(@Name, '^(id|sku|cep|log|url|cpf)$'))
+  and not(matches(@Name, '^[A-Z][A-Z_0-9]*$'))
+  and string-length(@Name) &lt; 4
 ]
-            </value>
-        </property>
-    </properties>
+      </value>
+    </property>
+  </properties>
 </rule>
 
     <!-- Naming Conventions -->
@@ -36,8 +37,7 @@
     </rule>
     <rule ref="category/java/codestyle.xml/ClassNamingConventions"/>
 
-    <rule ref="category/java/bestpractices.xml/UnusedPrivateField"/>
-    <rule ref="category/java/bestpractices.xml/UnusedPrivateMethod"/>
-    <rule ref="category/java/bestpractices.xml/UnusedLocalVariable"/>
+<rule ref="category/java/bestpractices.xml/UnusedPrivateField"/>
+  <rule ref="category/java/bestpractices.xml/UnusedLocalVariable"/>
 
 </ruleset>

@@ -6,18 +6,18 @@ import com.atelie.ecommerce.domain.config.SystemConfig;
 
 public record AnalyticsConfigResponse(boolean ga4Enabled, String ga4MeasurementId, boolean adsEnabled,
 		String adsConversionId) {
-	public static AnalyticsConfigResponse fromDomain(List<SystemConfig> configs) {
-		boolean ga4Enabled = configs.stream().filter(c -> "GA4_ENABLED".equals(c.configKey()))
-				.map(c -> Boolean.parseBoolean(c.value())).findFirst().orElse(false);
+  public static AnalyticsConfigResponse fromDomain(List<SystemConfig> configs) {
+    boolean ga4Enabled = configs.stream().filter(config -> "GA4_ENABLED".equals(config.configKey()))
+        .map(config -> Boolean.parseBoolean(config.value())).findFirst().orElse(false);
 
-		String ga4MeasurementId = configs.stream().filter(c -> "GA4_MEASUREMENT_ID".equals(c.configKey()))
-				.map(SystemConfig::value).findFirst().orElse(null);
+    String ga4MeasurementId = configs.stream().filter(config -> "GA4_MEASUREMENT_ID".equals(config.configKey()))
+        .map(SystemConfig::value).findFirst().orElse(null);
 
-		boolean adsEnabled = configs.stream().filter(c -> "ADS_ENABLED".equals(c.configKey()))
-				.map(c -> Boolean.parseBoolean(c.value())).findFirst().orElse(false);
+    boolean adsEnabled = configs.stream().filter(config -> "ADS_ENABLED".equals(config.configKey()))
+        .map(config -> Boolean.parseBoolean(config.value())).findFirst().orElse(false);
 
-		String adsConversionId = configs.stream().filter(c -> "ADS_CONVERSION_ID".equals(c.configKey()))
-				.map(SystemConfig::value).findFirst().orElse(null);
+    String adsConversionId = configs.stream().filter(config -> "ADS_CONVERSION_ID".equals(config.configKey()))
+        .map(SystemConfig::value).findFirst().orElse(null);
 
 		return new AnalyticsConfigResponse(ga4Enabled, ga4MeasurementId, adsEnabled, adsConversionId);
 	}

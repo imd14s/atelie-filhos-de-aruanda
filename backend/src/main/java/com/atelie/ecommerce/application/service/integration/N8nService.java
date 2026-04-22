@@ -45,8 +45,8 @@ public class N8nService {
 
 			restTemplate.postForEntity(webhookUrl, payload, String.class);
 			log.info("N8N Alert Sent: Product={} Stock={}", productName, currentStock);
-		} catch (Exception e) {
-			log.error("Failed to send N8N alert", e);
+		} catch (Exception exception) {
+			log.error("Failed to send N8N alert", exception);
 		}
 	}
 }

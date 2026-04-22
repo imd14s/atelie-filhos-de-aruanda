@@ -67,7 +67,7 @@ public class StockAlertService {
 		}
 		try {
 			return UUID.fromString(tenantId);
-		} catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException exception) {
 			return UUID.fromString("00000000-0000-0000-0000-000000000001");
 		}
 	}

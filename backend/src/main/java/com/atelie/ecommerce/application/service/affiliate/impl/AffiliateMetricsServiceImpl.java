@@ -102,15 +102,15 @@ public class AffiliateMetricsServiceImpl implements AffiliateMetricsService {
 	@Transactional(readOnly = true)
 	public BigDecimal getPendingCommissions(UUID affiliateId) {
 		return commissionRepository.findByAffiliateIdAndStatus(affiliateId, CommissionStatus.PENDING).stream()
-				.map(c -> c.getValue() != null ? c.getValue() : BigDecimal.ZERO)
-				.reduce(BigDecimal.ZERO, BigDecimal::add);
-	}
+        .map(commission -> commission.getValue() != null ? commission.getValue() : BigDecimal.ZERO)
+        .reduce(BigDecimal.ZERO, BigDecimal::add);
+  }
 
-	@Override
-	@Transactional(readOnly = true)
-	public BigDecimal getAvailableCommissions(UUID affiliateId) {
-		return commissionRepository.findByAffiliateIdAndStatus(affiliateId, CommissionStatus.AVAILABLE).stream()
-				.map(c -> c.getValue() != null ? c.getValue() : BigDecimal.ZERO)
+  @Override
+  @Transactional(readOnly = true)
+  public BigDecimal getAvailableCommissions(UUID affiliateId) {
+    return commissionRepository.findByAffiliateIdAndStatus(affiliateId, CommissionStatus.AVAILABLE).stream()
+        .map(commission -> commission.getValue() != null ? commission.getValue() : BigDecimal.ZERO)
 				.reduce(BigDecimal.ZERO, BigDecimal::add);
 	}
 }

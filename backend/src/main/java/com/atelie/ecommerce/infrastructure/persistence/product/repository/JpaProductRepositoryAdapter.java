@@ -22,12 +22,12 @@ public class JpaProductRepositoryAdapter implements ProductRepository {
 
 	@Override
 	public Optional<Product> findById(UUID productId) {
-		return jpaProductRepository.findById(productId).map(this::toDomain);
+		return jpaProductRepository.findById(productId).map(entity -> toDomain(entity));
 	}
 
 	@Override
 	public List<Product> findAll() {
-		return jpaProductRepository.findAll().stream().map(this::toDomain).collect(Collectors.toList());
+		return jpaProductRepository.findAll().stream().map(entity -> toDomain(entity)).collect(Collectors.toList());
 	}
 
 	@Override

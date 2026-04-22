@@ -103,9 +103,9 @@ public class ShippingService {
 					new ArrayList<>());
 		}
 
-		if (!allOptions.isEmpty()) {
-			// Ordenar por preço
-			allOptions.sort((a, b) -> a.price().compareTo(b.price()));
+    if (!allOptions.isEmpty()) {
+      // Ordenar por preço
+      allOptions.sort((firstOption, secondOption) -> firstOption.price().compareTo(secondOption.price()));
 
 			ShippingOptionVO first = allOptions.get(0);
 			mainProviderName = first.name();
@@ -124,7 +124,7 @@ public class ShippingService {
 			return BigDecimal.valueOf(((Number) value).doubleValue());
 		try {
 			return new BigDecimal(value.toString());
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			return BigDecimal.ZERO;
 		}
 	}

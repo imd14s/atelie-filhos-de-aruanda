@@ -207,11 +207,11 @@ public class MercadoPagoCustomerClient {
 
 			JsonNode response = getRestClient().post().uri(getBaseUrl() + "/v1/card_tokens")
 					.headers(headers -> headers.setBearerAuth(accessToken)).body(body).retrieve()
-					.onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (request, response) -> {
-						String errorBody = new String(response.getBody().readAllBytes());
-						log.error("[MpCustomer] Erro na API do Mercado Pago (Tokenização): {} - {}",
-								response.getStatusCode(), errorBody);
-					}).body(JsonNode.class);
+            .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (request, errorResponse) -> {
+                String errorBody = new String(errorResponse.getBody().readAllBytes());
+                log.error("[MpCustomer] Erro na API do Mercado Pago (Tokenização): {} - {}",
+                    errorResponse.getStatusCode(), errorBody);
+            }).body(JsonNode.class);
 
 			if (response != null && response.has("id")) {
 				return response.get("id").asText();

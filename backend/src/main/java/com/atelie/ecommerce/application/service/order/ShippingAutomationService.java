@@ -61,11 +61,11 @@ public class ShippingAutomationService {
 		try {
 			token = authService.getValidToken(providerName);
 			baseUrl = authService.getBaseUrl(providerName);
-		} catch (Exception e) {
-			log.warn("Falha ao obter token válido para Melhor Envio. Automação de etiqueta ignorada: {}",
-					e.getMessage());
-			return;
-		}
+        } catch (Exception exception) {
+            log.warn("Falha ao obter token válido para Melhor Envio. Automação de etiqueta ignorada: {}",
+                exception.getMessage());
+            return;
+        }
 
 		boolean automationEnabled = configService.getBoolean("MELHOR_ENVIO_AUTOMATION_ENABLED", false);
 		if (!automationEnabled) {
@@ -167,8 +167,8 @@ public class ShippingAutomationService {
 
 			orderRepository.saveEntity(order);
 
-		} catch (Exception e) {
-			log.error("Falha na automação de frete para o pedido {}: {}", order.getId(), e.getMessage());
-		}
+        } catch (Exception exception) {
+            log.error("Falha na automação de frete para o pedido {}: {}", order.getId(), exception.getMessage());
+        }
 	}
 }

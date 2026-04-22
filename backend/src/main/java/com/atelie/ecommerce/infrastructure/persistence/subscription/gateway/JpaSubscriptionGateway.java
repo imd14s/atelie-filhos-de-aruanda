@@ -34,12 +34,12 @@ public class JpaSubscriptionGateway implements SubscriptionGateway {
 
 	@Override
 	public Optional<Subscription> findById(UUID subscriptionId) {
-		return repository.findById(subscriptionId).map(this::toDomain);
+		return repository.findById(subscriptionId).map(entity -> toDomain(entity));
 	}
 
 	@Override
 	public List<Subscription> findByUserId(UUID userId) {
-		return repository.findByUserId(userId).stream().map(this::toDomain).collect(Collectors.toList());
+		return repository.findByUserId(userId).stream().map(entity -> toDomain(entity)).collect(Collectors.toList());
 	}
 
 	@Override

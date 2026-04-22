@@ -26,8 +26,8 @@ public class MediaApplicationService {
 	public MediaAsset upload(MultipartFile file, String category, boolean isPublic) {
 		try {
 			return mediaGateway.upload(file.getBytes(), file.getOriginalFilename(), file.getContentType(), isPublic);
-		} catch (java.io.IOException e) {
-			throw new MediaStorageException("Erro ao processar bytes do arquivo: " + e.getMessage(), e);
+        } catch (java.io.IOException exception) {
+            throw new MediaStorageException("Erro ao processar bytes do arquivo: " + exception.getMessage(), exception);
 		}
 	}
 

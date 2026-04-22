@@ -46,14 +46,14 @@ public class AffiliateServiceImpl implements AffiliateService {
 	}
 
 	@Override
-	public String getDocumentByUserId(UUID userId) {
-		return userRepository.findById(userId).map(u -> u.getDocument()).orElse(null);
-	}
+    public String getDocumentByUserId(UUID userId) {
+        return userRepository.findById(userId).map(affiliateUser -> affiliateUser.getDocument()).orElse(null);
+    }
 
-	@Override
-	public String getCellphoneByUserId(UUID userId) {
-		return userRepository.findById(userId).map(u -> u.getCellphone()).orElse(null);
-	}
+    @Override
+    public String getCellphoneByUserId(UUID userId) {
+        return userRepository.findById(userId).map(affiliateUser -> affiliateUser.getCellphone()).orElse(null);
+    }
 
 	@Override
 	@Transactional
@@ -121,9 +121,9 @@ public class AffiliateServiceImpl implements AffiliateService {
 		// 3. Disparar e-mail de convite (Onboarding)
 		try {
 			passwordResetService.requestAffiliateInvite(user.getEmail(), savedAffiliate.getCode());
-		} catch (Exception e) {
-			// Logar erro mas não falhar a criação
-		}
+        } catch (Exception exception) {
+            // Logar erro mas não falhar a criação
+        }
 
 		return savedAffiliate;
 	}

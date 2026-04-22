@@ -15,7 +15,7 @@ public enum OrderStatus {
 
 		try {
 			return OrderStatus.valueOf(normalized);
-		} catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException exception) {
 			return PENDING;
 		}
 	}

@@ -14,8 +14,8 @@ public class SubscriptionValidationService {
 
 	private final SubscriptionGateway subscriptionGateway;
 
-	public boolean hasActiveSubscription(UUID userId) {
-		return subscriptionGateway.findByUserId(userId).stream()
-				.anyMatch(sub -> "ACTIVE".equalsIgnoreCase(sub.getStatus()));
+  public boolean hasActiveSubscription(UUID userId) {
+    return subscriptionGateway.findByUserId(userId).stream()
+        .anyMatch(userSubscription -> "ACTIVE".equalsIgnoreCase(userSubscription.getStatus()));
 	}
 }

@@ -32,13 +32,13 @@ public class JpaProductViewHistoryGateway implements ProductViewHistoryGateway {
 
 	@Override
 	public List<ProductViewHistory> findByUserIdOrderByViewedAtDesc(UUID userId) {
-		return historyRepository.findByUserIdOrderByViewedAtDesc(userId).stream().map(this::toDomain)
+		return historyRepository.findByUserIdOrderByViewedAtDesc(userId).stream().map(entity -> toDomain(entity))
 				.collect(Collectors.toList());
 	}
 
 	@Override
 	public Page<ProductViewHistory> findByUserIdOrderByViewedAtDesc(UUID userId, Pageable pageable) {
-		return historyRepository.findByUserIdOrderByViewedAtDesc(userId, pageable).map(this::toDomain);
+		return historyRepository.findByUserIdOrderByViewedAtDesc(userId, pageable).map(entity -> toDomain(entity));
 	}
 
 	@Override

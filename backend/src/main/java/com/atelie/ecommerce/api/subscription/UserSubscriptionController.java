@@ -75,7 +75,7 @@ public class UserSubscriptionController {
 	public ResponseEntity<UserSubscriptionResponse> updateStatus(@AuthenticationPrincipal UserPrincipal principal,
 			@PathVariable UUID entityId, @RequestParam String status) {
 		UUID userId = UUID.fromString(principal.getId());
-		boolean isAdmin = principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+    boolean isAdmin = principal.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
 		return ResponseEntity
 				.ok(subscriptionMapper.toResponse(subscriptionService.updateStatus(userId, entityId, status, isAdmin)));
 	}

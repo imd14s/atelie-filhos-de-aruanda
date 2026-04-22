@@ -202,8 +202,8 @@ public class ProductService {
 			// variantes
 			List<ProductVariantEntity> variantsFromPayload = new ArrayList<>();
 			for (var variantItem : product.getVariants()) {
-				var existingVariant = existing.getVariants().stream()
-						.filter(ev -> Objects.equals(ev.getId(), variantItem.getId())).findFirst().orElse(null);
+      var existingVariant = existing.getVariants().stream()
+          .filter(variantEvent -> Objects.equals(variantEvent.getId(), variantItem.getId())).findFirst().orElse(null);
 				if (existingVariant != null) {
 					variantsFromPayload.add(existingVariant);
 				}
@@ -269,8 +269,8 @@ public class ProductService {
 
 		List<InventoryMovementRequest> movements = new ArrayList<>();
 
-		updates.forEach((key, value) -> {
-			switch (key) {
+    updates.forEach((propertyKey, value) -> {
+      switch (propertyKey) {
 				case "name" :
 					securityValidator.validateField("Product Name", (String) value, true, true, false);
 					entity.setName((String) value);
@@ -342,8 +342,8 @@ public class ProductService {
 
 	private List<InventoryMovementRequest> patchVariants(ProductEntity entity, List<?> variantsList) {
 		List<InventoryMovementRequest> movements = new ArrayList<>();
-		Map<UUID, ProductVariantEntity> existingById = entity.getVariants().stream().filter(v -> v.getId() != null)
-				.collect(Collectors.toMap(ProductVariantEntity::getId, v -> v, (v1, v2) -> v1));
+        Map<UUID, ProductVariantEntity> existingById = entity.getVariants().stream().filter(variantItem -> variantItem.getId() != null)
+            .collect(Collectors.toMap(ProductVariantEntity::getId, variantItem -> variantItem, (existingVariant, duplicateVariant) -> existingVariant));
 
 		for (Object item : variantsList) {
 			if (item instanceof Map<?, ?> variantMap) {
@@ -389,11 +389,11 @@ public class ProductService {
 				}
 
 				if (variantMap.get("media") instanceof List<?> mediaList) {
-					List<ProductMedia> domainMedia = mediaList.stream().filter(m -> m instanceof Map).map(m -> {
-						Map<?, ?> mMap = (Map<?, ?>) m;
-						return ProductMedia.builder().url(mMap.get("url") != null ? mMap.get("url").toString() : null)
-								.type(mMap.get("type") != null ? mMap.get("type").toString() : "IMAGE")
-								.isMain(mMap.get("isMain") != null && (Boolean) mMap.get("isMain")).build();
+            List<ProductMedia> domainMedia = mediaList.stream().filter(mediaItem -> mediaItem instanceof Map).map(mediaItem -> {
+            Map<?, ?> mediaMap = (Map<?, ?>) mediaItem;
+            return ProductMedia.builder().url(mediaMap.get("url") != null ? mediaMap.get("url").toString() : null)
+                .type(mediaMap.get("type") != null ? mediaMap.get("type").toString() : "IMAGE")
+                .isMain(mediaMap.get("isMain") != null && (Boolean) mediaMap.get("isMain")).build();
 					}).collect(Collectors.toList());
 
 					String mainUrl = variantMap.get("imageUrl") != null
@@ -616,8 +616,8 @@ public class ProductService {
 			return;
 		}
 
-		mediaSet.removeIf(m -> !processedUrls.contains(m.getUrl()));
-		mediaSet.forEach(m -> m.setIsCover(false));
+        mediaSet.removeIf(mediaItem -> !processedUrls.contains(mediaItem.getUrl()));
+        mediaSet.forEach(mediaItem -> mediaItem.setIsCover(false));
 
 		ProductMediaEntity coverCandidate = null;
 		ProductMediaEntity imageFallback = null;
@@ -744,7 +744,7 @@ public class ProductService {
 		List<InventoryMovementRequest> movements = new ArrayList<>();
 		Map<UUID, ProductVariantEntity> existingById = existing.getVariants().stream()
 				.filter(variantItem -> variantItem.getId() != null)
-				.collect(Collectors.toMap(ProductVariantEntity::getId, variantItem -> variantItem, (v1, v2) -> v1));
+            .collect(Collectors.toMap(ProductVariantEntity::getId, variantItem -> variantItem, (existingVariant, duplicateVariant) -> existingVariant));
 
 		log.debug("UPDATE_VARIANTS: produtoId={}, variantes existentes no DB: {}, variantes recebidas no payload: {}",
 				existing.getId(), existing.getVariants().size(), newVariants.size());
@@ -767,7 +767,7 @@ public class ProductService {
 			}
 
 			if (variantEntity == null && variantItem.getSku() != null) {
-				variantEntity = existing.getVariants().stream().filter(ev -> variantItem.getSku().equals(ev.getSku()))
+      variantEntity = existing.getVariants().stream().filter(variantEvent -> variantItem.getSku().equals(variantEvent.getSku()))
 						.findFirst().orElse(null);
 				log.debug("UPDATE_VARIANTS: buscando por SKU={}, encontrado={}", variantItem.getSku(),
 						variantEntity != null);
@@ -819,7 +819,7 @@ public class ProductService {
 		// Remove duplicatas baseado no ID da entidade para evitar falsos positivos
 		// caused by Hibernate returning the same entity multiple times
 		List<ProductVariantEntity> distinctVariants = variants.stream()
-				.collect(java.util.stream.Collectors.toMap(ProductVariantEntity::getId, v -> v, (v1, v2) -> v1))
+            .collect(java.util.stream.Collectors.toMap(ProductVariantEntity::getId, variantItem -> variantItem, (existingVariant, duplicateVariant) -> existingVariant))
 				.values().stream().toList();
 
 		log.debug("VALIDATE_SKU: produtoId={}, total variantes={}, distintas={}", product.getId(), variants.size(),
@@ -937,25 +937,13 @@ public class ProductService {
 			if (publicId != null) {
 				storageProvider.deleteByPublicId(publicId);
 			}
-		} catch (Exception e) {
-			log.error("Erro ao deletar imagem do storage: {}", imageUrlValue, e);
-		}
-	}
+		} catch (Exception exception) {
+            log.error("Erro ao deletar imagem do storage: {}", imageUrlValue, exception);
+        }
+    }
 
-	private String extractPublicId(String imageUrlValue) {
-		try {
-			int lastSlash = imageUrlValue.lastIndexOf("/");
-			int lastDot = imageUrlValue.lastIndexOf(".");
-			if (lastSlash != -1 && lastDot != -1 && lastDot > lastSlash) {
-				return imageUrlValue.substring(lastSlash + 1, lastDot);
-			}
-		} catch (Exception ignored) {
-		}
-		return null;
-	}
-
-	@Transactional
-	public Product toggleAlert(UUID productId) {
+    @Transactional
+    public Product toggleAlert(UUID productId) {
 		ProductEntity entity = findEntityById(productId);
 		entity.setAlertEnabled(!entity.isAlertEnabled());
 		productGateway.saveEntity(entity);

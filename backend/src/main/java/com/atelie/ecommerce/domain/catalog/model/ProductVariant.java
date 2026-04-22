@@ -34,7 +34,7 @@ public class ProductVariant {
 	public List<String> getImages() {
 		if (media == null)
 			return new java.util.ArrayList<>();
-		return media.stream().filter(m -> "IMAGE".equals(m.getType())).map(ProductMedia::getUrl)
+        return media.stream().filter(mediaItem -> "IMAGE".equals(mediaItem.getType())).map(ProductMedia::getUrl)
 				.collect(java.util.stream.Collectors.toList());
 	}
 

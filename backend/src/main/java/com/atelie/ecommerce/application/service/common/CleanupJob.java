@@ -48,16 +48,16 @@ public class CleanupJob {
 		LocalDateTime cutoff = LocalDateTime.now().minusHours(hours);
 		log.info("Starting cleanup for records created before {} (Wait time: {})", cutoff, waitTime);
 
-		// Cleanup unverified users
-		long deletedUsers = userGateway.findAll().stream()
-				.filter(u -> !Boolean.TRUE.equals(u.getEmailVerified()) && u.getCreatedAt().isBefore(cutoff))
-				.peek(userGateway::delete).count();
+    // Cleanup unverified users
+    long deletedUsers = userGateway.findAll().stream()
+        .filter(unverifiedUser -> !Boolean.TRUE.equals(unverifiedUser.getEmailVerified()) && unverifiedUser.getCreatedAt().isBefore(cutoff))
+        .peek(userGateway::delete).count();
 
-		// Cleanup unverified newsletter subscribers
-		long deletedSubscribers = newsletterGateway.findAll(org.springframework.data.domain.Pageable.unpaged())
-				.getContent().stream()
-				.filter(s -> !Boolean.TRUE.equals(s.getEmailVerified()) && s.getSubscribedAt().isBefore(cutoff))
-				.peek(s -> newsletterGateway.deleteById(s.getId())).count();
+    // Cleanup unverified newsletter subscribers
+    long deletedSubscribers = newsletterGateway.findAll(org.springframework.data.domain.Pageable.unpaged())
+        .getContent().stream()
+        .filter(userSession -> !Boolean.TRUE.equals(userSession.getEmailVerified()) && userSession.getSubscribedAt().isBefore(cutoff))
+        .peek(userSession -> newsletterGateway.deleteById(userSession.getId())).count();
 
 		if (deletedUsers > 0 || deletedSubscribers > 0) {
 			log.info("Cleanup completed: Deleted {} unverified users and {} unverified subscribers.", deletedUsers,

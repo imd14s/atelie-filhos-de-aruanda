@@ -173,10 +173,10 @@ public class CouponService {
 				try {
 					UUID rawId = UUID.fromString(idStr);
 					resolvedProductIds.add(rawId);
-					variantRepository.findById(rawId).ifPresent(v -> {
-						if (v.getProductId() != null) {
-							resolvedProductIds.add(v.getProductId());
-						}
+            variantRepository.findById(rawId).ifPresent(productVariant -> {
+                if (productVariant.getProductId() != null) {
+                    resolvedProductIds.add(productVariant.getProductId());
+                }
 					});
 				} catch (Exception ignored) {
 				}

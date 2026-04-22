@@ -77,9 +77,9 @@ public class SubscriptionPlanController {
 
 		List<SubscriptionPlan.SubscriptionPlanProduct> selectedProducts = null;
 		if (request.getSelectedProducts() != null && !request.getSelectedProducts().isEmpty()) {
-			selectedProducts = request
-					.getSelectedProducts().stream().map(p -> SubscriptionPlan.SubscriptionPlanProduct.builder()
-							.productId(p.getProductId()).quantity(p.getQuantity()).build())
+      selectedProducts = request
+          .getSelectedProducts().stream().map(selectedPlan -> SubscriptionPlan.SubscriptionPlanProduct.builder()
+              .productId(selectedPlan.getProductId()).quantity(selectedPlan.getQuantity()).build())
 					.collect(Collectors.toList());
 		}
 
@@ -127,17 +127,17 @@ public class SubscriptionPlanController {
 				.couponDiscountPercentage(request.getCouponDiscountPercentage())
 				.couponValidityDays(request.getCouponValidityDays()).active(request.getActive())
 				.frequencyRules(request.getFrequencyRules() != null
-						? request.getFrequencyRules().stream()
-								.map(r -> SubscriptionPlan.SubscriptionFrequencyRule.builder()
-										.frequency(r.getFrequency()).discountPercentage(r.getDiscountPercentage())
-										.build())
-								.collect(Collectors.toList())
+                ? request.getFrequencyRules().stream()
+                    .map(frequencyRule -> SubscriptionPlan.SubscriptionFrequencyRule.builder()
+                        .frequency(frequencyRule.getFrequency()).discountPercentage(frequencyRule.getDiscountPercentage())
+                        .build())
+                    .collect(Collectors.toList())
 						: null)
 				.products(request.getProducts() != null
-						? request.getProducts().stream()
-								.map(p -> SubscriptionPlan.SubscriptionPlanProduct.builder().productId(p.getProductId())
-										.quantity(p.getQuantity()).build())
-								.collect(Collectors.toList())
+          ? request.getProducts().stream()
+              .map(plan -> SubscriptionPlan.SubscriptionPlanProduct.builder().productId(plan.getProductId())
+                  .quantity(plan.getQuantity()).build())
+              .collect(Collectors.toList())
 						: null)
 				.build();
 	}
@@ -153,17 +153,17 @@ public class SubscriptionPlanController {
 				.couponDiscountPercentage(domain.getCouponDiscountPercentage())
 				.couponValidityDays(domain.getCouponValidityDays()).active(domain.getActive())
 				.frequencyRules(domain.getFrequencyRules() != null
-						? domain.getFrequencyRules().stream()
-								.map(r -> SubscriptionFrequencyRuleResponse.builder().identifier(r.getId())
-										.frequency(r.getFrequency()).discountPercentage(r.getDiscountPercentage())
-										.build())
-								.collect(Collectors.toList())
+                ? domain.getFrequencyRules().stream()
+                    .map(frequencyRule -> SubscriptionFrequencyRuleResponse.builder().identifier(frequencyRule.getId())
+                        .frequency(frequencyRule.getFrequency()).discountPercentage(frequencyRule.getDiscountPercentage())
+                        .build())
+                    .collect(Collectors.toList())
 						: java.util.Collections.emptyList())
 				.products(domain.getProducts() != null
-						? domain.getProducts().stream()
-								.map(p -> SubscriptionPlanProductResponse.builder().productId(p.getProductId())
-										.productName(p.getProductName()).quantity(p.getQuantity()).build())
-								.collect(Collectors.toList())
+          ? domain.getProducts().stream()
+              .map(plan -> SubscriptionPlanProductResponse.builder().productId(plan.getProductId())
+                  .productName(plan.getProductName()).quantity(plan.getQuantity()).build())
+              .collect(Collectors.toList())
 						: java.util.Collections.emptyList())
 				.createdAt(domain.getCreatedAt()).updatedAt(domain.getUpdatedAt()).build();
 	}

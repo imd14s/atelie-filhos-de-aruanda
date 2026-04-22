@@ -64,18 +64,18 @@ public class JpaSubscriptionPlanGateway implements SubscriptionPlanGateway {
 				.couponValidityDays(entity.getCouponValidityDays()).active(entity.getActive())
 				.createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt())
 				.frequencyRules(entity.getFrequencyRules() != null
-						? entity.getFrequencyRules().stream()
-								.map(r -> SubscriptionPlan.SubscriptionFrequencyRule.builder().id(r.getId())
-										.frequency(r.getFrequency()).discountPercentage(r.getDiscountPercentage())
-										.build())
-								.collect(Collectors.toList())
+            ? entity.getFrequencyRules().stream()
+                .map(frequencyRule -> SubscriptionPlan.SubscriptionFrequencyRule.builder().id(frequencyRule.getId())
+                    .frequency(frequencyRule.getFrequency()).discountPercentage(frequencyRule.getDiscountPercentage())
+                    .build())
+                .collect(Collectors.toList())
 						: new ArrayList<>())
-				.products(entity.getProducts() != null
-						? entity.getProducts().stream()
-								.map(p -> SubscriptionPlan.SubscriptionPlanProduct.builder()
-										.productId(p.getProduct().getId()).productName(p.getProduct().getName())
-										.quantity(p.getQuantity()).build())
-								.collect(Collectors.toList())
+        .products(entity.getProducts() != null
+            ? entity.getProducts().stream()
+                .map(subscriptionPlan -> SubscriptionPlan.SubscriptionPlanProduct.builder()
+                    .productId(subscriptionPlan.getProduct().getId()).productName(subscriptionPlan.getProduct().getName())
+                    .quantity(subscriptionPlan.getQuantity()).build())
+            .collect(Collectors.toList())
 						: new ArrayList<>())
 				.build();
 	}
@@ -94,17 +94,17 @@ public class JpaSubscriptionPlanGateway implements SubscriptionPlanGateway {
 				.createdAt(plan.getCreatedAt()).updatedAt(plan.getUpdatedAt()).build();
 
 		if (plan.getFrequencyRules() != null) {
-			entity.setFrequencyRules(plan.getFrequencyRules().stream()
-					.map(r -> SubscriptionFrequencyRuleEntity.builder().id(r.getId()).frequency(r.getFrequency())
-							.discountPercentage(r.getDiscountPercentage()).plan(entity).build())
-					.collect(Collectors.toList()));
+            entity.setFrequencyRules(plan.getFrequencyRules().stream()
+                .map(frequencyRule -> SubscriptionFrequencyRuleEntity.builder().id(frequencyRule.getId()).frequency(frequencyRule.getFrequency())
+                    .discountPercentage(frequencyRule.getDiscountPercentage()).plan(entity).build())
+                .collect(Collectors.toList()));
 		}
 
-		if (plan.getProducts() != null) {
-			entity.setProducts(plan.getProducts().stream()
-					.map(p -> SubscriptionPlanProductEntity.builder()
-							.product(ProductEntity.builder().id(p.getProductId()).build()).quantity(p.getQuantity())
-							.plan(entity).build())
+    if (plan.getProducts() != null) {
+      entity.setProducts(plan.getProducts().stream()
+          .map(subscriptionPlan -> SubscriptionPlanProductEntity.builder()
+              .product(ProductEntity.builder().id(subscriptionPlan.getProductId()).build()).quantity(subscriptionPlan.getQuantity())
+              .plan(entity).build())
 					.collect(Collectors.toList()));
 		}
 

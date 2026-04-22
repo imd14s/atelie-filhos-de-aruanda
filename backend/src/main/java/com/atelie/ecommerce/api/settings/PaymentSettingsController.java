@@ -37,7 +37,7 @@ public class PaymentSettingsController {
 	/** Lista todos os provedores de pagamento com campos sensíveis mascarados. */
 	@GetMapping
 	public ResponseEntity<List<PaymentProviderResponse>> getAll() {
-		List<PaymentProviderResponse> responses = paymentService.findAll().stream().map(this::toResponse)
+        List<PaymentProviderResponse> responses = paymentService.findAll().stream().map(provider -> toResponse(provider))
 				.collect(Collectors.toList());
 		return ResponseEntity.ok(responses);
 	}
@@ -53,7 +53,7 @@ public class PaymentSettingsController {
 						request.installments().minInstallmentAmount(), request.installments().interestRate()))
 				.build();
 
-		return paymentService.update(entityId, domain).map(this::toResponse).map(ResponseEntity::ok)
+            return paymentService.update(entityId, domain).map(provider -> toResponse(provider)).map(ResponseEntity::ok)
 				.orElse(ResponseEntity.notFound().build());
 	}
 
@@ -61,7 +61,7 @@ public class PaymentSettingsController {
 	@PatchMapping("/{id}/status")
 	public ResponseEntity<PaymentProviderResponse> toggle(@PathVariable UUID entityId,
 			@Valid @RequestBody StatusUpdateRequest payload) {
-		return paymentService.toggle(entityId, payload.status()).map(this::toResponse).map(ResponseEntity::ok)
+            return paymentService.toggle(entityId, payload.status()).map(provider -> toResponse(provider)).map(ResponseEntity::ok)
 				.orElse(ResponseEntity.notFound().build());
 	}
 

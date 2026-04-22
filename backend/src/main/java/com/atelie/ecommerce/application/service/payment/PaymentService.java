@@ -85,8 +85,8 @@ public class PaymentService {
 		if (cardId != null && customerId != null && token == null) {
 			try {
 				token = gatewayPort.createCardToken(customerId, cardId, null);
-			} catch (RuntimeException e) {
-				throw new PaymentProcessingException("Falha ao tokenizar cartão: " + e.getMessage());
+        } catch (RuntimeException exception) {
+            throw new PaymentProcessingException("Falha ao tokenizar cartão: " + exception.getMessage());
 			}
 			request = request.toBuilder().token(token).build();
 		}

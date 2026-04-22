@@ -6,7 +6,7 @@ import com.atelie.ecommerce.domain.config.SystemConfig;
  * DTO de resposta para configurações do sistema. Alinhado com o modelo de
  * domínio simplificado.
  */
-public record SystemConfigResponse(String key, String value) {
+public record SystemConfigResponse(String configKey, String value) {
 	public static SystemConfigResponse fromDomain(SystemConfig domain) {
 		if (domain == null)
 			return null;

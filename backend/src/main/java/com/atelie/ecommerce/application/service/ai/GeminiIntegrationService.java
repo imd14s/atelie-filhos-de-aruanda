@@ -65,9 +65,9 @@ public class GeminiIntegrationService {
 					base64Image = Base64.getEncoder().encodeToString(bytes);
 					mimeType = getMimeTypeFromUrl(imageUrl);
 				}
-			} catch (Exception e) {
-				// Silently ignore image error and proceed with text only
-			}
+        } catch (Exception exception) {
+            // Silently ignore image error and proceed with text only
+        }
 		}
 
 		return callGeminiVisionApi(apiKey, prompt, base64Image, mimeType);
@@ -125,13 +125,13 @@ public class GeminiIntegrationService {
 
 			return resultMap;
 
-		} catch (com.fasterxml.jackson.core.JsonProcessingException e) {
-			log.error("Erro ao fazer parsing da resposta do Gemini. Resposta bruta: {}", responseRaw);
-			throw new BusinessException("A resposta da IA veio em formato inválido. Tente novamente.");
-		} catch (Exception e) {
-			log.error("Erro inesperado na integração com Gemini: {}", e.getMessage(), e);
-			throw new BusinessException("Falha ao se comunicar com a inteligência artificial: " + e.getMessage());
-		}
+        } catch (com.fasterxml.jackson.core.JsonProcessingException exception) {
+            log.error("Erro ao fazer parsing da resposta do Gemini. Resposta bruta: {}", responseRaw);
+            throw new BusinessException("A resposta da IA veio em formato inválido. Tente novamente.");
+        } catch (Exception exception) {
+            log.error("Erro inesperado na integração com Gemini: {}", exception.getMessage(), exception);
+            throw new BusinessException("Falha ao se comunicar com a inteligência artificial: " + exception.getMessage());
+        }
 	}
 
 	public Map<String, Object> moderateReview(String comment, List<Map<String, String>> media) {
@@ -171,8 +171,8 @@ public class GeminiIntegrationService {
 							imagePart.put("inlineData", inlineData);
 							parts.add(imagePart);
 						}
-					} catch (Exception e) {
-					}
+                } catch (Exception exception) {
+                }
 				}
 			}
 		}
@@ -220,9 +220,9 @@ public class GeminiIntegrationService {
 
 			return resultMap;
 
-		} catch (Exception e) {
-			return Map.of("safe", true, "score", BigDecimal.ONE, "reason", ""); // Default to safe if IA fails
-		}
+        } catch (Exception exception) {
+            return Map.of("safe", true, "score", BigDecimal.ONE, "reason", ""); // Default to safe if IA fails
+        }
 	}
 
 	private String titleIfBlank(String titleValue) {

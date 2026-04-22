@@ -57,8 +57,8 @@ public class UserSubscriptionService {
 				.orElseThrow(() -> new NotFoundException("Plano não encontrado"));
 
 		// Validar frequência
-		boolean frequencyValid = plan.getFrequencyRules().stream()
-				.anyMatch(r -> r.getFrequency().equals(request.frequency()));
+        boolean frequencyValid = plan.getFrequencyRules().stream()
+            .anyMatch(frequencyRule -> frequencyRule.getFrequency().equals(request.frequency()));
 		if (!frequencyValid) {
 			throw new IllegalArgumentException("Frequência inválida para este plano");
 		}
@@ -75,10 +75,10 @@ public class UserSubscriptionService {
 			if (savedCard == null) {
 				throw new BusinessException("Falha ao validar cartão: não foi possível salvar o cartão");
 			}
-		} catch (BusinessException e) {
-			throw e;
-		} catch (Exception e) {
-			throw new BusinessException("Falha ao validar cartão: " + e.getMessage());
+        } catch (BusinessException businessException) {
+            throw businessException;
+        } catch (Exception exception) {
+            throw new BusinessException("Falha ao validar cartão: " + exception.getMessage());
 		}
 
 		// Validar CEP com J3Flex
@@ -120,9 +120,9 @@ public class UserSubscriptionService {
 			}).collect(Collectors.toList());
 			subscription.setItems(items);
 
-			// Recalcular total se houver itens
-			BigDecimal itemsTotal = items.stream()
-					.map(i -> i.getUnitPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
+    // Recalcular total se houver itens
+    BigDecimal itemsTotal = items.stream()
+        .map(subscriptionItem -> subscriptionItem.getUnitPrice().multiply(BigDecimal.valueOf(subscriptionItem.getQuantity())))
 					.reduce(BigDecimal.ZERO, BigDecimal::add);
 			subscription.setTotalPrice(plan.getBasePrice().add(itemsTotal));
 		}

@@ -126,8 +126,13 @@ public class OrderController {
 		return ResponseEntity.ok(reverseLogisticsService.createReverseLabel(id, serviceId));
 	}
 
-	private boolean isCriticalStatus(OrderStatus status) {
-		return status == OrderStatus.PAID || status == OrderStatus.SHIPPED || status == OrderStatus.OUT_FOR_DELIVERY;
-	}
+    private boolean isCriticalStatus(OrderStatus status) {
+        return status == OrderStatus.PAID || status == OrderStatus.SHIPPED || status == OrderStatus.OUT_FOR_DELIVERY;
+    }
+
+    private boolean isAdmin(UserPrincipal principal, Authentication authentication) {
+        return principal != null && authentication != null && authentication.getAuthorities().stream()
+            .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+    }
 
 }

@@ -112,7 +112,7 @@ public class EmailCampaignService {
 			try {
 				EmailSignature signature = signatureService.findById(campaign.getSignatureId());
 				signatureHtml = signatureService.generateHtml(signature);
-			} catch (Exception e) {
+			} catch (Exception exception) {
 				// Ignore if signature not found
 			}
 		}
@@ -164,22 +164,22 @@ public class EmailCampaignService {
 	}
 
 	private List<RecipientInfo> fetchRecipients(String audience) {
-		if ("NEWSLETTER_SUBSCRIBERS".equals(audience)) {
-			return newsletterGateway.findAll(Pageable.unpaged()).getContent().stream()
-					.filter(sub -> Boolean.TRUE.equals(sub.getEmailVerified()))
-					.map(sub -> new RecipientInfo(sub.getEmail(), sub.getVerificationToken()))
+    if ("NEWSLETTER_SUBSCRIBERS".equals(audience)) {
+      return newsletterGateway.findAll(Pageable.unpaged()).getContent().stream()
+          .filter(newsletterSubscriber -> Boolean.TRUE.equals(newsletterSubscriber.getEmailVerified()))
+          .map(newsletterSubscriber -> new RecipientInfo(newsletterSubscriber.getEmail(), newsletterSubscriber.getVerificationToken()))
 					.collect(Collectors.toList());
-		} else if ("ALL_CUSTOMERS".equals(audience)) {
-			return userGateway.findAll().stream()
-					.filter(u -> "CUSTOMER".equals(u.getRole().name()) && Boolean.TRUE.equals(u.getEmailVerified()))
-					.map(u -> new RecipientInfo(u.getEmail(), "no-token")).collect(Collectors.toList());
+    } else if ("ALL_CUSTOMERS".equals(audience)) {
+      return userGateway.findAll().stream()
+          .filter(customerUser -> "CUSTOMER".equals(customerUser.getRole().name()) && Boolean.TRUE.equals(customerUser.getEmailVerified()))
+          .map(customerUser -> new RecipientInfo(customerUser.getEmail(), "no-token")).collect(Collectors.toList());
 		} else if (audience.startsWith("PRODUCT:")) {
 			try {
 				UUID productId = UUID.fromString(audience.substring(8));
 				return productFavoriteRepository.findByProductId(productId).stream()
-						.map(fav -> new RecipientInfo(fav.getUser().getEmail(), "no-token"))
+                    .map(favorite -> new RecipientInfo(favorite.getUser().getEmail(), "no-token"))
 						.collect(Collectors.toList());
-			} catch (Exception e) {
+			} catch (Exception exception) {
 				return List.of();
 			}
 		}

@@ -37,12 +37,12 @@ public class JpaAuditGateway implements AuditGateway {
 
 	@Override
 	public List<AuditLog> findAll() {
-		return auditLogRepository.findAll().stream().map(this::toDomain).toList();
+		return auditLogRepository.findAll().stream().map(entity -> toDomain(entity)).toList();
 	}
 
 	@Override
 	public Page<AuditLog> findAll(Pageable pageable) {
-		return auditLogRepository.findAll(pageable).map(this::toDomain);
+		return auditLogRepository.findAll(pageable).map(entity -> toDomain(entity));
 	}
 
 	@Override

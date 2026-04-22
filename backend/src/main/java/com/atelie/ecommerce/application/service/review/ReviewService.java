@@ -59,7 +59,7 @@ public class ReviewService {
 			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forProductReview(null, null,
 					rating.toString(), comment);
 			staffNotificationService.notifyStaff(StaffNotificationType.NEW_PRODUCT_REVIEW, emailContext);
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			// Erro silencioso
 		}
 
@@ -106,15 +106,15 @@ public class ReviewService {
 
 	public List<PendingReviewProduct> getPendingReviews(UUID userId) {
 		List<Order> orders = orderRepository.findByUserId(userId.toString()).stream()
-				.filter(o -> OrderStatus.DELIVERED.equals(o.getStatus())).toList();
+                .filter(customerOrder -> OrderStatus.DELIVERED.equals(customerOrder.getStatus())).toList();
 
-		List<PendingReviewProduct> purchasedProducts = orders.stream().flatMap(o -> o.getItems().stream()
-				.map(i -> new PendingReviewProduct(UUID.fromString(i.getProductId()), UUID.fromString(o.getId()),
-						i.getProductName(), i.getProductImage() != null ? List.of(i.getProductImage()) : List.of())))
+        List<PendingReviewProduct> purchasedProducts = orders.stream().flatMap(customerOrder -> customerOrder.getItems().stream()
+            .map(orderItem -> new PendingReviewProduct(UUID.fromString(orderItem.getProductId()), UUID.fromString(customerOrder.getId()),
+                orderItem.getProductName(), orderItem.getProductImage() != null ? List.of(orderItem.getProductImage()) : List.of())))
 				.collect(Collectors.toList());
 
-		return purchasedProducts.stream()
-				.filter(p -> !reviewRepository.existsByUserIdAndOrderIdAndProductId(userId, p.orderId(), p.id()))
+    return purchasedProducts.stream()
+        .filter(product -> !reviewRepository.existsByUserIdAndOrderIdAndProductId(userId, product.orderId(), product.id()))
 				.collect(Collectors.toList());
 	}
 

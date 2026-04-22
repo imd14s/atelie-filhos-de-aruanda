@@ -12,8 +12,8 @@ public class JsonUtils {
 	public static Map<String, Object> toMap(String json) {
 		try {
 			return mapper.readValue(json, Map.class);
-		} catch (Exception e) {
-			return Map.of();
-		}
+        } catch (Exception exception) {
+            return Map.of();
+        }
 	}
 }

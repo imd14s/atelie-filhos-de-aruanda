@@ -47,10 +47,10 @@ public class S3StorageService implements MediaStorageProvider {
 
 			String filename = generateFilename(originalName);
 			return uploadToS3(bytes, filename, contentType);
-		} catch (IOException e) {
-			log.error("Erro ao processar arquivo para upload S3", e);
-			throw new RuntimeException("Falha no upload de mídia");
-		}
+        } catch (IOException exception) {
+            log.error("Erro ao processar arquivo para upload S3", exception);
+            throw new RuntimeException("Falha no upload de mídia");
+        }
 	}
 
 	@Override
@@ -58,10 +58,10 @@ public class S3StorageService implements MediaStorageProvider {
 		// Para bytes puros, assumimos imagem se possível ou binário
 		try {
 			return uploadOptimizedImage(bytes, "upload.bin");
-		} catch (Exception e) {
-			String filename = generateFilename("upload.bin");
-			return uploadToS3(bytes, filename, "application/octet-stream");
-		}
+        } catch (Exception exception) {
+            String filename = generateFilename("upload.bin");
+            return uploadToS3(bytes, filename, "application/octet-stream");
+        }
 	}
 
 	private String uploadOptimizedImage(byte[] bytes, String originalName) {
@@ -79,11 +79,11 @@ public class S3StorageService implements MediaStorageProvider {
 
 			String filename = generateFilename(originalName) + ".webp";
 			return uploadToS3(optimizedBytes, filename, "image/webp");
-		} catch (Exception e) {
-			log.warn("Falha na otimização da imagem, enviando original: {}", e.getMessage());
-			String filename = generateFilename(originalName);
-			return uploadToS3(bytes, filename, "image/jpeg"); // Fallback
-		}
+        } catch (Exception exception) {
+            log.warn("Falha na otimização da imagem, enviando original: {}", exception.getMessage());
+            String filename = generateFilename(originalName);
+            return uploadToS3(bytes, filename, "image/jpeg"); // Fallback
+        }
 	}
 
 	private String uploadToS3(byte[] bytes, String filename, String contentType) {

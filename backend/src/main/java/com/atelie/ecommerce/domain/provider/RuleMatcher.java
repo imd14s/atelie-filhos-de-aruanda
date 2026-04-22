@@ -81,8 +81,8 @@ public class RuleMatcher {
 
 			return new RuleMatch(true, "legacy_matched");
 
-		} catch (Exception e) {
-			return new RuleMatch(false, "invalid_match_json");
-		}
+        } catch (Exception exception) {
+            return new RuleMatch(false, "invalid_match_json");
+        }
 	}
 }

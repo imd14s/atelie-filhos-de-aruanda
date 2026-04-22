@@ -71,9 +71,9 @@ public class NewsletterService {
 			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext
 					.forNewsletter(subscriberName != null ? subscriberName : "Assinante");
 			communicationService.sendAutomation(AutomationType.NEWSLETTER_CONFIRM, email, emailContext);
-		} catch (Exception e) {
-			log.error("Error sending welcome email to {}: {}", email, e.getMessage());
-		}
+        } catch (Exception exception) {
+            log.error("Error sending welcome email to {}: {}", email, exception.getMessage());
+        }
 	}
 
 	/**

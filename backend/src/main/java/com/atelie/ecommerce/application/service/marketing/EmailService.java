@@ -74,7 +74,7 @@ public class EmailService {
 
 		try {
 			helper.setFrom(senderEmail, senderName);
-		} catch (UnsupportedEncodingException e) {
+        } catch (UnsupportedEncodingException exception) {
 			helper.setFrom(senderEmail);
 		}
 
@@ -88,8 +88,8 @@ public class EmailService {
 				if (signature != null) {
 					content += "<br><br>" + signatureService.generateHtml(signature);
 				}
-			} catch (Exception e) {
-				log.warn("Could not load signature {}: {}", email.getSignatureId(), e.getMessage());
+			} catch (Exception exception) {
+            log.warn("Could not load signature {}: {}", email.getSignatureId(), exception.getMessage());
 			}
 		}
 

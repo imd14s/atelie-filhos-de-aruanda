@@ -22,9 +22,9 @@ public class InvoiceService {
 				String reference = provider.emitInvoice(orderId);
 				log.info("Requisição enviada com sucesso. Referência: {}", reference);
 				// Aqui poderíamos salvar a referência no banco se necessário
-			} catch (Exception e) {
-				log.error("Erro ao emitir nota via {}", provider.getProviderName(), e);
-			}
+        } catch (Exception exception) {
+            log.error("Erro ao emitir nota via {}", provider.getProviderName(), exception);
+        }
 		}, () -> log.warn("Nenhum provedor fiscal ativo encontrado. Emissão de NF-e ignorada."));
 	}
 }

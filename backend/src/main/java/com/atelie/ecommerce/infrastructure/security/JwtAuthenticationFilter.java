@@ -93,11 +93,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 		String username;
 		try {
 			username = tokenProvider.getUsernameFromToken(token);
-		} catch (Exception e) {
-			logger.warn("Invalid JWT: " + e.getMessage());
-			chain.doFilter(request, response);
-			return;
-		}
+        } catch (Exception exception) {
+            logger.warn("Invalid JWT: " + exception.getMessage());
+            chain.doFilter(request, response);
+            return;
+        }
 
 		if (username == null || SecurityContextHolder.getContext().getAuthentication() != null) {
 			chain.doFilter(request, response);
@@ -149,9 +149,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 				SecurityContextHolder.getContext().setAuthentication(authToken);
 			}
 
-		} catch (Exception e) {
-			logger.error("JWT validation failed", e);
-		}
+        } catch (Exception exception) {
+            logger.error("JWT validation failed", exception);
+        }
 
 		chain.doFilter(request, response);
 	}

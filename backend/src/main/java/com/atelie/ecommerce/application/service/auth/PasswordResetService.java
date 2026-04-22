@@ -51,10 +51,10 @@ public class PasswordResetService {
 			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext
 					.forPasswordReset(user.getName() != null ? user.getName() : "Usuário", resetLink);
 			communicationService.sendAutomation(AutomationType.PASSWORD_RESET, email, emailContext);
-		} catch (Exception e) {
-			log.warn("Falha ao enfileirar e-mail de recuperação para {}: {}. O token foi salvo.", email,
-					e.getMessage());
-		}
+        } catch (Exception exception) {
+            log.warn("Falha ao enfileirar e-mail de recuperação para {}: {}. O token foi salvo.", email,
+                exception.getMessage());
+        }
 	}
 
 	@Transactional
@@ -77,9 +77,9 @@ public class PasswordResetService {
 			context.put("code", affiliateCode);
 
 			communicationService.sendAutomation(AutomationType.AFFILIATE_INVITE, email, context);
-		} catch (Exception e) {
-			log.warn("Falha ao enfileirar e-mail de convite para {}: {}. O token foi salvo.", email, e.getMessage());
-		}
+        } catch (Exception exception) {
+            log.warn("Falha ao enfileirar e-mail de convite para {}: {}. O token foi salvo.", email, exception.getMessage());
+        }
 	}
 
 	@Transactional

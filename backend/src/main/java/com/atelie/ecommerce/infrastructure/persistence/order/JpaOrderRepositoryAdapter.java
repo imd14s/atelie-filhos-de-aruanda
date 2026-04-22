@@ -26,34 +26,34 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
 
 	@Override
 	public Optional<Order> findById(String orderId) {
-		return jpaRepository.findById(UUID.fromString(orderId)).map(this::toDomain);
+		return jpaRepository.findById(UUID.fromString(orderId)).map(entity -> toDomain(entity));
 	}
 
 	@Override
 	public Optional<Order> findByExternalIdAndSource(String externalId, String source) {
-		return jpaRepository.findByExternalIdAndSource(externalId, source).map(this::toDomain);
+		return jpaRepository.findByExternalIdAndSource(externalId, source).map(entity -> toDomain(entity));
 	}
 
 	@Override
 	public List<Order> findByUserId(String userId) {
 		return jpaRepository.findDistinctByUserIdOrderByCreatedAtDesc(UUID.fromString(userId)).stream()
-				.map(this::toDomain).collect(Collectors.toList());
+				.map(entity -> toDomain(entity)).collect(Collectors.toList());
 	}
 
 	@Override
 	public org.springframework.data.domain.Page<Order> findByUserId(String userId,
 			org.springframework.data.domain.Pageable pageable) {
-		return jpaRepository.findByUserId(UUID.fromString(userId), pageable).map(this::toDomain);
+		return jpaRepository.findByUserId(UUID.fromString(userId), pageable).map(entity -> toDomain(entity));
 	}
 
 	@Override
 	public List<Order> findAll() {
-		return jpaRepository.findAll().stream().map(this::toDomain).collect(Collectors.toList());
+		return jpaRepository.findAll().stream().map(entity -> toDomain(entity)).collect(Collectors.toList());
 	}
 
 	@Override
 	public org.springframework.data.domain.Page<Order> findAll(org.springframework.data.domain.Pageable pageable) {
-		return jpaRepository.findAll(pageable).map(this::toDomain);
+		return jpaRepository.findAll(pageable).map(entity -> toDomain(entity));
 	}
 
 	@Override
@@ -68,20 +68,20 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
 
 	@Override
 	public List<Order> findByCreatedAtAfter(OffsetDateTime date) {
-		return jpaRepository.findDistinctByCreatedAtAfter(date).stream().map(this::toDomain)
+		return jpaRepository.findDistinctByCreatedAtAfter(date).stream().map(entity -> toDomain(entity))
 				.collect(Collectors.toList());
 	}
 
 	@Override
 	public List<Order> findOrdersWithExpiredDocuments(OffsetDateTime currentDateTime) {
-		return jpaRepository.findOrdersWithExpiredDocuments(currentDateTime).stream().map(this::toDomain)
+		return jpaRepository.findOrdersWithExpiredDocuments(currentDateTime).stream().map(entity -> toDomain(entity))
 				.collect(Collectors.toList());
 	}
 
 	@Override
 	public List<Order> findByUserIdOrderByCreatedAtDesc(String userId) {
 		return jpaRepository.findDistinctByUserIdOrderByCreatedAtDesc(UUID.fromString(userId)).stream()
-				.map(this::toDomain).collect(Collectors.toList());
+				.map(entity -> toDomain(entity)).collect(Collectors.toList());
 	}
 
 	@Override
@@ -236,7 +236,7 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
 				.labelUrlCustom(entity.getLabelUrlCustom()).documentExpiryDate(entity.getDocumentExpiryDate())
 				.customerDocument(entity.getCustomerDocument()).paymentIdExternal(entity.getPaymentExternalId())
 				.installments(entity.getInstallments()).couponCode(entity.getCouponCode())
-				.items(entity.getItems().stream().map(this::itemToDomain).collect(Collectors.toList())).build();
+				.items(entity.getItems().stream().map(itemEntity -> itemToDomain(itemEntity)).collect(Collectors.toList())).build();
 	}
 
 	private OrderItem itemToDomain(OrderItemEntity entity) {

@@ -179,11 +179,11 @@ public class CommunicationService {
 				savedEmail.setLastAttemptAt(LocalDateTime.now());
 				emailQueueGateway.saveEntity(savedEmail);
 				log.info("Envio síncrono imediato concluído para {}", recipient);
-			} catch (Exception e) {
-				log.error("Falha no envio imediato para {}: {}. O e-mail voltará para PENDING para o Job.", recipient,
-						e.getMessage());
-				savedEmail.setStatus(EmailQueue.EmailStatus.PENDING);
-				savedEmail.setLastError(e.getMessage());
+        } catch (Exception exception) {
+            log.error("Falha no envio imediato para {}: {}. O e-mail voltará para PENDING para o Job.", recipient,
+                    exception.getMessage());
+            savedEmail.setStatus(EmailQueue.EmailStatus.PENDING);
+            savedEmail.setLastError(exception.getMessage());
 				emailQueueGateway.saveEntity(savedEmail);
 			}
 		}

@@ -49,7 +49,7 @@ public class ShippingController {
 
 	private ShippingQuoteResponse toResponse(ShippingQuoteVO quote) {
 		return ShippingQuoteResponse.builder().shippingCost(quote.shippingCost())
-				.options(quote.options().stream().map(this::toOptionResponse).collect(Collectors.toList())).build();
+            .options(quote.options().stream().map(option -> toOptionResponse(option)).collect(Collectors.toList())).build();
 	}
 
 	private ShippingOptionResponse toOptionResponse(ShippingOptionVO optionValue) {

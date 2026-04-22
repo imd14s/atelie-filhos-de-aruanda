@@ -60,9 +60,9 @@ public class SubscriptionPlanService {
 				var mediaAsset = mediaGateway.upload(image.getBytes(), image.getOriginalFilename(),
 						image.getContentType(), true);
 				domain.setImageUrl("/api/media/public/" + mediaAsset.getAssetId());
-			} catch (Exception e) {
-				throw new MediaStorageException("Falha ao salvar imagem do plano: " + e.getMessage());
-			}
+        } catch (Exception exception) {
+            throw new MediaStorageException("Falha ao salvar imagem do plano: " + exception.getMessage());
+        }
 		}
 
 		// Garante integridade das relações no domínio se necessário

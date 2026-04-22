@@ -59,8 +59,8 @@ public class ProductResponseMapper {
 			List<com.atelie.ecommerce.domain.catalog.model.ProductMedia> mediaList) {
 		if (mediaList == null)
 			return new ArrayList<>();
-		return mediaList.stream().map(
-				m -> ProductMediaResponse.builder().mediaUrl(m.getUrl()).type(m.getType()).isMain(m.isMain()).build())
+        return mediaList.stream().map(
+            mediaItem -> ProductMediaResponse.builder().mediaUrl(mediaItem.getUrl()).type(mediaItem.getType()).isMain(mediaItem.isMain()).build())
 				.collect(Collectors.toList());
 	}
 

@@ -54,17 +54,17 @@ private List<ProductVariant> mapCreateVariantsToDomain(List<ProductCreateRequest
         if (variantRequests == null)
             return new ArrayList<>();
         return variantRequests.stream()
-            .map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).name(v.getName())
-                .description(v.getDescription()).price(v.getPrice()).originalPrice(v.getOriginalPrice())
-                .stock(v.getStock()).weight(v.getWeight()).height(v.getHeight()).width(v.getWidth())
-                .length(v.getLength()).color(v.getColor()).size(v.getSize()).imageUrl(v.getImageUrl())
-                .isMain(v.getIsMain())
-                .media(v.getMedia() != null
-                ? v.getMedia().stream()
-                    .map(m -> ProductMedia.builder().url(m.getUrl()).type(m.getType())
-                    .isMain(m.getIsMain()).build())
-                    .collect(Collectors.toList())
-                : new ArrayList<>())
+            .map(variant -> ProductVariant.builder().id(variant.getId()).sku(variant.getSku()).name(variant.getName())
+                .description(variant.getDescription()).price(variant.getPrice()).originalPrice(variant.getOriginalPrice())
+                .stock(variant.getStock()).weight(variant.getWeight()).height(variant.getHeight()).width(variant.getWidth())
+                .length(variant.getLength()).color(variant.getColor()).size(variant.getSize()).imageUrl(variant.getImageUrl())
+                .isMain(variant.getIsMain())
+                .media(variant.getMedia() != null
+                    ? variant.getMedia().stream()
+                        .map(mediaItem -> ProductMedia.builder().url(mediaItem.getUrl()).type(mediaItem.getType())
+                            .isMain(mediaItem.getIsMain()).build())
+                        .collect(Collectors.toList())
+                    : new ArrayList<>())
                 .build())
             .collect(Collectors.toList());
     }
@@ -74,19 +74,19 @@ private List<ProductVariant> mapCreateVariantsToDomain(List<ProductCreateRequest
             return new ArrayList<>();
         return variantRequests
             .stream().map(
-                v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).name(v.getName())
-                .description(v.getDescription()).price(v.getPrice()).originalPrice(v.getOriginalPrice())
-                .stock(v.getStock()).weight(v.getWeight()).height(v.getHeight()).width(v.getWidth())
-                .length(v.getLength()).color(
-                    v.getColor())
-                .size(v.getSize()).imageUrl(v.getImageUrl()).isMain(v.getIsMain())
-                .media(v.getMedia() != null
-                ? v.getMedia().stream()
-                    .map(m -> ProductMedia.builder().url(m.getUrl())
-                    .type(m.getType()).isMain(m.getIsMain()).build())
-                    .collect(Collectors.toList())
-                : new ArrayList<>())
-                .build())
+                variant -> ProductVariant.builder().id(variant.getId()).sku(variant.getSku()).name(variant.getName())
+                    .description(variant.getDescription()).price(variant.getPrice()).originalPrice(variant.getOriginalPrice())
+                    .stock(variant.getStock()).weight(variant.getWeight()).height(variant.getHeight()).width(variant.getWidth())
+                    .length(variant.getLength()).color(
+                        variant.getColor())
+                    .size(variant.getSize()).imageUrl(variant.getImageUrl()).isMain(variant.getIsMain())
+                    .media(variant.getMedia() != null
+                        ? variant.getMedia().stream()
+                            .map(mediaItem -> ProductMedia.builder().url(mediaItem.getUrl())
+                                .type(mediaItem.getType()).isMain(mediaItem.getIsMain()).build())
+                            .collect(Collectors.toList())
+                        : new ArrayList<>())
+                    .build())
             .collect(Collectors.toList());
     }
 }

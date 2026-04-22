@@ -46,8 +46,8 @@ public class DocumentRetentionScheduler {
 
 				orderRepository.saveEntity(order);
 				log.info("Documentos limpos para o pedido: {}", order.getId());
-			} catch (Exception e) {
-				log.error("Erro ao limpar documentos do pedido {}", order.getId(), e);
+            } catch (Exception exception) {
+                log.error("Erro ao limpar documentos do pedido {}", order.getId(), exception);
 			}
 		}
 	}

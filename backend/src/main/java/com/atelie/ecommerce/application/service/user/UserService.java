@@ -60,8 +60,8 @@ public class UserService {
 	@Transactional(readOnly = true)
 	public List<User> findStaffUsers() {
 		log.debug("Fetching list of all staff users (ADMIN/EMPLOYEE)");
-		return userRepository.findAll().stream()
-				.filter(u -> u.getRole() != null && (u.getRole() == Role.ADMIN || u.getRole() == Role.EMPLOYEE))
+    return userRepository.findAll().stream()
+        .filter(staffUser -> staffUser.getRole() != null && (staffUser.getRole() == Role.ADMIN || staffUser.getRole() == Role.EMPLOYEE))
 				.collect(Collectors.toList());
 	}
 }

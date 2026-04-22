@@ -113,16 +113,16 @@ public class ProductVariantEntity {
 		if (media == null || media.isEmpty())
 			return null;
 
-		return media.stream().filter(m -> Boolean.TRUE.equals(m.getIsCover()) && !"VIDEO".equals(m.getType()))
-				.map(ProductMediaEntity::getUrl).findFirst().orElse(media.stream().filter(m -> "IMAGE".equals(m.getType()))
-						.map(ProductMediaEntity::getUrl).findFirst().orElse(null));
+        return media.stream().filter(mediaItem -> Boolean.TRUE.equals(mediaItem.getIsCover()) && !"VIDEO".equals(mediaItem.getType()))
+            .map(ProductMediaEntity::getUrl).findFirst().orElse(media.stream().filter(mediaItem -> "IMAGE".equals(mediaItem.getType()))
+            .map(ProductMediaEntity::getUrl).findFirst().orElse(null));
 	}
 
 	@JsonIgnore
 	public Set<String> getImages() {
 		if (media == null)
 			return new LinkedHashSet<>();
-		return media.stream().filter(m -> "IMAGE".equals(m.getType())).map(ProductMediaEntity::getUrl)
+        return media.stream().filter(mediaItem -> "IMAGE".equals(mediaItem.getType())).map(ProductMediaEntity::getUrl)
 				.collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
 	}
 

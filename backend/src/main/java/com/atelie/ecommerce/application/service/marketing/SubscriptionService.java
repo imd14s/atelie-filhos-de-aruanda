@@ -41,7 +41,7 @@ public class SubscriptionService {
 		LocalDateTime currentTime = LocalDateTime.now();
 		List<Subscription> renewals = subscriptionRepository
 				.findByStatusAndNextBillingAtLessThanEqual(Subscription.SubscriptionStatus.ACTIVE.name(), currentTime)
-				.stream().map(this::toDomain).collect(Collectors.toList());
+				.stream().map(entity -> toDomain(entity)).collect(Collectors.toList());
 
 		for (Subscription renewal : renewals) {
 			try {

@@ -76,8 +76,8 @@ return repository.findById(recordId).map(this::toDomain);
 	}
 
 	@Override
-	public void delete(UUID userId, UUID productId) {
-		repository.findByUserId(userId).stream().filter(s -> s.getProduct().getId().equals(productId)).findFirst()
+  public void delete(UUID userId, UUID productId) {
+    repository.findByUserId(userId).stream().filter(productSubscription -> productSubscription.getProduct().getId().equals(productId)).findFirst()
 				.ifPresent(repository::delete);
 	}
 

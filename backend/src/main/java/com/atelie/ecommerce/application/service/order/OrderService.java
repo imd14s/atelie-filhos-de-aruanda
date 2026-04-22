@@ -172,25 +172,25 @@ public class OrderService {
 		BigDecimal recalculatedShippingCost = BigDecimal.ZERO;
 		if (request.shippingZipCode() != null && !request.shippingZipCode().isBlank()) {
 			try {
-				var shippingItems = request.items().stream().map(i -> (Object) i)
+      var shippingItems = request.items().stream().map(orderItem -> (Object) orderItem)
 						.collect(java.util.stream.Collectors.toList());
 
 				var quoteResponse = shippingService.quote(request.shippingZipCode(), totalOrder,
 						request.shippingProvider(), shippingItems);
 
-				if (quoteResponse != null && quoteResponse.options() != null && !quoteResponse.options().isEmpty()) {
-					recalculatedShippingCost = quoteResponse.options().stream().filter(opt -> {
-						String optId = opt.id();
+      if (quoteResponse != null && quoteResponse.options() != null && !quoteResponse.options().isEmpty()) {
+        recalculatedShippingCost = quoteResponse.options().stream().filter(optionalStock -> {
+          String optId = optionalStock.id();
 						return optId != null && optId.equals(request.shippingServiceId());
 					}).map(ShippingOptionVO::price).findFirst().orElse(
 							quoteResponse.shippingCost() != null ? quoteResponse.shippingCost() : BigDecimal.ZERO);
 				}
-			} catch (Exception e) {
-				log.error(
-						"Erro ao re-calcular frete para pedido. Usando valor do request como fallback (PERIGO), ou zero.",
-						e);
-				recalculatedShippingCost = request.shippingCost() != null ? request.shippingCost() : BigDecimal.ZERO;
-			}
+        } catch (Exception exception) {
+            log.error(
+                    "Erro ao re-calcular frete para pedido. Usando valor do request como fallback (PERIGO), ou zero.",
+                    exception);
+            recalculatedShippingCost = request.shippingCost() != null ? request.shippingCost() : BigDecimal.ZERO;
+        }
 		}
 		order.setShippingCost(recalculatedShippingCost);
 
@@ -290,11 +290,11 @@ public class OrderService {
 			couponService.incrementUsage(order.getCouponCode(), userId);
 
 			// Integrar comissão do criador
-			try {
-				handleAffiliateCommission(order);
-			} catch (Exception e) {
-				log.error("Erro ao processar comissão do criador para o pedido {}", order.getId(), e);
-			}
+            try {
+                handleAffiliateCommission(order);
+            } catch (Exception exception) {
+                log.error("Erro ao processar comissão do criador para o pedido {}", order.getId(), exception);
+            }
 		}
 
 		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
@@ -338,9 +338,9 @@ public class OrderService {
 						log.info("Comissão de R$ {} registrada para o criador {} pelo pedido {}", commissionValue,
 								affiliate.getId(), order.getId());
 					}
-				} catch (Exception e) {
-					log.error("Falha ao registrar comissão para o criador no pedido {}", order.getId(), e);
-				}
+            } catch (Exception exception) {
+                log.error("Falha ao registrar comissão para o criador no pedido {}", order.getId(), exception);
+            }
 			});
 		});
 	}
@@ -393,13 +393,13 @@ public class OrderService {
 	}
 
 	@Transactional
-	public void markAsDelivered(UUID orderId, UserPrincipal principal) {
-		Order order = orderRepository.findById(orderId.toString())
-				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+  public void markAsDelivered(UUID orderId, UserPrincipal principal) {
+    Order order = orderRepository.findById(orderId.toString())
+        .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
 
-		if (principal == null
-				|| (!principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))
-						&& !principal.getId().equals(order.getUserId()))) {
+    if (principal == null
+        || (!principal.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"))
+            && !principal.getId().equals(order.getUserId()))) {
 			throw new ForbiddenException("Você não tem permissão.");
 		}
 
@@ -412,13 +412,13 @@ public class OrderService {
 	}
 
 	@Transactional
-	public void cancelOrder(UUID orderId, String reason, UserPrincipal principal) {
-		Order order = orderRepository.findById(orderId.toString())
-				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+  public void cancelOrder(UUID orderId, String reason, UserPrincipal principal) {
+    Order order = orderRepository.findById(orderId.toString())
+        .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
 
-		if (principal == null
-				|| (!principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))
-						&& !principal.getId().equals(order.getUserId()))) {
+    if (principal == null
+        || (!principal.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"))
+            && !principal.getId().equals(order.getUserId()))) {
 			throw new ForbiddenException("Você não tem permissão.");
 		}
 
@@ -428,9 +428,9 @@ public class OrderService {
 
 		for (OrderItem item : order.getItems()) {
 			if (item.getVariantId() != null) {
-				variantRepository.findById(UUID.fromString(item.getVariantId())).ifPresent(v -> {
-					v.setStock(v.getStock() + item.getQuantity());
-					variantRepository.saveEntity(v);
+            variantRepository.findById(UUID.fromString(item.getVariantId())).ifPresent(productVariant -> {
+                productVariant.setStock(productVariant.getStock() + item.getQuantity());
+                variantRepository.saveEntity(productVariant);
 
 					inventoryService.addMovement(UUID.fromString(item.getVariantId()),
 							com.atelie.ecommerce.domain.inventory.MovementType.IN, item.getQuantity(),
@@ -456,23 +456,23 @@ public class OrderService {
 	}
 
 	@Transactional(readOnly = true)
-	public Page<Order> getUserOrders(UUID userIdentifier, Pageable pageable, UserPrincipal principal) {
-		if (principal == null
-				|| (!principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))
-						&& !principal.getId().equals(userIdentifier.toString()))) {
+  public Page<Order> getUserOrders(UUID userIdentifier, Pageable pageable, UserPrincipal principal) {
+    if (principal == null
+        || (!principal.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"))
+            && !principal.getId().equals(userIdentifier.toString()))) {
 			throw new ForbiddenException("Você não tem permissão.");
 		}
 		return orderRepository.findByUserId(userIdentifier.toString(), pageable);
 	}
 
 	@Transactional(readOnly = true)
-	public Order getOrderById(UUID orderId, UserPrincipal principal) {
-		Order order = orderRepository.findById(orderId.toString())
-				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
+  public Order getOrderById(UUID orderId, UserPrincipal principal) {
+    Order order = orderRepository.findById(orderId.toString())
+        .orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
 
-		if (principal == null
-				|| (!principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))
-						&& !principal.getId().equals(order.getUserId()))) {
+    if (principal == null
+        || (!principal.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"))
+            && !principal.getId().equals(order.getUserId()))) {
 			throw new ForbiddenException("Você não tem permissão.");
 		}
 		return order;

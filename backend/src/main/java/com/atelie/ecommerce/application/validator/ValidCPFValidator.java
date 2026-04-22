@@ -56,7 +56,7 @@ public class ValidCPFValidator implements ConstraintValidator<ValidCPF, String> 
 			int secondCheckDigit = remainder < 2 ? 0 : 11 - remainder;
 
 			return Character.getNumericValue(cpfNumber.charAt(10)) == secondCheckDigit;
-		} catch (NumberFormatException e) {
+        } catch (NumberFormatException exception) {
 			return false;
 		}
 	}

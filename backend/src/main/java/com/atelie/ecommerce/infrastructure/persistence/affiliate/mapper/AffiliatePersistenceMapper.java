@@ -142,7 +142,7 @@ public class AffiliatePersistenceMapper {
 			return null;
 		try {
 			return AffiliateStatus.valueOf(status.toUpperCase());
-		} catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException exception) {
 			return null;
 		}
 	}
@@ -152,7 +152,7 @@ public class AffiliatePersistenceMapper {
 			return null;
 		try {
 			return CommissionStatus.valueOf(status.toUpperCase());
-		} catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException exception) {
 			return null;
 		}
 	}
@@ -162,7 +162,7 @@ public class AffiliatePersistenceMapper {
 			return null;
 		try {
 			return AffiliateSupportMessage.SupportMessageStatus.valueOf(status.toUpperCase());
-		} catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException exception) {
 			return null;
 		}
 	}

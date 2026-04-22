@@ -46,7 +46,7 @@ public class PasswordMatchesValidator implements ConstraintValidator<PasswordMat
 			}
 
 			return matches;
-		} catch (NoSuchFieldException | IllegalAccessException e) {
+        } catch (NoSuchFieldException | IllegalAccessException exception) {
 			return false;
 		}
 	}

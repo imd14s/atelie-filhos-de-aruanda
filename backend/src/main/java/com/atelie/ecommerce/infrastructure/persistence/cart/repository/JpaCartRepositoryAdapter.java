@@ -34,7 +34,7 @@ public class JpaCartRepositoryAdapter implements CartRepository {
 
 	@Override
 	public Optional<Cart> findByUserId(UUID userId) {
-		return jpaCartRepository.findByUserId(userId).map(this::toDomain);
+		return jpaCartRepository.findByUserId(userId).map(entity -> toDomain(entity));
 	}
 
 	@Override
@@ -51,7 +51,7 @@ public class JpaCartRepositoryAdapter implements CartRepository {
 
 	private Cart toDomain(CartEntity entity) {
 		return Cart.builder().cartId(entity.getId()).userId(entity.getUser().getId())
-				.items(entity.getItems().stream().map(this::itemToDomain).collect(Collectors.toList()))
+				.items(entity.getItems().stream().map(itemEntity -> itemToDomain(itemEntity)).collect(Collectors.toList()))
 				.createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
 	}
 

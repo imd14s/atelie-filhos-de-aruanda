@@ -15,9 +15,9 @@ public final class DriverConfigReader {
 		}
 		try {
 			return new BigDecimal(String.valueOf(value));
-		} catch (Exception e) {
-			throw new IllegalArgumentException("Config inválida para '" + configKey + "': valor='" + value + "'");
-		}
+        } catch (Exception exception) {
+            throw new IllegalArgumentException("Config inválida para '" + configKey + "': valor='" + value + "'");
+        }
 	}
 
 	public static String optionalString(Map<String, Object> config, String configKey, String defaultValue) {
@@ -51,8 +51,8 @@ public static BigDecimal requireMoney(Object value, String fieldName) {
       return bigDecimalValue;
     try {
       return new BigDecimal(String.valueOf(value));
-    } catch (Exception e) {
-      throw new IllegalArgumentException("Campo inválido '" + fieldName + "': valor='" + value + "'");
-    }
+        } catch (Exception exception) {
+            throw new IllegalArgumentException("Campo inválido '" + fieldName + "': valor='" + value + "'");
+        }
   }
 }

@@ -51,8 +51,8 @@ public class ValidCNPJValidator implements ConstraintValidator<ValidCNPJ, String
 		// Apenas aplica para CNPJs puramente numéricos
 		if (!cnpj.matches("\\d{14}"))
 			return false;
-		char firstDigit = cnpj.charAt(0);
-		return cnpj.chars().allMatch(c -> c == firstDigit);
+    char firstDigit = cnpj.charAt(0);
+    return cnpj.chars().allMatch(documentChar -> documentChar == firstDigit);
 	}
 
 	private boolean validateCheckDigits(String cnpj) {
@@ -83,7 +83,7 @@ public class ValidCNPJValidator implements ConstraintValidator<ValidCNPJ, String
 			int secondCheckDigit = remainder < 2 ? 0 : 11 - remainder;
 
 			return Character.getNumericValue(cnpj.charAt(13)) == secondCheckDigit;
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			return false;
 		}
 	}

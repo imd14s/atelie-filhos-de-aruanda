@@ -167,8 +167,8 @@ public class CheckoutService {
 					paymentService.saveCard(mpCustomerId, request.paymentToken());
 					log.info("Solicitação de salvamento de cartão enviada.");
 				}
-			} catch (Exception e) {
-				log.error("Erro ao salvar cartão: {}", e.getMessage());
+			} catch (Exception exception) {
+				log.error("Erro ao salvar cartão: {}", exception.getMessage());
 			}
 		}
 	}

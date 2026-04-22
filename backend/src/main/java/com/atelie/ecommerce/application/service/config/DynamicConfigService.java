@@ -61,7 +61,7 @@ public class DynamicConfigService {
 			return defaultValue;
 		try {
 			return Long.parseLong(configValue);
-		} catch (NumberFormatException e) {
+        } catch (NumberFormatException exception) {
 			return defaultValue;
 		}
 	}

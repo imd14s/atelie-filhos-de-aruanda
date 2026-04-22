@@ -28,7 +28,7 @@ public class Product {
 	public List<String> getImages() {
 		if (media == null)
 			return java.util.Collections.emptyList();
-		return media.stream().filter(m -> !"VIDEO".equals(m.getType())).map(ProductMedia::getUrl).toList();
+        return media.stream().filter(mediaItem -> !"VIDEO".equals(mediaItem.getType())).map(ProductMedia::getUrl).toList();
 	}
 
 	private List<ProductVariant> variants;

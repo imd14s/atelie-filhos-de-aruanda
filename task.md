@@ -57,7 +57,8 @@ mvn -U org.openrewrite.maven:rewrite-maven-plugin:run \
 ## 📋 Checklist de Execução
 
 ### 🏗️ Fase 1: Ajuste de Governança (PMD & Checkstyle)
-- [x] Atualizar `pmd.xml` para exigir 4+ caracteres com whitelist estrita (`id`, `sku`, `cep`, `log`, `url`).
+- [x] Atualizar `pmd.xml` para exigir 4+ caracteres com whitelist estrita (`id`, `sku`, `cep`, `log`, `url`, `cpf`).
+- [x] Atualizar `pmd.xml` para ignorar constantes de enum (UPPER_CASE).
 - [x] Atualizar `checkstyle.xml` para sincronizar as regras de nomenclatura.
 
 ---
@@ -69,22 +70,22 @@ mvn -U org.openrewrite.maven:rewrite-maven-plugin:run \
 cd /home/imdias/workspace/AtelieFilhosDeAruanda-/backend
 mvn pmd:pmd pmd:check 2>&1 | tee pmd-report.txt
 ```
-- [ ] Executar comando acima
-- [ ] Analisar relatório `target/pmd.xml` ou `pmd-report.txt`
-- [ ] Extrair lista completa de violações por categoria:
-  - [ ] Variáveis locais (1-3 letras)
-  - [ ] Parâmetros de método (1-3 letras)
-  - [ ] Campos de classe (1-3 letras)
-  - [ ] Variáveis em lambdas (ex: `p ->`)
-  - [ ] Variáveis em try-catch (ex: `e`)
-  - [ ] Variáveis em loops (ex: `i`, `j`, `k`)
+- [x] Executar comando acima
+- [x] Analisar relatório `target/pmd.xml` ou `pmd-report.txt`
+- [x] Extrair lista completa de violações por categoria:
+  - [x] Variáveis locais (1-3 letras)
+  - [x] Parâmetros de método (1-3 letras)
+  - [x] Campos de classe (1-3 letras)
+  - [x] Variáveis em lambdas (ex: `p ->`)
+  - [x] Variáveis em try-catch (ex: `e`)
+  - [x] Variáveis em loops (ex: `i`, `j`, `k`)
 
 #### 2.2 Criar plano de renomeação
 Criar arquivo `refactoring-plan.md` com:
 - Arquivo origem → linha → variável atual → variável sugerida
 - Priorização por impacto (número de ocorrências)
 
-- [ ] Criar `refactoring-plan.md`
+- [x] Criar `refactoring-plan.md`
 
 ---
 

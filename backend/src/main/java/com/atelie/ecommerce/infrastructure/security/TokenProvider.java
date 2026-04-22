@@ -49,12 +49,12 @@ public class TokenProvider {
 		var builder = Jwts.builder().setSubject(userPrincipal.getUsername()).setIssuedAt(new Date())
 				.setExpiration(new Date(System.currentTimeMillis() + expirationMs)).claim(rolesClaim, roles);
 
-		if (userPrincipal instanceof UserPrincipal up) {
-			builder.claim("uid", up.getId());
-			builder.claim("name", up.getName());
-			builder.claim("photoUrl", up.getPhotoUrl());
-			builder.claim("subscribedNewsletter", up.isSubscribedNewsletter());
-		}
+    if (userPrincipal instanceof UserPrincipal principal) {
+      builder.claim("uid", principal.getId());
+      builder.claim("name", principal.getName());
+      builder.claim("photoUrl", principal.getPhotoUrl());
+      builder.claim("subscribedNewsletter", principal.isSubscribedNewsletter());
+    }
 
 		return builder.signWith(signingKey, SignatureAlgorithm.HS256).compact();
 	}

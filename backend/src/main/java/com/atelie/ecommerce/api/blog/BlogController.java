@@ -57,23 +57,23 @@ public class BlogController {
 	@GetMapping("/posts/{id}")
 	@Operation(summary = "Buscar artigo por ID")
 	public ResponseEntity<BlogPostResponse> getPostById(@PathVariable UUID id) {
-		var detail = blogService.getPostById(id);
-		return ResponseEntity.ok(blogMapper.toResponse(detail.post(),
-				detail.products().stream()
-						.map(p -> BlogPostProductDto.builder().productId(p.productId()).position(p.position())
-								.name(p.name()).price(p.price()).imageUrl(p.imageUrl()).build())
-						.collect(Collectors.toList())));
+        var detail = blogService.getPostById(id);
+        return ResponseEntity.ok(blogMapper.toResponse(detail.post(),
+            detail.products().stream()
+                .map(blogProduct -> BlogPostProductDto.builder().productId(blogProduct.productId()).position(blogProduct.position())
+                    .name(blogProduct.name()).price(blogProduct.price()).imageUrl(blogProduct.imageUrl()).build())
+                .collect(Collectors.toList())));
 	}
 
 	@GetMapping("/posts/slug/{slug}")
 	@Operation(summary = "Buscar artigo por slug")
 	public ResponseEntity<BlogPostResponse> getPostBySlug(@PathVariable String slug) {
-		var detail = blogService.getPostBySlug(slug);
-		return ResponseEntity.ok(blogMapper.toResponse(detail.post(),
-				detail.products().stream()
-						.map(p -> BlogPostProductDto.builder().productId(p.productId()).position(p.position())
-								.name(p.name()).price(p.price()).imageUrl(p.imageUrl()).build())
-						.collect(Collectors.toList())));
+        var detail = blogService.getPostBySlug(slug);
+        return ResponseEntity.ok(blogMapper.toResponse(detail.post(),
+            detail.products().stream()
+                .map(blogProduct -> BlogPostProductDto.builder().productId(blogProduct.productId()).position(blogProduct.position())
+                    .name(blogProduct.name()).price(blogProduct.price()).imageUrl(blogProduct.imageUrl()).build())
+                .collect(Collectors.toList())));
 	}
 
 	@GetMapping("/posts/{postId}/comments")

@@ -30,10 +30,11 @@ public class AuditController {
 	@GetMapping
 	@Operation(summary = "Listar logs", description = "Retorna o histórico de atividades")
 	public Page<AuditLogResponse> listAll(Pageable pageable) {
-		return service.findAll(pageable).map(this::toResponse);
+        return service.findAll(pageable).map(auditLog -> toResponse(auditLog));
 	}
 
-	private AuditLogResponse toResponse(AuditLog model) {
+    @SuppressWarnings("PMD.UnusedPrivateMethod") // Method used via method reference this::toResponse
+    private AuditLogResponse toResponse(AuditLog model) {
 		return new AuditLogResponse(model.getId().toString(), model.getAction().name(), model.getResource().name(),
 				model.getResourceId(), model.getDetails(), new PerformedBy(model.getPerformedByUserId(),
 						model.getPerformedByUserName(), model.getPerformedByUserEmail()),

@@ -51,8 +51,8 @@ public abstract class GenericWebhookDriver implements ServiceDriver {
 					result.put("status", response.get("status"));
 			}
 			return result;
-		} catch (Exception e) {
-			return Map.of("error", true, "message", e.getMessage());
-		}
+        } catch (Exception exception) {
+            return Map.of("error", true, "message", exception.getMessage());
+        }
 	}
 }

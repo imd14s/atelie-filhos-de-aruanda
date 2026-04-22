@@ -99,7 +99,7 @@ public class ProductEntity {
 
 	public ProductVariantEntity getMainVariant() {
 		if (parentVariantId != null) {
-			return variants.stream().filter(v -> Objects.equals(v.getId(), parentVariantId)).findFirst()
+            return variants.stream().filter(productVariant -> Objects.equals(productVariant.getId(), parentVariantId)).findFirst()
 					.orElse(variants.isEmpty() ? null : variants.get(0));
 		}
 		return variants.stream().filter(ProductVariantEntity::getIsMain).findFirst()
@@ -130,28 +130,28 @@ public class ProductEntity {
 		if (main != null && main.getImageUrl() != null)
 			return main.getImageUrl();
 
-		Optional<ProductMediaEntity> cover = media.stream().filter(m -> Boolean.TRUE.equals(m.getIsCover()))
+        Optional<ProductMediaEntity> cover = media.stream().filter(mediaItem -> Boolean.TRUE.equals(mediaItem.getIsCover()))
 				.findFirst();
 		if (cover.isPresent())
 			return cover.get().getUrl();
 
-		return media.stream().filter(m -> "IMAGE".equals(m.getType()))
-				.sorted(Comparator.comparingInt(ProductMediaEntity::getSortOrder)).map(ProductMediaEntity::getUrl)
-				.findFirst().orElse(null);
+        return media.stream().filter(mediaItem -> "IMAGE".equals(mediaItem.getType()))
+            .sorted(Comparator.comparingInt(ProductMediaEntity::getSortOrder)).map(ProductMediaEntity::getUrl)
+            .findFirst().orElse(null);
 	}
 
 	public Integer calculateTotalStock() {
 		if (variants == null || variants.isEmpty())
 			return 0;
 		return variants.stream().filter(ProductVariantEntity::getActive)
-				.map(v -> v.getStock() != null ? v.getStock() : 0).reduce(0, Integer::sum);
+            .map(productVariant -> productVariant.getStock() != null ? productVariant.getStock() : 0).reduce(0, Integer::sum);
 	}
 
-	public Set<String> getImages() {
-		return media.stream().filter(m -> "IMAGE".equals(m.getType()))
-				.sorted(Comparator.comparingInt(ProductMediaEntity::getSortOrder)).map(ProductMediaEntity::getUrl)
-				.collect(Collectors.toCollection(LinkedHashSet::new));
-	}
+    public Set<String> getImages() {
+        return media.stream().filter(mediaItem -> "IMAGE".equals(mediaItem.getType()))
+            .sorted(Comparator.comparingInt(ProductMediaEntity::getSortOrder)).map(ProductMediaEntity::getUrl)
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
 
 	@Transient
 	public String getFirstImageUrl() {

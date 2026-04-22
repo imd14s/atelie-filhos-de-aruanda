@@ -142,9 +142,9 @@ public class MelhorEnvioDriver implements ServiceDriver {
 
 			return Map.of("shipment_id", labelId, "status", "created");
 
-		} catch (Exception e) {
-			return error("Erro ao criar envio: " + e.getMessage());
-		}
+        } catch (Exception exception) {
+            return error("Erro ao criar envio: " + exception.getMessage());
+        }
 	}
 
 	private Map<String, Object> executeCreateReverseLabel(Map<String, Object> request, Map<String, Object> config) {
@@ -227,9 +227,9 @@ public class MelhorEnvioDriver implements ServiceDriver {
 			// 3. Resultado
 			return Map.of("label_id", labelId, "status", "pending");
 
-		} catch (Exception e) {
-			return error("Erro ao gerar logística reversa: " + e.getMessage());
-		}
+        } catch (Exception exception) {
+            return error("Erro ao gerar logística reversa: " + exception.getMessage());
+        }
 	}
 
 	private Map<String, Object> executeCalculate(Map<String, Object> request, Map<String, Object> config) {
@@ -271,9 +271,9 @@ public class MelhorEnvioDriver implements ServiceDriver {
 					try {
 						productId = (UUID) itemObj.getClass().getMethod("getProductId").invoke(itemObj);
 						Object quantityObj = itemObj.getClass().getMethod("getQuantity").invoke(itemObj);
-						quantity = (quantityObj instanceof Number n) ? n.intValue() : 1;
-					} catch (Exception e) {
-					}
+        quantity = (quantityObj instanceof Number carrierName) ? carrierName.intValue() : 1;
+            } catch (Exception reflectionException) {
+            }
 				}
 
 				if (productId != null) {
@@ -340,7 +340,7 @@ public class MelhorEnvioDriver implements ServiceDriver {
 			// 2. Chamada à API
 			List<Map<String, Object>> responses = melhorEnvioClient.calculate(baseUrl, token, apiRequest);
 			log.info("[DEBUG] Melhor Envio - Respostas recebidas ({}): {}", responses.size(),
-					responses.stream().map(r -> r.get("name")).collect(Collectors.toList()));
+					responses.stream()            .map(apiResponse -> apiResponse.get("name")).collect(Collectors.toList()));
 
 			// 3. Filtragem e Aplicação de Regras (Frete Grátis via SpEL)
 			BigDecimal subtotal = DriverConfigReader.requireMoney(request.get("subtotal"), "subtotal");
@@ -348,46 +348,46 @@ public class MelhorEnvioDriver implements ServiceDriver {
 			// Lendo as regras diretamente do config injetado (via configJson do Painel)
 			Map<String, Object> rules = (Map<String, Object>) config.get("rules");
 
-			List<Map<String, Object>> filtered = responses.stream().filter(r -> r.get("error") == null)
-					.filter(r -> r.get("price") != null).filter(r -> {
-						if (allowedCarriers.isEmpty())
-							return true;
+        List<Map<String, Object>> filtered = responses.stream().filter(apiResponse -> apiResponse.get("error") == null)
+            .filter(apiResponse -> apiResponse.get("price") != null).filter(apiResponse -> {
+                if (allowedCarriers.isEmpty())
+                    return true;
 
-						String carrierName = r.get("name").toString().trim().toLowerCase();
-						String companyName = "";
-						if (r.get("company") instanceof Map) {
-							Map<String, Object> company = (Map<String, Object>) r.get("company");
-							if (company.get("name") != null) {
-								companyName = company.get("name").toString().trim().toLowerCase();
-							}
-						}
+                String carrierName = apiResponse.get("name").toString().trim().toLowerCase();
+                String companyName = "";
+                if (apiResponse.get("company") instanceof Map) {
+                    Map<String, Object> company = (Map<String, Object>) apiResponse.get("company");
+                    if (company.get("name") != null) {
+                        companyName = company.get("name").toString().trim().toLowerCase();
+                    }
+                }
 
-						final String finalCarrier = carrierName;
-						final String finalCompany = companyName;
+                final String finalCarrier = carrierName;
+                final String finalCompany = companyName;
 
-						return allowedCarriers.stream().anyMatch(allowed -> {
-							String allowedStr = allowed.trim().toLowerCase();
-							// Match exato ou parcial no nome do serviço (ex: ".Package")
-							// ou no nome da empresa (ex: "Jadlog")
-							return finalCarrier.contains(allowedStr) || allowedStr.contains(finalCarrier)
-									|| finalCompany.contains(allowedStr) || allowedStr.contains(finalCompany);
-						});
-					}).map(r -> {
-						Map<String, Object> option = new HashMap<>();
-						String name = r.get("name").toString();
+                return allowedCarriers.stream().anyMatch(allowed -> {
+                    String allowedStr = allowed.trim().toLowerCase();
+                    // Match exato ou parcial no nome do serviço (ex: ".Package")
+                    // ou no nome da empresa (ex: "Jadlog")
+                    return finalCarrier.contains(allowedStr) || allowedStr.contains(finalCarrier)
+                        || finalCompany.contains(allowedStr) || allowedStr.contains(finalCompany);
+                });
+            }).map(apiResponse -> {
+                Map<String, Object> option = new HashMap<>();
+                String name = apiResponse.get("name").toString();
 
-						// Prefixar o nome da empresa para melhor legibilidade (ex: "Jadlog .Package")
-						if (r.get("company") instanceof Map) {
-							Map<String, Object> company = (Map<String, Object>) r.get("company");
-							if (company.get("name") != null) {
-								String companyName = company.get("name").toString();
-								if (!name.toLowerCase().contains(companyName.toLowerCase())) {
-									name = companyName + " " + name;
-								}
-							}
-						}
+                // Prefixar o nome da empresa para melhor legibilidade (ex: "Jadlog .Package")
+                if (apiResponse.get("company") instanceof Map) {
+                    Map<String, Object> company = (Map<String, Object>) apiResponse.get("company");
+                if (company.get("name") != null) {
+                    String companyName = company.get("name").toString();
+                    if (!name.toLowerCase().contains(companyName.toLowerCase())) {
+                        name = companyName + " " + name;
+                    }
+                }
+            }
 
-						BigDecimal originalPrice = toBigDecimal(r.get("price"));
+            BigDecimal originalPrice = toBigDecimal(apiResponse.get("price"));
 
 						boolean isFree = false;
 						if (rules != null && !rules.isEmpty()) {
@@ -400,7 +400,7 @@ public class MelhorEnvioDriver implements ServiceDriver {
 						option.put("name", name);
 						option.put("price", isFree ? BigDecimal.ZERO : originalPrice);
 						option.put("original_price", originalPrice);
-						option.put("delivery_time", r.get("delivery_time"));
+      option.put("delivery_time", apiResponse.get("delivery_time"));
 						option.put("free_shipping", isFree);
 						return option;
 					}).collect(Collectors.toList());
@@ -421,10 +421,10 @@ public class MelhorEnvioDriver implements ServiceDriver {
 
 			return result;
 
-		} catch (Exception e) {
-			log.error("[DEBUG] Erro no cálculo de frete Melhor Envio: {}", e.getMessage(), e);
-			return error(e.getMessage());
-		}
+        } catch (Exception exception) {
+            log.error("[DEBUG] Erro no cálculo de frete Melhor Envio: {}", exception.getMessage(), exception);
+            return error(exception.getMessage());
+        }
 	}
 
 	private BigDecimal toBigDecimal(Object value) {
@@ -434,9 +434,9 @@ public class MelhorEnvioDriver implements ServiceDriver {
 			return (BigDecimal) value;
 		try {
 			return new BigDecimal(value.toString());
-		} catch (Exception e) {
-			return BigDecimal.ZERO;
-		}
+        } catch (Exception conversionException) {
+            return BigDecimal.ZERO;
+        }
 	}
 
 	private Map<String, Object> error(String errorMessage) {

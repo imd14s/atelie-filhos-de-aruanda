@@ -80,8 +80,8 @@ public class ServiceOrchestrator {
 			return (BigDecimal) value;
 		try {
 			return new BigDecimal(value.toString());
-		} catch (Exception e) {
-			return BigDecimal.ZERO;
-		}
+        } catch (Exception exception) {
+            return BigDecimal.ZERO;
+        }
 	}
 }

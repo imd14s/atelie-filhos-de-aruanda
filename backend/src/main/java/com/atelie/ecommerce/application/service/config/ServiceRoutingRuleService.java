@@ -79,8 +79,8 @@ public class ServiceRoutingRuleService {
 				String expr = root.get("expression").asText();
 				parser.parseExpression(expr);
 			}
-		} catch (Exception e) {
-			throw new IllegalArgumentException("Erro de Sintaxe SpEL ou JSON: " + e.getMessage());
-		}
+        } catch (Exception exception) {
+            throw new IllegalArgumentException("Erro de Sintaxe SpEL ou JSON: " + exception.getMessage());
+        }
 	}
 }

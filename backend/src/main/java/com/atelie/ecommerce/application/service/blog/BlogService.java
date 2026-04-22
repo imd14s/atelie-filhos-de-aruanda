@@ -127,9 +127,9 @@ public class BlogService {
 		blogRepository.deleteCategory(categoryId);
 	}
 
-	private BlogCategory getOrCreateOthersCategory() {
-		return blogRepository.findAllCategories(true).stream().filter(c -> "Outros".equalsIgnoreCase(c.getName()))
-				.findFirst().orElseGet(() -> {
+  private BlogCategory getOrCreateOthersCategory() {
+    return blogRepository.findAllCategories(true).stream().filter(category -> "Outros".equalsIgnoreCase(category.getName()))
+        .findFirst().orElseGet(() -> {
 					BlogCategory others = BlogCategory.builder().name("Outros").active(true).build();
 					return blogRepository.saveCategory(others);
 				});
@@ -150,10 +150,10 @@ public class BlogService {
 
 		BlogPost savedPost = blogRepository.savePost(post);
 
-		if (linkedProducts != null && !linkedProducts.isEmpty()) {
-			linkedProducts.forEach(p -> p.setPostId(savedPost.getId()));
-			blogRepository.savePostProducts(savedPost.getId(), linkedProducts);
-		}
+    if (linkedProducts != null && !linkedProducts.isEmpty()) {
+      linkedProducts.forEach(blogPost -> blogPost.setPostId(savedPost.getId()));
+      blogRepository.savePostProducts(savedPost.getId(), linkedProducts);
+    }
 
 		return getPostDetail(savedPost);
 	}
@@ -180,10 +180,10 @@ public class BlogService {
 
 		BlogPost savedPost = blogRepository.savePost(post);
 
-		if (linkedProducts != null) {
-			linkedProducts.forEach(p -> p.setPostId(savedPost.getId()));
-			blogRepository.savePostProducts(savedPost.getId(), linkedProducts);
-		}
+    if (linkedProducts != null) {
+      linkedProducts.forEach(blogPost -> blogPost.setPostId(savedPost.getId()));
+      blogRepository.savePostProducts(savedPost.getId(), linkedProducts);
+    }
 
 		return getPostDetail(savedPost);
 	}
@@ -239,8 +239,8 @@ public class BlogService {
 			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forBlogComment(
 					author != null ? author.getName() : "Anônimo", post.getTitle(), comment.getContent(), null, null);
 			staffNotificationService.notifyStaff(StaffNotificationType.NEW_BLOG_COMMENT, emailContext);
-		} catch (Exception e) {
-			log.error("Erro ao notificar staff sobre novo comentário: {}", e.getMessage());
+		} catch (Exception exception) {
+			log.error("Erro ao notificar staff sobre novo comentário: {}", exception.getMessage());
 		}
 
 		return mapToCommentDetail(savedComment);
@@ -293,8 +293,8 @@ public class BlogService {
 						user.getEmail(), comment.getId());
 			}
 
-		} catch (Exception e) {
-			log.error("[BlogService] Erro ao enviar notificação de moderação: {}", e.getMessage());
+		} catch (Exception exception) {
+			log.error("[BlogService] Erro ao enviar notificação de moderação: {}", exception.getMessage());
 		}
 	}
 
@@ -345,8 +345,8 @@ public class BlogService {
 						com.atelie.ecommerce.domain.marketing.model.AutomationType.BLOG_COMMENT_REPLY, user.getEmail(),
 						context);
 			}
-		} catch (Exception e) {
-			log.error("Erro ao enviar e-mail de resposta de comentário: {}", e.getMessage());
+		} catch (Exception exception) {
+			log.error("Erro ao enviar e-mail de resposta de comentário: {}", exception.getMessage());
 		}
 
 		return mapToCommentDetail(savedComment);
@@ -355,24 +355,24 @@ public class BlogService {
 	// --- Private Detail Helpers (Application Layer) ---
 	private BlogPostDetail getPostDetail(BlogPost post) {
 		List<BlogPostProduct> dbProducts = blogRepository.findProductsByPost(post.getId());
-		List<BlogPostDetail.BlogPostProductDetail> products = dbProducts.stream().map(p -> {
+		List<BlogPostDetail.BlogPostProductDetail> products = dbProducts.stream().map(product -> {
 			// Better approach for Record detail:
 			String name = null, imageUrl = null;
 			java.math.BigDecimal price = null;
-			var prod = productRepository.findById(p.getProductId()).orElse(null);
-			if (prod != null) {
-				name = prod.getName();
-				price = prod.getPrice();
-				imageUrl = prod.getImageUrl();
-			} else {
-				var variant = variantRepository.findById(p.getProductId()).orElse(null);
-				if (variant != null) {
-					name = variant.getName();
-					price = variant.getPrice();
-					imageUrl = variant.getImageUrl();
-				}
-			}
-			return new BlogPostDetail.BlogPostProductDetail(p.getProductId(), p.getPosition(), name, price, imageUrl);
+      var prod = productRepository.findById(product.getProductId()).orElse(null);
+      if (prod != null) {
+        name = prod.getName();
+        price = prod.getPrice();
+        imageUrl = prod.getImageUrl();
+      } else {
+        var variant = variantRepository.findById(product.getProductId()).orElse(null);
+        if (variant != null) {
+          name = variant.getName();
+          price = variant.getPrice();
+          imageUrl = variant.getImageUrl();
+        }
+      }
+      return new BlogPostDetail.BlogPostProductDetail(product.getProductId(), product.getPosition(), name, price, imageUrl);
 		}).collect(Collectors.toList());
 
 		return BlogPostDetail.builder().post(post).products(products).build();
