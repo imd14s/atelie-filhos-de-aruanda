@@ -21,8 +21,8 @@ public interface AbandonedCartPersistenceMapper {
 		if (triggers == null)
 			return java.util.Collections.emptyList();
 		return triggers.stream()
-				.map(m -> new CartTrigger(((Number) m.getOrDefault("delayInMinutes", 0)).intValue(),
-						(String) m.get("templateId"), Boolean.TRUE.equals(m.get("active"))))
+				.map(triggerMap -> new CartTrigger(((Number) triggerMap.getOrDefault("delayInMinutes", 0)).intValue(),
+						(String) triggerMap.get("templateId"), Boolean.TRUE.equals(triggerMap.get("active"))))
 				.collect(Collectors.toList());
 	}
 
@@ -30,8 +30,8 @@ public interface AbandonedCartPersistenceMapper {
 		if (triggers == null)
 			return java.util.Collections.emptyList();
 		return triggers.stream()
-				.map(t -> Map.<String, Object>of("delayInMinutes", t.delayInMinutes(), "templateId",
-						t.templateId() != null ? t.templateId() : "", "active", t.active()))
+				.map(trigger -> Map.<String, Object>of("delayInMinutes", trigger.delayInMinutes(), "templateId",
+						trigger.templateId() != null ? trigger.templateId() : "", "active", trigger.active()))
 				.collect(Collectors.toList());
 	}
 

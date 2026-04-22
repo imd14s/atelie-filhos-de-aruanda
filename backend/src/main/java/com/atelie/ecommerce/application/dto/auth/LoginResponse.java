@@ -12,14 +12,14 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @NoArgsConstructor
 @Builder
 public class LoginResponse {
-@JsonIgnore
-private String token;
+	@JsonIgnore
+	private String token;
 
-@JsonProperty("id")
-private UUID identifier;
+	@JsonProperty("id")
+	private UUID id;
 
-@JsonProperty("name")
-private String name;
+	@JsonProperty("name")
+	private String name;
 	private String email;
 	private String role;
 	private boolean emailVerified;

@@ -51,8 +51,8 @@ public class SubscriptionPlanService {
 	@Transactional
 	public SubscriptionPlan savePlan(SubscriptionPlan domain, MultipartFile image) {
 
-		if (domain.getPlanId() == null) {
-			domain.setPlanId(UUID.randomUUID());
+		if (domain.getId() == null) {
+			domain.setId(UUID.randomUUID());
 		}
 
 		if (image != null && !image.isEmpty()) {
@@ -68,8 +68,8 @@ public class SubscriptionPlanService {
 		// Garante integridade das relações no domínio se necessário
 		if (domain.getFrequencyRules() != null) {
 			domain.getFrequencyRules().forEach(rule -> {
-				if (rule.getRuleId() == null)
-					rule.setRuleId(UUID.randomUUID());
+				if (rule.getId() == null)
+					rule.setId(UUID.randomUUID());
 			});
 		}
 
@@ -93,7 +93,6 @@ public class SubscriptionPlanService {
 
 	@Transactional
 	public SubscriptionPlanTemplateEntity createTemplate(UUID planId, SubscriptionPlanTemplateEntity template) {
-		SubscriptionPlan plan = getById(planId);
 		var planEntity = planRepository.findById(planId).orElseThrow();
 		template.setPlan(planEntity);
 		return templateRepository.save(template);

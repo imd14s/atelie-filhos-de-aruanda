@@ -33,7 +33,7 @@ public enum SubscriptionFrequency {
 		}
 		try {
 			return SubscriptionFrequency.valueOf(frequency.toUpperCase());
-		} catch (IllegalArgumentException e) {
+		} catch (IllegalArgumentException exception) {
 			throw new IllegalArgumentException("Frequência inválida: " + frequency);
 		}
 	}

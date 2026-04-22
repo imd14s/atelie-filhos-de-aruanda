@@ -17,7 +17,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public class UserSubscriptionItemResponse {
 
 @JsonProperty("id")
-private UUID identifier;
+private UUID id;
 	private UUID productId;
 	private UUID productVariantId;
 	private String productName;

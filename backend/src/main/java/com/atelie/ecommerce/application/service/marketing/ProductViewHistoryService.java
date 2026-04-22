@@ -47,7 +47,7 @@ public class ProductViewHistoryService {
 
 		var products = productGateway.findAllById(productIds);
 		var productMap = products.stream().collect(
-				java.util.stream.Collectors.toMap(com.atelie.ecommerce.domain.catalog.model.Product::getProductId, p -> p));
+				java.util.stream.Collectors.toMap(com.atelie.ecommerce.domain.catalog.model.Product::getId, p -> p));
 
 		return recordsPage
 				.map(history -> new com.atelie.ecommerce.domain.marketing.ProductViewHistoryRecord(history.userId(),

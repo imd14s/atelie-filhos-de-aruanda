@@ -22,7 +22,7 @@ public class ProductMediaEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     @Column(name = "id")
-    private UUID mediaId;
+    private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "product_id", nullable = false)
@@ -35,11 +35,11 @@ public class ProductMediaEntity {
     private ProductVariantEntity variant;
 
     @Column(nullable = false, length = 512)
-    private String mediaUrl;
+    private String url;
 
     @Builder.Default
     @Column(nullable = false, length = 20)
-    private String mediaType = "IMAGE"; // IMAGE, VIDEO
+    private String type = "IMAGE"; // IMAGE, VIDEO
 
     @Builder.Default
     @Column(name = "is_cover", nullable = false)
@@ -59,32 +59,14 @@ public class ProductMediaEntity {
             this.isCover = false;
         if (this.sortOrder == null)
             this.sortOrder = 0;
-        if (this.mediaType == null)
-            this.mediaType = "IMAGE";
+        if (this.type == null)
+            this.type = "IMAGE";
     }
 
     // Compatibility getters/setters
-    public UUID getId() {
-        return mediaId;
-    }
 
-    public void setId(UUID mediaId) {
-        this.mediaId = mediaId;
-    }
 
-    public String getUrl() {
-        return mediaUrl;
-    }
 
-    public void setUrl(String mediaUrl) {
-        this.mediaUrl = mediaUrl;
-    }
 
-    public String getType() {
-        return mediaType;
-    }
 
-    public void setType(String mediaType) {
-        this.mediaType = mediaType;
-    }
 }

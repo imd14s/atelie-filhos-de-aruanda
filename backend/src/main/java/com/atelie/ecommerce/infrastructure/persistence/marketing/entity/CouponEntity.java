@@ -20,10 +20,9 @@ import com.atelie.ecommerce.domain.marketing.model.Coupon.CouponType;
 @AllArgsConstructor
 public class CouponEntity {
 
-@Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    @Column(name = "id")
-    private UUID couponId;
+	@Id
+	@Column(name = "id")
+	private UUID id;
 
 	@Column(nullable = false, unique = true)
 	private String code;
@@ -78,6 +77,9 @@ public class CouponEntity {
 
 	@PrePersist
 	protected void onCreate() {
+		if (this.id == null) {
+			this.id = UUID.randomUUID();
+		}
 		if (createdAt == null)
 			createdAt = LocalDateTime.now();
 		if (updatedAt == null)

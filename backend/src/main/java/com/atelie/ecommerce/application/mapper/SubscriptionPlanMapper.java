@@ -24,8 +24,8 @@ public class SubscriptionPlanMapper {
 
 		if (entity.getFrequencyRules() != null) {
 			builder.frequencyRules(entity.getFrequencyRules().stream()
-					.map(r -> SubscriptionPlan.SubscriptionFrequencyRule.builder().id(r.getId())
-							.frequency(r.getFrequency()).discountPercentage(r.getDiscountPercentage()).build())
+					.map(rule -> SubscriptionPlan.SubscriptionFrequencyRule.builder().id(rule.getId())
+							.frequency(rule.getFrequency()).discountPercentage(rule.getDiscountPercentage()).build())
 					.collect(Collectors.toList()));
 		} else {
 			builder.frequencyRules(Collections.emptyList());
@@ -33,10 +33,10 @@ public class SubscriptionPlanMapper {
 
 		if (entity.getProducts() != null) {
 			builder.products(entity.getProducts().stream()
-					.map(p -> SubscriptionPlan.SubscriptionPlanProduct.builder()
-							.productId(p.getProduct() != null ? p.getProduct().getId() : null)
-							.productName(p.getProduct() != null ? p.getProduct().getName() : null).price(p.getPrice())
-							.quantity(p.getQuantity()).build())
+					.map(product -> SubscriptionPlan.SubscriptionPlanProduct.builder()
+							.productId(product.getProduct() != null ? product.getProduct().getId() : null)
+							.productName(product.getProduct() != null ? product.getProduct().getName() : null).price(product.getPrice())
+							.quantity(product.getQuantity()).build())
 					.collect(Collectors.toList()));
 		} else {
 			builder.products(Collections.emptyList());

@@ -18,7 +18,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public class BlogPostResponse {
 
 @JsonProperty("id")
-private UUID identifier;
+private UUID id;
 	private String title;
 	private String slug;
 	private String content; // Rich Text

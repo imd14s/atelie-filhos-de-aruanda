@@ -23,16 +23,8 @@ public class SubscriptionPlanEntity {
 
     @Id
     @Column(name = "id")
-    private UUID planId;
+    private UUID id;
  
-    public UUID getId() {
-        return planId;
-    }
-
-    public void setId(UUID id) {
-        this.planId = id;
-    }
-
 	@Column(nullable = false)
 	private String type; // FIXED, CUSTOM, CUSTOMIZABLE
 
@@ -101,8 +93,8 @@ public class SubscriptionPlanEntity {
 
     @PrePersist
     protected void onCreate() {
-        if (planId == null)
-            planId = UUID.randomUUID();
+        if (id == null)
+            id = UUID.randomUUID();
 		createdAt = LocalDateTime.now();
 		updatedAt = LocalDateTime.now();
 		if (active == null)

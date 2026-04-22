@@ -19,7 +19,7 @@ public class UserAddressEntity {
 
     @Id
     @Column(name = "id", updatable = false)
-    private UUID addressId;
+    private UUID id;
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "user_id", nullable = false, updatable = false)
@@ -60,8 +60,8 @@ public class UserAddressEntity {
 
     @PrePersist
     protected void onCreate() {
-        if (addressId == null)
-            addressId = UUID.randomUUID();
+        if (id == null)
+            id = UUID.randomUUID();
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
         if (isDefault == null)
@@ -78,11 +78,5 @@ public class UserAddressEntity {
     }
 
     // Compatibility getters/setters
-    public UUID getId() {
-        return addressId;
-    }
 
-    public void setId(UUID addressId) {
-        this.addressId = addressId;
-    }
 }

@@ -44,7 +44,7 @@ public class UserPromotionService {
 		Role newRole;
 		try {
 			newRole = Role.valueOf(newRoleStr);
-		} catch (IllegalArgumentException e) {
+		} catch (IllegalArgumentException exception) {
 			throw new BusinessException("Papel de destino inválido: " + newRoleStr);
 		}
 

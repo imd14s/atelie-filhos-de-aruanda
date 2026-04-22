@@ -42,7 +42,7 @@ public class ValidMediaUrlValidator implements ConstraintValidator<ValidMediaUrl
 			}
 
 			return true;
-		} catch (MalformedURLException e) {
+		} catch (MalformedURLException exception) {
 			return false;
 		}
 	}

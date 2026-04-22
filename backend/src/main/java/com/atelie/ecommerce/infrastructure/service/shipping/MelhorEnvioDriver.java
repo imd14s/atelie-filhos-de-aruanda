@@ -240,12 +240,12 @@ public class MelhorEnvioDriver implements ServiceDriver {
 
 			String originZipCode = DriverConfigReader.requireString(config, "zipCode");
 			List<String> allowedCarriers = (List<String>) config.getOrDefault("allowedCarriers",
-					Collections.emptyList());
+					java.util.Collections.emptyList());
 			log.info("[DEBUG] Melhor Envio - Transportadoras permitidas (config): {}", allowedCarriers);
 
 			String destinationZipCode = (String) request.get("cep");
 			List<Map<String, Object>> items = (List<Map<String, Object>>) request.getOrDefault("items",
-					Collections.emptyList());
+					java.util.Collections.emptyList());
 
 			if (items.isEmpty())
 				return error("Carrinho vazio");

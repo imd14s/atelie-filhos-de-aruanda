@@ -15,7 +15,7 @@ public class AffiliatePersistenceMapper {
 		if (entity == null)
 			return null;
 
- return Affiliate.builder().affiliateId(entity.getId()).userId(entity.getUserId()).name(entity.getName())
+ return Affiliate.builder().id(entity.getId()).userId(entity.getUserId()).name(entity.getName())
 				.email(entity.getEmail()).status(toAffiliateStatus(entity.getStatus())).code(entity.getCode())
 				.commissionRate(entity.getCommissionRate()).appliedAt(entity.getAppliedAt())
 				.approvedAt(entity.getApprovedAt()).rejectedAt(entity.getRejectedAt())
@@ -31,7 +31,7 @@ public class AffiliatePersistenceMapper {
 			return null;
 
 		AffiliateEntity entity = new AffiliateEntity();
- entity.setAffiliateId(domain.getAffiliateId());
+ entity.setId(domain.getId());
  entity.setUserId(domain.getUserId());
 		entity.setName(domain.getName());
 		entity.setEmail(domain.getEmail());
@@ -59,7 +59,7 @@ public class AffiliatePersistenceMapper {
 		if (entity == null)
 			return null;
 
- return AffiliateCoupon.builder().affiliateCouponId(entity.getId()).affiliateId(entity.getAffiliateId())
+ return AffiliateCoupon.builder().id(entity.getId()).id(entity.getId())
 				.couponId(entity.getCouponId()).discountPercentage(entity.getDiscountPercentage())
 				.createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
 	}
@@ -69,8 +69,8 @@ public class AffiliatePersistenceMapper {
 			return null;
 
  AffiliateCouponEntity entity = new AffiliateCouponEntity();
- entity.setId(domain.getAffiliateCouponId());
- entity.setAffiliateId(domain.getAffiliateId());
+ entity.setId(domain.getId());
+ entity.setId(domain.getId());
 		entity.setCouponId(domain.getCouponId());
 		entity.setDiscountPercentage(domain.getDiscountPercentage());
 		entity.setCreatedAt(domain.getCreatedAt());
@@ -83,7 +83,7 @@ public class AffiliatePersistenceMapper {
 		if (entity == null)
 			return null;
 
- return AffiliateCommission.builder().commissionId(entity.getId()).affiliateId(entity.getAffiliateId())
+ return AffiliateCommission.builder().id(entity.getId()).id(entity.getId())
 				.orderId(entity.getOrderId()).value(entity.getValue()).status(toCommissionStatus(entity.getStatus()))
 				.availableAt(entity.getAvailableAt()).paidAt(entity.getPaidAt()).cancelledAt(entity.getCancelledAt())
 				.cancellationReason(entity.getCancellationReason()).createdAt(entity.getCreatedAt())
@@ -95,8 +95,8 @@ public class AffiliatePersistenceMapper {
 			return null;
 
  AffiliateCommissionEntity entity = new AffiliateCommissionEntity();
- entity.setId(domain.getCommissionId());
- entity.setAffiliateId(domain.getAffiliateId());
+ entity.setId(domain.getId());
+ entity.setId(domain.getId());
 		entity.setOrderId(domain.getOrderId());
 		entity.setValue(domain.getValue());
 		entity.setStatus(domain.getStatus() != null ? domain.getStatus().name() : null);
@@ -114,7 +114,7 @@ public class AffiliatePersistenceMapper {
 		if (entity == null)
 			return null;
 
- return AffiliateSupportMessage.builder().messageId(entity.getId()).affiliateId(entity.getAffiliateId())
+ return AffiliateSupportMessage.builder().id(entity.getId()).id(entity.getId())
 				.message(entity.getMessage()).response(entity.getResponse())
 				.status(toSupportMessageStatus(entity.getStatus())).respondedAt(entity.getRespondedAt())
 				.createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
@@ -125,8 +125,8 @@ public class AffiliatePersistenceMapper {
 			return null;
 
  AffiliateSupportMessageEntity entity = new AffiliateSupportMessageEntity();
- entity.setId(domain.getMessageId());
- entity.setAffiliateId(domain.getAffiliateId());
+ entity.setId(domain.getId());
+ entity.setId(domain.getId());
 		entity.setMessage(domain.getMessage());
 		entity.setResponse(domain.getResponse());
 		entity.setStatus(domain.getStatus() != null ? domain.getStatus().name() : null);

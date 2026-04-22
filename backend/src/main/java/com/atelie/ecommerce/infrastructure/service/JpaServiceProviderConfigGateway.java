@@ -68,7 +68,7 @@ if (cache.containsKey(cacheKey)) {
     }
 
 		log.debug("[DEBUG] Cache miss para {}. Buscando no banco...", cacheKey);
-		UUID providerId = providerRepo.findByCode(providerCode).map(p -> p.getId()).orElse(null);
+		UUID providerId = providerRepo.findByCode(providerCode).map(provider -> provider.getId()).orElse(null);
 		if (providerId == null) {
 			log.warn("[DEBUG] Provedor não encontrado para código: {}", providerCode);
 			return Optional.empty();
@@ -76,18 +76,18 @@ if (cache.containsKey(cacheKey)) {
 
 		Optional<String> json = configRepo
 				.findTopByProviderIdAndEnvironmentIgnoreCaseOrderByVersionDesc(providerId, envSearch)
-				.map(c -> c.getConfigJson());
+				.map(config -> config.getConfigJson());
 
 		if (json.isPresent()) {
 			log.info("[DEBUG] Config encontrada para {} (Versão: {}).", providerCode,
 					configRepo.findTopByProviderIdAndEnvironmentIgnoreCaseOrderByVersionDesc(providerId, envSearch)
-							.map(c -> c.getVersion()).orElse(0));
+							.map(config -> config.getVersion()).orElse(0));
 		} else {
 			log.warn("[DEBUG] Nenhuma config encontrada para {} (ID: {}) no ambiente {}", providerCode, providerId,
 					environment);
 		}
 
-		json.ifPresent(j -> cache.put(cacheKey, j));
+		json.ifPresent(jsonString -> cache.put(cacheKey, jsonString));
 		if (lastUpdate.equals(LocalDateTime.MIN))
 			lastUpdate = LocalDateTime.now(clock);
 		return json;
@@ -147,9 +147,15 @@ if (cache.containsKey(cacheKey)) {
 			com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderConfigEntity entity) {
 		if (entity == null)
 			return null;
-		return com.atelie.ecommerce.domain.service.model.ServiceProviderConfig.builder().configId(entity.getId())
-				.providerId(entity.getProviderId()).environment(entity.getEnvironment()).version(entity.getVersion())
-				.active(entity.isActive()).providerCode(entity.getProviderCode()).configJson(entity.getConfigJson())
-				.updatedAt(entity.getUpdatedAt()).build();
+		return com.atelie.ecommerce.domain.service.model.ServiceProviderConfig.builder()
+				.id(entity.getId())
+				.providerId(entity.getProviderId())
+				.environment(entity.getEnvironment())
+				.version(entity.getVersion())
+				.active(entity.isActive())
+				.providerCode(entity.getProviderCode())
+				.configJson(entity.getConfigJson())
+				.updatedAt(entity.getUpdatedAt())
+				.build();
 	}
 }

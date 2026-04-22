@@ -9,23 +9,18 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/**
- * Modelo de Domínio que representa um item no carrinho. No Ateliê Filhos de
- * Aruanda, o domínio carrega as informações essenciais para o negócio e para a
- * visualização, desacoplando-se de Entidades JPA.
- */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class CartItem {
- private UUID itemId;
- private UUID cartIdentifier;
+	private UUID id;
+	private UUID cartId;
 	private UUID productId;
 	private UUID variantId;
 	private String productName;
-	private BigDecimal price; // Adicionado para suportar visualização desacoplada
-	private String imageUrl; // Adicionado para suportar visualização desacoplada
+	private BigDecimal price;
+	private String imageUrl;
 	private Integer quantity;
 	private LocalDateTime addedAt;
 }

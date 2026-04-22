@@ -65,7 +65,7 @@ public class CategoryController {
 	@Operation(summary = "Buscar categoria por ID", description = "Retorna uma categoria específica (público)")
 	@ApiResponses({@ApiResponse(responseCode = "200", description = "Categoria encontrada"),
 			@ApiResponse(responseCode = "404", description = "Categoria não encontrada")})
-	public CategoryResponse getById(@PathVariable java.util.UUID entityId) {
+	public CategoryResponse getById(@PathVariable java.util.UUID id) {
 		com.atelie.ecommerce.domain.catalog.model.Category category = service.findById(id);
 		return mapToResponse(category);
 	}
@@ -77,7 +77,7 @@ public class CategoryController {
 	@ApiResponses({@ApiResponse(responseCode = "204", description = "Categoria removida com sucesso"),
 			@ApiResponse(responseCode = "400", description = "Categoria padrão não pode ser excluída"),
 			@ApiResponse(responseCode = "404", description = "Categoria não encontrada")})
-	public void delete(@PathVariable java.util.UUID entityId) {
+	public void delete(@PathVariable java.util.UUID id) {
 		service.delete(id);
 	}
 
@@ -87,7 +87,7 @@ public class CategoryController {
 	@ApiResponses({@ApiResponse(responseCode = "200", description = "Categoria atualizada com sucesso"),
 			@ApiResponse(responseCode = "404", description = "Categoria não encontrada"),
 			@ApiResponse(responseCode = "409", description = "Nome de categoria já em uso")})
-	public CategoryResponse update(@PathVariable java.util.UUID entityId,
+	public CategoryResponse update(@PathVariable java.util.UUID id,
 			@Valid @RequestBody CreateCategoryRequest request) {
 		var domain = new com.atelie.ecommerce.domain.catalog.category.dto.CreateCategoryRequest(request.getName(),
 				request.getActive());
@@ -96,6 +96,6 @@ public class CategoryController {
 	}
 
 	private CategoryResponse mapToResponse(com.atelie.ecommerce.domain.catalog.model.Category category) {
-		return new CategoryResponse(category.getCategoryId(), category.getName(), category.getActive());
+		return new CategoryResponse(category.getId(), category.getName(), category.getActive());
 	}
 }

@@ -44,7 +44,7 @@ public class EmailTemplateController {
 	}
 
 	@GetMapping("/{id}")
-	public EmailTemplateResponse getById(@PathVariable UUID entityId) {
+	public EmailTemplateResponse getById(@PathVariable UUID id) {
 		return EmailTemplateResponse.fromDomain(templateService.getTemplateById(id));
 	}
 
@@ -55,13 +55,13 @@ public class EmailTemplateController {
 	}
 
 	@PutMapping("/{id}")
-	public EmailTemplateResponse update(@PathVariable UUID entityId, @Valid @RequestBody EmailTemplateRequest request) {
+	public EmailTemplateResponse update(@PathVariable UUID id, @Valid @RequestBody EmailTemplateRequest request) {
 		EmailTemplate template = templateService.saveTemplate(request.toDomain(id));
 		return EmailTemplateResponse.fromDomain(template);
 	}
 
 	@DeleteMapping("/{id}")
-	public ResponseEntity<Void> delete(@PathVariable UUID entityId) {
+	public ResponseEntity<Void> delete(@PathVariable UUID id) {
 		templateService.deleteTemplate(id);
 		return ResponseEntity.noContent().build();
 	}

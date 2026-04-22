@@ -46,7 +46,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class AffiliateCoupon {
 
- private UUID affiliateCouponId;
+ private UUID id;
 	private UUID affiliateId;
 	private UUID couponId;
 	private BigDecimal discountPercentage;

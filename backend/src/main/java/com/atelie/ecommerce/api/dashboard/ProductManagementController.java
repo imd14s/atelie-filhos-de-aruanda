@@ -48,7 +48,7 @@ public class ProductManagementController {
 	 * @return Produto atualizado.
 	 */
 	@PatchMapping("/{id}/alert")
-	public ResponseEntity<ProductResponse> toggleAlert(@PathVariable UUID entityId) {
+	public ResponseEntity<ProductResponse> toggleAlert(@PathVariable UUID id) {
 		Product product = productService.toggleAlert(id);
 		return ResponseEntity.ok(productResponseMapper.toResponse(product));
 	}

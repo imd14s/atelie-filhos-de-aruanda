@@ -21,7 +21,7 @@ public class SubscriptionCustomizationEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id")
-    private UUID customizationId;
+    private UUID id;
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "user_id", nullable = false)
@@ -73,8 +73,8 @@ public class SubscriptionCustomizationEntity {
 
     @PrePersist
     protected void onCreate() {
-        if (customizationId == null)
-            customizationId = UUID.randomUUID();
+        if (id == null)
+            id = UUID.randomUUID();
 		createdAt = LocalDateTime.now();
 		updatedAt = LocalDateTime.now();
 		if (status == null)

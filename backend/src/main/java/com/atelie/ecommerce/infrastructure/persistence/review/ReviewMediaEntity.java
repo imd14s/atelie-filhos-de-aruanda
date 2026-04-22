@@ -13,7 +13,7 @@ public class ReviewMediaEntity {
 
 @Id
 @Column(name = "id")
-private UUID entityId;
+private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "review_id")

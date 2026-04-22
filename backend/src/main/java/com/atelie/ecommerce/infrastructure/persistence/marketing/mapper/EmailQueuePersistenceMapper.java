@@ -18,7 +18,7 @@ public class EmailQueuePersistenceMapper {
     public EmailQueue toDomain(EmailQueueEntity entity) {
         if (entity == null)
             return null;
-        return EmailQueue.builder().id(entity.getQueueId()).recipient(entity.getRecipient()).subject(entity.getSubject())
+        return EmailQueue.builder().id(entity.getId()).recipient(entity.getRecipient()).subject(entity.getSubject())
                 .content(entity.getContent()).priority(entity.getPriority()).status(entity.getStatus())
                 .type(entity.getType()).scheduledAt(entity.getScheduledAt()).sentAt(entity.getSentAt())
                 .lastAttemptAt(entity.getLastAttemptAt()).retryCount(entity.getRetryCount())
@@ -29,7 +29,7 @@ public class EmailQueuePersistenceMapper {
     public EmailQueueEntity toEntity(EmailQueue domain) {
         if (domain == null)
             return null;
-        return EmailQueueEntity.builder().queueId(domain.getId()).recipient(domain.getRecipient())
+        return EmailQueueEntity.builder().id(domain.getId()).recipient(domain.getRecipient())
                 .subject(domain.getSubject()).content(domain.getContent()).priority(domain.getPriority())
                 .status(domain.getStatus()).type(domain.getType()).scheduledAt(domain.getScheduledAt())
                 .sentAt(domain.getSentAt()).lastAttemptAt(domain.getLastAttemptAt()).retryCount(domain.getRetryCount())

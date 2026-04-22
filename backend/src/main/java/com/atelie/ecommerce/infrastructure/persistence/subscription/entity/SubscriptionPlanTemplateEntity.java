@@ -21,7 +21,7 @@ public class SubscriptionPlanTemplateEntity {
 @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id")
-    private UUID templateId;
+    private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "plan_id", nullable = false)
@@ -67,8 +67,8 @@ public class SubscriptionPlanTemplateEntity {
 
     @PrePersist
     protected void onCreate() {
-        if (templateId == null)
-            templateId = UUID.randomUUID();
+        if (id == null)
+            id = UUID.randomUUID();
 		createdAt = LocalDateTime.now();
 		updatedAt = LocalDateTime.now();
 		if (active == null)

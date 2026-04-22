@@ -54,14 +54,14 @@ private List<ProductVariant> mapCreateVariantsToDomain(List<ProductCreateRequest
         if (variantRequests == null)
             return new ArrayList<>();
         return variantRequests.stream()
-            .map(v -> ProductVariant.builder().productVariantId(v.getId()).productSku(v.getSku()).name(v.getName())
+            .map(v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).name(v.getName())
                 .description(v.getDescription()).price(v.getPrice()).originalPrice(v.getOriginalPrice())
                 .stock(v.getStock()).weight(v.getWeight()).height(v.getHeight()).width(v.getWidth())
                 .length(v.getLength()).color(v.getColor()).size(v.getSize()).imageUrl(v.getImageUrl())
                 .isMain(v.getIsMain())
                 .media(v.getMedia() != null
                 ? v.getMedia().stream()
-                    .map(m -> ProductMedia.builder().mediaUrl(m.getUrl()).type(m.getType())
+                    .map(m -> ProductMedia.builder().url(m.getUrl()).type(m.getType())
                     .isMain(m.getIsMain()).build())
                     .collect(Collectors.toList())
                 : new ArrayList<>())
@@ -74,7 +74,7 @@ private List<ProductVariant> mapCreateVariantsToDomain(List<ProductCreateRequest
             return new ArrayList<>();
         return variantRequests
             .stream().map(
-                v -> ProductVariant.builder().productVariantId(v.getId()).productSku(v.getSku()).name(v.getName())
+                v -> ProductVariant.builder().id(v.getId()).sku(v.getSku()).name(v.getName())
                 .description(v.getDescription()).price(v.getPrice()).originalPrice(v.getOriginalPrice())
                 .stock(v.getStock()).weight(v.getWeight()).height(v.getHeight()).width(v.getWidth())
                 .length(v.getLength()).color(
@@ -82,7 +82,7 @@ private List<ProductVariant> mapCreateVariantsToDomain(List<ProductCreateRequest
                 .size(v.getSize()).imageUrl(v.getImageUrl()).isMain(v.getIsMain())
                 .media(v.getMedia() != null
                 ? v.getMedia().stream()
-                    .map(m -> ProductMedia.builder().mediaUrl(m.getMediaUrl())
+                    .map(m -> ProductMedia.builder().url(m.getUrl())
                     .type(m.getType()).isMain(m.getIsMain()).build())
                     .collect(Collectors.toList())
                 : new ArrayList<>())

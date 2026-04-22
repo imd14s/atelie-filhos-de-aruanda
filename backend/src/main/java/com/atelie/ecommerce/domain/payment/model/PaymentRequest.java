@@ -42,7 +42,7 @@ public class PaymentRequest {
  @Getter
  @Builder
  public static class PaymentItem {
-  private final String itemIdentifier;
+  private final String id;
 		private final String title;
 		private final String description;
 		private final String categoryId;

@@ -39,7 +39,7 @@ public class ServiceProviderConfigService {
 
 		ServiceProviderConfig config = ServiceProviderConfig.builder().providerId(providerId).environment(environment)
 				.providerCode(providerCode).configJson(scrubbedJson)
-				.version(current.map(c -> c.getVersion() + 1).orElse(1)).updatedAt(LocalDateTime.now()).active(true)
+				.version(current.map(existing -> existing.getVersion() + 1).orElse(1)).updatedAt(LocalDateTime.now()).active(true)
 				.build();
 
 		ServiceProviderConfig saved = gateway.saveEntity(config);
@@ -67,7 +67,7 @@ public class ServiceProviderConfigService {
 			}
 
 			return modified ? objectMapper.writeValueAsString(dataMap) : json;
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			return json; // Em caso de erro no parse, mantém o original para não quebrar a funcionalidade
 		}
 	}

@@ -37,8 +37,8 @@ public class AdminStaffNotificationController {
 	public ResponseEntity<List<StaffUserResponse>> listStaffUsers() {
 		return ResponseEntity
 				.ok(userService.findStaffUsers().stream()
-						.map(u -> StaffUserResponse.builder().identifier(u.getUserId().toString()).name(u.getName())
-								.email(u.getEmail()).role(u.getRole() != null ? u.getRole().name() : null).build())
+						.map(user -> StaffUserResponse.builder().identifier(user.getId().toString()).name(user.getName())
+								.email(user.getEmail()).role(user.getRole() != null ? user.getRole().name() : null).build())
 						.collect(Collectors.toList()));
 	}
 
@@ -54,8 +54,8 @@ public class AdminStaffNotificationController {
 			@RequestBody List<@Valid StaffNotificationConfigRequest> configs) {
 
 		List<StaffNotificationConfig> domainConfigs = configs.stream()
-				.map(dto -> StaffNotificationConfig.builder().userId(userId)
-						.eventType(StaffNotificationType.valueOf(dto.getEventType())).enabled(dto.isEnabled()).build())
+				.map(configDto -> StaffNotificationConfig.builder().userId(userId)
+						.eventType(StaffNotificationType.valueOf(configDto.getEventType())).enabled(configDto.isEnabled()).build())
 				.collect(Collectors.toList());
 
 		staffNotificationService.updateConfigs(userId, domainConfigs);

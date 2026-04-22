@@ -15,15 +15,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Product {
-	private UUID productId;
-
-	public UUID getId() {
-		return productId;
-	}
-
-	public void setId(UUID id) {
-		this.productId = id;
-	}
+	private UUID id;
 	private String name;
 	private String description;
 	private BigDecimal price;

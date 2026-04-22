@@ -15,11 +15,11 @@ import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEnt
 public class ProductSpecification {
 
 	public static Specification<ProductEntity> filterProducts(String query, UUID categoryId, String stockFilter) {
-		return (root, cq, cb) -> {
-			cq.distinct(true);
+		return (root, criteriaQuery, criteriaBuilder) -> {
+			criteriaQuery.distinct(true);
 
 			List<Predicate> predicates = new ArrayList<>();
-			predicates.add(cb.isTrue(root.get("active")));
+			predicates.add(criteriaBuilder.isTrue(root.get("active")));
 
 			Join<ProductEntity, ProductVariantEntity> variantsJoin = root.join("variants", JoinType.INNER);
 
@@ -31,39 +31,39 @@ public class ProductSpecification {
 						String escapedToken = SearchNormalizer.escapeLikePattern(token);
 						String searchPattern = "%" + escapedToken + "%";
 
-						jakarta.persistence.criteria.Expression<String> translateVariantName = cb.function("translate",
-								String.class, cb.lower(variantsJoin.get("name")),
-								cb.literal(SearchNormalizer.ACCENTED_CHARS), cb.literal(SearchNormalizer.PLAIN_CHARS));
-						Predicate variantNameMatch = cb.like(translateVariantName, searchPattern);
+						jakarta.persistence.criteria.Expression<String> translateVariantName = criteriaBuilder.function("translate",
+								String.class, criteriaBuilder.lower(variantsJoin.get("name")),
+								criteriaBuilder.literal(SearchNormalizer.ACCENTED_CHARS), criteriaBuilder.literal(SearchNormalizer.PLAIN_CHARS));
+						Predicate variantNameMatch = criteriaBuilder.like(translateVariantName, searchPattern);
 
-						jakarta.persistence.criteria.Expression<String> translateProductName = cb.function("translate",
-								String.class, cb.lower(root.get("name")), cb.literal(SearchNormalizer.ACCENTED_CHARS),
-								cb.literal(SearchNormalizer.PLAIN_CHARS));
-						Predicate productNameMatch = cb.like(translateProductName, searchPattern);
+						jakarta.persistence.criteria.Expression<String> translateProductName = criteriaBuilder.function("translate",
+								String.class, criteriaBuilder.lower(root.get("name")), criteriaBuilder.literal(SearchNormalizer.ACCENTED_CHARS),
+								criteriaBuilder.literal(SearchNormalizer.PLAIN_CHARS));
+						Predicate productNameMatch = criteriaBuilder.like(translateProductName, searchPattern);
 
-						Predicate nameMatch = cb.or(variantNameMatch, productNameMatch);
+						Predicate nameMatch = criteriaBuilder.or(variantNameMatch, productNameMatch);
 						tokenPredicates.add(nameMatch);
 					}
-					predicates.add(cb.and(tokenPredicates.toArray(new Predicate[0])));
+					predicates.add(criteriaBuilder.and(tokenPredicates.toArray(new Predicate[0])));
 				}
 			}
 
 			if (categoryId != null) {
-				predicates.add(cb.equal(root.get("category").get("id"), categoryId));
+				predicates.add(criteriaBuilder.equal(root.get("category").get("id"), categoryId));
 			}
 
 			if (stockFilter != null && !stockFilter.isBlank()) {
-				Predicate isMainVariant = cb.isTrue(variantsJoin.get("isMain"));
+				Predicate isMainVariant = criteriaBuilder.isTrue(variantsJoin.get("isMain"));
 
 				if (stockFilter.equalsIgnoreCase("out")) {
-					predicates.add(cb.and(isMainVariant, cb.lessThanOrEqualTo(variantsJoin.get("stock"), 0)));
+					predicates.add(criteriaBuilder.and(isMainVariant, criteriaBuilder.lessThanOrEqualTo(variantsJoin.get("stock"), 0)));
 				} else if (stockFilter.equalsIgnoreCase("low")) {
-					predicates.add(cb.and(isMainVariant, cb.greaterThan(variantsJoin.get("stock"), 0),
-							cb.lessThanOrEqualTo(variantsJoin.get("stock"), 10)));
+					predicates.add(criteriaBuilder.and(isMainVariant, criteriaBuilder.greaterThan(variantsJoin.get("stock"), 0),
+							criteriaBuilder.lessThanOrEqualTo(variantsJoin.get("stock"), 10)));
 				}
 			}
 
-			return cb.and(predicates.toArray(new Predicate[0]));
+			return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
 		};
 	}
 }

@@ -8,9 +8,9 @@ import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailCam
 
 @Mapper(componentModel = "spring")
 public interface EmailCampaignPersistenceMapper {
-	@Mapping(source = "entityId", target = "campaignId")
+	@Mapping(source = "entityId", target = "id")
     EmailCampaign toDomain(EmailCampaignEntity entity);
 
-	@Mapping(source = "campaignId", target = "entityId")
+	@Mapping(source = "id", target = "entityId")
     EmailCampaignEntity toEntity(EmailCampaign domain);
 }

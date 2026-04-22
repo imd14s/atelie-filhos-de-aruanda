@@ -64,7 +64,7 @@ public class ProductVariantService {
 						+ UUID.randomUUID().toString().substring(0, 4)
 				: request.sku();
 
-		if (variantRepository.existsByProductSku(variantSku)) {
+		if (variantRepository.existsBySku(variantSku)) {
 			if (request.sku() != null && !request.sku().isBlank()) {
 				throw new ConflictException("SKU já existe: " + variantSku);
 			}
@@ -82,8 +82,16 @@ public class ProductVariantService {
 				? request.price()
 				: product.getPrice();
 
-		ProductVariantEntity variant = new ProductVariantEntity(product, variantSku, gtin, price, stock,
-				request.color(), request.size(), true);
+		ProductVariantEntity variant = ProductVariantEntity.builder()
+				.product(product)
+				.sku(variantSku)
+				.gtin(gtin)
+				.price(price)
+				.stock(stock)
+				.color(request.color())
+				.size(request.size())
+				.active(true)
+				.build();
 
 		ProductVariantEntity saved = variantRepository.save(variant);
 

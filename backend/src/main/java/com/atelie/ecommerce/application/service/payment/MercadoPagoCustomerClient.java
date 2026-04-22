@@ -78,7 +78,7 @@ public class MercadoPagoCustomerClient {
 		// Tenta buscar por email
 		try {
 			JsonNode response = getRestClient().get().uri(baseUrl + "/v1/customers/search?email=" + user.getEmail())
-					.headers(h -> h.setBearerAuth(accessToken)).retrieve().body(JsonNode.class);
+					.headers(headers -> headers.setBearerAuth(accessToken)).retrieve().body(JsonNode.class);
 
 			if (response != null && response.has("results") && response.get("results").isArray()
 					&& response.get("results").size() > 0) {
@@ -90,8 +90,8 @@ public class MercadoPagoCustomerClient {
 					return customerId;
 				}
 			}
-		} catch (Exception e) {
-			log.warn("[MpCustomer] Busca falhou: {}", e.getMessage());
+		} catch (Exception exception) {
+			log.warn("[MpCustomer] Busca falhou: {}", exception.getMessage());
 		}
 
 		// Cria novo customer
@@ -105,7 +105,7 @@ public class MercadoPagoCustomerClient {
 				body.put("last_name", nameParts[nameParts.length - 1]);
 
 			JsonNode createResponse = getRestClient().post().uri(baseUrl + "/v1/customers")
-					.headers(h -> h.setBearerAuth(accessToken)).body(body).retrieve().body(JsonNode.class);
+					.headers(headers -> headers.setBearerAuth(accessToken)).body(body).retrieve().body(JsonNode.class);
 
 			if (createResponse != null && createResponse.has("id")) {
 				String customerId = createResponse.get("id").asText();
@@ -113,8 +113,8 @@ public class MercadoPagoCustomerClient {
 				userRepository.saveEntity(user);
 				return customerId;
 			}
-		} catch (Exception e) {
-			log.error("[MpCustomer] Erro ao criar: {}", e.getMessage());
+		} catch (Exception exception) {
+			log.error("[MpCustomer] Erro ao criar: {}", exception.getMessage());
 		}
 
 		return null;
@@ -129,7 +129,7 @@ public class MercadoPagoCustomerClient {
 
 		try {
 			JsonNode response = getRestClient().get().uri(getBaseUrl() + "/v1/customers/" + customerId + "/cards")
-					.headers(h -> h.setBearerAuth(accessToken)).retrieve().body(JsonNode.class);
+					.headers(headers -> headers.setBearerAuth(accessToken)).retrieve().body(JsonNode.class);
 
 			if (response != null && response.isArray()) {
 				List<SavedCard> cards = new ArrayList<>();
@@ -138,8 +138,8 @@ public class MercadoPagoCustomerClient {
 				}
 				return cards;
 			}
-		} catch (Exception e) {
-			log.error("[MpCustomer] Erro ao listar cartoes: {}", e.getMessage());
+		} catch (Exception exception) {
+			log.error("[MpCustomer] Erro ao listar cartoes: {}", exception.getMessage());
 		}
 		return Collections.emptyList();
 	}
@@ -151,13 +151,13 @@ public class MercadoPagoCustomerClient {
 
 		try {
 			JsonNode response = getRestClient().post().uri(getBaseUrl() + "/v1/customers/" + customerId + "/cards")
-					.headers(h -> h.setBearerAuth(accessToken)).body(Map.of("token", cardToken)).retrieve()
+					.headers(headers -> headers.setBearerAuth(accessToken)).body(Map.of("token", cardToken)).retrieve()
 					.body(JsonNode.class);
 
 			return mapToSavedCard(response);
-		} catch (RestClientResponseException e) {
-			String responseBody = e.getResponseBodyAsString();
-			log.error("[MpCustomer] Erro Mercado Pago (SaveCard): {} - {}", e.getStatusCode(), responseBody);
+		} catch (RestClientResponseException responseException) {
+			String responseBody = responseException.getResponseBodyAsString();
+			log.error("[MpCustomer] Erro Mercado Pago (SaveCard): {} - {}", responseException.getStatusCode(), responseBody);
 			try {
 				JsonNode errorNode = objectMapper.readTree(responseBody);
 				String message = "O Mercado Pago não pôde validar este cartão. Verifique os dados.";
@@ -167,13 +167,13 @@ public class MercadoPagoCustomerClient {
 				}
 
 				return SavedCard.builder().error(true).message(message).build();
-			} catch (Exception ex) {
+			} catch (Exception exception) {
 				return SavedCard.builder().error(true).message("Erro na comunicação com o provedor de pagamento.")
 						.build();
 			}
-		} catch (Exception e) {
-			log.error("[MpCustomer] Erro ao salvar cartao: {}", e.getMessage());
-			return SavedCard.builder().error(true).message(e.getMessage()).build();
+		} catch (Exception exception) {
+			log.error("[MpCustomer] Erro ao salvar cartao: {}", exception.getMessage());
+			return SavedCard.builder().error(true).message(exception.getMessage()).build();
 		}
 	}
 
@@ -206,11 +206,11 @@ public class MercadoPagoCustomerClient {
 			log.info("[MpCustomer] Solicitando token de cartão para cardId: {}", cardId);
 
 			JsonNode response = getRestClient().post().uri(getBaseUrl() + "/v1/card_tokens")
-					.headers(h -> h.setBearerAuth(accessToken)).body(body).retrieve()
-					.onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (req, res) -> {
-						String errorBody = new String(res.getBody().readAllBytes());
+					.headers(headers -> headers.setBearerAuth(accessToken)).body(body).retrieve()
+					.onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), (request, response) -> {
+						String errorBody = new String(response.getBody().readAllBytes());
 						log.error("[MpCustomer] Erro na API do Mercado Pago (Tokenização): {} - {}",
-								res.getStatusCode(), errorBody);
+								response.getStatusCode(), errorBody);
 					}).body(JsonNode.class);
 
 			if (response != null && response.has("id")) {
@@ -218,8 +218,8 @@ public class MercadoPagoCustomerClient {
 			} else {
 				log.warn("[MpCustomer] Resposta da API sem 'id': {}", response);
 			}
-		} catch (Exception e) {
-			log.error("[MpCustomer] Erro ao criar token de cartao salvo: {}", e.getMessage());
+		} catch (Exception exception) {
+			log.error("[MpCustomer] Erro ao criar token de cartao salvo: {}", exception.getMessage());
 		}
 		return null;
 	}
@@ -238,9 +238,9 @@ public class MercadoPagoCustomerClient {
 			return;
 		try {
 			getRestClient().delete().uri(getBaseUrl() + "/v1/customers/" + customerId + "/cards/" + cardId)
-					.headers(h -> h.setBearerAuth(accessToken)).retrieve().toBodilessEntity();
-		} catch (Exception e) {
-			log.error("[MpCustomer] Erro ao deletar: {}", e.getMessage());
+					.headers(headers -> headers.setBearerAuth(accessToken)).retrieve().toBodilessEntity();
+		} catch (Exception exception) {
+			log.error("[MpCustomer] Erro ao deletar: {}", exception.getMessage());
 		}
 	}
 

@@ -59,7 +59,7 @@ public SecurityConfig(JwtAuthenticationFilter jwtFilter, Environment environment
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
 				// Tratamento REST de erro de auth
-				.exceptionHandling(ex -> ex.authenticationEntryPoint(restAuthenticationEntryPoint())
+				.exceptionHandling(exceptionHandling -> exceptionHandling.authenticationEntryPoint(restAuthenticationEntryPoint())
 						.accessDeniedHandler(restAccessDeniedHandler()))
 
 				// Regras de autorização (Least Privilege)
@@ -150,8 +150,8 @@ public SecurityConfig(JwtAuthenticationFilter jwtFilter, Environment environment
 
 				// Boas práticas básicas de headers
 				.headers(headers -> headers.frameOptions(frame -> frame.deny())
-						.contentTypeOptions(Customizer.withDefaults()).xssProtection(xss -> xss.disable())
-						.contentSecurityPolicy(csp -> csp
+						.contentTypeOptions(Customizer.withDefaults()).xssProtection(xssProtection -> xssProtection.disable())
+						.contentSecurityPolicy(cspConfig -> cspConfig
 								.policyDirectives("default-src 'self'; script-src 'self' https://sdk.mercadopago.com; "
 										+ "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
 										+ "font-src 'self' https://fonts.gstatic.com; "
@@ -244,6 +244,6 @@ public SecurityConfig(JwtAuthenticationFilter jwtFilter, Environment environment
 	private static List<String> splitCsv(String rawValue) {
 		if (rawValue == null || rawValue.isBlank())
 			return List.of();
-		return Arrays.stream(rawValue.split(",")).map(String::trim).filter(s -> !s.isBlank()).toList();
+		return Arrays.stream(rawValue.split(",")).map(String::trim).filter(item -> !item.isBlank()).toList();
 	}
 }

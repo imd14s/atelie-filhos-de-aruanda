@@ -87,8 +87,8 @@ public class MercadoPagoSecurityService {
 			}
 			return isValid;
 
-		} catch (NoSuchAlgorithmException | InvalidKeyException e) {
-			throw new BusinessException("Security algorithm error during signature validation", e);
+		} catch (NoSuchAlgorithmException | InvalidKeyException exception) {
+			throw new BusinessException("Security algorithm error during signature validation", exception);
 		}
 	}
 }

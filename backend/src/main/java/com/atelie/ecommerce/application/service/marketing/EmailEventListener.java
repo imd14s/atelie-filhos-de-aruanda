@@ -67,8 +67,8 @@ public class EmailEventListener {
 				emailQueueGateway.saveEntity(email);
 				log.info("Email {} sent successfully to {}", emailId, email.getRecipient());
 
-			} catch (Exception e) {
-				handleFailure(email, e.getMessage());
+			} catch (Exception exception) {
+				handleFailure(email, exception.getMessage());
 			}
 		});
 	}

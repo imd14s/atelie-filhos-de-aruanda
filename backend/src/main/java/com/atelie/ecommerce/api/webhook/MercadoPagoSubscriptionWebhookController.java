@@ -55,8 +55,8 @@ public class MercadoPagoSubscriptionWebhookController {
 				case "payment" -> handlePayment(root);
 				default -> log.warn("[MercadoPagoWebhook] Topic não tratado: {}", topic);
 			}
-		} catch (Exception entity) {
-			log.error("[MercadoPagoWebhook] Erro ao processar webhook: {}", entity.getMessage(), entity);
+		} catch (Exception exception) {
+			log.error("[MercadoPagoWebhook] Erro ao processar webhook: {}", exception.getMessage(), exception);
 			return ResponseEntity.ok(Map.of("status", "error_logged"));
 		}
 
@@ -69,14 +69,14 @@ public class MercadoPagoSubscriptionWebhookController {
 
 		if (!externalReference.isEmpty()) {
 			try {
-				java.util.UUID subId = java.util.UUID.fromString(externalReference);
-				subscriptionRepository.findById(subId).ifPresent(sub -> {
-					sub.setMercadoPagoSubscriptionId(mpSubscriptionId);
-					sub.setStatus("ACTIVE");
-					subscriptionRepository.save(sub);
-					log.info("[MercadoPagoWebhook] Assinatura {} vinculada ao MP {}", subId, mpSubscriptionId);
+				java.util.UUID subscriptionId = java.util.UUID.fromString(externalReference);
+				subscriptionRepository.findById(subscriptionId).ifPresent(subscription -> {
+					subscription.setMercadoPagoSubscriptionId(mpSubscriptionId);
+					subscription.setStatus("ACTIVE");
+					subscriptionRepository.save(subscription);
+					log.info("[MercadoPagoWebhook] Assinatura {} vinculada ao MP {}", subscriptionId, mpSubscriptionId);
 				});
-			} catch (IllegalArgumentException entity) {
+			} catch (IllegalArgumentException exception) {
 				log.warn("[MercadoPagoWebhook] External reference inválido: {}", externalReference);
 			}
 		}
@@ -86,9 +86,9 @@ public class MercadoPagoSubscriptionWebhookController {
 		final String mpSubscriptionId = getResourceId(payload);
 		final String status = payload.path("status").asText();
 
-		subscriptionRepository.findByMercadoPagoSubscriptionId(mpSubscriptionId).ifPresent(sub -> {
-			sub.setPaymentStatus(mapMpStatus(status));
-			subscriptionRepository.save(sub);
+		subscriptionRepository.findByMercadoPagoSubscriptionId(mpSubscriptionId).ifPresent(subscription -> {
+			subscription.setPaymentStatus(mapMpStatus(status));
+			subscriptionRepository.save(subscription);
 			log.info("[MercadoPagoWebhook] Assinatura MP {} atualizada para status {}", mpSubscriptionId, status);
 		});
 	}
@@ -96,10 +96,10 @@ public class MercadoPagoSubscriptionWebhookController {
 	private void handleSubscriptionCancelled(com.fasterxml.jackson.databind.JsonNode payload) {
 		final String mpSubscriptionId = getResourceId(payload);
 
-		subscriptionRepository.findByMercadoPagoSubscriptionId(mpSubscriptionId).ifPresent(sub -> {
-			sub.setStatus("CANCELLED");
-			sub.setCancelledAt(java.time.LocalDateTime.now());
-			subscriptionRepository.save(sub);
+		subscriptionRepository.findByMercadoPagoSubscriptionId(mpSubscriptionId).ifPresent(subscription -> {
+			subscription.setStatus("CANCELLED");
+			subscription.setCancelledAt(java.time.LocalDateTime.now());
+			subscriptionRepository.save(subscription);
 			log.info("[MercadoPagoWebhook] Assinatura MP {} cancelada", mpSubscriptionId);
 		});
 	}
@@ -107,14 +107,14 @@ public class MercadoPagoSubscriptionWebhookController {
 	private void handlePayment(com.fasterxml.jackson.databind.JsonNode payload) {
 		final String paymentId = getResourceId(payload);
 		final String status = payload.path("status").asText();
-		final String subscriptionId = payload.path("subscription_id").asText();
+		final String mpSubscriptionId = payload.path("subscription_id").asText();
 
-		if (!subscriptionId.isEmpty()) {
-			subscriptionRepository.findByMercadoPagoSubscriptionId(subscriptionId).ifPresent(sub -> {
-				sub.setPaymentStatus(mapMpStatus(status));
-				subscriptionRepository.save(sub);
+		if (!mpSubscriptionId.isEmpty()) {
+			subscriptionRepository.findByMercadoPagoSubscriptionId(mpSubscriptionId).ifPresent(subscription -> {
+				subscription.setPaymentStatus(mapMpStatus(status));
+				subscriptionRepository.save(subscription);
 				log.info("[MercadoPagoWebhook] Pagamento {} para assinatura MP {} - status: {}", paymentId,
-						subscriptionId, status);
+						mpSubscriptionId, status);
 			});
 		}
 	}

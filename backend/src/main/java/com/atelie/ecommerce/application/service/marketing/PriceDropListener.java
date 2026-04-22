@@ -78,7 +78,7 @@ public class PriceDropListener {
 
 		// Encontra a variante principal atual
 		ProductVariantEntity currentMainVariant = product.getVariants().stream()
-				.filter(v -> v.getIsMain() != null && v.getIsMain()).findFirst().orElse(null);
+				.filter(variant -> variant.getIsMain() != null && variant.getIsMain()).findFirst().orElse(null);
 
 		if (currentMainVariant == null) {
 			return false;

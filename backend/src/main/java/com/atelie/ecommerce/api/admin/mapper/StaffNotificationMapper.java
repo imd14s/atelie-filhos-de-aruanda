@@ -14,7 +14,7 @@ public class StaffNotificationMapper {
 	public StaffNotificationResponseDTO toResponse(StaffNotificationConfig domain) {
 		if (domain == null)
 			return null;
-		return new StaffNotificationResponseDTO(domain.getNotificationConfigId(), domain.getUserId(),
+		return new StaffNotificationResponseDTO(domain.getId(), domain.getUserId(),
 				domain.getEventType() != null ? domain.getEventType().name() : null,
 				domain.getEventType() != null ? domain.getEventType().getDescription() : null, domain.isEnabled());
 	}

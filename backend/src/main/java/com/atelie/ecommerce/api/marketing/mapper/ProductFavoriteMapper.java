@@ -11,8 +11,8 @@ import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductF
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface ProductFavoriteMapper {
 
-	@Mapping(target = "userId", source = "user.userId")
-	@Mapping(target = "productId", source = "product.productId")
+	@Mapping(target = "userId", source = "user.id")
+	@Mapping(target = "productId", source = "product.id")
 	@Mapping(target = "productName", source = "product.name")
 	@Mapping(target = "productImage", source = "product.imageUrl")
 	@Mapping(target = "productPrice", source = "product.price")

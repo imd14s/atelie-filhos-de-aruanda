@@ -36,7 +36,7 @@ public class EncryptionUtility {
 			return null;
 		try {
 			return encryptor.decrypt(encryptedText);
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			return null;
 		}
 	}

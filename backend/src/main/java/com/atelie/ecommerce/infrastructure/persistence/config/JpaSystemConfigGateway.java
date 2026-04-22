@@ -30,19 +30,19 @@ public class JpaSystemConfigGateway implements SystemConfigGateway {
 
 	@Override
 	public List<SystemConfig> findAll() {
-		return repository.findAll().stream().filter(e -> e.getConfigKey() != null)
-				.map(e -> new SystemConfig(e.getConfigKey(), e.getConfigValue())).toList();
+		return repository.findAll().stream().filter(entity -> entity.getConfigKey() != null)
+				.map(entity -> new SystemConfig(entity.getConfigKey(), entity.getConfigValue())).toList();
 	}
 
 	@Override
 	public Page<SystemConfig> findAll(Pageable pageable) {
-		return repository.findAll(pageable).map(e -> new SystemConfig(e.getConfigKey(), e.getConfigValue()));
+		return repository.findAll(pageable).map(entity -> new SystemConfig(entity.getConfigKey(), entity.getConfigValue()));
 	}
 
     @Override
     @Cacheable(value = "systemConfigs", key = "#configKey")
     public Optional<SystemConfig> findByKey(String configKey) {
-        return repository.findById(configKey).map(e -> new SystemConfig(e.getConfigKey(), e.getConfigValue()));
+        return repository.findById(configKey).map(entity -> new SystemConfig(entity.getConfigKey(), entity.getConfigValue()));
     }
 
 	@Override

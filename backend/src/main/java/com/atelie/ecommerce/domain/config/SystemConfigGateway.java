@@ -15,4 +15,6 @@ public interface SystemConfigGateway {
  Optional<SystemConfig> findByKey(String configKey);
 
  void deleteByKey(String configKey);
+
+ void saveEntity(SystemConfig config);
 }

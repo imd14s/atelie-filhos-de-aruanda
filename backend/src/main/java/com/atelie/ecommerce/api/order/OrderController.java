@@ -89,7 +89,7 @@ public class OrderController {
 
 	@GetMapping("/{id}")
 	@PreAuthorize("@orderAuthorizer.canAccess(#id, authentication)")
-	public ResponseEntity<OrderResponse> getOrder(@PathVariable UUID entityId,
+	public ResponseEntity<OrderResponse> getOrder(@PathVariable UUID id,
 			@AuthenticationPrincipal UserPrincipal principal) {
 		Order order = orderService.getOrderById(id, principal);
 		return ResponseEntity.ok(orderMapper.toResponse(order));
@@ -97,7 +97,7 @@ public class OrderController {
 
 	@PatchMapping("/{id}/status")
 	@PreAuthorize("@orderAuthorizer.canAccess(#id, authentication)")
-	public ResponseEntity<Void> updateStatus(@PathVariable UUID entityId,
+	public ResponseEntity<Void> updateStatus(@PathVariable UUID id,
 			@Valid @RequestBody OrderStatusUpdateRequest request, @AuthenticationPrincipal UserPrincipal principal,
 			Authentication authentication) {
 		// Authorization Logic for critical status changes
@@ -121,7 +121,7 @@ public class OrderController {
 
 	@PostMapping("/{id}/reverse-logistics")
 	@PreAuthorize("hasRole('ADMIN')")
-	public ResponseEntity<OrderReverseLabelResponse> createReverseLabel(@PathVariable UUID entityId,
+	public ResponseEntity<OrderReverseLabelResponse> createReverseLabel(@PathVariable UUID id,
 			@RequestParam Integer serviceId) {
 		return ResponseEntity.ok(reverseLogisticsService.createReverseLabel(id, serviceId));
 	}
@@ -130,12 +130,4 @@ public class OrderController {
 		return status == OrderStatus.PAID || status == OrderStatus.SHIPPED || status == OrderStatus.OUT_FOR_DELIVERY;
 	}
 
-	private boolean isAdmin(UserPrincipal principal, Authentication authentication) {
-		if (principal != null) {
-			return principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-		} else if (authentication != null) {
-			return authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-		}
-		return false;
-	}
 }

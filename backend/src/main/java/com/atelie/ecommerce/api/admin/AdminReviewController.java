@@ -52,7 +52,7 @@ public class AdminReviewController {
 			if (product != null) {
 				productName = product.getName();
 				productImage = (product.getMedia() != null && !product.getMedia().isEmpty())
-						? product.getMedia().get(0).getMediaUrl()
+						? product.getMedia().get(0).getUrl()
 						: null;
 			}
 		}

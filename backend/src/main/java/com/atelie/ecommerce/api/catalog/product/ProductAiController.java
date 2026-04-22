@@ -29,7 +29,7 @@ public class ProductAiController {
 	private final ProductService productService;
 
 	@PostMapping("/{id}/ai-descriptions")
-	public ResponseEntity<AiDescriptionResponse> generateDescription(@PathVariable UUID entityId) {
+	public ResponseEntity<AiDescriptionResponse> generateDescription(@PathVariable UUID id) {
 		Product product = productService.findById(id);
 
 		String context = "Produto do Ateliê Filhos de Aruanda";
@@ -39,7 +39,7 @@ public class ProductAiController {
 	}
 
 	@PostMapping("/{id}/ai-background-removals")
-	public ResponseEntity<AiBackgroundRemovalResponse> removeBackground(@PathVariable UUID entityId) {
+	public ResponseEntity<AiBackgroundRemovalResponse> removeBackground(@PathVariable UUID id) {
 		Product product = productService.findById(id);
 
 		if (product.getImageUrl() == null || product.getImageUrl().isBlank()) {

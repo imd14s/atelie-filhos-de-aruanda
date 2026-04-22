@@ -87,23 +87,23 @@ if (cardBin != null && !cardBin.isBlank())
 
     log.info("[MP-INSTALLMENTS] Consultando parcelas para valor: {}", amount);
 
-    java.util.List response = restClient.get().uri(apiUrl).headers(h -> h.setBearerAuth(accessToken)).retrieve()
-					.onStatus(HttpStatusCode::isError, (req, res) -> {
+    java.util.List response = restClient.get().uri(apiUrl).headers(headers -> headers.setBearerAuth(accessToken)).retrieve()
+					.onStatus(HttpStatusCode::isError, (requestObj, responseObj) -> {
 						String responseBody = "";
 						try {
-							responseBody = new String(res.getBody().readAllBytes());
+							responseBody = new String(responseObj.getBody().readAllBytes());
 						} catch (Exception ignore) {
 						}
 						throw new RuntimeException(
-								"Mercado Pago API Installments Error: " + res.getStatusCode() + " - " + responseBody);
+								"Mercado Pago API Installments Error: " + responseObj.getStatusCode() + " - " + responseBody);
 					}).body(java.util.List.class);
 
 			Map<String, Object> result = new HashMap<>();
 			result.put("installments", response);
 			return result;
-		} catch (Exception e) {
-			log.error("[MP-INSTALLMENTS] Erro", e);
-			return Map.of("error", true, "message", e.getMessage());
+		} catch (Exception exception) {
+			log.error("[MP-INSTALLMENTS] Erro", exception);
+			return Map.of("error", true, "message", exception.getMessage());
 		}
 	}
 
@@ -307,27 +307,27 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 
 			Map mpResponse;
 			try {
-				mpResponse = restClient.post().uri(apiUrl).headers(h -> {
-					h.setContentType(MediaType.APPLICATION_JSON);
-					h.setBearerAuth(accessToken);
-					h.set("X-Idempotency-Key", idempotencyKey);
+				mpResponse = restClient.post().uri(apiUrl).headers(headers -> {
+					headers.setContentType(MediaType.APPLICATION_JSON);
+					headers.setBearerAuth(accessToken);
+					headers.set("X-Idempotency-Key", idempotencyKey);
 					if (deviceId != null && !deviceId.isBlank()) {
 						log.info("[MP-PAYMENT] Definindo X-Meli-Session-Id: {}", deviceId);
-						h.set("X-Meli-Session-Id", deviceId);
+						headers.set("X-Meli-Session-Id", deviceId);
 					} else {
 						log.warn("[MP-PAYMENT] DeviceId AUSENTE - Isso pode causar erro 500 create_ti");
 					}
-				}).body(mpRequest).retrieve().onStatus(HttpStatusCode::isError, (req, res) -> {
-					byte[] body = res.getBody().readAllBytes();
+				}).body(mpRequest).retrieve().onStatus(HttpStatusCode::isError, (requestObj, responseObj) -> {
+					byte[] body = responseObj.getBody().readAllBytes();
 					String responseBody = new String(body);
-					log.error(">>>> [MP-ERROR] API Return: {} - Body: {}", res.getStatusCode(), responseBody);
+					log.error(">>>> [MP-ERROR] API Return: {} - Body: {}", responseObj.getStatusCode(), responseBody);
 
 					// Tentar lançar uma exceção com mais detalhes estruturados se possível
-					throw new RuntimeException("Mercado Pago API Error: " + res.getStatusCode() + " - " + responseBody);
+					throw new RuntimeException("Mercado Pago API Error: " + responseObj.getStatusCode() + " - " + responseBody);
 				}).body(Map.class);
-			} catch (Exception e) {
-				log.error("[MP-PAYMENT] Falha na API do Mercado Pago (Modo: {})", mode, e);
-				throw new RuntimeException("Falha ao processar pagamento com Mercado Pago: " + e.getMessage(), e);
+			} catch (Exception exception) {
+				log.error("[MP-PAYMENT] Falha na API do Mercado Pago (Modo: {})", mode, exception);
+				throw new RuntimeException("Falha ao processar pagamento com Mercado Pago: " + exception.getMessage(), exception);
 			}
 
 			Map<String, Object> result = new HashMap<>();
@@ -337,16 +337,16 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 				result.put("external_id", mpResponse.get("id"));
 				result.put("card", mpResponse.get("card"));
 
-				if (mpResponse.get("point_of_interaction") instanceof Map poi
-						&& poi.get("transaction_data") instanceof Map td) {
-					result.put("qr_code", td.get("qr_code"));
-					result.put("qr_code_base64", td.get("qr_code_base64"));
+				if (mpResponse.get("point_of_interaction") instanceof Map pointOfInteraction
+						&& pointOfInteraction.get("transaction_data") instanceof Map transactionData) {
+					result.put("qr_code", transactionData.get("qr_code"));
+					result.put("qr_code_base64", transactionData.get("qr_code_base64"));
 				}
 			}
 			return result;
-		} catch (Exception e) {
-			log.error("[MP-PAYMENT] Falha crítica", e);
-			return Map.of("error", true, "message", e.getMessage());
+		} catch (Exception exception) {
+			log.error("[MP-PAYMENT] Falha crítica", exception);
+			return Map.of("error", true, "message", exception.getMessage());
 		}
 	}
 
@@ -371,7 +371,7 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 				copy.put("payer", payerCopy);
 			}
 			return copy.toString();
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			return "[Error obfuscating]";
 		}
 	}
@@ -394,7 +394,7 @@ coerceToString(shippingMap.get("number")), coerceToString(shippingMap.get("compl
 			return BigDecimal.valueOf(((Number) value).doubleValue());
 		try {
 			return new BigDecimal(value.toString());
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			return BigDecimal.ZERO;
 		}
 	}
@@ -411,19 +411,19 @@ private Map<String, Object> executeGet(Map<String, Object> request, Map<String, 
 
 log.info("[MP-GET] Consultando pagamento: {}", paymentId);
 
-      return restClient.get().uri(apiUrl).headers(h -> h.setBearerAuth(accessToken)).retrieve()
-					.onStatus(HttpStatusCode::isError, (req, res) -> {
+      return restClient.get().uri(apiUrl).headers(headers -> headers.setBearerAuth(accessToken)).retrieve()
+					.onStatus(HttpStatusCode::isError, (requestObj, responseObj) -> {
 						String responseBody = "";
 						try {
-							responseBody = new String(res.getBody().readAllBytes());
+							responseBody = new String(responseObj.getBody().readAllBytes());
 						} catch (Exception ignore) {
 						}
 						throw new RuntimeException(
-								"Mercado Pago API Get Error: " + res.getStatusCode() + " - " + responseBody);
+								"Mercado Pago API Get Error: " + responseObj.getStatusCode() + " - " + responseBody);
 					}).body(Map.class);
-		} catch (Exception e) {
-			log.error("[MP-GET] Erro ao buscar pagamento {}", request.get("paymentId"), e);
-			return Map.of("error", true, "message", e.getMessage());
+		} catch (Exception exception) {
+			log.error("[MP-GET] Erro ao buscar pagamento {}", request.get("paymentId"), exception);
+			return Map.of("error", true, "message", exception.getMessage());
 		}
 	}
 
@@ -433,17 +433,6 @@ private Map<String, Object> executeSearch(Map<String, Object> request, Map<Strin
       String externalReference = (String) request.get("external_reference");
       String apiUrl = getBaseUrl() + "/v1/payments/search?external_reference=" + externalReference;
 
-			Map response = restClient.get().uri(apiUrl).headers(h -> h.setBearerAuth(accessToken)).retrieve()
-					.onStatus(HttpStatusCode::isError, (req, res) -> {
-						String responseBody = "";
-						try {
-							responseBody = new String(res.getBody().readAllBytes());
-						} catch (Exception ignore) {
-						}
-						throw new RuntimeException(
-								"Mercado Pago API Search Error: " + res.getStatusCode() + " - " + responseBody);
-					}).body(Map.class);
-
 			Map<String, Object> result = new HashMap<>();
 			if (externalReference == null || externalReference.isBlank()) {
 				result.put("found", false);
@@ -451,15 +440,15 @@ private Map<String, Object> executeSearch(Map<String, Object> request, Map<Strin
 				return result;
 			}
 
-			Map responseData = restClient.get().uri(apiUrl).headers(h -> h.setBearerAuth(accessToken)).retrieve()
-					.onStatus(HttpStatusCode::isError, (req, res) -> {
+			Map responseData = restClient.get().uri(apiUrl).headers(headers -> headers.setBearerAuth(accessToken)).retrieve()
+					.onStatus(HttpStatusCode::isError, (requestObj, responseObj) -> {
 						String responseBody = "";
 						try {
-							responseBody = new String(res.getBody().readAllBytes());
+							responseBody = new String(responseObj.getBody().readAllBytes());
 						} catch (Exception ignore) {
 						}
 						throw new RuntimeException(
-								"Mercado Pago API Search Error: " + res.getStatusCode() + " - " + responseBody);
+								"Mercado Pago API Search Error: " + responseObj.getStatusCode() + " - " + responseBody);
 					}).body(Map.class);
 
 			if (responseData != null && responseData.get("results") instanceof java.util.List results
@@ -473,9 +462,9 @@ private Map<String, Object> executeSearch(Map<String, Object> request, Map<Strin
 				result.put("found", false);
 			}
 			return result;
-		} catch (Exception e) {
-			log.error("[MP-SEARCH] Erro", e);
-			return Map.of("error", true, "message", e.getMessage());
+		} catch (Exception exception) {
+			log.error("[MP-SEARCH] Erro", exception);
+			return Map.of("error", true, "message", exception.getMessage());
 		}
 	}
 
@@ -485,15 +474,15 @@ private Map<String, Object> executeSearch(Map<String, Object> request, Map<Strin
 			String paymentId = (String) request.get("paymentId");
 String apiUrl = getBaseUrl() + "/v1/payments/" + paymentId + "/refunds";
 
-    Map mpResponse = restClient.post().uri(apiUrl).headers(h -> h.setBearerAuth(accessToken)).retrieve()
-					.onStatus(HttpStatusCode::isError, (req, res) -> {
+    Map mpResponse = restClient.post().uri(apiUrl).headers(headers -> headers.setBearerAuth(accessToken)).retrieve()
+					.onStatus(HttpStatusCode::isError, (requestObj, responseObj) -> {
 						String responseBody = "";
 						try {
-							responseBody = new String(res.getBody().readAllBytes());
+							responseBody = new String(responseObj.getBody().readAllBytes());
 						} catch (Exception ignore) {
 						}
 						throw new RuntimeException(
-								"Mercado Pago API Refund Error: " + res.getStatusCode() + " - " + responseBody);
+								"Mercado Pago API Refund Error: " + responseObj.getStatusCode() + " - " + responseBody);
 					}).body(Map.class);
 
 			Map<String, Object> result = new HashMap<>();
@@ -502,9 +491,9 @@ String apiUrl = getBaseUrl() + "/v1/payments/" + paymentId + "/refunds";
 				result.put("refund_id", mpResponse.get("id"));
 			}
 			return result;
-		} catch (Exception e) {
-			log.error("[MP-REFUND] Erro", e);
-			return Map.of("error", true, "message", e.getMessage());
+		} catch (Exception exception) {
+			log.error("[MP-REFUND] Erro", exception);
+			return Map.of("error", true, "message", exception.getMessage());
 		}
 	}
 

@@ -65,7 +65,7 @@ public class ValidDocumentValidator implements ConstraintValidator<ValidDocument
 			int secondCheckDigit = remainder < 2 ? 0 : 11 - remainder;
 
 			return Character.getNumericValue(cpfNumber.charAt(10)) == secondCheckDigit;
-		} catch (NumberFormatException e) {
+		} catch (NumberFormatException exception) {
 			return false;
 		}
 	}
@@ -90,7 +90,7 @@ public class ValidDocumentValidator implements ConstraintValidator<ValidDocument
 
 			int digitSum = 0;
 			for (int index = 0; index < 12; index++) {
-				digitSum += getCNPJNumericValue(cnpj.charAt(index)) * weightsFirst[i];
+				digitSum += getCNPJNumericValue(cnpj.charAt(index)) * weightsFirst[index];
 			}
 			int remainder = digitSum % 11;
 			int firstCheckDigit = remainder < 2 ? 0 : 11 - remainder;
@@ -101,13 +101,13 @@ public class ValidDocumentValidator implements ConstraintValidator<ValidDocument
 
 			digitSum = 0;
 			for (int index = 0; index < 13; index++) {
-				digitSum += getCNPJNumericValue(cnpj.charAt(index)) * weightsSecond[i];
+				digitSum += getCNPJNumericValue(cnpj.charAt(index)) * weightsSecond[index];
 			}
 			remainder = digitSum % 11;
 			int secondCheckDigit = remainder < 2 ? 0 : 11 - remainder;
 
 			return Character.getNumericValue(cnpj.charAt(13)) == secondCheckDigit;
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			return false;
 		}
 	}
@@ -125,7 +125,7 @@ public class ValidDocumentValidator implements ConstraintValidator<ValidDocument
 		// numéricos puros
 		if (document.matches("\\d+")) {
 			String firstDigit = String.valueOf(document.charAt(0));
-			return document.chars().allMatch(c -> c == firstDigit.charAt(0));
+			return document.chars().allMatch(character -> character == firstDigit.charAt(0));
 		}
 		return false;
 	}

@@ -127,7 +127,7 @@ public class UserSubscriptionService {
 			subscription.setTotalPrice(plan.getBasePrice().add(itemsTotal));
 		}
 
-		SubscriptionEntity savedSubscription = subscriptionRepository.saveEntity(subscription);
+		SubscriptionEntity savedSubscription = subscriptionRepository.save(subscription);
 
 		// Gerar cupons automaticamente se o plano for um pacote de cupons
 		if (Boolean.TRUE.equals(plan.getIsCouponPack())
@@ -148,7 +148,7 @@ public class UserSubscriptionService {
 		}
 
 		subscription.setStatus("CANCELLED");
-		subscriptionRepository.saveEntity(subscription);
+		subscriptionRepository.save(subscription);
 	}
 
 	@Transactional
@@ -161,7 +161,7 @@ public class UserSubscriptionService {
 		}
 
 		subscription.setStatus(status);
-		return toDomain(subscriptionRepository.saveEntity(subscription));
+		return toDomain(subscriptionRepository.save(subscription));
 	}
 
 	private Subscription toDomain(SubscriptionEntity entity) {

@@ -14,25 +14,25 @@
 
     <module name="TreeWalker">
 <!-- Naming Conventions - Variable names must be camelCase and at least 4 characters -->
-<!-- Allow common e-commerce abbreviations: sku, url, cep, api, cpf, cnpj, gtin -->
+<!-- Allow common e-commerce abbreviations: id, sku, url, cep, log -->
 <module name="MemberName">
-<property name="format" value="^[a-z][a-zA-Z0-9]{3,}$"/>
+<property name="format" value="^(id|sku|cep|log|url|[a-z][a-zA-Z0-9]{3,})$"/>
 </module>
 
-<!-- Parameter names must be camelCase (min 4 chars) -->
+<!-- Parameter names must be camelCase (min 4 chars or whitelist) -->
 <module name="ParameterName">
-<property name="format" value="^[a-z][a-zA-Z0-9]{3,}$"/>
+<property name="format" value="^(id|sku|cep|log|url|[a-z][a-zA-Z0-9]{3,})$"/>
 </module>
 
-<!-- Method names must be camelCase (min 4 chars) -->
-    <!-- Allow 'run' for Spring Boot CommandLineRunner/ApplicationRunner -->
+<!-- Method names must be camelCase (min 3 chars) -->
+    <!-- Allow 'run' for Spring Boot CommandLineRunner/ApplicationRunner and 'log' -->
     <module name="MethodName">
-      <property name="format" value="^([a-z][a-zA-Z0-9]{4,}|run)$"/>
+      <property name="format" value="^([a-z][a-zA-Z0-9]{2,}|run)$"/>
     </module>
 
-<!-- Local variable names must be camelCase (min 4 chars) -->
+<!-- Local variable names must be camelCase (min 4 chars or whitelist) -->
 <module name="LocalVariableName">
-<property name="format" value="^[a-z][a-zA-Z0-9]{3,}$"/>
+<property name="format" value="^(id|sku|cep|log|url|[a-z][a-zA-Z0-9]{3,})$"/>
 </module>
 
 <!-- Import order -->

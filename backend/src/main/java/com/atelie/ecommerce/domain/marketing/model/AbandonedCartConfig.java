@@ -14,7 +14,7 @@ import lombok.*;
 @AllArgsConstructor
 public class AbandonedCartConfig {
 
- private UUID abandonedConfigId;
+ private UUID id;
 	private Boolean enabled;
 	@Builder.Default
 	private List<CartTrigger> triggers = new ArrayList<>();

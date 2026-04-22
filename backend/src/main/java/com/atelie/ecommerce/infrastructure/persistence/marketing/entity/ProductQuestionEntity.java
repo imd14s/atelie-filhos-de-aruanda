@@ -20,7 +20,7 @@ public class ProductQuestionEntity {
 
 @Id
     @Column(name = "id")
-    private UUID questionId;
+    private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
@@ -47,8 +47,8 @@ public class ProductQuestionEntity {
 
 @PrePersist
     protected void onCreate() {
-        if (questionId == null)
-            questionId = UUID.randomUUID();
+        if (id == null)
+            id = UUID.randomUUID();
         if (createdAt == null)
             createdAt = LocalDateTime.now();
         if (status == null)

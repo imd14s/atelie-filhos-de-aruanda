@@ -60,8 +60,8 @@ public class AdminAffiliateController {
 	public ResponseEntity<Page<AffiliateDTO>> getAll(@RequestParam(required = false) String status, Pageable pageable) {
 		Page<Affiliate> affiliates = affiliateService.findAll(status, pageable);
 		return ResponseEntity
-				.ok(affiliates.map(c -> affiliateMapper.toDTO(c, affiliateService.getDocumentByUserId(c.getUserId()),
-						affiliateService.getCellphoneByUserId(c.getUserId()))));
+				.ok(affiliates.map(affiliate -> affiliateMapper.toDTO(affiliate, affiliateService.getDocumentByUserId(affiliate.getUserId()),
+						affiliateService.getCellphoneByUserId(affiliate.getUserId()))));
 	}
 
 	@GetMapping("/{id}")

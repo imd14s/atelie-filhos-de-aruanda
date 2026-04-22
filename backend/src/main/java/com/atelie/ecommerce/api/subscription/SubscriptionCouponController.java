@@ -40,8 +40,8 @@ public class SubscriptionCouponController {
 		List<SubscriptionCouponEntity> coupons = couponService.getCouponsBySubscription(subscriptionId);
 
 		List<SubscriptionCouponResponse> response = coupons.stream()
-				.map(c -> new SubscriptionCouponResponse(c.getCode(), c.getDiscountPercentage(), c.getDiscountFixed(),
-						c.getExpiresAt(), c.getUsageCount(), c.getMaxUsageCount(), c.getActive(), c.getUsedAt()))
+				.map(coupon -> new SubscriptionCouponResponse(coupon.getCode(), coupon.getDiscountPercentage(), coupon.getDiscountFixed(),
+						coupon.getExpiresAt(), coupon.getUsageCount(), coupon.getMaxUsageCount(), coupon.getActive(), coupon.getUsedAt()))
 				.toList();
 
 		return ResponseEntity.ok(response);

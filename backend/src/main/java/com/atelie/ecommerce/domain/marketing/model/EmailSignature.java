@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class EmailSignature {
- private UUID signatureId;
+ private UUID id;
 	private String name;
 	private String ownerName;
 	private String role;

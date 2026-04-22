@@ -14,7 +14,7 @@ import lombok.*;
 @AllArgsConstructor
 public class Coupon {
 
- private UUID couponId;
+	private UUID id;
 	private String code;
 	private CouponType type;
 	private BigDecimal value;
@@ -29,7 +29,7 @@ public class Coupon {
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
 	@Builder.Default
- private List<UUID> validProductIdentifiers = new ArrayList<>();
+	private List<UUID> validProductIds = new ArrayList<>();
 	private Boolean isPublic;
 	private Boolean requiresSubscription;
 

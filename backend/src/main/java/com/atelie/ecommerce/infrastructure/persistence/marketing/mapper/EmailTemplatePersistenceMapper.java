@@ -9,9 +9,9 @@ import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.EmailTem
 
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface EmailTemplatePersistenceMapper {
-	@Mapping(source = "entityId", target = "templateId")
+	@Mapping(source = "id", target = "id")
     EmailTemplate toDomain(EmailTemplateEntity entity);
 
-	@Mapping(source = "templateId", target = "entityId")
+	@Mapping(source = "id", target = "id")
     EmailTemplateEntity toEntity(EmailTemplate domain);
 }

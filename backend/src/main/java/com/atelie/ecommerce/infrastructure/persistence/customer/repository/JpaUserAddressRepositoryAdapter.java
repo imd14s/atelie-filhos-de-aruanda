@@ -50,7 +50,7 @@ public class JpaUserAddressRepositoryAdapter implements UserAddressRepository {
 	}
 
 	private UserAddress toDomain(UserAddressEntity entity) {
-		return UserAddress.builder().addressId(entity.getId()).userId(entity.getUser().getId()).label(entity.getLabel())
+		return UserAddress.builder().id(entity.getId()).userId(entity.getUser().getId()).label(entity.getLabel())
 				.street(entity.getStreet()).number(entity.getNumber()).complement(entity.getComplement())
 				.neighborhood(entity.getNeighborhood()).city(entity.getCity()).state(entity.getState())
 				.zipCode(entity.getZipCode()).isDefault(entity.getIsDefault()).build();
@@ -60,7 +60,7 @@ public class JpaUserAddressRepositoryAdapter implements UserAddressRepository {
 		UserEntity user = jpaUserRepository.findById(domain.getUserId())
 				.orElseThrow(() -> new IllegalArgumentException("User not found: " + domain.getUserId()));
 
-		return UserAddressEntity.builder().addressId(domain.getAddressId()).user(user).label(domain.getLabel())
+		return UserAddressEntity.builder().id(domain.getId()).user(user).label(domain.getLabel())
 				.street(domain.getStreet()).number(domain.getNumber()).complement(domain.getComplement())
 				.neighborhood(domain.getNeighborhood()).city(domain.getCity()).state(domain.getState())
 				.zipCode(domain.getZipCode()).isDefault(domain.getIsDefault()).build();

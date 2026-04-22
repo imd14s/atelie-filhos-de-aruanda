@@ -48,7 +48,7 @@ public class EmailService {
 		// A Senha/Token vem exclusivamente do Ambiente (.env / System Property) por
 		// segurança
 		// Não salvamos a senha no banco de dados.
-		mailSender.setPassword(configService.get("spring.mail.password", ""));
+		mailSender.setPassword(configService.getValue("spring.mail.password", ""));
 
 		Properties props = mailSender.getJavaMailProperties();
 		props.put("mail.transport.protocol", "smtp");

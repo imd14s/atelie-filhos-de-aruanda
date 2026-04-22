@@ -57,8 +57,8 @@ public class ReviewController {
 		boolean isCustomer = isCustomerRole(userPrincipal);
 
 		List<String> mediaUrls = request.media() != null
-				? request.media().stream().map(ReviewMediaRequest::mediaUrl)
-						.map(mediaUrl -> isCustomer ? storageProvider.transformToWebP(mediaUrl) : mediaUrl)
+				? request.media().stream().map(ReviewMediaRequest::url)
+						.map(url -> isCustomer ? storageProvider.transformToWebP(url) : url)
 						.collect(Collectors.toList())
 				: List.of();
 

@@ -33,7 +33,7 @@ public class JpaServiceProviderGateway extends BaseCachingGateway implements Ser
 	@SuppressWarnings("unchecked")
 	public List<ServiceProvider> findEnabledByTypeOrdered(ServiceType type) {
 		checkCache();
-		return (List<ServiceProvider>) genericCache.computeIfAbsent("LIST_" + type, k -> repository
+		return (List<ServiceProvider>) genericCache.computeIfAbsent("LIST_" + type, keyString -> repository
 				.findByServiceTypeAndEnabledOrderByPriorityAsc(type, true).stream().map(mapper::toDomain).toList());
 	}
 

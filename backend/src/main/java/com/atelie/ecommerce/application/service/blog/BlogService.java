@@ -138,14 +138,14 @@ public class BlogService {
 	// --- Posts ---
 	@Transactional
 	public BlogPostDetail createPost(BlogPost postDetails, List<BlogPostProduct> linkedProducts) {
-		blogRepository.findCategoryById(postDetails.getCategoryId())
+		blogRepository.findCategoryById(postDetails.getId())
 				.orElseThrow(() -> new NotFoundException("Categoria não encontrada."));
 
 		String slug = toSlug(postDetails.getTitle());
 
 		BlogPost post = BlogPost.builder().title(postDetails.getTitle()).slug(slug).content(postDetails.getContent())
 				.coverImageUrl(postDetails.getCoverImageUrl()).videoUrl(postDetails.getVideoUrl())
-				.categoryId(postDetails.getCategoryId()).productId(postDetails.getProductId())
+				.categoryId(postDetails.getId()).productId(postDetails.getProductId())
 				.active(postDetails.getActive() != null ? postDetails.getActive() : true).build();
 
 		BlogPost savedPost = blogRepository.savePost(post);
@@ -163,8 +163,8 @@ public class BlogService {
 		BlogPost post = blogRepository.findPostById(postId)
 				.orElseThrow(() -> new NotFoundException("Artigo não encontrado."));
 
-		if (!post.getCategoryId().equals(details.getCategoryId())) {
-			blogRepository.findCategoryById(details.getCategoryId())
+		if (!post.getId().equals(details.getId())) {
+			blogRepository.findCategoryById(details.getId())
 					.orElseThrow(() -> new NotFoundException("Categoria não encontrada."));
 		}
 
@@ -172,7 +172,7 @@ public class BlogService {
 		post.setContent(details.getContent());
 		post.setCoverImageUrl(details.getCoverImageUrl());
 		post.setVideoUrl(details.getVideoUrl());
-		post.setCategoryId(details.getCategoryId());
+		post.setCategoryId(details.getId());
 		post.setProductId(details.getProductId());
 		if (details.getActive() != null) {
 			post.setActive(details.getActive());
@@ -271,7 +271,7 @@ public class BlogService {
 			}
 
 			User user = userOpt.get();
-			var postOpt = blogRepository.findPostById(comment.getPostId());
+			var postOpt = blogRepository.findPostById(comment.getId());
 			if (postOpt.isEmpty()) {
 				return;
 			}
@@ -319,7 +319,7 @@ public class BlogService {
 		BlogComment comment = blogRepository.findCommentById(commentId)
 				.orElseThrow(() -> new NotFoundException("Comentário não encontrado."));
 
-		BlogPost post = blogRepository.findPostById(comment.getPostId())
+		BlogPost post = blogRepository.findPostById(comment.getId())
 				.orElseThrow(() -> new NotFoundException("Artigo relacionado não encontrado."));
 
 		comment.setReply(reply);
@@ -383,7 +383,7 @@ public class BlogService {
 		String userName = userOpt.map(User::getName).orElse("Usuário Anonimo");
 		String userPhotoUrl = userOpt.map(User::getPhotoUrl).orElse(null);
 
-		var postOpt = blogRepository.findPostById(comment.getPostId());
+		var postOpt = blogRepository.findPostById(comment.getId());
 		String postTitle = postOpt.map(BlogPost::getTitle).orElse("Artigo não encontrado");
 
 		return BlogCommentDetail.builder().comment(comment).userName(userName).userPhotoUrl(userPhotoUrl)

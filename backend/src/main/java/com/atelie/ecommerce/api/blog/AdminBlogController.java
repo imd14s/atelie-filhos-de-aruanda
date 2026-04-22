@@ -78,9 +78,9 @@ public class AdminBlogController {
 	public ResponseEntity<Page<BlogPostResponse>> listPosts(@RequestParam(required = false) String category,
 			@RequestParam(defaultValue = "false") boolean activeOnly, Pageable pageable) {
 		return ResponseEntity.ok(blogService.listPosts(category, activeOnly, pageable)
-				.map(p -> blogMapper.toResponse(p.post(), p.products().stream()
-						.map(dp -> BlogPostProductDto.builder().productId(dp.productId()).position(dp.position())
-								.name(dp.name()).price(dp.price()).imageUrl(dp.imageUrl()).build())
+				.map(postDetail -> blogMapper.toResponse(postDetail.post(), postDetail.products().stream()
+						.map(productDetail -> BlogPostProductDto.builder().productId(productDetail.productId()).position(productDetail.position())
+								.name(productDetail.name()).price(productDetail.price()).imageUrl(productDetail.imageUrl()).build())
 						.collect(Collectors.toList()))));
 	}
 
@@ -95,15 +95,15 @@ public class AdminBlogController {
 		var detail = blogService.createPost(post,
 				request.getProducts() != null
 						? request.getProducts().stream()
-								.map(p -> BlogPostProduct.builder().productId(p.getProductId())
-										.position(p.getPosition()).build())
+								.map(productRequest -> BlogPostProduct.builder().productId(productRequest.getProductId())
+										.position(productRequest.getPosition()).build())
 								.collect(Collectors.toList())
 						: null);
 
 		return ResponseEntity.status(HttpStatus.CREATED)
 				.body(blogMapper.toResponse(detail.post(), detail.products().stream()
-						.map(dp -> BlogPostProductDto.builder().productId(dp.productId()).position(dp.position())
-								.name(dp.name()).price(dp.price()).imageUrl(dp.imageUrl()).build())
+						.map(productDetail -> BlogPostProductDto.builder().productId(productDetail.productId()).position(productDetail.position())
+								.name(productDetail.name()).price(productDetail.price()).imageUrl(productDetail.imageUrl()).build())
 						.collect(Collectors.toList())));
 	}
 
@@ -119,15 +119,15 @@ public class AdminBlogController {
 		var detail = blogService.updatePost(id, post,
 				request.getProducts() != null
 						? request.getProducts().stream()
-								.map(p -> BlogPostProduct.builder().productId(p.getProductId())
-										.position(p.getPosition()).build())
+								.map(productRequest -> BlogPostProduct.builder().productId(productRequest.getProductId())
+										.position(productRequest.getPosition()).build())
 								.collect(Collectors.toList())
 						: null);
 
 		return ResponseEntity.ok(blogMapper.toResponse(detail.post(),
 				detail.products().stream()
-						.map(dp -> BlogPostProductDto.builder().productId(dp.productId()).position(dp.position())
-								.name(dp.name()).price(dp.price()).imageUrl(dp.imageUrl()).build())
+						.map(productDetail -> BlogPostProductDto.builder().productId(productDetail.productId()).position(productDetail.position())
+								.name(productDetail.name()).price(productDetail.price()).imageUrl(productDetail.imageUrl()).build())
 						.collect(Collectors.toList())));
 	}
 
@@ -144,7 +144,7 @@ public class AdminBlogController {
 	public ResponseEntity<Page<BlogCommentResponse>> listComments(@RequestParam(required = false) String status,
 			Pageable pageable) {
 		return ResponseEntity.ok(blogService.listAllComments(status, pageable)
-				.map(c -> blogMapper.toResponse(c.comment(), c.userName(), c.userPhotoUrl(), c.postTitle())));
+				.map(commentDetail -> blogMapper.toResponse(commentDetail.comment(), commentDetail.userName(), commentDetail.userPhotoUrl(), commentDetail.postTitle())));
 	}
 
 	@PatchMapping("/comments/{id}/status")

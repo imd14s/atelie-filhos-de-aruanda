@@ -18,13 +18,13 @@ import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEnt
 @Data
 public class ReviewEntity {
 
-@Id
-@Column(name = "id")
-private UUID entityId;
+	@Id
+	@Column(name = "id")
+	private UUID id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id")
-    private UserEntity user;
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "user_id")
+	private UserEntity user;
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "product_id")
@@ -52,13 +52,13 @@ private UUID entityId;
 	@OneToMany(mappedBy = "review", cascade = CascadeType.ALL, orphanRemoval = true)
 	private List<ReviewMediaEntity> media = new ArrayList<>();
 
-@PrePersist
-protected void onCreate() {
-if (entityId == null)
-entityId = UUID.randomUUID();
-if (createdAt == null)
-createdAt = LocalDateTime.now();
-if (status == null)
-status = "PENDING";
-}
+	@PrePersist
+	protected void onCreate() {
+		if (this.id == null)
+			this.id = UUID.randomUUID();
+		if (createdAt == null)
+			createdAt = LocalDateTime.now();
+		if (status == null)
+			status = "PENDING";
+	}
 }

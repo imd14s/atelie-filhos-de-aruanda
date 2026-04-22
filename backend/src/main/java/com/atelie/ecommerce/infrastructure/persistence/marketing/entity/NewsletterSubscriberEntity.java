@@ -18,7 +18,7 @@ public class NewsletterSubscriberEntity {
 @Id
 @GeneratedValue(strategy = GenerationType.UUID)
 @Column(name = "id")
-private UUID entityId;
+private UUID id;
 
 	@Column(nullable = false, unique = true)
 	private String email;

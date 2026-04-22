@@ -26,7 +26,7 @@ public class AffiliateCouponEntity {
 
     @Id
     @Column(name = "id")
-    private UUID couponAffiliateId;
+    private UUID id;
 
 	@Column(name = "affiliate_id", nullable = false)
 	private UUID affiliateId;
@@ -58,10 +58,10 @@ public class AffiliateCouponEntity {
 
     // Compatibility getters/setters
     public UUID getId() {
-        return couponAffiliateId;
+        return id;
     }
 
     public void setId(UUID couponAffiliateId) {
-        this.couponAffiliateId = couponAffiliateId;
+        this.id = couponAffiliateId;
     }
 }

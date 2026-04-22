@@ -34,7 +34,7 @@ public class DefaultServiceEngine implements ServiceEngine {
 		}
 
 		List<ServiceRoutingRule> rules = routingRuleGateway.findEnabledByTypeOrdered(type);
-		RouteContext routeCtx = toRouteContext(ctx); // Adapter
+		RouteContext routeCtx = toRouteContext(context); // Adapter
 
 		if (rules != null && !rules.isEmpty()) {
 			for (ServiceRoutingRule rule : rules) {

@@ -103,10 +103,10 @@ public class PublicConfigController {
 
 		if (payerCostsList != null) {
 			payerCosts = payerCostsList.stream()
-					.map(pc -> new InstallmentsResponse.PayerCost((Integer) pc.get("installments"),
-							mapToBigDecimal(pc.get("installment_rate")), mapToBigDecimal(pc.get("discount_rate")),
-							mapToBigDecimal(pc.get("installment_amount")), mapToBigDecimal(pc.get("total_amount")),
-							(String) pc.get("recommended_message")))
+					.map(payerCost -> new InstallmentsResponse.PayerCost((Integer) payerCost.get("installments"),
+							mapToBigDecimal(payerCost.get("installment_rate")), mapToBigDecimal(payerCost.get("discount_rate")),
+							mapToBigDecimal(payerCost.get("installment_amount")), mapToBigDecimal(payerCost.get("total_amount")),
+							(String) payerCost.get("recommended_message")))
 					.collect(Collectors.toList());
 		}
 
@@ -115,16 +115,19 @@ public class PublicConfigController {
 	}
 
 	private BigDecimal mapToBigDecimal(Object value) {
-		if (value == null)
-			return BigDecimal.ZERO;
-		if (value instanceof BigDecimal bd)
-			return bd;
-		if (value instanceof Double d)
-			return BigDecimal.valueOf(d);
-		if (value instanceof Integer index)
-			return BigDecimal.valueOf(index);
-		if (value instanceof String s)
-			return new BigDecimal(s);
+		if (value instanceof BigDecimal decimalValue) {
+			return decimalValue;
+		}
+		if (value instanceof Double doubleValue) {
+			return BigDecimal.valueOf(doubleValue);
+		}
+		if (value instanceof String stringValue) {
+			try {
+				return new BigDecimal(stringValue);
+			} catch (Exception exception) {
+				return BigDecimal.ZERO;
+			}
+		}
 		return BigDecimal.ZERO;
 	}
 
@@ -148,10 +151,10 @@ public class PublicConfigController {
 		try {
 			String content = config.ga4Enabled() + ":" + config.ga4MeasurementId() + ":" + config.adsEnabled() + ":"
 					+ config.adsConversionId();
-MessageDigest messageDigest = MessageDigest.getInstance("MD5");
-      byte[] digest = messageDigest.digest(content.getBytes(StandardCharsets.UTF_8));
+			MessageDigest messageDigest = MessageDigest.getInstance("MD5");
+			byte[] digest = messageDigest.digest(content.getBytes(StandardCharsets.UTF_8));
 			return "\"" + Base64.getEncoder().encodeToString(digest).substring(0, 16) + "\"";
-		} catch (Exception entity) {
+		} catch (Exception exception) {
 			return "\"" + System.currentTimeMillis() + "\"";
 		}
 	}

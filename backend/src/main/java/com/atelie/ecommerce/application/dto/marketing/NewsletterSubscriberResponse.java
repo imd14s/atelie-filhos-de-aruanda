@@ -17,7 +17,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public class NewsletterSubscriberResponse {
 
 @JsonProperty("id")
-private UUID identifier;
+private UUID id;
 	private String email;
 	private boolean verified;
 	private LocalDateTime subscribedAt;

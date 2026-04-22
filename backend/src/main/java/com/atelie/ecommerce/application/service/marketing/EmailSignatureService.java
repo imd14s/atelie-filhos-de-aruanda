@@ -43,7 +43,7 @@ public class EmailSignatureService {
 	}
 
 	public String generateHtml(EmailSignature sigData) {
-		if (sig == null)
+		if (sigData == null)
 			return "";
 
 		String logoUrl = sigData.getLogoUrl() != null ? sigData.getLogoUrl() : "";

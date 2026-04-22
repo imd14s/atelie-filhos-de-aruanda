@@ -46,7 +46,7 @@ public class ReviewService {
 		}
 
 		// 3. Create Review Domain Model
-		Review review = Review.builder().reviewId(UUID.randomUUID()).userId(userId).productId(productId).orderId(orderId)
+		Review review = Review.builder().id(UUID.randomUUID()).userId(userId).productId(productId).orderId(orderId)
 				.userName(userName).userPhotoUrl(userPhotoUrl).rating(rating)
 				.comment(comment != null && comment.length() > 300 ? comment.substring(0, 300) : comment)
 				.createdAt(LocalDateTime.now()).approved(false) // Pendente de moderação
@@ -85,7 +85,7 @@ public class ReviewService {
 		}
 
 		boolean containsProduct = order.getItems().stream()
-				.anyMatch(item -> productId.toString().equals(item.getProductIdentifier()));
+				.anyMatch(item -> productId.toString().equals(item.getProductId()));
 
 		if (!containsProduct) {
 			throw new BusinessException("Este produto não faz parte deste pedido.");
@@ -109,8 +109,8 @@ public class ReviewService {
 				.filter(o -> OrderStatus.DELIVERED.equals(o.getStatus())).toList();
 
 		List<PendingReviewProduct> purchasedProducts = orders.stream().flatMap(o -> o.getItems().stream()
-				.map(i -> new PendingReviewProduct(UUID.fromString(i.getProductIdentifier()), UUID.fromString(o.getOrderId()),
-						i.getProductName(), i.getProductImageUrl() != null ? List.of(i.getProductImageUrl()) : List.of())))
+				.map(i -> new PendingReviewProduct(UUID.fromString(i.getProductId()), UUID.fromString(o.getId()),
+						i.getProductName(), i.getProductImage() != null ? List.of(i.getProductImage()) : List.of())))
 				.collect(Collectors.toList());
 
 		return purchasedProducts.stream()
@@ -161,12 +161,8 @@ public class ReviewService {
 		Review review = reviewRepository.findById(reviewId)
 				.orElseThrow(() -> new NotFoundException("Avaliação não encontrada."));
 
-		if (review.getMediaUrls() != null) {
-			for (String mediaUrl : review.getMediaUrls()) {
-				// FIXME: MediaGateway.delete espera long ID, mas Review guarda URLs (Strings).
-				// mediaGateway.delete(mediaUrl);
-			}
-		}
+		// FIXME: MediaGateway.delete espera long ID, mas Review guarda URLs (Strings).
+		// mediaGateway.delete(mediaUrl);
 
 		reviewRepository.delete(review);
 	}

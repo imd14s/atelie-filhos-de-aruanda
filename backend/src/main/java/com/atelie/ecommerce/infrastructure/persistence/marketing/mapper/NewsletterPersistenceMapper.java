@@ -22,7 +22,7 @@ public interface NewsletterPersistenceMapper {
 	 *            Entidade de banco de dados.
 	 * @return Modelo de domínio.
 	 */
-	@Mapping(source = "entityId", target = "subscriberId")
+	@Mapping(source = "id", target = "id")
     NewsletterSubscriber toDomain(NewsletterSubscriberEntity entity);
 
 	/**
@@ -32,7 +32,7 @@ public interface NewsletterPersistenceMapper {
 	 *            Modelo de domínio.
 	 * @return Entidade de banco de dados.
 	 */
-	@Mapping(source = "subscriberId", target = "entityId")
+	@Mapping(source = "id", target = "id")
     NewsletterSubscriberEntity toEntity(NewsletterSubscriber domain);
 
 	/**

@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ProductQuestion {
- private UUID questionId;
+	private UUID id;
 	private UUID productId;
 	private UUID userId;
 	private String userName;

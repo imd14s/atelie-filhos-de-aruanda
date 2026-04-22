@@ -43,12 +43,12 @@ public class JpaProductRepositoryAdapter implements ProductRepository {
 	}
 
 	private Product toDomain(ProductEntity entity) {
-		return Product.builder().productId(entity.getId()).name(entity.getName()).description(entity.getDescription())
+		return Product.builder().id(entity.getId()).name(entity.getName()).description(entity.getDescription())
 				.price(entity.getPrice()).active(entity.isActive())
 				.media(entity.getMedia() != null
 						? entity.getMedia().stream()
-								.map(m -> com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder()
-										.mediaUrl(m.getUrl()).type(m.getType()).isMain(m.getIsCover()).build())
+								.map(mediaItem -> com.atelie.ecommerce.domain.catalog.model.ProductMedia.builder()
+										.url(mediaItem.getUrl()).type(mediaItem.getType()).isMain(mediaItem.getIsCover()).build())
 								.collect(Collectors.toList())
 						: java.util.Collections.emptyList())
 				.build();

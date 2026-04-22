@@ -67,8 +67,8 @@ public class AffiliateProgramSeeder implements CommandLineRunner {
 		try {
 			seedProgram();
 			log.info("✅ AffiliateProgramSeeder: Seeding completed successfully.");
-		} catch (Exception e) {
-			log.error("❌ AffiliateProgramSeeder: Failed to seed data", e);
+		} catch (Exception exception) {
+			log.error("❌ AffiliateProgramSeeder: Failed to seed data", exception);
 		}
 	}
 
@@ -77,7 +77,7 @@ public class AffiliateProgramSeeder implements CommandLineRunner {
 		List<AffiliateEntity> affiliates = new ArrayList<>();
 for (int index = 1; index <= 12; index++) {
       UserEntity user = createAndSaveUser(index);
-			AffiliateEntity affiliate = createAndSaveAffiliate(user, i);
+			AffiliateEntity affiliate = createAndSaveAffiliate(user, index);
 			affiliates.add(affiliate);
 		}
 

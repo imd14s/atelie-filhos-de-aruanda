@@ -80,8 +80,8 @@ public class AuthService {
 			auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.LOGIN,
 					com.atelie.ecommerce.domain.audit.model.AuditResource.USER, email,
 					"Login realizado com sucesso no app: " + appId, principal);
-		} catch (Exception e) {
-			log.error("Failed to audit login: {}", e.getMessage());
+		} catch (Exception exception) {
+			log.error("Failed to audit login: {}", exception.getMessage());
 		}
 
 		return com.atelie.ecommerce.application.dto.auth.LoginResponse.builder().token(token).id(user.getId())
@@ -285,6 +285,7 @@ public class AuthService {
 		Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
 		String token = tokenProvider.generateToken(auth);
 
+
 		return com.atelie.ecommerce.application.dto.auth.LoginResponse.builder().token(token).id(user.getId())
 				.name(user.getName()).email(user.getEmail()).role(user.getRole().name())
 				.emailVerified(user.getEmailVerified()).photoUrl(user.getPhotoUrl()).googleId(user.getGoogleId())
@@ -297,7 +298,7 @@ public class AuthService {
 	public void createEmployee(String employeeName, String email, String password, String role, String cellphone,
 			LocalDate birthDate, String gender, UserPrincipal principal) {
 		boolean isAdmin = principal != null
-				&& principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+				&& principal.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
 
 		if (!isAdmin) {
 			throw new AccessDeniedException("Acesso negado: Apenas administradores podem gerenciar a equipe.");
@@ -322,7 +323,7 @@ public class AuthService {
 	public void register(String email, String password, String userName, String role, String cellphone, LocalDate birthDate,
 			String gender, UserPrincipal principal) {
 		boolean isAdmin = principal != null
-				&& principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+				&& principal.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
 
 		if (isAdmin) {
 			createEmployee(userName, email, password, role, cellphone, birthDate, gender, principal);

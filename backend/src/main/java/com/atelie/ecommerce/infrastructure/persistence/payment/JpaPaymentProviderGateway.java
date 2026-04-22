@@ -71,12 +71,12 @@ public class JpaPaymentProviderGateway implements PaymentProviderGateway {
 	private java.math.BigDecimal mapToBigDecimal(Object value) {
 		if (value == null)
 			return java.math.BigDecimal.ZERO;
-		if (value instanceof java.math.BigDecimal bd)
-			return bd;
-		if (value instanceof Number n)
-			return java.math.BigDecimal.valueOf(n.doubleValue());
-		if (value instanceof String s)
-			return new java.math.BigDecimal(s);
+		if (value instanceof java.math.BigDecimal bigDecimalValue)
+			return bigDecimalValue;
+		if (value instanceof Number numberValue)
+			return java.math.BigDecimal.valueOf(numberValue.doubleValue());
+		if (value instanceof String stringValue)
+			return new java.math.BigDecimal(stringValue);
 		return java.math.BigDecimal.ZERO;
 	}
 }

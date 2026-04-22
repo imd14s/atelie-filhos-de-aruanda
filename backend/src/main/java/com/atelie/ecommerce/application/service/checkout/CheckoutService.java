@@ -105,11 +105,11 @@ public class CheckoutService {
 
 		Order order = orderService.createOrder(orderRequest, principal);
 
-		if (order == null || order.getOrderId() == null) {
+		if (order == null || order.getId() == null) {
 			throw new IllegalStateException("Falha ao criar pedido. Tente novamente.");
 		}
 
-		UUID orderId = UUID.fromString(order.getOrderId());
+		UUID orderId = UUID.fromString(order.getId());
 
 		// 4. Atualizar perfil se necessário
 		if (authenticatedUserId != null) {
@@ -130,13 +130,11 @@ public class CheckoutService {
 				.installments(request.installments()).issuerId(request.issuerId()).deviceId(request.deviceId())
 				.addressStreet(order.getShippingStreet()).addressNumber(order.getShippingNumber())
 				.addressZipCode(order.getShippingZipCode()).addressState(order.getShippingState())
-				.items(order.getItems() != null
-						? order.getItems().stream()
-								.map(item -> PaymentRequest.PaymentItem.builder().itemIdentifier(item.getProductIdentifier())
-										.title(item.getProductName()).quantity(item.getQuantity())
-										.unitPrice(item.getPrice()).build())
-								.collect(Collectors.toList())
-						: List.<PaymentRequest.PaymentItem>of())
+				.items(order.getItems() == null ? List.of() : order.getItems().stream()
+						.map(item -> PaymentRequest.PaymentItem.builder().id(item.getProductId())
+								.title(item.getProductName()).quantity(item.getQuantity())
+								.unitPrice(item.getPrice()).build())
+						.collect(Collectors.toList()))
 				.build();
 
 		PaymentResponse payment = paymentService.processPayment(paymentRequest);

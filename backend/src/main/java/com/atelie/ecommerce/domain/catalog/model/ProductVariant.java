@@ -15,17 +15,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ProductVariant {
-	private UUID productVariantId;
-
-	public UUID getId() {
-		return productVariantId;
-	}
-
-	public void setId(UUID id) {
-		this.productVariantId = id;
-	}
+	private UUID id;
 	private UUID productId;
-	private String productSku;
+	private String sku;
 	private String gtin;
 	private String name;
 	private String description;
@@ -42,7 +34,7 @@ public class ProductVariant {
 	public List<String> getImages() {
 		if (media == null)
 			return new java.util.ArrayList<>();
-		return media.stream().filter(m -> "IMAGE".equals(m.getType())).map(ProductMedia::getMediaUrl)
+		return media.stream().filter(m -> "IMAGE".equals(m.getType())).map(ProductMedia::getUrl)
 				.collect(java.util.stream.Collectors.toList());
 	}
 
@@ -51,7 +43,7 @@ public class ProductVariant {
 			this.media = new java.util.ArrayList<>();
 			return;
 		}
-		this.media = urls.stream().map(url -> ProductMedia.builder().mediaUrl(url).type("IMAGE").isMain(false).build())
+		this.media = urls.stream().map(url -> ProductMedia.builder().url(url).type("IMAGE").isMain(false).build())
 				.collect(java.util.stream.Collectors.toList());
 	}
 

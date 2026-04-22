@@ -16,7 +16,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public class SubscriptionCustomizationResponse {
 
 @JsonProperty("id")
-private UUID identifier;
+private UUID id;
 	private UUID userId;
 	private UUID templateId;
 	private UUID planId;

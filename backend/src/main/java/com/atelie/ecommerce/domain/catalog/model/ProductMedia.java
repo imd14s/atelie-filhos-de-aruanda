@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ProductMedia {
-	private String mediaUrl;
+	private String url;
 	private String type; // IMAGE, VIDEO
 	private boolean isMain;
 }

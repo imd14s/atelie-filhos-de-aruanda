@@ -19,7 +19,7 @@ public enum SubscriptionContentType {
 		}
 		try {
 			return SubscriptionContentType.valueOf(type.toUpperCase());
-		} catch (IllegalArgumentException e) {
+		} catch (IllegalArgumentException exception) {
 			throw new IllegalArgumentException("Tipo de conteúdo inválido: " + type);
 		}
 	}

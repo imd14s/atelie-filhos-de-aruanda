@@ -15,7 +15,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SubscriptionPlan {
- private UUID planId;
+ private UUID id;
 	private String name;
 	private String type;
 	private String description;
@@ -39,7 +39,7 @@ public class SubscriptionPlan {
  @NoArgsConstructor
  @AllArgsConstructor
  public static class SubscriptionFrequencyRule {
- private UUID ruleId;
+ private UUID id;
 		private String frequency;
 		private BigDecimal discountPercentage;
 	}

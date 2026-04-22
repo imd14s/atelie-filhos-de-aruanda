@@ -52,7 +52,7 @@ public class AdminUserController {
 
 	@PutMapping("/{id}")
 	@PreAuthorize("hasRole('ADMIN')")
-	public ResponseEntity<AdminUserResponse> updateEmployee(@PathVariable UUID entityId,
+	public ResponseEntity<AdminUserResponse> updateEmployee(@PathVariable UUID id,
 			@Valid @RequestBody AdminUserUpdateRequest details, @AuthenticationPrincipal UserPrincipal principal) {
 		com.atelie.ecommerce.domain.admin.dto.AdminUserUpdateRequest domain = new com.atelie.ecommerce.domain.admin.dto.AdminUserUpdateRequest(
 				details.getName(), details.getEmail(), details.getRole(), details.getActive(), details.getBirthDate(),
@@ -62,7 +62,7 @@ public class AdminUserController {
 
 	@DeleteMapping("/{id}")
 	@PreAuthorize("hasRole('ADMIN')")
-	public ResponseEntity<Void> deleteUser(@PathVariable UUID entityId,
+	public ResponseEntity<Void> deleteUser(@PathVariable UUID id,
 			@AuthenticationPrincipal UserPrincipal principal) {
 		adminUserService.delete(id, principal);
 		return ResponseEntity.noContent().build();

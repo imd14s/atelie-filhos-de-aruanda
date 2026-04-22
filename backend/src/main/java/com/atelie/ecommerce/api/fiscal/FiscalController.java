@@ -78,7 +78,7 @@ public class FiscalController {
 	 * @return Integração fiscal atualizada.
 	 */
 	@PutMapping("/{id}")
-	public ResponseEntity<FiscalIntegrationResponse> update(@PathVariable UUID entityId,
+	public ResponseEntity<FiscalIntegrationResponse> update(@PathVariable UUID id,
 			@Valid @RequestBody FiscalIntegrationRequest request, @AuthenticationPrincipal UserPrincipal principal) {
 
 		FiscalIntegration domain = fiscalMapper.toDomain(request);
@@ -99,7 +99,7 @@ public class FiscalController {
 	 *         encontrada.
 	 */
 	@DeleteMapping("/{id}")
-	public ResponseEntity<Void> delete(@PathVariable UUID entityId, @AuthenticationPrincipal UserPrincipal principal) {
+	public ResponseEntity<Void> delete(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
 		if (!fiscalService.existsById(id)) {
 			return ResponseEntity.notFound().build();
 		}

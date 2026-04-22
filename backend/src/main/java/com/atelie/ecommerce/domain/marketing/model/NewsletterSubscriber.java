@@ -10,7 +10,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class NewsletterSubscriber {
- private UUID subscriberId;
+ private UUID id;
 	private String email;
 	private Boolean emailVerified;
 	private String verificationToken;

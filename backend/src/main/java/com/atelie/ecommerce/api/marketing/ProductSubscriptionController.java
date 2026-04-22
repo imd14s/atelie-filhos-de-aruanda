@@ -62,7 +62,7 @@ public class ProductSubscriptionController {
 			Authentication authentication) {
 
 		UUID userId = getAuthenticatedUserId(authentication);
-		boolean isAdmin = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+		boolean isAdmin = authentication.getAuthorities().stream().anyMatch(auth -> auth.getAuthority().equals("ROLE_ADMIN"));
 
 		ProductSubscription subscription = subscriptionService.updateStatus(userId, subscriptionId, status, isAdmin);
 		return ProductSubscriptionResponse.fromDomain(subscription);

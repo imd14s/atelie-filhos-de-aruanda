@@ -71,12 +71,12 @@ public class GoogleAuthService {
 
 			return new GoogleUserInfo(googleId, email, name, picture, emailVerified);
 
-		} catch (IllegalArgumentException e) {
-			throw e;
-		} catch (Exception e) {
-			log.error("[GoogleAuthService] Exception during token verification: {} - Type: {}", e.getMessage(),
-					e.getClass().getName());
-			throw new IllegalArgumentException("Failed to validate Google ID token.", e);
+		} catch (IllegalArgumentException exception) {
+			throw exception;
+		} catch (Exception exception) {
+			log.error("[GoogleAuthService] Exception during token verification: {} - Type: {}", exception.getMessage(),
+					exception.getClass().getName());
+			throw new IllegalArgumentException("Failed to validate Google ID token.", exception);
 		}
 	}
 }

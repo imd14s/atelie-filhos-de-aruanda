@@ -12,21 +12,6 @@ import lombok.NoArgsConstructor;
 
 /**
  * AffiliateCommission entity representing a commission earned by a Affiliate.
- *
- * <p>
- * Commissions are earned when a customer makes a purchase using a affiliate's
- * unique affiliate code. The commission goes through several statuses before
- * being paid to the affiliate.
- *
- * <p>
- * Business Rules:
- *
- * <ul>
- * <li>Commission is calculated only on product value (excluding shipping)
- * <li>Commission must wait 7 days before becoming AVAILABLE (waiting period)
- * <li>Commission can be CANCELLED if the order is refunded/cancelled
- * <li>Affiliate must be APPROVED to earn commissions
- * </ul>
  */
 @Data
 @Builder
@@ -34,15 +19,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class AffiliateCommission {
 
-	private UUID commissionId;
-
-	public UUID getId() {
-		return commissionId;
-	}
-
-	public void setId(UUID id) {
-		this.commissionId = id;
-	}
+	private UUID id;
 	private UUID affiliateId;
 	private UUID orderId;
 	private BigDecimal value;
@@ -59,10 +36,6 @@ public class AffiliateCommission {
 
 	/**
 	 * Calculates when the commission becomes available based on creation date.
-	 *
-	 * @param createdAt
-	 *            The creation timestamp
-	 * @return The timestamp when the commission becomes available
 	 */
 	public static LocalDateTime calculateAvailableAt(LocalDateTime createdAt) {
 		return createdAt != null ? createdAt.plusDays(WAITING_PERIOD_DAYS) : null;
@@ -70,8 +43,6 @@ public class AffiliateCommission {
 
 	/**
 	 * Checks if the commission is currently available for payment.
-	 *
-	 * @return true if status is AVAILABLE and current time is past availableAt
 	 */
 	public boolean isAvailableForPayment() {
 		if (status != CommissionStatus.AVAILABLE) {
@@ -82,8 +53,6 @@ public class AffiliateCommission {
 
 	/**
 	 * Checks if the commission can be released (waiting period passed).
-	 *
-	 * @return true if the commission can transition from PENDING to AVAILABLE
 	 */
 	public boolean canBeReleased() {
 		if (status != CommissionStatus.PENDING) {
@@ -94,10 +63,7 @@ public class AffiliateCommission {
 	}
 
 	/**
-	 * Checks if the commission can be cancelled. A commission can be cancelled if
-	 * it's PENDING or AVAILABLE.
-	 *
-	 * @return true if the commission can be cancelled
+	 * Checks if the commission can be cancelled.
 	 */
 	public boolean canBeCancelled() {
 		return status == CommissionStatus.PENDING || status == CommissionStatus.AVAILABLE;
@@ -105,13 +71,6 @@ public class AffiliateCommission {
 
 	/**
 	 * Calculates the commission value based on order total and commission rate.
-	 * Commission is calculated only on product value, excluding shipping.
-	 *
-	 * @param orderSubtotal
-	 *            The subtotal of the order (products only)
-	 * @param commissionRate
-	 *            The affiliate's commission rate percentage
-	 * @return The calculated commission value
 	 */
 	public static BigDecimal calculateCommission(BigDecimal orderSubtotal, BigDecimal commissionRate) {
 		if (orderSubtotal == null || commissionRate == null) {
@@ -122,10 +81,6 @@ public class AffiliateCommission {
 
 	/**
 	 * Validates if the commission value is positive.
-	 *
-	 * @param value
-	 *            The commission value to validate
-	 * @return true if the value is greater than or equal to zero
 	 */
 	public static boolean isValidValue(BigDecimal value) {
 		return value != null && value.compareTo(BigDecimal.ZERO) >= 0;

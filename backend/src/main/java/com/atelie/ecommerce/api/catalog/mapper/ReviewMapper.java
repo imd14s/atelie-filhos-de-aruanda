@@ -11,7 +11,7 @@ public class ReviewMapper {
 	public ReviewResponse toResponse(Review review, String productName, String productImage) {
 		if (review == null)
 			return null;
-		return ReviewResponse.builder().reviewId(review.getReviewId()).productId(review.getProductId())
+		return ReviewResponse.builder().reviewId(review.getId()).productId(review.getProductId())
 				.orderId(review.getOrderId()).userId(review.getUserId()).userName(review.getUserName())
 				.productName(productName).productImage(productImage).rating(review.getRating())
 				.comment(review.getComment()).mediaUrls(review.getMediaUrls()).createdAt(review.getCreatedAt())

@@ -38,7 +38,7 @@ public class OrderAuthorizer {
 		}
 
 		// 1. ADMIN tem passe livre
-		boolean isAdmin = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+		boolean isAdmin = authentication.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
 
 		if (isAdmin) {
 			return true;

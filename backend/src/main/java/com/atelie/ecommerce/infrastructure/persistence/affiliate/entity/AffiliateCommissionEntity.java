@@ -26,7 +26,7 @@ public class AffiliateCommissionEntity {
 
     @Id
     @Column(name = "id")
-    private UUID commissionId;
+    private UUID id;
 
 	@Column(name = "affiliate_id", nullable = false)
 	private UUID affiliateId;
@@ -72,11 +72,5 @@ public class AffiliateCommissionEntity {
     }
 
     // Compatibility getters/setters
-    public UUID getId() {
-        return commissionId;
-    }
 
-    public void setId(UUID commissionId) {
-        this.commissionId = commissionId;
-    }
 }

@@ -36,14 +36,14 @@ public class AdminOrderController {
 	}
 
 	@PostMapping("/{id}/refunds")
-	public ResponseEntity<AdminOrderSummaryResponse> refund(@PathVariable UUID entityId,
+	public ResponseEntity<AdminOrderSummaryResponse> refund(@PathVariable UUID id,
 			@AuthenticationPrincipal UserPrincipal principal) {
 		Order order = orderService.refundOrder(id, principal);
 		return ResponseEntity.ok(orderMapper.toSummaryResponse(order));
 	}
 
 	@PostMapping("/{id}/labels")
-	public ResponseEntity<Void> generateLabel(@PathVariable UUID entityId) {
+	public ResponseEntity<Void> generateLabel(@PathVariable UUID id) {
 		orderService.generateShippingLabel(id);
 		return ResponseEntity.noContent().build();
 	}

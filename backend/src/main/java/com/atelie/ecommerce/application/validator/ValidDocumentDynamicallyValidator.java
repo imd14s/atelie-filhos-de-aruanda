@@ -58,7 +58,7 @@ public class ValidDocumentDynamicallyValidator implements ConstraintValidator<Va
 			}
 
 			return true;
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			return false;
 		}
 	}
@@ -79,7 +79,7 @@ public class ValidDocumentDynamicallyValidator implements ConstraintValidator<Va
 					if (comp.getName().equals(name)) {
 						try {
 							return Optional.ofNullable(comp.getAccessor().invoke(target));
-						} catch (Exception e) {
+						} catch (Exception exception) {
 							// Ignora e continua
 						}
 					}
@@ -93,13 +93,13 @@ public class ValidDocumentDynamicallyValidator implements ConstraintValidator<Va
 				// Tenta padrão Record ou método direto
 				Method method = clazz.getMethod(name);
 				return Optional.ofNullable(method.invoke(target));
-			} catch (Exception e1) {
+			} catch (Exception reflectionException) {
 				try {
 					// Tenta padrão Bean (getPrefix)
 					String capitalized = name.substring(0, 1).toUpperCase() + name.substring(1);
 					Method method = clazz.getMethod("get" + capitalized);
 					return Optional.ofNullable(method.invoke(target));
-				} catch (Exception e2) {
+				} catch (Exception fallbackException) {
 					// Ignora e tenta o próximo nome
 				}
 			}

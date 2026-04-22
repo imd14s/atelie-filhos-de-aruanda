@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AiConfig {
- private UUID configId;
+	private UUID id;
 	private String nomeIa;
 	private String prePrompt;
 	private LocalDateTime createdAt;

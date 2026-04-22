@@ -80,8 +80,8 @@ public class JpaReviewRepositoryAdapter implements ReviewRepository {
 
 	@Override
 	public void delete(Review review) {
-		if (review.getReviewId() != null) {
-			jpaReviewRepository.deleteById(review.getReviewId());
+		if (review.getId() != null) {
+			jpaReviewRepository.deleteById(review.getId());
 		}
 	}
 }

@@ -18,7 +18,7 @@ public class AffiliateEntity {
 
     @Id
     @Column(name = "id")
-    private UUID affiliateId;
+    private UUID id;
 
 	@Column(name = "name", nullable = false)
 	private String name;
@@ -79,8 +79,8 @@ public class AffiliateEntity {
 
     @PrePersist
     protected void onCreate() {
-        if (affiliateId == null)
-            affiliateId = UUID.randomUUID();
+        if (id == null)
+            id = UUID.randomUUID();
         if (createdAt == null)
             createdAt = LocalDateTime.now();
         if (updatedAt == null)
@@ -89,11 +89,11 @@ public class AffiliateEntity {
 
     // Compatibility getters/setters
     public UUID getId() {
-        return affiliateId;
+        return id;
     }
 
     public void setId(UUID affiliateId) {
-        this.affiliateId = affiliateId;
+        this.id = affiliateId;
     }
 
 	@PreUpdate

@@ -17,7 +17,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public class UserProfileResponse {
 
 @JsonProperty("id")
-private UUID identifier;
+private UUID id;
 
 @JsonProperty("name")
 private String name;

@@ -1,18 +1,16 @@
 package com.atelie.ecommerce.application.dto.crm;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import lombok.Builder;
 import lombok.Data;
-
-import com.fasterxml.jackson.annotation.JsonProperty;
 
 @Data
 @Builder
 public class MessageResponse {
 
-@JsonProperty("id")
-private String identifier;
+	private UUID id;
 	private String name;
 	private String email;
 	private String subject;

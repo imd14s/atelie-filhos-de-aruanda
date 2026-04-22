@@ -71,7 +71,7 @@ public class ProductUpdateRequest {
 	@NoArgsConstructor
 	@AllArgsConstructor
 	public static class MediaItem {
-		private String mediaUrl;
+		private String url;
 		private String type;
 		private Boolean isMain;
 	}
@@ -82,10 +82,10 @@ public class ProductUpdateRequest {
 @AllArgsConstructor
 public static class VariantRequest {
 @JsonProperty("id")
-private UUID identifier;
+private UUID id;
 
 @JsonProperty("sku")
-private String skuCode;
+private String sku;
 
 @JsonProperty("title")
 @NotBlank(message = "O título da variante é obrigatório.")
@@ -128,11 +128,11 @@ private List<MediaItem> media;
     private Boolean isMain;
 
     public UUID getId() {
-        return identifier;
+        return id;
     }
 
     public String getSku() {
-        return skuCode;
+        return sku;
     }
 }
 }

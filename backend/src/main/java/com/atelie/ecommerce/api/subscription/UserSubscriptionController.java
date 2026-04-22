@@ -77,6 +77,6 @@ public class UserSubscriptionController {
 		UUID userId = UUID.fromString(principal.getId());
 		boolean isAdmin = principal.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
 		return ResponseEntity
-				.ok(subscriptionMapper.toResponse(subscriptionService.updateStatus(userId, id, status, isAdmin)));
+				.ok(subscriptionMapper.toResponse(subscriptionService.updateStatus(userId, entityId, status, isAdmin)));
 	}
 }

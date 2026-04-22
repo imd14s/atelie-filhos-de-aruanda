@@ -16,7 +16,7 @@ public class CategoryEntity {
 
 	@Id
 	@Column(name = "id")
-	private UUID categoryId;
+	private UUID id;
 
 	private String name;
 
@@ -32,7 +32,7 @@ public class CategoryEntity {
 	}
 
 	public CategoryEntity(String name, Boolean active) {
-		this.categoryId = UUID.randomUUID();
+		this.id = UUID.randomUUID();
 		this.name = name;
 		this.active = active;
 		this.createdAt = LocalDateTime.now();
@@ -42,11 +42,11 @@ public class CategoryEntity {
 	// Getters e Setters manuais para garantir compatibilidade sem depender do
 	// Lombok agora
 	public UUID getId() {
-		return categoryId;
+		return id;
 	}
 
-	public void setId(UUID categoryId) {
-		this.categoryId = categoryId;
+	public void setId(UUID id) {
+		this.id = id;
 	}
 
 	public String getName() {

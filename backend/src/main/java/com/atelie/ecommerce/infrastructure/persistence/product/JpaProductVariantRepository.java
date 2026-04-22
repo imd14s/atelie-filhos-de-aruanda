@@ -19,32 +19,32 @@ import org.springframework.stereotype.Repository;
 public interface JpaProductVariantRepository extends JpaRepository<ProductVariantEntity, UUID> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT v FROM ProductVariantEntity v WHERE v.variantId = ?1")
+    @Query("SELECT v FROM ProductVariantEntity v WHERE v.id = ?1")
     Optional<ProductVariantEntity> findByIdWithLock(UUID identifier);
 
     List<ProductVariantEntity> findByProductId(UUID productId);
 
     Page<ProductVariantEntity> findByProductId(UUID productId, Pageable pageable);
 
-    boolean existsByProductSku(String productSku);
+    boolean existsBySku(String sku);
 
-    @Query("SELECT COUNT(v) > 0 FROM ProductVariantEntity v WHERE v.productSku = ?1 AND v.variantId != ?2")
-    boolean existsByProductSkuAndVariantIdNot(String productSku, UUID variantId);
+    @Query("SELECT COUNT(v) > 0 FROM ProductVariantEntity v WHERE v.sku = ?1 AND v.id != ?2")
+    boolean existsBySkuAndIdNot(String sku, UUID id);
 
-    Optional<ProductVariantEntity> findByProductSku(String productSku);
+    Optional<ProductVariantEntity> findBySku(String sku);
 
     // Decremento Atômico no Nível da VARIANTE
     @Modifying
-    @Query("UPDATE ProductVariantEntity v SET v.stockQuantity = v.stockQuantity - :quantity WHERE v.variantId = :variantId AND v.stockQuantity >= :quantity")
-    int decrementStock(@Param("variantId") UUID variantId, @Param("quantity") int quantity);
+    @Query("UPDATE ProductVariantEntity v SET v.stock = v.stock - :quantity WHERE v.id = :id AND v.stock >= :quantity")
+    int decrementStock(@Param("id") UUID id, @Param("quantity") int quantity);
 
     // Incremento Atômico
     @Modifying
-    @Query("UPDATE ProductVariantEntity v SET v.stockQuantity = v.stockQuantity + :quantity WHERE v.variantId = :variantId")
-    void incrementStock(@Param("variantId") UUID variantId, @Param("quantity") int quantity);
+    @Query("UPDATE ProductVariantEntity v SET v.stock = v.stock + :quantity WHERE v.id = :id")
+    void incrementStock(@Param("id") UUID id, @Param("quantity") int quantity);
 
     @Modifying
-    @Query("UPDATE ProductVariantEntity v SET v.isMain = false WHERE v.product.productId = :productId")
+    @Query("UPDATE ProductVariantEntity v SET v.isMain = false WHERE v.product.id = :productId")
     void resetMainVariant(@Param("productId") UUID productId);
 
 }

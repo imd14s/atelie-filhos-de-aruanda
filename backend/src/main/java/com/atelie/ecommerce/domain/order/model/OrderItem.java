@@ -12,12 +12,12 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class OrderItem {
- private String orderItemId;
- private String productIdentifier;
- private String productVariantId;
- private String productName;
- private String productImageUrl;
- private String skuCode;
+	private String id;
+	private String productId;
+	private String variantId;
+	private String productName;
+	private String productImage;
+	private String sku;
 	private Integer quantity;
 	private BigDecimal price;
 	private BigDecimal discount;

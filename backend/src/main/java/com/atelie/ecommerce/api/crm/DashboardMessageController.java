@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.api.crm;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
@@ -50,7 +51,7 @@ public class DashboardMessageController {
 	}
 
 	private MessageResponse toResponse(CustomerMessage domain) {
-		return MessageResponse.builder().id(domain.getId()).name(domain.getName()).email(domain.getEmail())
+		return MessageResponse.builder().id(UUID.fromString(domain.getId())).name(domain.getName()).email(domain.getEmail())
 				.subject(domain.getSubject()).message(domain.getMessage()).reply(domain.getReply())
 				.replied(domain.isReplied()).createdAt(domain.getCreatedAt()).repliedAt(domain.getRepliedAt()).build();
 	}

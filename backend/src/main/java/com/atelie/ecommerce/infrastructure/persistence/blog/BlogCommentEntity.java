@@ -3,7 +3,10 @@ package com.atelie.ecommerce.infrastructure.persistence.blog;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import jakarta.persistence.*;
@@ -12,11 +15,14 @@ import jakarta.persistence.*;
 @Table(name = "blog_comments")
 @Getter
 @Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class BlogCommentEntity {
 
-@Id
-@Column(name = "id")
-private UUID entityId;
+	@Id
+	@Column(name = "id")
+	private UUID id;
 
 	@Column(name = "post_id", nullable = false)
 	private UUID postId;
@@ -39,13 +45,13 @@ private UUID entityId;
 	@Column(name = "replied_at")
 	private LocalDateTime repliedAt;
 
-@PrePersist
-protected void onCreate() {
-if (id == null)
-id = UUID.randomUUID();
-if (createdAt == null)
-createdAt = LocalDateTime.now();
-if (status == null)
-status = "PENDING";
-}
+	@PrePersist
+	protected void onCreate() {
+		if (id == null)
+			id = UUID.randomUUID();
+		if (createdAt == null)
+			createdAt = LocalDateTime.now();
+		if (status == null)
+			status = "PENDING";
+	}
 }

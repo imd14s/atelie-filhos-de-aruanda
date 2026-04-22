@@ -72,13 +72,13 @@ public class ProductCreateRequest {
 	@AllArgsConstructor
 	public static class MediaItem {
 		@JsonProperty("url")
-		private String mediaUrl;
+		private String url;
 
 		private String type;
 		private Boolean isMain;
 
 		public String getUrl() {
-			return mediaUrl;
+			return url;
 		}
 
 		public String getType() {
@@ -96,7 +96,7 @@ public class ProductCreateRequest {
 @AllArgsConstructor
 public static class VariantRequest {
 @JsonProperty("sku")
-private String skuCode;
+private String sku;
 
 @JsonProperty("title")
 @NotBlank(message = "O título da variante é obrigatório.")
@@ -143,7 +143,7 @@ private String name;
 		}
 
 public String getSku() {
-        return skuCode;
+        return sku;
     }
 
 		public String getName() {

@@ -201,7 +201,7 @@ public class EmailCampaignService {
 		saved.setTotalRecipients(recipients.size());
 		campaignGateway.saveEntity(saved);
 
-		String frontendUrl = configService.get("FRONTEND_URL", "http://localhost:5173");
+		String frontendUrl = configService.getValue("FRONTEND_URL", "http://localhost:5173");
 
 		for (RecipientInfo recipient : recipients) {
 			EmailQueue email = new EmailQueue();

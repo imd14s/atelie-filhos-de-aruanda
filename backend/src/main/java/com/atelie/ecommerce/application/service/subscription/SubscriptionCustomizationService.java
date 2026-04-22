@@ -237,7 +237,7 @@ public class SubscriptionCustomizationService {
 
 	private SubscriptionCustomizationResponse toTemplateResponse(SubscriptionPlanTemplateEntity template) {
 		SubscriptionCustomizationResponse response = new SubscriptionCustomizationResponse();
-		response.setId(template.getId());
+		response.setTemplateId(template.getId());
 		response.setTemplateId(template.getId());
 		response.setPlanId(template.getPlan() != null ? template.getPlan().getId() : null);
 		response.setMinProducts(template.getMinProducts());
@@ -250,7 +250,7 @@ public class SubscriptionCustomizationService {
 	private SubscriptionCustomizationResponse toCustomizationResponse(SubscriptionCustomizationEntity customization,
 			SubscriptionPlanTemplateEntity template) {
 		SubscriptionCustomizationResponse response = new SubscriptionCustomizationResponse();
-		response.setId(customization.getId());
+		response.setTemplateId(customization.getId());
 		response.setUserId(customization.getUser() != null ? customization.getUser().getId() : null);
 		response.setTemplateId(template.getId());
 		response.setPlanId(customization.getPlan() != null ? customization.getPlan().getId() : null);
@@ -267,7 +267,7 @@ public class SubscriptionCustomizationService {
 		if (customization.getSelectedProductIds() != null && !customization.getSelectedProductIds().isBlank()) {
 			response.setSelectedProductIds(
 					java.util.Arrays.stream(customization.getSelectedProductIds().trim().split(","))
-							.map(s -> UUID.fromString(s.trim())).collect(Collectors.toList()));
+							.map(idString -> UUID.fromString(idString.trim())).collect(Collectors.toList()));
 		}
 
 		return response;

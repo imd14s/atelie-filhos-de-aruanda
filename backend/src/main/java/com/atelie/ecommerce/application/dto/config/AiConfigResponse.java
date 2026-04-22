@@ -12,7 +12,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @Builder
 public class AiConfigResponse {
 @JsonProperty("id")
-private UUID identifier;
+private UUID id;
 private String nomeIa;
 	private String prePrompt;
 	private LocalDateTime createdAt;

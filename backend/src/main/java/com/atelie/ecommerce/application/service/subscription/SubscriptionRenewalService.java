@@ -33,17 +33,17 @@ public class SubscriptionRenewalService {
 		log.info("[SubscriptionRenewal] Iniciando verificação de renovações...");
 
 		List<SubscriptionEntity> activeSubscriptions = subscriptionRepository.findAll().stream()
-				.filter(sub -> "ACTIVE".equals(sub.getStatus())).filter(sub -> sub.getNextBillingAt() != null)
-				.filter(sub -> !sub.getNextBillingAt().isAfter(LocalDateTime.now().plusDays(1))).toList();
+				.filter(item -> "ACTIVE".equals(item.getStatus())).filter(item -> item.getNextBillingAt() != null)
+				.filter(item -> !item.getNextBillingAt().isAfter(LocalDateTime.now().plusDays(1))).toList();
 
 		log.info("[SubscriptionRenewal] {} assinaturas para processar", activeSubscriptions.size());
 
 		for (SubscriptionEntity subscription : activeSubscriptions) {
 			try {
 				processRenewal(subscription);
-			} catch (Exception e) {
+			} catch (Exception exception) {
 				log.error("[SubscriptionRenewal] Erro ao renovar assinatura {}: {}", subscription.getId(),
-						e.getMessage());
+						exception.getMessage());
 			}
 		}
 	}
@@ -88,12 +88,12 @@ public class SubscriptionRenewalService {
 		try {
 			String mpSubscriptionId = paymentGateway.createSubscription(subscriptionData);
 			subscription.setMercadoPagoSubscriptionId(mpSubscriptionId);
-			subscriptionRepository.saveEntity(subscription);
+			subscriptionRepository.save(subscription);
 			log.info("[SubscriptionRenewal] Assinatura {} criada no Mercado Pago: {}", subscription.getId(),
 					mpSubscriptionId);
-		} catch (Exception e) {
-			log.error("[SubscriptionRenewal] Erro ao criar assinatura no MP: {}", e.getMessage());
-			handlePaymentFailure(subscription, e.getMessage());
+		} catch (Exception exception) {
+			log.error("[SubscriptionRenewal] Erro ao criar assinatura no MP: {}", exception.getMessage());
+			handlePaymentFailure(subscription, exception.getMessage());
 		}
 	}
 
@@ -109,12 +109,12 @@ public class SubscriptionRenewalService {
 
 		subscription.setNextBillingAt(LocalDateTime.now().plusDays(daysToAdd));
 		subscription.setPaymentStatus("APPROVED");
-		subscriptionRepository.saveEntity(subscription);
+		subscriptionRepository.save(subscription);
 	}
 
 	private void handlePaymentFailure(SubscriptionEntity subscription, String errorMessage) {
 		subscription.setPaymentStatus("FAILED");
-		subscriptionRepository.saveEntity(subscription);
+		subscriptionRepository.save(subscription);
 		log.error("[SubscriptionRenewal] Pagamento falhou para assinatura {}: {}", subscription.getId(), errorMessage);
 	}
 
@@ -177,7 +177,7 @@ public class SubscriptionRenewalService {
 				break;
 		}
 
-		subscriptionRepository.saveEntity(subscription);
+		subscriptionRepository.save(subscription);
 	}
 
 	@Transactional
@@ -186,7 +186,7 @@ public class SubscriptionRenewalService {
 				.orElseThrow(() -> new IllegalArgumentException("Assinatura não encontrada"));
 
 		subscription.setCancelAtPeriodEnd(true);
-		subscriptionRepository.saveEntity(subscription);
+		subscriptionRepository.save(subscription);
 
 		log.info("[SubscriptionRenewal] Assinatura {} marcada para cancelamento ao fim do período", subscriptionId);
 	}
@@ -200,14 +200,14 @@ public class SubscriptionRenewalService {
 		if (mpSubscriptionId != null && !mpSubscriptionId.isBlank()) {
 			try {
 				paymentGateway.cancelSubscription(mpSubscriptionId);
-			} catch (Exception e) {
-				log.error("[SubscriptionRenewal] Erro ao cancelar no MP: {}", e.getMessage());
+			} catch (Exception exception) {
+				log.error("[SubscriptionRenewal] Erro ao cancelar no MP: {}", exception.getMessage());
 			}
 		}
 
 		subscription.setStatus("CANCELLED");
 		subscription.setCancelledAt(LocalDateTime.now());
-		subscriptionRepository.saveEntity(subscription);
+		subscriptionRepository.save(subscription);
 
 		log.info("[SubscriptionRenewal] Assinatura {} cancelada imediatamente", subscriptionId);
 	}

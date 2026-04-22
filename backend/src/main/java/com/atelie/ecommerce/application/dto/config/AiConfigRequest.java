@@ -18,7 +18,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @AllArgsConstructor
 public class AiConfigRequest {
 @JsonProperty("id")
-private UUID identifier;
+private UUID id;
 
 @NotBlank(message = "O nome da IA é obrigatório")
 	private String nomeIa;

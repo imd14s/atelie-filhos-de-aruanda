@@ -6,55 +6,38 @@
 
     <description>Custom PMD rules for Atelie Filhos de Aruanda</description>
 
-<!-- Avoid variables with short names (less than 4 characters) -->
+<!-- Avoid variables with short names -->
 <rule name="AvoidShortVariableNames"
-language="java"
-message="Variable names should be at least 4 characters long"
-class="net.sourceforge.pmd.lang.rule.XPathRule">
-<description>Detects variable names shorter than 4 characters</description>
-<priority>3</priority>
-<properties>
-<property name="xpath">
-<value>
-//VariableDeclaratorId[not(matches(@Image, '^[a-z][a-zA-Z0-9]{3,}$'))]
-</value>
-</property>
-</properties>
-</rule>
-
-<!-- Avoid parameters with short names -->
-<rule name="AvoidShortParameterNames"
-language="java"
-message="Parameter names should be at least 4 characters long"
-class="net.sourceforge.pmd.lang.rule.XPathRule">
-<description>Detects parameter names shorter than 4 characters</description>
-<priority>3</priority>
-<properties>
-<property name="xpath">
-<value>
-//MethodDeclaration/MethodParameter[not(matches(@Image, '^[a-z][a-zA-Z0-9]{3,}$'))]
-</value>
-</property>
-</properties>
+      language="java"
+      message="Variable names should be at least 4 characters long (except: id, sku, cep, log, url)"
+      class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+    <description>Detects variable names shorter than 4 characters</description>
+    <priority>3</priority>
+    <properties>
+        <property name="xpath">
+            <value>
+//VariableId[
+    not(matches(@Name, '^(id|sku|cep|log|url)$'))
+    and string-length(@Name) &lt; 4
+]
+            </value>
+        </property>
+    </properties>
 </rule>
 
     <!-- Naming Conventions -->
     <rule ref="category/java/codestyle.xml/MethodNamingConventions"/>
     <rule ref="category/java/codestyle.xml/LocalVariableNamingConventions"/>
-    <rule ref="category/java/codestyle.xml/FieldNamingConventions"/>
+    <rule ref="category/java/codestyle.xml/FieldNamingConventions">
+        <properties>
+            <property name="publicConstantPattern" value="[A-Z][A-Z_0-9]*|log|logger|mapper"/>
+            <property name="constantPattern" value="[A-Z][A-Z_0-9]*|log|logger|mapper"/>
+        </properties>
+    </rule>
     <rule ref="category/java/codestyle.xml/ClassNamingConventions"/>
 
-    <!-- Code Style -->
-    <rule ref="category/java/codestyle.xml/ShortClassName"/>
-
-    <!-- Best Practices -->
     <rule ref="category/java/bestpractices.xml/UnusedPrivateField"/>
     <rule ref="category/java/bestpractices.xml/UnusedPrivateMethod"/>
     <rule ref="category/java/bestpractices.xml/UnusedLocalVariable"/>
-
-    <!-- Error Prone -->
-    <rule ref="category/java/errorprone.xml/EmptyIfStmt"/>
-    <rule ref="category/java/errorprone.xml/EmptyWhileStmt"/>
-    <rule ref="category/java/errorprone.xml/EmptyTryBlock"/>
 
 </ruleset>

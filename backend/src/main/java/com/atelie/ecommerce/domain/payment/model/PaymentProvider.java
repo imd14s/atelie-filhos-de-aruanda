@@ -13,15 +13,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PaymentProvider {
-	private UUID providerId;
-
-	public UUID getId() {
-		return providerId;
-	}
-
-	public void setId(UUID id) {
-		this.providerId = id;
-	}
+	private UUID id;
 	private String name;
 	private boolean enabled;
 	private InstallmentConfig installments;

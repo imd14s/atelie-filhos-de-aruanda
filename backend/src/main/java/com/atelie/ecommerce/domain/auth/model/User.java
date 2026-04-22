@@ -13,15 +13,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class User {
-	private UUID userId;
-
-	public UUID getId() {
-		return userId;
-	}
-
-	public void setId(UUID id) {
-		this.userId = id;
-	}
+	private UUID id;
 	private String name;
 	private String email;
 	private String password;
@@ -52,6 +44,4 @@ public class User {
 	private java.time.LocalDate birthDate;
 	private String gender;
 	private Boolean subscribedNewsletter;
-
-	// Explicitly NO getPhone here
 }

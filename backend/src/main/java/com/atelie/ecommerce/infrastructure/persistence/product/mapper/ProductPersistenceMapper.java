@@ -45,7 +45,7 @@ public interface ProductPersistenceMapper {
 		if (entities == null)
 			return new ArrayList<>();
 		return entities.stream()
-				.map(m -> ProductMedia.builder().mediaUrl(m.getUrl()).type(m.getType()).isMain(m.getIsCover()).build())
+				.map(m -> ProductMedia.builder().url(m.getUrl()).type(m.getType()).isMain(m.getIsCover()).build())
 				.collect(Collectors.toList());
 	}
 

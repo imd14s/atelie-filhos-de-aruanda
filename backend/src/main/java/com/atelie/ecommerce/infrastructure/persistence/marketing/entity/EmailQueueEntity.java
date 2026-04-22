@@ -20,7 +20,7 @@ public class EmailQueueEntity {
 @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id")
-    private UUID queueId;
+    private UUID id;
 
 	@Column(nullable = false)
 	private String recipient;

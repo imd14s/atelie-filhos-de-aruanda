@@ -47,10 +47,13 @@ CATEGORY ||--o{ PRODUCT : categorizes
 
 | Entidade | Propósito | Campos Chave |
 |----------|-----------|--------------|
-| **User** | Autenticação e RBAC. | `id`, `email`, `password`, `role`. |
-| **Product** | Catálogo de itens vendáveis. | `id`, `name`, `price`, `categoryId`, `active`. |
-| **Order** | Registro de transação comercial. | `id`, `status`, `totalAmount`, `paymentIdExternal`. |
-| **Payment** | Integração com gateway financeiro. | `id`, `method`, `status`, `orderId`. |
+| **User** | Autenticação e RBAC. | `id` (UUID), `email`, `password`, `role`. |
+| **Product** | Catálogo de itens vendáveis. | `id` (UUID), `name`, `price`, `categoryId`, `active`. |
+| **Order** | Registro de transação comercial. | `id` (UUID), `status`, `totalAmount`, `paymentIdExternal`. |
+| **Payment** | Integração com gateway financeiro. | `id` (UUID), `method`, `status`, `orderId`. |
+
+> [!IMPORTANT]
+> **Padronização de IDs**: Todas as entidades do sistema utilizam obrigatoriamente o campo `id` do tipo `UUID` como chave primária. Identificadores legados (ex: `userId`, `productId`) foram unificados para manter a consistência em toda a Clean Architecture.
 
 ---
 

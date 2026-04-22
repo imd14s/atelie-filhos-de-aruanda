@@ -59,8 +59,8 @@ public class JpaProductFavoriteGateway implements ProductFavoriteGateway {
 	@Override
 	public List<ProductFavorite> findRanking() {
 		return repository.findFavoriteRanking().stream()
-				.map(dto -> ProductFavorite.builder().productIdentifier(dto.productId()).productName(dto.productName())
-						.productImage(dto.productImage()).productPrice(dto.productPrice()).build())
+				.map(rankingDto -> ProductFavorite.builder().productIdentifier(rankingDto.productId()).productName(rankingDto.productName())
+						.productImage(rankingDto.productImage()).productPrice(rankingDto.productPrice()).build())
 				.toList();
 	}
 

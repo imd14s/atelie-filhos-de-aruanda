@@ -17,7 +17,7 @@ public class SubscriptionAddressHistoryEntity {
 
     @Id
     @Column(name = "id")
-    private UUID addressHistoryId;
+    private UUID id;
 
     @Column(name = "subscription_id", nullable = false)
     private UUID subscriptionId;
@@ -26,7 +26,7 @@ public class SubscriptionAddressHistoryEntity {
 	private UUID addressId;
 
 	@Column(name = "cep", nullable = false)
-	private String postalCode;
+	private String cep;
 
 	@Column(name = "street")
 	private String street;
@@ -37,16 +37,6 @@ public class SubscriptionAddressHistoryEntity {
 	@Column(name = "state")
     private String state;
 
-    // Compatibility getters/setters for legacy field name 'cep'
-    public String getCep() {
-        return postalCode;
-    }
-
-    public void setCep(String postalCode) {
-        this.postalCode = postalCode;
-    }
-
-
 	@Column(name = "used_at", nullable = false)
 	private LocalDateTime usedAt;
 
@@ -55,8 +45,8 @@ public class SubscriptionAddressHistoryEntity {
 
     @PrePersist
     protected void onCreate() {
-        if (addressHistoryId == null)
-            addressHistoryId = UUID.randomUUID();
+        if (id == null)
+            id = UUID.randomUUID();
 		if (usedAt == null)
 			usedAt = LocalDateTime.now();
 	}

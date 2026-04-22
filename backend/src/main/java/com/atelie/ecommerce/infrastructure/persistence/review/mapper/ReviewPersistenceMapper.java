@@ -21,25 +21,25 @@ public class ReviewPersistenceMapper {
 		if (entity == null)
 			return null;
 
-return Review.builder().reviewId(entity.getReviewId())
-                .userId(entity.getUser() != null ? entity.getUser().getUserId() : null)
-                .productId(entity.getProduct() != null ? entity.getProduct().getProductId() : null)
-                .orderId(entity.getOrderId()).userName(entity.getUser() != null ? entity.getUser().getName() : null)
-                .userPhotoUrl(entity.getUser() != null ? entity.getUser().getPhotoUrl() : null)
-                .rating(entity.getRating()).comment(entity.getComment())
-                .mediaUrls(entity.getMedia() != null
-                        ? entity.getMedia().stream().map(ReviewMediaEntity::getMediaUrl).collect(Collectors.toList())
-                        : List.of())
-                .createdAt(entity.getCreatedAt()).approved("APPROVED".equals(entity.getStatus()))
-                .reply(entity.getReply()).build();
+		return Review.builder().id(entity.getId())
+				.userId(entity.getUser() != null ? entity.getUser().getId() : null)
+				.productId(entity.getProduct() != null ? entity.getProduct().getId() : null)
+				.orderId(entity.getOrderId()).userName(entity.getUser() != null ? entity.getUser().getName() : null)
+				.userPhotoUrl(entity.getUser() != null ? entity.getUser().getPhotoUrl() : null)
+				.rating(entity.getRating()).comment(entity.getComment())
+				.mediaUrls(entity.getMedia() != null
+						? entity.getMedia().stream().map(ReviewMediaEntity::getMediaUrl).collect(Collectors.toList())
+						: List.of())
+				.createdAt(entity.getCreatedAt()).approved("APPROVED".equals(entity.getStatus()))
+				.reply(entity.getReply()).build();
 	}
 
 	public ReviewEntity toEntity(Review domain, EntityManager entityManager) {
 		if (domain == null)
 			return null;
 
-ReviewEntity entity = new ReviewEntity();
-        entity.setReviewId(domain.getReviewId());
+		ReviewEntity entity = new ReviewEntity();
+		entity.setId(domain.getId());
 		entity.setOrderId(domain.getOrderId());
 		entity.setRating(domain.getRating());
 		entity.setComment(domain.getComment());
@@ -58,7 +58,7 @@ ReviewEntity entity = new ReviewEntity();
 if (domain.getMediaUrls() != null) {
             List<ReviewMediaEntity> mediaEntities = domain.getMediaUrls().stream().map(url -> {
                 ReviewMediaEntity media = new ReviewMediaEntity();
-                media.setMediaId(UUID.randomUUID());
+                media.setId(UUID.randomUUID());
                 media.setReview(entity);
                 media.setMediaUrl(url);
                 media.setType("IMAGE"); // Default

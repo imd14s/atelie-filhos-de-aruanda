@@ -10,7 +10,7 @@ import lombok.Getter;
 @Getter
 @Builder
 public class Review {
-	private final UUID reviewId;
+	private final UUID id;
 	private final UUID productId;
 	private final UUID userId;
 	private final UUID orderId;
@@ -24,14 +24,14 @@ public class Review {
 	private final String reply;
 
 	public Review approve() {
-		return Review.builder().reviewId(this.reviewId).productId(this.productId).userId(this.userId)
+		return Review.builder().id(this.id).productId(this.productId).userId(this.userId)
 				.orderId(this.orderId).userName(this.userName).userPhotoUrl(this.userPhotoUrl).rating(this.rating)
 				.comment(this.comment).mediaUrls(this.mediaUrls).createdAt(this.createdAt).approved(true)
 				.reply(this.reply).build();
 	}
 
 	public Review withReply(String reply) {
-		return Review.builder().reviewId(this.reviewId).productId(this.productId).userId(this.userId)
+		return Review.builder().id(this.id).productId(this.productId).userId(this.userId)
 				.orderId(this.orderId).userName(this.userName).userPhotoUrl(this.userPhotoUrl).rating(this.rating)
 				.comment(this.comment).mediaUrls(this.mediaUrls).createdAt(this.createdAt).approved(this.approved)
 				.reply(reply).build();

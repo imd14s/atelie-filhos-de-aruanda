@@ -49,7 +49,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class AffiliateSupportMessage {
 
- private UUID messageId;
+ private UUID id;
 	private UUID affiliateId;
 	private String message;
 	private String response;

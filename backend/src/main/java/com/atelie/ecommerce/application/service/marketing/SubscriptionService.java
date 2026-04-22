@@ -46,8 +46,8 @@ public class SubscriptionService {
 		for (Subscription renewal : renewals) {
 			try {
 				processRenewal(renewal);
-			} catch (Exception e) {
-				log.error("Failed to renew subscription {}: {}", renewal.getId(), e.getMessage());
+			} catch (Exception exception) {
+				log.error("Failed to renew subscription {}: {}", renewal.getId(), exception.getMessage());
 			}
 		}
 	}

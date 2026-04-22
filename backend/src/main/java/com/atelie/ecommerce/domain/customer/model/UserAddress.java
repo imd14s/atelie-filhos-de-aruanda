@@ -15,7 +15,7 @@ import lombok.NoArgsConstructor;
 public class UserAddress {
     private static final Pattern ZIP_CODE_PATTERN = Pattern.compile("^\\d{5}-\\d{3}$");
 
-    private UUID addressId;
+    private UUID id;
     private UUID userId;
     private String label;
     private String street;
@@ -44,11 +44,5 @@ public class UserAddress {
     }
 
     // Compatibility getters/setters for legacy code
-    public UUID getId() {
-        return this.addressId;
-    }
 
-    public void setId(UUID identifier) {
-        this.addressId = identifier;
-    }
 }

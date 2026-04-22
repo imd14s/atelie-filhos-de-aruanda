@@ -14,8 +14,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class BlogComment {
- private UUID commentId;
- private UUID blogPostId;
+ private UUID id;
+ private UUID postId;
 	private UUID userId;
 	private String content;
 	private String status; // PENDING, APPROVED, REJECTED

@@ -21,17 +21,9 @@ import com.atelie.ecommerce.infrastructure.persistence.customer.entity.UserAddre
 @AllArgsConstructor
 public class SubscriptionEntity {
 
-@Id
+    @Id
     @Column(name = "id")
-    private UUID subscriptionId;
-
-	public UUID getId() {
-		return subscriptionId;
-	}
-
-	public void setId(UUID id) {
-		this.subscriptionId = id;
-	}
+    private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
@@ -104,8 +96,8 @@ public class SubscriptionEntity {
 
     @PrePersist
     protected void onCreate() {
-        if (subscriptionId == null)
-            subscriptionId = UUID.randomUUID();
+        if (id == null)
+            id = UUID.randomUUID();
 		createdAt = LocalDateTime.now();
 		updatedAt = LocalDateTime.now();
 		if (status == null)

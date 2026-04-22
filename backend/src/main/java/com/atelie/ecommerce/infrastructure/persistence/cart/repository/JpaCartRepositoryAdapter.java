@@ -50,13 +50,13 @@ public class JpaCartRepositoryAdapter implements CartRepository {
 	}
 
 	private Cart toDomain(CartEntity entity) {
-		return Cart.builder().cartId(entity.getId()).userId(entity.getUser().getUserId())
+		return Cart.builder().cartId(entity.getId()).userId(entity.getUser().getId())
 				.items(entity.getItems().stream().map(this::itemToDomain).collect(Collectors.toList()))
 				.createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
 	}
 
 	private CartItem itemToDomain(CartItemEntity entity) {
-		return CartItem.builder().itemId(entity.getId()).cartId(entity.getCart().getId())
+		return CartItem.builder().id(entity.getId()).cartId(entity.getCart().getId())
 				.productId(entity.getProduct().getId()).variantId(entity.getVariant().getId())
 				.productName(entity.getProduct().getName()).quantity(entity.getQuantity()).addedAt(entity.getAddedAt())
 				.build();
@@ -91,7 +91,7 @@ public class JpaCartRepositoryAdapter implements CartRepository {
 		ProductVariantEntity variant = jpaProductVariantRepository.findById(item.getVariantId())
 				.orElseThrow(() -> new RuntimeException("Variant not found: " + item.getVariantId()));
 
-		return CartItemEntity.builder().itemId(item.getItemId()).cart(cartEntity).product(product).variant(variant)
+		return CartItemEntity.builder().id(item.getId()).cart(cartEntity).product(product).variant(variant)
 				.quantity(item.getQuantity()).addedAt(item.getAddedAt()).build();
 	}
 }

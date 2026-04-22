@@ -20,7 +20,7 @@ import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEnt
 public class ProductViewHistoryEntity {
 
 @EmbeddedId
-private HistoryId historyId;
+private HistoryId id;
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@MapsId("userId")

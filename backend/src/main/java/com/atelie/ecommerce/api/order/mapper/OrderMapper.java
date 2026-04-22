@@ -25,9 +25,7 @@ public interface OrderMapper {
 	@Mapping(target = "paymentStatus", ignore = true)
 	OrderResponse toResponse(Order domain);
 
-	@Mapping(target = "productId", source = "productIdentifier", qualifiedByName = "toUuid")
-	@Mapping(target = "variantId", source = "productVariantId", qualifiedByName = "toUuid")
-	@Mapping(target = "productImage", source = "productImageUrl", qualifiedByName = "formatImageUrl")
+	@Mapping(target = "productImage", source = "productImage", qualifiedByName = "formatImageUrl")
 	@Mapping(target = "unitPrice", source = "price")
 	@Mapping(target = "totalPrice", expression = "java(calculateTotalPrice(domain))")
 	OrderItemResponse toItemResponse(OrderItem domain);

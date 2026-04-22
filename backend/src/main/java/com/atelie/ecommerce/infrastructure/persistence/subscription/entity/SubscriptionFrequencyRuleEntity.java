@@ -22,15 +22,7 @@ public class SubscriptionFrequencyRuleEntity {
 
     @Id
     @Column(name = "id")
-    private UUID ruleId;
- 
-    public UUID getId() {
-        return ruleId;
-    }
-
-    public void setId(UUID id) {
-        this.ruleId = id;
-    }
+    private UUID id;
 
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
@@ -45,7 +37,7 @@ public class SubscriptionFrequencyRuleEntity {
 
     @PrePersist
     protected void onCreate() {
-        if (ruleId == null)
-            ruleId = UUID.randomUUID();
+        if (id == null)
+            id = UUID.randomUUID();
     }
 }

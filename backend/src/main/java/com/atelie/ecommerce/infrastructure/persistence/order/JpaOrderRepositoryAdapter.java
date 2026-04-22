@@ -120,7 +120,7 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
 				var userRef = entityManager.getReference(
 						com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity.class, userUuid);
 				entity.setUser(userRef);
-			} catch (Exception e) {
+			} catch (Exception exception) {
 				// Se o UUID for inválido ou usuário não existir, ignoramos a associação
 				// silenciosamente
 				// ou poderíamos logar um aviso.
@@ -198,16 +198,16 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
 				entity.setProduct(entityManager.getReference(
 						com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity.class,
 						UUID.fromString(item.getProductId())));
-			} catch (Exception e) {
+			} catch (Exception exception) {
 				// Ignore missing product ref for consistency with other parts
 			}
 		}
-		if (item.getProductVariantId() != null) {
+		if (item.getVariantId() != null) {
 			try {
 				entity.setVariant(entityManager.getReference(
 						com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEntity.class,
-						UUID.fromString(item.getProductVariantId())));
-			} catch (Exception e) {
+						UUID.fromString(item.getVariantId())));
+			} catch (Exception exception) {
 				// Ignore missing variant ref
 			}
 		}
@@ -265,7 +265,7 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
 
 		return OrderItem.builder().id(entity.getId().toString())
 				.productId(entity.getProduct() != null ? entity.getProduct().getId().toString() : null)
-				.productVariantId(entity.getVariant() != null ? entity.getVariant().getId().toString() : null)
+				.variantId(entity.getVariant() != null ? entity.getVariant().getId().toString() : null)
 				.productName(name).productImage(image).sku(itemSku).quantity(entity.getQuantity())
 				.price(entity.getUnitPrice()).discount(entity.getDiscount()).build();
 	}

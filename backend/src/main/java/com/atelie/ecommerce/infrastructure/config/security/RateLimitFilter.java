@@ -67,7 +67,7 @@ public class RateLimitFilter implements Filter {
 String clientIp = getClientIp(httpRequest);
     String rateLimitKey = clientIp + ":" + config.name;
 
-    Bucket bucket = buckets.get(rateLimitKey, k -> createBucket(config));
+		Bucket bucket = buckets.get(rateLimitKey, keyString -> createBucket(config));
 
 		if (bucket.tryConsume(1)) {
 			chain.doFilter(request, response);

@@ -33,7 +33,7 @@ public class EmailTemplateEntity {
 @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id")
-    private UUID entityId;
+    private UUID id;
 
 	@Column(nullable = false)
 	private String name;

@@ -25,7 +25,7 @@ public class AffiliateSupportMessageEntity {
 
     @Id
     @Column(name = "id")
-    private UUID messageId;
+    private UUID id;
 
 	@Column(name = "affiliate_id", nullable = false)
 	private UUID affiliateId;
@@ -62,11 +62,5 @@ public class AffiliateSupportMessageEntity {
     }
 
     // Compatibility getters/setters
-    public UUID getId() {
-        return messageId;
-    }
 
-    public void setId(UUID messageId) {
-        this.messageId = messageId;
-    }
 }

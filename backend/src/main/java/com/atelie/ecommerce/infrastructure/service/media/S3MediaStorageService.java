@@ -8,7 +8,6 @@ import java.util.Optional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
 import com.atelie.ecommerce.domain.exception.MediaStorageException;
 import com.atelie.ecommerce.domain.media.MediaGateway;
@@ -71,8 +70,8 @@ public class S3MediaStorageService implements MediaGateway {
 		return getUrl(mediaId).map(mediaUrl -> {
 			try {
 				return java.net.URI.create(mediaUrl).toURL().openStream().readAllBytes();
-			} catch (java.io.IOException e) {
-				throw new MediaStorageException("Falha ao baixar conteúdo da mídia ID: " + mediaId, e);
+			} catch (java.io.IOException exception) {
+				throw new MediaStorageException("Falha ao baixar conteúdo da mídia ID: " + mediaId, exception);
 			}
 		}).orElseThrow(() -> new IllegalArgumentException("Mídia não encontrada para ID: " + mediaId));
 	}
@@ -110,21 +109,9 @@ public class S3MediaStorageService implements MediaGateway {
 			if (publicId != null) {
 				s3StorageService.deleteByPublicId(publicId);
 			}
-		} catch (Exception e) {
+		} catch (Exception exception) {
 			// Ignora erro na deleção física
 		}
 	}
 
-	private void validateFile(MultipartFile file) {
-		if (file == null || file.isEmpty()) {
-			throw new IllegalArgumentException("File is empty");
-		}
-		if (file.getSize() > maxUploadBytes) {
-			throw new IllegalArgumentException("File exceeds MAX_UPLOAD_MB");
-		}
-		String contentType = file.getContentType();
-		if (contentType != null && !allowedMime.contains(contentType)) {
-			// Log warning but allow for now to keep parity with original logic
-		}
-	}
 }

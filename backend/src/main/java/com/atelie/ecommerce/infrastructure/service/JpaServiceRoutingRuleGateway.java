@@ -27,7 +27,7 @@ public class JpaServiceRoutingRuleGateway extends BaseCachingGateway implements 
 	@SuppressWarnings("unchecked")
 	public List<ServiceRoutingRule> findEnabledByTypeOrdered(ServiceType type) {
 		checkCache();
-		return (List<ServiceRoutingRule>) genericCache.computeIfAbsent("RULES_" + type, k -> repository
+		return (List<ServiceRoutingRule>) genericCache.computeIfAbsent("RULES_" + type, keyString -> repository
 				.findByServiceTypeAndEnabledOrderByPriorityAsc(type, true).stream().map(this::toDomain).toList());
 	}
 
@@ -73,8 +73,12 @@ public class JpaServiceRoutingRuleGateway extends BaseCachingGateway implements 
 	}
 
 	private ServiceRoutingRule toDomain(ServiceRoutingRuleEntity entity) {
-		return new ServiceRoutingRule(e.getId(), e.getServiceType(), e.getProviderCode(), e.getEnabled(),
-				e.getPriority(), e.getMatchJson(), e.getBehaviorJson(), null, // createdAt not mapped in entity
-				e.getUpdatedAt());
+		return new ServiceRoutingRule(entity.getId(), entity.getServiceType(), entity.getProviderCode(),
+				entity.getEnabled(), entity.getPriority(), entity.getMatchJson(), entity.getBehaviorJson(), null, // createdAt
+																													// not
+																													// mapped
+																													// in
+																													// entity
+				entity.getUpdatedAt());
 	}
 }

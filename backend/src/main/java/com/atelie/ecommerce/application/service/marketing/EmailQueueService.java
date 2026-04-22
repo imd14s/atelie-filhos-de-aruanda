@@ -65,7 +65,7 @@ public class EmailQueueService {
 	}
 
 	@Transactional
-	public EmailQueue saveEmail(EmailQueue domain) {
+	public EmailQueue save(EmailQueue domain) {
 		EmailQueue saved = emailQueueGateway.saveEntity(domain);
 		eventPublisher.publishEvent(new EmailCreatedEvent(saved.getId(), saved.getPriority()));
 		return saved;

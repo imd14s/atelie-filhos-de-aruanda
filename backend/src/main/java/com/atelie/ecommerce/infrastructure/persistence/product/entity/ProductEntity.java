@@ -2,13 +2,7 @@ package com.atelie.ecommerce.infrastructure.persistence.product.entity;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import lombok.*;
@@ -26,51 +20,12 @@ import com.atelie.ecommerce.infrastructure.persistence.product.ProductVariantEnt
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 public class ProductEntity {
-
-	@Builder
-	public ProductEntity(UUID identifier, Boolean active, Boolean alertEnabled, CategoryEntity category, UUID parentVariantId,
-			List<ProductVariantEntity> variants, Set<ProductMediaEntity> media, LocalDateTime createdAt,
-			LocalDateTime updatedAt, BigDecimal lastNotifiedPrice, String name, String description, BigDecimal price,
-			BigDecimal originalPrice, BigDecimal weight, BigDecimal height, BigDecimal width, BigDecimal length,
-			Integer stock) {
-		this.productId = identifier;
-		this.active = active != null ? active : false;
-		this.alertEnabled = alertEnabled != null ? alertEnabled : false;
-		this.category = category;
-		this.parentVariantId = parentVariantId;
-		this.variants = variants != null ? variants : new ArrayList<>();
-		if (this.variants == null)
-			this.variants = new ArrayList<>();
-		this.media = media != null ? media : new HashSet<>();
-		if (this.media == null)
-			this.media = new HashSet<>();
-		this.createdAt = createdAt;
-		this.updatedAt = updatedAt;
-		this.lastNotifiedPrice = lastNotifiedPrice;
-		this.name = name;
-		this.description = description;
-		this.price = price != null ? price : BigDecimal.ZERO;
-		this.originalPrice = originalPrice;
-		this.weight = weight;
-		this.height = height;
-		this.width = width;
-		this.length = length;
-		this.stock = stock != null ? stock : 0;
-	}
 
 	@Id
 	@Column(name = "id")
-	private UUID productId;
-
-	// Compatibility getters/setters for Checkstyle compliance
-	public UUID getId() {
-		return productId;
-	}
-
-	public void setId(UUID identifier) {
-		this.productId = identifier;
-	}
+	private UUID id;
 
 	private boolean active;
 
@@ -84,10 +39,12 @@ public class ProductEntity {
 	@Column(name = "parent_variant_id")
 	private UUID parentVariantId;
 
+	@Builder.Default
 	@OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
 	@BatchSize(size = 20)
 	private List<ProductVariantEntity> variants = new ArrayList<>();
 
+	@Builder.Default
 	@OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
 	@BatchSize(size = 20)
 	private Set<ProductMediaEntity> media = new HashSet<>();
@@ -101,12 +58,12 @@ public class ProductEntity {
 	@Column(name = "last_notified_price")
 	private BigDecimal lastNotifiedPrice;
 
-	// Persistent fields (Box data)
 	private String name;
 
 	@Column(columnDefinition = "TEXT")
 	private String description;
 
+	@Builder.Default
 	private BigDecimal price = BigDecimal.ZERO;
 
 	@Column(name = "original_price")
@@ -117,8 +74,28 @@ public class ProductEntity {
 	private BigDecimal width;
 	private BigDecimal length;
 
+	@Builder.Default
 	@Column(name = "stock_quantity")
 	private Integer stock = 0;
+
+	@PrePersist
+	protected void onCreate() {
+		if (id == null)
+			id = UUID.randomUUID();
+		if (createdAt == null)
+			createdAt = LocalDateTime.now();
+		if (updatedAt == null)
+			updatedAt = LocalDateTime.now();
+		if (price == null)
+			price = BigDecimal.ZERO;
+		if (stock == null)
+			stock = 0;
+	}
+
+	@PreUpdate
+	protected void onUpdate() {
+		updatedAt = LocalDateTime.now();
+	}
 
 	public ProductVariantEntity getMainVariant() {
 		if (parentVariantId != null) {
@@ -149,18 +126,15 @@ public class ProductEntity {
 
 	@Transient
 	public String getMainImage() {
-		// First try the main variant's image
 		ProductVariantEntity main = getMainVariant();
 		if (main != null && main.getImageUrl() != null)
 			return main.getImageUrl();
 
-		// Then try the product's own cover media
 		Optional<ProductMediaEntity> cover = media.stream().filter(m -> Boolean.TRUE.equals(m.getIsCover()))
 				.findFirst();
 		if (cover.isPresent())
 			return cover.get().getUrl();
 
-		// Finally, the first image in the media list
 		return media.stream().filter(m -> "IMAGE".equals(m.getType()))
 				.sorted(Comparator.comparingInt(ProductMediaEntity::getSortOrder)).map(ProductMediaEntity::getUrl)
 				.findFirst().orElse(null);
@@ -185,7 +159,7 @@ public class ProductEntity {
 	}
 
 	@Transient
-	public UUID getCategoryId() {
+	public UUID getId() {
 		return this.category != null ? this.category.getId() : null;
 	}
 }

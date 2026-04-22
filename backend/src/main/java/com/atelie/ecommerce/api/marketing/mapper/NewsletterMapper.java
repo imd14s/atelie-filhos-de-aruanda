@@ -16,7 +16,7 @@ public class NewsletterMapper {
 		if (subscriber == null)
 			return null;
 
-		return NewsletterSubscriberResponse.builder().identifier(subscriber.getSubscriberId()).email(subscriber.getEmail())
+		return NewsletterSubscriberResponse.builder().id(subscriber.getId()).email(subscriber.getEmail())
 				.verified(Boolean.TRUE.equals(subscriber.getEmailVerified())).subscribedAt(subscriber.getSubscribedAt())
 				.build();
 	}

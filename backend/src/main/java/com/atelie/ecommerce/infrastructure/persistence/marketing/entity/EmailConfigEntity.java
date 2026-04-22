@@ -18,7 +18,7 @@ public class EmailConfigEntity {
 @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id")
-    private UUID emailConfigId;
+    private UUID id;
 
 	@Column(name = "mail_host", nullable = false)
 	private String mailHost;

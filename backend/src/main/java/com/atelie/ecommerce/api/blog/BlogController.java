@@ -49,14 +49,14 @@ public class BlogController {
 		return ResponseEntity
 				.ok(blogService.listPosts(category, true, pageable)
 						.map(detail -> blogMapper.toResponse(detail.post(), detail.products().stream()
-								.map(p -> BlogPostProductDto.builder().productId(p.productId()).position(p.position())
-										.name(p.name()).price(p.price()).imageUrl(p.imageUrl()).build())
+								.map(productDetail -> BlogPostProductDto.builder().productId(productDetail.productId()).position(productDetail.position())
+										.name(productDetail.name()).price(productDetail.price()).imageUrl(productDetail.imageUrl()).build())
 								.collect(Collectors.toList()))));
 	}
 
 	@GetMapping("/posts/{id}")
 	@Operation(summary = "Buscar artigo por ID")
-	public ResponseEntity<BlogPostResponse> getPostById(@PathVariable UUID entityId) {
+	public ResponseEntity<BlogPostResponse> getPostById(@PathVariable UUID id) {
 		var detail = blogService.getPostById(id);
 		return ResponseEntity.ok(blogMapper.toResponse(detail.post(),
 				detail.products().stream()
@@ -80,7 +80,7 @@ public class BlogController {
 	@Operation(summary = "Listar comentários aprovados de um artigo")
 	public ResponseEntity<Page<BlogCommentResponse>> listComments(@PathVariable UUID postId, Pageable pageable) {
 		return ResponseEntity.ok(blogService.listCommentsByPost(postId, true, pageable)
-				.map(c -> blogMapper.toResponse(c.comment(), c.userName(), c.userPhotoUrl(), c.postTitle())));
+				.map(commentDetail -> blogMapper.toResponse(commentDetail.comment(), commentDetail.userName(), commentDetail.userPhotoUrl(), commentDetail.postTitle())));
 	}
 
 	@PostMapping("/posts/{postId}/comments")

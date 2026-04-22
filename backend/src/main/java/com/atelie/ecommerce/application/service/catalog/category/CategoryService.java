@@ -97,14 +97,14 @@ public class CategoryService {
 		}
 
 		// Se houver produtos vinculados (ativos ou deletados), move para 'Outros'
-		List<ProductEntity> allProducts = productRepository.findByCategoryId(id);
+		List<ProductEntity> allProducts = productRepository.findByCategoryId(categoryId);
 		if (!allProducts.isEmpty()) {
 			CategoryEntity othersCategory = repository.findByNameIgnoreCase("Outros").orElseGet(() -> {
-				CategoryEntity newCat = new CategoryEntity("Outros", true);
-				return repository.save(newCat);
+				CategoryEntity newCategory = new CategoryEntity("Outros", true);
+				return repository.save(newCategory);
 			});
 
-			allProducts.forEach(p -> p.setCategory(othersCategory));
+			allProducts.forEach(product -> product.setCategory(othersCategory));
 			productRepository.saveAll(allProducts);
 			productRepository.flush(); // Garante a atualização antes da deleção da categoria
 		}
@@ -112,7 +112,7 @@ public class CategoryService {
 		try {
 			repository.delete(category);
 			repository.flush();
-		} catch (org.springframework.dao.DataIntegrityViolationException e) {
+		} catch (org.springframework.dao.DataIntegrityViolationException exception) {
 			throw new com.atelie.ecommerce.domain.exception.BusinessException(
 					"Não foi possível excluir a categoria: existem restrições de integridade pendentes.");
 		}
@@ -140,8 +140,7 @@ public class CategoryService {
 	}
 
 	private com.atelie.ecommerce.domain.catalog.model.Category mapToDomain(CategoryEntity entity) {
-		return com.atelie.ecommerce.domain.catalog.model.Category.builder().categoryId(entity.getId())
-				.name(entity.getName()).active(entity.getActive()).createdAt(entity.getCreatedAt())
-				.updatedAt(entity.getUpdatedAt()).build();
+		return com.atelie.ecommerce.domain.catalog.model.Category.builder().id(entity.getId()).name(entity.getName())
+				.active(entity.getActive()).createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
 	}
 }

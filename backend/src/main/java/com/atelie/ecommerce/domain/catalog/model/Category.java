@@ -13,13 +13,13 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class Category {
-	private UUID categoryId;
+	private UUID id;
 	private String name;
 	private Boolean active;
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
 
  public static Category create(UUID identifier, String name, Boolean active) {
-  return Category.builder().categoryId(identifier).name(name).active(active).build();
+		return Category.builder().id(identifier).name(name).active(active).build();
  }
 }

@@ -35,16 +35,16 @@ public class SubscriptionAddressListener {
 				event.getUserId(), event.getAddressId(), event.getCep());
 
 		List<SubscriptionEntity> activeSubscriptions = subscriptionRepository.findAll().stream()
-				.filter(sub -> sub.getUser().getId().equals(event.getUserId()))
-				.filter(sub -> "ACTIVE".equals(sub.getStatus()))
-				.filter(sub -> Boolean.TRUE.equals(sub.getUseDynamicAddress())).toList();
+				.filter(item -> item.getUser().getId().equals(event.getUserId()))
+				.filter(item -> "ACTIVE".equals(item.getStatus()))
+				.filter(item -> Boolean.TRUE.equals(item.getUseDynamicAddress())).toList();
 
 		for (SubscriptionEntity subscription : activeSubscriptions) {
 			try {
 				updateSubscriptionAddress(subscription, event.getAddressId(), event.getCep());
-			} catch (Exception e) {
+			} catch (Exception exception) {
 				log.error("[SubscriptionAddressListener] Erro ao atualizar endereço da assinatura {}: {}",
-						subscription.getId(), e.getMessage());
+						subscription.getId(), exception.getMessage());
 			}
 		}
 

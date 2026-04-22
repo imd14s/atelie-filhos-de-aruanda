@@ -25,8 +25,8 @@ public class FileStorageService {
 		try {
 			var asset = mediaGateway.upload(file.getBytes(), file.getOriginalFilename(), file.getContentType(), true);
 			return "/api/media/public/" + asset.getId();
-		} catch (IOException e) {
-			throw new MediaStorageException("Falha ao ler bytes do arquivo", e);
+		} catch (IOException exception) {
+			throw new MediaStorageException("Falha ao ler bytes do arquivo", exception);
 		}
 	}
 }

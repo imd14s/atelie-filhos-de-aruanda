@@ -30,8 +30,6 @@ public class StockAlertService {
 	public StockAlertConfigResponse updateConfig(StockAlertConfigRequest request) {
 		UUID tenantId = getCurrentTenantId();
 
-		StockAlertConfig currentConfig = configStore.getOrDefault(tenantId, StockAlertConfig.createDefault(tenantId));
-
 		StockAlertConfig updatedConfig = new StockAlertConfig(tenantId, request.threshold(), request.enabled(),
 				request.emailNotification(),
 				request.sendPushNotification() != null ? request.sendPushNotification() : false);

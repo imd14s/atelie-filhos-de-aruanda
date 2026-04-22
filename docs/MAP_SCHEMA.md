@@ -458,5 +458,29 @@ Este documento é o dicionário de dados oficial e exaustivo do banco de dados. 
 | `updated_at` | `TIMESTAMP` | **DEFAULT NOW()** | |
 
 ---
+### Tabela: `affiliates`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | ID do Afiliado. |
+| `user_id` | `UUID` | **FK** (`users.id`) | Usuário vinculado. |
+| `name` | `VARCHAR(255)` | **NOT NULL** | Nome do Afiliado. |
+| `email` | `VARCHAR(255)` | **NOT NULL** | Email do Afiliado. |
+| `status` | `VARCHAR(50)` | **NOT NULL** | `PENDING`, `APPROVED`, etc. |
+| `code` | `VARCHAR(100)` | **UNIQUE** | Cupom de indicação. |
+| `commission_rate` | `DECIMAL(5,2)` | | % de comissão. |
+| `bank_code` | `VARCHAR(20)` | | Dados bancários. |
+| `pix_key` | `VARCHAR(255)` | | Chave PIX. |
+
+### Tabela: `affiliate_commissions`
+| Campo | Tipo | Constraints | Uso / Observações |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | **PK** | ID da Comissão. |
+| `affiliate_id` | `UUID` | **FK** (`affiliates.id`) | Afiliado beneficiário. |
+| `order_id` | `UUID` | **FK** (`orders.id`) | Pedido originador. |
+| `value` | `DECIMAL(19,2)` | | Valor da comissão. |
+| `status` | `VARCHAR(50)` | | `PENDING`, `APPROVED`, etc. |
+
+---
 > [!IMPORTANT]
-> Este documento reflete 100% das **53 tabelas** mapeadas no sistema até a migração V43. Todas as chaves estrangeiras (FKs) possuem índices para garantia de integridade e performance.
+> **Padronização Global de IDs (UUID)**: A partir da versão V44, todas as tabelas utilizam obrigatoriamente o campo `id` como chave primária do tipo `UUID`. Nomes legados de IDs foram depreciados.
+> Este documento reflete 100% das **55 tabelas** mapeadas no sistema. Todas as chaves estrangeiras (FKs) possuem índices para garantia de integridade e performance.

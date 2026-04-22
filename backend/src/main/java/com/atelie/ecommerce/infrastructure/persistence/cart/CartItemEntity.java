@@ -19,9 +19,8 @@ import com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEnt
 public class CartItemEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id")
-    private UUID itemId;
+    private UUID id;
 
 	@ManyToOne
 	@JoinColumn(name = "cart_id")
@@ -45,15 +44,9 @@ public class CartItemEntity {
 
     @PrePersist
     protected void onAdded() {
+        if (id == null) {
+            id = UUID.randomUUID();
+        }
         addedAt = LocalDateTime.now();
-    }
-
-    // Compatibility getters/setters
-    public UUID getId() {
-        return itemId;
-    }
-
-    public void setId(UUID itemId) {
-        this.itemId = itemId;
     }
 }
