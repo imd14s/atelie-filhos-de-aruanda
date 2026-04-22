@@ -71,7 +71,7 @@ class ProductVariantControllerIntegrationTest {
     @DisplayName("[CF] Create variant should succeed")
     void create_ValidRequest_ShouldSucceed() throws Exception {
         ProductVariant mockVariant = ProductVariant.builder()
-            .id(UUID.randomUUID())
+            .variantId(UUID.randomUUID())
             .sku("SKU-TEST-001")
             .gtin("2123456789012")
             .price(BigDecimal.valueOf(99.90))
@@ -81,7 +81,7 @@ class ProductVariantControllerIntegrationTest {
             .build();
 
         ProductVariantResponse mockResponse = ProductVariantResponse.builder()
-            .id(mockVariant.getId())
+            .variantId(mockVariant.getId())
             .sku(mockVariant.getSku())
             .gtin(mockVariant.getGtin())
             .price(mockVariant.getPrice())
@@ -96,7 +96,7 @@ class ProductVariantControllerIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(validRequest)))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.id").value(mockVariant.getId().toString()))
+            .andExpect(jsonPath("$.variantId").value(mockVariant.getId().toString()))
             .andExpect(jsonPath("$.sku").value("SKU-TEST-001"));
     }
 
@@ -152,13 +152,13 @@ class ProductVariantControllerIntegrationTest {
     @DisplayName("[CF] List variants should return paged results")
     void list_ValidProduct_ShouldReturnVariants() throws Exception {
         ProductVariant variant = ProductVariant.builder()
-            .id(UUID.randomUUID())
+            .variantId(UUID.randomUUID())
             .sku("SKU-TEST-001")
             .price(BigDecimal.valueOf(99.90))
             .build();
 
         ProductVariantResponse response = ProductVariantResponse.builder()
-            .id(variant.getId())
+            .variantId(variant.getId())
             .sku(variant.getSku())
             .price(variant.getPrice())
             .build();
@@ -182,13 +182,13 @@ class ProductVariantControllerIntegrationTest {
     @DisplayName("[BC] List variants with invalid page should use default")
     void list_InvalidPage_ShouldUseDefault() throws Exception {
         ProductVariant variant = ProductVariant.builder()
-            .id(UUID.randomUUID())
+            .variantId(UUID.randomUUID())
             .sku("SKU-TEST-001")
             .price(BigDecimal.valueOf(99.90))
             .build();
 
         ProductVariantResponse response = ProductVariantResponse.builder()
-            .id(variant.getId())
+            .variantId(variant.getId())
             .sku(variant.getSku())
             .price(variant.getPrice())
             .build();
