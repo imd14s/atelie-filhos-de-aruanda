@@ -107,14 +107,23 @@ public class AnalyticsService {
 				? totalSales.divide(BigDecimal.valueOf(totalOrdersCount), 2, RoundingMode.HALF_UP)
 				: BigDecimal.ZERO;
 
-        Map<String, BigDecimal> salesByDateMap = validOrders.stream()
-            .filter(customerOrder -> customerOrder.getCreatedAt() != null && customerOrder.getTotalAmount() != null)
-            .collect(Collectors.groupingBy(customerOrder -> customerOrder.getCreatedAt().format(DateTimeFormatter.ofPattern("dd/MM")),
-                Collectors.reducing(BigDecimal.ZERO, Order::getTotalAmount, BigDecimal::add)));
+        Map<String, BigDecimal> salesByDateMap;
+        try {
+            salesByDateMap = validOrders.stream()
+                .filter(customerOrder -> customerOrder.getCreatedAt() != null)
+                .collect(Collectors.groupingBy(
+                    customerOrder -> customerOrder.getCreatedAt().format(DateTimeFormatter.ofPattern("dd/MM")),
+                    Collectors.reducing(BigDecimal.ZERO, 
+                        customerOrder -> customerOrder.getTotalAmount() != null ? customerOrder.getTotalAmount() : BigDecimal.ZERO, 
+                        BigDecimal::add)
+                ));
+        } catch (Exception exception) {
+            salesByDateMap = Map.of();
+        }
 
-        List<DashboardMetricsResponse.SalesByDate> salesByDate = salesByDateMap.entrySet().stream()
-            .map(entry -> new DashboardMetricsResponse.SalesByDate(entry.getKey(), entry.getValue()))
-            .sorted(Comparator.comparing(DashboardMetricsResponse.SalesByDate::date)).collect(Collectors.toList());
+		List<DashboardMetricsResponse.SalesByDate> salesByDate = salesByDateMap.entrySet().stream()
+				.map(entry -> new DashboardMetricsResponse.SalesByDate(entry.getKey(), entry.getValue()))
+				.sorted(Comparator.comparing(DashboardMetricsResponse.SalesByDate::date)).collect(Collectors.toList());
 
 		List<Object[]> rawTopProducts = orderItemRepository.findTopSellingProductsRaw(startDate, PageRequest.of(0, 5));
 
@@ -320,8 +329,15 @@ public class AnalyticsService {
 
 			BigDecimal interestScore = BigDecimal.valueOf(views * 1.0 + cartAdds * 3.0 + purchases * 5.0);
 
+            String photoUrl = null;
+            try {
+                photoUrl = product.getMainImage();
+            } catch (Exception exception) {
+                // Ignore lazy loading errors or missing media
+            }
+
 			return new ProductPerformanceResponse(product.getId().toString(), product.getName(),
-					product.getPrice() != null ? product.getPrice() : BigDecimal.ZERO, product.getFirstImageUrl(),
+					product.getPrice() != null ? product.getPrice() : BigDecimal.ZERO, photoUrl,
 					views, cartAdds, purchases, abandonmentRate.setScale(2, RoundingMode.HALF_UP),
 					interestScore.setScale(2, RoundingMode.HALF_UP));
 		}).sorted(Comparator.comparing(ProductPerformanceResponse::interestScore).reversed()).limit(20)
