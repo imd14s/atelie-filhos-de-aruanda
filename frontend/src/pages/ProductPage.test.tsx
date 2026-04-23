@@ -2,7 +2,6 @@ import { render as rawRender, screen, fireEvent, waitFor } from '@testing-librar
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ProductPage from './ProductPage';
 import { productService } from '../services/productService';
-import { cartService } from '../services/cartService';
 import { authService } from '../services/authService';
 import { FavoritesProvider } from '../context/FavoritesContext';
 import { PaymentProvider } from '../context/PaymentContext';

@@ -359,7 +359,7 @@ describe('CheckoutPage - 100% Coverage Final Suite', () => {
     });
 
     it('should handle navigate from cart items', async () => {
-        const navigate = jest.fn();
+        jest.fn();
         jest.mocked(useLocation).mockReturnValue({ state: {} } as any);
         // We need to mock useNavigate specifically here if we want to test the click
         render(<CheckoutPage />);

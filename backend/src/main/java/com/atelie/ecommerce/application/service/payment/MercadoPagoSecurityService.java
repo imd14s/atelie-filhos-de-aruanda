@@ -82,6 +82,22 @@ public class MercadoPagoSecurityService {
 			}
 
 			boolean isValid = hexString.toString().equalsIgnoreCase(hashVersion);
+
+			// Anti-Replay Attack: Validate timestamp is not older than 5 minutes
+			if (isValid) {
+				try {
+					long tsLong = Long.parseLong(timestamp);
+					long currentTime = System.currentTimeMillis() / 1000;
+					if (Math.abs(currentTime - tsLong) > 300) { // 5 minutes window
+						log.warn("[SECURITY] Replay attack detected or clock out of sync. ts={}, now={}", tsLong, currentTime);
+						return false;
+					}
+				} catch (NumberFormatException exception) {
+					log.warn("[SECURITY] Invalid timestamp format in signature: {}", timestamp);
+					return false;
+				}
+			}
+
 			if (!isValid) {
 				log.error("[SECURITY] Signature mismatch! dataId={}, manifest={}", dataId, manifest);
 			}

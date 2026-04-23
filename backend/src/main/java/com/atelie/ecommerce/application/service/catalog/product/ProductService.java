@@ -87,13 +87,13 @@ public class ProductService {
 
 		mapToEntity(product, entity);
 
-		if (product.getId() != null) {
-			CategoryEntity category = categoryGateway.findById(product.getId()).map(categoryItem -> {
+		if (product.getCategoryId() != null) {
+			CategoryEntity category = categoryGateway.findById(product.getCategoryId()).map(categoryItem -> {
 				CategoryEntity categoryEntity = new CategoryEntity();
 				categoryEntity.setId(categoryItem.getId());
 				categoryEntity.setName(categoryItem.getName());
 				return categoryEntity;
-			}).orElseThrow(() -> new NotFoundException("Categoria não encontrada: " + product.getId()));
+			}).orElseThrow(() -> new NotFoundException("Categoria não encontrada: " + product.getCategoryId()));
 			entity.setCategory(category);
 		}
 

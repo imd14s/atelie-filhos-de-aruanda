@@ -1,6 +1,6 @@
 import React, { useState, useEffect, FormEvent } from 'react';
 import { ShoppingCart, User, Menu, X, LogOut, ChevronDown, ChevronRight } from 'lucide-react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { authService } from '../services/authService';
 import { useUI } from '../context/UIContext';
 import SearchBar from './SearchBar';
@@ -19,7 +19,7 @@ const Header: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
 
 const navigate = useNavigate();
-const location = useLocation();
+
 
     const cartQuantity = cart?.items?.reduce((acc, item) => acc + (item.quantity || 0), 0) || 0;
 

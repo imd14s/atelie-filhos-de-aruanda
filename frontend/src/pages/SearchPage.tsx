@@ -4,7 +4,7 @@ import ProductCard from "../components/ProductCard";
 import SEO from "../components/SEO";
 import { productService } from "../services/productService";
 import { flattenProducts } from "../utils/productUtils";
-import { Search, Loader2, Wind } from "lucide-react";
+import { Search, Wind } from 'lucide-react';
 import { Product } from "../types";
 
 const SearchPage: React.FC = () => {
@@ -20,8 +20,8 @@ const SearchPage: React.FC = () => {
                 // Chamada direta à API com parâmetro de busca para ativar Stemming (velas -> vela)
                 const items = await productService.getProducts({ search: query });
                 setResults(flattenProducts(items, query));
-            } catch (error) {
-                console.error("Erro na busca:", error);
+            } catch (err) {
+                console.error("Failed to load orders", err);
             } finally {
                 setLoading(false);
             }

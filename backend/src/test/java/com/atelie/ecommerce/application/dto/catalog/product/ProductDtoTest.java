@@ -23,7 +23,7 @@ class ProductDtoTest {
 	@DisplayName("ProductResponse: Mapping JsonProperty correctly")
 	void productResponse_Serialization() throws Exception {
 		UUID categoryId = UUID.randomUUID();
-		ProductResponse response = ProductResponse.builder().id(UUID.randomUUID()).name("Test Product").stock(50)
+		ProductResponse response = ProductResponse.builder().productId(UUID.randomUUID()).name("Test Product").stock(50)
 				.categoryId(categoryId).discountPercentage(10).build();
 
 		var json = responseTester.write(response);

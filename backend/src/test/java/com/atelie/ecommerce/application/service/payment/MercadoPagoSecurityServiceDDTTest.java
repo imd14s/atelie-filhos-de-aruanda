@@ -12,7 +12,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -52,32 +51,32 @@ class MercadoPagoSecurityServiceDDTTest {
 			boolean expectedResult, String securityLevel, String expectedErrorType) {
 	}
 
-	static Stream<Arguments> signatureValidationScenarios() throws Exception {
+	static Stream<SignatureScenario> signatureValidationScenarios() throws Exception {
 		String validTimestamp = String.valueOf(System.currentTimeMillis() / 1000);
 		String validSignature = new MercadoPagoSecurityServiceDDTTest().generateValidSignature("payment-123", "req-abc",
 				validTimestamp);
 		String invalidSignature = "ts=" + validTimestamp + ",v1=invalidsignature123456789";
 
 		return Stream.of(
-				Arguments.of("SEC01", "[CF] Signature válida", "payment-123", "req-abc", validSignature, true, "LOW",
+				new SignatureScenario("SEC01", "[CF] Signature válida", "payment-123", "req-abc", validSignature, true, "LOW",
 						null),
-				Arguments.of("SEC02", "[SA] Signature null", "payment-123", "req-abc", null, false, "CRITICAL", null),
-				Arguments.of("SEC03", "[SA] dataId null", null, "req-abc", validSignature, false, "CRITICAL", null),
-				Arguments.of("SEC04", "[SA] requestId null", "payment-123", null, validSignature, false, "CRITICAL",
+				new SignatureScenario("SEC02", "[SA] Signature null", "payment-123", "req-abc", null, false, "CRITICAL", null),
+				new SignatureScenario("SEC03", "[SA] dataId null", null, "req-abc", validSignature, false, "CRITICAL", null),
+				new SignatureScenario("SEC04", "[SA] requestId null", "payment-123", null, validSignature, false, "CRITICAL",
 						null),
-				Arguments.of("SEC05", "[SA] Signature inválida (hash diferente)", "payment-123", "req-abc",
+				new SignatureScenario("SEC05", "[SA] Signature inválida (hash diferente)", "payment-123", "req-abc",
 						invalidSignature, false, "CRITICAL", null),
-				Arguments.of("SEC06", "[BC] Signature mal formatada", "payment-123", "req-abc", "invalid-format", false,
+				new SignatureScenario("SEC06", "[BC] Signature mal formatada", "payment-123", "req-abc", "invalid-format", false,
 						"HIGH", null),
-				Arguments.of("SEC07", "[BC] Signature sem ts", "payment-123", "req-abc", "v1=abc123", false, "HIGH",
+				new SignatureScenario("SEC07", "[BC] Signature sem ts", "payment-123", "req-abc", "v1=abc123", false, "HIGH",
 						null),
-				Arguments.of("SEC08", "[BC] Signature sem v1", "payment-123", "req-abc", "ts=123456", false, "HIGH",
+				new SignatureScenario("SEC08", "[BC] Signature sem v1", "payment-123", "req-abc", "ts=123456", false, "HIGH",
 						null),
-				Arguments.of("SEC09", "[SI] Attempt to bypass with empty signature", "payment-123", "req-abc", "",
+				new SignatureScenario("SEC09", "[SI] Attempt to bypass with empty signature", "payment-123", "req-abc", "",
 						false, "CRITICAL", null),
-				Arguments.of("SEC10", "[BC] Different dataId but valid signature", "payment-999", "req-abc",
+				new SignatureScenario("SEC10", "[BC] Different dataId but valid signature", "payment-999", "req-abc",
 						validSignature, false, "HIGH", null),
-				Arguments.of("SEC11", "[BC] Different requestId but valid signature", "payment-123", "req-xyz",
+				new SignatureScenario("SEC11", "[BC] Different requestId but valid signature", "payment-123", "req-xyz",
 						validSignature, false, "HIGH", null));
 	}
 
@@ -95,7 +94,7 @@ class MercadoPagoSecurityServiceDDTTest {
 			String signatureHeader, boolean isValid, String attackType, String securityLevel) {
 	}
 
-	static Stream<Arguments> webhookSpoofingScenarios() throws Exception {
+	static Stream<WebhookSpoofingScenario> webhookSpoofingScenarios() throws Exception {
 		String timestamp = String.valueOf(System.currentTimeMillis() / 1000);
 		String validSignature = new MercadoPagoSecurityServiceDDTTest().generateValidSignature("payment-123", "req-abc",
 				timestamp);
@@ -104,13 +103,13 @@ class MercadoPagoSecurityServiceDDTTest {
 				oldTimestamp);
 
 		return Stream.of(
-				Arguments.of("SPOOF01", "[CF] Webhook válido", "payment-123", "req-abc", validSignature, true,
+				new WebhookSpoofingScenario("SPOOF01", "[CF] Webhook válido", "payment-123", "req-abc", validSignature, true,
 						"Legitimate", "LOW"),
-				Arguments.of("SPOOF02", "[SI] Webhook spoofing - payload falso", "fake-payment", "req-abc",
+				new WebhookSpoofingScenario("SPOOF02", "[SI] Webhook spoofing - payload falso", "fake-payment", "req-abc",
 						validSignature, false, "Spoofing", "CRITICAL"),
-				Arguments.of("SPOOF03", "[SA] Replay attack - timestamp antigo", "payment-123", "req-abc", oldSignature,
+				new WebhookSpoofingScenario("SPOOF03", "[SA] Replay attack - timestamp antigo", "payment-123", "req-abc", oldSignature,
 						false, "Replay", "HIGH"),
-				Arguments.of("SPOOF04", "[SI] Request ID diferente", "payment-123", "different-req", validSignature,
+				new WebhookSpoofingScenario("SPOOF04", "[SI] Request ID diferente", "payment-123", "different-req", validSignature,
 						false, "MITM", "HIGH"));
 	}
 

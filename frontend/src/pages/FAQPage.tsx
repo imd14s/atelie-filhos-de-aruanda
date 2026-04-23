@@ -29,35 +29,35 @@ const FAQItem: React.FC<FAQItemProps> = ({ question, answer }) => {
     );
 };
 
-const FAQPage: React.FC = () => {
-    const faqs: { question: string; answer: string }[] = [
-        {
-            question: "O Ateliê Filhos de Aruanda atende pedidos no atacado?",
-            answer: "Sim! Trabalhamos com descontos especiais para pedidos em quantidade (Terreiros, Lojistas). Entre em contato através do nosso e-mail ou WhatsApp para enviarmos nossa tabela de atacado."
-        },
-        {
-            question: "Os produtos são consagrados antes do envio?",
-            answer: "Nossos produtos (guias, imagens, velas) são preparados em um ambiente de paz, respeito e axé. No entanto, acreditamos que a consagração final, cruzamento e ativação deve ser feita por você ou pelo seu líder espiritual, para se conectar perfeitamente com a sua energia e Orixá/Entidade."
-        },
-        {
-            question: "Como faço para rastrear o meu pedido?",
-            answer: "Assim que o pagamento for aprovado e o pedido despachado, você receberá o código de rastreamento por e-mail. Também é possível ver o acompanhamento acessando 'Meu Perfil' > 'Compras'."
-        },
-        {
-            question: "Posso solicitar uma guia personalizada com as cores da minha entidade?",
-            answer: "Com certeza! Adoramos criar produtos exclusivos. Fale conosco pelo WhatsApp antes de fechar a compra para entendermos a sua necessidade e darmos um orçamento sob medida."
-        },
-        {
-            question: "É seguro comprar aqui?",
-            answer: "Sim. A nossa loja utiliza certificado SSL de ponta a ponta. Seus dados de pagamento são criptografados através de gateways de pagamento extremamente confiáveis."
-        }
-    ];
+const FAQS = [
+    {
+        question: "O Ateliê Filhos de Aruanda atende pedidos no atacado?",
+        answer: "Sim! Trabalhamos com descontos especiais para pedidos em quantidade (Terreiros, Lojistas). Entre em contato através do nosso e-mail ou WhatsApp para enviarmos nossa tabela de atacado."
+    },
+    {
+        question: "Os produtos são consagrados antes do envio?",
+        answer: "Nossos produtos (guias, imagens, velas) são preparados em um ambiente de paz, respeito e axé. No entanto, acreditamos que a consagração final, cruzamento e ativação deve ser feita por você ou pelo seu líder espiritual, para se conectar perfeitamente com a sua energia e Orixá/Entidade."
+    },
+    {
+        question: "Como faço para rastrear o meu pedido?",
+        answer: "Assim que o pagamento for aprovado e o pedido despachado, você receberá o código de rastreamento por e-mail. Também é possível ver o acompanhamento acessando 'Meu Perfil' > 'Compras'."
+    },
+    {
+        question: "Posso solicitar uma guia personalizada com as cores da minha entidade?",
+        answer: "Com certeza! Adoramos criar produtos exclusivos. Fale conosco pelo WhatsApp antes de fechar a compra para entendermos a sua necessidade e darmos um orçamento sob medida."
+    },
+    {
+        question: "É seguro comprar aqui?",
+        answer: "Sim. A nossa loja utiliza certificado SSL de ponta a ponta. Seus dados de pagamento são criptografados através de gateways de pagamento extremamente confiáveis."
+    }
+];
 
+const FAQPage: React.FC = () => {
     const faqSchema = React.useMemo(() => {
         return JSON.stringify({
             "@context": "https://schema.org",
             "@type": "FAQPage",
-            "mainEntity": faqs.map(f => ({
+            "mainEntity": FAQS.map(f => ({
                 "@type": "Question",
                 "name": f.question,
                 "acceptedAnswer": {
@@ -66,7 +66,7 @@ const FAQPage: React.FC = () => {
                 }
             }))
         });
-    }, [faqs]);
+    }, []);
 
     return (
         <div className="w-full bg-[var(--branco-off-white)] pt-12 pb-24 font-lato text-[var(--azul-profundo)]">
@@ -86,7 +86,7 @@ const FAQPage: React.FC = () => {
                 </div>
 
                 <div className="bg-white p-6 shadow-sm border border-gray-100 rounded-lg">
-                    {faqs.map((faq, idx) => (
+                    {FAQS.map((faq, idx) => (
                         <FAQItem key={idx} question={faq.question} answer={faq.answer} />
                     ))}
                 </div>

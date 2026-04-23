@@ -1,3 +1,4 @@
+import React from 'react';
 import '@testing-library/jest-dom';
 import { TextEncoder, TextDecoder } from 'node:util';
 
@@ -13,7 +14,6 @@ globalThis.TextEncoder = TextEncoder as unknown as typeof globalThis.TextEncoder
 
 // Mock Lucide Icons
 jest.mock('lucide-react', () => {
-    const React = require('react');
     return new Proxy({}, {
         get: (_target, prop) => {
             return (props: Record<string, unknown>) => React.createElement('svg', { 'data-testid': `icon-${prop.toString()}`, ...props });
@@ -23,7 +23,6 @@ jest.mock('lucide-react', () => {
 
 // Mock Framer Motion
 jest.mock('framer-motion', () => {
-    const React = require('react');
     const motion = new Proxy({}, {
         get: (_target, prop) => {
             return (props: Record<string, unknown>) => React.createElement(prop.toString(), { ...props });

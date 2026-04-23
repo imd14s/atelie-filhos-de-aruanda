@@ -147,7 +147,7 @@ const ProductPage: React.FC = () => {
             }
         };
         fetchProduct();
-    }, [id]);
+    }, [id, user?.id, variantIdFromUrl]);
 
     // Rastreamento Analítico de Visualização (Produto + Variante)
     useEffect(() => {
@@ -161,26 +161,9 @@ const ProductPage: React.FC = () => {
             color: currentVariant?.color,
             size: currentVariant?.size
         });
-    }, [product?.id, currentVariant?.id]);
+    }, [id, product, currentVariant]);
 
-    const _availableAttributes = useMemo(() => {
-        if (!product?.variants) return {};
-        const attrs: Record<string, Set<string>> = {};
-        product.variants.forEach(variant => {
-            if (variant.active === false) return;
-            if (variant.color) {
-                if (!attrs['cor']) attrs['cor'] = new Set();
-                attrs['cor'].add(variant.color);
-            }
-            if (variant.size) {
-                if (!attrs['tamanho']) attrs['tamanho'] = new Set();
-                attrs['tamanho'].add(variant.size);
-            }
-        });
-        const result: Record<string, string[]> = {};
-        Object.keys(attrs).forEach(k => result[k] = Array.from(attrs[k]));
-        return result;
-    }, [product]);
+
 
     const variantMedias = useMemo(() => {
         const isDefaultImage = (url: string) => !url || url.includes('default.webp');
@@ -229,28 +212,7 @@ const ProductPage: React.FC = () => {
         return imgs;
     }, [currentVariant, product]);
 
-    const _handleOptionSelect = (key: string, value: string) => {
-        const newOptions = { ...selectedOptions, [key]: value };
-        setSelectedOptions(newOptions);
 
-        if (product?.variants) {
-            const matched = product.variants.find(v => {
-                const colorMatch = !newOptions['cor'] || v.color === newOptions['cor'];
-                const sizeMatch = !newOptions['tamanho'] || v.size === newOptions['tamanho'];
-                return colorMatch && sizeMatch;
-            });
-
-            if (matched) {
-                setCurrentVariant(matched);
-                const variantImg = resolveMainMedia(product, matched);
-                if (variantImg) {
-                    setMainMedia(variantImg);
-                }
-            } else {
-                setCurrentVariant(null);
-            }
-        }
-    };
 
     const displayPrice = currentVariant ? currentVariant.price : product?.price || 0;
     const originalPrice = currentVariant?.originalPrice || product?.originalPrice || null;

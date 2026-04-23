@@ -7,7 +7,7 @@ interface FilterSidebarProps {
     onClose: () => void;
     collections: Category[];
     activeCategory: string | null;
-    onSelectCategory: (slug: string | null) => void;
+    onSelectCategory: (_slug: string | null) => void;
 }
 
 const FilterSidebar: React.FC<FilterSidebarProps> = ({

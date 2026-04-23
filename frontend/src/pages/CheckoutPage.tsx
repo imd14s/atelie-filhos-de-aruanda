@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { ChevronLeft, CreditCard, Truck, ShieldCheck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, Mail, User as UserIcon, MapPin, FileText, Pencil } from 'lucide-react';
+import { ChevronLeft, CreditCard, Truck, Check, CheckCircle, AlertCircle, Loader2, AlertTriangle, User as UserIcon, Pencil } from 'lucide-react';
 import { cartService } from '../services/cartService';
 import { authService } from '../services/authService';
 import { orderService, configService } from '../services/orderService';
@@ -10,7 +10,7 @@ import { trackBeginCheckout, trackPurchase } from '../utils/gtag';
 import { getUTM } from '../utils/utm';
 import SEO from '../components/SEO';
 import { useMercadoPago } from '../hooks/useMercadoPago';
-import { User, Address, Card, Coupon, ShippingOption, CartItem, Order, CreateOrderData, CheckoutResponse, InstallmentOption } from '../types';
+import { User, Address, Card, Coupon, ShippingOption, CartItem, CreateOrderData, CheckoutResponse, InstallmentOption } from '../types';
 import type { CardFormInstance } from '../types/mercadopago';
 import PixPaymentDisplay from '../components/checkout/PixPaymentDisplay';
 import { mapCardFormErrors } from '../utils/paymentUtils';
@@ -37,14 +37,7 @@ interface CheckoutFormData {
 }
 
 // Validação de documento via backend (Fase 7)
-const _validateDocumentBackend = async (document: string, documentType: 'CPF' | 'CNPJ'): Promise<string | null> => {
-    try {
-        await orderService.validateDocument(document, documentType);
-        return null; // Válido
-    } catch (err: unknown) {
-        return err instanceof Error ? err.message : `Invalid ${documentType}`;
-    }
-};
+// const _validateDocumentBackend = ...
 
 // Máscaras visuais
 const maskCEP = (val: string) => val.replace(/\D/g, '').replace(/^(\d{5})(\d)/, '$1-$2').substring(0, 9);
@@ -118,10 +111,10 @@ const CheckoutPage: React.FC = () => {
 
     const { addToast } = useToast();
     const { mp, loading: mpLoading, isConfigured, error: mpError, config } = useMercadoPago();
-const cardFormRef = useRef<CardFormInstance | null>(null);
-const [formKey, _setFormKey] = useState<number>(Date.now());
-const pendingOrderRef = useRef<CreateOrderData | null>(null);
-const successRef = useRef<HTMLDivElement>(null);
+    const cardFormRef = useRef<CardFormInstance | null>(null);
+    const [formKey] = useState<number>(Date.now()); // setFormKey removed as it's not being used for now
+    const pendingOrderRef = useRef<CreateOrderData | null>(null);
+    const successRef = useRef<HTMLDivElement>(null);
     const [isPaid, setIsPaid] = useState<boolean>(false);
     const [showCvvModal, setShowCvvModal] = useState<boolean>(false);
     const [cvv, setCvv] = useState<string>('');
@@ -154,6 +147,55 @@ const successRef = useRef<HTMLDivElement>(null);
     const pixDiscount = (user.id && formData.metodoPagamento === 'pix') ? (subtotal * (effectivePixDiscountPercent / 100)) : 0;
 
     const total = subtotal + (currentShipping?.price || 0) - discount - pixDiscount;
+
+    const handleCalculateShipping = useCallback(async (targetCep: string) => {
+        if (!targetCep || targetCep.length < 8) return;
+        setShippingLoading(true);
+        try {
+            const items = await cartService.get();
+            const options = await orderService.calculateShipping(targetCep, items);
+            const isMissing = options.some(o => o.provider === 'CONFIG_MISSING');
+            if (isMissing) {
+                setConfigMissing(prev => ({ ...prev, shipping: true }));
+                setShippingOptions([]);
+            } else {
+                setConfigMissing(prev => ({ ...prev, shipping: false }));
+                setShippingOptions(options);
+            }
+
+            if (currentShipping) {
+                const stillAvailable = options.find(o => o.provider === currentShipping.provider);
+                if (stillAvailable) setCurrentShipping(stillAvailable);
+                else setCurrentShipping(null);
+            } else if (options.length > 0) {
+                // Seleciona o primeiro por padrão
+                setCurrentShipping(options[0]);
+            }
+        } catch (e) {
+            console.error("Erro frete", e);
+        } finally {
+            setShippingLoading(false);
+        }
+    }, [currentShipping]);
+
+    const handleSelectAddress = useCallback((addr: Address) => {
+        const normalizedCep = addr.zipCode.replace(/\D/g, '');
+        setSelectedAddressId(addr.id || null);
+        setIsAddingNewAddress(false);
+        setIsEditingAddress(false);
+        setFormData(prev => ({
+            ...prev,
+            rua: addr.street,
+            numero: addr.number,
+            complemento: addr.complement || '',
+            bairro: addr.neighborhood,
+            cidade: addr.city,
+            estado: addr.state,
+            cep: normalizedCep,
+            labelEndereco: addr.label || ''
+        }));
+        handleCalculateShipping(normalizedCep);
+    }, [handleCalculateShipping]);
 
     useEffect(() => {
         const initCheckout = async () => {
@@ -227,7 +269,7 @@ const successRef = useRef<HTMLDivElement>(null);
         initCheckout();
 
         return () => window.removeEventListener('cart-updated', handleCartChange);
-    }, []);
+    }, [cep, formData.cep, handleCalculateShipping, handleSelectAddress]);
 
     // Scroll para o topo da mensagem de sucesso quando o pedido for criado
     useEffect(() => {
@@ -251,7 +293,7 @@ const successRef = useRef<HTMLDivElement>(null);
                 // paymentSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }
         }
-    }, [formData.metodoPagamento]);
+    }, [formData.metodoPagamento, successOrder]);
 
 // Polling de status para PIX
 useEffect(() => {
@@ -274,7 +316,7 @@ useEffect(() => {
         return () => {
             if (intervalId) clearInterval(intervalId);
         };
-    }, [successOrder, isPaid]);
+    }, [successOrder, isPaid, formData.metodoPagamento]);
 
     // Inicializa/Reseta CardForm
     useEffect(() => {
@@ -390,7 +432,7 @@ if (cardFormRef.current) {
 cardFormRef.current = null;
 }
 };
-    }, [mp, isConfigured, isAddingNewCard, formData.metodoPagamento, config, formKey]);
+    }, [mp, isConfigured, isAddingNewCard, formData.metodoPagamento, config, formKey, addToast, selectedInstallments, total, handleFetchInstallments]);
 
     // Atualiza o valor do formulário sem remontar
     useEffect(() => {
@@ -405,7 +447,7 @@ cardFormRef.current = null;
 
 
     // Helper para buscar parcelamento
-    const handleFetchInstallments = async (amount: number, bin?: string, pmId?: string) => {
+    const handleFetchInstallments = useCallback(async (amount: number, bin?: string, pmId?: string) => {
         setFetchingInstallments(true);
         try {
             const data = await configService.getInstallments(amount, bin, pmId);
@@ -422,7 +464,7 @@ cardFormRef.current = null;
         } finally {
             setFetchingInstallments(false);
         }
-    };
+    }, []);
 
     // Efeito para buscar parcelas ao selecionar cartão salvo
     useEffect(() => {
@@ -436,56 +478,9 @@ cardFormRef.current = null;
             // Limpa as opções se mudar para novo cartão (espera digitar o BIN)
             setInstallmentOptions([]);
         }
-    }, [selectedCardId, isAddingNewCard, formData.metodoPagamento, total]);
+    }, [selectedCardId, isAddingNewCard, formData.metodoPagamento, total, savedCards, handleFetchInstallments]);
 
-    const handleCalculateShipping = async (targetCep: string) => {
-        if (!targetCep || targetCep.length < 8) return;
-        setShippingLoading(true);
-        try {
-            const items = await cartService.get();
-            const options = await orderService.calculateShipping(targetCep, items);
-            const isMissing = options.some(o => o.provider === 'CONFIG_MISSING');
-            if (isMissing) {
-                setConfigMissing(prev => ({ ...prev, shipping: true }));
-                setShippingOptions([]);
-            } else {
-                setConfigMissing(prev => ({ ...prev, shipping: false }));
-                setShippingOptions(options);
-            }
 
-            if (currentShipping) {
-                const stillAvailable = options.find(o => o.provider === currentShipping.provider);
-                if (stillAvailable) setCurrentShipping(stillAvailable);
-                else setCurrentShipping(null);
-            } else if (options.length > 0) {
-                // Seleciona o primeiro por padrão
-                setCurrentShipping(options[0]);
-            }
-        } catch (e) {
-            console.error("Erro frete", e);
-        } finally {
-            setShippingLoading(false);
-        }
-    };
-
-    const handleSelectAddress = (addr: Address) => {
-        const normalizedCep = addr.zipCode.replace(/\D/g, '');
-        setSelectedAddressId(addr.id || null);
-        setIsAddingNewAddress(false);
-        setIsEditingAddress(false);
-        setFormData(prev => ({
-            ...prev,
-            rua: addr.street,
-            numero: addr.number,
-            complemento: addr.complement || '',
-            bairro: addr.neighborhood,
-            cidade: addr.city,
-            estado: addr.state,
-            cep: normalizedCep,
-            labelEndereco: addr.label || ''
-        }));
-        handleCalculateShipping(normalizedCep);
-    };
 
     const handleEditAddress = (addr: Address) => {
         const normalizedCep = addr.zipCode.replace(/\D/g, '');
@@ -505,7 +500,7 @@ cardFormRef.current = null;
         }));
     };
 
-    const validateCurrentCoupon = async (code: string) => {
+    const validateCurrentCoupon = useCallback(async (code: string) => {
         if (!code || !user.id || cart.length === 0) return;
 
         setValidatingCoupon(true);
@@ -524,7 +519,7 @@ cardFormRef.current = null;
         } finally {
             setValidatingCoupon(false);
         }
-    };
+    }, [user.id, cart, subtotal]);
 
     const handleApplyCoupon = () => {
         validateCurrentCoupon(couponCode);
@@ -535,7 +530,7 @@ cardFormRef.current = null;
         if (appliedCoupon) {
             validateCurrentCoupon(appliedCoupon.code);
         }
-    }, [subtotal, cart.length]); // Re-valida se o total ou qte de itens mudar
+    }, [subtotal, cart.length, appliedCoupon, validateCurrentCoupon]); // Re-valida se o total ou qte de itens mudar
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;

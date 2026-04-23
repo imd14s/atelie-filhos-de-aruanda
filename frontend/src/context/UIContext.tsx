@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { cartService } from '../services/cartService';
 import { authService } from '../services/authService';
@@ -11,7 +12,7 @@ interface UIContextType {
     cart: Cart;
     setCart: (_cart: Cart) => void;
     user: User | null;
-    setUser: (user: User | null) => void;
+    setUser: (_user: User | null) => void;
     refreshCart: () => Promise<void>;
     refreshUser: () => Promise<void>;
 }
@@ -35,8 +36,11 @@ export const UIProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     };
 
     useEffect(() => {
-        refreshCart();
-        refreshUser();
+        const init = async () => {
+            await refreshCart();
+            await refreshUser();
+        };
+        init();
 
         const handleCartUpdate = () => refreshCart();
         const handleAuthChange = () => refreshUser();

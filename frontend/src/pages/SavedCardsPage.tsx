@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { CreditCard, Plus, Trash2, ShieldCheck, AlertTriangle, Loader2, AlertCircle, ChevronDown } from 'lucide-react';
+import { CreditCard, Plus, Trash2, ShieldCheck, AlertTriangle, Loader2, AlertCircle } from 'lucide-react';
 import SEO from '../components/SEO';
 import { useOutletContext } from 'react-router-dom';
 import cardService from '../services/cardService';
@@ -23,7 +23,7 @@ const brandLogos: Record<string, string> = {
 
 const SavedCardsPage: React.FC = () => {
     const { user } = useOutletContext<UserContext>();
-    const { mp, loading: mpLoading, isConfigured, error: _mpError } = useMercadoPago();
+    const { mp, loading: mpLoading, isConfigured } = useMercadoPago();
     const [cards, setCards] = useState<Card[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [showAddForm, setShowAddForm] = useState<boolean>(false);
@@ -134,13 +134,13 @@ const SavedCardsPage: React.FC = () => {
 if (cardFormRef.current) {
   try {
     cardFormRef.current.unmount();
-  } catch (err) {
-    console.warn("[SavedCards] Unmount error:", err);
+  } catch (_err) {
+    console.warn("[SavedCards] Unmount error:", _err);
   }
   cardFormRef.current = null;
 }
         };
-    }, [showAddForm, mp, isConfigured, formKey]);
+    }, [showAddForm, mp, isConfigured, formKey, addToast]);
     const fetchCards = () => {
         setLoading(true);
         cardService.listCards()
@@ -155,7 +155,7 @@ if (cardFormRef.current) {
             await cardService.deleteCard(cardId);
             setCards(prev => prev.filter(c => c.id !== cardId));
             addToast('Cartão removido com sucesso!', 'success');
-        } catch (err) {
+        } catch {
             addToast('Erro ao remover cartão.', 'error');
         }
     };

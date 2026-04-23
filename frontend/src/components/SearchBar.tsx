@@ -3,8 +3,8 @@ import { Search } from 'lucide-react';
 
 interface SearchBarProps {
     searchTerm: string;
-    setSearchTerm: (term: string) => void;
-    onSearch: (e: FormEvent) => void;
+    setSearchTerm: (_term: string) => void;
+    onSearch: (_e: FormEvent) => void;
     isMobile: boolean;
 }
 

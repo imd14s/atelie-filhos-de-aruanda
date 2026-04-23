@@ -1,5 +1,5 @@
 import React, { useState, ChangeEvent } from 'react';
-import { X, Mail, Loader2 } from 'lucide-react';
+import { X, Mail } from 'lucide-react';
 import { User } from '../../types';
 import { Input } from '../ui/Input';
 import Button from '../ui/Button';
@@ -11,7 +11,7 @@ import { authService } from '../../services/authService';
 interface UserEditModalProps {
     user: User;
     onClose: () => void;
-    onSuccess: (updatedData: Partial<User>) => void;
+    onSuccess: (_updatedData: Partial<User>) => void;
 }
 
 const UserEditModal: React.FC<UserEditModalProps> = ({ user, onClose, onSuccess }) => {

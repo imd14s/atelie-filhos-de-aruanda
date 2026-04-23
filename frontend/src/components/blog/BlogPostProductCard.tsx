@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ShoppingBag, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { getImageUrl } from '../../utils/imageUtils';
 import { BlogPostProduct } from '../../services/blog.service';
 

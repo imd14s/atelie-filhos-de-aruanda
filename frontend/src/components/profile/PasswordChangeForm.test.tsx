@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 import PasswordChangeForm from './PasswordChangeForm';
 import api from '../../services/api';
-import { authService } from '../../services/authService';
+
 
 // jest.jest.Mock the api module
 jest.mock('../../services/api', () => ({

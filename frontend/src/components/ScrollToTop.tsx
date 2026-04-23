@@ -4,7 +4,7 @@ import { useLocation } from "react-router-dom";
 // Declaração global para evitar erros de TypeScript
 declare global {
     interface Window {
-        gtag?: (command: string, ...args: unknown[]) => void;
+        gtag?: (_command: string, ..._args: unknown[]) => void;
     }
 }
 

@@ -239,7 +239,7 @@ class ProductServiceDDTTest {
 	private void testCreation(ServiceScenario scenario) {
 		Category domCat = Category.builder().id(scenario.categoryId()).name("Cat Test").build();
 
-		when(categoryGateway.findById(any())).thenReturn(Optional.of(domCat));
+		lenient().when(categoryGateway.findById(any())).thenReturn(Optional.of(domCat));
 
 		Product productRequest = Product.builder().name(scenario.name()).description(scenario.prodDescription())
 				.categoryId(scenario.categoryId())

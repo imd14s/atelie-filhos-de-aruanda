@@ -88,7 +88,7 @@ const SubscriptionCheckoutPage: React.FC = () => {
             }
         };
         loadData();
-    }, [id, navigate]);
+    }, [id, navigate, user, addToast]);
 
     useEffect(() => {
         if (searchTerm.length > 2) {

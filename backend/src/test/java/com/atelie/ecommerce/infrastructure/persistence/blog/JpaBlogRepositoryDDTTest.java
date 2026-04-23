@@ -31,6 +31,7 @@ import com.atelie.ecommerce.domain.blog.model.BlogCategory;
 import com.atelie.ecommerce.domain.blog.model.BlogComment;
 import com.atelie.ecommerce.domain.blog.model.BlogPost;
 import com.atelie.ecommerce.domain.blog.model.BlogPostProduct;
+import com.atelie.ecommerce.infrastructure.persistence.blog.mapper.BlogPersistenceMapper;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -50,6 +51,9 @@ class JpaBlogRepositoryDDTTest {
 
 	@Mock
 	private EntityManager entityManager;
+
+	@Mock
+	private BlogPersistenceMapper blogMapper;
 
 	@InjectMocks
 	private JpaBlogRepository repository;
@@ -75,6 +79,48 @@ class JpaBlogRepositoryDDTTest {
 		} catch (Exception e) {
 			// Ignorar - entityManager será mocks
 		}
+
+		// Configuração de Mappers para evitar NullPointerException e manter integridade
+		lenient().when(blogMapper.toDomain(any(BlogPostEntity.class))).thenAnswer(inv -> {
+			BlogPostEntity entity = inv.getArgument(0);
+			if (entity == null)
+				return null;
+			return BlogPost.builder().id(entity.getId()).title(entity.getTitle()).active(entity.getActive()).build();
+		});
+		lenient().when(blogMapper.toEntity(any(BlogPost.class))).thenAnswer(inv -> {
+			BlogPost domain = inv.getArgument(0);
+			if (domain == null)
+				return null;
+			BlogPostEntity entity = new BlogPostEntity();
+			entity.setId(domain.getId());
+			entity.setTitle(domain.getTitle());
+			entity.setActive(domain.getActive());
+			return entity;
+		});
+		lenient().when(blogMapper.toDomain(any(BlogCategoryEntity.class))).thenAnswer(inv -> {
+			BlogCategoryEntity entity = inv.getArgument(0);
+			if (entity == null)
+				return null;
+			return BlogCategory.builder().id(entity.getId()).name(entity.getName()).active(entity.getActive()).build();
+		});
+		lenient().when(blogMapper.toDomain(any(BlogCommentEntity.class))).thenAnswer(inv -> {
+			BlogCommentEntity entity = inv.getArgument(0);
+			if (entity == null)
+				return null;
+			return BlogComment.builder().id(entity.getId()).content(entity.getContent()).status(entity.getStatus())
+					.build();
+		});
+		lenient().when(blogMapper.toEntity(any(BlogComment.class))).thenAnswer(inv -> {
+			BlogComment domain = inv.getArgument(0);
+			if (domain == null)
+				return null;
+			BlogCommentEntity entity = new BlogCommentEntity();
+			entity.setId(domain.getId());
+			entity.setContent(domain.getContent());
+			entity.setStatus(domain.getStatus());
+			return entity;
+		});
+		lenient().when(blogMapper.toDomainProductList(any())).thenAnswer(inv -> Collections.emptyList());
 	}
 
 	private BlogPostEntity createPostEntity(String title, boolean active) {

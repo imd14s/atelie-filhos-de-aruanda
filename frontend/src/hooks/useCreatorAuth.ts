@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Affiliate, AffiliateStatus } from '@/types'
+import { Affiliate } from '@/types'
 import { creatorService } from '../services/creatorService';
 import { AxiosError } from 'axios';
 

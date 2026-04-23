@@ -33,7 +33,7 @@ jest.mock('../services/cartService');
 jest.mock('../utils/gtag');
 
 // jest.jest.Mock window.dispatchEvent
-const mockDispatchEvent = jest.spyOn(window, 'dispatchEvent');
+jest.spyOn(window, 'dispatchEvent');
 
 describe('PasswordResetPage', () => {
     beforeEach(() => {

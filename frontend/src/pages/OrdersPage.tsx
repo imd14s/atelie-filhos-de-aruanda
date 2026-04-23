@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
-import { Search, ShoppingBag, Package, Zap, MessageCircle, Star, X, MapPin } from 'lucide-react';
+import { Search, Package, Zap, MessageCircle, Star, X } from 'lucide-react';
 import SEO from '../components/SEO';
 import ReviewForm from '../components/ReviewForm';
 import Button from '../components/ui/Button';
@@ -31,7 +31,7 @@ const OrdersPage: React.FC = () => {
     const [searchTerm, setSearchTerm] = useState<string>('');
     const [confirmingDelivery, setConfirmingDelivery] = useState<Order | null>(null);
     const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
-    const [_error, setError] = useState<string | null>(null);
+    const [, setError] = useState<string | null>(null);
 
     useEffect(() => {
         if (user) {
@@ -109,7 +109,8 @@ const OrdersPage: React.FC = () => {
         }
     };
 
-    const _handleAddAllToCart = (dateOrders: Order[]) => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const _HandleAddAllToCart = (dateOrders: Order[]) => {
         dateOrders.forEach(order => {
             (order.items || []).forEach(item => {
                 const productId = item.productId || item.product?.id;

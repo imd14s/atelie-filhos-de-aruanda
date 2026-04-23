@@ -65,7 +65,7 @@ class ProductManagementControllerIntegrationTest {
 	@WithMockUser(roles = "ADMIN")
 	@DisplayName("[CF] List all products should return paged results")
 	void listAll_ValidRequest_ShouldReturnProducts() throws Exception {
-		ProductResponse response = ProductResponse.builder().id(testProduct.getId()).name(testProduct.getName())
+		ProductResponse response = ProductResponse.builder().productId(testProduct.getId()).name(testProduct.getName())
 				.price(testProduct.getPrice()).build();
 
 		Page<Product> page = new PageImpl<>(List.of(testProduct), PageRequest.of(0, 10), 1);
@@ -88,7 +88,7 @@ class ProductManagementControllerIntegrationTest {
 				.description(testProduct.getDescription()).price(testProduct.getPrice()).stock(testProduct.getStock())
 				.active(testProduct.getActive()).alertEnabled(true).build();
 
-		ProductResponse response = ProductResponse.builder().id(toggledProduct.getId()).name(toggledProduct.getName())
+		ProductResponse response = ProductResponse.builder().productId(toggledProduct.getId()).name(toggledProduct.getName())
 				.price(toggledProduct.getPrice()).build();
 
 		when(productService.toggleAlert(testProduct.getId())).thenReturn(toggledProduct);
@@ -123,7 +123,7 @@ class ProductManagementControllerIntegrationTest {
 	@WithMockUser(roles = "ADMIN")
 	@DisplayName("[BC] List with pagination should work correctly")
 	void listAll_Pagination_ShouldWork() throws Exception {
-		ProductResponse response = ProductResponse.builder().id(testProduct.getId()).name(testProduct.getName())
+		ProductResponse response = ProductResponse.builder().productId(testProduct.getId()).name(testProduct.getName())
 				.price(testProduct.getPrice()).build();
 
 		Page<Product> page = new PageImpl<>(List.of(testProduct), PageRequest.of(1, 5), 20);

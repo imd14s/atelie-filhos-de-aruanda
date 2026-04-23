@@ -6,7 +6,7 @@ interface ShareButtonsProps {
   url: string;
 }
 
-export const ShareButtons: React.FC<ShareButtonsProps> = ({ title, url }) => {
+export const ShareButtons: React.FC<ShareButtonsProps> = ({ title, url: _url }) => {
   const shareUrl = encodeURIComponent(window.location.href);
   const shareTitle = encodeURIComponent(title);
 
