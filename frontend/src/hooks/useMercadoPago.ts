@@ -5,16 +5,16 @@ import { usePayment, PaymentSettings } from '../context/PaymentContext';
 // A tipagem de Window.MercadoPago está no src/types/mercadopago.d.ts
 
 interface UseMercadoPago {
-    mp: MercadoPagoInstance | null; 
-    loading: boolean;
-    isConfigured: boolean;
-    error: string | null;
-    config: PaymentSettings['mercadoPago']['methods'] | null;
+  mercadoPago: MercadoPagoInstance | null;
+  loading: boolean;
+  isConfigured: boolean;
+  error: string | null;
+  config: PaymentSettings['mercadoPago']['methods'] | null;
 }
 
 export const useMercadoPago = (): UseMercadoPago => {
-    const { settings, loading: paymentLoading, error: paymentError } = usePayment();
-    const [mp, setMp] = useState<MercadoPagoInstance | null>(null);
+  const { settings, loading: paymentLoading, error: paymentError } = usePayment();
+  const [mercadoPago, setMercadoPago] = useState<MercadoPagoInstance | null>(null);
     const [sdkLoadingState, setSdkLoadingState] = useState<boolean>(true);
     const [sdkError, setSdkError] = useState<string | null>(null);
 
@@ -56,20 +56,20 @@ export const useMercadoPago = (): UseMercadoPago => {
 
                 if (!mounted) return;
 
-                if (!mp && window.MercadoPago) {
-                    const mpInstance = new window.MercadoPago(settings.mercadoPago.publicKey!, {
-                        locale: 'pt-BR'
-                    });
-                    if (mounted) {
-                        setMp(mpInstance);
-                        setSdkLoadingState(false);
-                    }
-                } else if (mp) {
-                    setSdkLoadingState(false);
-                }
-            } catch (err) {
-                const message = err instanceof Error ? err.message : 'Erro ao inicializar Mercado Pago';
-                console.error('[useMercadoPago] Erro:', err);
+      if (!mercadoPago && window.MercadoPago) {
+        const mpInstance = new window.MercadoPago(settings.mercadoPago.publicKey!, {
+          locale: 'pt-BR'
+        });
+        if (mounted) {
+          setMercadoPago(mpInstance);
+          setSdkLoadingState(false);
+        }
+      } else if (mercadoPago) {
+        setSdkLoadingState(false);
+      }
+ } catch (error) {
+      const message = error instanceof Error ? error.message : 'Erro ao inicializar Mercado Pago';
+      console.error('[useMercadoPago] Erro:', error);
                 if (mounted) {
                     setSdkError(message);
                     setSdkLoadingState(false);
@@ -82,13 +82,13 @@ export const useMercadoPago = (): UseMercadoPago => {
         return () => {
             mounted = false;
         };
-    }, [paymentLoading, isConfigured, settings?.mercadoPago?.publicKey, mp]);
+}, [paymentLoading, isConfigured, settings?.mercadoPago?.publicKey, mercadoPago]);
 
-    return { 
-        mp, 
-        loading: paymentLoading || (isConfigured && sdkLoadingState), 
-        isConfigured, 
-        error: paymentError || sdkError, 
-        config: settings?.mercadoPago?.methods || null 
-    };
+  return {
+    mercadoPago,
+    loading: paymentLoading || (isConfigured && sdkLoadingState),
+    isConfigured,
+    error: paymentError || sdkError,
+    config: settings?.mercadoPago?.methods || null
+  };
 };

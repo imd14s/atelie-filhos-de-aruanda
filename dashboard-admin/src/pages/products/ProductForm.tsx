@@ -338,7 +338,7 @@ export function ProductForm() {
           if (match) console.log(`DEBUG: Match encontrado para ID=${vItem.id}`);
           return match ? { ...vItem, ...variant } : vItem;
         });
-        console.log('DEBUG: Nova lista de títulos:', next.map(v => v.title));
+        console.log('DEBUG: Nova lista de títulos:', next.map(varItem => varItem.title));
         return next;
       });
       setEditingVariantId(null);
@@ -397,13 +397,13 @@ export function ProductForm() {
     }
   };
 
-  const onCategoryChange = (val: string, newName?: string) => {
-    if (val.startsWith('NEW_') && newName) {
+  const onCategoryChange = (value: string, newName?: string) => {
+    if (value.startsWith('NEW_') && newName) {
       setNewCategoryName(newName);
-      setValue('category', val, { shouldValidate: true }); // Temporary ID
+      setValue('category', value, { shouldValidate: true }); // Temporary ID
     } else {
       setNewCategoryName(null);
-      setValue('category', val, { shouldValidate: true });
+      setValue('category', value, { shouldValidate: true });
     }
   };
 
@@ -640,9 +640,9 @@ variants: finalVariants.map(variant => {
         setUploadStatus(null);
       }
     } catch (error: unknown) {
-      const err = error as Error;
-      console.error('Erro na preparação do formulário', err);
-      addToast(err.message || 'Ocorreu um erro ao preparar os dados do produto.', 'error');
+const errorObj = error as Error;
+    console.error('Erro na preparação do formulário', errorObj);
+    addToast(errorObj.message || 'Ocorreu um erro ao preparar os dados do produto.', 'error');
       setIsSaving(false);
       setUploadStatus(null);
     }

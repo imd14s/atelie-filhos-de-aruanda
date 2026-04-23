@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,26 +51,22 @@ public class InventoryPersistenceGateway implements InventoryGateway {
 
     @Override
     public int getStockWithLock(UUID variantId) {
-        repository.findFirstByVariantIdWithLock(variantId);
+        repository.findFirstByVariantIdWithLock(variantId, PageRequest.of(0, 1));
         return repository.auditCalculatedStockByVariant(variantId);
     }
 
     @Override
     @Transactional(isolation = Isolation.SERIALIZABLE)
     public Optional<InventoryMovementEntity> decrementStockWithValidation(UUID variantId, Integer quantity, String reason, String source) {
-        // Obtém estoque atual com lock pessimista
         int currentStock = repository.getCurrentStockWithLock(variantId);
 
-        // Valida se há estoque suficiente
         if (currentStock < quantity) {
             return Optional.empty();
         }
 
-        // Busca a variante
         var variant = variantRepository.findById(variantId)
                 .orElseThrow(() -> new IllegalArgumentException("Variant not found: " + variantId));
 
-        // Cria movimento de saída
         InventoryMovementEntity entity = new InventoryMovementEntity();
         entity.setVariantId(variantId);
         entity.setProduct(variant.getProduct());

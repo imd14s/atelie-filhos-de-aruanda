@@ -23,7 +23,7 @@ const SearchBar: React.FC<SearchBarProps> = ({ searchTerm, setSearchTerm, onSear
                 data-testid="search-input"
                 type="text"
                 value={searchTerm}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => setSearchTerm(e.target.value)}
+                onChange={(event: ChangeEvent<HTMLInputElement>) => setSearchTerm(event.target.value)}
                 placeholder={isMobile ? "O QUE VOCÊ BUSCA?" : "Busque por axé e energia..."}
                 className={isMobile ? mobileClasses : desktopClasses}
                 aria-label="Campo de busca"

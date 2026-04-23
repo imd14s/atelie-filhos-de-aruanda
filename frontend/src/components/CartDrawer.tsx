@@ -17,21 +17,21 @@ interface CartDrawerProps {
 
 const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onUpdateCart }) => {
     const navigate = useNavigate();
-    const [cep, setCep] = useState<string>('');
+    const [cepCode, setCepCode] = useState<string>('');
     const [shippingOptions, setShippingOptions] = useState<ShippingOption[]>([]);
     const [shippingSelected, setShippingSelected] = useState<ShippingOption | null>(null);
     const { addToast } = useToast();
     const [calculateLoading, setCalculateLoading] = useState<boolean>(false);
     const [shippingError, setShippingError] = useState<string | null>(null);
 
-    const subtotal = cartItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+    const subtotal = cartItems.reduce((accumulated, item) => accumulated + (item.price * item.quantity), 0);
 
     const handleCalculateShipping = async () => {
-        if (cep.length < 9) return;
-        setCalculateLoading(true);
-        setShippingError(null);
-        try {
-            const options = await orderService.calculateShipping(cep, cartItems);
+if (cepCode.length < 9) return;
+    setCalculateLoading(true);
+    setShippingError(null);
+    try {
+      const options = await orderService.calculateShipping(cepCode, cartItems);
             setShippingOptions(options);
             if (options.length === 0) {
                 addToast("Nenhuma opção de frete disponível para este CEP.", "info");
@@ -57,9 +57,9 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
             return;
         }
 
-        const totalItems = cartItems.reduce((acc, item) => {
-            if (item.id === id && item.variantId === variantId) return acc + newQty;
-            return acc + item.quantity;
+const totalItems = cartItems.reduce((accumulated, item) => {
+      if (item.id === id && item.variantId === variantId) return accumulated + newQty;
+      return accumulated + item.quantity;
         }, 0);
 
         if (totalItems > 50) {
@@ -115,8 +115,8 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
                                         key={`${item.id}-${item.variantId}`}
                                         data-testid={`cart-item-${item.id}`}
                                         onClick={() => { onClose(); navigate(`/produto/${item.id}`); }}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter' || e.key === ' ') {
+onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
                                                 onClose(); navigate(`/produto/${item.id}`);
                                             }
                                         }}
@@ -130,7 +130,7 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
                                                 src={getImageUrl(item.images?.[0] || '')}
                                                 alt={item.name}
                                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                                onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => { e.currentTarget.src = '/images/default.webp'; }}
+                                                onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => { event.currentTarget.src = '/images/default.webp'; }}
                                             />
                                         </div>
                                         <div className="flex-1 flex flex-col">
@@ -139,7 +139,7 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
                                                 {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.price)}
                                             </p>
                                             <div className="flex items-center justify-between mt-auto">
-                                                <div className="flex items-center border border-[#0f2A44]/10 bg-white" onClick={(e) => e.stopPropagation()}>
+                                                <div className="flex items-center border border-[#0f2A44]/10 bg-white" onClick={(event) => event.stopPropagation()}>
                                                     <button 
                                                         data-testid="quantity-decrement"
                                                         onClick={() => updateQuantity(item.id, item.quantity - 1, item.variantId)} 
@@ -156,7 +156,7 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
                                                 </div>
                                                 <button 
                                                     data-testid="remove-item-button"
-                                                    onClick={(e) => { e.stopPropagation(); removeItem(item.id, item.variantId); }} 
+                                                    onClick={(event) => { event.stopPropagation(); removeItem(item.id, item.variantId); }} 
                                                     aria-label={`Remover ${item.name}`} 
                                                     className="text-[#0f2A44]/30 hover:text-red-800 transition-colors z-10 relative p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 rounded"
                                                 >
@@ -177,7 +177,7 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
                                 <div className="flex items-center justify-between">
                                     <span className="font-lato text-[10px] uppercase tracking-[0.2em] text-[#0f2A44]/60">Calcular Frete</span>
                                     {shippingOptions.length > 0 && (
-                                        <button onClick={() => { setCep(''); setShippingOptions([]); setShippingSelected(null); }} className="text-[9px] uppercase text-[#C9A24D]">Limpar</button>
+                                        <button onClick={() => { setCepCode(''); setShippingOptions([]); setShippingSelected(null); }} className="text-[9px] uppercase text-[#C9A24D]">Limpar</button>
                                     )}
                                 </div>
                                 <div className="flex gap-2">
@@ -186,15 +186,15 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
                                         type="text"
                                         placeholder="00000-000"
                                         aria-label="CEP para cálculo de frete"
-                                        value={cep}
-                                        onChange={(e: ChangeEvent<HTMLInputElement>) => setCep(e.target.value.replace(/\D/g, '').replace(/(\d{5})(\d)/, '$1-$2').substring(0, 9))}
+value={cepCode}
+        onChange={(event: ChangeEvent<HTMLInputElement>) => setCepCode(event.target.value.replace(/\D/g, '').replace(/(\d{5})(\d)/, '$1-$2').substring(0, 9))}
                                         className="flex-1 border border-[#0f2A44]/10 px-3 py-2 font-lato text-xs focus:border-[#C9A24D] outline-none"
                                     />
                                     <Button
                                         data-testid="calculate-shipping-button"
                                         onClick={handleCalculateShipping}
                                         isLoading={calculateLoading}
-                                        disabled={cep.length < 9}
+                                        disabled={cepCode.length < 9}
                                         className="px-4 py-2"
                                     >
                                         Calcular
@@ -205,23 +205,23 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
 
                                 {shippingOptions.length > 0 && (
                                     <div className="space-y-2 pt-2 max-h-60 overflow-y-auto custom-scrollbar pr-1">
-                                        {shippingOptions.map((opt, i) => (
-                                            <label key={i} className={`flex items-center justify-between p-3 border cursor-pointer transition-all ${shippingSelected?.provider === opt.provider ? 'border-[#C9A24D] bg-[#C9A24D]/5' : 'border-[#0f2A44]/5'}`}>
-                                                <div className="flex items-center gap-3">
-                                                    <input
-                                                        type="radio"
-                                                        name="shipping"
-                                                        className="hidden"
-                                                        checked={shippingSelected?.provider === opt.provider}
-                                                        onChange={() => setShippingSelected(opt)}
-                                                    />
-                                                    <div className="flex flex-col">
-                                                        <span className="font-lato text-[10px] font-bold uppercase">{opt.provider}</span>
-                                                        <span className="font-lato text-[9px] text-[#0f2A44]/40">{opt.days} dias úteis</span>
-                                                    </div>
-                                                </div>
-                                                <span className="font-lato text-xs font-bold text-[#0f2A44]">
-                                                    {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(opt.price)}
+{shippingOptions.map((option, index) => (
+          <label key={index} className={`flex items-center justify-between p-3 border cursor-pointer transition-all ${shippingSelected?.provider === option.provider ? 'border-[#C9A24D] bg-[#C9A24D]/5' : 'border-[#0f2A44]/5'}`}>
+            <div className="flex items-center gap-3">
+              <input
+                type="radio"
+                name="shipping"
+                className="hidden"
+                checked={shippingSelected?.provider === option.provider}
+                onChange={() => setShippingSelected(option)}
+              />
+              <div className="flex flex-col">
+                <span className="font-lato text-[10px] font-bold uppercase">{option.provider}</span>
+                <span className="font-lato text-[9px] text-[#0f2A44]/40">{option.days} dias úteis</span>
+              </div>
+            </div>
+            <span className="font-lato text-xs font-bold text-[#0f2A44]">
+              {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(option.price)}
                                                 </span>
                                             </label>
                                         ))}
@@ -256,7 +256,7 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ isOpen, onClose, cartItems, onU
                                 data-testid="checkout-button"
                                 onClick={() => {
                                     onClose();
-                                    navigate('/checkout', { state: { shippingSelected, cep } });
+                                    navigate('/checkout', { state: { shippingSelected, cepCode } });
                                 }}
                                 className="w-full py-4 group"
                                 aria-label="Ir para o checkout e finalizar compra"

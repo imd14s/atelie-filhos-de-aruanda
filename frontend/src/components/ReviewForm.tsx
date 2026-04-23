@@ -27,8 +27,8 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ productId, orderId, onReviewSub
 
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
-        const files = e.target.files ? Array.from(e.target.files) : [];
+const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+  const files = event.target.files ? Array.from(event.target.files) : [];
         if (!files.length) return;
 
         if (media.length + files.length > 3) {
@@ -57,8 +57,8 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ productId, orderId, onReviewSub
                 } else {
                     setError('Apenas imagens são permitidas.');
                 }
-            } catch (err) {
-                console.error("Error processing image", err);
+} catch (error) {
+  console.error("Error processing image", error);
                 setError('Ocorreu um erro ao processar a imagem.');
             }
         }
@@ -70,11 +70,11 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ productId, orderId, onReviewSub
     const removeMedia = (index: number) => {
         const item = media[index];
         URL.revokeObjectURL(item.preview);
-        setMedia(prev => prev.filter((_, i) => i !== index));
+        setMedia(prev => prev.filter((_item, indexItem) => indexItem !== index));
     };
 
-    const handleSubmit = async (e: FormEvent) => {
-        e.preventDefault();
+const handleSubmit = async (event: FormEvent) => {
+  event.preventDefault();
         if (rating === 0) {
             setError('Por favor, selecione uma nota de 1 a 5.');
             return;
@@ -85,12 +85,12 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ productId, orderId, onReviewSub
 
         try {
             // Fazer upload das mídias antes de submeter
-            const uploadedMediaUrls = await Promise.all(
-                media.map(async (m) => {
-                    const url = await productService.uploadMedia(m.file);
-                    return { url, type: m.type };
-                })
-            );
+const uploadedMediaUrls = await Promise.all(
+  media.map(async (mediaItem) => {
+    const url = await productService.uploadMedia(mediaItem.file);
+    return { url, type: mediaItem.type };
+  })
+);
 
             const reviewData: CreateReviewData = {
                 productId,
@@ -106,11 +106,11 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ productId, orderId, onReviewSub
             setTimeout(() => {
                 if (onReviewSubmitted) onReviewSubmitted();
             }, 2000);
-        } catch (error: unknown) {
-            const err = error as { response?: { data?: { message?: string } }, message?: string };
-            const backendMessage = err.response?.data?.message || err.message || 'Erro ao enviar avaliação.';
-            setError(backendMessage);
-            console.error("[ReviewForm] Erro:", err.response?.data || error);
+} catch (error: unknown) {
+  const errorInfo = error as { response?: { data?: { message?: string } }, message?: string };
+  const backendMessage = errorInfo.response?.data?.message || errorInfo.message || 'Erro ao enviar avaliação.';
+  setError(backendMessage);
+  console.error("[ReviewForm] Erro:", errorInfo.response?.data || error);
         } finally {
             setIsSubmitting(false);
         }
@@ -132,24 +132,24 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ productId, orderId, onReviewSub
             <div className="flex flex-col items-center text-center space-y-4">
                 <span className="font-lato text-xs uppercase tracking-[0.2em] text-gray-400">Sua nota</span>
                 <div className="flex gap-2">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                        <button
-                            key={s}
-                            type="button"
-                            onMouseEnter={() => setHoverRating(s)}
-                            onMouseLeave={() => setHoverRating(0)}
-                            onClick={() => setRating(s)}
-                            className="transition-transform hover:scale-125"
-                        >
-                            <Star
-                                size={32}
-                                className={`${s <= (hoverRating || rating)
-                                    ? "fill-[#C9A24D] text-[#C9A24D]"
-                                    : "text-gray-200"
-                                    } transition-colors`}
-                            />
-                        </button>
-                    ))}
+{[1, 2, 3, 4, 5].map((starValue) => (
+            <button
+              key={starValue}
+              type="button"
+              onMouseEnter={() => setHoverRating(starValue)}
+              onMouseLeave={() => setHoverRating(0)}
+              onClick={() => setRating(starValue)}
+              className="transition-transform hover:scale-125"
+            >
+            <Star
+              size={32}
+              className={`${starValue <= (hoverRating || rating)
+              ? "fill-[#C9A24D] text-[#C9A24D]"
+              : "text-gray-200"
+              } transition-colors`}
+            />
+            </button>
+          ))}
                 </div>
             </div>
 
@@ -157,7 +157,7 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ productId, orderId, onReviewSub
                 <label className="font-lato text-[10px] uppercase tracking-widest text-gray-500 block">Seu depoimento (Máx 300 caracteres)</label>
                 <textarea
                     value={comment}
-                    onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setComment(e.target.value)}
+                    onChange={(event: ChangeEvent<HTMLTextAreaElement>) => setComment(event.target.value)}
                     maxLength={300}
                     rows={4}
                     className="w-full p-4 bg-white border border-gray-200 rounded-sm font-lato text-sm focus:border-[var(--azul-profundo)] focus:ring-0 transition-all outline-none"

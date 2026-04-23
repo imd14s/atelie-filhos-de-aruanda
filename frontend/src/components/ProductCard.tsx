@@ -23,7 +23,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const { addToast } = useToast();
 
   const { isFavorite: checkFavorite, toggleFavorite, loading: favLoading } = favoritesContext || {};
-  const selectedVariant = product.variants?.find(v => v.id === product.parentVariantId) || product.variants?.[0];
+  const selectedVariant = product.variants?.find(variant => variant.id === product.parentVariantId) || product.variants?.[0];
   const isFavorite = selectedVariant?.id && favoritesContext ? checkFavorite(product.id, selectedVariant.id) : false;
 
   useEffect(() => {
@@ -43,11 +43,11 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         navigate(url);
     };
 
-    const handleToggleFavorite = async (e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
+const handleToggleFavorite = async (event: React.MouseEvent) => {
+  event.preventDefault();
+  event.stopPropagation();
         
-        const selectedVariant = product.variants?.find(v => v.id === product.parentVariantId) 
+        const selectedVariant = product.variants?.find(variant => variant.id === product.parentVariantId) 
             || product.variants?.[0];
         
         if (!selectedVariant?.id) {
@@ -58,15 +58,15 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         await toggleFavorite(product, selectedVariant.id);
     };
 
-    const handleAddToCart = (e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
+const handleAddToCart = (event: React.MouseEvent) => {
+  event.preventDefault();
+  event.stopPropagation();
         setLoading(true);
 
         // Estratégia de Resolução Robusta (Suporte a Blog/Variantes Diretas)
-        const parentVariant = product.variants?.find(v => v.id === product.parentVariantId)
-            || product.variants?.find(v => v.id === product.id)
-            || (product.variants && product.variants.length > 0 ? product.variants[0] : null);
+const parentVariant = product.variants?.find(variantItem => variantItem.id === product.parentVariantId)
+  || product.variants?.find(variantItem => variantItem.id === product.id)
+  || (product.variants && product.variants.length > 0 ? product.variants[0] : null);
         
         // Regra de Ouro: Se tem variantes, DEVE ter um alvo válido para o carrinho.
         if (product.variants && product.variants.length > 0 && !parentVariant) {
@@ -104,9 +104,9 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     };
 
     // Resolução de Certeza Absoluta: Variante Pai, ID direto ou primeira da lista
-    const parentVariantForDisplay = product.variants?.find(v => v.id === product.parentVariantId)
-        || product.variants?.find(v => v.id === product.id)
-        || (product.variants && product.variants.length > 0 ? product.variants[0] : null);
+const parentVariantForDisplay = product.variants?.find(variantItem => variantItem.id === product.parentVariantId)
+  || product.variants?.find(variantItem => variantItem.id === product.id)
+  || (product.variants && product.variants.length > 0 ? product.variants[0] : null);
     
     const stockToConsider = parentVariantForDisplay 
         ? parentVariantForDisplay.stock 
@@ -169,7 +169,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           loading="lazy"
           width={280}
           height={280}
-          onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => { e.currentTarget.src = '/images/default.webp'; }}
+          onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => { event.currentTarget.src = '/images/default.webp'; }}
           className="h-full w-full object-contain object-center transition-transform duration-700 group-hover:scale-110 px-4"
         />
                 {isOutOfStock && (

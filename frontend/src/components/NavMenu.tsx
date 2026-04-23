@@ -20,8 +20,8 @@ const NavMenu: React.FC<NavMenuProps> = ({ isMobile, closeMenu }) => {
             const data = await productService.getCategories();
             console.log("[NavMenu] Categorias recebidas:", data);
             // Filtra apenas ativas e ordena alfabeticamente
-            const activeCategories = data.filter(c => c.active).sort((a, b) => a.name.localeCompare(b.name));
-            console.log("[NavMenu] Categorias ativas filtradas:", activeCategories);
+const activeCategories = data.filter(categoryItem => categoryItem.active).sort((cat, nextCat) => cat.name.localeCompare(nextCat.name));
+      console.log("[NavMenu] Categorias ativas filtradas:", activeCategories);
             setCategories(activeCategories);
         };
         fetchCategories();
@@ -33,7 +33,7 @@ const NavMenu: React.FC<NavMenuProps> = ({ isMobile, closeMenu }) => {
         return location.pathname + location.search === path || location.pathname === path;
     };
 
-    const isCategoryActive = categories.some(c => isActive(`/store?categoryId=${c.id}`));
+    const isCategoryActive = categories.some(categoryItem => isActive(`/store?categoryId=${categoryItem.id}`));
 
     const mainLinks = [
         { name: 'Home', path: '/' },
@@ -71,14 +71,14 @@ const NavMenu: React.FC<NavMenuProps> = ({ isMobile, closeMenu }) => {
 
                         {isCategoryOpen && (
                             <ul className="mt-4 flex flex-col items-center gap-4 w-full bg-black/5 py-4">
-                                {categories.map((cat) => (
-                                    <li key={cat.id}>
-                                        <Link
-                                            to={`/store?categoryId=${cat.id}`}
-                                            className={`font-lato text-[11px] uppercase tracking-[0.1em] ${isActive(`/store?categoryId=${cat.id}`) ? 'text-[var(--dourado-suave)]' : 'text-[var(--azul-profundo)]/60'}`}
-                                            onClick={closeMenu}
-                                        >
-                                            {cat.name}
+{categories.map((category) => (
+            <li key={category.id}>
+              <Link
+                to={`/store?categoryId=${category.id}`}
+                className={`font-lato text-[11px] uppercase tracking-[0.1em] ${isActive(`/store?categoryId=${category.id}`) ? 'text-[var(--dourado-suave)]' : 'text-[var(--azul-profundo)]/60'}`}
+                onClick={closeMenu}
+              >
+                {category.name}
                                         </Link>
                                     </li>
                                 ))}
@@ -137,13 +137,13 @@ const NavMenu: React.FC<NavMenuProps> = ({ isMobile, closeMenu }) => {
                             {categories.length === 0 ? (
                                 <div className="px-4 py-2 text-[10px] text-gray-400 uppercase tracking-widest text-center">Carregando...</div>
                             ) : (
-                                categories.map((cat) => (
-                                    <Link
-                                        key={cat.id}
-                                        to={`/store?categoryId=${cat.id}`}
-                                        className={`block px-6 py-3 text-[10px] uppercase tracking-[0.15em] transition-colors hover:bg-[var(--branco-off-white)] ${isActive(`/store?categoryId=${cat.id}`) ? 'text-[var(--dourado-suave)] bg-[var(--branco-off-white)]' : 'text-[var(--azul-profundo)]/70'}`}
-                                    >
-                                        {cat.name}
+categories.map((category) => (
+            <Link
+              key={category.id}
+              to={`/store?categoryId=${category.id}`}
+              className={`block px-6 py-3 text-[10px] uppercase tracking-[0.15em] transition-colors hover:bg-[var(--branco-off-white)] ${isActive(`/store?categoryId=${category.id}`) ? 'text-[var(--dourado-suave)] bg-[var(--branco-off-white)]' : 'text-[var(--azul-profundo)]/70'}`}
+            >
+              {category.name}
                                     </Link>
                                 ))
                             )}

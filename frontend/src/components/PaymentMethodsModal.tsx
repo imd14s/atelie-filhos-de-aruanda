@@ -71,11 +71,11 @@ const PaymentMethodsModal: React.FC<PaymentMethodsModalProps> = ({
                 </div>
               ) : payerCosts.length > 0 ? (
                 <div className="flex flex-col divide-y divide-gray-100 rounded-2xl border border-gray-100 bg-gray-50/30 overflow-hidden">
-                  {payerCosts.map((option, idx) => {
-                    const isInterestFree = option.installment_rate === 0;
-                    return (
-                      <div 
-                        key={idx}
+{payerCosts.map((option, index) => {
+        const isInterestFree = option.installment_rate === 0;
+        return (
+          <div
+            key={index}
                         className="flex items-center justify-between p-4 transition-all hover:bg-white"
                       >
                         <div className="flex items-center gap-3">

@@ -52,14 +52,14 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                                         {!activeCategory && <ChevronRight size={14} />}
                                     </button>
                                 </li>
-                                {collections.map((col) => (
-                                    <li key={col.id}>
-                                        <button
-                                            onClick={() => { onSelectCategory(col.slug || null); onClose(); }}
-                                            className={`flex items-center justify-between w-full font-lato text-sm uppercase tracking-widest transition-all ${activeCategory === col.slug ? 'text-[#0f2A44] font-bold' : 'text-[#0f2A44]/40 hover:text-[#0f2A44]'}`}
-                                        >
-                                            {col.name}
-                                            {activeCategory === col.slug && <ChevronRight size={14} />}
+{collections.map((collection) => (
+        <li key={collection.id}>
+          <button
+            onClick={() => { onSelectCategory(collection.slug || null); onClose(); }}
+            className={`flex items-center justify-between w-full font-lato text-sm uppercase tracking-widest transition-all ${activeCategory === collection.slug ? 'text-[#0f2A44] font-bold' : 'text-[#0f2A44]/40 hover:text-[#0f2A44]'}`}
+          >
+            {collection.name}
+            {activeCategory === collection.slug && <ChevronRight size={14} />}
                                         </button>
                                     </li>
                                 ))}

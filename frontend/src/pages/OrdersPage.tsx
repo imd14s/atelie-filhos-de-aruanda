@@ -109,7 +109,7 @@ const OrdersPage: React.FC = () => {
         }
     };
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     const _HandleAddAllToCart = (dateOrders: Order[]) => {
         dateOrders.forEach(order => {
             (order.items || []).forEach(item => {

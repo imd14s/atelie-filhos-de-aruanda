@@ -6,8 +6,8 @@ const GlobalAlertModal: React.FC = () => {
     const [message, setMessage] = useState<string>("");
 
     useEffect(() => {
-        const handleShowAlert = (e: Event) => {
-            const customEvent = e as CustomEvent<string>;
+const handleShowAlert = (event: Event) => {
+  const customEvent = event as CustomEvent<string>;
             setMessage(customEvent.detail);
             setIsOpen(true);
         };

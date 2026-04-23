@@ -14,13 +14,13 @@ const AtelieSubscribePage: React.FC = () => {
 
     useEffect(() => {
         subscriptionService.getPlans()
-            .then(data => setPlans(data.filter(p => p.active)))
-            .catch(err => console.error('Erro ao buscar planos:', err))
+.then(data => setPlans(data.filter(plan => plan.active)))
+      .catch(error => console.error('Erro ao buscar planos:', error))
             .finally(() => setLoading(false));
     }, []);
 
-    const fixedPlans = plans.filter(p => p.type === 'FIXED');
-    const customPlans = plans.filter(p => p.type === 'CUSTOM');
+const fixedPlans = plans.filter(plan => plan.type === 'FIXED');
+const customPlans = plans.filter(plan => plan.type === 'CUSTOM');
 
     const frequencyLabel = (freq: string) => {
         const labels: Record<string, string> = { WEEKLY: 'Semanal', BIWEEKLY: 'Quinzenal', MONTHLY: 'Mensal' };
@@ -71,8 +71,8 @@ const AtelieSubscribePage: React.FC = () => {
                             { icon: <Package size={28} />, title: 'Escolha seu plano', desc: 'Plano fixo com tudo incluso ou monte seu kit personalizado.' },
                             { icon: <Clock size={28} />, title: 'Defina a frequência', desc: 'Semanal, quinzenal ou mensal — na medida dos seus rituais.' },
                             { icon: <Repeat size={28} />, title: 'Receba em casa', desc: 'Entrega automática com desconto exclusivo para assinantes.' }
-                        ].map((step, i) => (
-                            <div key={i} className="text-center">
+].map((step, index) => (
+        <div key={index} className="text-center">
                                 <div className="w-14 h-14 mx-auto mb-4 bg-[var(--azul-profundo)] text-[var(--dourado-ancestral)] rounded-full flex items-center justify-center">
                                     {step.icon}
                                 </div>
@@ -137,10 +137,10 @@ const AtelieSubscribePage: React.FC = () => {
                                                         <div className="mb-4">
                                                             <p className="text-[10px] uppercase tracking-wider text-gray-400 font-bold mb-2">Incluso no plano</p>
                                                             <div className="flex flex-wrap gap-1">
-                                                                {plan.products?.slice(0, 3).map((pp, i) => (
-                                                                    <span key={i} className="text-xs bg-gray-50 border border-gray-100 rounded px-2 py-1 text-gray-700">
-                                                                        {pp.product?.name} {pp.quantity > 1 && `(x${pp.quantity})`}
-                                                                    </span>
+{plan.products?.slice(0, 3).map((planParam, index) => (
+              <span key={index} className="text-xs bg-gray-50 border border-gray-100 rounded px-2 py-1 text-gray-700">
+                {planParam.product?.name} {planParam.quantity > 1 && `(x${planParam.quantity})`}
+              </span>
                                                                 ))}
                                                                 {(plan.products || []).length > 3 && (
                                                                     <span className="text-xs text-gray-400 py-1 px-1">+{(plan.products || []).length - 3} mais</span>

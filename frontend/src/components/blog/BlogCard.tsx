@@ -27,8 +27,8 @@ export const BlogCard: React.FC<BlogCardProps> = ({ post, category, onCategoryCl
   /**
    * Manipula o clique na categoria sem disparar o clique do container.
    */
-  const handleCategoryClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
+const handleCategoryClick = (event: React.MouseEvent) => {
+  event.stopPropagation();
     if (category && onCategoryClick) {
       onCategoryClick(category.slug);
     }

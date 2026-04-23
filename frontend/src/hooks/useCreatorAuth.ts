@@ -10,8 +10,8 @@ export interface CreatorAuthState {
   isNotAffiliate: boolean;
 }
 
-const isAxiosError = (err: unknown): err is AxiosError => {
-  return (err as AxiosError)?.isAxiosError === true;
+const isAxiosError = (error: unknown): error is AxiosError => {
+  return (error as AxiosError)?.isAxiosError === true;
 };
 
 /**
@@ -32,18 +32,18 @@ export const useCreatorAuth = () => {
     try {
       const data = await creatorService.getProfile();
       setAffiliate(data);
-    } catch (err) {
-      if (isAxiosError(err)) {
-        const status = err.response?.status;
+    } catch (error) {
+      if (isAxiosError(error)) {
+        const status = error.response?.status;
         if (status === 403 || status === 404) {
           setIsNotAffiliate(true);
           setError(null);
         } else {
-          setError((err.response?.data as any)?.message || 'Erro ao buscar dados do affiliate');
+          setError((error.response?.data as any)?.message || 'Erro ao buscar dados do affiliate');
           setAffiliate(null);
         }
       } else {
-        const errorMessage = err instanceof Error ? err.message : 'Erro ao buscar dados do affiliate';
+        const errorMessage = error instanceof Error ? error.message : 'Erro ao buscar dados do affiliate';
         setError(errorMessage);
         setAffiliate(null);
       }

@@ -8,7 +8,7 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 }
 
 const Select = forwardRef<HTMLSelectElement, SelectProps>(
-    ({ className, label, error, children, ...props }, ref) => {
+  ({ className, label, error, children, ...props }, selectRef) => {
         return (
             <div className="w-full flex flex-col gap-1.5 focus-within:z-10">
                 {label && (
@@ -27,7 +27,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
                             label ? "rounded-none border-t-0 border-x-0 border-b-2 bg-gray-50/50" : "rounded-none",
                             className
                         )}
-                        ref={ref}
+                        ref={selectRef}
                         aria-invalid={!!error}
                         {...props}
                     >

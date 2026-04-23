@@ -30,7 +30,7 @@ interface WebVitalsMetric {
   value: number;
 }
 
-// eslint-disable-next-line no-unused-vars
+ 
 type GtagFunc = (event: string, action: string, params: Record<string, unknown>) => void;
 
 // 3. Web Vitals Reporting to GA4

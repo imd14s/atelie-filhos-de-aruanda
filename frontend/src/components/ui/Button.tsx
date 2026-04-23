@@ -9,15 +9,15 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({
-    children,
-    type = 'button',
-    variant = 'primary',
-    isLoading = false,
-    disabled = false,
-    onClick,
-    className = '',
-    ...props
-}, ref) => {
+  children,
+  type = 'button',
+  variant = 'primary',
+  isLoading = false,
+  disabled = false,
+  onClick,
+  className = '',
+  ...props
+}, buttonRef) => {
     const baseStyles = "relative flex items-center justify-center gap-2 font-lato text-xs uppercase tracking-[0.2em] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24D] focus-visible:ring-offset-2";
 
     const variants = {
@@ -32,7 +32,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({
 
     return (
         <button
-            ref={ref}
+            ref={buttonRef}
             type={type}
             disabled={disabled || isLoading}
             onClick={onClick}

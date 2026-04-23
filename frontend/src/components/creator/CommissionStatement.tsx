@@ -56,8 +56,8 @@ export const CommissionStatement: React.FC<CommissionStatementProps> = ({
   if (loading) {
     return (
       <div className="animate-pulse space-y-3">
-        {[1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="h-16 bg-gray-200 rounded-lg"></div>
+{[1, 2, 3, 4, 5].map((index) => (
+        <div key={index} className="h-16 bg-gray-200 rounded-lg"></div>
         ))}
       </div>
     );
@@ -84,16 +84,16 @@ export const CommissionStatement: React.FC<CommissionStatementProps> = ({
   }
 
   const totalPending = commissions
-    .filter((c) => c.status === 'PENDING')
-    .reduce((sum, c) => sum + c.value, 0);
+    .filter((item) => item.status === 'PENDING')
+    .reduce((total, item) => total + item.value, 0);
 
   const totalAvailable = commissions
-    .filter((c) => c.status === 'AVAILABLE')
-    .reduce((sum, c) => sum + c.value, 0);
+    .filter((item) => item.status === 'AVAILABLE')
+    .reduce((total, item) => total + item.value, 0);
 
   const totalPaid = commissions
-    .filter((c) => c.status === 'PAID')
-    .reduce((sum, c) => sum + c.value, 0);
+    .filter((item) => item.status === 'PAID')
+    .reduce((total, item) => total + item.value, 0);
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-100">

@@ -17,8 +17,8 @@ const PixPaymentDisplay: React.FC<PixPaymentDisplayProps> = ({ payment }) => {
             await navigator.clipboard.writeText(pixCode);
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
-        } catch (err) {
-            console.error('Failed to copy PIX code:', err);
+} catch (error) {
+      console.error('Failed to copy PIX code:', error);
         }
     };
 

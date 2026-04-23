@@ -4,13 +4,13 @@ import ReviewSummary from './ReviewSummary';
 import { productService } from '../services/productService';
 import { Review } from '../types';
 
-/* eslint-disable no-unused-vars */
+ 
 interface ReviewSectionProps {
     productId: string;
     onReviewAdded?: (review: Review) => void;
     onReviewsLoaded?: (reviews: Review[]) => void;
 }
-/* eslint-enable no-unused-vars */
+ 
 
 const ReviewSection: React.FC<ReviewSectionProps> = ({ productId, onReviewsLoaded }) => {
     const [reviews, setReviews] = useState<Review[]>([]);
@@ -24,8 +24,8 @@ const ReviewSection: React.FC<ReviewSectionProps> = ({ productId, onReviewsLoade
                 const data = await productService.getReviews(productId) as Review[];
                 setReviews(data || []);
                 onReviewsLoaded?.(data || []);
-            } catch (err) {
-                console.error("[ReviewSection] Falha ao carregar reviews:", err);
+} catch (error) {
+  console.error("[ReviewSection] Falha ao carregar reviews:", error);
                 setReviews([]);
             } finally {
                 setLoading(false);
@@ -80,11 +80,11 @@ const ReviewSection: React.FC<ReviewSectionProps> = ({ productId, onReviewsLoade
                                             </div>
                                         )}
                                         <div>
-                                            <div className="flex gap-0.5 mb-1">
-                                                {[1, 2, 3, 4, 5].map(s => (
-                                                    <Star key={s} size={10} className={s <= review.rating ? "fill-[#C9A24D] text-[#C9A24D]" : "text-gray-200"} />
-                                                ))}
-                                            </div>
+<div className="flex gap-0.5 mb-1">
+  {[1, 2, 3, 4, 5].map(starValue => (
+    <Star key={starValue} size={10} className={starValue <= review.rating ? "fill-[#C9A24D] text-[#C9A24D]" : "text-gray-200"} />
+  ))}
+</div>
                                             <span className="font-lato text-sm font-bold text-[var(--azul-profundo)] block">{review.userName || review.user?.name || 'Cliente'}</span>
                                             <span className="font-lato text-[10px] text-gray-400 uppercase tracking-widest">Compra Verificada</span>
                                         </div>

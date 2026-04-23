@@ -8,7 +8,7 @@ interface BreadcrumbsProps {
 
 const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ hideVisually = false }) => {
     const location = useLocation();
-    const pathnames = location.pathname.split('/').filter((x) => x);
+    const pathnames = location.pathname.split('/').filter((value) => value);
 
     if (pathnames.length === 0) return null;
 
@@ -42,16 +42,16 @@ const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ hideVisually = false }) => {
                 
                 {pathnames.map((value, index) => {
                     const last = index === pathnames.length - 1;
-                    const to = `/${pathnames.slice(0, index + 1).join('/')}`;
-                    const name = routeNameMap[value] || value;
+    const target = `/${pathnames.slice(0, index + 1).join('/')}`;
+    const name = routeNameMap[value] || value;
 
-                    return (
-                        <li key={to} className="flex items-center">
-                            <ChevronRight size={10} className="mx-2 opacity-50" />
-                            {last ? (
-                                <span className="text-[var(--dourado-suave)] font-bold">{name}</span>
-                            ) : (
-                                <Link to={to} className="hover:text-[var(--dourado-suave)] transition-colors">
+    return (
+      <li key={target} className="flex items-center">
+        <ChevronRight size={10} className="mx-2 opacity-50" />
+        {last ? (
+          <span className="text-[var(--dourado-suave)] font-bold">{name}</span>
+        ) : (
+          <Link to={target} className="hover:text-[var(--dourado-suave)] transition-colors">
                                     {name}
                                 </Link>
                             )}

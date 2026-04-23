@@ -78,14 +78,14 @@ export const PaymentProvider: React.FC<{ children: ReactNode }> = ({ children })
                     setSettings(null);
                 }
                 setError(null);
-            } catch (err) {
-                const axiosErr = err as { response?: { status?: number } };
-                if (axiosErr.response?.status === 404) {
-                    setSettings(null);
-                } else {
-                    console.error('Error fetching payment settings:', err);
-                    setError('Não foi possível carregar as configurações de pagamento.');
-                }
+ } catch (error) {
+      const axiosErr = error as { response?: { status?: number } };
+      if (axiosErr.response?.status === 404) {
+        setSettings(null);
+      } else {
+        console.error('Error fetching payment settings:', error);
+        setError('Não foi possível carregar as configurações de pagamento.');
+      }
             } finally {
                 setLoading(false);
             }

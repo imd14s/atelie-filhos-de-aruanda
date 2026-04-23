@@ -38,16 +38,16 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
             addToast("Login realizado com sucesso!", "success");
             onClose();
             window.location.reload();
-        } catch (err) {
-            console.error("[Google Login] Erro:", err);
-            addToast("Falha ao entrar com Google. Tente novamente.", "error");
+} catch (error) {
+      console.error("[Google Login] Erro:", error);
+      addToast("Falha ao entrar com Google. Tente novamente.", "error");
         } finally {
             setLoading(false);
         }
     };
 
-    const handleGoogleError = (err: unknown) => {
-        console.error("[Google Login] Erro OAuth:", err);
+const handleGoogleError = (error: unknown) => {
+  console.error("[Google Login] Erro OAuth:", error);
         addToast("Falha ao autenticar com Google. Tente novamente.", "error");
     };
 
@@ -66,8 +66,8 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
         onClose();
     };
 
-    const handleLogin = async (e: FormEvent) => {
-        e.preventDefault();
+const handleLogin = async (event: FormEvent) => {
+  event.preventDefault();
         setLoading(true);
         try {
             setError(null);
@@ -75,29 +75,27 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
             addToast("Bem-vindo de volta!", "success");
             handleClose();
             window.location.reload();
-        } catch (err) {
-            console.error("[Login] Error:", err);
-            setError("E-mail ou senha incorretos.");
-            addToast("E-mail ou senha incorretos.", "error");
-        } finally {
-            setLoading(false);
-        }
+} catch (error) {
+    console.error("[Login] Error:", error);
+    setError("E-mail ou senha incorretos.");
+    addToast("E-mail ou senha incorretos.", "error");
+  }
     };
 
-const handleRegister = async (e: FormEvent) => {
-  e.preventDefault();
+const handleRegister = async (event: FormEvent) => {
+  event.preventDefault();
   
-  if (!name || name.trim().length === 0) {
-    const msg = "Nome é obrigatório.";
-    setError(msg);
-    addToast(msg, "error");
+if (!name || name.trim().length === 0) {
+      const message = "Nome é obrigatório.";
+      setError(message);
+      addToast(message, "error");
     return;
   }
 
-  if (!email || !email.includes('@')) {
-    const msg = "E-mail inválido.";
-    setError(msg);
-    addToast(msg, "error");
+if (!email || !email.includes('@')) {
+      const message = "E-mail inválido.";
+      setError(message);
+      addToast(message, "error");
     return;
   }
 
@@ -107,32 +105,33 @@ const handleRegister = async (e: FormEvent) => {
     await authService.register({ name, email, password });
     addToast("Código de verificação enviado para seu e-mail.", "success");
     setView("VERIFY");
-  } catch (err: any) {
-    const msg = err.response?.data?.message || "Erro ao cadastrar. Verifique os dados ou tente outro e-mail.";
-    setError(msg);
-    addToast(msg, "error");
+} catch (error: unknown) {
+  const err = error as { response?: { data?: { message?: string } } };
+  const message = err.response?.data?.message || "Erro ao cadastrar. Verifique os dados ou tente outro e-mail.";
+      setError(message);
+      addToast(message, "error");
   } finally {
     setLoading(false);
   }
 };
 
-    const handleVerify = async (e: FormEvent) => {
-        e.preventDefault();
+const handleVerify = async (event: FormEvent) => {
+  event.preventDefault();
         setLoading(true);
         try {
             await authService.verify(email, code);
             addToast("Conta verificada com sucesso! Faça login para continuar.", "success");
             setView("LOGIN");
-        } catch (err) {
-            console.error("[Verify] Error:", err);
+} catch (error) {
+      console.error("[Verify] Error:", error);
             addToast("Código de verificação inválido ou expirado.", "error");
         } finally {
             setLoading(false);
         }
     };
 
-const handleRequestReset = async (e: FormEvent) => {
-    e.preventDefault();
+const handleRequestReset = async (event: FormEvent) => {
+  event.preventDefault();
     setLoading(true);
     setError(null);
     try {
@@ -140,8 +139,8 @@ const handleRequestReset = async (e: FormEvent) => {
         addToast("Instruções enviadas para seu e-mail.", "success");
         setSuccessMessage("Instruções enviadas para seu e-mail.");
         setView("LOGIN");
-    } catch (err) {
-        console.error("[RequestReset] Error:", err);
+} catch (error) {
+      console.error("[RequestReset] Error:", error);
         const errorMsg = "Erro: Não encontramos uma conta com este e-mail.";
         addToast(errorMsg, "error");
         setError(errorMsg);
@@ -201,7 +200,7 @@ const handleRequestReset = async (e: FormEvent) => {
           type="password"
           required
           value={password}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
+          onChange={(event: ChangeEvent<HTMLInputElement>) => setPassword(event.target.value)}
           placeholder="Senha"
           icon={<Lock className="text-[#0f2A44]/30" size={16} />}
           showPasswordToggle
@@ -261,7 +260,7 @@ const handleRequestReset = async (e: FormEvent) => {
           type="text"
           required
           value={name}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
+          onChange={(event: ChangeEvent<HTMLInputElement>) => setName(event.target.value)}
           placeholder="Nome Completo"
           icon={<User className="text-[#0f2A44]/30" size={16} />}
           aria-label="Nome Completo"
@@ -274,7 +273,7 @@ const handleRequestReset = async (e: FormEvent) => {
           type="email"
           required
           value={email}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
+          onChange={(event: ChangeEvent<HTMLInputElement>) => setEmail(event.target.value)}
           placeholder="E-mail"
           icon={<Mail className="text-[#0f2A44]/30" size={16} />}
           aria-label="E-mail"
@@ -287,7 +286,7 @@ const handleRequestReset = async (e: FormEvent) => {
           type="password"
           required
           value={password}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
+          onChange={(event: ChangeEvent<HTMLInputElement>) => setPassword(event.target.value)}
           placeholder="Senha"
           icon={<Lock className="text-[#0f2A44]/30" size={16} />}
           showPasswordToggle
@@ -326,12 +325,12 @@ const handleRequestReset = async (e: FormEvent) => {
                                 <div className="relative">
                                     <Key className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0f2A44]/30" size={16} />
                                     <input
-                                        data-testid="auth-verify-code-input"
-                                        type="text"
-                                        required
-                                        maxLength={6}
-                                        value={code}
-                                        onChange={(e: ChangeEvent<HTMLInputElement>) => setCode(e.target.value)}
+data-testid="auth-verify-code-input"
+          type="text"
+          required
+          maxLength={6}
+          value={code}
+          onChange={(event: ChangeEvent<HTMLInputElement>) => setCode(event.target.value)}
                                         className="w-full bg-white border border-[#0f2A44]/10 py-3 pl-10 pr-4 text-sm focus:border-[#C9A24D] outline-none transition-colors tracking-widest text-center text-lg"
                                         placeholder="000000"
                                     />
@@ -373,7 +372,7 @@ const handleRequestReset = async (e: FormEvent) => {
                                         type="email"
                                         required
                                         value={email}
-                                        onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
+onChange={(event: ChangeEvent<HTMLInputElement>) => setEmail(event.target.value)}
                                         className="w-full bg-white border border-[#0f2A44]/10 py-3 pl-10 pr-4 text-sm focus:border-[#C9A24D] outline-none transition-colors"
                                         placeholder="Seu e-mail cadastrado"
                                     />

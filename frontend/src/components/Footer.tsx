@@ -27,8 +27,8 @@ const [user, setUser] = useState<User | null>(null);
         return () => window.removeEventListener('auth-changed', initUser);
     }, []);
 
-    const handleSubscribe = async (e: React.MouseEvent | React.FormEvent) => {
-        e.preventDefault();
+const handleSubscribe = async (event: React.MouseEvent | React.FormEvent) => {
+  event.preventDefault();
         if (!user) {
             window.dispatchEvent(new CustomEvent('show-alert', {
                 detail: "Você precisa estar logado para receber cupons exclusivos e novidades!"
@@ -56,11 +56,11 @@ const [user, setUser] = useState<User | null>(null);
             window.dispatchEvent(new CustomEvent('show-alert', {
                 detail: "Sucesso! Verifique seu e-mail para novidades."
             }));
-        } catch (error: unknown) {
-            const err = error as { message?: string };
-            console.error("Erro ao assinar:", error);
-            window.dispatchEvent(new CustomEvent('show-alert', {
-                detail: err.message || "Erro ao assinar newsletter"
+} catch (error: unknown) {
+      const errorObj = error as { message?: string };
+      console.error("Erro ao assinar:", error);
+      window.dispatchEvent(new CustomEvent('show-alert', {
+        detail: errorObj.message || "Erro ao assinar newsletter"
             }));
         } finally {
             setIsLoading(false);

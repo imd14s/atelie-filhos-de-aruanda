@@ -25,7 +25,7 @@ export function BlogPostProductCard({ product }: BlogPostProductCardProps) {
           src={getImageUrl(product.imageUrl || '')}
           alt={product.name}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          onError={(e) => { (e.target as HTMLImageElement).src = '/images/default.webp'; }}
+          onError={(event) => { (event.target as HTMLImageElement).src = '/images/default.webp'; }}
         />
         <div className="absolute top-3 left-3">
           <span className="bg-white/90 backdrop-blur-sm text-[10px] font-bold text-gray-900 px-2 py-1 rounded-full uppercase tracking-wider shadow-sm border border-gray-100">

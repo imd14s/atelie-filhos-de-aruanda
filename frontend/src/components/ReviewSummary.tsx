@@ -8,12 +8,12 @@ interface ReviewSummaryProps {
 
 const ReviewSummary: React.FC<ReviewSummaryProps> = ({ reviews = [] }) => {
     const totalReviews = reviews.length;
-    const averageRating = totalReviews > 0
-        ? Number((reviews.reduce((acc, r) => acc + (r.rating || 0), 0) / totalReviews).toFixed(1))
-        : 0;
+const averageRating = totalReviews > 0
+  ? Number((reviews.reduce((accumulated, reviewItem) => accumulated + (reviewItem.rating || 0), 0) / totalReviews).toFixed(1))
+  : 0;
 
-    const ratingCounts = [5, 4, 3, 2, 1].map(star => {
-        const count = reviews.filter(r => r.rating === star).length;
+const ratingCounts = [5, 4, 3, 2, 1].map(star => {
+  const count = reviews.filter(reviewItem => reviewItem.rating === star).length;
         const percentage = totalReviews > 0 ? (count / totalReviews) * 100 : 0;
         return { star, count, percentage };
     });
@@ -24,13 +24,13 @@ const ReviewSummary: React.FC<ReviewSummaryProps> = ({ reviews = [] }) => {
             <div className="flex flex-col items-center text-center">
                 <span className="text-6xl font-playfair text-[var(--azul-profundo)] mb-2">{averageRating}</span>
                 <div className="flex gap-1 mb-2">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                        <Star
-                            key={s}
-                            size={20}
-                            className={s <= Math.round(averageRating) ? "fill-[#C9A24D] text-[#C9A24D]" : "text-gray-200"}
-                        />
-                    ))}
+{[1, 2, 3, 4, 5].map((starValue) => (
+            <Star
+              key={starValue}
+              size={20}
+              className={starValue <= Math.round(averageRating) ? "fill-[#C9A24D] text-[#C9A24D]" : "text-gray-200"}
+            />
+          ))}
                 </div>
                 <span className="text-xs font-lato text-gray-400 uppercase tracking-widest">
                     {totalReviews.toLocaleString('pt-BR')} avaliações

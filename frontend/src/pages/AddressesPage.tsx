@@ -77,12 +77,12 @@ const AddressesPage: React.FC = () => {
         if (!confirm('Tem certeza que deseja remover este endereço?')) return;
         try {
             await addressService.delete(id);
-            setAddresses(prev => prev.filter(a => a.id !== id));
+            setAddresses(prev => prev.filter(item => item.id !== id));
             addToast("Endereço removido com sucesso!", "success");
-        } catch (err) {
-            console.error("[DeleteAddress] Error:", err);
-            addToast("Erro ao remover endereço.", "error");
-        }
+} catch (error) {
+      console.error("[DeleteAddress] Error:", error);
+      addToast("Erro ao remover endereço.", "error");
+    }
     };
 
     const handleSubmit = async (e: FormEvent) => {
@@ -128,8 +128,8 @@ const AddressesPage: React.FC = () => {
             }
             setShowForm(false);
             fetchAddresses();
-        } catch (err: unknown) {
-            console.error("Erro ao salvar endereço:", err);
+} catch (error: unknown) {
+      console.error("Erro ao salvar endereço:", error);
             addToast("Erro ao salvar endereço. Verifique os dados e tente novamente.", "error");
         }
         setSaving(false);

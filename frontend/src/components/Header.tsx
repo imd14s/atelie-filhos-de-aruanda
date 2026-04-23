@@ -21,10 +21,10 @@ const Header: React.FC = () => {
 const navigate = useNavigate();
 
 
-    const cartQuantity = cart?.items?.reduce((acc, item) => acc + (item.quantity || 0), 0) || 0;
+    const cartQuantity = cart?.items?.reduce((accumulated, item) => accumulated + (item.quantity || 0), 0) || 0;
 
-    const handleSearch = (e: FormEvent) => {
-        e.preventDefault();
+const handleSearch = (event: FormEvent) => {
+  event.preventDefault();
         // Permite redirecionar mesmo que vazio para a página de busca lidar com o estado empty
         navigate(`/search?q=${encodeURIComponent(searchTerm.trim())}`);
         setIsMenuOpen(false);

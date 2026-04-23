@@ -33,12 +33,12 @@ export const FavoritesProvider: React.FC<FavoritesProviderProps> = ({ children }
 
         try {
             const data = await authService.favorites.get();
-            const favList = data.map((p: Product) => {
-                const key = p.variantId
-                    ? `${p.id}_${p.variantId}`
-                    : `${p.id}_product`;
-                return key;
-            });
+  const favList = data.map((product: Product) => {
+        const key = product.variantId
+        ? `${product.id}_${product.variantId}`
+        : `${product.id}_product`;
+        return key;
+      });
             setFavorites(favList);
         } catch (error) {
             console.error("[FavoritesContext] Erro ao carregar favoritos:", error);

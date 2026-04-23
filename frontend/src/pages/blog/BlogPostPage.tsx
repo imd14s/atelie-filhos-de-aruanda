@@ -57,18 +57,18 @@ export function BlogPostPage() {
       // [NEW] Buscar detalhes completos dos produtos citados
       if (data.products && data.products.length > 0) {
         const fullProducts = await Promise.all(
-          data.products.map(async (p) => {
-            try {
-              // Agora o productService.getProductById(p.productId) retorna a variante correta se o ID for de variante
-              return await productService.getProductById(p.productId);
-            } catch (err) {
-              console.error(`Erro ao buscar produto ${p.productId}`, err);
-              // Fallback básico se a busca falhar
-              return {
-                id: p.productId,
-                name: p.name || 'Produto',
-                price: p.price || 0,
-                imageUrl: p.imageUrl,
+data.products.map(async (product) => {
+        try {
+          // Agora o productService.getProductById(product.productId) retorna a variante correta se o ID for de variante
+          return await productService.getProductById(product.productId);
+        } catch (err) {
+          console.error(`Erro ao buscar produto ${product.productId}`, err);
+          // Fallback básico se a busca falhar
+          return {
+            id: product.productId,
+            name: product.name || 'Produto',
+            price: product.price || 0,
+            imageUrl: product.imageUrl,
                 slug: '',
                 description: '',
                 images: p.imageUrl ? [p.imageUrl] : [],
@@ -83,9 +83,9 @@ export function BlogPostPage() {
         );
         setCitedProducts(fullProducts);
       }
-    } catch (err) {
-      console.error('Erro ao buscar o post', err);
-      navigate('/blog', { replace: true });
+} catch (error) {
+    console.error('Erro ao buscar o post', error);
+    navigate('/blog', { replace: true });
     } finally {
       setLoading(false);
     }
@@ -102,11 +102,11 @@ export function BlogPostPage() {
         setScrollPosition(scrollRef.current.scrollLeft);
       }
     };
-    const el = scrollRef.current;
-    if (el) {
-      el.addEventListener('scroll', handleScroll);
-    }
-    return () => el?.removeEventListener('scroll', handleScroll);
+const element = scrollRef.current;
+  if (element) {
+    element.addEventListener('scroll', handleScroll);
+  }
+  return () => element?.removeEventListener('scroll', handleScroll);
   }, [citedProducts]);
 
   const submitComment = async (e: React.FormEvent) => {
@@ -118,8 +118,8 @@ export function BlogPostPage() {
       await BlogService.addComment(post.id, commentText);
       setCommentSuccess(true);
       setCommentText('');
-    } catch (err) {
-      console.error('Erro ao enviar comentário', err);
+    } catch (error) {
+      console.error('Erro ao enviar comentário', error);
     } finally {
       setSubmittingComment(false);
     }

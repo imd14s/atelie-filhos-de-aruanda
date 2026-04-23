@@ -21,8 +21,8 @@ export function BlogListPage() {
       ]);
       setPosts(postsData.content);
       setCategories(categoriesData);
-    } catch (err) {
-      console.error('Erro ao carregar o blog', err);
+    } catch (error) {
+      console.error('Erro ao carregar o blog', error);
     } finally {
       setLoading(false);
     }
@@ -32,8 +32,8 @@ export function BlogListPage() {
     fetchInitialData();
   }, [fetchInitialData]);
 
-  const filteredCategories = categories.filter((cat: BlogCategory) =>
-    cat.name.toLowerCase().includes(categorySearch.toLowerCase())
+  const filteredCategories = categories.filter((category: BlogCategory) =>
+    category.name.toLowerCase().includes(categorySearch.toLowerCase())
   );
 
   const handleCategoryFilter = (slug: string) => {
@@ -65,7 +65,7 @@ export function BlogListPage() {
                   <BlogCard
                     key={post.id}
                     post={post}
-                    category={categories.find((c: BlogCategory) => c.id === post.categoryId)}
+                    category={categories.find((category: BlogCategory) => category.id === post.categoryId)}
                     onCategoryClick={handleCategoryFilter}
                   />
                 ))}
@@ -109,16 +109,16 @@ export function BlogListPage() {
                     Todos os Artigos
                   </Link>
                 </li>
-                {filteredCategories.map((cat: BlogCategory) => (
-                  <li key={cat.id}>
-                    <Link
-                      to={`/blog?category=${cat.slug}`}
-                      className={`block px-3 py-2 rounded-sm transition-all text-xs font-bold uppercase tracking-widest ${categorySlug === cat.slug ? 'bg-[var(--azul-profundo)] text-white shadow-sm' : 'text-gray-500 hover:bg-[var(--branco-off-white)] hover:text-[var(--azul-profundo)]'}`}
-                      data-testid={`sidebar-category-${cat.slug}`}
-                    >
-                      <div className="flex items-center">
-                        {cat.parentId ? <span className="ml-4 mr-2 opacity-50 font-normal">—</span> : null}
-                        {cat.name}
+{filteredCategories.map((category: BlogCategory) => (
+        <li key={category.id}>
+          <Link
+            to={`/blog?category=${category.slug}`}
+            className={`block px-3 py-2 rounded-sm transition-all text-xs font-bold uppercase tracking-widest ${categorySlug === category.slug ? 'bg-[var(--azul-profundo)] text-white shadow-sm' : 'text-gray-500 hover:bg-[var(--branco-off-white)] hover:text-[var(--azul-profundo)]'}`}
+            data-testid={`sidebar-category-${category.slug}`}
+          >
+            <div className="flex items-center">
+              {category.parentId ? <span className="ml-4 mr-2 opacity-50 font-normal">—</span> : null}
+              {category.name}
                       </div>
                     </Link>
                   </li>

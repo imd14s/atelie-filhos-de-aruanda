@@ -133,9 +133,9 @@ const AllTheProviders = ({ children }: { children: React.ReactNode }) => {
 };
 
 const customRender = (
-    ui: ReactElement,
-    options?: Omit<RenderOptions, 'wrapper'>,
-) => render(ui, { wrapper: AllTheProviders, ...options });
+  element: ReactElement,
+  options?: Omit<RenderOptions, 'wrapper'>,
+) => render(element, { wrapper: AllTheProviders, ...options });
 
 // Re-export mocked API
 import { api } from './api/axios';
