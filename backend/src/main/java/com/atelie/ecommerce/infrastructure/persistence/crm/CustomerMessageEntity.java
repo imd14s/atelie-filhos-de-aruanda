@@ -40,10 +40,14 @@ private UUID messageId;
 	private boolean replied;
 
 @PrePersist
-protected void onCreate() {
-    if (messageId == null)
-        messageId = UUID.randomUUID();
-    if (createdAt == null)
-        createdAt = LocalDateTime.now();
-}
-}
+ 	protected void onCreate() {
+ 		if (messageId == null)
+ 			messageId = UUID.randomUUID();
+ 		if (createdAt == null)
+ 			createdAt = LocalDateTime.now();
+ 	}
+
+ 	public void setId(UUID id) {
+ 		this.messageId = id;
+ 	}
+ }

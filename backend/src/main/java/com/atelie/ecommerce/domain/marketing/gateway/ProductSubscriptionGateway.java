@@ -7,7 +7,7 @@ import java.util.UUID;
 import com.atelie.ecommerce.domain.marketing.model.ProductSubscription;
 
 public interface ProductSubscriptionGateway {
-	ProductSubscription saveEntity(ProductSubscription subscription);
+	ProductSubscription save(ProductSubscription subscription);
 
 Optional<ProductSubscription> findById(UUID identifier);
 

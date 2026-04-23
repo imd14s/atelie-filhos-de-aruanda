@@ -28,7 +28,7 @@ public class JpaProductSubscriptionGateway implements ProductSubscriptionGateway
 	}
 
 	@Override
-	public ProductSubscription saveEntity(ProductSubscription subscription) {
+	public ProductSubscription save(ProductSubscription subscription) {
 		ProductSubscriptionEntity entity = toEntity(subscription);
 		ProductSubscriptionEntity saved = repository.save(entity);
 		return toDomain(saved);

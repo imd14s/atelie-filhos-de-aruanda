@@ -86,7 +86,7 @@ class ServiceProviderConfigServiceDDTTest {
 
 		when(gateway.findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, "PROD"))
 				.thenReturn(Optional.empty());
-		when(gateway.saveEntity(any(ServiceProviderConfig.class))).thenAnswer(invocation -> {
+		when(gateway.save(any(ServiceProviderConfig.class))).thenAnswer(invocation -> {
 			ServiceProviderConfig config = invocation.getArgument(0);
 			config.setId(UUID.randomUUID());
 			return config;
@@ -112,7 +112,7 @@ class ServiceProviderConfigServiceDDTTest {
 
 		when(gateway.findTopByProviderIdAndEnvironmentOrderByVersionDesc(providerId, "PROD"))
 				.thenReturn(Optional.of(existingConfig));
-		when(gateway.saveEntity(any(ServiceProviderConfig.class))).thenAnswer(invocation -> {
+		when(gateway.save(any(ServiceProviderConfig.class))).thenAnswer(invocation -> {
 			ServiceProviderConfig config = invocation.getArgument(0);
 			return config;
 		});

@@ -42,7 +42,7 @@ public class PasswordResetService {
 		String token = UUID.randomUUID().toString();
 		user.setResetPasswordToken(token);
 		user.setResetPasswordExpiresAt(LocalDateTime.now().plusHours(2));
-		userRepository.saveEntity(user);
+		userRepository.save(user);
 
 		String frontendUrl = configService.requireString("app.frontend-url");
 		String resetLink = frontendUrl + "/redefinir-senha?token=" + token;
@@ -65,7 +65,7 @@ public class PasswordResetService {
 		String token = UUID.randomUUID().toString();
 		user.setResetPasswordToken(token);
 		user.setResetPasswordExpiresAt(LocalDateTime.now().plusHours(48)); // Convite dura mais tempo que reset comum
-		userRepository.saveEntity(user);
+		userRepository.save(user);
 
 		String frontendUrl = configService.requireString("app.frontend-url");
 		String resetLink = frontendUrl + "/redefinir-senha?token=" + token;
@@ -95,6 +95,6 @@ public class PasswordResetService {
 		user.setPassword(passwordEncoder.encode(newPassword));
 		user.setResetPasswordToken(null);
 		user.setResetPasswordExpiresAt(null);
-		userRepository.saveEntity(user);
+		userRepository.save(user);
 	}
 }

@@ -27,7 +27,7 @@ public class EmailQueuePersistenceGateway implements EmailQueueGateway {
 	private final EmailQueuePersistenceMapper mapper;
 
 	@Override
-	public EmailQueue saveEntity(EmailQueue emailQueue) {
+	public EmailQueue save(EmailQueue emailQueue) {
 		EmailQueueEntity entity = mapper.toEntity(emailQueue);
 		return mapper.toDomain(repository.save(entity));
 	}

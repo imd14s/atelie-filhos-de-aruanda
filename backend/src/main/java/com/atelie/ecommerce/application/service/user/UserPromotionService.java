@@ -53,7 +53,7 @@ public class UserPromotionService {
 		}
 
 		targetUser.setRole(newRole);
-		return userRepository.saveEntity(targetUser);
+		return userRepository.save(targetUser);
 	}
 
 	/**

@@ -19,7 +19,7 @@ public interface AffiliateCommissionRepository {
 
 	List<AffiliateCommission> findByAvailableAtBefore(LocalDateTime availableAt);
 
-	AffiliateCommission saveEntity(AffiliateCommission commission);
+	AffiliateCommission save(AffiliateCommission commission);
 
 	long countByAffiliateId(UUID affiliateId);
 }

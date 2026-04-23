@@ -15,5 +15,5 @@ public interface FeatureFlagGateway {
 
 	Optional<FeatureFlag> findByKey(String flagKey);
 
-	FeatureFlag saveEntity(FeatureFlag flag);
+	FeatureFlag save(FeatureFlag flag);
 }

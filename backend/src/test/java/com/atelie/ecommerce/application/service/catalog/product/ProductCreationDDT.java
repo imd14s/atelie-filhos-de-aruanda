@@ -92,7 +92,7 @@ class ProductCreationDDT {
 		}
 
 		if (scenario.expectedException == null) {
-			when(productGateway.saveEntity(any(ProductEntity.class))).thenAnswer(i -> {
+			when(productGateway.save(any(ProductEntity.class))).thenAnswer(i -> {
 				ProductEntity p = i.getArgument(0);
 				if (p.getId() == null)
 					p.setId(UUID.randomUUID());

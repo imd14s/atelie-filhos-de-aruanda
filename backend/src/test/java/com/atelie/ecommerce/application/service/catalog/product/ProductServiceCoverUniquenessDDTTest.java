@@ -120,7 +120,7 @@ class ProductServiceCoverUniquenessDDTTest {
 		Product productRequest = Product.builder().name("Test Product").parentVariantId(var1Id).variants(variants)
 				.build();
 
-		when(productGateway.saveEntity(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+		when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
 		Product result = productService.saveProduct(productRequest, null);
 
@@ -148,7 +148,7 @@ class ProductServiceCoverUniquenessDDTTest {
 
 		Product productRequest = Product.builder().name("No Cover Product").variants(variants).build();
 
-		when(productGateway.saveEntity(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+		when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
 		Product result = productService.saveProduct(productRequest, null);
 
@@ -189,7 +189,7 @@ class ProductServiceCoverUniquenessDDTTest {
 		lenient().when(entityManager.find(any(), any())).thenReturn(existingEntity);
 
 		when(productGateway.findByIdWithLock(existingEntity.getId())).thenReturn(Optional.of(existingEntity));
-		when(productGateway.saveEntity(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+		when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
 		List<ProductVariant> newVariants = new ArrayList<>();
 		ProductMedia newMedia = ProductMedia.builder().url("new-cover.jpg").type("IMAGE").isMain(true).build();
@@ -223,7 +223,7 @@ class ProductServiceCoverUniquenessDDTTest {
 
 		Product productRequest = Product.builder().name("Product With Video").variants(variants).build();
 
-		when(productGateway.saveEntity(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+		when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
 		Product result = productService.saveProduct(productRequest, null);
 
@@ -253,7 +253,7 @@ class ProductServiceCoverUniquenessDDTTest {
 
 		Product productRequest = Product.builder().name("Multi Cover Product").variants(variants).build();
 
-		when(productGateway.saveEntity(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+		when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
 		Product result = productService.saveProduct(productRequest, null);
 

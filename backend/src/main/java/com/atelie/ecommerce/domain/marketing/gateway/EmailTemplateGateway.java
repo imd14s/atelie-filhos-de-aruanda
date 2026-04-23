@@ -19,7 +19,7 @@ Optional<EmailTemplate> findById(UUID identifier);
 
 Optional<EmailTemplate> findByAutomationTypeAndActiveIsTrue(AutomationType automationType);
 
-EmailTemplate saveEntity(EmailTemplate emailTemplate);
+EmailTemplate save(EmailTemplate emailTemplate);
 
 void deleteById(UUID identifier);
 

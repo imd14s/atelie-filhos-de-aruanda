@@ -38,7 +38,7 @@ public class AffiliateSupportMessageRepositoryImpl implements AffiliateSupportMe
 	}
 
 	@Override
-	public AffiliateSupportMessage saveEntity(AffiliateSupportMessage message) {
+	public AffiliateSupportMessage save(AffiliateSupportMessage message) {
 		AffiliateSupportMessageEntity entity = mapper.toEntity(message);
 		return mapper.toDomain(jpaRepository.save(entity));
 	}

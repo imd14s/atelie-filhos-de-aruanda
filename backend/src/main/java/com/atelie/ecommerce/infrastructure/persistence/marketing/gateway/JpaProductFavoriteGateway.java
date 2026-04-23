@@ -30,7 +30,7 @@ public class JpaProductFavoriteGateway implements ProductFavoriteGateway {
 	}
 
 	@Override
-	public ProductFavorite saveEntity(UUID userId, UUID productId, UUID variantId) {
+	public ProductFavorite save(UUID userId, UUID productId, UUID variantId) {
 		var favoriteId = new ProductFavoriteEntity.FavoriteId(userId, productId, variantId);
 		var product = productRepository.findById(productId).orElseThrow();
 		var user = userRepository.findById(userId).orElseThrow();
@@ -56,28 +56,28 @@ public class JpaProductFavoriteGateway implements ProductFavoriteGateway {
 		repository.deleteByUserId(userId);
 	}
 
-	@Override
-	public List<ProductFavorite> findRanking() {
-		return repository.findFavoriteRanking().stream()
-				.map(rankingDto -> ProductFavorite.builder().productIdentifier(rankingDto.productId()).productName(rankingDto.productName())
-						.productImage(rankingDto.productImage()).productPrice(rankingDto.productPrice()).build())
-				.toList();
-	}
+@Override
+ 	public List<ProductFavorite> findRanking() {
+ 		return repository.findFavoriteRanking().stream()
+ 				.map(rankingDto -> ProductFavorite.builder().productId(rankingDto.productId()).productName(rankingDto.productName())
+ 						.productImage(rankingDto.productImage()).productPrice(rankingDto.productPrice()).build())
+ 				.toList();
+ 	}
 
-	@Override
-	public List<FavoriteRankingDTO> findFavoriteRanking() {
-		return repository.findFavoriteRanking();
-	}
+ 	@Override
+ 	public List<FavoriteRankingDTO> findFavoriteRanking() {
+ 		return repository.findFavoriteRanking();
+ 	}
 
-	private ProductFavorite toDomain(ProductFavoriteEntity entity) {
-		String productImage = null;
-		if (entity.getProduct().getImages() != null && !entity.getProduct().getImages().isEmpty()) {
-			productImage = entity.getProduct().getFirstImageUrl();
-		}
+ 	private ProductFavorite toDomain(ProductFavoriteEntity entity) {
+ 		String productImage = null;
+ 		if (entity.getProduct().getImages() != null && !entity.getProduct().getImages().isEmpty()) {
+ 			productImage = entity.getProduct().getFirstImageUrl();
+ 		}
 
-		return ProductFavorite.builder().userIdentifier(entity.getUser().getId()).productIdentifier(entity.getProduct().getId())
-				.variantId(entity.getFavoriteId().getVariantId()).productName(entity.getProduct().getName())
-				.productImage(productImage).productPrice(entity.getProduct().getPrice())
-				.createdAt(entity.getCreatedAt()).build();
-	}
-}
+ 		return ProductFavorite.builder().userId(entity.getUser().getId()).productId(entity.getProduct().getId())
+ 				.variantId(entity.getFavoriteId().getVariantId()).productName(entity.getProduct().getName())
+ 				.productImage(productImage).productPrice(entity.getProduct().getPrice())
+ 				.createdAt(entity.getCreatedAt()).build();
+ 	}
+ }

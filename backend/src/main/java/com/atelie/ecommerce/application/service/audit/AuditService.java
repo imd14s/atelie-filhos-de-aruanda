@@ -54,7 +54,7 @@ public class AuditService {
 				.performedByUserId(userId).performedByUserName(userName).performedByUserEmail(userEmail)
 				.tenantId(TenantContext.getTenant()).timestamp(LocalDateTime.now()).build();
 
-		auditGateway.saveEntity(auditLog);
+		auditGateway.save(auditLog);
 	}
 
 	public List<AuditLog> findAll() {

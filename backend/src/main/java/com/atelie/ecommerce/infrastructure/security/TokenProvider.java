@@ -36,10 +36,14 @@ public class TokenProvider {
 
 	private Key signingKey;
 
-	@PostConstruct
-	public void initializeTokenProvider() {
-		this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-	}
+@PostConstruct
+ 	public void initializeTokenProvider() {
+ 		this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+ 	}
+
+ 	public void initialize() {
+ 		initializeTokenProvider();
+ 	}
 
 	public String generateToken(Authentication authentication) {
 		UserDetails userPrincipal = (UserDetails) authentication.getPrincipal();

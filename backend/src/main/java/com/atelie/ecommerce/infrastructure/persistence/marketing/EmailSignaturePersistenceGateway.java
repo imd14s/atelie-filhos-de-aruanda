@@ -39,7 +39,7 @@ public class EmailSignaturePersistenceGateway implements EmailSignatureGateway {
 	}
 
 	@Override
-	public EmailSignature saveEntity(EmailSignature emailSignature) {
+	public EmailSignature save(EmailSignature emailSignature) {
 		EmailSignatureEntity entity = mapper.toEntity(emailSignature);
 		return mapper.toDomain(repository.save(entity));
 	}

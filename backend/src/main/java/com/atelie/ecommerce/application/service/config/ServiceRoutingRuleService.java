@@ -34,6 +34,15 @@ public class ServiceRoutingRuleService {
 		}
 	}
 
+	@Transactional(readOnly = true)
+	public List<ServiceRoutingRule> list(ServiceType type) {
+		if (type != null) {
+			return gateway.findByServiceTypeAndEnabledOrderByPriorityAsc(type, true);
+		} else {
+			return gateway.findAll();
+		}
+	}
+
 	@Transactional
 	public ServiceRoutingRule create(ServiceType serviceType, String matchJson, Integer priority, boolean enabled) {
 		validateSpel(matchJson);
@@ -42,7 +51,7 @@ public class ServiceRoutingRuleService {
 																				// create payload?
 				enabled, priority, matchJson, null, null, null);
 
-		ServiceRoutingRule saved = gateway.saveEntity(rule);
+		ServiceRoutingRule saved = gateway.save(rule);
 		gateway.refresh();
 		return saved;
 	}
@@ -58,7 +67,7 @@ public class ServiceRoutingRuleService {
 																										// gateway
 			);
 
-			ServiceRoutingRule saved = gateway.saveEntity(updated);
+			ServiceRoutingRule saved = gateway.save(updated);
 			gateway.refresh();
 			return saved;
 		});

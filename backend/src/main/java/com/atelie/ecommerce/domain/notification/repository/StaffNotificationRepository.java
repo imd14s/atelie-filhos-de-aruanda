@@ -15,5 +15,5 @@ public interface StaffNotificationRepository {
 
 	Optional<StaffNotificationConfig> findByUserIdAndEventType(UUID userId, StaffNotificationType eventType);
 
-	StaffNotificationConfig saveEntity(StaffNotificationConfig config);
+	StaffNotificationConfig save(StaffNotificationConfig config);
 }

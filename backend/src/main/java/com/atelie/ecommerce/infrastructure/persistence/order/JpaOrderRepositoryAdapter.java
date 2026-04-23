@@ -85,7 +85,7 @@ public class JpaOrderRepositoryAdapter implements OrderRepository {
 	}
 
 	@Override
-	public Order saveEntity(Order order) {
+	public Order save(Order order) {
 		OrderEntity entity = toEntity(order);
 		OrderEntity saved = jpaRepository.save(entity);
 		return toDomain(saved);

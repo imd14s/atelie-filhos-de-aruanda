@@ -14,5 +14,5 @@ public interface AiConfigGateway {
 
 	Optional<AiConfig> findByNomeIa(String nomeIa);
 
-	AiConfig saveEntity(AiConfig config);
+	AiConfig save(AiConfig config);
 }

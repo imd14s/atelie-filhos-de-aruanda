@@ -79,7 +79,7 @@ class AffiliateCommissionServiceDDTTest {
 			UUID orderId = UUID.randomUUID();
 			BigDecimal value = new BigDecimal("10.00");
 
-			when(commissionRepository.saveEntity(any(AffiliateCommission.class))).thenAnswer(i -> i.getArguments()[0]);
+			when(commissionRepository.save(any(AffiliateCommission.class))).thenAnswer(i -> i.getArguments()[0]);
 
 			// Act
 			AffiliateCommission result = commissionService.recordCommission(affiliateId, orderId, value);
@@ -91,7 +91,7 @@ class AffiliateCommissionServiceDDTTest {
 			assertNotNull(result.getAvailableAt());
 			assertTrue(result.getAvailableAt().isAfter(LocalDateTime.now().plusDays(6)));
 
-			verify(commissionRepository).saveEntity(any(AffiliateCommission.class));
+			verify(commissionRepository).save(any(AffiliateCommission.class));
 		}
 	}
 
@@ -120,8 +120,8 @@ class AffiliateCommissionServiceDDTTest {
 			assertEquals(CommissionStatus.AVAILABLE, pending1.getStatus());
 			assertEquals(CommissionStatus.PENDING, pending2.getStatus()); // Ainda no prazo
 
-			verify(commissionRepository, times(1)).saveEntity(pending1);
-			verify(commissionRepository, never()).saveEntity(pending2);
+			verify(commissionRepository, times(1)).save(pending1);
+			verify(commissionRepository, never()).save(pending2);
 		}
 	}
 

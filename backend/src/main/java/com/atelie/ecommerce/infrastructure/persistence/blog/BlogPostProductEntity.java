@@ -32,4 +32,8 @@ public BlogPostProductEntity() {
         if (this.linkId == null)
             this.linkId = UUID.randomUUID();
     }
+
+ public void setId(UUID id) {
+     this.linkId = id;
+ }
 }

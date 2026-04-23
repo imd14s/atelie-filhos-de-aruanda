@@ -30,7 +30,7 @@ public class InventoryService {
 		if (quantity == null || quantity < 0)
 			throw new IllegalArgumentException("quantity must be >= 0");
 
-		inventoryGateway.saveEntity(variantId, type, quantity, reason, source);
+		inventoryGateway.save(variantId, type, quantity, reason, source);
 	}
 
 	/** Retorna o estoque atual calculado para uma variante. */

@@ -25,7 +25,7 @@ public class JpaSubscriptionGateway implements SubscriptionGateway {
 	private final JpaSubscriptionRepository repository;
 
 	@Override
-	public Subscription saveEntity(Subscription domain) {
+	public Subscription save(Subscription domain) {
 		// Nota: O UserSubscriptionService ainda lida com a persistência direta de
 		// entidades
 		// durante esta fase de transição. O Gateway será expandido na Fase 2.

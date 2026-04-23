@@ -37,7 +37,7 @@ public class AffiliateRepositoryImpl implements AffiliateRepository {
 	}
 
 	@Override
-	public Affiliate saveEntity(Affiliate affiliate) {
+	public Affiliate save(Affiliate affiliate) {
 		AffiliateEntity entity = mapper.toEntity(affiliate);
 		return mapper.toDomain(jpaRepository.save(entity));
 	}

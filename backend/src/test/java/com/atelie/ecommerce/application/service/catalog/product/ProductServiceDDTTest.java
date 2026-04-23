@@ -101,7 +101,7 @@ class ProductServiceDDTTest {
 
 		// Garante que o gateway sempre retorne a entidade salva para evitar NPE no
 		// .getId()
-		lenient().when(productGateway.saveEntity(any(ProductEntity.class)))
+		lenient().when(productGateway.save(any(ProductEntity.class)))
 				.thenAnswer(invocation -> invocation.getArgument(0));
 	}
 

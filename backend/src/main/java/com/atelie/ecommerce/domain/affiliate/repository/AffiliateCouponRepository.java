@@ -12,7 +12,7 @@ public interface AffiliateCouponRepository {
 
 	Optional<AffiliateCoupon> findByCouponId(UUID couponId);
 
-	AffiliateCoupon saveEntity(AffiliateCoupon coupon);
+	AffiliateCoupon save(AffiliateCoupon coupon);
 
 	boolean existsByAffiliateId(UUID affiliateId);
 

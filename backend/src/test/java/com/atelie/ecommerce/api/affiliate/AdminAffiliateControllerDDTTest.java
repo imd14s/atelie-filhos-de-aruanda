@@ -63,13 +63,13 @@ public class AdminAffiliateControllerDDTTest {
 		testUser.setDocumentType("CPF");
 		testUser.setRole(com.atelie.ecommerce.domain.auth.model.Role.CUSTOMER);
 		testUser.setActive(true);
-		testUser = userRepository.saveEntity(testUser);
+		testUser = userRepository.save(testUser);
 
 		testAffiliate = Affiliate.builder().id(UUID.randomUUID()).userId(testUser.getId()).name(testUser.getName())
 				.email(testUser.getEmail()).status(AffiliateStatus.APPROVED).code("TEST_AFFILIATE")
 				.commissionRate(new BigDecimal("10.00")).bankCode("001").bankAgency("1234").bankAccount("5678-9")
 				.bankAccountType("CHECKING").pixKey("test@atelie.com").build();
-		testAffiliate = affiliateRepository.saveEntity(testAffiliate);
+		testAffiliate = affiliateRepository.save(testAffiliate);
 	}
 
 	@Test

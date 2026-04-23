@@ -110,7 +110,7 @@ public class AuthService {
 			String newCode = String.valueOf((int) (Math.random() * 900000) + 100000);
 			user.setVerificationCode(newCode);
 			user.setVerificationSentAt(LocalDateTime.now());
-			userRepository.saveEntity(user);
+			userRepository.save(user);
 
 			var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext
 					.forVerification(user.getName() != null ? user.getName() : "Usuário", newCode);
@@ -130,7 +130,7 @@ public class AuthService {
 				.verificationSentAt(LocalDateTime.now()).birthDate(birthDate).gender(gender).cellphone(cellphone)
 				.build();
 
-		userRepository.saveEntity(newUser);
+		userRepository.save(newUser);
 
 		var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext.forVerification(resolvedName, code);
 		communicationService.sendAutomation(AutomationType.USER_VERIFY, email, emailContext);
@@ -154,7 +154,7 @@ public class AuthService {
 		String newCode = String.valueOf((int) (Math.random() * 900000) + 100000);
 		user.setVerificationCode(newCode);
 		user.setVerificationSentAt(LocalDateTime.now());
-		userRepository.saveEntity(user);
+		userRepository.save(user);
 
 		var emailContext = com.atelie.ecommerce.domain.marketing.dto.EmailContext
 				.forVerification(user.getName() != null ? user.getName() : "Usuário", newCode);
@@ -173,7 +173,7 @@ public class AuthService {
 		user.setEmailVerified(true);
 		user.setActive(true);
 		user.setVerificationCode(null);
-		userRepository.saveEntity(user);
+		userRepository.save(user);
 
 		return "Conta verificada com sucesso.";
 	}
@@ -216,12 +216,12 @@ public class AuthService {
 			if (attempts >= 3) {
 				user.setVerificationCodeLockedUntil(LocalDateTime.now().plusMinutes(15));
 				user.setVerificationCodeAttempts(0);
-				userRepository.saveEntity(user);
+				userRepository.save(user);
 				return new com.atelie.ecommerce.application.dto.auth.VerifyCodeResponse(false,
 						"Muitas tentativas incorretas. Sua conta foi bloqueada por 15 minutos.", null);
 			}
 
-			userRepository.saveEntity(user);
+			userRepository.save(user);
 			return new com.atelie.ecommerce.application.dto.auth.VerifyCodeResponse(false,
 					"Código inválido. Tentativas restantes: " + (3 - attempts), null);
 		}
@@ -232,7 +232,7 @@ public class AuthService {
 		user.setVerificationCode(null);
 		user.setVerificationCodeAttempts(0);
 		user.setVerificationCodeLockedUntil(null);
-		userRepository.saveEntity(user);
+		userRepository.save(user);
 
 		// Gerar token de acesso
 		String token = tokenProvider.generateToken(
@@ -258,7 +258,7 @@ public class AuthService {
 			User newUser = User.builder().name(resolvedName).email(resolvedEmail)
 					.password(passwordEncoder.encode("GOOGLE_OAUTH_" + UUID.randomUUID())).role(Role.CUSTOMER)
 					.emailVerified(true).active(true).build();
-			return userRepository.saveEntity(newUser);
+			return userRepository.save(newUser);
 		});
 
 		// Strict role validation based on the target Application (App-ID)
@@ -279,7 +279,7 @@ public class AuthService {
 		}
 
 		if (changed)
-			userRepository.saveEntity(user);
+			userRepository.save(user);
 
 		UserPrincipal principal = UserPrincipal.create(user);
 		Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
@@ -316,7 +316,7 @@ public class AuthService {
 		User newUser = User.builder().name(employeeName).email(email).password(passwordEncoder.encode(password)).role(userRole)
 				.emailVerified(true).active(true).birthDate(birthDate).gender(gender).cellphone(cellphone).build();
 
-		userRepository.saveEntity(newUser);
+		userRepository.save(newUser);
 	}
 
 	@Transactional
@@ -389,6 +389,6 @@ public class AuthService {
 		}
 
 		user.setLoginAttempts(attempts);
-		userRepository.saveEntity(user);
+		userRepository.save(user);
 	}
 }

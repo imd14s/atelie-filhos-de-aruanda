@@ -32,16 +32,21 @@ public class PaymentSettingsService {
 		return paymentGateway.findById(paymentId);
 	}
 
-	@Transactional
-	public PaymentProvider saveProvider(PaymentProvider provider) {
-		return paymentGateway.saveEntity(provider);
-	}
+@Transactional
+ 	public PaymentProvider saveProvider(PaymentProvider provider) {
+ 		return paymentGateway.save(provider);
+ 	}
+
+ 	@Transactional
+ 	public PaymentProvider save(PaymentProvider provider) {
+ 		return saveProvider(provider);
+ 	}
 
 	@Transactional
 	public Optional<PaymentProvider> update(UUID paymentId, PaymentProvider payload) {
 		return paymentGateway.findById(paymentId).map(existing -> {
 			payload.setId(paymentId);
-			return paymentGateway.saveEntity(payload);
+			return paymentGateway.save(payload);
 		});
 	}
 
@@ -49,7 +54,7 @@ public class PaymentSettingsService {
 	public Optional<PaymentProvider> toggle(UUID paymentId, boolean enabled) {
 		return paymentGateway.findById(paymentId).map(provider -> {
 			provider.setEnabled(enabled);
-			return paymentGateway.saveEntity(provider);
+			return paymentGateway.save(provider);
 		});
 	}
 

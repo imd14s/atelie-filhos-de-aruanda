@@ -18,13 +18,28 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ServiceProvider {
  private UUID providerId;
-	private ServiceType serviceType;
-	private String code;
-	private String name;
-	private boolean enabled;
-	private int priority;
-	private String driverKey;
-	private boolean healthEnabled;
-	private LocalDateTime createdAt;
-	private LocalDateTime updatedAt;
+ 	private ServiceType serviceType;
+ 	private String code;
+ 	private String name;
+ 	private boolean enabled;
+ 	private int priority;
+ 	private String driverKey;
+ 	private boolean healthEnabled;
+ 	private LocalDateTime createdAt;
+ 	private LocalDateTime updatedAt;
+
+ public static ServiceProviderBuilder builder() {
+  return new ServiceProviderBuilder();
+ }
+
+public static class ServiceProviderBuilder {
+ 	public ServiceProviderBuilder id(UUID id) {
+ 		this.providerId = id;
+ 		return this;
+ 	}
+ }
+
+ public UUID getId() {
+  return providerId;
+ }
 }

@@ -26,13 +26,13 @@ public class ProductPersistenceGateway implements ProductGateway {
 	private final ProductPersistenceMapper mapper;
 
 	@Override
-	public Product saveEntity(Product product) {
+	public Product save(Product product) {
 		ProductEntity entity = mapper.toEntity(product);
 		return mapper.toDomain(repository.save(entity));
 	}
 
 	@Override
-	public ProductEntity saveEntity(ProductEntity entity) {
+	public ProductEntity save(ProductEntity entity) {
 		return repository.save(entity);
 	}
 

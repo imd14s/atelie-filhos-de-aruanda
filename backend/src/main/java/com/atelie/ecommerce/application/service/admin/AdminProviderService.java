@@ -58,7 +58,7 @@ public class AdminProviderService {
 					.driverKey(request.driverKey()).healthEnabled(request.healthEnabled()).enabled(request.enabled())
 					.createdAt(LocalDateTime.now()).updatedAt(LocalDateTime.now()).build();
 
-			return gateway.saveEntity(domain);
+			return gateway.save(domain);
 		});
 	}
 
@@ -72,7 +72,7 @@ public class AdminProviderService {
 				.driverKey(request.driverKey()).healthEnabled(request.healthEnabled()).enabled(request.enabled())
 				.createdAt(existing.getCreatedAt()).updatedAt(LocalDateTime.now()).build();
 
-		return gateway.saveEntity(updated);
+		return gateway.save(updated);
 	}
 
 	/** Habilita ou desabilita um provedor (PATCH). */
@@ -85,7 +85,7 @@ public class AdminProviderService {
 				.driverKey(provider.getDriverKey()).healthEnabled(provider.isHealthEnabled()).enabled(enabled)
 				.createdAt(provider.getCreatedAt()).updatedAt(LocalDateTime.now()).build();
 
-		return gateway.saveEntity(toggled);
+		return gateway.save(toggled);
 	}
 
 	/** Remove um provedor. */

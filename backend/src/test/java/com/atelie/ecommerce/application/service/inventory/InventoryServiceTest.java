@@ -48,7 +48,7 @@ class InventoryServiceTest {
 		} else {
 			inventoryService.addMovement(testCase.variantId, testCase.type, testCase.quantity, testCase.reason,
 					testCase.source);
-			verify(inventoryGateway).saveEntity(testCase.variantId, testCase.type, testCase.quantity, testCase.reason,
+			verify(inventoryGateway).save(testCase.variantId, testCase.type, testCase.quantity, testCase.reason,
 					testCase.source);
 		}
 	}

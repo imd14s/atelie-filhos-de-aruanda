@@ -18,7 +18,7 @@ public interface SubscriptionPlanGateway {
 	java.util.List<SubscriptionPlan> findActive();
 
 	/** Salva ou atualiza um plano de assinatura. */
-	SubscriptionPlan saveEntity(SubscriptionPlan domain);
+	SubscriptionPlan save(SubscriptionPlan domain);
 
 	void deleteById(UUID identifier);
 }

@@ -10,7 +10,7 @@ import org.springframework.data.domain.Pageable;
 import com.atelie.ecommerce.domain.catalog.model.Review;
 
 public interface ReviewRepository {
-	Review saveEntity(Review review);
+	Review save(Review review);
 
 	Optional<Review> findById(UUID reviewId);
 

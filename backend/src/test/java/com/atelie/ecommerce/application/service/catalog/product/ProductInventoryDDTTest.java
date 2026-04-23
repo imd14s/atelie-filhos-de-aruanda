@@ -115,7 +115,7 @@ class ProductInventoryDDTTest {
 				.build();
 
 		when(productGateway.findByIdWithLock(scenario.productId())).thenReturn(Optional.of(existingProduct));
-		when(productGateway.saveEntity(any(ProductEntity.class))).thenAnswer(i -> i.getArgument(0));
+		when(productGateway.save(any(ProductEntity.class))).thenAnswer(i -> i.getArgument(0));
 
 		productService.updateProduct(scenario.productId(), updatePayload, null);
 

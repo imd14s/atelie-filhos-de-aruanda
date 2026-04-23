@@ -86,7 +86,7 @@ public class PriceDropNotificationService {
 			return "";
 		if (imagePath.startsWith("http"))
 			return imagePath;
-		String backendUrl = configService.getValue("BACKEND_URL", "http://localhost:8080");
+		String backendUrl = configService.get("BACKEND_URL", "http://localhost:8080");
 		return backendUrl + (imagePath.startsWith("/") ? imagePath : "/" + imagePath);
 	}
 }

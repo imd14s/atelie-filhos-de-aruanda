@@ -21,7 +21,7 @@ public class EmailSignatureService {
 
 	@Transactional
 	public EmailSignature saveSignature(EmailSignature signature) {
-		return signatureGateway.saveEntity(signature);
+		return signatureGateway.save(signature);
 	}
 
 	public List<EmailSignature> findAll() {

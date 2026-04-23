@@ -101,7 +101,7 @@ class AbandonedCartDDTTest {
 			AbandonedCartConfig inputConfig = createConfig(scenario.enabled(), scenario.triggerCount(),
 					scenario.maxReminders());
 
-			when(gateway.saveEntity(any(AbandonedCartConfig.class))).thenAnswer(inv -> {
+			when(gateway.save(any(AbandonedCartConfig.class))).thenAnswer(inv -> {
 				AbandonedCartConfig saved = inv.getArgument(0);
 				saved.setId(UUID.randomUUID());
 				saved.setUpdatedAt(LocalDateTime.now());
@@ -230,7 +230,7 @@ class AbandonedCartDDTTest {
 		@Test
 		@DisplayName("[BC] T27: Múltiplas atualizações consecutivas")
 		void multipleConsecutiveUpdates() {
-			when(gateway.saveEntity(any(AbandonedCartConfig.class))).thenAnswer(inv -> {
+			when(gateway.save(any(AbandonedCartConfig.class))).thenAnswer(inv -> {
 				AbandonedCartConfig saved = inv.getArgument(0);
 				saved.setId(UUID.randomUUID());
 				saved.setUpdatedAt(LocalDateTime.now());

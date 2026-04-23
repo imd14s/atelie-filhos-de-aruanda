@@ -22,7 +22,7 @@ public class CategoryPersistenceGateway implements CategoryGateway {
 	private final CategoryPersistenceMapper mapper;
 
 	@Override
-	public Category saveEntity(Category category) {
+	public Category save(Category category) {
 		return mapper.toDomain(repository.save(mapper.toEntity(category)));
 	}
 

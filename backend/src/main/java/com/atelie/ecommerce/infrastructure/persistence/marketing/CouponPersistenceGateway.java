@@ -60,7 +60,7 @@ public class CouponPersistenceGateway implements CouponGateway {
 	}
 
 	@Override
-	public Coupon saveEntity(Coupon coupon) {
+	public Coupon save(Coupon coupon) {
 		CouponEntity entity = mapper.toEntity(coupon);
 		return mapper.toDomain(repository.save(entity));
 	}

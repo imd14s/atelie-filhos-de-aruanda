@@ -73,7 +73,7 @@ public class SubscriptionPlanService {
 			});
 		}
 
-		return planGateway.saveEntity(domain);
+		return planGateway.save(domain);
 	}
 
 	@CacheEvict(value = "subscription-plans", allEntries = true)

@@ -19,7 +19,7 @@ public interface ServiceRoutingRuleGateway {
 
  Optional<ServiceRoutingRule> findById(UUID identifier);
 
-	ServiceRoutingRule saveEntity(ServiceRoutingRule rule);
+	ServiceRoutingRule save(ServiceRoutingRule rule);
 
  void deleteById(UUID identifier);
 

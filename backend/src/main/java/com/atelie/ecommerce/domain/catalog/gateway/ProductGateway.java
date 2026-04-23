@@ -13,14 +13,19 @@ import com.atelie.ecommerce.domain.catalog.model.Product;
 /** Interface de Gateway para persistência de Produtos. */
 public interface ProductGateway {
 
-	Product saveEntity(Product product);
+	Product save(Product product);
 
  List<Product> findAllById(List<UUID> identifiers);
 
-	// Método de suporte para a fase de transição (uso de entidades)
-	// TODO: Remover após refatoração completa para modelos de domínio puro
-	com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity saveEntity(
-			com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity entity);
+// Método de suporte para a fase de transição (uso de entidades)
+ 	// TODO: Remover após refatoração completa para modelos de domínio puro
+ 	com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity save(
+ 			com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity entity);
+
+ 	default com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity saveEntity(
+ 			com.atelie.ecommerce.infrastructure.persistence.product.entity.ProductEntity entity) {
+ 		return save(entity);
+ 	}
 
  Optional<Product> findById(UUID identifier);
 

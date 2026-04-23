@@ -165,7 +165,7 @@ public class ShippingAutomationService {
 			long retentionDays = configService.getLong("DOCUMENT_RETENTION_DAYS", 30L);
 			order.setDocumentExpiryDate(OffsetDateTime.now().plusDays(retentionDays));
 
-			orderRepository.saveEntity(order);
+			orderRepository.save(order);
 
         } catch (Exception exception) {
             log.error("Falha na automação de frete para o pedido {}: {}", order.getId(), exception.getMessage());

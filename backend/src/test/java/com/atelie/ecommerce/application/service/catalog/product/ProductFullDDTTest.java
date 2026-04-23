@@ -196,10 +196,10 @@ class ProductFullDDTTest {
 				.thenReturn(Optional.of(Category.builder().id(categoryId).name("Test").active(true).build()));
 
 		if (scenario.shouldFail) {
-			lenient().when(productGateway.saveEntity(any(ProductEntity.class)))
+			lenient().when(productGateway.save(any(ProductEntity.class)))
 					.thenThrow(new IllegalArgumentException("Validação falhou: " + scenario.expectedErrorPattern));
 		} else {
-			when(productGateway.saveEntity(any(ProductEntity.class))).thenAnswer(inv -> {
+			when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> {
 				ProductEntity saved = inv.getArgument(0);
 				saved.setId(UUID.randomUUID());
 				return saved;

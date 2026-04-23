@@ -36,7 +36,7 @@ public class UserPersistenceGateway implements UserGateway {
 	}
 
 	@Override
-	public User saveEntity(User user) {
+	public User save(User user) {
 		UserEntity entity = mapper.toEntity(user);
 		return mapper.toDomain(repository.save(entity));
 	}
@@ -74,7 +74,7 @@ public class UserPersistenceGateway implements UserGateway {
 	}
 
 	@Override
-	public UserEntity saveEntity(UserEntity entity) {
+	public UserEntity save(UserEntity entity) {
 		return repository.save(entity);
 	}
 }

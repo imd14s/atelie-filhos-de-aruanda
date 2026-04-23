@@ -77,7 +77,7 @@ class UserAddressServiceDDTTest {
 			}
 
 			if (scenario.expectedErrorType() == null) {
-				when(addressRepository.saveEntity(any(UserAddress.class))).thenAnswer(inv -> inv.getArgument(0));
+				when(addressRepository.save(any(UserAddress.class))).thenAnswer(inv -> inv.getArgument(0));
 			}
 
 			UserAddress address = UserAddress.builder().street(scenario.street()).zipCode(scenario.zipCode())
@@ -130,7 +130,7 @@ class UserAddressServiceDDTTest {
 				UserAddress existing = UserAddress.builder().id(addressId).userId(ownerId).isDefault(false)
 						.street("Antiga").build();
 				when(addressRepository.findById(addressId)).thenReturn(Optional.of(existing));
-				when(addressRepository.saveEntity(any(UserAddress.class))).thenAnswer(inv -> inv.getArgument(0));
+				when(addressRepository.save(any(UserAddress.class))).thenAnswer(inv -> inv.getArgument(0));
 			}
 
 			UserAddress update = UserAddress.builder().street("Nova Rua").number("123").zipCode("01001-000") // CEP

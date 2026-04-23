@@ -83,7 +83,7 @@ class AbandonedCartServiceDDTTest {
 		inputConfig.setMetadata(metadata);
 		inputConfig.setUpdatedAt(LocalDateTime.now());
 
-		when(abandonedCartGateway.saveEntity(any(AbandonedCartConfig.class))).thenAnswer(inv -> inv.getArgument(0));
+		when(abandonedCartGateway.save(any(AbandonedCartConfig.class))).thenAnswer(inv -> inv.getArgument(0));
 
 		AbandonedCartConfig result = abandonedCartService.updateConfig(inputConfig);
 
@@ -104,7 +104,7 @@ class AbandonedCartServiceDDTTest {
 		inputConfig.setTriggers(new ArrayList<>());
 		inputConfig.setMetadata(metadata);
 
-		when(abandonedCartGateway.saveEntity(any(AbandonedCartConfig.class))).thenAnswer(inv -> inv.getArgument(0));
+		when(abandonedCartGateway.save(any(AbandonedCartConfig.class))).thenAnswer(inv -> inv.getArgument(0));
 
 		AbandonedCartConfig result = abandonedCartService.updateConfig(inputConfig);
 
@@ -126,7 +126,7 @@ class AbandonedCartServiceDDTTest {
 		inputConfig.setTriggers(new ArrayList<>(triggers));
 		inputConfig.setMetadata(metadata);
 
-		when(abandonedCartGateway.saveEntity(any(AbandonedCartConfig.class))).thenAnswer(inv -> inv.getArgument(0));
+		when(abandonedCartGateway.save(any(AbandonedCartConfig.class))).thenAnswer(inv -> inv.getArgument(0));
 
 		AbandonedCartConfig result = abandonedCartService.updateConfig(inputConfig);
 
@@ -147,7 +147,7 @@ class AbandonedCartServiceDDTTest {
 		inputConfig.setTriggers(new ArrayList<>(triggers));
 		inputConfig.setMetadata(metadata);
 
-		when(abandonedCartGateway.saveEntity(any(AbandonedCartConfig.class))).thenAnswer(inv -> inv.getArgument(0));
+		when(abandonedCartGateway.save(any(AbandonedCartConfig.class))).thenAnswer(inv -> inv.getArgument(0));
 
 		AbandonedCartConfig result = abandonedCartService.updateConfig(inputConfig);
 

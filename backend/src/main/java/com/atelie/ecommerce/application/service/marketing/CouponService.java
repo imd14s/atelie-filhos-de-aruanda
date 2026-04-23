@@ -58,7 +58,7 @@ public class CouponService {
 		if (coupon.getIsPublic() == null) {
 			coupon.setIsPublic(true);
 		}
-		return couponGateway.saveEntity(coupon);
+		return couponGateway.save(coupon);
 	}
 
 	@Transactional(readOnly = true)
@@ -87,7 +87,7 @@ public class CouponService {
 			existing.setValidProductIds(details.getValidProductIds());
 			existing.setIsPublic(details.getIsPublic());
 			existing.setRequiresSubscription(details.getRequiresSubscription());
-			return couponGateway.saveEntity(existing);
+			return couponGateway.save(existing);
 		}).orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Cupom não encontrado."));
 	}
 
@@ -95,7 +95,7 @@ public class CouponService {
 	public Coupon updateStatus(UUID couponId, boolean active) {
 		return couponGateway.findById(couponId).map(coupon -> {
 			coupon.setActive(active);
-			return couponGateway.saveEntity(coupon);
+			return couponGateway.save(coupon);
 		}).orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("Cupom não encontrado."));
 	}
 
@@ -206,7 +206,7 @@ public class CouponService {
 	public void incrementUsage(String code, UUID userId) {
 		couponGateway.findByCode(code).ifPresent(coupon -> {
 			coupon.setUsedCount((coupon.getUsedCount() != null ? coupon.getUsedCount() : 0) + 1);
-			couponGateway.saveEntity(coupon);
+			couponGateway.save(coupon);
 
 			if (userId != null) {
 				couponUserUsageGateway.incrementUsage(coupon.getId(), userId);
@@ -219,7 +219,7 @@ public class CouponService {
 		couponGateway.findByCode(code).ifPresent(coupon -> {
 			if (coupon.getUsedCount() != null && coupon.getUsedCount() > 0) {
 				coupon.setUsedCount(coupon.getUsedCount() - 1);
-				couponGateway.saveEntity(coupon);
+				couponGateway.save(coupon);
 			}
 
 			if (userId != null) {

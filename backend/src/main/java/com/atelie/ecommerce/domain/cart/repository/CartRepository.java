@@ -8,7 +8,7 @@ import com.atelie.ecommerce.domain.cart.model.Cart;
 public interface CartRepository {
 	Optional<Cart> findByUserId(UUID userId);
 
-	Cart saveEntity(Cart cart);
+	Cart save(Cart cart);
 
 	void deleteByUserId(UUID userId);
 }

@@ -19,7 +19,7 @@ public class JpaCustomerMessageRepositoryAdapter implements CustomerMessageRepos
 	private final JpaCustomerMessageRepository jpaRepository;
 
 	@Override
-	public CustomerMessage saveEntity(CustomerMessage message) {
+	public CustomerMessage save(CustomerMessage message) {
 		CustomerMessageEntity entity = toEntity(message);
 		CustomerMessageEntity saved = jpaRepository.save(entity);
 		return toDomain(saved);

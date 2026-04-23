@@ -50,7 +50,7 @@ public class UserProfileService {
 		}
 
 		user.setPassword(passwordEncoder.encode(request.getNewPassword()));
-		userRepository.saveEntity(user);
+		userRepository.save(user);
 
 		var emailContext = new EmailContext(user.getName() != null ? user.getName() : "Usuário", null, null, null, null,
 				null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
@@ -75,7 +75,7 @@ public class UserProfileService {
 		if (request.getGender() != null)
 			user.setGender(request.getGender());
 
-		return UserProfile.fromDomain(userRepository.saveEntity(user));
+		return UserProfile.fromDomain(userRepository.save(user));
 	}
 
 	@Transactional
@@ -88,7 +88,7 @@ public class UserProfileService {
 		// }
 
 		user.setPhotoUrl(newPhotoUrl);
-		return UserProfile.fromDomain(userRepository.saveEntity(user));
+		return UserProfile.fromDomain(userRepository.save(user));
 	}
 
 	@Transactional
@@ -119,7 +119,7 @@ public class UserProfileService {
 
 		if (updated) {
 			log.info("[PROFILE-SYNC] Salvando atualizações de perfil para usuario: {}", userId);
-			userRepository.saveEntity(user);
+			userRepository.save(user);
 		} else {
 			log.info("[PROFILE-SYNC] Nenhuma atualização necessária para usuario: {}", userId);
 		}

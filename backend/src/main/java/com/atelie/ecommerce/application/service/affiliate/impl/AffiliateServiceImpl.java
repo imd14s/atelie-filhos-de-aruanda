@@ -82,7 +82,7 @@ public class AffiliateServiceImpl implements AffiliateService {
 		affiliate.setAppliedAt(LocalDateTime.now());
 		affiliate.setId(UUID.randomUUID());
 
-		return affiliateRepository.saveEntity(affiliate);
+		return affiliateRepository.save(affiliate);
 	}
 
 	@Override
@@ -105,7 +105,7 @@ public class AffiliateServiceImpl implements AffiliateService {
 			newUser.setActive(true);
 			newUser.setCreatedAt(LocalDateTime.now());
 			newUser.setUpdatedAt(LocalDateTime.now());
-			return userRepository.saveEntity(newUser);
+			return userRepository.save(newUser);
 		});
 
 		// 2. Criar perfil de afiliado aprovado
@@ -116,7 +116,7 @@ public class AffiliateServiceImpl implements AffiliateService {
 				.appliedAt(LocalDateTime.now()).approvedAt(LocalDateTime.now()).createdAt(LocalDateTime.now())
 				.updatedAt(LocalDateTime.now()).build();
 
-		Affiliate savedAffiliate = affiliateRepository.saveEntity(affiliate);
+		Affiliate savedAffiliate = affiliateRepository.save(affiliate);
 
 		// 3. Disparar e-mail de convite (Onboarding)
 		try {
@@ -168,11 +168,11 @@ public class AffiliateServiceImpl implements AffiliateService {
 			}
 			if (request.document() != null)
 				user.setDocument(request.document());
-			userRepository.saveEntity(user);
+			userRepository.save(user);
 		});
 
 		affiliate.setUpdatedAt(LocalDateTime.now());
-		return affiliateRepository.saveEntity(affiliate);
+		return affiliateRepository.save(affiliate);
 	}
 
 	@Override
@@ -197,7 +197,7 @@ public class AffiliateServiceImpl implements AffiliateService {
 			affiliate.setCommissionRate(commissionRate);
 		}
 
-		return affiliateRepository.saveEntity(affiliate);
+		return affiliateRepository.save(affiliate);
 	}
 
 	@Override
@@ -215,7 +215,7 @@ public class AffiliateServiceImpl implements AffiliateService {
 		affiliate.setRejectionReason(reason);
 		affiliate.setApprovedAt(null);
 
-		return affiliateRepository.saveEntity(affiliate);
+		return affiliateRepository.save(affiliate);
 	}
 
 	@Override
@@ -232,7 +232,7 @@ public class AffiliateServiceImpl implements AffiliateService {
 		affiliate.setSuspendedAt(LocalDateTime.now());
 		affiliate.setSuspensionReason(reason);
 
-		return affiliateRepository.saveEntity(affiliate);
+		return affiliateRepository.save(affiliate);
 	}
 
 	@Override
@@ -249,7 +249,7 @@ public class AffiliateServiceImpl implements AffiliateService {
 		affiliate.setSuspendedAt(null);
 		affiliate.setSuspensionReason(null);
 
-		return affiliateRepository.saveEntity(affiliate);
+		return affiliateRepository.save(affiliate);
 	}
 
 	@Override
@@ -267,7 +267,7 @@ public class AffiliateServiceImpl implements AffiliateService {
 			throw new AffiliateInvalidStatusException("Invalid commission rate.");
 		}
 		affiliate.setCommissionRate(rate);
-		affiliateRepository.saveEntity(affiliate);
+		affiliateRepository.save(affiliate);
 	}
 
 	@Override

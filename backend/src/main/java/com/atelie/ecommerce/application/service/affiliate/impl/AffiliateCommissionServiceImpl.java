@@ -56,7 +56,7 @@ public class AffiliateCommissionServiceImpl implements AffiliateCommissionServic
 
 		log.info("Registrando comissão pendente de R$ {} para o criador {} referente ao pedido {}", amount, affiliateId,
 				orderId);
-		return commissionRepository.saveEntity(commission);
+		return commissionRepository.save(commission);
 	}
 
 	@Override
@@ -71,7 +71,7 @@ public class AffiliateCommissionServiceImpl implements AffiliateCommissionServic
 				.forEach(pendingCommission -> {
 					pendingCommission.setStatus(CommissionStatus.AVAILABLE);
 					pendingCommission.setUpdatedAt(currentTime);
-					commissionRepository.saveEntity(pendingCommission);
+					commissionRepository.save(pendingCommission);
 					log.info("Comissão {} liberada para o criador {}", pendingCommission.getId(), affiliateId);
 				});
 	}

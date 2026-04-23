@@ -50,7 +50,7 @@ public class NewsletterService {
 		if (user != null) {
 			log.debug("[NewsletterService] Usuário encontrado. Atualizando flag subscribedNewsletter=true");
 			user.setSubscribedNewsletter(true);
-			userGateway.saveEntity(user);
+			userGateway.save(user);
 		} else {
 			log.warn("[NewsletterService] Usuário não encontrado no domínio para o email: {}", email);
 		}
@@ -63,7 +63,7 @@ public class NewsletterService {
 		});
 
 		subscriber.setActive(true);
-		newsletterGateway.saveEntity(subscriber);
+		newsletterGateway.save(subscriber);
 		log.info("[NewsletterService] Inscrição salva com sucesso para: {}", email);
 
 		// 3. Schedule welcome automation
@@ -94,7 +94,7 @@ public class NewsletterService {
 
 		subscriber.setEmailVerified(true);
 		subscriber.setActive(true);
-		newsletterGateway.saveEntity(subscriber);
+		newsletterGateway.save(subscriber);
 		return "Subscription successfully confirmed!";
 	}
 
@@ -115,7 +115,7 @@ public class NewsletterService {
 		}
 
 		subscriber.setActive(false);
-		newsletterGateway.saveEntity(subscriber);
+		newsletterGateway.save(subscriber);
 		return "Subscription successfully cancelled.";
 	}
 

@@ -13,7 +13,7 @@ public interface FiscalIntegrationGateway {
 
 	Optional<FiscalIntegration> findByProviderName(String providerName);
 
-	FiscalIntegration saveEntity(FiscalIntegration integration);
+	FiscalIntegration save(FiscalIntegration integration);
 
  boolean existsById(UUID identifier);
 

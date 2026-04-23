@@ -30,6 +30,6 @@ public class AbandonedCartService {
 	@Transactional
 	public AbandonedCartConfig updateConfig(AbandonedCartConfig domain) {
 		gateway.deleteAll(); // Singleton approach maintained as per original service
-		return gateway.saveEntity(domain);
+		return gateway.save(domain);
 	}
 }

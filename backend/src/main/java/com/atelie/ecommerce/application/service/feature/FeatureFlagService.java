@@ -34,6 +34,6 @@ public class FeatureFlagService {
 
 		FeatureFlag flag = FeatureFlag.builder().flagKey(flagKey).enabled(enabled).valueJson(valueJson).build();
 
-		return featureFlagGateway.saveEntity(flag);
+		return featureFlagGateway.save(flag);
 	}
 }

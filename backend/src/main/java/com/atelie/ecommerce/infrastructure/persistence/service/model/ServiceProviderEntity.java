@@ -17,26 +17,37 @@ import com.atelie.ecommerce.domain.service.model.ServiceType;
 @AllArgsConstructor
 @Builder
 public class ServiceProviderEntity {
+ 
+ 	@Id
+ 	@Column(name = "id")
+ 	private UUID providerId;
 
-    @Id
-    @Column(name = "id")
-    private UUID providerId;
+ 	@Column(name = "service_type", nullable = false, length = 40)
+ 	@Enumerated(EnumType.STRING)
+ 	private ServiceType serviceType;
 
-	@Column(name = "service_type", nullable = false, length = 40)
-	@Enumerated(EnumType.STRING)
-	private ServiceType serviceType;
+ 	@Column(name = "code", nullable = false, length = 80)
+ 	private String code;
 
-	@Column(name = "code", nullable = false, length = 80)
-	private String code;
+ 	@Column(name = "name", nullable = false, length = 160)
+ 	private String name;
 
-	@Column(name = "name", nullable = false, length = 160)
-	private String name;
+ 	@Column(name = "enabled", nullable = false)
+ 	private boolean enabled;
 
-	@Column(name = "enabled", nullable = false)
-	private boolean enabled;
+ 	@Column(name = "priority", nullable = false)
+ 	private int priority;
 
-	@Column(name = "priority", nullable = false)
-	private int priority;
+ 	public static ServiceProviderEntityBuilder builder() {
+ 		return new ServiceProviderEntityBuilder();
+ 	}
+
+ 	public static class ServiceProviderEntityBuilder {
+ 		public ServiceProviderEntityBuilder id(UUID id) {
+ 			this.providerId = id;
+ 			return this;
+ 		}
+ 	}
 
 	@Column(name = "driver_key", nullable = false, length = 160)
 	private String driverKey;

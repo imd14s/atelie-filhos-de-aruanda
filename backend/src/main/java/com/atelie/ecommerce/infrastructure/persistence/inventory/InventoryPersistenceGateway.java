@@ -20,7 +20,7 @@ public class InventoryPersistenceGateway implements InventoryGateway {
 	private final JpaProductVariantRepository variantRepository;
 
 	@Override
-	public void saveEntity(UUID variantId, MovementType type, Integer quantity, String reason, String source) {
+	public void save(UUID variantId, MovementType type, Integer quantity, String reason, String source) {
 		var variant = variantRepository.findById(variantId)
 				.orElseThrow(() -> new IllegalArgumentException("Variant not found: " + variantId));
 

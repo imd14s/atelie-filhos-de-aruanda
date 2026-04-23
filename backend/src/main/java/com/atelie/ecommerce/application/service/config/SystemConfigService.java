@@ -33,7 +33,7 @@ public class SystemConfigService {
 
 	public void upsert(String configKey, String value) {
 		SystemConfig config = new SystemConfig(configKey, value);
-		gateway.saveEntity(config);
+		gateway.save(config);
 	}
 
 	public void delete(String configKey) {

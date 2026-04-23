@@ -145,7 +145,7 @@ public class ProductService {
 
 		syncImagesFromVariants(entity);
 
-		ProductEntity saved = productGateway.saveEntity(entity);
+		ProductEntity saved = productGateway.save(entity);
 		log.info("Produto salvo no banco com ID: {}", saved.getId());
 
 		eventPublisher.publishEvent(new ProductSavedEvent(saved.getId(), true));
@@ -156,7 +156,7 @@ public class ProductService {
 		sanitizeAndMapEntityImages(saved, saved.getVariants() != null ? new ArrayList<>(saved.getVariants()) : null,
 				product, cidMap);
 		if (images != null && images.length > 0) {
-			saved = productGateway.saveEntity(saved);
+			saved = productGateway.save(saved);
 			log.info("Imagens processadas e produto atualizado com sucesso");
 		}
 
@@ -226,7 +226,7 @@ public class ProductService {
 		oldUrls.stream().filter(url -> !newUrls.contains(url)).forEach(this::deleteImageFromCloudinary);
 
 		existing.setUpdatedAt(LocalDateTime.now());
-		ProductEntity saved = productGateway.saveEntity(existing);
+		ProductEntity saved = productGateway.save(existing);
 
 		for (InventoryMovementRequest movementRequest : movements) {
 			inventoryService.addMovement(movementRequest.variantId(), movementRequest.type(),
@@ -330,7 +330,7 @@ public class ProductService {
 		sanitizeAndMapEntityImages(entity, entity.getVariants(), null, new HashMap<>());
 		syncImagesFromVariants(entity);
 
-		ProductEntity saved = productGateway.saveEntity(entity);
+		ProductEntity saved = productGateway.save(entity);
 
 		for (InventoryMovementRequest movementRequest : movements) {
 			inventoryService.addMovement(movementRequest.variantId(), movementRequest.type(),
@@ -886,14 +886,14 @@ public class ProductService {
 
 		main.getMedia().clear();
 		main.getMedia().add(media);
-		productGateway.saveEntity(productEntity);
+		productGateway.save(productEntity);
 	}
 
 	@Transactional
 	public void toggleProductActive(UUID productId) {
 		ProductEntity entity = findEntityById(productId);
 		entity.setActive(!entity.isActive());
-		productGateway.saveEntity(entity);
+		productGateway.save(entity);
 	}
 
 	public Map<String, String> generateProductInfo(String productName, String imageUrlValue) {
@@ -946,7 +946,7 @@ public class ProductService {
     public Product toggleAlert(UUID productId) {
 		ProductEntity entity = findEntityById(productId);
 		entity.setAlertEnabled(!entity.isAlertEnabled());
-		productGateway.saveEntity(entity);
+		productGateway.save(entity);
 		return productGateway.findById(productId).orElseThrow(() -> new NotFoundException("Produto não encontrado."));
 	}
 

@@ -95,7 +95,7 @@ class ProductServiceCoverageTest {
 					.variants(new ArrayList<>()).build();
 		});
 
-		lenient().when(productGateway.saveEntity(any(ProductEntity.class)))
+		lenient().when(productGateway.save(any(ProductEntity.class)))
 				.thenAnswer(inv -> (ProductEntity) inv.getArgument(0));
 	}
 
@@ -109,7 +109,7 @@ class ProductServiceCoverageTest {
 	@Test
 	@DisplayName("Deve salvar produto com variantes e herança")
 	void saveProduct_WithVariants_Inheritance() {
-		when(productGateway.saveEntity(any(ProductEntity.class))).thenAnswer(inv -> (ProductEntity) inv.getArgument(0));
+		when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> (ProductEntity) inv.getArgument(0));
 		when(categoryGateway.findById(any()))
 				.thenReturn(Optional.of(Category.builder().id(UUID.randomUUID()).name("Cat").active(true).build()));
 
@@ -190,7 +190,7 @@ class ProductServiceCoverageTest {
 		productEntity.getVariants().add(v1);
 
 		when(productGateway.findByIdWithLock(productId)).thenReturn(Optional.of(productEntity));
-		when(productGateway.saveEntity(any(ProductEntity.class))).thenReturn(productEntity);
+		when(productGateway.save(any(ProductEntity.class))).thenReturn(productEntity);
 
 		ProductVariant uv1 = ProductVariant.builder().id(v1Id).sku("V1").stock(20).build();
 		ProductVariant uv2 = ProductVariant.builder().sku("V2").stock(5).build();
@@ -218,7 +218,7 @@ class ProductServiceCoverageTest {
 		when(productGateway.findEntityById(productId)).thenReturn(Optional.of(productEntity));
 		productService.updateImageUrl(productId, "http://new-url.com");
 		assertEquals("http://new-url.com", productEntity.getImageUrl());
-		verify(productGateway).saveEntity(productEntity);
+		verify(productGateway).save(productEntity);
 	}
 
 	@Test
@@ -262,7 +262,7 @@ class ProductServiceCoverageTest {
 	@DisplayName("Deve lidar com categoryId nulo e mudança de categoria")
 	void updateProduct_CategoryChanges() {
 		when(productGateway.findByIdWithLock(productId)).thenReturn(Optional.of(productEntity));
-		when(productGateway.saveEntity(any(ProductEntity.class))).thenReturn(productEntity);
+		when(productGateway.save(any(ProductEntity.class))).thenReturn(productEntity);
 
 		// Nula
 		productService.updateProduct(productId, Product.builder().id(productId).categoryId(null).build(), null);

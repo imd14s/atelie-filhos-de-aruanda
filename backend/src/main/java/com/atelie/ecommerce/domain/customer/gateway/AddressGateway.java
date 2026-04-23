@@ -16,7 +16,7 @@ public interface AddressGateway {
 	Optional<UserAddress> findById(UUID addressId);
 
 	/** Salva ou atualiza um endereço. */
-	UserAddress saveEntity(UserAddress address);
+	UserAddress save(UserAddress address);
 
 	/** Remove todos os endereços associados a um usuário. */
 	void deleteByUserId(UUID userId);

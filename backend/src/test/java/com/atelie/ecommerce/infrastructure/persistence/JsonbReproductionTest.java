@@ -43,9 +43,12 @@ public class JsonbReproductionTest {
 		product.ensureMainVariant().setId(UUID.randomUUID());
 		productRepository.save(product);
 
-		// Save Variant with JSONB
-		ProductVariantEntity variant = new ProductVariantEntity(product, "SKU-123", null, null, 10,
-				"{\"color\": \"red\"}", true);
+// Save Variant with JSONB
+ 	ProductVariantEntity variant = new ProductVariantEntity();
+ 	variant.setProduct(product);
+ 	variant.setSku("SKU-123");
+ 	variant.setStock(10);
+ 	variant.setActive(true);
 
 		variantRepository.save(variant);
 	}

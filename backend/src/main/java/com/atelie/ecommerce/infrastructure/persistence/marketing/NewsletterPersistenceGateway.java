@@ -51,7 +51,7 @@ repository.deleteById(recordId);
 }
 
 	@Override
-	public NewsletterSubscriber saveEntity(NewsletterSubscriber subscriber) {
+	public NewsletterSubscriber save(NewsletterSubscriber subscriber) {
 		NewsletterSubscriberEntity entity = mapper.toEntity(subscriber);
 		return mapper.toDomain(repository.save(entity));
 	}
@@ -84,7 +84,7 @@ repository.deleteById(recordId);
 	}
 
 	@Override
-	public NewsletterSubscriberEntity saveEntity(NewsletterSubscriberEntity entity) {
+	public NewsletterSubscriberEntity save(NewsletterSubscriberEntity entity) {
 		return repository.save(entity);
 	}
 }

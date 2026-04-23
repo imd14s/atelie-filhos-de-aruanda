@@ -47,7 +47,7 @@ public class JpaSystemConfigGateway implements SystemConfigGateway {
 
 	@Override
 	@CacheEvict(value = "systemConfigs", key = "#config.configKey()")
-	public void saveEntity(SystemConfig config) {
+	public void save(SystemConfig config) {
 		SystemConfigEntity entity = SystemConfigEntity.builder().configKey(config.configKey())
 				.configValue(config.value()).build();
 		repository.save(entity);

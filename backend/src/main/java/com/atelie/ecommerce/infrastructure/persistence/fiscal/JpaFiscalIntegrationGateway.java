@@ -31,7 +31,7 @@ public class JpaFiscalIntegrationGateway implements FiscalIntegrationGateway {
 	}
 
 	@Override
-	public FiscalIntegration saveEntity(FiscalIntegration integration) {
+	public FiscalIntegration save(FiscalIntegration integration) {
 		FiscalIntegrationEntity entity = repository.findByProviderName(integration.providerName()).orElseGet(() -> {
 			FiscalIntegrationEntity newEntity = new FiscalIntegrationEntity();
 			newEntity.setId(integration.id() != null ? integration.id() : UUID.randomUUID());

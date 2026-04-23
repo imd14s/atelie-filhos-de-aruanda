@@ -16,7 +16,7 @@ public interface EmailSignatureGateway {
 
 Optional<EmailSignature> findById(UUID identifier);
 
-EmailSignature saveEntity(EmailSignature emailSignature);
+EmailSignature save(EmailSignature emailSignature);
 
 void deleteById(UUID identifier);
 }

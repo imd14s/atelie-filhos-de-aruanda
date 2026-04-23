@@ -91,7 +91,7 @@ class SubscriptionPlanServiceTest {
 			return saved;
 		});
 
-		SubscriptionPlan result = planService.save(domain, null);
+		SubscriptionPlan result = planService.savePlan(domain, null);
 
 		assertNotNull(result);
 	}

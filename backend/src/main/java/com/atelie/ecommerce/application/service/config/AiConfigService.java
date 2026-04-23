@@ -47,6 +47,6 @@ public class AiConfigService {
 
 	@Transactional
 	public AiConfig saveConfig(AiConfig config) {
-		return aiConfigGateway.saveEntity(config);
+		return aiConfigGateway.save(config);
 	}
 }

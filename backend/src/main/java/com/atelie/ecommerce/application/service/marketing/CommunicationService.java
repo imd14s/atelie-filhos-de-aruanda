@@ -164,7 +164,7 @@ public class CommunicationService {
 						: EmailQueue.EmailStatus.PENDING)
 				.type(type.name()).signatureId(signatureId).build();
 
-		EmailQueue savedEmail = emailQueueGateway.saveEntity(email);
+		EmailQueue savedEmail = emailQueueGateway.save(email);
 
 		log.info("E-mail de automação {} enfileirado para {} com ID {}", type, recipient, savedEmail.getId());
 
@@ -177,14 +177,14 @@ public class CommunicationService {
 				savedEmail.setStatus(EmailQueue.EmailStatus.SENT);
 				savedEmail.setSentAt(LocalDateTime.now());
 				savedEmail.setLastAttemptAt(LocalDateTime.now());
-				emailQueueGateway.saveEntity(savedEmail);
+				emailQueueGateway.save(savedEmail);
 				log.info("Envio síncrono imediato concluído para {}", recipient);
         } catch (Exception exception) {
             log.error("Falha no envio imediato para {}: {}. O e-mail voltará para PENDING para o Job.", recipient,
                     exception.getMessage());
             savedEmail.setStatus(EmailQueue.EmailStatus.PENDING);
             savedEmail.setLastError(exception.getMessage());
-				emailQueueGateway.saveEntity(savedEmail);
+				emailQueueGateway.save(savedEmail);
 			}
 		}
 	}

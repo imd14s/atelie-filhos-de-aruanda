@@ -67,7 +67,7 @@ public class NewsletterControllerIntegrationTest {
 		// Seed a user
 		User user = User.builder().email("test@example.com").name("Test User").password("password").role(Role.CUSTOMER)
 				.emailVerified(true).active(true).build();
-		userGateway.saveEntity(user);
+		userGateway.save(user);
 
 		// Seed a template
 		EmailTemplateEntity template = new EmailTemplateEntity();

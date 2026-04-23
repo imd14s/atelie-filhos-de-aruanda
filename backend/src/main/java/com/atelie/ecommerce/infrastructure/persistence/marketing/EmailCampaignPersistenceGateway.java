@@ -39,7 +39,7 @@ public class EmailCampaignPersistenceGateway implements EmailCampaignGateway {
 	}
 
 	@Override
-	public EmailCampaign saveEntity(EmailCampaign emailCampaign) {
+	public EmailCampaign save(EmailCampaign emailCampaign) {
 		EmailCampaignEntity entity = mapper.toEntity(emailCampaign);
 		return mapper.toDomain(repository.save(entity));
 	}

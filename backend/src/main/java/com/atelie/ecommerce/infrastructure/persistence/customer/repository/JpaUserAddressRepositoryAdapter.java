@@ -39,7 +39,7 @@ public class JpaUserAddressRepositoryAdapter implements UserAddressRepository {
 	}
 
 	@Override
-	public UserAddress saveEntity(UserAddress address) {
+	public UserAddress save(UserAddress address) {
 		UserAddressEntity entity = toEntity(address);
 		return toDomain(jpaRepository.save(entity));
 	}

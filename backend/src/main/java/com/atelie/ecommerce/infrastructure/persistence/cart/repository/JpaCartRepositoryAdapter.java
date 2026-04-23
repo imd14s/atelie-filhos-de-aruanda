@@ -38,7 +38,7 @@ public class JpaCartRepositoryAdapter implements CartRepository {
 	}
 
 	@Override
-	public Cart saveEntity(Cart cart) {
+	public Cart save(Cart cart) {
 		CartEntity entity = toEntity(cart);
 		CartEntity saved = jpaCartRepository.save(entity);
 		return toDomain(saved);

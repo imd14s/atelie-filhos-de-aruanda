@@ -109,7 +109,7 @@ class ProductServiceIntegrityTest {
 				.variants(variants).build();
 
 		ArgumentCaptor<ProductEntity> saveCaptor = ArgumentCaptor.forClass(ProductEntity.class);
-		when(productGateway.saveEntity(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+		when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
 		Product created = productService.saveProduct(productRequest, null);
 
@@ -117,7 +117,7 @@ class ProductServiceIntegrityTest {
 		assertEquals(4, created.getVariants().size());
 
 		// 2. EDIÇÃO: Capturar entidade salva e preparar para update
-		verify(productGateway).saveEntity(saveCaptor.capture());
+		verify(productGateway).save(saveCaptor.capture());
 		ProductEntity existingEntity = saveCaptor.getValue();
 		UUID productId = existingEntity.getId();
 
@@ -127,7 +127,7 @@ class ProductServiceIntegrityTest {
 		reset(productGateway);
 
 		when(productGateway.findByIdWithLock(productId)).thenReturn(Optional.of(existingEntity));
-		when(productGateway.saveEntity(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+		when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
 		// Construir variantes atualizadas usando IDs da entidade
 		List<ProductVariant> updatedVariants = new ArrayList<>();

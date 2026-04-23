@@ -86,7 +86,7 @@ public class MercadoPagoCustomerClient {
 				if (results.get(0).has("id")) {
 					String customerId = results.get(0).get("id").asText();
 					user.setMpCustomerId(customerId);
-					userRepository.saveEntity(user);
+					userRepository.save(user);
 					return customerId;
 				}
 			}
@@ -110,7 +110,7 @@ public class MercadoPagoCustomerClient {
 			if (createResponse != null && createResponse.has("id")) {
 				String customerId = createResponse.get("id").asText();
 				user.setMpCustomerId(customerId);
-				userRepository.saveEntity(user);
+				userRepository.save(user);
 				return customerId;
 			}
 		} catch (Exception exception) {

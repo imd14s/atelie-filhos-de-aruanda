@@ -67,7 +67,7 @@ public class JpaServiceProviderGateway extends BaseCachingGateway implements Ser
 
 	@Override
 	@Transactional
-	public ServiceProvider saveEntity(ServiceProvider provider) {
+	public ServiceProvider save(ServiceProvider provider) {
 		var entity = mapper.toEntity(provider);
 		var saved = repository.save(entity);
 		refresh();

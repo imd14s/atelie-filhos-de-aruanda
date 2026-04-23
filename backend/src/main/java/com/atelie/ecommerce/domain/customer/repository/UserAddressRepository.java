@@ -13,7 +13,7 @@ public interface UserAddressRepository {
 
 	List<UserAddress> findByUserIdAndIsDefaultTrue(UUID userId);
 
-	UserAddress saveEntity(UserAddress address);
+	UserAddress save(UserAddress address);
 
 	void deleteById(UUID identifier);
 }

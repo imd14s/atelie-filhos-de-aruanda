@@ -40,7 +40,7 @@ public class ProductSubscriptionService {
 				.frequencyDays(freq).nextDelivery(LocalDate.now().plusDays(freq)).status("ACTIVE")
 				.price(product.getPrice()).createdAt(LocalDateTime.now()).build();
 
-		return subscriptionGateway.saveEntity(subscription);
+		return subscriptionGateway.save(subscription);
 	}
 
 	public ProductSubscription updateStatus(UUID userId, UUID subscriptionId, String status, boolean isAdmin) {
@@ -54,6 +54,6 @@ public class ProductSubscriptionService {
 		subscription.setStatus(status);
 		subscription.setUpdatedAt(LocalDateTime.now());
 
-		return subscriptionGateway.saveEntity(subscription);
+		return subscriptionGateway.save(subscription);
 	}
 }

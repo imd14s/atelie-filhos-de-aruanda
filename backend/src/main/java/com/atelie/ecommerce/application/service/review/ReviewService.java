@@ -52,7 +52,7 @@ public class ReviewService {
 				.createdAt(LocalDateTime.now()).approved(false) // Pendente de moderação
 				.mediaUrls(mediaUrls).build();
 
-		Review savedReview = reviewRepository.saveEntity(review);
+		Review savedReview = reviewRepository.save(review);
 
 		// 4. Staff Notification
 		try {
@@ -143,7 +143,7 @@ public class ReviewService {
 				.orElseThrow(() -> new NotFoundException("Avaliação não encontrada."));
 
 		Review updated = review.approve();
-		reviewRepository.saveEntity(updated);
+		reviewRepository.save(updated);
 	}
 
 	@Transactional
@@ -153,7 +153,7 @@ public class ReviewService {
 
 		Review updated = review.withReply(reply);
 		// Note: You might want to also approve it here if not already approved
-		reviewRepository.saveEntity(updated);
+		reviewRepository.save(updated);
 	}
 
 	@Transactional

@@ -21,13 +21,21 @@ public class ShippingQuoteRequest {
 
 	private List<ShippingItem> items;
 
-	public String getCepCode() {
-		return cepCode;
-	}
+public String getCepCode() {
+ 		return cepCode;
+ 	}
 
-	public void setCepCode(String cepCode) {
-		this.cepCode = cepCode;
-	}
+ 	public void setCepCode(String cepCode) {
+ 		this.cepCode = cepCode;
+ 	}
+
+ 	public void setCep(String cep) {
+ 		this.cepCode = cep;
+ 	}
+
+ 	public String getCep() {
+ 		return cepCode;
+ 	}
 
 	public BigDecimal getSubtotal() {
 		return subtotal;

@@ -13,5 +13,5 @@ public interface ProductVariantRepository {
 
 	List<ProductVariant> findByProductId(UUID productId);
 
-	ProductVariant saveEntity(ProductVariant variant);
+	ProductVariant save(ProductVariant variant);
 }

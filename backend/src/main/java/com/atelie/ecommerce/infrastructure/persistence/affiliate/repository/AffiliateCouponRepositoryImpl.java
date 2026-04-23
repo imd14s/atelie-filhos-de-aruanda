@@ -35,7 +35,7 @@ public class AffiliateCouponRepositoryImpl implements AffiliateCouponRepository 
 	}
 
 	@Override
-	public AffiliateCoupon saveEntity(AffiliateCoupon coupon) {
+	public AffiliateCoupon save(AffiliateCoupon coupon) {
 		AffiliateCouponEntity entity = mapper.toEntity(coupon);
 		return mapper.toDomain(jpaRepository.save(entity));
 	}

@@ -7,7 +7,7 @@ import com.atelie.ecommerce.domain.marketing.model.AbandonedCartConfig;
 public interface AbandonedCartGateway {
 	Optional<AbandonedCartConfig> findFirst();
 
-	AbandonedCartConfig saveEntity(AbandonedCartConfig config);
+	AbandonedCartConfig save(AbandonedCartConfig config);
 
 	void deleteAll();
 }

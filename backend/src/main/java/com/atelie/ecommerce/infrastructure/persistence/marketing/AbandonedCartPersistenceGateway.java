@@ -24,7 +24,7 @@ public class AbandonedCartPersistenceGateway implements AbandonedCartGateway {
 	}
 
 	@Override
-	public AbandonedCartConfig saveEntity(AbandonedCartConfig config) {
+	public AbandonedCartConfig save(AbandonedCartConfig config) {
 		AbandonedCartConfigEntity entity = mapper.toEntity(config);
 		return mapper.toDomain(repository.save(entity));
 	}

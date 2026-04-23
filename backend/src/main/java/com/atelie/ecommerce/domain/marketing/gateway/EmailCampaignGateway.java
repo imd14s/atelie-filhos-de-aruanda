@@ -16,7 +16,7 @@ public interface EmailCampaignGateway {
 
 Optional<EmailCampaign> findById(UUID identifier);
 
-EmailCampaign saveEntity(EmailCampaign emailCampaign);
+EmailCampaign save(EmailCampaign emailCampaign);
 
 void deleteById(UUID identifier);
 

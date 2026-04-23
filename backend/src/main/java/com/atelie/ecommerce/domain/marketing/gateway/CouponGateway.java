@@ -22,7 +22,7 @@ List<Coupon> findMyCoupons(UUID userId);
 org.springframework.data.domain.Page<Coupon> findMyCoupons(UUID userId,
 org.springframework.data.domain.Pageable pageable);
 
-Coupon saveEntity(Coupon coupon);
+Coupon save(Coupon coupon);
 
 void deleteById(UUID identifier);
 

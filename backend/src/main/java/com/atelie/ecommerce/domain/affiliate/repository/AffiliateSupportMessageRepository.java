@@ -13,5 +13,5 @@ public interface AffiliateSupportMessageRepository {
 
 	List<AffiliateSupportMessage> findByAffiliateIdOrderByCreatedAtDesc(UUID affiliateId);
 
-	AffiliateSupportMessage saveEntity(AffiliateSupportMessage message);
+	AffiliateSupportMessage save(AffiliateSupportMessage message);
 }

@@ -15,21 +15,32 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ProductVariant {
-	private UUID id;
-	private UUID productId;
-	private String sku;
-	private String gtin;
-	private String name;
-	private String description;
-	private BigDecimal price;
-	private BigDecimal originalPrice;
-	private Integer stock;
-	private String color;
-	private String size;
-	private Boolean active;
-	private Boolean isMain;
-	private String imageUrl;
-	private List<ProductMedia> media;
+ 	private UUID id;
+ 	private UUID productId;
+ 	private String sku;
+ 	private String gtin;
+ 	private String name;
+ 	private String description;
+ 	private BigDecimal price;
+ 	private BigDecimal originalPrice;
+ 	private Integer stock;
+ 	private String color;
+ 	private String size;
+ 	private Boolean active;
+ 	private Boolean isMain;
+ 	private String imageUrl;
+ 	private List<ProductMedia> media;
+
+ 	public static ProductVariantBuilder builder() {
+ 		return new ProductVariantBuilder();
+ 	}
+
+ 	public static class ProductVariantBuilder {
+ 		public ProductVariantBuilder variantId(UUID variantId) {
+ 			this.id = variantId;
+ 			return this;
+ 		}
+ 	}
 
 	public List<String> getImages() {
 		if (media == null)

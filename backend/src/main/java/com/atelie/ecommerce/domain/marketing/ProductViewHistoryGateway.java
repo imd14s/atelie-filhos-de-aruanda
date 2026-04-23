@@ -43,7 +43,7 @@ public interface ProductViewHistoryGateway {
 	 *            ID do produto visualizado.
 	 * @return O registro de visualização salvo.
 	 */
-	ProductViewHistory saveEntity(UUID userId, UUID productId);
+	ProductViewHistory save(UUID userId, UUID productId);
 
 	/**
 	 * Limpa todo o histórico de visualização de um usuário.

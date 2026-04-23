@@ -30,7 +30,7 @@ public class CleanupJob {
 	@Scheduled(cron = "0 0 * * * *")
 	@Transactional
 	public void cleanupUnverified() {
-		String waitTime = configService.getValue("SECURITY_UNVERIFIED_WAIT_TIME", "24h");
+		String waitTime = configService.get("SECURITY_UNVERIFIED_WAIT_TIME", "24h");
 		int hours;
 		switch (waitTime) {
 			case "48h" :

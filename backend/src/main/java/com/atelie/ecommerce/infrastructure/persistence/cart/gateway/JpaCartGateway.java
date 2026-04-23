@@ -37,7 +37,7 @@ public class JpaCartGateway implements CartGateway {
 
 	@Override
 	@Transactional
-	public Cart saveEntity(Cart cart) {
+	public Cart save(Cart cart) {
 		UserEntity user = userRepository.findById(cart.getUserId())
 				.orElseThrow(() -> new IllegalArgumentException("Usuário não encontrado: " + cart.getUserId()));
 

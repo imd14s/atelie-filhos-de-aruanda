@@ -71,7 +71,7 @@ class InventoryServiceDDTTest {
 		} else {
 			inventoryService.addMovement(scenario.variantId(), scenario.type(), scenario.quantity(), scenario.reason(),
 					scenario.source());
-			verify(inventoryGateway).saveEntity(scenario.variantId(), scenario.type(), scenario.quantity(),
+			verify(inventoryGateway).save(scenario.variantId(), scenario.type(), scenario.quantity(),
 					scenario.reason(), scenario.source());
 		}
 	}

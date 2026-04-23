@@ -11,7 +11,7 @@ public interface ProductRepository {
 
 	List<Product> findAll();
 
-	Product saveEntity(Product product);
+	Product save(Product product);
 
 	void deleteById(UUID productId);
 }

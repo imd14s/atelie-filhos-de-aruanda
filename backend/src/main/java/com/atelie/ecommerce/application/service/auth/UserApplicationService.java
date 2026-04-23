@@ -32,14 +32,14 @@ public class UserApplicationService {
 		userRepository.findByEmail(email).ifPresentOrElse(existingUser -> {
 			existingUser.setPassword(passwordEncoder.encode(password));
 			existingUser.setRole(Role.ADMIN);
-			userRepository.saveEntity(existingUser);
+			userRepository.save(existingUser);
 			log.info("🔒 Usuário Admin ('{}') sincronizado via UserApplicationService.", email);
 		}, () -> {
 			User firstAdmin = User.builder().name("Administrator").email(email)
 					.password(passwordEncoder.encode(password)).role(Role.ADMIN).emailVerified(true).active(true)
 					.build();
 
-			userRepository.saveEntity(firstAdmin);
+			userRepository.save(firstAdmin);
 			log.info("🚀 Primeiro Usuário Admin ('{}') criado via UserApplicationService.", email);
 		});
 	}

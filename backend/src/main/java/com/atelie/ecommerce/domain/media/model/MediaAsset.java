@@ -12,20 +12,31 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class MediaAsset {
-	private Long assetId;
+ private Long assetId;
 
-	public Long getId() {
-		return assetId;
-	}
+ public Long getId() {
+  return assetId;
+ }
 
-	public void setId(Long id) {
-		this.assetId = id;
-	}
-	private String storageKey;
-	private String originalFilename;
-	private String mimeType;
-	private Long sizeBytes;
-	private boolean isPublic;
-	private String type; // IMAGE, VIDEO
-	private Instant createdAt;
+ public void setId(Long id) {
+  this.assetId = id;
+ }
+ 	private String storageKey;
+ 	private String originalFilename;
+ 	private String mimeType;
+ 	private Long sizeBytes;
+ 	private boolean isPublic;
+ 	private String type; // IMAGE, VIDEO
+ 	private Instant createdAt;
+
+ public static MediaAssetBuilder builder() {
+  return new MediaAssetBuilder();
+ }
+
+ public static class MediaAssetBuilder {
+  public MediaAssetBuilder id(Long id) {
+   this.assetId = id;
+   return this;
+  }
+ }
 }

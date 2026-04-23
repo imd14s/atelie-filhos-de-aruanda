@@ -23,7 +23,7 @@ public class JpaAuditGateway implements AuditGateway {
 	private final JpaAuditLogRepository auditLogRepository;
 
 	@Override
-	public void saveEntity(AuditLog auditLog) {
+	public void save(AuditLog auditLog) {
 		AuditLogEntity entity = AuditLogEntity.builder().action(auditLog.getAction()).resource(auditLog.getResource())
 				.resourceId(auditLog.getResourceId()).details(auditLog.getDetails()).performedByUserId(auditLog.getPerformedByUserId())
 				.performedByUserName(auditLog.getPerformedByUserName()).performedByUserEmail(auditLog.getPerformedByUserEmail())

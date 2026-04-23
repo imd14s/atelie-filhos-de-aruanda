@@ -65,7 +65,7 @@ class CartServiceTest {
 			when(cartGateway.findByUserId(userId)).thenReturn(Optional.empty());
 			if (userExists) {
 				when(userRepository.findById(userId)).thenReturn(Optional.of(User.builder().id(userId).build()));
-				when(cartGateway.saveEntity(any())).thenAnswer(i -> i.getArguments()[0]);
+				when(cartGateway.save(any())).thenAnswer(i -> i.getArguments()[0]);
 			} else {
 				when(userRepository.findById(userId)).thenReturn(Optional.empty());
 			}
@@ -122,7 +122,7 @@ class CartServiceTest {
 		if (expectedException != null) {
 			assertThrows(expectedException, () -> cartService.syncCart(request));
 		} else {
-			when(cartGateway.saveEntity(any())).thenAnswer(i -> i.getArguments()[0]);
+			when(cartGateway.save(any())).thenAnswer(i -> i.getArguments()[0]);
 			Cart result = cartService.syncCart(request);
 			assertEquals(itemCount, result.getItems().size());
 			if (itemCount > 0) {
@@ -153,6 +153,6 @@ class CartServiceTest {
 		cartService.clearCart(userId);
 
 		assertTrue(cart.getItems().isEmpty());
-		verify(cartGateway).saveEntity(cart);
+		verify(cartGateway).save(cart);
 	}
 }

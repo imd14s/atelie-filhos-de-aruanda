@@ -33,9 +33,9 @@
 </module>
 
 <!-- Method names must be camelCase (min 3 chars) -->
-    <!-- Allow 'run' for Spring Boot CommandLineRunner/ApplicationRunner and 'log' -->
+    <!-- Allow 'run' for Spring Boot CommandLineRunner/ApplicationRunner, 'log' and 'id' for builders -->
     <module name="MethodName">
-      <property name="format" value="^([a-z][a-zA-Z0-9]{2,}|run)$"/>
+      <property name="format" value="^([a-z][a-zA-Z0-9]{2,}|run|id)$"/>
     </module>
 
 <!-- Local variable names must be camelCase (min 4 chars or whitelist) -->

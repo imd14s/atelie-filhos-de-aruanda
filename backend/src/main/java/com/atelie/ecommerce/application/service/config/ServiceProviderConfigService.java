@@ -42,7 +42,7 @@ public class ServiceProviderConfigService {
 				.version(current.map(existing -> existing.getVersion() + 1).orElse(1)).updatedAt(LocalDateTime.now()).active(true)
 				.build();
 
-		ServiceProviderConfig saved = gateway.saveEntity(config);
+		ServiceProviderConfig saved = gateway.save(config);
 		gateway.refresh();
 		return saved;
 	}

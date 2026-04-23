@@ -144,14 +144,14 @@ class AiConfigServiceDDTTest {
 		AiConfig savedConfig = AiConfig.builder().id(UUID.randomUUID()).nomeIa("Claude").prePrompt("You are Claude")
 				.createdAt(LocalDateTime.now()).build();
 
-		when(aiConfigGateway.saveEntity(config)).thenReturn(savedConfig);
+		when(aiConfigGateway.save(config)).thenReturn(savedConfig);
 
 		AiConfig result = aiConfigService.saveConfig(config);
 
 		assertNotNull(result);
 		assertNotNull(result.getId());
 		assertEquals("Claude", result.getNomeIa());
-		verify(aiConfigGateway).saveEntity(config);
+		verify(aiConfigGateway).save(config);
 	}
 
 	@Test

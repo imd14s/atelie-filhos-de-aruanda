@@ -13,7 +13,7 @@ public interface AffiliateRepository {
 
 	Optional<Affiliate> findByCode(String code);
 
-	Affiliate saveEntity(Affiliate affiliate);
+	Affiliate save(Affiliate affiliate);
 
 	boolean existsByUserId(UUID userId);
 

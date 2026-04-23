@@ -50,7 +50,7 @@ public class DynamicConfigService {
 		log.debug("A atualização manual de configurações não é mais necessária (Spring Cache ativo).");
 	}
 
-	public String getValue(String configKey, String defaultValue) {
+	public String get(String configKey, String defaultValue) {
 		String configValue = getString(configKey);
 		return configValue != null ? configValue : defaultValue;
 	}

@@ -113,7 +113,7 @@ class ProductServiceTest {
 		if (expectedException == null) {
 			ProductEntity savedEntity = new ProductEntity();
 			savedEntity.setId(UUID.randomUUID());
-			when(productGateway.saveEntity(any(ProductEntity.class))).thenReturn(savedEntity);
+			when(productGateway.save(any(ProductEntity.class))).thenReturn(savedEntity);
 			when(persistenceMapper.toDomain(any(ProductEntity.class)))
 					.thenReturn(Product.builder().id(savedEntity.getId()).name(productName).build());
 		}
@@ -144,7 +144,7 @@ class ProductServiceTest {
 		ProductEntity existingEntity = ProductEntity.builder().id(productId).active(true).build();
 
 		when(productGateway.findByIdWithLock(productId)).thenReturn(Optional.of(existingEntity));
-		when(productGateway.saveEntity(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+		when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 		when(persistenceMapper.toDomain(any(ProductEntity.class)))
 				.thenReturn(Product.builder().id(productId).name("Updated Name").parentVariantId(newParentId).build());
 

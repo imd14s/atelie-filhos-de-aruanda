@@ -47,7 +47,7 @@ public class JpaUserRepositoryAdapter implements UserRepository {
 	}
 
 	@Override
-	public User saveEntity(User user) {
+	public User save(User user) {
 		UserEntity entity = toEntity(user);
 		UserEntity saved = jpaUserRepository.save(entity);
 		return toDomain(saved);

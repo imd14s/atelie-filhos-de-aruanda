@@ -66,7 +66,7 @@ void deleteById(UUID identifier);
 	 *            Modelo de domínio do inscrito.
 	 * @return O inscrito salvo.
 	 */
-	NewsletterSubscriber saveEntity(NewsletterSubscriber subscriber);
+	NewsletterSubscriber save(NewsletterSubscriber subscriber);
 
 	/** Remove todos os inscritos (uso em testes). */
 	void deleteAll();
@@ -92,5 +92,5 @@ void deleteById(UUID identifier);
 	Optional<NewsletterSubscriberEntity> findEntityByVerificationToken(String token);
 
 	/** Salva a entidade de infraestrutura (transição). */
-	NewsletterSubscriberEntity saveEntity(NewsletterSubscriberEntity entity);
+	NewsletterSubscriberEntity save(NewsletterSubscriberEntity entity);
 }

@@ -48,7 +48,7 @@ public class JpaServiceRoutingRuleGateway extends BaseCachingGateway implements 
 	}
 
 	@Override
-	public ServiceRoutingRule saveEntity(ServiceRoutingRule rule) {
+	public ServiceRoutingRule save(ServiceRoutingRule rule) {
 		ServiceRoutingRuleEntity entity = new ServiceRoutingRuleEntity();
 		if (rule.id() != null) {
 			entity = repository.findById(rule.id()).orElse(entity);

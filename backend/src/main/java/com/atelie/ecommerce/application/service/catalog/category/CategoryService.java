@@ -68,12 +68,20 @@ public class CategoryService {
 		}
 	}
 
-	@Cacheable("categories")
-	public List<com.atelie.ecommerce.domain.catalog.model.Category> listAll() {
-		return repository.findAll().stream().map(this::mapToDomain).collect(java.util.stream.Collectors.toList());
-	}
+@Cacheable("categories")
+ 	public List<com.atelie.ecommerce.domain.catalog.model.Category> listAll() {
+ 		return repository.findAll().stream().map(this::mapToDomain).collect(java.util.stream.Collectors.toList());
+ 	}
 
-	public Page<com.atelie.ecommerce.domain.catalog.model.Category> listAll(Pageable pageable) {
+ 	public List<com.atelie.ecommerce.domain.catalog.model.Category> list() {
+ 		return listAll();
+ 	}
+
+ 	public Page<com.atelie.ecommerce.domain.catalog.model.Category> list(Pageable pageable) {
+ 		return listAll(pageable);
+ 	}
+
+ 	public Page<com.atelie.ecommerce.domain.catalog.model.Category> listAll(Pageable pageable) {
 		return repository.findAll(pageable).map(this::mapToDomain);
 	}
 

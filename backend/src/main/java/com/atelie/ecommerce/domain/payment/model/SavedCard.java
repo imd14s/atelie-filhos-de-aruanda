@@ -18,19 +18,30 @@ import lombok.With;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SavedCard implements Serializable {
-	private String cardId;
+ 	private String cardId;
 
-	public String getId() {
-		return cardId;
-	}
-	private String lastFourDigits;
-	private String issuerName;
-	private String paymentMethodId;
-	private String thumbnail;
-	private Integer expirationMonth;
-	private Integer expirationYear;
+ 	public String getId() {
+ 		return cardId;
+ 	}
+ 	private String lastFourDigits;
+ 	private String issuerName;
+ 	private String paymentMethodId;
+ 	private String thumbnail;
+ 	private Integer expirationMonth;
+ 	private Integer expirationYear;
 
-	// Indica se houve erro no processamento do cartão no gateway
-	private boolean error;
-	private String message;
-}
+ 	// Indica se houve erro no processamento do cartão no gateway
+ 	private boolean error;
+ 	private String message;
+
+ 	public static SavedCardBuilder builder() {
+ 		return new SavedCardBuilder();
+ 	}
+
+ 	public static class SavedCardBuilder {
+ 		public SavedCardBuilder id(String id) {
+ 			this.cardId = id;
+ 			return this;
+ 		}
+ 	}
+ }

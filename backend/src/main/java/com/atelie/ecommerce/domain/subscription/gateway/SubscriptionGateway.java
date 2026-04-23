@@ -11,7 +11,7 @@ import com.atelie.ecommerce.domain.subscription.model.Subscription;
  * Desacopla a aplicação da persistência JPA.
  */
 public interface SubscriptionGateway {
-	Subscription saveEntity(Subscription subscription);
+	Subscription save(Subscription subscription);
 
 	Optional<Subscription> findById(UUID id);
 

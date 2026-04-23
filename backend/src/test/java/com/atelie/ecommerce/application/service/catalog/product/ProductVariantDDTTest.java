@@ -204,11 +204,11 @@ public class ProductVariantDDTTest {
 		if (scenario.shouldFail()) {
 			// Para cenários que devem falhar, não mockamos save pois a validação deve
 			// falhar antes
-			lenient().when(productGateway.saveEntity(any(ProductEntity.class)))
+			lenient().when(productGateway.save(any(ProductEntity.class)))
 					.thenThrow(new IllegalArgumentException("Validação falhou: " + scenario.expectedErrorPattern()));
 		} else {
 			// Para cenários de sucesso
-			when(productGateway.saveEntity(any(ProductEntity.class))).thenAnswer(inv -> {
+			when(productGateway.save(any(ProductEntity.class))).thenAnswer(inv -> {
 				ProductEntity saved = inv.getArgument(0);
 				saved.setId(UUID.randomUUID());
 				// Ensure variants have IDs
@@ -236,13 +236,13 @@ public class ProductVariantDDTTest {
 
 			// Validações específicas baseadas no cenário
 			if (scenario.description().contains("SKU em branco")) {
-				verify(productGateway, atLeastOnce()).saveEntity(
+				verify(productGateway, atLeastOnce()).save(
 						argThat((ProductEntity entity) -> entity.getVariants() != null && entity.getVariants().stream()
 								.anyMatch(v -> v.getSku() != null && !v.getSku().trim().isEmpty())));
 			}
 
 			// Verificar constraint de variante principal
-			verify(productGateway, atLeastOnce()).saveEntity(argThat((ProductEntity entity) -> {
+			verify(productGateway, atLeastOnce()).save(argThat((ProductEntity entity) -> {
 				if (entity.getVariants() == null)
 					return false;
 				long mainCount = entity.getVariants().stream().filter(v -> v.getIsMain() != null && v.getIsMain())

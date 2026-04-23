@@ -15,7 +15,7 @@ public interface CartGateway {
 	Optional<Cart> findByUserId(UUID userId);
 
 	/** Salva ou atualiza um carrinho. */
-	Cart saveEntity(Cart cart);
+	Cart save(Cart cart);
 
 	/** Remove o carrinho associado a um usuário. */
 	void deleteByUserId(UUID userId);

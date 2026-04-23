@@ -118,7 +118,7 @@ if (cache.containsKey(cacheKey)) {
 	}
 
 	@Override
-	public com.atelie.ecommerce.domain.service.model.ServiceProviderConfig saveEntity(
+	public com.atelie.ecommerce.domain.service.model.ServiceProviderConfig save(
 			com.atelie.ecommerce.domain.service.model.ServiceProviderConfig config) {
 		com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderConfigEntity entity = new com.atelie.ecommerce.infrastructure.persistence.service.model.ServiceProviderConfigEntity();
 		if (config.getId() != null) {
@@ -140,7 +140,7 @@ if (cache.containsKey(cacheKey)) {
 	@Override
 	public com.atelie.ecommerce.domain.service.model.ServiceProviderConfig saveConfig(
 			com.atelie.ecommerce.domain.service.model.ServiceProviderConfig config) {
-		return saveEntity(config);
+		return save(config);
 	}
 
 	private com.atelie.ecommerce.domain.service.model.ServiceProviderConfig toDomain(

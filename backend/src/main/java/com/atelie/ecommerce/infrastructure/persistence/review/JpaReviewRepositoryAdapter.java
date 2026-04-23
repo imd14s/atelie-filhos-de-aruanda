@@ -26,7 +26,7 @@ public class JpaReviewRepositoryAdapter implements ReviewRepository {
 	private final EntityManager entityManager;
 
 	@Override
-	public Review saveEntity(Review review) {
+	public Review save(Review review) {
 		ReviewEntity entity = mapper.toEntity(review, entityManager);
 		ReviewEntity saved = jpaReviewRepository.save(entity);
 		return mapper.toDomain(saved);

@@ -12,7 +12,7 @@ import com.atelie.ecommerce.domain.audit.model.AuditLog;
 public interface AuditGateway {
 
 	/** Salva um novo registro de auditoria. */
- void saveEntity(AuditLog auditLog);
+ void save(AuditLog auditLog);
 
 	/** Retorna todos os logs de auditoria. */
 	List<AuditLog> findAll();

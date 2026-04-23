@@ -35,7 +35,7 @@ public class EmailCampaignService {
 	@Transactional
 	public EmailCampaign createCampaign(EmailCampaign campaign) {
 		campaign.setStatus(EmailCampaign.CampaignStatus.PENDING);
-		return campaignGateway.saveEntity(campaign);
+		return campaignGateway.save(campaign);
 	}
 
 	@Transactional
@@ -54,7 +54,7 @@ public class EmailCampaignService {
 		existing.setContent(campaignData.getContent());
 		existing.setSignatureId(campaignData.getSignatureId());
 
-		return campaignGateway.saveEntity(existing);
+		return campaignGateway.save(existing);
 	}
 
 	@Transactional
@@ -88,7 +88,7 @@ public class EmailCampaignService {
 		}
 
 		existing.setStatus(EmailCampaign.CampaignStatus.FAILED);
-		campaignGateway.saveEntity(existing);
+		campaignGateway.save(existing);
 	}
 
 	@Transactional
@@ -104,7 +104,7 @@ public class EmailCampaignService {
 
 		campaign.setTotalRecipients(recipients.size());
 		campaign.setStatus(EmailCampaign.CampaignStatus.SENDING);
-		campaignGateway.saveEntity(campaign);
+		campaignGateway.save(campaign);
 
 		// Fetch signature if present
 		String signatureHtml = "";
@@ -195,13 +195,13 @@ public class EmailCampaignService {
 		systemCampaign.setAudience(audience);
 		systemCampaign.setStatus(EmailCampaign.CampaignStatus.SENDING);
 
-		EmailCampaign saved = campaignGateway.saveEntity(systemCampaign);
+		EmailCampaign saved = campaignGateway.save(systemCampaign);
 
 		List<RecipientInfo> recipients = fetchRecipients(audience);
 		saved.setTotalRecipients(recipients.size());
-		campaignGateway.saveEntity(saved);
+		campaignGateway.save(saved);
 
-		String frontendUrl = configService.getValue("FRONTEND_URL", "http://localhost:5173");
+		String frontendUrl = configService.get("FRONTEND_URL", "http://localhost:5173");
 
 		for (RecipientInfo recipient : recipients) {
 			EmailQueue email = new EmailQueue();
@@ -232,7 +232,7 @@ public class EmailCampaignService {
 			if (totalSent >= campaign.getTotalRecipients()) {
 				campaign.setStatus(EmailCampaign.CampaignStatus.COMPLETED);
 			}
-			campaignGateway.saveEntity(campaign);
+			campaignGateway.save(campaign);
 		});
 	}
 }

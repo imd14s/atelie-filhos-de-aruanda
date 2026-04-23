@@ -6,7 +6,7 @@ import java.util.Optional;
 import com.atelie.ecommerce.domain.crm.model.CustomerMessage;
 
 public interface CustomerMessageRepository {
-	CustomerMessage saveEntity(CustomerMessage message);
+	CustomerMessage save(CustomerMessage message);
 
 	Optional<CustomerMessage> findById(String identifier);
 

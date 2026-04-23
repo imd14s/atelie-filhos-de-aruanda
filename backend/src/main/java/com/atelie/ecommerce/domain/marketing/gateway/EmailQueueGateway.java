@@ -16,7 +16,7 @@ import com.atelie.ecommerce.domain.marketing.model.EmailQueue;
  */
 public interface EmailQueueGateway {
 
-	EmailQueue saveEntity(EmailQueue emailQueue);
+	EmailQueue save(EmailQueue emailQueue);
 
 	void saveAll(List<EmailQueue> emailQueues);
 

@@ -16,5 +16,5 @@ public interface SystemConfigGateway {
 
  void deleteByKey(String configKey);
 
- void saveEntity(SystemConfig config);
+ void save(SystemConfig config);
 }

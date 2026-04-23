@@ -23,7 +23,7 @@ public interface ServiceProviderGateway {
 
 	java.util.Optional<ServiceProvider> findByCode(String code);
 
-	ServiceProvider saveEntity(ServiceProvider provider);
+	ServiceProvider save(ServiceProvider provider);
 
  void deleteById(UUID identifier);
 

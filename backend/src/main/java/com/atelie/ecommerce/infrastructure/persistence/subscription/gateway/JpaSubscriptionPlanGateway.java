@@ -40,7 +40,7 @@ public class JpaSubscriptionPlanGateway implements SubscriptionPlanGateway {
 	}
 
 	@Override
-	public SubscriptionPlan saveEntity(SubscriptionPlan plan) {
+	public SubscriptionPlan save(SubscriptionPlan plan) {
 		SubscriptionPlanEntity entity = toEntity(plan);
 		SubscriptionPlanEntity saved = repository.save(entity);
 		return toDomain(saved);

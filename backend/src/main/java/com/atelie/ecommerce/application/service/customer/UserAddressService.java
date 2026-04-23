@@ -43,7 +43,7 @@ public class UserAddressService {
 			address.setIsDefault(false);
 		}
 
-		return addressRepository.saveEntity(address);
+		return addressRepository.save(address);
 	}
 
 	@Transactional
@@ -69,7 +69,7 @@ public class UserAddressService {
 			existing.setIsDefault(true);
 		}
 
-		return addressRepository.saveEntity(existing);
+		return addressRepository.save(existing);
 	}
 
 	@Transactional
@@ -88,7 +88,7 @@ public class UserAddressService {
 			List<UserAddress> remaining = addressRepository.findByUserId(userId);
 			if (!remaining.isEmpty()) {
 				remaining.get(0).setIsDefault(true);
-				addressRepository.saveEntity(remaining.get(0));
+				addressRepository.save(remaining.get(0));
 			}
 		}
 	}
@@ -97,7 +97,7 @@ public class UserAddressService {
 		List<UserAddress> defaults = addressRepository.findByUserIdAndIsDefaultTrue(userId);
 		for (UserAddress addr : defaults) {
 			addr.setIsDefault(false);
-			addressRepository.saveEntity(addr);
+			addressRepository.save(addr);
 		}
 	}
 }

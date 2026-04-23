@@ -55,7 +55,7 @@ public class StaffNotificationService {
 							.eventType(config.getEventType()).build());
 
 			existing.setEnabled(config.isEnabled());
-			repository.saveEntity(existing);
+			repository.save(existing);
 		}
 	}
 

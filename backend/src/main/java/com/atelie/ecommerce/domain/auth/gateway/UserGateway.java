@@ -36,7 +36,7 @@ public interface UserGateway {
 	 *            Modelo de domínio do usuário.
 	 * @return O usuário salvo.
 	 */
-	User saveEntity(User user);
+	User save(User user);
 
 	/**
 	 * Retorna todos os usuários. Use com cautela.
@@ -70,6 +70,6 @@ public interface UserGateway {
 	Optional<com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity> findEntityByEmail(String email);
 
 	/** Salva a entidade de infraestrutura. */
-	com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity saveEntity(
+	com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity save(
 			com.atelie.ecommerce.infrastructure.persistence.auth.entity.UserEntity entity);
 }

@@ -35,7 +35,7 @@ public class DynamicConfigServiceLegacyWrapper {
 	}
 
 	public String getValue(String configKey, String defaultValue) {
-		return delegate.getValue(configKey, defaultValue);
+		return delegate.get(configKey, defaultValue);
 	}
 
 	public long getLong(String configKey, long defaultValue) {

@@ -20,7 +20,7 @@ public interface UserRepository {
 
 	long countByRoleAndEmailVerifiedTrue(String role);
 
-	User saveEntity(User user);
+	User save(User user);
 
 	List<User> findAll();
 

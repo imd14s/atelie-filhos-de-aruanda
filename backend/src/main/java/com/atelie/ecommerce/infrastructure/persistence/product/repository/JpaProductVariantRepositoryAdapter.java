@@ -38,7 +38,7 @@ public class JpaProductVariantRepositoryAdapter implements ProductVariantReposit
 	}
 
 	@Override
-	public ProductVariant saveEntity(ProductVariant variant) {
+	public ProductVariant save(ProductVariant variant) {
 		ProductVariantEntity entity;
 		if (variant.getId() != null) {
 			entity = jpaProductVariantRepository.findById(variant.getId()).orElseGet(() -> {

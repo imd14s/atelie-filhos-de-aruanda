@@ -10,7 +10,7 @@ import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
 public interface ProductFavoriteGateway {
 	List<ProductFavorite> findByUserId(UUID userId);
 
-	ProductFavorite saveEntity(UUID userId, UUID productId, UUID variantId);
+	ProductFavorite save(UUID userId, UUID productId, UUID variantId);
 
 	void delete(UUID userId, UUID productId, UUID variantId);
 

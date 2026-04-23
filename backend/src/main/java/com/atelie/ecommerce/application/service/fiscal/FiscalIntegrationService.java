@@ -33,10 +33,15 @@ public class FiscalIntegrationService {
 		return fiscalGateway.findAll(pageable);
 	}
 
-	/** Salva ou atualiza uma integração. */
-	@Transactional
-	public FiscalIntegration saveIntegration(FiscalIntegration integration, UserPrincipal principal) {
-		FiscalIntegration saved = fiscalGateway.saveEntity(integration);
+/** Salva ou atualiza uma integração. */
+ 	@Transactional
+ 	public FiscalIntegration save(FiscalIntegration integration, UserPrincipal principal) {
+ 		return saveIntegration(integration, principal);
+ 	}
+
+ 	@Transactional
+ 	public FiscalIntegration saveIntegration(FiscalIntegration integration, UserPrincipal principal) {
+		FiscalIntegration saved = fiscalGateway.save(integration);
 
 		auditService.log(AuditAction.UPDATE, AuditResource.CONFIG, saved.id().toString(),
 				"Integração fiscal salva/atualizada: " + saved.providerName(), principal);

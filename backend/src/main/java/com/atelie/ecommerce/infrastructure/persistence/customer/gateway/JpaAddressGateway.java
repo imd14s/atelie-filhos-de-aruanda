@@ -33,7 +33,7 @@ public class JpaAddressGateway implements AddressGateway {
 	}
 
 	@Override
-	public UserAddress saveEntity(UserAddress address) {
+	public UserAddress save(UserAddress address) {
 		UserEntity user = userRepository.findById(address.getUserId())
 				.orElseThrow(() -> new IllegalArgumentException("Usuário não encontrado: " + address.getUserId()));
 

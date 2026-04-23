@@ -79,7 +79,7 @@ public class ProductViewHistoryService {
 	@Transactional
 	public com.atelie.ecommerce.domain.marketing.ProductViewHistoryRecord recordViewWithProduct(UUID userId,
 			UUID productId) {
-		var saved = historyGateway.saveEntity(userId, productId);
+		var saved = historyGateway.save(userId, productId);
 		var product = productGateway.findById(productId).orElse(null); // Caso o produto tenha sido deletado logo após a
 																		// visualização
 
@@ -98,7 +98,7 @@ public class ProductViewHistoryService {
 	 */
 	@Transactional
 	public ProductViewHistory recordView(UUID userId, UUID productId) {
-		return historyGateway.saveEntity(userId, productId);
+		return historyGateway.save(userId, productId);
 	}
 
 	/**

@@ -8,7 +8,7 @@ import java.util.UUID;
  */
 public interface InventoryGateway {
 
-	void saveEntity(UUID variantId, MovementType type, Integer quantity, String reason, String source);
+	void save(UUID variantId, MovementType type, Integer quantity, String reason, String source);
 
 	int getStock(UUID variantId);
 

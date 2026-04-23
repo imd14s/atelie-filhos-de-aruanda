@@ -93,7 +93,7 @@ public class CartService {
 		cart.setItems(domainItems);
 		cart.setUpdatedAt(LocalDateTime.now());
 
-		return cartGateway.saveEntity(cart);
+		return cartGateway.save(cart);
 	}
 
 	private Cart createNewCart(UUID userId) {
@@ -103,7 +103,7 @@ public class CartService {
 
 		Cart newCart = Cart.builder().userId(user.getId()).createdAt(LocalDateTime.now()).updatedAt(LocalDateTime.now())
 				.build();
-		return cartGateway.saveEntity(newCart);
+		return cartGateway.save(newCart);
 	}
 
 	/** Remove todos os itens do carrinho. */
@@ -113,7 +113,7 @@ public class CartService {
 		cartGateway.findByUserId(userId).ifPresent(cart -> {
 			cart.getItems().clear();
 			cart.setUpdatedAt(LocalDateTime.now());
-			cartGateway.saveEntity(cart);
+			cartGateway.save(cart);
 		});
 	}
 }

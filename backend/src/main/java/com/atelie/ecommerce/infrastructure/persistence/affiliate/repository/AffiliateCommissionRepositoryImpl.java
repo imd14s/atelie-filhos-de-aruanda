@@ -51,7 +51,7 @@ public class AffiliateCommissionRepositoryImpl implements AffiliateCommissionRep
 	}
 
 	@Override
-	public AffiliateCommission saveEntity(AffiliateCommission commission) {
+	public AffiliateCommission save(AffiliateCommission commission) {
 		AffiliateCommissionEntity entity = mapper.toEntity(commission);
 		return mapper.toDomain(jpaRepository.save(entity));
 	}

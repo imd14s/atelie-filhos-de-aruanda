@@ -64,7 +64,7 @@ public class EmailEventListener {
 					campaignService.updateCampaignProgress(email.getCampaignId());
 				}
 
-				emailQueueGateway.saveEntity(email);
+				emailQueueGateway.save(email);
 				log.info("Email {} sent successfully to {}", emailId, email.getRecipient());
 
 			} catch (Exception exception) {
@@ -81,10 +81,10 @@ public class EmailEventListener {
 
 		if (email.getRetryCount() >= 3) {
 			email.setStatus(EmailQueue.EmailStatus.FAILED);
-			emailQueueGateway.saveEntity(email);
+			emailQueueGateway.save(email);
 		} else {
 			email.setStatus(EmailQueue.EmailStatus.PENDING);
-			emailQueueGateway.saveEntity(email);
+			emailQueueGateway.save(email);
 
 			// Schedule a retry using TaskScheduler (Zero Polling)
 			// Incremental delay: 5min, 15min, etc.

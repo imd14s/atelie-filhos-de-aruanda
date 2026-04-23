@@ -57,7 +57,7 @@ public class AdminUserService {
 				.password(passwordEncoder.encode(request.password())).role(role).emailVerified(true).active(true)
 				.birthDate(request.birthDate()).gender(request.gender()).cellphone(request.cellphone()).build();
 
-		User saved = userRepository.saveEntity(newUser);
+		User saved = userRepository.save(newUser);
 		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.CREATE,
 				com.atelie.ecommerce.domain.audit.model.AuditResource.USER, saved.getEmail(),
 				"Membro da equipe criado pelo administrador.", principal);
@@ -82,7 +82,7 @@ public class AdminUserService {
 		user.setGender(details.gender());
 		user.setCellphone(details.cellphone());
 
-		User updated = userRepository.saveEntity(user);
+		User updated = userRepository.save(user);
 		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
 				com.atelie.ecommerce.domain.audit.model.AuditResource.USER, updated.getEmail(),
 				"Usuário atualizado pelo administrador.", principal);

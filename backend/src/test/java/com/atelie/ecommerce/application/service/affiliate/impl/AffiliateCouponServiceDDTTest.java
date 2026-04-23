@@ -72,7 +72,7 @@ class AffiliateCouponServiceDDTTest {
 			AffiliateCoupon expectedCoupon = AffiliateCoupon.builder().affiliateId(scenario.affiliateId)
 					.discountPercentage(scenario.discount).build();
 
-			when(affiliateCouponRepository.saveEntity(any(AffiliateCoupon.class))).thenReturn(expectedCoupon);
+			when(affiliateCouponRepository.save(any(AffiliateCoupon.class))).thenReturn(expectedCoupon);
 
 			// Act
 			AffiliateCoupon result = affiliateCouponService.generateCouponForAffiliate(scenario.affiliateId,
@@ -84,7 +84,7 @@ class AffiliateCouponServiceDDTTest {
 			assertEquals(scenario.discount, result.getDiscountPercentage());
 
 			verify(affiliateRepository).findById(scenario.affiliateId);
-			verify(affiliateCouponRepository).saveEntity(any(AffiliateCoupon.class));
+			verify(affiliateCouponRepository).save(any(AffiliateCoupon.class));
 			// Deve chamar CouponService do Marketing para criar o cupom real
 			verify(couponService, times(1)).create(any(com.atelie.ecommerce.domain.marketing.model.Coupon.class));
 		}

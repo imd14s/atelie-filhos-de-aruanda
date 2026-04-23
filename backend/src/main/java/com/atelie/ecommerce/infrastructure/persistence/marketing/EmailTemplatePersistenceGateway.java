@@ -45,7 +45,7 @@ public class EmailTemplatePersistenceGateway implements EmailTemplateGateway {
 	}
 
 	@Override
-	public EmailTemplate saveEntity(EmailTemplate emailTemplate) {
+	public EmailTemplate save(EmailTemplate emailTemplate) {
 		EmailTemplateEntity entity = mapper.toEntity(emailTemplate);
 		return mapper.toDomain(repository.save(entity));
 	}

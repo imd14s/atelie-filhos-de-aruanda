@@ -39,7 +39,7 @@ public class EmailQueueService {
 			email.setRetryCount(0);
 			email.setLastError(null);
 			email.setScheduledAt(LocalDateTime.now());
-			return emailQueueGateway.saveEntity(email);
+			return emailQueueGateway.save(email);
 		}).orElse(null);
 	}
 
@@ -66,7 +66,7 @@ public class EmailQueueService {
 
 	@Transactional
 	public EmailQueue save(EmailQueue domain) {
-		EmailQueue saved = emailQueueGateway.saveEntity(domain);
+		EmailQueue saved = emailQueueGateway.save(domain);
 		eventPublisher.publishEvent(new EmailCreatedEvent(saved.getId(), saved.getPriority()));
 		return saved;
 	}

@@ -30,7 +30,7 @@ public class AiConfigGatewayImpl implements AiConfigGateway {
 	}
 
 	@Override
-	public AiConfig saveEntity(AiConfig config) {
+	public AiConfig save(AiConfig config) {
 		AiConfigEntity entity = mapper.toEntity(config);
 		AiConfigEntity saved = repository.save(entity);
 		return mapper.toDomain(saved);

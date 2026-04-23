@@ -40,7 +40,7 @@ public class EmailTemplateService {
 
 	@Transactional
 	public EmailTemplate saveTemplate(EmailTemplate template) {
-		return templateGateway.saveEntity(template);
+		return templateGateway.save(template);
 	}
 
 	@Transactional

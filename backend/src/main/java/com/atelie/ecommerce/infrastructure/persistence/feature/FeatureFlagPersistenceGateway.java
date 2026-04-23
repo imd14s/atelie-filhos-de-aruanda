@@ -35,7 +35,7 @@ public class FeatureFlagPersistenceGateway implements FeatureFlagGateway {
 	}
 
 	@Override
-	public FeatureFlag saveEntity(FeatureFlag flag) {
+	public FeatureFlag save(FeatureFlag flag) {
 		FeatureFlagEntity entity = repository.findByFlagKey(flag.getFlagKey()).orElse(new FeatureFlagEntity());
 
 		entity.setFlagKey(flag.getFlagKey());

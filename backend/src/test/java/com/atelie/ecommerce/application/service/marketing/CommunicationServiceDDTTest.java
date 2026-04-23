@@ -73,7 +73,7 @@ public class CommunicationServiceDDTTest {
 
 		when(templateService.getByAutomationType(scenario.type())).thenReturn(scenario.template());
 
-		when(emailQueueGateway.saveEntity(any(EmailQueue.class))).thenAnswer(invocation -> {
+		when(emailQueueGateway.save(any(EmailQueue.class))).thenAnswer(invocation -> {
 			EmailQueue email = invocation.getArgument(0);
 			return EmailQueue.builder().id(UUID.randomUUID()).recipient(email.getRecipient())
 					.subject(email.getSubject()).content(email.getContent()).priority(email.getPriority())
@@ -86,7 +86,7 @@ public class CommunicationServiceDDTTest {
 				(Map<String, Object>) scenario.context());
 
 		if (scenario.gatewayExists()) {
-			verify(emailQueueGateway, never()).saveEntity(any());
+			verify(emailQueueGateway, never()).save(any());
 			verify(emailService, never()).sendEmail(any());
 		} else if (scenario.shouldCallEmailService()) {
 			verify(emailService, times(1)).sendEmail(any(EmailQueue.class));
@@ -103,7 +103,7 @@ public class CommunicationServiceDDTTest {
 				"'; DROP TABLE orders; --");
 
 		when(emailQueueGateway.existsByRecipientAndSubject(anyString(), anyString())).thenReturn(false);
-		when(emailQueueGateway.saveEntity(any(EmailQueue.class))).thenAnswer(invocation -> {
+		when(emailQueueGateway.save(any(EmailQueue.class))).thenAnswer(invocation -> {
 			EmailQueue email = invocation.getArgument(0);
 			return EmailQueue.builder().id(UUID.randomUUID()).recipient(email.getRecipient())
 					.subject(email.getSubject()).content(email.getContent()).priority(email.getPriority())
@@ -120,7 +120,7 @@ public class CommunicationServiceDDTTest {
 	@DisplayName("Teste de Boundary: Context nulo deve funcionar")
 	void communicationService_NullContext() throws MessagingException {
 		when(emailQueueGateway.existsByRecipientAndSubject(anyString(), anyString())).thenReturn(false);
-		when(emailQueueGateway.saveEntity(any(EmailQueue.class))).thenAnswer(invocation -> {
+		when(emailQueueGateway.save(any(EmailQueue.class))).thenAnswer(invocation -> {
 			EmailQueue email = invocation.getArgument(0);
 			return EmailQueue.builder().id(UUID.randomUUID()).recipient(email.getRecipient())
 					.subject(email.getSubject()).content(email.getContent()).priority(email.getPriority())

@@ -32,7 +32,7 @@ public class JpaPaymentProviderGateway implements PaymentProviderGateway {
 	}
 
 	@Override
-	public PaymentProvider saveEntity(PaymentProvider provider) {
+	public PaymentProvider save(PaymentProvider provider) {
 		PaymentProviderEntity entity = repository.findById(provider.getId()).orElseGet(PaymentProviderEntity::new);
 
 		if (provider.getName() != null)

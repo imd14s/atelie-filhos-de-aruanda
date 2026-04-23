@@ -33,7 +33,7 @@ public class ProductFavoriteService {
 			favoriteGateway.delete(userId, productId, variantId);
 			return null;
 		} else {
-			return favoriteGateway.saveEntity(userId, productId, variantId);
+			return favoriteGateway.save(userId, productId, variantId);
 		}
 	}
 

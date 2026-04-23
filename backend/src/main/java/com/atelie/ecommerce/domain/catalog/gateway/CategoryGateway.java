@@ -16,7 +16,7 @@ public interface CategoryGateway {
 	 *            A categoria no domínio.
 	 * @return Categoria salva.
 	 */
-	Category saveEntity(Category category);
+	Category save(Category category);
 
 	/**
 	 * Busca uma categoria pelo seu ID.

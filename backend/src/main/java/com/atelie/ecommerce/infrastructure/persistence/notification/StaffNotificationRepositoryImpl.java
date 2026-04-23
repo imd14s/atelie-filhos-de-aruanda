@@ -38,7 +38,7 @@ public class StaffNotificationRepositoryImpl implements StaffNotificationReposit
 	}
 
 	@Override
-	public StaffNotificationConfig saveEntity(StaffNotificationConfig config) {
+	public StaffNotificationConfig save(StaffNotificationConfig config) {
 		StaffNotificationConfigEntity entity = toEntity(config);
 		return toDomain(jpaRepository.save(entity));
 	}

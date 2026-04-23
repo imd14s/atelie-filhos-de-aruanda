@@ -38,7 +38,7 @@ public interface OrderRepository {
 
 	Integer countOrdersByAffiliate(UUID affiliateId);
 
-	Order saveEntity(Order order);
+	Order save(Order order);
 
 	void deleteAll();
 }

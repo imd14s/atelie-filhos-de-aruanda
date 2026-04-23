@@ -89,11 +89,11 @@ class SystemConfigServiceDDTTest {
 	@Test
 	@DisplayName("[CF] Upsert should save new config")
 	void upsert_NewKey_ShouldSaveConfig() {
-		doAnswer(invocation -> null).when(gateway).saveEntity(any(SystemConfig.class));
+		doAnswer(invocation -> null).when(gateway).save(any(SystemConfig.class));
 
 		systemConfigService.upsert("NEW_KEY", "NEW_VALUE");
 
-		verify(gateway).saveEntity(argThat(config -> "NEW_KEY".equals(config.configKey())));
+		verify(gateway).save(argThat(config -> "NEW_KEY".equals(config.configKey())));
 	}
 
 	@Test
@@ -103,7 +103,7 @@ class SystemConfigServiceDDTTest {
 
 		systemConfigService.upsert("EXISTING_KEY", "NEW_VALUE");
 
-		verify(gateway).saveEntity(argThat(config -> "EXISTING_KEY".equals(config.configKey())));
+		verify(gateway).save(argThat(config -> "EXISTING_KEY".equals(config.configKey())));
 	}
 
 	@Test

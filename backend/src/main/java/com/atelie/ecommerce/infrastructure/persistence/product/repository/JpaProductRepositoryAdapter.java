@@ -31,7 +31,7 @@ public class JpaProductRepositoryAdapter implements ProductRepository {
 	}
 
 	@Override
-	public Product saveEntity(Product product) {
+	public Product save(Product product) {
 		// Full implementation would require mapping back to ProductEntity
 		// For now, focusing on read/use for Cart refactoring
 		throw new UnsupportedOperationException("Save not implemented in adapter yet");

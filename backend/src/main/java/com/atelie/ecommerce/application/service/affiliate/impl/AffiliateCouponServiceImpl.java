@@ -78,7 +78,7 @@ public class AffiliateCouponServiceImpl implements AffiliateCouponService {
 				.couponId(savedMarketingCoupon.getId()).discountPercentage(discountPercentage).build();
 
 		log.info("Gerado cupom {} para o criador {}", couponCode, affiliateId);
-		return affiliateCouponRepository.saveEntity(affiliateCoupon);
+		return affiliateCouponRepository.save(affiliateCoupon);
 	}
 
 	@Override
@@ -99,6 +99,6 @@ public class AffiliateCouponServiceImpl implements AffiliateCouponService {
 			couponService.update(coupon.getId(), coupon);
 		});
 
-		return affiliateCouponRepository.saveEntity(affiliateCoupon);
+		return affiliateCouponRepository.save(affiliateCoupon);
 	}
 }

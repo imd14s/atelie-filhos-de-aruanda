@@ -149,7 +149,7 @@ public class OrderService {
 				throw new IllegalStateException("Estoque insuficiente para '" + product.getName() + "'.");
 			}
 			variant.setStock(variant.getStock() - itemReq.quantity());
-			variantRepository.saveEntity(variant);
+			variantRepository.save(variant);
 
 			inventoryService.addMovement(finalTVariantId, MovementType.OUT, itemReq.quantity(),
 					"Sale Order " + order.getId(), order.getId());
@@ -228,7 +228,7 @@ public class OrderService {
 		order.setDiscount(finalDiscount);
 		order.setCouponCode(request.couponCode());
 
-		Order saved = orderRepository.saveEntity(order);
+		Order saved = orderRepository.save(order);
 
 		// Notificação Staff
 		String orderIdStr = saved.getExternalId() != null ? saved.getExternalId() : saved.getId();
@@ -283,7 +283,7 @@ public class OrderService {
 			return;
 
 		order.setStatus(OrderStatus.PAID);
-		orderRepository.saveEntity(order);
+		orderRepository.save(order);
 
 		if (order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
 			UUID userId = order.getUserId() != null ? UUID.fromString(order.getUserId()) : null;
@@ -354,7 +354,7 @@ public class OrderService {
 			throw new IllegalStateException("Pedido precisa estar PAGO para ser enviado");
 		}
 		order.setStatus(OrderStatus.SHIPPED);
-		orderRepository.saveEntity(order);
+		orderRepository.save(order);
 
 		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
 				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getId(), "Order marked as SHIPPED",
@@ -377,7 +377,7 @@ public class OrderService {
 			throw new IllegalStateException("Pedido precisa estar ENVIADO para sair para entrega");
 		}
 		order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
-		orderRepository.saveEntity(order);
+		orderRepository.save(order);
 
 		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
 				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getId(),
@@ -404,7 +404,7 @@ public class OrderService {
 		}
 
 		order.setStatus(OrderStatus.DELIVERED);
-		orderRepository.saveEntity(order);
+		orderRepository.save(order);
 
 		auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.UPDATE,
 				com.atelie.ecommerce.domain.audit.model.AuditResource.ORDER, order.getId(), "Order marked as DELIVERED",
@@ -430,7 +430,7 @@ public class OrderService {
 			if (item.getVariantId() != null) {
             variantRepository.findById(UUID.fromString(item.getVariantId())).ifPresent(productVariant -> {
                 productVariant.setStock(productVariant.getStock() + item.getQuantity());
-                variantRepository.saveEntity(productVariant);
+                variantRepository.save(productVariant);
 
 					inventoryService.addMovement(UUID.fromString(item.getVariantId()),
 							com.atelie.ecommerce.domain.inventory.MovementType.IN, item.getQuantity(),
@@ -441,7 +441,7 @@ public class OrderService {
 
 		order.setStatus(OrderStatus.CANCELED);
 		order.setCancelReason(reason);
-		orderRepository.saveEntity(order);
+		orderRepository.save(order);
 
 		// Notificação Staff
 		String orderIdStr = order.getExternalId() != null ? order.getExternalId() : order.getId();
@@ -483,7 +483,7 @@ public class OrderService {
 		Order order = orderRepository.findById(orderId.toString())
 				.orElseThrow(() -> new NotFoundException("Pedido não encontrado"));
 		order.setPaymentIdExternal(externalPaymentId);
-		orderRepository.saveEntity(order);
+		orderRepository.save(order);
 	}
 
 	@Transactional
@@ -499,7 +499,7 @@ public class OrderService {
 			if (!searchResult.isError() && Boolean.TRUE.equals(searchResult.getRawPayload().get("found"))) {
 				paymentIdExternal = String.valueOf(searchResult.getRawPayload().get("external_id"));
 				order.setPaymentIdExternal(paymentIdExternal);
-				orderRepository.saveEntity(order);
+				orderRepository.save(order);
 				log.info("paymentIdExternal recuperado com sucesso: {}", paymentIdExternal);
 			} else {
 				log.error(
@@ -520,7 +520,7 @@ public class OrderService {
 						orderId);
 				order.setStatus(OrderStatus.CANCELED);
 				order.setRefundId("ALREADY_REFUNDED_EXTERNAL");
-				return orderRepository.saveEntity(order);
+				return orderRepository.save(order);
 			}
 
 			throw new PaymentProcessingException("Falha ao processar estorno: " + errorMessage);
@@ -530,7 +530,7 @@ public class OrderService {
 				.valueOf(result.getRawPayload().getOrDefault("refund_id", UUID.randomUUID().toString()));
 		order.setRefundId(refundId);
 		order.setStatus(OrderStatus.CANCELED);
-		return orderRepository.saveEntity(order);
+		return orderRepository.save(order);
 	}
 
 	@Transactional

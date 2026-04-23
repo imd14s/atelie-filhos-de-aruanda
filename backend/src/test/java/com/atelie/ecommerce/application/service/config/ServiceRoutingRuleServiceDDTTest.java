@@ -76,7 +76,7 @@ class ServiceRoutingRuleServiceDDTTest {
 		ServiceRoutingRule savedRule = new ServiceRoutingRule(UUID.randomUUID(), ServiceType.PAYMENT, "", true, 1,
 				matchJson, null, LocalDateTime.now(), null);
 
-		when(gateway.saveEntity(any(ServiceRoutingRule.class))).thenReturn(savedRule);
+		when(gateway.save(any(ServiceRoutingRule.class))).thenReturn(savedRule);
 		doNothing().when(gateway).refresh();
 
 		ServiceRoutingRule result = serviceRoutingRuleService.create(ServiceType.PAYMENT, matchJson, 1, true);
@@ -110,7 +110,7 @@ class ServiceRoutingRuleServiceDDTTest {
 				matchJson, null, LocalDateTime.now(), LocalDateTime.now());
 
 		when(gateway.findById(ruleId)).thenReturn(Optional.of(existingRule));
-		when(gateway.saveEntity(any(ServiceRoutingRule.class))).thenReturn(updatedRule);
+		when(gateway.save(any(ServiceRoutingRule.class))).thenReturn(updatedRule);
 		doNothing().when(gateway).refresh();
 
 		Optional<ServiceRoutingRule> result = serviceRoutingRuleService.update(ruleId, ServiceType.PAYMENT, matchJson,
@@ -161,7 +161,7 @@ class ServiceRoutingRuleServiceDDTTest {
 		ServiceRoutingRule savedRule = new ServiceRoutingRule(UUID.randomUUID(), ServiceType.PAYMENT, "", true, 1, null,
 				null, LocalDateTime.now(), null);
 
-		when(gateway.saveEntity(any(ServiceRoutingRule.class))).thenReturn(savedRule);
+		when(gateway.save(any(ServiceRoutingRule.class))).thenReturn(savedRule);
 		doNothing().when(gateway).refresh();
 
 		ServiceRoutingRule result = serviceRoutingRuleService.create(ServiceType.PAYMENT, null, 1, true);

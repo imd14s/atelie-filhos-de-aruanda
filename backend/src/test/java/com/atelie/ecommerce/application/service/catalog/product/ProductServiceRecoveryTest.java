@@ -108,7 +108,7 @@ class ProductServiceRecoveryTest {
 
 		when(categoryGateway.findById(any()))
 				.thenReturn(Optional.of(Category.builder().id(categoryId).name("Cat").active(true).build()));
-		when(productGateway.saveEntity(any(ProductEntity.class)))
+		when(productGateway.save(any(ProductEntity.class)))
 				.thenAnswer(invocation -> (ProductEntity) invocation.getArgument(0));
 
 		Product saved = productService.saveProduct(productDTO, null);
@@ -131,11 +131,11 @@ class ProductServiceRecoveryTest {
 
 		when(categoryGateway.findById(any()))
 				.thenReturn(Optional.of(Category.builder().id(categoryId).name("Cat").active(true).build()));
-		when(productGateway.saveEntity(any(ProductEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(productGateway.save(any(ProductEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
 		productService.saveProduct(productDTO, null);
 
-		verify(productGateway).saveEntity(argThat((ProductEntity entity) -> {
+		verify(productGateway).save(argThat((ProductEntity entity) -> {
 			if (entity.getVariants().isEmpty())
 				return false;
 			ProductVariantEntity savedVariant = entity.getVariants().get(0);
