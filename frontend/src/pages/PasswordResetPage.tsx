@@ -95,7 +95,7 @@ const handleSubmit = async (event: React.FormEvent) => {
           type="password"
           required
           value={password}
-          onChange={(event) => setPassword(e.target.value)}
+          onChange={(event) => setPassword(event.target.value)}
           placeholder="Nova Senha"
           minLength={6}
           icon={<Lock size={18} className="text-gray-300" />}
@@ -108,7 +108,7 @@ const handleSubmit = async (event: React.FormEvent) => {
           type="password"
           required
           value={confirmPassword}
-          onChange={(event) => setConfirmPassword(e.target.value)}
+          onChange={(event) => setConfirmPassword(event.target.value)}
           placeholder="Confirmar Nova Senha"
           minLength={6}
           icon={<Lock size={18} className="text-gray-300" />}

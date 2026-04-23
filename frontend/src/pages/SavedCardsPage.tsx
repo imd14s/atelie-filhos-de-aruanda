@@ -118,8 +118,8 @@ const SavedCardsPage: React.FC = () => {
                     });
                     
                     cardFormRef.current = config;
-                } catch (_error) {
-  console.error(error);
+                } catch (error) {
+                    console.error(error);
                 }
             }
         };
@@ -134,8 +134,8 @@ const SavedCardsPage: React.FC = () => {
 if (cardFormRef.current) {
   try {
     cardFormRef.current.unmount();
-  } catch (_err) {
-    console.warn("[SavedCards] Unmount error:", _err);
+  } catch (error) {
+    console.warn("[SavedCards] Unmount error:", error);
   }
   cardFormRef.current = null;
 }
@@ -161,7 +161,7 @@ if (cardFormRef.current) {
     };
 
     const handleFormSubmit = (event: React.FormEvent) => {
-        e.preventDefault();
+        event.preventDefault();
         if (cardFormRef.current) {
             cardFormRef.current.submit();
         }

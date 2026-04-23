@@ -60,7 +60,7 @@ const UserLayout: React.FC = () => {
                     </h2>
 
                     <div role="navigation" className="space-y-1">
-                        {navItems.map((item, itemIndex) => {
+                        {navItems.map((item, index) => {
                             const isActive = item.exact
                                 ? location.pathname === item.path
                                 : location.pathname.startsWith(item.path) && item.path !== '#' && item.path !== '/';
@@ -69,7 +69,7 @@ const UserLayout: React.FC = () => {
 
                             return (
                                 <Link
-                                    key={idx}
+                                    key={index}
                                     to={item.path}
                                     className={`w-full flex items-center justify-between px-4 py-3 rounded-md transition-colors text-sm
                                         ${isActive

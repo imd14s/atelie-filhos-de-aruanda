@@ -1,5 +1,5 @@
 import React, { InputHTMLAttributes, forwardRef, useState } from 'react';
-import { cn } from '../../utils/cn';
+import { classNames } from '../../utils/cn';
 import { Eye, EyeOff } from 'lucide-react';
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -30,7 +30,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
                     )}
                     <input
                         type={inputType}
-                        className={cn(
+                        className={classNames(
                             "flex w-full bg-transparent px-4 py-3 text-sm text-[#0f2A44] transition-all",
                             "border border-gray-200 outline-none placeholder:text-gray-400",
                             "focus:border-[#C9A24D] focus:ring-1 focus:ring-[#C9A24D]",

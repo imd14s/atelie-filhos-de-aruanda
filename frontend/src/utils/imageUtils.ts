@@ -45,10 +45,10 @@ export function resolveMainMedia(
 ): string {
     // 1. Extreme Priority: Media explicitly marked as main in 'media' field (supports video)
     // Tenta primeiro na variante, depois no produto.
-    const explicitVariantMain = variant?.media?.find(m => mediaItem.isMain)?.url;
+    const explicitVariantMain = variant?.media?.find(mediaItem => mediaItem.isMain)?.url;
     if (explicitVariantMain) return explicitVariantMain;
 
-    const explicitProductMain = product?.media?.find(m => mediaItem.isMain)?.url;
+    const explicitProductMain = product?.media?.find(mediaItem => mediaItem.isMain)?.url;
     if (explicitProductMain) return explicitProductMain;
 
     // 2. Legacy Priority: Cover image explicitly defined in variant (imageUrl)

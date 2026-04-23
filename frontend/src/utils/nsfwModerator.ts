@@ -41,8 +41,8 @@ export const isSafeImage = async (
 
     // Predictions are sorted by probability
     const results: Record<string, number> = {};
-    predictions.forEach((_product: { className: string; probability: number }) => {
-        results[p.className] = p.probability;
+    predictions.forEach((prediction: { className: string; probability: number }) => {
+        results[prediction.className] = prediction.probability;
     });
 
     const isUnsafe = results['Porn'] > threshold || results['Hentai'] > threshold;
@@ -64,8 +64,8 @@ export const fileToImage = (file: File | Blob): Promise<HTMLImageElement> => {
             const image = new Image();
             image.onload = () => resolve(image);
             image.onerror = reject;
-            if (e.target?.result) {
-                image.src = e.target.result as string;
+            if (event.target?.result) {
+                image.src = event.target.result as string;
             } else {
                 reject(new Error('Failed to read file target result'));
             }

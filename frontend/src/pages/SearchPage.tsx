@@ -20,8 +20,8 @@ const SearchPage: React.FC = () => {
                 // Chamada direta à API com parâmetro de busca para ativar Stemming (velas -> vela)
                 const items = await productService.getProducts({ search: query });
                 setResults(flattenProducts(items, query));
-            } catch (_error) {
-  console.error(error);
+            } catch (error) {
+                console.error(error);
             } finally {
                 setLoading(false);
             }
@@ -68,8 +68,8 @@ const SearchPage: React.FC = () => {
                 {loading ? (
                     /* Estado de Carregamento (Skeleton Animado) */
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-                        {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                            <div key={n} className="space-y-5 animate-pulse">
+                        {[1, 2, 3, 4, 5, 6, 7, 8].map((index) => (
+                            <div key={index} className="space-y-5 animate-pulse">
                                 <div className="aspect-[4/5] bg-[#0f2A44]/5"></div>
                                 <div className="space-y-3">
                                     <div className="h-2 bg-[#0f2A44]/5 w-1/3 mx-auto"></div>

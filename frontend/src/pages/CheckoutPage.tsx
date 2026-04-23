@@ -386,7 +386,7 @@ useEffect(() => {
                                     order.installments = selectedInstallments;
                                     order.issuerId = cardData.issuer || null;
                                     
-                                    const brand = cardData.payment_method_id || (cardData as any).paymentMethodId;
+                                    const brand = cardData.payment_method_id || (cardData as { paymentMethodId?: string }).paymentMethodId;
                                     order.paymentMethodId = brand || undefined;
 
                                     const result = await orderService.createOrder(order);
@@ -532,8 +532,8 @@ cardFormRef.current = null;
         }
     }, [subtotal, cart.length, appliedCoupon, validateCurrentCoupon]); // Re-valida se order total ou qte de itens mudar
 
-    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-        const { name, value } = e.target;
+    const handleInputChange = (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+        const { name, value } = event.target;
 
         if (name === 'telefone') {
             const value = value.replace(/\D/g, '').substring(0, 11);
@@ -1090,7 +1090,7 @@ cardFormRef.current = null;
                                             <input
                                                 type="checkbox"
                                                 checked={formData.saveAddress}
-                                                onChange={(event) => setFormData(prev => ({ ...prev, saveAddress: e.target.checked }))}
+                                                onChange={(event) => setFormData(prev => ({ ...prev, saveAddress: event.target.checked }))}
                                                 className="accent-[var(--azul-profundo)]"
                                             />
                                             <span className="font-lato text-[10px] uppercase tracking-widest text-[var(--azul-profundo)]/60">Salvar este endereçorder para futuras compras</span>
@@ -1113,26 +1113,26 @@ cardFormRef.current = null;
                                 </div>
                             ) : shippingOptions.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
-                                    {shippingOptions.map((opt, i) => (
+                                    {shippingOptions.map((option, index) => (
                                         <label
-                                            key={i}
-                                            className={`flex items-center justify-between product-6 border cursor-pointer transition-colors ${currentShipping?.provider === opt.provider ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/30'}`}
+                                            key={index}
+                                            className={`flex items-center justify-between product-6 border cursor-pointer transition-colors ${currentShipping?.provider === option.provider ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/30'}`}
                                         >
                                             <div className="flex items-center gap-4">
                                                 <input
                                                     type="radio"
                                                     name="shipping"
-                                                    checked={currentShipping?.provider === opt.provider}
-                                                    onChange={() => setCurrentShipping(opt)}
+                                                    checked={currentShipping?.provider === option.provider}
+                                                    onChange={() => setCurrentShipping(option)}
                                                     className="accent-[var(--azul-profundo)]"
                                                 />
                                                 <div className="flex flex-col">
-                                                    <span className="font-lato text-sm font-bold uppercase tracking-widest text-[var(--azul-profundo)]">{opt.provider}</span>
-                                                    <span className="font-lato text-[10px] text-[var(--azul-profundo)]/40">{opt.days} dias úteis</span>
+                                                    <span className="font-lato text-sm font-bold uppercase tracking-widest text-[var(--azul-profundo)]">{option.provider}</span>
+                                                    <span className="font-lato text-[10px] text-[var(--azul-profundo)]/40">{option.days} dias úteis</span>
                                                 </div>
                                             </div>
                                             <span className="font-lato text-sm font-bold text-[var(--azul-profundo)]">
-                                                {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(opt.price)}
+                                                {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(option.price)}
                                             </span>
                                         </label>
                                     ))}
@@ -1163,7 +1163,7 @@ cardFormRef.current = null;
                                 <div className="space-y-4">
                                     {isConfigured && config?.pix.active && (
                                         <label className={`flex items-center gap-4 product-6 border cursor-pointer transition-colors ${formData.metodoPagamento === 'pix' ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/50'}`}>
-                                            <input type="radio" name="metodoPagamento" value="pix" checked={formData.metodoPagamento === 'pix'} onChange={(event) => setFormData(product => ({ ...product, metodoPagamento: e.target.value as 'pix' | 'card' }))} className="accent-[var(--azul-profundo)]" />
+                                            <input type="radio" name="metodoPagamento" value="pix" checked={formData.metodoPagamento === 'pix'} onChange={(event) => setFormData(product => ({ ...product, metodoPagamento: event.target.value as 'pix' | 'card' }))} className="accent-[var(--azul-profundo)]" />
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 bg-white rounded flex items-center justify-center text-[var(--azul-profundo)] shadow-sm italic font-bold">PIX</div>
                                                 <span className="font-lato text-sm font-bold uppercase tracking-widest text-[var(--azul-profundo)]">Pix com {effectivePixDiscountPercent}% de desconto</span>
@@ -1173,7 +1173,7 @@ cardFormRef.current = null;
 
                                     {isConfigured && config?.card.active && (
                                         <label className={`flex items-center gap-4 product-6 border cursor-pointer transition-colors ${formData.metodoPagamento === 'card' ? 'border-[var(--dourado-suave)] bg-[var(--dourado-suave)]/5' : 'border-[var(--azul-profundo)]/10 bg-white hover:border-[var(--dourado-suave)]/50'}`}>
-                                            <input type="radio" name="metodoPagamento" value="card" checked={formData.metodoPagamento === 'card'} onChange={(event) => setFormData(product => ({ ...product, metodoPagamento: e.target.value as 'pix' | 'card' }))} className="accent-[var(--azul-profundo)]" />
+                                            <input type="radio" name="metodoPagamento" value="card" checked={formData.metodoPagamento === 'card'} onChange={(event) => setFormData(product => ({ ...product, metodoPagamento: event.target.value as 'pix' | 'card' }))} className="accent-[var(--azul-profundo)]" />
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 bg-white rounded flex items-center justify-center text-[var(--azul-profundo)] shadow-sm">
                                                     <CreditCard size={20} />
@@ -1302,7 +1302,7 @@ cardFormRef.current = null;
                                                                     <input
                                                                         type="checkbox"
                                                                         checked={formData.saveCard}
-                                                                        onChange={(event) => setFormData(prev => ({ ...prev, saveCard: e.target.checked }))}
+                                                                        onChange={(event) => setFormData(prev => ({ ...prev, saveCard: event.target.checked }))}
                                                                         className="accent-[var(--azul-profundo)]"
                                                                     />
                                                                     <span className="font-lato text-[10px] uppercase tracking-widest text-[var(--azul-profundo)]/60">Salvar este cartãorder para futuras compras</span>
@@ -1354,9 +1354,9 @@ cardFormRef.current = null;
                                 <h2 className="font-playfair text-2xl text-[#0f2A44]">Resumo do Pedido</h2>
 
                                 <div className="space-y-6">
-                                    {cart.map((item, idx) => (
+                                    {cart.map((item, index) => (
                                         <div
-                                            key={idx}
+                                            key={index}
                                             onClick={() => navigate(`/produto/${item.id}`)}
                                             className="flex justify-between items-start gap-4 group cursor-pointer hover:bg-gray-50 product-2 -mx-2 rounded transition-colors"
                                         >
@@ -1366,7 +1366,7 @@ cardFormRef.current = null;
                                                         src={getImageUrl(resolveMainMedia({ images: item.images || [] }))}
                                                         alt={item.name}
                                                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                                        onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => { e.currentTarget.src = '/images/default.webp'; }}
+                                                        onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => { event.currentTarget.src = '/images/default.webp'; }}
                                                     />
                                                 </div>
                                                 <div>
@@ -1433,15 +1433,15 @@ cardFormRef.current = null;
                                             
                                             <select
                                                 value={selectedInstallments}
-                                                onChange={(event) => setSelectedInstallments(Number(e.target.value))}
+                                                onChange={(event) => setSelectedInstallments(Number(event.target.value))}
                                                 disabled={fetchingInstallments || (installmentOptions.length === 0)}
                                                 className="w-full bg-white border border-[var(--azul-profundo)]/10 px-4 py-3 font-lato text-[11px] outline-none focus:border-[var(--dourado-suave)] shadow-sm transition-all appearance-none cursor-pointer disabled:opacity-50"
                                                 style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 24 24\' stroke=\'currentColor\'%3E%3Cpath stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M19 9l-7 7-7-7\' /%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 1rem center', backgroundSize: '1rem' }}
                                             >
                                                 {installmentOptions.length > 0 ? (
-                                                    (installmentOptions as InstallmentOption[]).map((opt) => (
-                                                        <option key={opt.installments} value={opt.installments}>
-                                                            {opt.recommended_message}
+                                                    (installmentOptions as InstallmentOption[]).map((option) => (
+                                                        <option key={option.installments} value={option.installments}>
+                                                            {option.recommended_message}
                                                         </option>
                                                     ))
                                                 ) : (
@@ -1465,7 +1465,7 @@ cardFormRef.current = null;
                                             type="text"
                                             placeholder="CUPOM DE DESCONTO"
                                             value={couponCode}
-                                            onChange={(event) => setCouponCode(e.target.value.toUpperCase())}
+                                            onChange={(event) => setCouponCode(event.target.value.toUpperCase())}
                                             className="flex-1 border border-[var(--azul-profundo)]/10 bg-gray-50 px-4 py-3 font-lato text-[10px] outline-none focus:border-[var(--dourado-suave)] uppercase"
                                         />
                                         <button
@@ -1555,7 +1555,7 @@ cardFormRef.current = null;
                                         maxLength={4}
                                         placeholder="***"
                                         value={cvv}
-                                        onChange={(event) => setCvv(e.target.value.replace(/\D/g, ''))}
+                                        onChange={(event) => setCvv(event.target.value.replace(/\D/g, ''))}
                                         className="w-full border-b-2 border-[var(--azul-profundo)]/10 bg-transparent py-4 font-lato text-2xl tracking-[0.5em] outline-none focus:border-[var(--dourado-suave)] transition-all placeholder:text-[var(--azul-profundo)]/10"
                                         autoFocus
                                     />
@@ -1575,7 +1575,7 @@ cardFormRef.current = null;
                                 onClick={() => {
                                     if (cvv.length >= 3) {
                                         setShowCvvModal(false);
-                                        handleSubmit(new Event('submit') as any);
+                                        handleSubmit(new Event('submit') as unknown as React.FormEvent);
                                     }
                                 }}
                                 disabled={cvv.length < 3 || loading}

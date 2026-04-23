@@ -64,8 +64,8 @@ beforeEach(() => {
         
         const items = await cartService.get();
         expect(items).toHaveLength(2);
-        expect(items.find(i => i.variantId === 'v1')?.quantity).toBe(1);
-        expect(items.find(i => i.variantId === 'v2')?.quantity).toBe(2);
+        expect(items.find(item => item.variantId === 'v1')?.quantity).toBe(1);
+        expect(items.find(item => item.variantId === 'v2')?.quantity).toBe(2);
     });
 
     it('should sync with API when user is logged in', async () => {
@@ -75,7 +75,7 @@ beforeEach(() => {
         const remoteItems: CartItem[] = [
             { id: '1', name: 'Remote', price: 10, images: [], quantity: 5, variantId: '' }
         ];
-        (api.get as any).mockResolvedValue({ data: { items: remoteItems } });
+        (api.get as jest.Mock).mockResolvedValue({ data: { items: remoteItems } });
 
         const items = await cartService.get();
         
@@ -105,7 +105,7 @@ beforeEach(() => {
 
         const items = await cartService.get();
         expect(items[0].images).toEqual(['img.png']);
-        expect((items[0] as any).image).toBeUndefined();
+        expect((items[0] as unknown as { image?: string }).image).toBeUndefined();
     });
 
     it('should update quantity correctly', async () => {

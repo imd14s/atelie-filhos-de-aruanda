@@ -1,5 +1,5 @@
 import React, { SelectHTMLAttributes, forwardRef } from 'react';
-import { cn } from '../../utils/cn';
+import { classNames } from '../../utils/cn';
 import { ChevronDown } from 'lucide-react';
 
 export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
@@ -18,7 +18,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
                 )}
                 <div className="relative">
                     <select
-                        className={cn(
+                        className={classNames(
                             "flex w-full appearance-none bg-transparent px-4 py-3 text-sm text-[#0f2A44] transition-all",
                             "border border-gray-200 outline-none cursor-pointer",
                             "focus:border-[#C9A24D] focus:ring-1 focus:ring-[#C9A24D]",

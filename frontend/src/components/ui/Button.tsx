@@ -1,6 +1,6 @@
 import React, { ReactNode, ButtonHTMLAttributes } from 'react';
 import Spinner from './Spinner';
-import { cn } from '../../utils/cn';
+import { classNames } from '../../utils/cn';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     children: ReactNode;
@@ -36,10 +36,10 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({
             type={type}
             disabled={disabled || isLoading}
             onClick={onClick}
-            className={cn(baseStyles, currentVariant, className)}
+            className={classNames(baseStyles, currentVariant, className)}
             {...props}
         >
-            <span className={cn("flex items-center justify-center gap-2", isLoading && "opacity-0")}>
+            <span className={classNames("flex items-center justify-center gap-2", isLoading && "opacity-0")}>
                 {children}
             </span>
             {isLoading && (

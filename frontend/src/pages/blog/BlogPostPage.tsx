@@ -61,7 +61,7 @@ data.products.map(async (product) => {
         try {
           // Agora o productService.getProductById(product.productId) retorna a variante correta se o ID for de variante
           return await productService.getProductById(product.productId);
-        } catch (_error) {
+        } catch (error) {
   console.error(error);
           // Fallback básico se a busca falhar
           return {
@@ -71,7 +71,7 @@ data.products.map(async (product) => {
             imageUrl: product.imageUrl,
                 slug: '',
                 description: '',
-                images: p.imageUrl ? [p.imageUrl] : [],
+                images: product.imageUrl ? [product.imageUrl] : [],
                 stock: 1,
                 categoryId: null,
                 totalReviews: 0,
@@ -83,7 +83,7 @@ data.products.map(async (product) => {
         );
         setCitedProducts(fullProducts);
       }
-} catch (_error) {
+} catch (error) {
   console.error('Erro ao buscar o post', error);
     navigate('/blog', { replace: true });
     } finally {
@@ -109,8 +109,8 @@ const element = scrollRef.current;
   return () => element?.removeEventListener('scroll', handleScroll);
   }, [citedProducts]);
 
-  const submitComment = async (_event: React.FormEvent) => {
-    e.preventDefault();
+  const submitComment = async (event: React.FormEvent) => {
+    event.preventDefault();
     if (!commentText.trim() || !post) return;
 
     try {
@@ -118,7 +118,7 @@ const element = scrollRef.current;
       await BlogService.addComment(post.id, commentText);
       setCommentSuccess(true);
       setCommentText('');
-    } catch (_error) {
+    } catch (error) {
   console.error('Erro ao enviar comentário', error);
     } finally {
       setSubmittingComment(false);
@@ -294,18 +294,18 @@ if (!post) {
 
                         if (totalPages <= 1) return null;
 
-                        return Array.from({ length: totalPages }).map((_, idx) => {
-                          const isActive = Math.round(scrollPosition / itemWidth) === idx;
+                        return Array.from({ length: totalPages }).map((ignored, index) => {
+                          const isActive = Math.round(scrollPosition / itemWidth) === index;
 
                           return (
                             <button
-                              key={idx}
-                              onClick={() => scrollToItem(idx)}
+                              key={index}
+                              onClick={() => scrollToItem(index)}
                               className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${isActive
                                 ? 'bg-[var(--azul-profundo)] w-6 shadow-sm'
                                 : 'bg-gray-300 hover:bg-gray-400'
                                 }`}
-                              aria-label={`Ir para posição ${idx + 1}`}
+                              aria-label={`Ir para posição ${index + 1}`}
                             />
                           );
                         });
@@ -404,7 +404,7 @@ if (!post) {
                       rows={4}
                       required
                       value={commentText}
-                      onChange={(event) => setCommentText(e.target.value)}
+                      onChange={(event) => setCommentText(event.target.value)}
                       placeholder="Compartilhe seu axé aqui..."
                       className="w-full rounded-sm border-gray-100 shadow-sm focus:ring-1 focus:ring-[var(--dourado-suave)] focus:border-[var(--dourado-suave)] p-6 mb-8 text-gray-700 font-lato text-sm outline-none transition-all"
                     ></textarea>

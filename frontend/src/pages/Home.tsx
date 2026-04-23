@@ -16,8 +16,8 @@ const Home: React.FC = () => {
             try {
                 const items = await productService.getProducts();
                 setFeaturedProducts(flattenProducts(items).slice(0, 4));
-            } catch (_error) {
-  console.error("Erro ao carregar destaques:", error);
+            } catch (error) {
+                console.error("Erro ao carregar destaques:", error);
             } finally {
                 setLoading(false);
             }

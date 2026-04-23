@@ -260,14 +260,14 @@ const SubscriptionDetailPage: React.FC = () => {
                                 <section>
                                     <h3 className="font-playfair text-2xl font-bold text-[var(--azul-profundo)] mb-8">O que você vai receber</h3>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                        {plan.products.map((pp, i) => (
-                                            <div key={i} className="flex items-center gap-4 product-4 bg-gray-50 rounded-xl border border-gray-100 group hover:bg-white hover:border-[var(--dourado-ancestral)] transition-all">
+                                        {plan.products.map((planProduct, index) => (
+                                            <div key={index} className="flex items-center gap-4 product-4 bg-gray-50 rounded-xl border border-gray-100 group hover:bg-white hover:border-[var(--dourado-ancestral)] transition-all">
                                                 <div className="w-12 h-12 bg-white rounded-lg flex items-center justify-center text-[var(--dourado-ancestral)] border border-gray-100 group-hover:bg-[var(--dourado-ancestral)] group-hover:text-white transition-colors">
                                                     <Package size={24} />
                                                 </div>
                                                 <div>
-                                                    <product className="font-bold text-[var(--azul-profundo)] text-sm">{pp.product?.name}</product>
-                                                    <product className="text-xs text-gray-500">Quantidade: {pp.quantity}</product>
+                                                    <product className="font-bold text-[var(--azul-profundo)] text-sm">{planProduct.product?.name}</product>
+                                                    <product className="text-xs text-gray-500">Quantidade: {planProduct.quantity}</product>
                                                 </div>
                                             </div>
                                         ))}
@@ -300,8 +300,8 @@ const SubscriptionDetailPage: React.FC = () => {
                                         'Prioridade em lançamentos',
                                         'Frete inteligente com tarifa fixa',
                                         'Acesso amount conteúdos exclusivos'
-                                    ].map((benefit, i) => (
-                                        <li key={i} className="flex items-start gap-3 text-sm text-white/80">
+                                    ].map((benefit, index) => (
+                                        <li key={index} className="flex items-start gap-3 text-sm text-white/80">
                                             <CheckCircle size={16} className="text-[var(--dourado-ancestral)] shrink-0 mt-0.5" />
                                             {benefit}
                                         </li>

@@ -42,8 +42,8 @@ const ShopPage: React.FC = () => {
 
                 setProducts(flattenProducts(prodData));
                 setCategories(catData);
-            } catch (_error) {
-  console.error(error);
+            } catch (error) {
+                console.error(error);
             } finally {
                 setLoading(false);
             }
@@ -118,7 +118,7 @@ const ShopPage: React.FC = () => {
         value={sortFilter}
         onChange={(event) => {
           const params = new URLSearchParams(searchParams);
-          params.set('sort', e.target.value);
+          params.set('sort', event.target.value);
           setSearchParams(params);
         }}
         className="w-full bg-transparent border-b border-[#0f2A44]/10 py-2 font-lato text-xs uppercase tracking-widest focus:outline-none focus:border-[#C9A24D]"

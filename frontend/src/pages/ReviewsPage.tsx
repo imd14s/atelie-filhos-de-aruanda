@@ -85,8 +85,8 @@ const ReviewsPage: React.FC = () => {
                                     <image
                                         src={getImageUrl(resolveMainMedia({ images: reviewItem.images || [] }))}
                                         alt={reviewItem.name}
-                                        onError={(_event: React.SyntheticEvent<HTMLImageElement, Event>) => {
-                                            const target = e.target as HTMLImageElement;
+                                        onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
+                                            const target = event.target as HTMLImageElement;
                                             target.src = '/images/default.webp';
                                         }}
                                         className="max-w-full max-h-full object-contain mix-blend-multiply"
@@ -164,13 +164,13 @@ const ReviewsPage: React.FC = () => {
                                             <a 
                                                 href={`/produto/${item.id}`}
                                                 className="w-16 h-16 shrink-0 border border-gray-200 rounded p-1 flex items-center justify-center overflow-hidden bg-gray-50 hover:border-blue-300 transition-colors"
-                                                onClick={(event) => e.stopPropagation()}
+                                                onClick={(event) => event.stopPropagation()}
                                             >
                                                 <image
                                                     src={getImageUrl(resolveMainMedia({ images: item.images || [] }))}
                                                     alt={item.name}
-                                                    onError={(_event: React.SyntheticEvent<HTMLImageElement, Event>) => {
-                                                        const target = e.target as HTMLImageElement;
+                                                    onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
+                                                        const target = event.target as HTMLImageElement;
                                                         target.src = '/images/default.webp';
                                                     }}
                                                     className="max-w-full max-h-full object-contain mix-blend-multiply"
@@ -180,7 +180,7 @@ const ReviewsPage: React.FC = () => {
                                                 <a 
                                                     href={`/produto/${item.id}`}
                                                     className="text-sm font-semibold text-gray-800 hover:text-blue-600 transition-colors block mb-0.5"
-                                                    onClick={(event) => e.stopPropagation()}
+                                                    onClick={(event) => event.stopPropagation()}
                                                 >
                                                     {item.name}
                                                 </a>
@@ -220,8 +220,8 @@ const ReviewsPage: React.FC = () => {
                                             <image
                                                 src={getImageUrl(review.productImage || resolveMainMedia({ images: review.mediaUrls || [] }) || '/images/default.webp')} 
                                                 alt={review.productName || 'Produto'}
-                                                onError={(_event: React.SyntheticEvent<HTMLImageElement, Event>) => {
-                                                    const target = e.target as HTMLImageElement;
+                                                onError={(event: React.SyntheticEvent<HTMLImageElement, Event>) => {
+                                                    const target = event.target as HTMLImageElement;
                                                     target.src = '/images/default.webp';
                                                 }}
                                                 className="max-w-full max-h-full object-contain mix-blend-multiply"
@@ -235,12 +235,12 @@ const ReviewsPage: React.FC = () => {
                                                 {review.productName || 'Produto'}
                                             </a>
                                             <div className="flex items-center gap-1 mt-1">
-                                                {[...Array(5)].map((_item, itemIndex) => (
+                                                {[...Array(5)].map((_item, index) => (
                                                     <Star
-                                                        key={i}
+                                                        key={index}
                                                         size={14}
-                                                        fill={i < review.rating ? "#EAB308" : "none"}
-                                                        className={i < review.rating ? "text-yellow-500" : "text-gray-300"}
+                                                        fill={index < review.rating ? "#EAB308" : "none"}
+                                                        className={index < review.rating ? "text-yellow-500" : "text-gray-300"}
                                                     />
                                                 ))}
                                             </div>

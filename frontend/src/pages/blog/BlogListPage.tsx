@@ -21,8 +21,8 @@ export function BlogListPage() {
       ]);
       setPosts(postsData.content);
       setCategories(categoriesData);
-    } catch (_error) {
-  console.error('Erro ao carregar o blog', error);
+    } catch (error) {
+      console.error('Erro ao carregar o blog', error);
     } finally {
       setLoading(false);
     }
@@ -92,7 +92,7 @@ export function BlogListPage() {
                   type="text"
                   placeholder="Filtrar categorias..."
                   value={categorySearch}
-                  onChange={(event) => setCategorySearch(e.target.value)}
+                  onChange={(event) => setCategorySearch(event.target.value)}
                   className="w-full pl-9 pr-3 py-2 bg-[var(--branco-off-white)] border border-gray-100 rounded-sm text-sm focus:ring-1 focus:ring-[var(--dourado-suave)] focus:border-[var(--dourado-suave)] font-lato outline-none transition-all"
                   data-testid="category-search-input"
                 />

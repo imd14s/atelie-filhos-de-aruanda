@@ -82,7 +82,7 @@ export const normalizeProduct = (rawProductItem: RawProduct | null | undefined, 
 
     // If amount specific ID was requested and it corresponds to amount variant, we do the "override"
     if (requestedId && baseProduct.variants) {
-        const selectedVariant = baseProduct.variants.find(variant => v.id === requestedId);
+        const selectedVariant = baseProduct.variants.find(variant => variant.id === requestedId);
         if (selectedVariant) {
             return {
                 ...baseProduct,
@@ -129,9 +129,9 @@ if (filters.search) params.append('q', filters.search);
                 headers: TENANT_HEADER
             });
 
-            const _rawData = response.data?.content || (Array.isArray(response.data) ? response.data : []);
-            return raw.map((rawProductItem: RawProduct) => normalizeProduct(rawProductItem));
-        } catch (_error) {
+            const rawData = response.data?.content || (Array.isArray(response.data) ? response.data : []);
+            return rawData.map((rawProductItem: RawProduct) => normalizeProduct(rawProductItem));
+        } catch (error) {
   console.error("[productService] Error fetching products:", error);
             throw error;
         }
@@ -146,7 +146,7 @@ if (filters.search) params.append('q', filters.search);
                 headers: TENANT_HEADER
             });
             return normalizeProduct(response.data, id);
-        } catch (_error) {
+        } catch (error) {
   console.error(`[productService] Error fetching product ${id}:`, error);
             throw error;
         }
@@ -162,7 +162,7 @@ if (filters.search) params.append('q', filters.search);
             });
             // Handle Spring paginated response (object with content field) or direct array
             return response.data?.content || (Array.isArray(response.data) ? response.data : []);
-        } catch (_error) {
+        } catch (error) {
   console.error("[productService] Error fetching categories:", error);
             return [];
         }
@@ -177,7 +177,7 @@ if (filters.search) params.append('q', filters.search);
 				headers: TENANT_HEADER
 			});
 			return Array.isArray(response.data?.content) ? response.data.content : [];
-		} catch (_error) {
+		} catch (error) {
   console.error(`[productService] Error fetching product reviews ${productId}:`, error);
 			return [];
 		}
@@ -190,7 +190,7 @@ if (filters.search) params.append('q', filters.search);
             await api.post('/catalog/reviews', reviewData, {
                 headers: TENANT_HEADER
             });
-        } catch (_error) {
+        } catch (error) {
   console.error("[productService] Error creating review:", error);
             throw error;
         }
@@ -214,7 +214,7 @@ if (filters.search) params.append('q', filters.search);
             });
             
             return response.data.url;
-        } catch (_error) {
+        } catch (error) {
   console.error("[productService] Error uploading media:", error);
             throw error;
         }

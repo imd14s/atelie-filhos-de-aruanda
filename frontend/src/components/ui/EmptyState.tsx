@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '../../utils/cn';
+import { classNames } from '../../utils/cn';
 import Button from './Button';
 
 interface EmptyStateProps {
@@ -20,7 +20,7 @@ const EmptyState: React.FC<EmptyStateProps> = ({
     className
 }) => {
     return (
-        <div className={cn("flex flex-col items-center justify-center text-center py-24 lg:py-32 px-8 border border-[#0f2A44]/5 bg-white/50 w-full min-h-[400px] animate-fade-in", className)}>
+        <div className={classNames("flex flex-col items-center justify-center text-center py-24 lg:py-32 px-8 border border-[#0f2A44]/5 bg-white/50 w-full min-h-[400px] animate-fade-in", className)}>
             {icon && (
                 <div className="text-[#0f2A44]/10 mb-8 flex justify-center items-center scale-125">
                     {icon}
