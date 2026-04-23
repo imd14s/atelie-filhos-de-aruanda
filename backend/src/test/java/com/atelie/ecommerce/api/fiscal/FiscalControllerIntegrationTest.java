@@ -3,6 +3,7 @@ package com.atelie.ecommerce.api.fiscal;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -89,14 +90,16 @@ class FiscalControllerIntegrationTest {
 				FiscalIntegration mockIntegration = new FiscalIntegration(UUID.randomUUID(), scenario.providerName(),
 						scenario.apiUrl(), scenario.active(), Instant.now(), Instant.now());
 				when(fiscalMapper.toDomain(any())).thenReturn(mockIntegration);
-				when(fiscalService.save(any(), any())).thenReturn(mockIntegration);
+				when(fiscalService.saveIntegration(any(), any())).thenReturn(mockIntegration);
 				when(fiscalMapper.toResponse(any()))
 						.thenReturn(new FiscalIntegrationResponse(mockIntegration.id(), mockIntegration.providerName(),
 								mockIntegration.apiUrl(), mockIntegration.active(), null, null));
 			} else {
-				when(fiscalMapper.toDomain(any())).thenReturn(new FiscalIntegration(null, scenario.providerName(),
+				// Para erros de validação (@Valid), o service nem deve ser chamado.
+				// Para BusinessException, o service deve lançar.
+				lenient().when(fiscalMapper.toDomain(any())).thenReturn(new FiscalIntegration(null, scenario.providerName(),
 						scenario.apiUrl(), scenario.active(), null, null));
-				when(fiscalService.save(any(), any())).thenThrow(scenario.exception());
+				lenient().when(fiscalService.saveIntegration(any(), any())).thenThrow(scenario.exception());
 			}
 
 			mockMvc.perform(post("/api/fiscal-integrations").contentType(MediaType.APPLICATION_JSON)
@@ -140,14 +143,14 @@ class FiscalControllerIntegrationTest {
 				FiscalIntegration mockIntegration = new FiscalIntegration(integrationId, scenario.providerName(),
 						scenario.apiUrl(), scenario.active(), Instant.now(), Instant.now());
 				when(fiscalMapper.toDomain(any())).thenReturn(mockIntegration);
-				when(fiscalService.save(any(), any())).thenReturn(mockIntegration);
+				when(fiscalService.saveIntegration(any(), any())).thenReturn(mockIntegration);
 				when(fiscalMapper.toResponse(any()))
 						.thenReturn(new FiscalIntegrationResponse(mockIntegration.id(), mockIntegration.providerName(),
 								mockIntegration.apiUrl(), mockIntegration.active(), null, null));
 			} else {
-				when(fiscalMapper.toDomain(any())).thenReturn(new FiscalIntegration(integrationId,
+				lenient().when(fiscalMapper.toDomain(any())).thenReturn(new FiscalIntegration(integrationId,
 						scenario.providerName(), scenario.apiUrl(), scenario.active(), null, null));
-				when(fiscalService.save(any(), any())).thenThrow(scenario.exception());
+				lenient().when(fiscalService.saveIntegration(any(), any())).thenThrow(scenario.exception());
 			}
 
 			mockMvc.perform(put("/api/fiscal-integrations/" + integrationId).contentType(MediaType.APPLICATION_JSON)

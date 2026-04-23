@@ -22,6 +22,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 
 @RestClientTest(MercadoPagoPaymentDriver.class)
+@org.springframework.test.context.ActiveProfiles("test")
 class MercadoPagoPaymentDriverTest {
 
 	@Autowired

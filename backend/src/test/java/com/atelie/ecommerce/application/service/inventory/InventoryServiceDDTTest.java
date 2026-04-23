@@ -1,6 +1,7 @@
 package com.atelie.ecommerce.application.service.inventory;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.util.UUID;
@@ -42,6 +43,10 @@ class InventoryServiceDDTTest {
 				new InventoryScenario("I03", "[CF] Ajuste manual via entrada", validId, MovementType.IN, 0, "Ajuste",
 						"DDT", null, null),
 
+				// Falhas de Negócio (FN)
+				new InventoryScenario("I09", "[FN] Baixa de estoque insuficiente", validId, MovementType.OUT, 100, "Venda",
+						"DDT", com.atelie.ecommerce.domain.exception.InsufficientStockException.class, "Insufficient stock"),
+
 				// Falhas de Validação (FE)
 				new InventoryScenario("I04", "[FE] variantId nulo", null, MovementType.IN, 10, "Erro", "DDT",
 						IllegalArgumentException.class, "variantId is required"),
@@ -61,6 +66,18 @@ class InventoryServiceDDTTest {
 	@MethodSource("inventoryScenarios")
 	@DisplayName("DDT - Movimentação de Inventário")
 	void addMovement_Scenarios(InventoryScenario scenario) {
+		// Mock do estoque atual (para não lançar InsufficientStockException indevidamente)
+		if (scenario.variantId() != null) {
+			lenient().when(inventoryGateway.getStock(scenario.variantId())).thenReturn(50);
+			if (scenario.expectedException() == null) {
+				lenient().when(inventoryGateway.decrementStockWithValidation(eq(scenario.variantId()), anyInt(), any(), any()))
+						.thenReturn(java.util.Optional.of(mock(com.atelie.ecommerce.infrastructure.persistence.inventory.entity.InventoryMovementEntity.class)));
+			} else if (scenario.expectedException().equals(com.atelie.ecommerce.domain.exception.InsufficientStockException.class)) {
+				lenient().when(inventoryGateway.decrementStockWithValidation(eq(scenario.variantId()), anyInt(), any(), any()))
+						.thenReturn(java.util.Optional.empty());
+			}
+		}
+
 		if (scenario.expectedException() != null) {
 			Exception exception = assertThrows(scenario.expectedException(),
 					() -> inventoryService.addMovement(scenario.variantId(), scenario.type(), scenario.quantity(),
@@ -71,8 +88,13 @@ class InventoryServiceDDTTest {
 		} else {
 			inventoryService.addMovement(scenario.variantId(), scenario.type(), scenario.quantity(), scenario.reason(),
 					scenario.source());
-			verify(inventoryGateway).save(scenario.variantId(), scenario.type(), scenario.quantity(),
-					scenario.reason(), scenario.source());
+			if (scenario.type() == MovementType.IN) {
+				verify(inventoryGateway).save(scenario.variantId(), scenario.type(), scenario.quantity(),
+						scenario.reason(), scenario.source());
+			} else {
+				verify(inventoryGateway).decrementStockWithValidation(scenario.variantId(), scenario.quantity(),
+						scenario.reason(), scenario.source());
+			}
 		}
 	}
 

@@ -8,9 +8,9 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Component;
 
-import com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO;
 import com.atelie.ecommerce.domain.marketing.gateway.ProductFavoriteGateway;
 import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
+import com.atelie.ecommerce.domain.marketing.model.vo.FavoriteRanking;
 import com.atelie.ecommerce.infrastructure.persistence.auth.JpaUserRepository;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.JpaProductFavoriteRepository;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductFavoriteEntity;
@@ -65,7 +65,7 @@ public class JpaProductFavoriteGateway implements ProductFavoriteGateway {
  	}
 
  	@Override
- 	public List<FavoriteRankingDTO> findFavoriteRanking() {
+ 	public List<FavoriteRanking> findFavoriteRanking() {
  		return repository.findFavoriteRanking();
  	}
 

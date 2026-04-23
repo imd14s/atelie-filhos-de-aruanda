@@ -90,9 +90,12 @@ mvn test -Dtest=OrderControllerIntegrationTest
 - O teste usava `@SpringBootTest` e `@MockBean` para as interfaces `MediaGateway`/`MediaStorageProvider`. O Mockito substituía o bean, mas não satisfazia a dependência concreta do controlador.
 - Solução: Migração para `@WebMvcTest(ProductFavoriteController.class)` para isolamento total, remoção de mocks de infraestrutura desnecessários e adição de mocks de segurança (`TokenProvider`, `CustomUserDetailsService`) exigidos pelo contexto de filtro JWT.
 - [x] Auditoria inicial de erros ESLint (43+ violações encontradas)
-- [x] Correção de identificadores curtos (id-length) via scripts de automação
-- [x] Refatoração manual de CheckoutPage.tsx (identificadores e 'any')
-- [x] Correção de ReferenceErrors em catch blocks (Home.tsx, BlogListPage.tsx, etc.)
+- [x] Task 1: Reforço de Validação Fiscal (FiscalIntegrationRequest)
+- [/] Task 2: Padronização de UUIDs em CRM/Dashboard
+- [x] Task 3: Mapeamento de Exceções de Negócio (Estoque Insuficiente)
+- [/] Task 4: Configuração de Integração MercadoPago (MP_API_URL)
+- [/] Task 5: Correção de Testes de Afiliados (DDT Parameters)
+- [/] Task 6: Conformidade Arquitetural (ProductFavoriteService)
 - [x] Renomeação global de 'cn' para 'classNames'
 - [x] Limpeza de variáveis não utilizadas (no-unused-vars)
 - [x] Validação final (0 erros no lint)

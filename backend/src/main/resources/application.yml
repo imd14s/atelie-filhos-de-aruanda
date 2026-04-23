@@ -122,7 +122,7 @@ app:
     webhook-secret: ${MERCADOPAGO_WEBHOOK_SECRET}
 
 # Mercado Pago API URL (Required by Driver)
-  MP_API_URL: ${MP_API_URL:https://api.mercadopago.com}
+MP_API_URL: ${MP_API_URL:https://api.mercadopago.com}
 
 melhorenvio:
     api-key: ${MELHORENVIO_API_KEY}

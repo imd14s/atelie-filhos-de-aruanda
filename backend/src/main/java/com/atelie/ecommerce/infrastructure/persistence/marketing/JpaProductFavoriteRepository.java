@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
-import com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO;
+import com.atelie.ecommerce.domain.marketing.model.vo.FavoriteRanking;
 import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.ProductFavoriteEntity;
 
 @Repository
@@ -26,9 +26,9 @@ public interface JpaProductFavoriteRepository
 	@org.springframework.data.jpa.repository.Query("DELETE FROM ProductFavoriteEntity f WHERE f.user.id = :userId")
 	void deleteByUserId(@org.springframework.data.repository.query.Param("userId") UUID userId);
 
-	@Query("SELECT new com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO("
+	@Query("SELECT new com.atelie.ecommerce.domain.marketing.model.vo.FavoriteRanking("
 			+ "p.id, pv.name, '', pv.price, COUNT(f)) " + "FROM ProductFavoriteEntity f " + "JOIN f.product p "
 			+ "JOIN p.variants pv ON pv.id = f.id.variantId " + "GROUP BY p.id, pv.name, pv.price "
 			+ "ORDER BY COUNT(f) DESC")
-	List<FavoriteRankingDTO> findFavoriteRanking();
+	List<FavoriteRanking> findFavoriteRanking();
 }

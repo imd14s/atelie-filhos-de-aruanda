@@ -56,65 +56,68 @@ class DashboardMessageControllerDDTTest {
 		SecurityContextHolder.getContext().setAuthentication(auth);
 	}
 
+	private static final String MSG_1_ID = UUID.randomUUID().toString();
+	private static final String MSG_2_ID = UUID.randomUUID().toString();
+
 	@Test
 	void getAllMessages_NoFilter_ReturnsAllMessages() throws Exception {
 		mockAdminAuthentication();
-		List<CustomerMessage> messages = List.of(createTestMessage("msg-1", false), createTestMessage("msg-2", true));
+		List<CustomerMessage> messages = List.of(createTestMessage(MSG_1_ID, false), createTestMessage(MSG_2_ID, true));
 		when(messageService.getAllMessages()).thenReturn(messages);
-
+ 
 		mockMvc.perform(get("/api/admin/messages")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.length()").value(2));
-
+ 
 		verify(messageService, times(1)).getAllMessages();
 	}
-
+ 
 	@Test
 	void getAllMessages_RepliedTrue_ReturnsOnlyReplied() throws Exception {
 		mockAdminAuthentication();
-		List<CustomerMessage> messages = List.of(createTestMessage("msg-1", true));
+		List<CustomerMessage> messages = List.of(createTestMessage(MSG_1_ID, true));
 		when(messageService.getAllMessages()).thenReturn(messages);
-
+ 
 		mockMvc.perform(get("/api/admin/messages").param("replied", "true")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.length()").value(1));
-
+ 
 		verify(messageService, times(1)).getAllMessages();
 	}
-
+ 
 	@Test
 	void getAllMessages_RepliedFalse_ReturnsOnlyPending() throws Exception {
 		mockAdminAuthentication();
-		List<CustomerMessage> messages = List.of(createTestMessage("msg-1", false));
+		List<CustomerMessage> messages = List.of(createTestMessage(MSG_1_ID, false));
 		when(messageService.getPendingMessages()).thenReturn(messages);
-
+ 
 		mockMvc.perform(get("/api/admin/messages").param("replied", "false")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.length()").value(1));
-
+ 
 		verify(messageService, times(1)).getPendingMessages();
 	}
-
+ 
 	@Test
 	void replyToMessage_ValidRequest_ReturnsMessageResponse() throws Exception {
 		mockAdminAuthentication();
-		CustomerMessage savedMessage = CustomerMessage.builder().id("msg-1").name("Test User").email("test@example.com")
+		CustomerMessage savedMessage = CustomerMessage.builder().id(MSG_1_ID).name("Test User").email("test@example.com")
 				.subject("Test Subject").message("Test Message").reply("Thank you for contacting us!").replied(true)
 				.createdAt(LocalDateTime.now()).repliedAt(LocalDateTime.now()).build();
-
+ 
 		when(messageService.replyToMessage(anyString(), anyString())).thenReturn(savedMessage);
-
+ 
 		String requestBody = """
 				{
 				    "reply": "Thank you for contacting us!"
 				}
 				""";
-
-		mockMvc.perform(post("/api/admin/messages/msg-id-123/reply").contentType(MediaType.APPLICATION_JSON)
+ 
+		mockMvc.perform(post("/api/admin/messages/" + MSG_1_ID + "/reply").contentType(MediaType.APPLICATION_JSON)
 				.content(requestBody)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.reply").value("Thank you for contacting us!"))
 				.andExpect(jsonPath("$.replied").value(true));
-
+ 
 		verify(messageService, times(1)).replyToMessage(anyString(), anyString());
 	}
-
+ 
 	@Test
 	void replyToMessage_EmptyReply_ReturnsBadRequest() throws Exception {
 		mockAdminAuthentication();
@@ -123,13 +126,13 @@ class DashboardMessageControllerDDTTest {
 				    "reply": ""
 				}
 				""";
-
-		mockMvc.perform(post("/api/admin/messages/msg-id-123/reply").contentType(MediaType.APPLICATION_JSON)
+ 
+		mockMvc.perform(post("/api/admin/messages/" + MSG_1_ID + "/reply").contentType(MediaType.APPLICATION_JSON)
 				.content(requestBody)).andExpect(status().isUnprocessableEntity());
-
+ 
 		verify(messageService, never()).replyToMessage(anyString(), anyString());
 	}
-
+ 
 	private CustomerMessage createTestMessage(String id, boolean replied) {
 		return CustomerMessage.builder().id(id).name("Test User").email("test@example.com").subject("Test Subject")
 				.message("Test Message").reply(replied ? "Test Reply" : null).replied(replied)

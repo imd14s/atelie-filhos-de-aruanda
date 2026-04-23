@@ -3,8 +3,8 @@ package com.atelie.ecommerce.domain.marketing.gateway;
 import java.util.List;
 import java.util.UUID;
 
-import com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO;
 import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
+import com.atelie.ecommerce.domain.marketing.model.vo.FavoriteRanking;
 
 /** Porta de domínio para gestão de favoritos de produtos (CP-1.5). */
 public interface ProductFavoriteGateway {
@@ -20,5 +20,5 @@ public interface ProductFavoriteGateway {
 
 	List<ProductFavorite> findRanking();
 
-	List<FavoriteRankingDTO> findFavoriteRanking();
+	List<FavoriteRanking> findFavoriteRanking();
 }

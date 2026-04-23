@@ -38,6 +38,12 @@ class InventoryServiceTest {
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("addMovementScenarios")
 	void addMovement_Ddt(AddMovementTestCase testCase) {
+		if (testCase.variantId != null) {
+			lenient().when(inventoryGateway.getStock(testCase.variantId)).thenReturn(100);
+			lenient().when(inventoryGateway.decrementStockWithValidation(any(), any(), any(), any()))
+					.thenReturn(java.util.Optional.of(mock(com.atelie.ecommerce.infrastructure.persistence.inventory.entity.InventoryMovementEntity.class))); // Sucesso mockado
+		}
+
 		if (testCase.expectedException != null) {
 			Throwable ex = assertThrows(testCase.expectedException,
 					() -> inventoryService.addMovement(testCase.variantId, testCase.type, testCase.quantity,
@@ -48,8 +54,13 @@ class InventoryServiceTest {
 		} else {
 			inventoryService.addMovement(testCase.variantId, testCase.type, testCase.quantity, testCase.reason,
 					testCase.source);
-			verify(inventoryGateway).save(testCase.variantId, testCase.type, testCase.quantity, testCase.reason,
-					testCase.source);
+			if (testCase.type == MovementType.IN) {
+				verify(inventoryGateway).save(testCase.variantId, testCase.type, testCase.quantity, testCase.reason,
+						testCase.source);
+			} else {
+				verify(inventoryGateway).decrementStockWithValidation(testCase.variantId, testCase.quantity,
+						testCase.reason, testCase.source);
+			}
 		}
 	}
 

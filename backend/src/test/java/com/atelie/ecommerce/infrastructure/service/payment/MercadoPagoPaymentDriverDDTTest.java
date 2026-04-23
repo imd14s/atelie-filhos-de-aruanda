@@ -42,6 +42,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
  * logged (LGPD compliance)
  */
 @RestClientTest(MercadoPagoPaymentDriver.class)
+@org.springframework.test.context.ActiveProfiles("test")
 class MercadoPagoPaymentDriverDDTTest {
 
 	@Autowired

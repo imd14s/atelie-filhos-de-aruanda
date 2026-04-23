@@ -22,6 +22,7 @@ import com.atelie.ecommerce.domain.exception.BusinessException;
 import com.atelie.ecommerce.domain.exception.ConflictException;
 import com.atelie.ecommerce.domain.exception.DuplicateResourceException;
 import com.atelie.ecommerce.domain.exception.ForbiddenException;
+import com.atelie.ecommerce.domain.exception.InsufficientStockException;
 import com.atelie.ecommerce.domain.exception.InvalidEntityException;
 import com.atelie.ecommerce.domain.exception.MediaStorageException;
 import com.atelie.ecommerce.domain.exception.NotFoundException;
@@ -292,10 +293,22 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(BusinessException.class)
 	public ResponseEntity<ErrorResponse> handleBusinessException(BusinessException exception,
 			HttpServletRequest request) {
-
+ 
 		ErrorResponse response = new ErrorResponse("about:blank", "Regra de Negócio",
 				HttpStatus.UNPROCESSABLE_ENTITY.value(), exception.getMessage(), request.getRequestURI());
-
+ 
+		error4xxCounter.increment();
+		return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(response);
+	}
+ 
+	/** Trata falta de estoque. Retorna 422 Unprocessable Entity. */
+	@ExceptionHandler(InsufficientStockException.class)
+	public ResponseEntity<ErrorResponse> handleInsufficientStock(InsufficientStockException exception,
+			HttpServletRequest request) {
+ 
+		ErrorResponse response = new ErrorResponse("about:blank", "Estoque Insuficiente",
+				HttpStatus.UNPROCESSABLE_ENTITY.value(), exception.getMessage(), request.getRequestURI());
+ 
 		error4xxCounter.increment();
 		return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(response);
 	}

@@ -1,3 +1,4 @@
+SPRING_PROFILES_ACTIVE: test
 spring:
   application:
     name: ecommerce-api-test
@@ -36,7 +37,6 @@ ADMIN_EMAIL: "admin@test.com"
 ADMIN_PASSWORD: "admin-password-test"
 
 # Missing Placeholders for Test Context
-SPRING_PROFILES_ACTIVE: test
 MERCADOPAGO_MODE: sandbox
 MERCADOPAGO_SANDBOX_ACCESS_TOKEN: test
 MERCADOPAGO_SANDBOX_PUBLIC_KEY: test
@@ -57,9 +57,12 @@ MELHORENVIO_API_KEY: test
 app:
   storage:
     provider: local
-    local:
-      path: ./target/test-uploads
-      base-url: http://localhost:8000/local-media
+  crm:
+    default-email: contact@atelie.com
+    reply-prefix: "[Ateliê] "
+  storage.local:
+    path: ./target/test-uploads
+    base-url: http://localhost:8000/local-media
 
 
 logging:

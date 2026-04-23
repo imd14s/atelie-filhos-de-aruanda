@@ -14,12 +14,12 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO;
 import com.atelie.ecommerce.application.dto.marketing.FavoriteRequest;
 import com.atelie.ecommerce.application.dto.marketing.FavoriteResponseDTO;
 import com.atelie.ecommerce.application.security.UserPrincipal;
 import com.atelie.ecommerce.application.service.marketing.ProductFavoriteService;
 import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
+import com.atelie.ecommerce.domain.marketing.model.vo.FavoriteRanking;
 
 /** Controller para gestão de produtos favoritos (CP-1.5). */
 @RestController
@@ -66,7 +66,7 @@ public class ProductFavoriteController {
 	}
 
 	@GetMapping("/ranking")
-	public ResponseEntity<List<FavoriteRankingDTO>> getRanking() {
+	public ResponseEntity<List<FavoriteRanking>> getRanking() {
 		return ResponseEntity.ok(favoriteService.getRankingDTO());
 	}
 

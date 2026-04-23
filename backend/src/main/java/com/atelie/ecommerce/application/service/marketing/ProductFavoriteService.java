@@ -8,9 +8,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO;
 import com.atelie.ecommerce.domain.marketing.gateway.ProductFavoriteGateway;
 import com.atelie.ecommerce.domain.marketing.model.ProductFavorite;
+import com.atelie.ecommerce.domain.marketing.model.vo.FavoriteRanking;
 
 /**
  * Serviço de aplicação para gestão de favoritos (CP-1.5). Desacoplado da
@@ -43,7 +43,7 @@ public class ProductFavoriteService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<FavoriteRankingDTO> getRankingDTO() {
+	public List<FavoriteRanking> getRankingDTO() {
 		return favoriteGateway.findFavoriteRanking();
 	}
 

@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.atelie.ecommerce.domain.exception.InsufficientStockException;
 import com.atelie.ecommerce.domain.inventory.InventoryGateway;
 import com.atelie.ecommerce.domain.inventory.MovementType;
 
@@ -137,15 +138,6 @@ throw new RuntimeException("Thread interrupted during retry", interruptedExcepti
             throw new IllegalArgumentException("variantId is required");
         }
         return inventoryGateway.getStock(variantId);
-    }
-
-    /**
-     * Exception thrown when stock is insufficient for an operation.
-     */
-    public static class InsufficientStockException extends RuntimeException {
-        public InsufficientStockException(String message) {
-            super(message);
-        }
     }
 
     /**
