@@ -1,8 +1,4 @@
-const _fmtParam = (value: number) =>
-    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
-
-const fmtNum = (value: number) =>
-    new Intl.NumberFormat('pt-BR').format(value);
+import { fmt, fmtNum } from '../../utils/formatters';
 
 interface FormattingScenario {
     readonly input: number;

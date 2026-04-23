@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnalyticsService } from '../../services/AnalyticsService';
+import { fmt, fmtNum } from '../../utils/formatters';
 import type {
     RetentionMetrics,
     CustomerProfile,
@@ -65,13 +66,8 @@ const TABS: { key: TabKey; label: string }[] = [
     { key: 'performance', label: 'Desempenho' },
 ];
 
-export const fmt = (value: number | undefined | null) =>
-    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value ?? 0);
 
-const fmtNum = (value: number | undefined | null) =>
-    new Intl.NumberFormat('pt-BR').format(value ?? 0);
-
-const DashboardHome = () => {
+export const DashboardHome = () => {
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState<TabKey>('geral');
     const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
