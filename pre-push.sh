@@ -15,6 +15,10 @@ ERRORS_FOUND=0
 echo "🛡️ [Pipeline Guardian] Iniciando blindagem pré-push..." | tee -a "$LOG_FILE"
 echo "⚠️  Modo: ALTAMENTE RESTRITIVO - Todas as verificações devem passar" | tee -a "$LOG_FILE"
 
+# 0. Limpeza e Conformidade de Arquivos
+echo "🧹 Executando limpeza de arquivos temporários e lixo..." | tee -a "$LOG_FILE"
+bash scripts/cleanup.sh | tee -a "$LOG_FILE"
+
 # 1. Backend Validation
 echo -e "\n☕ Verificando Backend (Java 21)..." | tee -a "$LOG_FILE"
 cd backend || { echo "❌ Falha ao acessar diretório backend" | tee -a "$LOG_FILE"; exit 1; }
