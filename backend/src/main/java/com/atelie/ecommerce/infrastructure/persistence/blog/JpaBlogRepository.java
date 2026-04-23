@@ -20,6 +20,7 @@ import com.atelie.ecommerce.domain.blog.model.BlogComment;
 import com.atelie.ecommerce.domain.blog.model.BlogPost;
 import com.atelie.ecommerce.domain.blog.model.BlogPostProduct;
 import com.atelie.ecommerce.domain.blog.repository.BlogRepository;
+import com.atelie.ecommerce.infrastructure.persistence.blog.mapper.BlogPersistenceMapper;
 
 @Repository
 @RequiredArgsConstructor
@@ -29,59 +30,10 @@ public class JpaBlogRepository implements BlogRepository {
 	private final SpringBlogCategoryRepository categoryRepository;
 	private final SpringBlogPostProductRepository postProductRepository;
 	private final SpringBlogCommentRepository commentRepository;
+	private final BlogPersistenceMapper blogMapper;
 
 	@PersistenceContext
 	private EntityManager entityManager;
-
-	// --- BlogPost Mappers ---
-	private BlogPost mapToDomain(BlogPostEntity entity) {
-		return BlogPost.builder().id(entity.getId()).title(entity.getTitle()).slug(entity.getSlug())
-				.content(entity.getContent()).coverImageUrl(entity.getCoverImageUrl()).videoUrl(entity.getVideoUrl())
-				.categoryId(entity.getCategoryId()).productId(entity.getProductId()).active(entity.getActive())
-				.createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
-	}
-
-	// --- BlogCategory Mappers ---
-	private BlogCategory mapToDomain(BlogCategoryEntity entity) {
-		return BlogCategory.builder().id(entity.getId()).name(entity.getName()).parentId(entity.getParentId())
-				.active(entity.getActive()).createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
-	}
-
-	// --- BlogPostProduct Mappers ---
-	private BlogPostProduct mapToDomain(BlogPostProductEntity entity) {
-		return BlogPostProduct.builder().id(entity.getLinkId()).postId(entity.getPostId()).productId(entity.getProductId())
-				.position(entity.getPosition()).build();
-	}
-
-	private BlogPostProductEntity mapToEntity(BlogPostProduct domain) {
-		BlogPostProductEntity entity = new BlogPostProductEntity();
-		if (domain.getId() != null)
-			entity.setLinkId(domain.getId());
-		entity.setPostId(domain.getPostId());
-		entity.setProductId(domain.getProductId());
-		entity.setPosition(domain.getPosition());
-		return entity;
-	}
-
-	// --- BlogComment Mappers ---
-	private BlogComment mapToDomain(BlogCommentEntity entity) {
-		return BlogComment.builder().id(entity.getId()).postId(entity.getPostId()).userId(entity.getUserId())
-				.content(entity.getContent()).status(entity.getStatus()).createdAt(entity.getCreatedAt())
-				.reply(entity.getReply()).repliedAt(entity.getRepliedAt()).build();
-	}
-
-	private BlogCommentEntity mapToEntity(BlogComment domain) {
-		BlogCommentEntity entity = new BlogCommentEntity();
-		entity.setId(domain.getId());
-		entity.setPostId(domain.getPostId());
-		entity.setUserId(domain.getUserId());
-		entity.setContent(domain.getContent());
-		entity.setStatus(domain.getStatus());
-		entity.setCreatedAt(domain.getCreatedAt());
-		entity.setReply(domain.getReply());
-		entity.setRepliedAt(domain.getRepliedAt());
-		return entity;
-	}
 
 	// --- BlogRepository Implementation ---
 
@@ -114,38 +66,38 @@ public class JpaBlogRepository implements BlogRepository {
 			entity = entityManager.merge(entity);
 		}
 
-		return mapToDomain(entity);
+		return blogMapper.toDomain(entity);
 	}
 
 	@Override
 	public Optional<BlogPost> findPostById(UUID recordId) {
-		return postRepository.findById(recordId).map(entity -> mapToDomain(entity));
+		return postRepository.findById(recordId).map(blogMapper::toDomain);
 	}
 
 	@Override
 	public Optional<BlogPost> findPostBySlug(String slug) {
-		return postRepository.findBySlug(slug).map(entity -> mapToDomain(entity));
+		return postRepository.findBySlug(slug).map(blogMapper::toDomain);
 	}
 
 	@Override
 	public Page<BlogPost> findAllPosts(boolean activeOnly, Pageable pageable) {
 		Page<BlogPostEntity> entities = activeOnly ? postRepository.findByActive(true, pageable)
 				: postRepository.findAll(pageable);
-		return entities.map(entity -> mapToDomain(entity));
+		return entities.map(blogMapper::toDomain);
 	}
 
 	@Override
 	public Page<BlogPost> findPostsByCategory(UUID categoryId, boolean activeOnly, Pageable pageable) {
 		Page<BlogPostEntity> entities = activeOnly ? postRepository.findByCategoryIdAndActive(categoryId, true, pageable)
 				: postRepository.findByCategoryId(categoryId, pageable);
-		return entities.map(entity -> mapToDomain(entity));
+		return entities.map(blogMapper::toDomain);
 	}
 
 	@Override
 	public List<BlogPost> findPostsByCategoryList(UUID categoryId, boolean activeOnly) {
 		List<BlogPostEntity> entities = activeOnly ? postRepository.findByCategoryIdAndActive(categoryId, true)
 				: postRepository.findByCategoryId(categoryId);
-		return entities.stream().map(entity -> mapToDomain(entity)).collect(Collectors.toList());
+		return blogMapper.toDomainPostList(entities);
 	}
 
 	@Override
@@ -177,33 +129,33 @@ public class JpaBlogRepository implements BlogRepository {
 			entity = entityManager.merge(entity);
 		}
 
-		return mapToDomain(entity);
+		return blogMapper.toDomain(entity);
 	}
 
 	@Override
 	public Optional<BlogCategory> findCategoryById(UUID recordId) {
-		return categoryRepository.findById(recordId).map(entity -> mapToDomain(entity));
+		return categoryRepository.findById(recordId).map(blogMapper::toDomain);
 	}
 
 	@Override
 	public Page<BlogCategory> findAllCategories(boolean activeOnly, Pageable pageable) {
 		Page<BlogCategoryEntity> entities = activeOnly ? categoryRepository.findByActive(true, pageable)
 				: categoryRepository.findAll(pageable);
-		return entities.map(entity -> mapToDomain(entity));
+		return entities.map(blogMapper::toDomain);
 	}
 
 	@Override
 	public List<BlogCategory> findAllCategories(boolean activeOnly) {
 		List<BlogCategoryEntity> entities = activeOnly ? categoryRepository.findByActive(true)
 				: categoryRepository.findAll();
-		return entities.stream().map(entity -> mapToDomain(entity)).collect(Collectors.toList());
+		return blogMapper.toDomainCategoryList(entities);
 	}
 
 	@Override
 	public List<BlogCategory> findCategoriesByParent(UUID parentId, boolean activeOnly) {
 		List<BlogCategoryEntity> entities = activeOnly ? categoryRepository.findByParentIdAndActive(parentId, true)
 				: categoryRepository.findByParentId(parentId);
-		return entities.stream().map(entity -> mapToDomain(entity)).collect(Collectors.toList());
+		return blogMapper.toDomainCategoryList(entities);
 	}
 
 	@Override
@@ -217,14 +169,13 @@ public class JpaBlogRepository implements BlogRepository {
 		postProductRepository.deleteByPostId(postId);
 		entityManager.flush(); // Garante que o DELETE seja processado antes do SAVE (Fix 409)
 
-		List<BlogPostProductEntity> entities = products.stream().map(this::mapToEntity).collect(Collectors.toList());
+		List<BlogPostProductEntity> entities = products.stream().map(blogMapper::toEntity).collect(Collectors.toList());
 		postProductRepository.saveAll(entities);
 	}
 
 	@Override
 	public List<BlogPostProduct> findProductsByPost(UUID postId) {
-		return postProductRepository.findByPostIdOrderByPositionAsc(postId).stream().map(entity -> mapToDomain(entity))
-				.collect(Collectors.toList());
+		return blogMapper.toDomainProductList(postProductRepository.findByPostIdOrderByPositionAsc(postId));
 	}
 
 	@Override
@@ -234,12 +185,12 @@ public class JpaBlogRepository implements BlogRepository {
 
 	@Override
 	public BlogComment saveComment(BlogComment comment) {
-		return mapToDomain(commentRepository.save(mapToEntity(comment)));
+		return blogMapper.toDomain(commentRepository.save(blogMapper.toEntity(comment)));
 	}
 
 	@Override
 	public Optional<BlogComment> findCommentById(UUID recordId) {
-		return commentRepository.findById(recordId).map(entity -> mapToDomain(entity));
+		return commentRepository.findById(recordId).map(blogMapper::toDomain);
 	}
 
 	@Override
@@ -250,7 +201,7 @@ public class JpaBlogRepository implements BlogRepository {
 		} else {
 			entities = commentRepository.findByPostId(postId, pageable);
 		}
-		return entities.map(entity -> mapToDomain(entity));
+		return entities.map(blogMapper::toDomain);
 	}
 
 	@Override
@@ -261,7 +212,7 @@ public class JpaBlogRepository implements BlogRepository {
 		} else {
 			entities = commentRepository.findAllByOrderByCreatedAtDesc(pageable);
 		}
-		return entities.map(entity -> mapToDomain(entity));
+		return entities.map(blogMapper::toDomain);
 	}
 
 	@Override

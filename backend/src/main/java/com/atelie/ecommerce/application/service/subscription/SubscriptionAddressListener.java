@@ -41,7 +41,7 @@ public class SubscriptionAddressListener {
 
 		for (SubscriptionEntity subscription : activeSubscriptions) {
 			try {
-				updateSubscriptionAddress(subscription, event.getAddressId(), event.getCep());
+				updateSubscriptionAddress(subscription, event.getAddressId());
 			} catch (Exception exception) {
 				log.error("[SubscriptionAddressListener] Erro ao atualizar endereço da assinatura {}: {}",
 						subscription.getId(), exception.getMessage());
@@ -51,7 +51,7 @@ public class SubscriptionAddressListener {
 		log.info("[SubscriptionAddressListener] {} assinaturas atualizadas", activeSubscriptions.size());
 	}
 
-	private void updateSubscriptionAddress(SubscriptionEntity subscription, UUID newAddressId, String newCepCode) {
+	private void updateSubscriptionAddress(SubscriptionEntity subscription, UUID newAddressId) {
 		UserAddressEntity oldAddress = subscription.getShippingAddress();
 
 		if (oldAddress != null && subscription.getDynamicAddressId() != null) {

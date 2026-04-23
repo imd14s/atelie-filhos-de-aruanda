@@ -76,12 +76,12 @@ public class SubscriptionService {
 			generateRewardCoupons(subscription.getUserId());
 
 			// 3. Queue success email
-			queueSubscriptionEmail(subscription, "✨ Renovação de Assinatura Confirmada!",
+			queueSubscriptionEmail("✨ Renovação de Assinatura Confirmada!",
 					"Olá! Seu Kit do Ateliê Filhos de Aruanda foi renovado com sucesso. "
 							+ "Como presente, 2 novos cupons de 10% foram adicionados ao seu perfil!");
 		} else {
 			// Handle failures (retries or notification)
-			queueSubscriptionEmail(subscription, "⚠️ Problema na Renovação da Assinatura",
+			queueSubscriptionEmail("⚠️ Problema na Renovação da Assinatura",
 					"Poxa! Não conseguimos processar o pagamento da sua assinatura. Verifique seus dados de pagamento.");
 		}
 	}
@@ -97,7 +97,7 @@ public class SubscriptionService {
 		}
 	}
 
-	private void queueSubscriptionEmail(Subscription subData, String subject, String content) {
+	private void queueSubscriptionEmail(String subject, String content) {
 		// Find user email (mocked for now, usually join with User table)
 		// In a real scenario, we'd fetch the email from the UserEntity
 		String userEmail = "cliente@teste.com";

@@ -56,23 +56,4 @@ public class ProductResponse extends RepresentationModel<ProductResponse> {
  	private LocalDateTime createdAt;
  	private LocalDateTime updatedAt;
  	private UUID parentVariantId;
-
- 	public static ProductResponseBuilder builder() {
- 		return new ProductResponseBuilder();
- 	}
-
- 	public static class ProductResponseBuilder {
- 	@SuppressWarnings("PMD.UnusedPrivateField")
- 	private UUID id;
-
- 		public ProductResponseBuilder id(UUID id) {
- 			this.id = id;
- 			return this;
- 		}
-
- 		public ProductResponseBuilder productId(UUID productId) {
- 			this.id = productId;
- 			return this;
- 		}
- 	}
  }

@@ -7,10 +7,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.atelie.ecommerce.api.admin.mapper.AuditMapper;
 import com.atelie.ecommerce.application.dto.admin.AuditLogResponse;
-import com.atelie.ecommerce.application.dto.admin.PerformedBy;
 import com.atelie.ecommerce.application.service.audit.AuditService;
-import com.atelie.ecommerce.domain.audit.model.AuditLog;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,22 +21,18 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class AuditController {
 
 	private final AuditService service;
+	private final AuditMapper mapper;
 
-	public AuditController(AuditService service) {
+	public AuditController(AuditService service, AuditMapper mapper) {
 		this.service = service;
+		this.mapper = mapper;
 	}
 
 	@GetMapping
 	@Operation(summary = "Listar logs", description = "Retorna o histórico de atividades")
 	public Page<AuditLogResponse> listAll(Pageable pageable) {
-        return service.findAll(pageable).map(auditLog -> toResponse(auditLog));
+		return service.findAll(pageable).map(mapper::toResponse);
 	}
 
-    @SuppressWarnings("PMD.UnusedPrivateMethod") // Method used via method reference this::toResponse
-    private AuditLogResponse toResponse(AuditLog model) {
-		return new AuditLogResponse(model.getId().toString(), model.getAction().name(), model.getResource().name(),
-				model.getResourceId(), model.getDetails(), new PerformedBy(model.getPerformedByUserId(),
-						model.getPerformedByUserName(), model.getPerformedByUserEmail()),
-				model.getTimestamp().toString(), model.getTenantId());
-	}
+
 }

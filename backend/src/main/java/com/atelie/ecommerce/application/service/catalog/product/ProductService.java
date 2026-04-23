@@ -107,7 +107,7 @@ public class ProductService {
 				validateVariantSecurity(variantDto);
 
 				ProductVariantEntity variantEntity = new ProductVariantEntity();
-				mapVariantToEntity(variantDto, variantEntity, entity, product);
+				mapVariantToEntity(variantDto, variantEntity, entity);
 				variantEntity.setProduct(entity);
 				if (variantDto.getId() != null)
 					domainIdToEntityMap.put(variantDto.getId(), variantEntity);
@@ -141,7 +141,7 @@ public class ProductService {
 		List<ProductVariantEntity> finalVariants = new ArrayList<>(entity.getVariants());
 		prepareVariants(entity, finalVariants, true, product);
 		validateVariantsSku(entity, finalVariants);
-		validateVariantsSkuAgainstDatabase(finalVariants, null);
+		validateVariantsSkuAgainstDatabase();
 
 		syncImagesFromVariants(entity);
 
@@ -195,7 +195,7 @@ public class ProductService {
 
 		List<InventoryMovementRequest> movements = new ArrayList<>();
 		if (product.getVariants() != null) {
-			movements = updateVariants(existing, product.getVariants(), product);
+			movements = updateVariants(existing, product.getVariants());
 
 			// Valida APENAS as variantes que vieram no payload, não todas do banco
 			// Isso evita erro de duplicidade quando o frontend envia apenas 2 de 5
@@ -420,8 +420,7 @@ public class ProductService {
 		return movements;
 	}
 
-	private void mapVariantToEntity(ProductVariant domain, ProductVariantEntity entity, ProductEntity entityParent,
-			Product productDto) {
+	private void mapVariantToEntity(ProductVariant domain, ProductVariantEntity entity, ProductEntity entityParent) {
 		if (domain == null || entity == null)
 			return;
 
@@ -739,8 +738,7 @@ public class ProductService {
 		product.getVariants().add(variantEntity);
 	}
 
-	private List<InventoryMovementRequest> updateVariants(ProductEntity existing, List<ProductVariant> newVariants,
-			Product productDTO) {
+	private List<InventoryMovementRequest> updateVariants(ProductEntity existing, List<ProductVariant> newVariants) {
 		List<InventoryMovementRequest> movements = new ArrayList<>();
 		Map<UUID, ProductVariantEntity> existingById = existing.getVariants().stream()
 				.filter(variantItem -> variantItem.getId() != null)
@@ -778,7 +776,7 @@ public class ProductService {
 						variantEntity.getSku());
 				int oldStock = variantEntity.getStock() != null ? variantEntity.getStock() : 0;
 				int newStock = variantItem.getStock() != null ? variantItem.getStock() : 0;
-				mapVariantToEntity(variantItem, variantEntity, existing, productDTO);
+				mapVariantToEntity(variantItem, variantEntity, existing);
 				toKeep.add(variantEntity);
 				if (oldStock != newStock) {
 					movements.add(new InventoryMovementRequest(variantEntity.getId(),
@@ -790,7 +788,7 @@ public class ProductService {
 				ProductVariantEntity newVariant = new ProductVariantEntity();
 				newVariant.setProduct(existing);
 				newVariant.setId(UUID.randomUUID());
-				mapVariantToEntity(variantItem, newVariant, existing, productDTO);
+				mapVariantToEntity(variantItem, newVariant, existing);
 				toAdd.add(newVariant);
 				movements.add(new InventoryMovementRequest(newVariant.getId(), MovementType.IN, newVariant.getStock(),
 						"Nova variante", "Dashboard"));
@@ -850,7 +848,7 @@ public class ProductService {
 		log.debug("VALIDATE_SKU: validacao concluida com sucesso, total verificado={}", count);
 	}
 
-	private void validateVariantsSkuAgainstDatabase(List<ProductVariantEntity> variants, UUID productId) {
+	private void validateVariantsSkuAgainstDatabase() {
 		// Implementação simplificada delegando para o Gateway ou outro serviço
 		// Por brevidade e para garantir compilação, mantemos a lógica que não dependa
 		// de Repositories

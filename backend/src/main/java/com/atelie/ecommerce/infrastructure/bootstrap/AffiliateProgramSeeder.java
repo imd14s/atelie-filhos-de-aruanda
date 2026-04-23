@@ -99,7 +99,7 @@ for (int index = 0; index < 15; index++) {
         continue;
 
       UserEntity customer = customers.get(random.nextInt(customers.size()));
-      OrderEntity order = createAndSaveOrder(customer, index);
+      OrderEntity order = createAndSaveOrder(customer);
       createAndSaveCommission(affiliate, order, index);
     }
 
@@ -156,7 +156,7 @@ for (int index = 0; index < 12; index++) {
 		affiliateCouponRepository.save(affiliateCoupon);
 	}
 
-	private OrderEntity createAndSaveOrder(UserEntity customer, int index) {
+	private OrderEntity createAndSaveOrder(UserEntity customer) {
 		ZoneId zone = ZoneId.of("America/Sao_Paulo");
 		OrderEntity order = OrderEntity.builder().id(UUID.randomUUID()).user(customer).customerName(customer.getName())
 				.customerEmail(customer.getEmail()).status(OrderStatus.DELIVERED)
