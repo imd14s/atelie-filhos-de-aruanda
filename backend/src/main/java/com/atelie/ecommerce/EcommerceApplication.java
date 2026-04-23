@@ -11,7 +11,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 public class EcommerceApplication {
 
-	public static void mainMethod(String[] args) {
+	public static void main(String[] args) {
 		SpringApplication.run(EcommerceApplication.class, args);
 	}
 
