@@ -37,7 +37,10 @@ jest.mock('../../components/products/CreatableCategorySelect', () => ({
             <input 
                 data-testid="category-input" 
                 value={value || ''}
-                onChange={(_event) => onChange(e.target.value, e.target.value.startsWith('NEW_') ? 'Nova Cat' : undefined)} 
+                onChange={(event) => {
+                    const value = event.target.value;
+                    onChange(value, value.startsWith('NEW_') ? 'Nova Cat' : undefined);
+                }} 
             />
             <button type="button" onClick={() => onChange('1')}>Select Cat 1</button>
             <button type="button" onClick={() => onChange('NEW_TEMP_ID', 'Nova Categoria Custom')}>Add Custom Category</button>
@@ -53,7 +56,7 @@ jest.mock('../../components/common/RichTextEditor', () => ({
                 id={id}
                 data-testid={testId || "rich-text-editor"} 
                 value={value || ''} 
-                onChange={(_event) => onChange(e.target.value)} 
+                onChange={(event) => onChange(event.target.value)} 
             />
         );
     }
@@ -189,10 +192,8 @@ describe('ProductForm Gaps Coverage', () => {
             { id: '1', name: 'Altar', active: true },
             { id: '999', name: 'Nova Categoria Custom', active: true }
         ]);
-(ProductService as any).createJson.mockResolvedValue({ id: 'p1' });
-  if ((ProductService as any).createJson) {
-    (ProductService.createJson as jest.Mock).mockResolvedValue({ id: 'p1' });
-  }
+    const serviceMock = ProductService as unknown as Record<string, jest.Mock>;
+    serviceMock.createJson.mockResolvedValue({ id: 'p1' });
 
   fireEvent.click(screen.getByText(/Salvar Produto/i));
 
@@ -200,7 +201,8 @@ await waitFor(() => {
     expect(CategoryService.create).toHaveBeenCalled();
     expect(CategoryService.getAll).toHaveBeenCalled();
     // Verify ProductService.createJson was called with the recovered category ID '999'
-    expect((ProductService as any).createJson).toHaveBeenCalledWith(expect.objectContaining({
+    const serviceMock = ProductService as unknown as Record<string, jest.Mock>;
+    expect(serviceMock.createJson).toHaveBeenCalledWith(expect.objectContaining({
       category: '999'
     }));
   });
@@ -258,8 +260,8 @@ await waitFor(() => {
         fireEvent.click(screen.getByTestId('save-variant-btn'));
 
 // Submetemos para ver quem é o pai
-    (ProductService as any).createJson.mockResolvedValue({ id: 'p' });
-    (ProductService.createJson as jest.Mock).mockResolvedValue({ id: 'p' });
+    const serviceMock = ProductService as unknown as Record<string, jest.Mock>;
+    serviceMock.createJson.mockResolvedValue({ id: 'p' });
 
     // Remove the 1st variant (parent)
         const removeButtons = screen.getAllByTitle(/Remover/i);
@@ -270,7 +272,8 @@ await waitFor(() => {
 
 await waitFor(() => {
     // Verify that the second variant (now the only one) is marked as isMain/parent
-    const call = ((ProductService as any).createJson as jest.Mock).mock.calls[0][0];
+    const serviceMock = ProductService as unknown as Record<string, jest.Mock>;
+    const call = serviceMock.createJson.mock.calls[0][0];
     expect(call.variants[0].sku).toBe('SKU-S');
     expect(call.variants[0].isMain).toBe(true);
   });

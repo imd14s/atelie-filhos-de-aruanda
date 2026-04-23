@@ -12,7 +12,7 @@ interface VariantsManagerProps {
 
 export function VariantsManager({ variants, onChange, onEdit: _onEdit, onSetParent, parentVariantId }: VariantsManagerProps) {
     const removeVariant = (id: string) => {
-        onChange(variants.filter(_variant => v.id !== id));
+        onChange(variants.filter(variant => variant.id !== id));
     };
 
     if (variants.length === 0) {

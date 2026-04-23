@@ -1,62 +1,76 @@
 import React, { useState } from 'react';
 import { X, User, CreditCard, Percent } from 'lucide-react';
 
+export interface AffiliateCreateInput {
+  name: string;
+  email: string;
+  document: string;
+  code: string;
+  commissionRate: number;
+  bankCode: string;
+  bankAgency: string;
+  bankAccount: string;
+  bankAccountType: string;
+  pixKey: string;
+}
+
 interface AffiliateCreateModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCreate: (_data: any) => Promise<void>;
+  onCreate: (data: AffiliateCreateInput) => Promise<void>;
 }
 
 export function AffiliateCreateModal({ isOpen, onClose, onCreate }: AffiliateCreateModalProps) {
-const [loading, setLoading] = useState(false);
-const [error, setError] = useState('');
-const [formData, setFormData] = useState({
-name: '',
-email: '',
-document: '',
-code: '',
-commissionRate: 10,
-bankCode: '',
-bankAgency: '',
-bankAccount: '',
-bankAccountType: 'CHECKING',
-pixKey: '',
-});
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [formData, setFormData] = useState<AffiliateCreateInput>({
+    name: '',
+    email: '',
+    document: '',
+    code: '',
+    commissionRate: 10,
+    bankCode: '',
+    bankAgency: '',
+    bankAccount: '',
+    bankAccountType: 'CHECKING',
+    pixKey: '',
+  });
 
-if (!isOpen) return null;
+  if (!isOpen) return null;
 
-const handleSubmit = async (_event: React.FormEvent) => {
-e.preventDefault();
-setError('');
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError('');
 
-// Validate email format
-const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-if (!emailRegex.test(formData.email)) {
-setError('Email inválido');
-return;
-}
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email)) {
+      setError('Email inválido');
+      return;
+    }
 
-// Validate code is not empty
-if (!formData.code || formData.code.trim() === '') {
-setError('Código do cupom é obrigatório');
-return;
-}
+    // Validate code is not empty
+    if (!formData.code || formData.code.trim() === '') {
+      setError('Código do cupom é obrigatório');
+      return;
+    }
 
-setLoading(true);
-try {
-await onCreate(formData);
-onClose();
-} catch (error: any) {
-const errorMessage = error?.response?.data?.message || error?.message || 'Erro ao criar afiliado';
-setError(errorMessage);
-console.error('Failed to create affiliate:', error);
-} finally {
-setLoading(false);
-}
-};
+    setLoading(true);
+    try {
+      await onCreate(formData);
+      onClose();
+    } catch (exception: unknown) {
+      const axiosErr = exception as { response?: { data?: { message?: string } }; message?: string };
+      const errorMessage = axiosErr.response?.data?.message || axiosErr.message || 'Erro ao criar afiliado';
+      setError(errorMessage);
+      console.error('Failed to create affiliate:', exception);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const handleChange = (_event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = event.target;
     setFormData(prev => ({
       ...prev,
       [name]: name === 'commissionRate' ? parseFloat(value) : value

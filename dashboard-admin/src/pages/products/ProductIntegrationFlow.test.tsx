@@ -51,7 +51,7 @@ jest.mock('../../services/StockAlertService', () => ({
 // Mock components to simplify interactions
 jest.mock('../../components/products/CreatableCategorySelect', () => ({
     CreatableCategorySelect: ({ onChange }: { onChange: (val: string) => void }) => (
-        <select data-testid="category-select" onChange={(_event) => onChange(e.target.value)}>
+        <select data-testid="category-select" onChange={(event) => onChange(event.target.value)}>
             <option value="">Selecione...</option>
             <option value="1">Altar</option>
         </select>
@@ -66,7 +66,7 @@ jest.mock('../../components/common/RichTextEditor', () => ({
                 id={id}
                 data-testid={testId || "rich-text-editor"} 
                 value={value || ''} 
-                onChange={(_event) => onChange(e.target.value)} 
+                onChange={(event) => onChange(event.target.value)} 
             />
         );
     }
@@ -103,12 +103,13 @@ describe('Product Integration Flow [HARMONIZED]', () => {
         });
         
         (ProductService.getById as jest.Mock).mockImplementation((id) => {
-            return Promise.resolve({ data: productStore.find(_product => p.id === id) });
+            return Promise.resolve({ data: productStore.find(product => product.id === id) });
         });
         
-const createProductFlowImpl = (payload: any) => {
+const createProductFlowImpl = (payload: Record<string, unknown>) => {
     console.log('Mock: create payload:', JSON.stringify(payload, null, 2));
-    const parent = payload.variants?.find((_variant: Record<string, unknown>) => v.id === payload.parentVariantId) || payload.variants?.[0];
+    const variants = (payload.variants as Record<string, unknown>[]) || [];
+    const parent = variants.find((variant) => variant.id === payload.parentVariantId) || variants[0];
     const newProd = {
       ...payload,
       id: 'p123',
@@ -124,18 +125,20 @@ const createProductFlowImpl = (payload: any) => {
   (ProductService.create as jest.Mock).mockImplementation(createProductFlowImpl);
   (ProductService.createJson as jest.Mock).mockImplementation(createProductFlowImpl);
         
-        (ProductService.update as jest.Mock).mockImplementation((id, payload) => {
-            const _index = productStore.findIndex(_product => p.id === id);
-            if (idx !== -1) {
-                const updated = { ...productStore[idx], ...payload };
-                const parent = updated.variants?.find((_variant: Record<string, unknown>) => v.id === updated.parentVariantId) || updated.variants?.[0];
-                productStore[idx] = { 
+        (ProductService.update as jest.Mock).mockImplementation((id: string, payload: Record<string, unknown>) => {
+            const index = productStore.findIndex(product => product.id === id);
+            if (index !== -1) {
+                const updated = { ...productStore[index], ...payload };
+                const variants = (updated.variants as Record<string, unknown>[]) || [];
+                const parent = variants.find((variant) => variant.id === updated.parentVariantId) || variants[0];
+                productStore[index] = { 
                     ...updated, 
                     title: parent?.title || updated.title,
                     price: parent?.price || updated.price
                 };
+                return Promise.resolve({ data: productStore[index] });
             }
-            return Promise.resolve({ data: productStore?.[idx] });
+            return Promise.reject({ response: { status: 404 } });
         });
     });
 

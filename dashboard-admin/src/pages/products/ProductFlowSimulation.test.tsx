@@ -58,7 +58,7 @@ jest.mock('../../components/common/RichTextEditor', () => ({
                 id={id}
                 data-testid={testId || "rich-text-editor"} 
                 value={value || ''} 
-                onChange={(_event) => onChange(e.target.value)} 
+                onChange={(event) => onChange(event.target.value)} 
             />
         );
     }
@@ -85,18 +85,18 @@ describe('Product Integration Flow', () => {
 
         // CORREÇÃO: Retorno direto sem o wrapper .data
         (ProductService.getById as jest.Mock).mockImplementation((id) => {
-            const found = productStore.find(_product => p.id === id);
+            const found = productStore.find(product => product.id === id);
             return Promise.resolve(found);
         });
 
-const createProductImpl = (payload: any) => {
-    const processedVariants = (payload.variants || []).map((_variant: TestVariant) => ({
-      ...v,
-      id: v.id || 'uuid-' + Math.random(),
-      stock: v.stock ?? v.stock ?? 0
+const createProductImpl = (payload: Product) => {
+    const processedVariants = (payload.variants || []).map((variant) => ({
+      ...variant,
+      id: variant.id || 'uuid-' + Math.random(),
+      stock: variant.stock ?? 0
     }));
 
-    const mainV = processedVariants.find((_variant: TestVariant) => v.isMain) || processedVariants[0];
+    const mainV = processedVariants.find((variant) => variant.isMain) || processedVariants[0];
 
     const newProd = {
       ...payload,
@@ -118,30 +118,30 @@ const createProductImpl = (payload: any) => {
   (ProductService.create as jest.Mock).mockImplementation(createProductImpl);
   (ProductService.createJson as jest.Mock).mockImplementation(createProductImpl);
 
-        (ProductService.update as jest.Mock).mockImplementation((id, payload) => {
-            const _index = productStore.findIndex(_product => p.id === id);
-            if (idx === -1) return Promise.reject({ response: { status: 404 } });
+        (ProductService.update as jest.Mock).mockImplementation((id: string, payload: Product) => {
+            const index = productStore.findIndex(product => product.id === id);
+            if (index === -1) return Promise.reject({ response: { status: 404 } });
 
-            const processedVariants = (payload.variants || []).map((_variant: TestVariant, _index: number) => ({
-                ...v,
-                id: v.id || (productStore[idx].variants as TestVariant[])?.[i]?.id || 'uuid-' + Math.random(),
-                stock: v.stock ?? v.stock ?? 0
+            const processedVariants = (payload.variants || []).map((variant, vIndex) => ({
+                ...variant,
+                id: variant.id || (productStore[index].variants as TestVariant[])?.[vIndex]?.id || 'uuid-' + Math.random(),
+                stock: variant.stock ?? 0
             }));
 
-            const mainV = processedVariants.find((_variant: TestVariant) => v.isMain) || 
-                          processedVariants.find((_variant: TestVariant) => v.id === payload.parentVariantId) ||
+            const mainV = processedVariants.find((variant) => variant.isMain) || 
+                          processedVariants.find((variant) => variant.id === payload.parentVariantId) ||
                           processedVariants[0];
 
-            productStore[idx] = { 
-                ...productStore[idx], 
+            productStore[index] = { 
+                ...productStore[index], 
                 ...payload,
                 variants: processedVariants,
-                parentVariantId: payload.parentVariantId || (mainV ? mainV.id : productStore[idx].parentVariantId),
+                parentVariantId: payload.parentVariantId || (mainV ? mainV.id : productStore[index].parentVariantId),
                 title: mainV?.title,
                 price: mainV?.price,
                 stock: mainV?.stock ?? 0
             } as Product;
-            return Promise.resolve(productStore[idx]);
+            return Promise.resolve(productStore[index]);
         });
     });
 

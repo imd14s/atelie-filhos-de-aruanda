@@ -1419,3 +1419,94 @@ mvn clean compile -DskipTests
 3. **DTOs de aplicação servem aos services** - não converter desnecessariamente para domain DTOs
 4. **Interfaces definem contratos** - LocalStorageService implementa MediaGateway E MediaStorageProvider
 
+---
+
+## 23. BlogService - Bug getId() vs getCategoryId() (2026-04-23)
+
+### O Problema
+Os testes `BlogPostDDTTest` e `BlogCommentModerationDDTTest` falhavam com `NotFoundException` ao criar/atualizar posts e ao moderar/responder comentários.
+
+### Causa Raiz
+O `BlogService.java` tinha múltiplos bugs onde `getId()` era usado ao invés de `getCategoryId()` ou `getPostId()`:
+1. **Linha 141**: `createPost()` usava `postDetails.getId()` ao invés de `postDetails.getCategoryId()` para buscar categoria
+2. **Linha 167**: `updatePost()` comparava `post.getId().equals(details.getId())` ao invés de comparar categoryIds
+3. **Linha 175**: `updatePost()` usava `details.getId()` ao invés de `details.getCategoryId()` para buscar categoria e setar categoryId
+4. **Linha 322**: `replyComment()` usava `comment.getId()` ao invés de `comment.getPostId()` para buscar o post
+5. **Linha 274**: `notifyUserAboutModeration()` usava `comment.getId()` ao invés de `comment.getPostId()`
+6. **Linha 386**: `mapToCommentDetail()` usava `comment.getId()` ao invés de `comment.getPostId()`
+
+### Solução Adotada
+Corrigido todas as 6 ocorrências de `getId()` para usar o getter correto:
+- `getCategoryId()` para campos de categoria
+- `getPostId()` para campos de post
+
+### Lições Aprendidas
+1. **Confusão entre getId() e getCategoryId/getPostId** - Em modelos com múltiplos UUIDs, usar nomes descritivos para evitar confusão
+2. **Sempre verificar mapeamento correto** - O Lombok `@Builder` gera getters para todos os campos, o que facilita usar o errado
+
+---
+
+## 24. BlogCommentModerationDDTTest - ParameterResolution com Records (2026-04-23)
+
+### O Problema
+Os testes `BlogCommentModerationDDTTest` falhavam com `ParameterResolution` porque `Arguments.of()` retorna parâmetros individuais, mas o método de teste espera um Record.
+
+### Causa Raiz
+O `@MethodSource` retornava `Stream<Arguments>` com `Arguments.of(val1, val2, ...)`, mas o método de teste recebia `CommentModerationScenario scenario`. O JUnit não converte automaticamente `Arguments` em Records.
+
+### Solução Adotada
+1. Mudado o retorno dos métodos fonte de `Stream<Arguments>` para `Stream<CommentModerationScenario>` / `Stream<CommentReplyScenario>`
+2. Mudado `Arguments.of(...)` para `new CommentModerationScenario(...)`
+3. Adicionado todos os 8 mocks faltantes ao teste (antes só tinha 2: BlogRepository e CommunicationService)
+4. Mudado de `@InjectMocks` para instanciação manual (padrão Constructor-First do projeto)
+5. Corrigido `validComment.getId()` para `validComment.getPostId()` nos mocks do teste
+
+### Dependências Faltantes no BlogService
+O `BlogService` tem 8 dependências via `@RequiredArgsConstructor`:
+1. BlogRepository ✓
+2. ProductRepository ✗ (faltava)
+3. ProductVariantRepository ✗ (faltava)
+4. UserRepository ✗ (faltava)
+5. MediaGateway ✗ (faltava)
+6. CommunicationService ✓
+7. DynamicConfigService ✗ (faltava)
+8. StaffNotificationService ✗ (faltava)
+
+---
+
+## 25. JpaBlogRepositoryDDTTest - NullPointerExceptions Residuais (2026-04-23)
+
+### O Problema
+Os testes `JpaBlogRepositoryDDTTest` tinham NullPointerExceptions residuais porque os mappers não cobriam todos os campos dos entities.
+
+### Causa Raiz
+1. Os mappers mockados (`blogMapper.toDomain/toEntity`) só copiavam campos parciais (ex: só id, title, active para BlogPost), causando NPE quando campos como slug, content, categoryId eram acessados
+2. `BlogPostProductEntity.setId()` seta `linkId` (não `id`), mas o teste usava `entity.setId(UUID.randomUUID())` que é correto graças ao setter customizado
+3. Faltava mock para `toDomainCategoryList`, `toDomainPostList`
+4. `@InjectMocks` não injetava `@PersistenceContext EntityManager`, exigindo reflection manual
+
+### Solução Adotada
+1. Mapeamento completo de todos os campos nos stubs dos mappers
+2. Adicionados stubs para `toDomainCategoryList`, `toDomainPostList`, `toDomainProductList`, `toEntity(BlogCategory)`, `toEntity(BlogPostProduct)`
+3. Mudado de `@InjectMocks` para instanciação manual com reflection para EntityManager
+4. No `saveComment` test, adicionado mock explícito para `blogMapper.toEntity()` e `blogMapper.toDomain()`
+
+---
+
+## 26. AuthSecurityDDTTest - Duplicate Methods e Brute Force Logic (2026-04-23)
+
+### O Problema
+O `AuthSecurityDDTTest` tinha erros de compilação (métodos duplicados, código órfão) e falhas nos testes de brute force.
+
+### Causa Raiz
+1. **Merge mal feito**: Os métodos `credentialStuffingScenarios()` e `tokenReuseScenarios()` estavam duplicados, e havia código órfão fora da classe (linhas 154-246)
+2. **Brute Force Logic**: `validateLoginAttempts()` só verificava `loginLockedUntil`, não verificava `loginAttempts >= 10` diretamente. Quando o `recordFailedLogin` era chamado, ele setava `loginAttempts=10` e `loginLockedUntil=now+15min` no MESMO objeto, mas o `validateLoginAttempts` não via o `loginAttempts` atualizado porque só verificava `loginLockedUntil`.
+3. **Variável `auth`**: PMD rejeitava `Authentication auth` porque `auth` tem 4 chars mas PMD exige no mínimo 4 (exceto id, sku, etc.). Renomeado para `authentication`.
+
+### Solução Adotada
+1. Removido código duplicado e órfão do `AuthSecurityDDTTest`
+2. Atualizado `validateLoginAttempts()` para verificar `loginAttempts >= 10` COM `loginLockedUntil` ativo
+3. Renomeado `auth` para `authentication` no `AuthService.login()`
+4. Reescrito brute force test para capturar BusinessException dentro ou após o loop
+5. Atualizado credential stuffing test para usar `registerCustomer()` com mocks adequados (passwordEncoder, communicationService)
+

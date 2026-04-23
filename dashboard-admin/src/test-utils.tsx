@@ -13,13 +13,13 @@ interface MockGlobal {
     URL: typeof URL;
 }
 
-const _gParam = globalThis as unknown as MockGlobal;
-if (!g.crypto) {
-    g.crypto = {
+const global = globalThis as unknown as MockGlobal;
+if (!global.crypto) {
+    global.crypto = {
         randomUUID: () => `mock-uuid-${Math.random()}`
     };
-} else if (!g.crypto.randomUUID) {
-    g.crypto.randomUUID = () => `mock-uuid-${Math.random()}`;
+} else if (!global.crypto.randomUUID) {
+    global.crypto.randomUUID = () => `mock-uuid-${Math.random()}`;
 }
 import { render, type RenderOptions } from '@testing-library/react';
 import { AuthProvider } from './context/AuthContext';
@@ -62,7 +62,7 @@ jest.mock('./components/common/RichTextEditor', () => ({
                     id={id}
                     data-testid={id}
                     value={value || ''} 
-                    onChange={(_event) => onChange(e.target.value)} 
+                    onChange={(_event) => onChange(_event.target.value)} 
                 />
             </div>
         );
@@ -133,7 +133,7 @@ const AllTheProviders = ({ children }: { children: React.ReactNode }) => {
 };
 
 const customRender = (
-    uiParam: ReactElement,
+    ui: ReactElement,
     options?: Omit<RenderOptions, 'wrapper'>,
 ) => render(ui, { wrapper: AllTheProviders, ...options });
 

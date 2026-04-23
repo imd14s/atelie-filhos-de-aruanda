@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Users, Plus, BarChart3 } from 'lucide-react';
 import { AffiliateList } from '../../components/affiliates/AffiliateList';
 import { AffiliateApprovalModal } from '../../components/affiliates/AffiliateApprovalModal';
-import { AffiliateCreateModal } from '../../components/affiliates/AffiliateCreateModal';
+import { AffiliateCreateModal, type AffiliateCreateInput } from '../../components/affiliates/AffiliateCreateModal';
 import { AffiliateAdminService } from '../../services/affiliateAdminService';
 import type { Affiliate, AffiliateApprovalRequest, AdminAffiliateMetrics } from '../../types';
 
@@ -56,7 +56,7 @@ loadMetrics();
   /**
    * Handles affiliate creation
    */
-  const handleCreateSubmit = async (data: any) => {
+  const handleCreateSubmit = async (data: AffiliateCreateInput) => {
     await AffiliateAdminService.createAffiliate(data);
     window.location.reload();
   };
@@ -66,11 +66,11 @@ loadMetrics();
    * Handles null/undefined values to prevent NaN
    */
   const formatCurrency = (value: number | undefined | null): string => {
-    const _numParam = value ?? 0;
+    const amount = value ?? 0;
     return new Intl.NumberFormat('pt-BR', {
       style: 'currency',
       currency: 'BRL',
-    }).format(num);
+    }).format(amount);
   };
 
   return (
@@ -109,7 +109,7 @@ loadMetrics();
             <span className="text-sm text-gray-600">Vendas Totais</span>
           </div>
           <p className="text-2xl font-bold text-gray-800">
-            {formatCurrency(metricsData.reduce((_sumParam, _message) => sum + m.totalSales, 0))}
+            {formatCurrency(metricsData.reduce((accumulator, metric) => accumulator + metric.totalSales, 0))}
           </p>
         </div>
 
@@ -119,7 +119,7 @@ loadMetrics();
             <span className="text-sm text-gray-600">Comissões Pendentes</span>
           </div>
           <p className="text-2xl font-bold text-gray-800">
-            {formatCurrency(metricsData.reduce((_sumParam, _message) => sum + m.pendingCommission, 0))}
+            {formatCurrency(metricsData.reduce((accumulator, metric) => accumulator + metric.pendingCommission, 0))}
           </p>
         </div>
 
@@ -129,7 +129,7 @@ loadMetrics();
             <span className="text-sm text-gray-600">Comissões Disponíveis</span>
           </div>
           <p className="text-2xl font-bold text-gray-800">
-            {formatCurrency(metricsData.reduce((_sumParam, _message) => sum + m.availableCommission, 0))}
+            {formatCurrency(metricsData.reduce((accumulator, metric) => accumulator + metric.availableCommission, 0))}
           </p>
         </div>
       </div>

@@ -20,7 +20,7 @@ export function AffiliateDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState<string | null>(null); // 'personal', 'bank', 'program' or null
-  const [editForm, setEditForm] = useState<any>(null);
+  const [editForm, setEditForm] = useState<Affiliate | null>(null);
 
   useEffect(() => {
     if (id) {
@@ -42,22 +42,22 @@ export function AffiliateDetailPage() {
       setMetrics(metricsData);
       setCommissions(commissionsData);
       setEditForm(affiliateData);
-    } catch (_exception) {
+    } catch (exception) {
       setError('Erro ao carregar dados do afiliado');
-      console.error('Error loading affiliate:', err);
+      console.error('Error loading affiliate:', exception);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleUpdate = async (__section: string) => {
+  const handleUpdate = async (_section: string) => {
     if (!id || !editForm) return;
     try {
       const updated = await AffiliateAdminService.updateAffiliate(id, editForm);
       setAffiliate(updated);
       setIsEditing(null);
-    } catch (_exception) {
-      console.error('Failed to update affiliate:', err);
+    } catch (exception) {
+      console.error('Failed to update affiliate:', exception);
       alert('Falha ao atualizar dados');
     }
   };
@@ -189,7 +189,7 @@ export function AffiliateDetailPage() {
               <div className="space-y-1">
                 <p className="text-xs font-medium text-gray-400 uppercase">Nome Completo</p>
                 {isEditing === 'personal' ? (
-                  <input className="w-full px-3 py-2 border rounded-lg" value={editForm.name} onChange={_event => setEditForm({...editForm, name: e.target.value})} />
+                  <input className="w-full px-3 py-2 border rounded-lg" value={editForm.name} onChange={event => setEditForm({...editForm, name: event.target.value})} />
                 ) : (
                   <p className="text-gray-800 font-medium">{affiliate.name}</p>
                 )}
@@ -197,7 +197,7 @@ export function AffiliateDetailPage() {
               <div className="space-y-1">
                 <p className="text-xs font-medium text-gray-400 uppercase">E-mail</p>
                 {isEditing === 'personal' ? (
-                  <input className="w-full px-3 py-2 border rounded-lg" value={editForm.email} onChange={_event => setEditForm({...editForm, email: e.target.value})} />
+                  <input className="w-full px-3 py-2 border rounded-lg" value={editForm.email} onChange={event => setEditForm({...editForm, email: event.target.value})} />
                 ) : (
                   <p className="text-gray-800">{affiliate.email}</p>
                 )}
@@ -205,7 +205,7 @@ export function AffiliateDetailPage() {
 <div className="space-y-1">
 <p className="text-xs font-medium text-gray-400 uppercase">CPF/CNPJ</p>
 {isEditing === 'personal' ? (
-<input className="w-full px-3 py-2 border rounded-lg" value={editForm.document} onChange={_event => setEditForm({...editForm, document: e.target.value})} />
+<input className="w-full px-3 py-2 border rounded-lg" value={editForm.document} onChange={event => setEditForm({...editForm, document: event.target.value})} />
 ) : (
 <p className="text-gray-800 font-mono">{affiliate.document}</p>
 )}
@@ -213,7 +213,7 @@ export function AffiliateDetailPage() {
 <div className="space-y-1">
 <p className="text-xs font-medium text-gray-400 uppercase">Telefone</p>
 {isEditing === 'personal' ? (
-<input className="w-full px-3 py-2 border rounded-lg" value={editForm.cellphone || ''} onChange={_event => setEditForm({...editForm, cellphone: e.target.value})} />
+<input className="w-full px-3 py-2 border rounded-lg" value={editForm.cellphone || ''} onChange={event => setEditForm({...editForm, cellphone: event.target.value})} />
 ) : (
 <p className="text-gray-800">{formatPhone(affiliate.cellphone)}</p>
 )}
@@ -241,7 +241,7 @@ export function AffiliateDetailPage() {
               <div className="space-y-1">
                 <p className="text-xs font-medium text-gray-400 uppercase">Banco (Cód)</p>
                 {isEditing === 'bank' ? (
-                  <input className="w-full px-3 py-2 border rounded-lg" value={editForm.bankCode} onChange={_event => setEditForm({...editForm, bankCode: e.target.value})} />
+                  <input className="w-full px-3 py-2 border rounded-lg" value={editForm.bankCode} onChange={event => setEditForm({...editForm, bankCode: event.target.value})} />
                 ) : (
                   <p className="text-gray-800 font-medium">{affiliate.bankCode || '-'}</p>
                 )}
@@ -249,7 +249,7 @@ export function AffiliateDetailPage() {
               <div className="space-y-1">
                 <p className="text-xs font-medium text-gray-400 uppercase">Agência</p>
                 {isEditing === 'bank' ? (
-                  <input className="w-full px-3 py-2 border rounded-lg" value={editForm.bankAgency} onChange={_event => setEditForm({...editForm, bankAgency: e.target.value})} />
+                  <input className="w-full px-3 py-2 border rounded-lg" value={editForm.bankAgency} onChange={event => setEditForm({...editForm, bankAgency: event.target.value})} />
                 ) : (
                   <p className="text-gray-800">{affiliate.bankAgency || '-'}</p>
                 )}
@@ -257,7 +257,7 @@ export function AffiliateDetailPage() {
               <div className="space-y-1">
                 <p className="text-xs font-medium text-gray-400 uppercase">Conta</p>
                 {isEditing === 'bank' ? (
-                  <input className="w-full px-3 py-2 border rounded-lg" value={editForm.bankAccount} onChange={_event => setEditForm({...editForm, bankAccount: e.target.value})} />
+                  <input className="w-full px-3 py-2 border rounded-lg" value={editForm.bankAccount} onChange={event => setEditForm({...editForm, bankAccount: event.target.value})} />
                 ) : (
                   <p className="text-gray-800">{affiliate.bankAccount || '-'}</p>
                 )}
@@ -265,7 +265,7 @@ export function AffiliateDetailPage() {
               <div className="md:col-span-3 space-y-1">
                 <p className="text-xs font-medium text-gray-400 uppercase">Chave PIX</p>
                 {isEditing === 'bank' ? (
-                  <input className="w-full px-3 py-2 border rounded-lg bg-white" value={editForm.pixKey} onChange={_event => setEditForm({...editForm, pixKey: e.target.value})} />
+                  <input className="w-full px-3 py-2 border rounded-lg bg-white" value={editForm.pixKey} onChange={event => setEditForm({...editForm, pixKey: event.target.value})} />
                 ) : (
                   <p className="text-indigo-600 font-bold bg-indigo-50 px-3 py-2 rounded-lg inline-block">{affiliate.pixKey || '-'}</p>
                 )}
@@ -290,12 +290,12 @@ export function AffiliateDetailPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {commissions.commissions.map(_category => (
-                      <tr key={c.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 text-sm text-gray-600">{formatDate(c.createdAt)}</td>
-                        <td className="px-6 py-4 font-semibold text-indigo-700">{formatCurrency(c.value)}</td>
-                        <td className="px-6 py-4">{getCommissionStatusBadge(c.status)}</td>
-                        <td className="px-6 py-4 text-sm text-gray-500">{formatDate(c.availableAt)}</td>
+                    {commissions.commissions.map(commission => (
+                      <tr key={commission.id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 text-sm text-gray-600">{formatDate(commission.createdAt)}</td>
+                        <td className="px-6 py-4 font-semibold text-indigo-700">{formatCurrency(commission.value)}</td>
+                        <td className="px-6 py-4">{getCommissionStatusBadge(commission.status)}</td>
+                        <td className="px-6 py-4 text-sm text-gray-500">{formatDate(commission.availableAt)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -338,7 +338,7 @@ export function AffiliateDetailPage() {
                 <p className="text-xs font-medium text-gray-400 uppercase mb-1">Taxa de Comissão</p>
                 {isEditing === 'program' ? (
                   <div className="flex items-center gap-2">
-                    <input type="number" step="0.5" className="w-full px-3 py-2 border rounded-lg text-xl font-bold" value={editForm.commissionRate} onChange={_event => setEditForm({...editForm, commissionRate: parseFloat(e.target.value)})} />
+                    <input type="number" step="0.5" className="w-full px-3 py-2 border rounded-lg text-xl font-bold" value={editForm.commissionRate} onChange={event => setEditForm({...editForm, commissionRate: parseFloat(event.target.value)})} />
                     <span className="text-xl font-bold text-gray-400">%</span>
                   </div>
                 ) : (

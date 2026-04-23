@@ -117,11 +117,11 @@ export function ProductForm() {
         setVariants(product.variants);
         // Coleta todas as mídias das variantes para manter o estado allMedia consistente
         const collectedMedia: ProductMedia[] = [];
-        product.variants.forEach(_variant => {
-          if (v.media) {
-            v.media.forEach(_message => {
-              if (!collectedMedia.some(existing => existing.url === m.url)) {
-                collectedMedia.push(m);
+        product.variants.forEach(variant => {
+          if (variant.media) {
+            variant.media.forEach(mediaItem => {
+              if (!collectedMedia.some(existing => existing.url === mediaItem.url)) {
+                collectedMedia.push(mediaItem);
               }
             });
           }
@@ -150,7 +150,7 @@ export function ProductForm() {
     const title = variantInput.title;
     if (!title) return addToast('Preencha o título da variante primeiro.', 'info');
 
-    const mainImage = currentMedia.find(_message => m.isMain) ?? currentMedia[0];
+    const mainImage = currentMedia.find(media => media.isMain) ?? currentMedia[0];
     const imageUrl = mainImage?.url;
 
     if (!imageUrl) {
@@ -167,11 +167,11 @@ export function ProductForm() {
         description: productInfo.description,
         title: productInfo.title ?? prev.title
       }));
-    } catch (_error: unknown) {
+    } catch (error: unknown) {
       console.error('Erro IA:', error);
-      const error = error as { response?: { data?: { error?: string, message?: string } }, message?: string };
-      const _message = err.response?.data?.error ?? err.response?.data?.message ?? err.message ?? 'Erro desconhecido.';
-      addToast(`Erro IA: ${msg}. Verifique as imagens ou a Chave IA nas Configurações.`, 'error');
+      const axiosError = error as { response?: { data?: { error?: string, message?: string } }, message?: string };
+      const message = axiosError.response?.data?.error ?? axiosError.response?.data?.message ?? axiosError.message ?? 'Erro desconhecido.';
+      addToast(`Erro IA: ${message}. Verifique as imagens ou a Chave IA nas Configurações.`, 'error');
     } finally {
       setIsGeneratingAI(false);
     }
@@ -198,15 +198,15 @@ export function ProductForm() {
     if (variant.media && variant.media.length > 0) {
       // Garante que, se houver um imageUrl no objeto da variante, 
       // o item correspondente na lista de mídias esteja marcado como isMain
-      const mediaWithMain = variant.media.map(_message => ({
-        ...m,
-        isMain: variant.imageUrl ? m.url === variant.imageUrl : m.isMain
+      const mediaWithMain = variant.media.map(mediaItem => ({
+        ...mediaItem,
+        isMain: variant.imageUrl ? mediaItem.url === variant.imageUrl : mediaItem.isMain
       }));
 
       // Se ainda não houver um isMain, tenta encontrar a primeira imagem (não vídeo)
-      const hasMain = mediaWithMain.some(_message => m.isMain);
+      const hasMain = mediaWithMain.some(mediaItem => mediaItem.isMain);
       if (!hasMain) {
-        const firstImageIndex = mediaWithMain.findIndex(_message => m.type === 'IMAGE');
+        const firstImageIndex = mediaWithMain.findIndex(mediaItem => mediaItem.type === 'IMAGE');
         if (firstImageIndex !== -1) {
           mediaWithMain[firstImageIndex].isMain = true;
         }
@@ -214,7 +214,7 @@ export function ProductForm() {
 
       setCurrentMedia(mediaWithMain);
     } else if (variant.imageUrl) {
-      const existingMedia = allMedia.find(_message => m.url === variant.imageUrl);
+      const existingMedia = allMedia.find(mediaItem => mediaItem.url === variant.imageUrl);
       if (existingMedia) {
         setCurrentMedia([{ ...existingMedia, isMain: true }]);
       } else {
@@ -240,12 +240,12 @@ export function ProductForm() {
       }
     }
 
-    const _vWParam = variantInput.weight;
-    const _vHParam = variantInput.height;
-    const _vWiParam = variantInput.width;
-    const _vLParam = variantInput.length;
+    const vWeight = variantInput.weight;
+    const vHeight = variantInput.height;
+    const vWidth = variantInput.width;
+    const vLength = variantInput.length;
 
-    if (!vW || Number(vW) <= 0 || !vH || Number(vH) <= 0 || !vWi || Number(vWi) <= 0 || !vL || Number(vL) <= 0) {
+    if (!vWeight || Number(vWeight) <= 0 || !vHeight || Number(vHeight) <= 0 || !vWidth || Number(vWidth) <= 0 || !vLength || Number(vLength) <= 0) {
       addToast("Peso, Altura, Largura e Comprimento são obrigatórios para todas as variantes.", "error");
       return;
     }
@@ -259,7 +259,7 @@ export function ProductForm() {
     }
 
     const skuTrimmed = variantInput.sku.trim();
-    if (skuTrimmed !== '' && variants.some(_variant => v.sku === skuTrimmed && v.id !== editingVariantId)) {
+    if (skuTrimmed !== '' && variants.some(variant => variant.sku === skuTrimmed && variant.id !== editingVariantId)) {
       addToast(`O SKU "${skuTrimmed}" já está em uso em outra variante deste produto.`, "error");
       return;
     }
@@ -281,10 +281,10 @@ export function ProductForm() {
       return;
     }
 
-    let mainImage = currentMedia.find(_message => m.isMain);
+    let mainImage = currentMedia.find(mediaItem => mediaItem.isMain);
     if (!mainImage) {
       // Caso não tenha, a primeira mídia válida (imagem) se torna a imagem de capa
-      mainImage = currentMedia.find(_message => m.type === 'IMAGE');
+      mainImage = currentMedia.find(mediaItem => mediaItem.type === 'IMAGE');
       if (!mainImage) {
         alert("Pelo menos uma IMAGEM deve ser adicionada para servir de capa. Vídeos não podem ser capa.");
         addToast("Adicione uma imagem válida para a variante.", "error");
@@ -315,23 +315,32 @@ export function ProductForm() {
       size: finalSize || 'Unico',
       color: finalColor || '',
       imageUrl: mainImage ? mainImage.url : '',
-      media: currentMedia.map(_message => ({
-        ...m,
-        isMain: mainImage ? m.url === mainImage.url : false
+      media: currentMedia.map(mediaItem => ({
+        ...mediaItem,
+        isMain: mainImage ? mediaItem.url === mainImage.url : false
       }))
     };
 
     // Store media securely for final payload
     setAllMedia(prev => {
       const newArr = [...prev];
-      for (const _message of currentMedia) {
-        if (!newArr.some(_extParam => ext.url === m.url)) newArr.push(m);
+      for (const mediaItem of currentMedia) {
+        if (!newArr.some(existing => existing.url === mediaItem.url)) newArr.push(mediaItem);
       }
       return newArr;
     });
 
     if (editingVariantId) {
-      setVariants(prev => prev.map(variant => v.id === editingVariantId ? variant : v));
+      console.log(`DEBUG: Atualizando variante ID=${editingVariantId} com novo título="${variant.title}"`);
+      setVariants(prev => {
+        const next = prev.map(vItem => {
+          const match = vItem.id === editingVariantId;
+          if (match) console.log(`DEBUG: Match encontrado para ID=${vItem.id}`);
+          return match ? { ...vItem, ...variant } : vItem;
+        });
+        console.log('DEBUG: Nova lista de títulos:', next.map(v => v.title));
+        return next;
+      });
       setEditingVariantId(null);
       
       // ADICIONAR: Limpeza total obrigatória após edição
@@ -379,7 +388,7 @@ export function ProductForm() {
     setVariants(newVariants);
 
     // Se a variante pai foi removida ou não está mais na lista, limpa ou redefine para a primeira disponível
-    if (parentVariantId && !newVariants.some(_variant => v.id === parentVariantId)) {
+    if (parentVariantId && !newVariants.some(variant => variant.id === parentVariantId)) {
       if (newVariants.length > 0) {
         setParentVariantId(newVariants[0].id);
       } else {
@@ -388,7 +397,7 @@ export function ProductForm() {
     }
   };
 
-  const onCategoryChange = (value: string, newName?: string) => {
+  const onCategoryChange = (val: string, newName?: string) => {
     if (val.startsWith('NEW_') && newName) {
       setNewCategoryName(newName);
       setValue('category', val, { shouldValidate: true }); // Temporary ID
@@ -413,14 +422,14 @@ export function ProductForm() {
         try {
           const createdCat = await CategoryService.create({ name: newCategoryName, active: true });
           finalCategoryId = createdCat.id;
-        } catch (_exception: unknown) {
-          const axiosErr = e as { response?: { status?: number } };
+        } catch (exception: unknown) {
+          const axiosErr = exception as { response?: { status?: number } };
           if (axiosErr.response?.status === 409) {
             // Categoria já existe — buscar pelo nome na lista atualizada
             const freshCategories = await CategoryService.getAll();
             setCategories(freshCategories);
             const existing = freshCategories.find(
-              (_category) => c.name.toLowerCase() === newCategoryName.toLowerCase()
+              (category) => category.name.toLowerCase() === newCategoryName.toLowerCase()
             );
             if (existing) {
               finalCategoryId = existing.id;
@@ -432,7 +441,7 @@ export function ProductForm() {
               return;
             }
           } else {
-            console.error("Falha ao criar nova categoria", e);
+            console.error("Falha ao criar nova categoria", exception);
             addToast('Erro ao criar a nova categoria. Tente novamente.', 'error');
             setIsSaving(false);
             return;
@@ -451,14 +460,14 @@ export function ProductForm() {
 
       // FINAL SAFETY CHECK: Duplicate SKUs in the whole list
       const skuSet = new Set<string>();
-      for (const _variant of finalVariants) {
-        if (v.sku && v.sku.trim()) {
-          if (skuSet.has(v.sku.trim())) {
-            addToast(`SKU Duplicado na lista: ${v.sku}. Cada variante deve ter um SKU único.`, 'error');
+      for (const variant of finalVariants) {
+        if (variant.sku && variant.sku.trim()) {
+          if (skuSet.has(variant.sku.trim())) {
+            addToast(`SKU Duplicado na lista: ${variant.sku}. Cada variante deve ter um SKU único.`, 'error');
             setIsSaving(false);
             return;
           }
-          skuSet.add(v.sku.trim());
+          skuSet.add(variant.sku.trim());
         }
       }
 
@@ -474,8 +483,8 @@ export function ProductForm() {
 
       // --- UPLOAD SEQUENCIAL RESILIENTE (Anti-Timeout) ---
       // Identifica todas as mídias que precisam de upload (possuem arquivo local)
-      const allVariantMedia = finalVariants.flatMap(_variant => v.media || []);
-      const mediaWithFiles = allVariantMedia.filter(_message => !!m.file && m.url.startsWith('blob:'));
+      const allVariantMedia = finalVariants.flatMap(variant => variant.media || []);
+      const mediaWithFiles = allVariantMedia.filter(mediaItem => !!mediaItem.file && mediaItem.url.startsWith('blob:'));
       
       const urlMapping = new Map<string, string>();
       
@@ -505,19 +514,19 @@ export function ProductForm() {
       // --- FIM DO UPLOAD SEQUENCIAL ---
 
       // Preparar mídias para envio
-      let sortedMedia = [...allMedia].map(_message => ({ ...m, url: resolveUrl(m.url) }));
+      let sortedMedia = [...allMedia].map(mediaItem => ({ ...mediaItem, url: resolveUrl(mediaItem.url) }));
 
       // Se não houver capa definida explicitamente no produto pai,
       // tenta pegar da primeira variante que tenha imagem
-      const hasExplicitMain = sortedMedia.some(_message => m.isMain);
+      const hasExplicitMain = sortedMedia.some(mediaItem => mediaItem.isMain);
       if (!hasExplicitMain && finalVariants.length > 0) {
-        const firstVariantWithMedia = finalVariants.find(_variant => v.media && v.media.length > 0);
+        const firstVariantWithMedia = finalVariants.find(variant => variant.media && variant.media.length > 0);
         if (firstVariantWithMedia && firstVariantWithMedia.media && firstVariantWithMedia.media[0]) {
           const variantMainMediaUrl = firstVariantWithMedia.media[0].url;
-          const mediaIndex = sortedMedia.findIndex(_message => m.url === variantMainMediaUrl);
+          const mediaIndex = sortedMedia.findIndex(mediaItem => mediaItem.url === variantMainMediaUrl);
 
           if (mediaIndex !== -1) {
-            sortedMedia = sortedMedia.map((_message, _index) => ({ ...m, isMain: i === mediaIndex }));
+            sortedMedia = sortedMedia.map((mediaItem, mediaIndexParam) => ({ ...mediaItem, isMain: mediaIndexParam === mediaIndex }));
           }
         }
       }
@@ -525,7 +534,7 @@ export function ProductForm() {
       // As per backend logic, product base fields takes the first variant if price/stock are 0
       // Identifica o ID do pai (preferindo o selecionado)
       const rawParentId = parentVariantId || (finalVariants.length > 0 ? finalVariants[0].id : undefined);
-      const parentVariant = finalVariants.find(_variant => v.id === rawParentId) || finalVariants[0];
+      const parentVariant = finalVariants.find(variant => variant.id === rawParentId) || finalVariants[0];
       
       const payload = {
         category: finalCategoryId,
@@ -539,34 +548,34 @@ export function ProductForm() {
         height: parentVariant?.height ?? finalVariants[0]?.height ?? 0,
         width: parentVariant?.width ?? finalVariants[0]?.width ?? 0,
         length: parentVariant?.length ?? finalVariants[0]?.length ?? 0,
-variants: finalVariants.map(_variant => {
-    const isTemp = v.id?.startsWith('temp-');
-    const isMain = v.id === rawParentId;
+variants: finalVariants.map(variant => {
+    const isTemp = variant.id?.startsWith('temp-');
+    const isMain = variant.id === rawParentId;
 
-    const variantMedia = (v.media || []).map(_message => ({
-      ...m,
-      url: resolveUrl(m.url),
+    const variantMedia = (variant.media || []).map(mediaItem => ({
+      ...mediaItem,
+      url: resolveUrl(mediaItem.url),
       file: undefined
     }));
 
-    const resolvedImageUrl = v.imageUrl ? resolveUrl(v.imageUrl) : undefined;
+    const resolvedImageUrl = variant.imageUrl ? resolveUrl(variant.imageUrl) : undefined;
 
     const variantPayload: Record<string, unknown> = {};
     if (!isTemp) {
-      variantPayload.id = v.id;
+      variantPayload.id = variant.id;
     }
-    variantPayload.sku = v.sku;
-    variantPayload.title = v.title;
-    variantPayload.description = v.description?.replace(/&nbsp;/g, ' ');
-    variantPayload.price = v.price;
-    variantPayload.originalPrice = v.originalPrice ?? null;
-    variantPayload.stock = v.stock;
-    variantPayload.weight = v.weight;
-    variantPayload.height = v.height;
-    variantPayload.width = v.width;
-    variantPayload.length = v.length;
-    variantPayload.color = v.color || null;
-    variantPayload.size = v.size || null;
+    variantPayload.sku = variant.sku;
+    variantPayload.title = variant.title;
+    variantPayload.description = variant.description?.replace(/&nbsp;/g, ' ');
+    variantPayload.price = variant.price;
+    variantPayload.originalPrice = variant.originalPrice ?? null;
+    variantPayload.stock = variant.stock;
+    variantPayload.weight = variant.weight;
+    variantPayload.height = variant.height;
+    variantPayload.width = variant.width;
+    variantPayload.length = variant.length;
+    variantPayload.color = variant.color || null;
+    variantPayload.size = variant.size || null;
       // active property doesn't exist on ProductVariant, skip it
     variantPayload.isMain = isMain;
     variantPayload.media = variantMedia;
@@ -575,7 +584,7 @@ variants: finalVariants.map(_variant => {
 
     return variantPayload;
   }),
-        parentVariantId: (id && rawParentId && !rawParentId.startsWith('temp-') && finalVariants.some(_variant => v.id === rawParentId)) ? rawParentId : undefined,
+        parentVariantId: (id && rawParentId && !rawParentId.startsWith('temp-') && finalVariants.some(variant => variant.id === rawParentId)) ? rawParentId : undefined,
       } as unknown as CreateProductDTO;
 
       
@@ -630,8 +639,8 @@ variants: finalVariants.map(_variant => {
         setIsSaving(false);
         setUploadStatus(null);
       }
-    } catch (_error: unknown) {
-      const error = error as Error;
+    } catch (error: unknown) {
+      const err = error as Error;
       console.error('Erro na preparação do formulário', err);
       addToast(err.message || 'Ocorreu um erro ao preparar os dados do produto.', 'error');
       setIsSaving(false);
@@ -655,7 +664,7 @@ variants: finalVariants.map(_variant => {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit, (_event) => console.log('REACT_HOOK_FORM_FAILS', err))} className="space-y-4 md:space-y-6">
+      <form onSubmit={handleSubmit(onSubmit, (error) => console.log('REACT_HOOK_FORM_FAILS', error))} className="space-y-4 md:space-y-6">
 
         {/* Seção 1 - Mídia & Imagens */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mx-4 md:mx-0">
@@ -706,9 +715,9 @@ variants: finalVariants.map(_variant => {
                   id="title"
                   data-testid="variant-title"
                   value={variantInput.title}
-                  onChange={_event => {
-                    const _value = e.target.value;
-                    setVariantInput(prev => ({ ...prev, title: val }));
+                  onChange={event => {
+                    const value = event.target.value;
+                    setVariantInput(prev => ({ ...prev, title: value }));
                   }}
                   className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 bg-gray-50/30 text-sm"
                   placeholder="Ex: Vestido Amarelo Ogum P"
@@ -741,7 +750,7 @@ variants: finalVariants.map(_variant => {
                 </div>
                 <RichTextEditor
                   value={variantInput.description}
-                  onChange={(_value) => setVariantInput(prev => ({ ...prev, description: val }))}
+                  onChange={(value) => setVariantInput(prev => ({ ...prev, description: value }))}
                   placeholder="Descreva os detalhes desta variação..."
                   testId="variant-description"
                 />
@@ -758,7 +767,7 @@ variants: finalVariants.map(_variant => {
                   step="0.01"
                   className="w-full p-2.5 text-sm border rounded-xl bg-white focus:ring-2 focus:ring-indigo-500"
                   value={variantInput.originalPrice}
-                  onChange={_event => setVariantInput(prev => ({ ...prev, originalPrice: e.target.value }))}
+                  onChange={event => setVariantInput(prev => ({ ...prev, originalPrice: event.target.value }))}
                   placeholder="R$ 0,00"
                 />
               </div>
@@ -770,7 +779,7 @@ variants: finalVariants.map(_variant => {
                   step="0.01"
                   className="w-full p-2.5 text-sm border-2 border-indigo-100 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 font-bold"
                   value={variantInput.price}
-                  onChange={_event => setVariantInput(prev => ({ ...prev, price: e.target.value }))}
+                  onChange={event => setVariantInput(prev => ({ ...prev, price: event.target.value }))}
                   placeholder="R$ 0,00"
                 />
               </div>
@@ -781,7 +790,7 @@ variants: finalVariants.map(_variant => {
                   type="number"
                   className="w-full p-2.5 text-sm border rounded-xl bg-white focus:ring-2 focus:ring-indigo-500"
                   value={variantInput.stock}
-                  onChange={_event => setVariantInput(prev => ({ ...prev, stock: e.target.value }))}
+                  onChange={event => setVariantInput(prev => ({ ...prev, stock: event.target.value }))}
                   placeholder="0"
                 />
               </div>
@@ -791,9 +800,9 @@ variants: finalVariants.map(_variant => {
                   id="sku"
                   className="w-full p-2.5 text-sm border rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 font-mono"
                   value={variantInput.sku}
-                  onChange={_event => {
-                    const _value = e.target.value;
-                    setVariantInput(prev => ({ ...prev, sku: val }));
+                  onChange={event => {
+                    const value = event.target.value;
+                    setVariantInput(prev => ({ ...prev, sku: value }));
                   }}
                   placeholder="Auto"
                   data-testid="sku-input"
@@ -809,7 +818,7 @@ variants: finalVariants.map(_variant => {
                   id="color"
                   className="w-full p-2.5 text-sm border rounded-xl bg-white"
                   value={variantInput.color}
-                  onChange={_event => setVariantInput(prev => ({ ...prev, color: e.target.value }))}
+                  onChange={event => setVariantInput(prev => ({ ...prev, color: event.target.value }))}
                   placeholder="Ex: Ouro"
                 />
               </div>
@@ -819,7 +828,7 @@ variants: finalVariants.map(_variant => {
                   id="size"
                   className="w-full p-2.5 text-sm border rounded-xl bg-white"
                   value={variantInput.size}
-                  onChange={_event => setVariantInput(prev => ({ ...prev, size: e.target.value }))}
+                  onChange={event => setVariantInput(prev => ({ ...prev, size: event.target.value }))}
                   placeholder="Ex: P"
                 />
               </div>
@@ -830,7 +839,7 @@ variants: finalVariants.map(_variant => {
                   type="number"
                   className="w-full p-2.5 text-sm border rounded-xl bg-white"
                   value={variantInput.weight}
-                  onChange={_event => setVariantInput(prev => ({ ...prev, weight: e.target.value }))}
+                  onChange={event => setVariantInput(prev => ({ ...prev, weight: event.target.value }))}
                 />
               </div>
               <div className="col-span-1 space-y-1 text-blue-600">
@@ -840,7 +849,7 @@ variants: finalVariants.map(_variant => {
                   type="number"
                   className="w-full p-2.5 text-sm border border-blue-100 rounded-xl bg-white"
                   value={variantInput.height}
-                  onChange={_event => setVariantInput(prev => ({ ...prev, height: e.target.value }))}
+                  onChange={event => setVariantInput(prev => ({ ...prev, height: event.target.value }))}
                 />
               </div>
               <div className="col-span-1 space-y-1 text-blue-600">
@@ -850,7 +859,7 @@ variants: finalVariants.map(_variant => {
                   type="number"
                   className="w-full p-2.5 text-sm border border-blue-100 rounded-xl bg-white"
                   value={variantInput.width}
-                  onChange={_event => setVariantInput(prev => ({ ...prev, width: e.target.value }))}
+                  onChange={event => setVariantInput(prev => ({ ...prev, width: event.target.value }))}
                 />
               </div>
               <div className="col-span-1 space-y-1 text-blue-600">
@@ -860,7 +869,7 @@ variants: finalVariants.map(_variant => {
                   type="number"
                   className="w-full p-2.5 text-sm border border-blue-100 rounded-xl bg-white"
                   value={variantInput.length}
-                  onChange={_event => setVariantInput(prev => ({ ...prev, length: e.target.value }))}
+                  onChange={event => setVariantInput(prev => ({ ...prev, length: event.target.value }))}
                 />
               </div>
             </div>

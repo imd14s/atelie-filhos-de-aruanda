@@ -8,7 +8,7 @@ export function toPatchPayload<T extends object>(
   data: T,
   optionalFields: string[] = []
 ): Partial<T> {
-  const payload: any = {};
+  const payload = {} as Partial<T>;
 
   Object.entries(data).forEach(([key, value]) => {
     // Ignorar campos que não devem ser enviados via PATCH por padrão (metadados do frontend)

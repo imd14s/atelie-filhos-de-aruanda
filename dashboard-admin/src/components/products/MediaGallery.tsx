@@ -13,16 +13,16 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
     const [showComingSoon, setShowComingSoon] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const handleUpload = (_event: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files) {
+    const handleUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+        if (event.target.files) {
             const newMediaItems: ProductMedia[] = [];
-            const filesArray = Array.from(e.target.files);
+            const filesArray = Array.from(event.target.files);
 
             for (const file of filesArray) {
                 const isVideo = file.type.startsWith('video/');
                 const localUrl = URL.createObjectURL(file);
                 // Apenas define como capa se a galeria estiver vazia E for a primeira imagem do lote
-                const batchAlreadyHasMain = newMediaItems.some(_media => m.isMain);
+                const batchAlreadyHasMain = newMediaItems.some(mediaItem => mediaItem.isMain);
                 const isMain = media.length === 0 && !isVideo && !batchAlreadyHasMain;
 
                 newMediaItems.push({
@@ -45,13 +45,13 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
     };
 
     const removeMedia = (id: string) => {
-        onChange(media.filter(_media => m.id !== id));
+        onChange(media.filter(mediaItem => mediaItem.id !== id));
     };
 
     const setMain = (id: string) => {
-        onChange(media.map(_media => ({
-            ...m,
-            isMain: m.id === id
+        onChange(media.map(mediaItem => ({
+            ...mediaItem,
+            isMain: mediaItem.id === id
         })));
     };
 
@@ -108,8 +108,8 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
                                             ? 'ring-4 ring-amber-500 ring-offset-2 scale-[0.98] rounded-lg shadow-xl shadow-amber-500/20'
                                             : 'opacity-90 group-hover:opacity-100'
                                     }`}
-                                    onError={(_event) => {
-                                        (e.target as HTMLImageElement).src = 'https://placehold.co/400x400?text=Erro+Imagem';
+                                    onError={(event) => {
+                                        (event.target as HTMLImageElement).src = 'https://placehold.co/400x400?text=Erro+Imagem';
                                     }}
                                 />
                                 {item.isMain && (

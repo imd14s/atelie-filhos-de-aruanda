@@ -37,9 +37,9 @@ jest.mock('../../components/products/CreatableCategorySelect', () => ({
         <select 
             data-testid="category-select" 
             value={value || ''} 
-            onChange={(_event) => {
-                const _value = e.target.value;
-                onChange(val, val === 'NEW_CATEG' ? 'Nova Categoria' : undefined);
+            onChange={(event) => {
+                const value = event.target.value;
+                onChange(value, value === 'NEW_CATEG' ? 'Nova Categoria' : undefined);
             }}
         >
             <option value="">Selecione...</option>
@@ -57,7 +57,7 @@ jest.mock('../../components/common/RichTextEditor', () => ({
                 id={id}
                 data-testid={testId || "rich-text-editor"} 
                 value={value || ''} 
-                onChange={(_event) => onChange(e.target.value)} 
+                onChange={(event) => onChange(event.target.value)} 
             />
         );
     }
@@ -80,7 +80,7 @@ interface Scenario {
     stock?: string;
     dimensions?: { w: string; h: string; wi: string; l: string };
     updateTo?: Record<string, string>;
-    expectedPatchPayload?: Record<string, any>;
+    expectedPatchPayload?: Record<string, unknown>;
     expectedError?: string | RegExp;
     isSecurity?: boolean;
     category?: string;
@@ -241,8 +241,9 @@ describe('Product Integration DDT [SHIELDED]', () => {
         window.alert = jest.fn(); // Mock alert to avoid environment crashes
         
         console.log('DEBUG: ProductService Mock Keys:', Object.keys(ProductService));
-        if (!(ProductService as any).patch) {
-            (ProductService as any).patch = jest.fn();
+        const serviceMock = ProductService as unknown as Record<string, jest.Mock>;
+        if (!serviceMock.patch) {
+            serviceMock.patch = jest.fn();
             console.log('DEBUG: patch manually added to mock');
         }
 
@@ -255,7 +256,7 @@ describe('Product Integration DDT [SHIELDED]', () => {
         productStore.length = 0;
         jest.clearAllMocks();
         
-        (CategoryService.create as jest.Mock).mockImplementation((_category) => Promise.resolve({ id: 'new-cat-id', ...cat }));
+        (CategoryService.create as jest.Mock).mockImplementation((category) => Promise.resolve({ id: 'new-cat-id', ...category }));
         (CategoryService.getAll as jest.Mock).mockResolvedValue([{ id: '1', name: 'Altar', active: true }]);
         (AdminProviderService.listProviders as jest.Mock).mockResolvedValue([{ id: 'mp1', name: 'Loja', code: 'LOJA_VIRTUAL', active: true, serviceType: 'MARKETPLACE', enabled: true }]);
         (TenantService.getAll as jest.Mock).mockResolvedValue([{ id: 't1', name: 'T1' }]);
@@ -278,13 +279,14 @@ describe('Product Integration DDT [SHIELDED]', () => {
         });
 
     (ProductService.getById as jest.Mock).mockImplementation((id) => {
-        const found = productStore.find(_product => p.id === id);
+        const found = productStore.find(product => product.id === id);
         return Promise.resolve(found);
     });
     
-    const createProductDDTImpl = (payload: any) => {
+    const createProductDDTImpl = (payload: Product) => {
         // SIMULAÇÃO DE ERROS GLOBAIS (409/403)
-        if (payload.variants?.[0]?.title?.includes('Conflito')) {
+        const firstVariant = payload.variants?.[0];
+        if (firstVariant?.title?.includes('Conflito')) {
             return Promise.reject({ 
                 response: { 
                     status: 409, 
@@ -292,7 +294,7 @@ describe('Product Integration DDT [SHIELDED]', () => {
                 } 
             });
         }
-        if (payload.variants?.[0]?.title?.includes('Proibido')) {
+        if (firstVariant?.title?.includes('Proibido')) {
             return Promise.reject({ 
                 response: { 
                     status: 403, 
@@ -301,16 +303,16 @@ describe('Product Integration DDT [SHIELDED]', () => {
             });
         }
 
-        const processedVariants = (payload.variants || []).map((_variant: any) => ({
-          ...v,
-          id: v.id || 'uuid-' + Math.random(),
-          stock: v.stock ?? v.stock ?? 0,
+        const processedVariants = (payload.variants || []).map((variant) => ({
+          ...variant,
+          id: variant.id || 'uuid-' + Math.random(),
+          stock: variant.stock ?? 0,
           // Sanitização fake
-          title: v.title?.replace(/<script.*?>.*?<\/script>/gi, ''),
-          description: v.description?.replace(/<script.*?>.*?<\/script>/gi, '')
+          title: variant.title?.replace(/<script.*?>.*?<\/script>/gi, ''),
+          description: variant.description?.replace(/<script.*?>.*?<\/script>/gi, '')
         }));
 
-    const mainV = processedVariants.find((_variant: TestVariant) => v.isMain) || processedVariants[0];
+    const mainV = processedVariants.find((variant) => variant.isMain) || processedVariants[0];
 
     const newProd = {
       ...payload,
@@ -333,16 +335,16 @@ describe('Product Integration DDT [SHIELDED]', () => {
   (ProductService.create as jest.Mock).mockImplementation(createProductDDTImpl);
   (ProductService.createJson as jest.Mock).mockImplementation(createProductDDTImpl);
         
-  (ProductService.patch as jest.Mock).mockImplementation((id, payload) => {
-    const _index = productStore.findIndex(_product => p.id === id);
-    if (idx === -1) return Promise.reject({ response: { status: 404 } });
+   (ProductService.patch as jest.Mock).mockImplementation((id: string, payload: Partial<Product>) => {
+    const index = productStore.findIndex(product => product.id === id);
+    if (index === -1) return Promise.reject({ response: { status: 404 } });
 
     // SIMULAÇÃO DE VALIDAÇÃO ESTRITA (CONTRACT ENFORCEMENT)
     // Se o payload do patch tiver parentVariantId, atualizamos a variante principal no store
     if (payload.parentVariantId) {
         // Simulação do cenário EC06: Se incluir 'Inválido' no título, simulamos que o ID é de outro produto
-        if (productStore[idx].variants.every(_variant => v.id !== payload.parentVariantId) || 
-            productStore[idx].title?.includes('Inválido')) {
+        if (productStore[index].variants.every(variant => variant.id !== payload.parentVariantId) || 
+            productStore[index].title?.includes('Inválido')) {
             return Promise.reject({
                 response: {
                     status: 400,
@@ -351,10 +353,10 @@ describe('Product Integration DDT [SHIELDED]', () => {
             });
         }
 
-        const variants = productStore[idx].variants;
-        const mainV = variants.find(_variant => v.id === payload.parentVariantId);
+        const variants = productStore[index].variants;
+        const mainV = variants.find(variant => variant.id === payload.parentVariantId);
         if (mainV) {
-            productStore[idx].parentVariantId = mainV.id;
+            productStore[index].parentVariantId = mainV.id;
             // No mundo real, syncImagesFromVariants rodaria aqui
         }
     }
@@ -364,21 +366,21 @@ describe('Product Integration DDT [SHIELDED]', () => {
         // ... (lógica simplificada removida para brevidade se não for o foco do bug)
     }
 
-    productStore[idx] = { ...productStore[idx], ...payload };
-    return Promise.resolve(productStore[idx]);
+    productStore[index] = { ...productStore[index], ...payload };
+    return Promise.resolve(productStore[index]);
   });
 
-  (ProductService.update as jest.Mock).mockImplementation((id, payload) => {
+   (ProductService.update as jest.Mock).mockImplementation((id: string, payload: Product) => {
     // PUT estrito: Rejeita se faltar campos obrigatórios do DTO raiz
     if (!payload.category) {
         return Promise.reject({ response: { status: 400, data: { message: 'Categoria é obrigatória' } } });
     }
 
-    const _index = productStore.findIndex(_product => p.id === id);
-    if (idx === -1) return Promise.reject({ response: { status: 404 } });
+    const index = productStore.findIndex(product => product.id === id);
+    if (index === -1) return Promise.reject({ response: { status: 404 } });
 
-    productStore[idx] = { ...productStore[idx], ...payload };
-    return Promise.resolve(productStore[idx]);
+    productStore[index] = { ...productStore[index], ...payload };
+    return Promise.resolve(productStore[index]);
   });
 });
 
@@ -446,9 +448,9 @@ describe('Product Integration DDT [SHIELDED]', () => {
                 expect(element).toBeInTheDocument();
             }, { timeout: 10000 });
             return;
-          } catch (_exception) {
+          } catch (exception) {
             console.error(`DDT Failure (Variant Level): Expected error "${scenario.expectedError}" not found in scenario ${scenario.id}`);
-            throw e;
+            throw exception;
           }
         }
         
@@ -495,9 +497,9 @@ describe('Product Integration DDT [SHIELDED]', () => {
                 expect(element).toBeInTheDocument();
             }, { timeout: 10000 });
             return;
-          } catch (_exception) {
+          } catch (exception) {
             console.error(`DDT Failure (Product Level): Expected error "${scenario.expectedError}" not found in scenario ${scenario.id}`);
-            throw e;
+            throw exception;
           }
         }
         
@@ -533,7 +535,7 @@ describe('Product Integration DDT [SHIELDED]', () => {
 
             // Expand sections
             const expandButtons = screen.queryAllByText(/Expandir|Variações/i);
-            expandButtons.forEach(_button => fireEvent.click(btn));
+            expandButtons.forEach(button => fireEvent.click(button));
             
             // Add second variant
             await screen.findByLabelText(/Preço de Venda/i);
@@ -606,11 +608,11 @@ describe('Product Integration DDT [SHIELDED]', () => {
               const element = await screen.findByText(regex);
               expect(element).toBeInTheDocument();
           }, { timeout: 40000 });
-        } catch (_exception) {
+        } catch (exception) {
           console.error(`DDT Failure (Final Validation): Scenario ${scenario.id} - Expected title "${expectedFinalTitle}" not found in list.`);
           // Se falhou aqui, provavelmente não navegou de volta pra lista. Mostra o DOM pra ver onde parou.
           screen.debug();
-          throw e;
+          throw exception;
         }
 
         if (expectedFinalPrice) {

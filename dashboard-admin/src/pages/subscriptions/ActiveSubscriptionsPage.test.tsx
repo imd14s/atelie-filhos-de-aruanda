@@ -54,7 +54,7 @@ const mockSubscriptions = [
   }
 ];
 
-const createMockResponse = (content: any[], totalElements: number = content.length) => ({
+const createMockResponse = (content: Record<string, unknown>[], totalElements: number = content.length) => ({
   content,
   pageNumber: 0,
   pageSize: 10,
@@ -123,12 +123,12 @@ describe('ActiveSubscriptionsPage', () => {
     });
 
     it('SCEN_ASP_FE_02: pagination controls work correctly', async () => {
-      const manySubscriptions = Array.from({ length: 25 }, (_unused, _iParam) => ({
-        subscriptionId: `${i}`,
-        userName: `User ${i}`,
-        userEmail: `user${i}@test.com`,
-        userDocument: `1234567890${i}`,
-        userCellphone: `1199999999${i}`,
+      const manySubscriptions = Array.from({ length: 25 }, (_unused, index) => ({
+        subscriptionId: `${index}`,
+        userName: `User ${index}`,
+        userEmail: `user${index}@test.com`,
+        userDocument: `1234567890${index}`,
+        userCellphone: `1199999999${index}`,
         planName: 'Plano Test',
         frequency: 'MONTHLY',
         status: 'ACTIVE',

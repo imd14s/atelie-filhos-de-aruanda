@@ -18,15 +18,15 @@ interface GlobalExtensions {
     };
 }
 
-const _gParam = globalThis as unknown as GlobalExtensions & typeof globalThis;
+const global = globalThis as unknown as GlobalExtensions & typeof globalThis;
 
 // TextEncoder/TextDecoder are global in modern environments
 // but need to be explicitly set for JSDom environment
-g.TextEncoder = TextEncoder;
-g.TextDecoder = TextDecoder;
+global.TextEncoder = TextEncoder;
+global.TextDecoder = TextDecoder;
 
 // Mock ResizeObserver
-g.ResizeObserver = class ResizeObserver {
+global.ResizeObserver = class ResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
@@ -56,13 +56,13 @@ if (typeof window !== 'undefined' && window.URL) {
   Object.defineProperty(window.URL, 'revokeObjectURL', { value: mockRevokeObjectURL, configurable: true, writable: true });
 }
 
-if (!g.crypto) {
-  g.crypto = {
+if (!global.crypto) {
+  global.crypto = {
     randomUUID: () => '00000000-0000-0000-0000-000000000000' as `${string}-${string}-${string}-${string}-${string}`,
     subtle: {} as SubtleCrypto,
     getRandomValues: <T extends ArrayBufferView | null>(array: T) => array
   };
-} else if (!g.crypto.randomUUID) {
-  g.crypto.randomUUID = () => '00000000-0000-0000-0000-000000000000' as `${string}-${string}-${string}-${string}-${string}`;
+} else if (!global.crypto.randomUUID) {
+  global.crypto.randomUUID = () => '00000000-0000-0000-0000-000000000000' as `${string}-${string}-${string}-${string}-${string}`;
 }
 
