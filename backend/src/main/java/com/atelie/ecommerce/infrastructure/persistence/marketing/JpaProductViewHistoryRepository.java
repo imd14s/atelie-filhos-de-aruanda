@@ -23,9 +23,11 @@ public interface JpaProductViewHistoryRepository
 	@Query("DELETE FROM ProductViewHistoryEntity h WHERE h.user.id = :userId")
 	void deleteByUserId(UUID userId);
 
-	List<ProductViewHistoryEntity> findByUserIdOrderByViewedAtDesc(UUID userId);
+	@Query("SELECT h FROM ProductViewHistoryEntity h WHERE h.user.id = :userId ORDER BY h.viewedAt DESC")
+	List<ProductViewHistoryEntity> findByUserIdOrderByViewedAtDesc(@org.springframework.data.repository.query.Param("userId") UUID userId);
 
-	Page<ProductViewHistoryEntity> findByUserIdOrderByViewedAtDesc(UUID userId, Pageable pageable);
+	@Query("SELECT h FROM ProductViewHistoryEntity h WHERE h.user.id = :userId ORDER BY h.viewedAt DESC")
+	Page<ProductViewHistoryEntity> findByUserIdOrderByViewedAtDesc(@org.springframework.data.repository.query.Param("userId") UUID userId, Pageable pageable);
 
 	@Query("SELECT COUNT(h) FROM ProductViewHistoryEntity h WHERE h.viewedAt >= :since")
 	long countByViewedAtAfter(java.time.LocalDateTime since);

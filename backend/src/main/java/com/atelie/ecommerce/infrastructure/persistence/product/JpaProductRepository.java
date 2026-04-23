@@ -24,26 +24,28 @@ extends
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"variants", "variants.media", "category"})
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT p FROM ProductEntity p WHERE p.productId = :productId")
+    @Query("SELECT p FROM ProductEntity p WHERE p.id = :productId")
     Optional<ProductEntity> findByIdWithLock(@org.springframework.data.repository.query.Param("productId") UUID productId);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"variants", "variants.media", "category"})
-    Optional<ProductEntity> findByProductId(UUID productId);
+    Optional<ProductEntity> findById(UUID productId);
 
     Page<ProductEntity> findAll(Pageable pageable);
 
     Page<ProductEntity> findByActiveTrue(Pageable pageable);
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"variants", "variants.media", "category"})
-    @Query("SELECT p FROM ProductEntity p WHERE p.active = true AND EXISTS (SELECT 1 FROM ProductVariantEntity v WHERE v.product = p AND v.stockQuantity <= 5 AND v.active = true)")
+    @Query("SELECT DISTINCT p FROM ProductEntity p JOIN p.variants v WHERE p.active = true AND v.stock <= 5 AND v.active = true")
     List<ProductEntity> findCriticalStock();
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"variants", "variants.media", "category"})
-    List<ProductEntity> findByCategoryId(UUID categoryId);
+    @Query("SELECT p FROM ProductEntity p WHERE p.category.id = :categoryId")
+    List<ProductEntity> findByCategoryId(@org.springframework.data.repository.query.Param("categoryId") UUID categoryId);
 
-    Page<ProductEntity> findByCategoryId(UUID categoryId, Pageable pageable);
+    @Query("SELECT p FROM ProductEntity p WHERE p.category.id = :categoryId")
+    Page<ProductEntity> findByCategoryId(@org.springframework.data.repository.query.Param("categoryId") UUID categoryId, Pageable pageable);
 
-    @Query("SELECT p FROM ProductEntity p JOIN p.variants v WHERE LOWER(v.variantName) LIKE LOWER(CONCAT('%', :variantName, '%'))")
+    @Query("SELECT p FROM ProductEntity p JOIN p.variants v WHERE LOWER(v.name) LIKE LOWER(CONCAT('%', :variantName, '%'))")
     Page<ProductEntity> findByNameContainingIgnoreCase(
             @org.springframework.data.repository.query.Param("variantName") String variantName, Pageable pageable);
 

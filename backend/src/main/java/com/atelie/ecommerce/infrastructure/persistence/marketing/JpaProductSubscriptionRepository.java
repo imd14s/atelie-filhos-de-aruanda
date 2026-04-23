@@ -19,5 +19,6 @@ public interface JpaProductSubscriptionRepository extends JpaRepository<ProductS
 	@Query("DELETE FROM ProductSubscriptionEntity s WHERE s.user.id = :userId")
 	void deleteByUserId(UUID userId);
 
-	List<ProductSubscriptionEntity> findByUserId(UUID userId);
+	@Query("SELECT s FROM ProductSubscriptionEntity s WHERE s.user.id = :userId")
+	List<ProductSubscriptionEntity> findByUserId(@org.springframework.data.repository.query.Param("userId") UUID userId);
 }

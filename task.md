@@ -1,0 +1,9 @@
+- [x] Auditar JpaInventoryRepository e corrigir query JPQL `auditCalculatedStockByVariant`
+- [x] Auditar JpaReviewRepository e corrigir referências a `orderId`
+- [x] Auditar JpaSubscriptionPlanTemplateRepository e corrigir referências a `plan.id` e `id`
+- [x] Auditar JpaSubscriptionRepository e corrigir referências a `user.id`
+- [x] Auditar JpaSubscriptionCustomizationRepository e corrigir referências a `user.id`, `plan.id` e `id`
+- [x] Auditar JpaOrderRepository e aplicar @Query explícitas para garantir conformidade
+- [x] Validar inicialização do Spring ApplicationContext
+- [x] Executar StockMovementDDTTest e garantir 100% PASS
+- [x] Atualizar documentação técnica se necessário (mantendo sincronia com código)

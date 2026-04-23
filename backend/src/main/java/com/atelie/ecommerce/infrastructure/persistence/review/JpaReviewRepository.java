@@ -12,17 +12,21 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public interface JpaReviewRepository extends JpaRepository<ReviewEntity, UUID> {
 	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"user", "product", "media"})
-	org.springframework.data.domain.Page<ReviewEntity> findByProductId(UUID productId,
+	@Query("SELECT r FROM ReviewEntity r WHERE r.product.id = :productId")
+	org.springframework.data.domain.Page<ReviewEntity> findByProductId(@org.springframework.data.repository.query.Param("productId") UUID productId,
 			org.springframework.data.domain.Pageable pageable);
 
 	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"user", "product", "media"})
-	List<ReviewEntity> findByProductId(UUID productId);
+	@Query("SELECT r FROM ReviewEntity r WHERE r.product.id = :productId")
+	List<ReviewEntity> findByProductId(@org.springframework.data.repository.query.Param("productId") UUID productId);
 
 	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"user", "product", "media"})
-	List<ReviewEntity> findByProductIdAndStatus(UUID productId, String status);
+	@Query("SELECT r FROM ReviewEntity r WHERE r.product.id = :productId AND r.status = :status")
+	List<ReviewEntity> findByProductIdAndStatus(@org.springframework.data.repository.query.Param("productId") UUID productId, @org.springframework.data.repository.query.Param("status") String status);
 
 	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"user", "product", "media"})
-	List<ReviewEntity> findByUserIdAndProductId(UUID userId, UUID productId);
+	@Query("SELECT r FROM ReviewEntity r WHERE r.user.id = :userId AND r.product.id = :productId")
+	List<ReviewEntity> findByUserIdAndProductId(@org.springframework.data.repository.query.Param("userId") UUID userId, @org.springframework.data.repository.query.Param("productId") UUID productId);
 
 	@Modifying
 	@Transactional
@@ -30,15 +34,19 @@ public interface JpaReviewRepository extends JpaRepository<ReviewEntity, UUID> {
 	void deleteByUserId(UUID userId);
 
 	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"user", "product", "media"})
-	List<ReviewEntity> findByUserIdAndOrderIdAndProductId(UUID userId, UUID orderId, UUID productId);
+	@Query("SELECT r FROM ReviewEntity r WHERE r.user.id = :userId AND r.orderId = :orderId AND r.product.id = :productId")
+	List<ReviewEntity> findByUserIdAndOrderIdAndProductId(@org.springframework.data.repository.query.Param("userId") UUID userId, @org.springframework.data.repository.query.Param("orderId") UUID orderId, @org.springframework.data.repository.query.Param("productId") UUID productId);
 
-	boolean existsByUserIdAndOrderIdAndProductId(UUID userId, UUID orderId, UUID productId);
+	@Query("SELECT COUNT(r) > 0 FROM ReviewEntity r WHERE r.user.id = :userId AND r.orderId = :orderId AND r.product.id = :productId")
+	boolean existsByUserIdAndOrderIdAndProductId(@org.springframework.data.repository.query.Param("userId") UUID userId, @org.springframework.data.repository.query.Param("orderId") UUID orderId, @org.springframework.data.repository.query.Param("productId") UUID productId);
 
 	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"user", "product", "media"})
-	List<ReviewEntity> findByUserId(UUID userId);
+	@Query("SELECT r FROM ReviewEntity r WHERE r.user.id = :userId")
+	List<ReviewEntity> findByUserId(@org.springframework.data.repository.query.Param("userId") UUID userId);
 
 	@org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"user", "product", "media"})
-	org.springframework.data.domain.Page<ReviewEntity> findByUserId(UUID userId,
+	@Query("SELECT r FROM ReviewEntity r WHERE r.user.id = :userId")
+	org.springframework.data.domain.Page<ReviewEntity> findByUserId(@org.springframework.data.repository.query.Param("userId") UUID userId,
 			org.springframework.data.domain.Pageable pageable);
 
 	@Override

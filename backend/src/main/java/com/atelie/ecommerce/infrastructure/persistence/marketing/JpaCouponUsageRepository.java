@@ -10,13 +10,16 @@ import com.atelie.ecommerce.infrastructure.persistence.marketing.entity.CouponUs
 
 @Repository
 public interface JpaCouponUsageRepository extends JpaRepository<CouponUsageEntity, UUID> {
-	long countByCouponCodeAndUserId(String code, UUID userId);
+	@org.springframework.data.jpa.repository.Query("SELECT COUNT(u) FROM CouponUsageEntity u WHERE u.coupon.code = :code AND u.userId = :userId")
+	long countByCouponCodeAndUserId(@org.springframework.data.repository.query.Param("code") String code, @org.springframework.data.repository.query.Param("userId") UUID userId);
 
-	long countByCouponIdAndUserId(UUID couponId, UUID userId);
+	@org.springframework.data.jpa.repository.Query("SELECT COUNT(u) FROM CouponUsageEntity u WHERE u.coupon.id = :couponId AND u.userId = :userId")
+	long countByCouponIdAndUserId(@org.springframework.data.repository.query.Param("couponId") UUID couponId, @org.springframework.data.repository.query.Param("userId") UUID userId);
 
 	List<CouponUsageEntity> findByUserId(UUID userId);
 
-	List<CouponUsageEntity> findByCouponIdAndUserId(UUID couponId, UUID userId);
+	@org.springframework.data.jpa.repository.Query("SELECT u FROM CouponUsageEntity u WHERE u.coupon.id = :couponId AND u.userId = :userId")
+	List<CouponUsageEntity> findByCouponIdAndUserId(@org.springframework.data.repository.query.Param("couponId") UUID couponId, @org.springframework.data.repository.query.Param("userId") UUID userId);
 
 	default CouponUsageEntity findFirstByCouponIdAndUserId(UUID couponId, UUID userId) {
 		List<CouponUsageEntity> results = findByCouponIdAndUserId(couponId, userId);

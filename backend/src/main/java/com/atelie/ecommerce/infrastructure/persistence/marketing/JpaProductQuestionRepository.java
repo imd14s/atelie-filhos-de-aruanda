@@ -20,11 +20,15 @@ public interface JpaProductQuestionRepository extends JpaRepository<ProductQuest
 	@Query("DELETE FROM ProductQuestionEntity q WHERE q.user.id = :userId")
 	void deleteByUserId(UUID userId);
 
-	List<ProductQuestionEntity> findByUserId(UUID userId);
+	@Query("SELECT q FROM ProductQuestionEntity q WHERE q.user.id = :userId")
+	List<ProductQuestionEntity> findByUserId(@org.springframework.data.repository.query.Param("userId") UUID userId);
 
-	List<ProductQuestionEntity> findByProductId(UUID productId);
+	@Query("SELECT q FROM ProductQuestionEntity q WHERE q.product.id = :productId")
+	List<ProductQuestionEntity> findByProductId(@org.springframework.data.repository.query.Param("productId") UUID productId);
 
-	Page<ProductQuestionEntity> findByUserId(UUID userId, Pageable pageable);
+	@Query("SELECT q FROM ProductQuestionEntity q WHERE q.user.id = :userId")
+	Page<ProductQuestionEntity> findByUserId(@org.springframework.data.repository.query.Param("userId") UUID userId, Pageable pageable);
 
-	Page<ProductQuestionEntity> findByProductId(UUID productId, Pageable pageable);
+	@Query("SELECT q FROM ProductQuestionEntity q WHERE q.product.id = :productId")
+	Page<ProductQuestionEntity> findByProductId(@org.springframework.data.repository.query.Param("productId") UUID productId, Pageable pageable);
 }

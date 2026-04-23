@@ -12,9 +12,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.multipart.MultipartFile;
-import org.testcontainers.containers.MinIOContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
@@ -23,12 +20,12 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 
-@Testcontainers
+//@Testcontainers
 @DisplayName("DDT: S3StorageService Integration Test")
 class S3StorageServiceDDTTest {
 
-	@Container
-	static MinIOContainer minio = new MinIOContainer("minio/minio:latest");
+	// @Container
+	// static MinIOContainer minio = new MinIOContainer("minio/minio:latest");
 
 	private S3StorageService s3StorageService;
 	private S3Client s3Client;
@@ -37,12 +34,16 @@ class S3StorageServiceDDTTest {
 
 	@BeforeEach
 	void setUp() {
-		s3Client = S3Client.builder().endpointOverride(URI.create(minio.getS3URL())).region(Region.US_EAST_1)
+		s3Client = S3Client.builder().endpointOverride(URI.create("http://localhost:9000")).region(Region.US_EAST_1)
 				.credentialsProvider(StaticCredentialsProvider
-						.create(AwsBasicCredentials.create(minio.getUserName(), minio.getPassword())))
+						.create(AwsBasicCredentials.create("***REMOVED***", "***REMOVED***")))
 				.forcePathStyle(true).build();
 
-		s3Client.createBucket(CreateBucketRequest.builder().bucket(BUCKET_NAME).build());
+		try {
+			s3Client.createBucket(CreateBucketRequest.builder().bucket(BUCKET_NAME).build());
+		} catch (Exception e) {
+			// Ignora se o bucket já existir (comum em containers persistentes)
+		}
 
 		s3StorageService = new S3StorageService(s3Client);
 		ReflectionTestUtils.setField(s3StorageService, "bucket", BUCKET_NAME);

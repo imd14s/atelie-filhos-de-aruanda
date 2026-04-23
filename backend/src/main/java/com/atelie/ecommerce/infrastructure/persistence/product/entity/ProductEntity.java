@@ -158,8 +158,5 @@ public class ProductEntity {
 		return getMainImage();
 	}
 
-	@Transient
-	public UUID getId() {
-		return this.category != null ? this.category.getId() : null;
-	}
 }
+

@@ -19,8 +19,8 @@ public interface JpaInventoryRepository extends JpaRepository<InventoryMovementE
 	@Query("""
 			SELECT COALESCE(SUM(
 			CASE
-			    WHEN m.type = 'IN' THEN m.quantity
-			    WHEN m.type = 'OUT' THEN -m.quantity
+			    WHEN m.movementType = com.atelie.ecommerce.domain.inventory.MovementType.IN THEN m.quantity
+			    WHEN m.movementType = com.atelie.ecommerce.domain.inventory.MovementType.OUT THEN -m.quantity
 			    ELSE 0
 			END
 			), 0)

@@ -16,11 +16,15 @@ public interface JpaProductFavoriteRepository
 		extends
 			JpaRepository<ProductFavoriteEntity, ProductFavoriteEntity.FavoriteId> {
 	@EntityGraph(attributePaths = {"product", "product.media", "user"})
-	List<ProductFavoriteEntity> findDistinctByUserId(UUID userId);
+	@Query("SELECT f FROM ProductFavoriteEntity f WHERE f.user.id = :userId")
+	List<ProductFavoriteEntity> findDistinctByUserId(@org.springframework.data.repository.query.Param("userId") UUID userId);
 
-	List<ProductFavoriteEntity> findByProductId(UUID productId);
+	@Query("SELECT f FROM ProductFavoriteEntity f WHERE f.product.id = :productId")
+	List<ProductFavoriteEntity> findByProductId(@org.springframework.data.repository.query.Param("productId") UUID productId);
 
-	void deleteByUserId(UUID userId);
+	@org.springframework.data.jpa.repository.Modifying
+	@org.springframework.data.jpa.repository.Query("DELETE FROM ProductFavoriteEntity f WHERE f.user.id = :userId")
+	void deleteByUserId(@org.springframework.data.repository.query.Param("userId") UUID userId);
 
 	@Query("SELECT new com.atelie.ecommerce.application.dto.marketing.FavoriteRankingDTO("
 			+ "p.id, pv.name, '', pv.price, COUNT(f)) " + "FROM ProductFavoriteEntity f " + "JOIN f.product p "

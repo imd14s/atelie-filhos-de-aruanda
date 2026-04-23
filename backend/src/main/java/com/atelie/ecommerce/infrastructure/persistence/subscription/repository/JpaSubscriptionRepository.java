@@ -14,7 +14,8 @@ import com.atelie.ecommerce.infrastructure.persistence.subscription.entity.Subsc
 
 @Repository
 public interface JpaSubscriptionRepository extends JpaRepository<SubscriptionEntity, UUID> {
-	List<SubscriptionEntity> findByUserId(UUID userId);
+	@Query("SELECT s FROM SubscriptionEntity s WHERE s.user.id = :userId")
+	List<SubscriptionEntity> findByUserId(@org.springframework.data.repository.query.Param("userId") UUID userId);
 
 	List<SubscriptionEntity> findByStatus(String status);
 
