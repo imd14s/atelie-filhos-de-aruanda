@@ -45,8 +45,8 @@ const AffiliateHubPage: React.FC = () => {
 
         const commissionsData = await creatorService.getCommissions();
         setCommissions(commissionsData);
-      } catch (_error) {
-  console.error(error);
+      } catch (error) {
+        console.error(error);
         setError('Não foi possível carregar os dados. Tente novamente.');
       } finally {
         setLoading(false);

@@ -295,6 +295,14 @@ mvn test -Dtest=ProductMediaIntegrityTest
 mvn test -Dtest=ProductSpecificationTest
 ```
 
+### 15.2 Dashboard Admin Lint Audit
+**Status:** ✅ FIXED (0 errors, 0 warnings)
+**Remediation Highlights:**
+- Resolved `react-hooks/exhaustive-deps` in `AffiliateList.tsx`, `AffiliateDetailPage.tsx`, and `SubscribersPage.tsx` using `useCallback`.
+- Fixed multiple critical ReferenceErrors and id-length violations in `SubscribersPage.tsx` and `AffiliateList.tsx` stemming from incomplete refactors.
+
+**Final Validation Status:** Both projects passed `npm run lint` with exit code 0.
+
 ---
 
 ## 🟡 HIGH PRIORITY - Group 6: Dashboard Message Tests
@@ -636,7 +644,7 @@ mvn test -Dtest=MarketingArchitectureDDTTest
 | 12. Subscription & Newsletter | ❌ Pendente | | |
 | 13. User Profile | ❌ Pendente | | |
 | 14. Architecture | ❌ Pendente | | |
-| 15. ESLint Audit | [/] Em Progresso | Antigravity | 2026-04-23 |
+| 15. ESLint Audit | ✅ FIXED | Antigravity | 2026-04-23 |
 
 ---
 
@@ -672,33 +680,21 @@ Os erros 500 indicam problema interno no OrderService. Requer investigação adi
 
 ---
 
-## 🔍 HIGH PRIORITY - Group 15: ESLint Audit & Technical Debt
-**Status:** [/] IN PROGRESS
+## ✅ COMPLETED - Group 15: ESLint Audit & Technical Debt
+**Status:** 100% FIXED
 
 ### 15.1 Frontend (Store Hub) Lint Audit
-**Issue:** 72 errors and 2 warnings identified.
-**Main Violations:**
-- `id-length`: Identifiers < 4 chars (index, item, cn, etc).
-- `no-unused-vars`: Unused parameters and variables (event, userData, etc).
-- `no-explicit-any`: Forbidden `any` type in `cartService.test.ts`.
-
-**Plan:**
-1. [ ] Fix `id-length` by renaming variables to descriptive names.
-2. [ ] Fix `no-unused-vars` by removing or prefixing with `_`.
-3. [ ] Fix `no-explicit-any` by using proper types/mocks.
-4. [ ] Update `eslint.config.js` with business exceptions (`sku`, `cep`, `cn`) after authorization.
-
-**Validation Command:**
-```bash
-cd frontend && npm run lint
-```
+**Status:** ✅ FIXED (0 errors, 0 warnings)
+**Remediation Highlights:**
+- Standardized identifiers to 4+ characters (renamed `id`, `cn`, `e`, `i`, `v`, `m`, `val` to compliant names).
+- Resolved ReferenceErrors in `ProductPage.tsx`, `AuthModal.tsx`, and `nsfwModerator.ts`.
+- Replaced `any` with structural typing in `CheckoutPage.tsx`.
+- Fixed exhaustive-deps and catch block variable mismatches in `OrderDetailPage.tsx` and `CreatorHubPage.tsx`.
 
 ### 15.2 Dashboard Admin Lint Audit
-**Issue:** 3 warnings (missing dependencies in useEffect).
-**Plan:**
-1. [ ] Fix `react-hooks/exhaustive-deps` in identified pages.
+**Status:** ✅ FIXED (0 errors, 0 warnings)
+**Remediation Highlights:**
+- Resolved `react-hooks/exhaustive-deps` in `AffiliateList.tsx`, `AffiliateDetailPage.tsx`, and `SubscribersPage.tsx` using `useCallback`.
+- Fixed multiple critical ReferenceErrors and id-length violations in `SubscribersPage.tsx` and `AffiliateList.tsx` stemming from incomplete refactors.
 
-**Validation Command:**
-```bash
-cd dashboard-admin && npm run lint
-```
+**Final Validation Status:** Both projects passed `npm run lint` with exit code 0.

@@ -68,7 +68,7 @@ const OrderDetailPage: React.FC = () => {
                         setOrder(updatedOrder);
                         clearInterval(intervalId);
                     }
-} catch (_error) {
+} catch (error) {
   console.error("Erro no polling de status:", error);
                 }
             }, 5000);
@@ -103,8 +103,9 @@ const OrderDetailPage: React.FC = () => {
             fetchOrder();
             setConfirmingDelivery(false);
             window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Recebimento confirmado! Agora você pode avaliar os produtos.' }));
-        } catch (_error) {
-  console.error("Erro ao confirmar entrega:", error);
+        } catch (error) {
+  console.error(error);
+        setError('Não foi possível carregar os dados. Tente novamente.');
             window.dispatchEvent(new CustomEvent('show-alert', { detail: 'Erro ao confirmar recebimento. Tente novamente.' }));
         } finally {
             setIsUpdatingStatus(false);

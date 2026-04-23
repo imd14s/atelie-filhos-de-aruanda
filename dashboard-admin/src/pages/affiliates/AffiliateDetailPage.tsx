@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Copy, TrendingUp, Mail, User, CreditCard, Percent, Save, Edit2, X } from 'lucide-react';
 import { AffiliateAdminService } from '../../services/affiliateAdminService';
@@ -26,9 +26,9 @@ export function AffiliateDetailPage() {
     if (id) {
       loadAffiliateData();
     }
-  }, [id]);
+  }, [id, loadAffiliateData]);
 
-  const loadAffiliateData = async () => {
+  const loadAffiliateData = useCallback(async () => {
     if (!id) return;
     try {
       setLoading(true);
@@ -48,7 +48,7 @@ export function AffiliateDetailPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
   const handleUpdate = async (_section: string) => {
     if (!id || !editForm) return;

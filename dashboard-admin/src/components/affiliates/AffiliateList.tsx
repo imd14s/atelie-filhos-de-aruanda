@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Search, Filter, ChevronLeft, ChevronRight, UserCheck, UserX, Ban, RotateCcw } from 'lucide-react';
 import { AffiliateAdminService } from '../../services/affiliateAdminService';
 import type { Affiliate, AffiliateFilters, PaginatedResponse } from '../../types/affiliate';
@@ -30,24 +30,24 @@ export function AffiliateList({ onApprove, onViewDetails }: AffiliateListProps) 
 
   useEffect(() => {
     loadAffiliates();
-  }, [filters]);
+  }, [filters, loadAffiliates]);
 
   /**
    * Loads affiliates from the API with current filters
    */
-  const loadAffiliates = async () => {
+  const loadAffiliates = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       const data = await AffiliateAdminService.getAffiliates(filters);
       setAffiliates(data);
-    } catch (_exception) {
+    } catch (exception) {
       setError('Erro ao carregar afiliadoes. Tente novamente.');
-      console.error('Error loading affiliates:', err);
+      console.error('Error loading affiliates:', exception);
     } finally {
       setLoading(false);
     }
-  };
+  }, [filters]);
 
   /**
    * Handles search input change
@@ -158,8 +158,8 @@ export function AffiliateList({ onApprove, onViewDetails }: AffiliateListProps) 
                 type="text"
                 placeholder="Buscar por nome ou código..."
                 value={searchInput}
-                onChange={(_event) => setSearchInput(e.target.value)}
-                onKeyDown={(_event) => e.key === 'Enter' && handleSearch()}
+                onChange={(event) => setSearchInput(event.target.value)}
+                onKeyDown={(event) => event.key === 'Enter' && handleSearch()}
                 className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -170,7 +170,7 @@ export function AffiliateList({ onApprove, onViewDetails }: AffiliateListProps) 
             <Filter className="text-gray-400" size={20} />
             <select
               value={filters.status || ''}
-              onChange={(_event) => handleStatusFilter(e.target.value as AffiliateStatus | '')}
+               onChange={(event) => handleStatusFilter(event.target.value as AffiliateStatus | '')}
               className="border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="">Todos os status</option>
@@ -210,8 +210,8 @@ export function AffiliateList({ onApprove, onViewDetails }: AffiliateListProps) 
               </tr>
             </thead>
             <tbody>
-              {[...Array(5)].map((_unused, _index) => (
-                <tr key={i} className="border-b">
+               {[...Array(5)].map((_unused, index) => (
+                <tr key={index} className="border-b">
                   <td className="p-4"><Skeleton className="h-4 w-32" /></td>
                   <td className="p-4"><Skeleton className="h-4 w-40" /></td>
                   <td className="p-4"><Skeleton className="h-4 w-20" /></td>
@@ -280,7 +280,7 @@ export function AffiliateList({ onApprove, onViewDetails }: AffiliateListProps) 
                           {affiliate.totalSales ? formatCurrency(affiliate.totalSales) : 'R$ 0,00'}
                         </span>
                       </td>
-                      <td className="p-4" onClick={(_event) => e.stopPropagation()}>
+                       <td className="p-4" onClick={(event) => event.stopPropagation()}>
                         <div className="flex justify-end gap-2">
                           {affiliate.status === AffiliateStatus.PENDING && (
                             <>
