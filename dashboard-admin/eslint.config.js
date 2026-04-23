@@ -38,7 +38,7 @@ export default defineConfig([
       'id-length': ['error', {
         min: 4,
         properties: 'never',
-        exceptions: ['id', 'url', 'key', 'log', 'src', 'fs', 'path'],
+        exceptions: ['id', 'url', 'key', 'log', 'src', 'fs', 'path', 'api', 'App', 'tab', 'acc', 'age', 'loc', 'kpi', 'fmt'],
       }],
     },
   },

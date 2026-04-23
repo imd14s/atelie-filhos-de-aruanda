@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.PageRequest;
@@ -120,7 +121,17 @@ public class AnalyticsService {
     List<DashboardMetricsResponse.TopProduct> topProducts = rawTopProducts.stream()
             .filter(resultRow -> resultRow != null && resultRow.length >= 2).map(resultRow -> {
                 String name = resultRow[0] != null ? resultRow[0].toString() : "Produto Desconhecido";
-                int quantity = resultRow[1] != null ? ((Number) resultRow[1]).intValue() : 0;
+                Object quantityObj = resultRow[1];
+                int quantity = 0;
+                if (quantityObj instanceof Number) {
+                    quantity = ((Number) quantityObj).intValue();
+                } else if (quantityObj != null) {
+                    try {
+                        quantity = Integer.parseInt(quantityObj.toString());
+                    } catch (NumberFormatException exception) {
+                        quantity = 0;
+                    }
+                }
                 return new DashboardMetricsResponse.TopProduct(name, quantity);
             }).collect(Collectors.toList());
 
@@ -287,13 +298,19 @@ public class AnalyticsService {
 		LocalDateTime start = getStartDate(period);
 		List<AnalyticsEventEntity> events = analyticsEventRepository.findByCreatedAtAfter(start);
 
+        // Agrupar eventos por produto e tipo para evitar loops aninhados O(N*M)
+        Map<UUID, Map<String, Long>> statsByProduct = events.stream()
+            .filter(event -> event.getProduct() != null)
+            .collect(Collectors.groupingBy(
+                event -> event.getProduct().getId(),
+                Collectors.groupingBy(AnalyticsEventEntity::getEventType, Collectors.counting())
+            ));
+
 		return productRepository.findAll().stream().map(product -> {
-            long views = events.stream().filter(event -> "VIEW".equals(event.getEventType()) && event.getProduct() != null
-                && product.getId().equals(event.getProduct().getId())).count();
-            long cartAdds = events.stream().filter(event -> "CART_ADD".equals(event.getEventType()) && event.getProduct() != null
-                && product.getId().equals(event.getProduct().getId())).count();
-            long purchases = events.stream().filter(event -> "PURCHASE".equals(event.getEventType()) && event.getProduct() != null
-                && product.getId().equals(event.getProduct().getId())).count();
+            Map<String, Long> stats = statsByProduct.getOrDefault(product.getId(), Map.of());
+            long views = stats.getOrDefault("VIEW", 0L);
+            long cartAdds = stats.getOrDefault("CART_ADD", 0L);
+            long purchases = stats.getOrDefault("PURCHASE", 0L);
 
 			BigDecimal abandonmentRate = cartAdds > 0
 					? BigDecimal.valueOf(cartAdds - purchases)
