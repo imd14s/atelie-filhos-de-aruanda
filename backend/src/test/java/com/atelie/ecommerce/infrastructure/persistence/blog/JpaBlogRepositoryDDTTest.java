@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -55,7 +54,6 @@ class JpaBlogRepositoryDDTTest {
 	@Mock
 	private BlogPersistenceMapper blogMapper;
 
-	@InjectMocks
 	private JpaBlogRepository repository;
 
 	private UUID postId;
@@ -66,6 +64,9 @@ class JpaBlogRepositoryDDTTest {
 
 	@BeforeEach
 	void setUp() {
+		repository = new JpaBlogRepository(postRepository, categoryRepository,
+			postProductRepository, commentRepository, blogMapper);
+
 		postId = UUID.randomUUID();
 		categoryId = UUID.randomUUID();
 		commentId = UUID.randomUUID();
@@ -77,15 +78,18 @@ class JpaBlogRepositoryDDTTest {
 			field.setAccessible(true);
 			field.set(repository, entityManager);
 		} catch (Exception e) {
-			// Ignorar - entityManager será mocks
+			// Ignorar - entityManager será mock
 		}
 
-		// Configuração de Mappers para evitar NullPointerException e manter integridade
 		lenient().when(blogMapper.toDomain(any(BlogPostEntity.class))).thenAnswer(inv -> {
 			BlogPostEntity entity = inv.getArgument(0);
 			if (entity == null)
 				return null;
-			return BlogPost.builder().id(entity.getId()).title(entity.getTitle()).active(entity.getActive()).build();
+			return BlogPost.builder().id(entity.getId()).title(entity.getTitle()).slug(entity.getSlug())
+				.content(entity.getContent()).coverImageUrl(entity.getCoverImageUrl())
+				.videoUrl(entity.getVideoUrl()).categoryId(entity.getCategoryId())
+				.productId(entity.getProductId()).active(entity.getActive())
+				.createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
 		});
 		lenient().when(blogMapper.toEntity(any(BlogPost.class))).thenAnswer(inv -> {
 			BlogPost domain = inv.getArgument(0);
@@ -94,6 +98,12 @@ class JpaBlogRepositoryDDTTest {
 			BlogPostEntity entity = new BlogPostEntity();
 			entity.setId(domain.getId());
 			entity.setTitle(domain.getTitle());
+			entity.setSlug(domain.getSlug());
+			entity.setContent(domain.getContent());
+			entity.setCoverImageUrl(domain.getCoverImageUrl());
+			entity.setVideoUrl(domain.getVideoUrl());
+			entity.setCategoryId(domain.getCategoryId());
+			entity.setProductId(domain.getProductId());
 			entity.setActive(domain.getActive());
 			return entity;
 		});
@@ -101,14 +111,29 @@ class JpaBlogRepositoryDDTTest {
 			BlogCategoryEntity entity = inv.getArgument(0);
 			if (entity == null)
 				return null;
-			return BlogCategory.builder().id(entity.getId()).name(entity.getName()).active(entity.getActive()).build();
+			return BlogCategory.builder().id(entity.getId()).name(entity.getName())
+				.parentId(entity.getParentId()).active(entity.getActive())
+				.createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
+		});
+		lenient().when(blogMapper.toEntity(any(BlogCategory.class))).thenAnswer(inv -> {
+			BlogCategory domain = inv.getArgument(0);
+			if (domain == null)
+				return null;
+			BlogCategoryEntity entity = new BlogCategoryEntity();
+			entity.setId(domain.getId());
+			entity.setName(domain.getName());
+			entity.setParentId(domain.getParentId());
+			entity.setActive(domain.getActive());
+			return entity;
 		});
 		lenient().when(blogMapper.toDomain(any(BlogCommentEntity.class))).thenAnswer(inv -> {
 			BlogCommentEntity entity = inv.getArgument(0);
 			if (entity == null)
 				return null;
-			return BlogComment.builder().id(entity.getId()).content(entity.getContent()).status(entity.getStatus())
-					.build();
+			return BlogComment.builder().id(entity.getId()).postId(entity.getPostId())
+				.userId(entity.getUserId()).content(entity.getContent()).status(entity.getStatus())
+				.reply(entity.getReply()).repliedAt(entity.getRepliedAt())
+				.createdAt(entity.getCreatedAt()).build();
 		});
 		lenient().when(blogMapper.toEntity(any(BlogComment.class))).thenAnswer(inv -> {
 			BlogComment domain = inv.getArgument(0);
@@ -116,11 +141,53 @@ class JpaBlogRepositoryDDTTest {
 				return null;
 			BlogCommentEntity entity = new BlogCommentEntity();
 			entity.setId(domain.getId());
+			entity.setPostId(domain.getPostId());
+			entity.setUserId(domain.getUserId());
 			entity.setContent(domain.getContent());
 			entity.setStatus(domain.getStatus());
+			entity.setReply(domain.getReply());
+			entity.setRepliedAt(domain.getRepliedAt());
 			return entity;
 		});
-		lenient().when(blogMapper.toDomainProductList(any())).thenAnswer(inv -> Collections.emptyList());
+		lenient().when(blogMapper.toDomain(any(BlogPostProductEntity.class))).thenAnswer(inv -> {
+			BlogPostProductEntity entity = inv.getArgument(0);
+			if (entity == null)
+				return null;
+			return BlogPostProduct.builder().postId(entity.getPostId())
+				.productId(entity.getProductId()).position(entity.getPosition()).build();
+		});
+		lenient().when(blogMapper.toEntity(any(BlogPostProduct.class))).thenAnswer(inv -> {
+			BlogPostProduct domain = inv.getArgument(0);
+			if (domain == null)
+				return null;
+			BlogPostProductEntity entity = new BlogPostProductEntity();
+			entity.setId(UUID.randomUUID());
+			entity.setPostId(domain.getPostId());
+			entity.setProductId(domain.getProductId());
+			entity.setPosition(domain.getPosition());
+			return entity;
+		});
+		lenient().when(blogMapper.toDomainProductList(any())).thenAnswer(inv -> {
+			List<BlogPostProductEntity> entities = inv.getArgument(0);
+			if (entities == null)
+				return Collections.emptyList();
+			return entities.stream().map(e -> BlogPostProduct.builder().postId(e.getPostId())
+				.productId(e.getProductId()).position(e.getPosition()).build()).toList();
+		});
+		lenient().when(blogMapper.toDomainCategoryList(any())).thenAnswer(inv -> {
+			List<BlogCategoryEntity> entities = inv.getArgument(0);
+			if (entities == null)
+				return Collections.emptyList();
+			return entities.stream().map(e -> BlogCategory.builder().id(e.getId()).name(e.getName())
+				.active(e.getActive()).build()).toList();
+		});
+		lenient().when(blogMapper.toDomainPostList(any())).thenAnswer(inv -> {
+			List<BlogPostEntity> entities = inv.getArgument(0);
+			if (entities == null)
+				return Collections.emptyList();
+			return entities.stream().map(e -> BlogPost.builder().id(e.getId()).title(e.getTitle())
+				.active(e.getActive()).build()).toList();
+		});
 	}
 
 	private BlogPostEntity createPostEntity(String title, boolean active) {
@@ -170,11 +237,14 @@ class JpaBlogRepositoryDDTTest {
 			@DisplayName("[CF] T01: Criar novo post")
 			void savePost_NewPost() {
 				BlogPost post = BlogPost.builder().title("Novo Post").content("Conteúdo do novo post")
-						.categoryId(categoryId).active(true).build();
+					.categoryId(categoryId).active(true).build();
 
 				BlogPostEntity savedEntity = createPostEntity("Novo Post", true);
 				when(entityManager.find(BlogPostEntity.class, post.getId())).thenReturn(null);
 				doNothing().when(entityManager).persist(any(BlogPostEntity.class));
+				when(blogMapper.toDomain(any(BlogPostEntity.class))).thenReturn(
+					BlogPost.builder().id(postId).title("Novo Post").content("Conteúdo do novo post")
+						.categoryId(categoryId).active(true).build());
 
 				BlogPost result = repository.savePost(post);
 
@@ -187,11 +257,14 @@ class JpaBlogRepositoryDDTTest {
 			@DisplayName("[CF] T02: Atualizar post existente")
 			void savePost_UpdateExisting() {
 				BlogPost post = BlogPost.builder().id(postId).title("Post Atualizado").content("Novo conteúdo")
-						.categoryId(categoryId).active(true).build();
+					.categoryId(categoryId).active(true).build();
 
 				BlogPostEntity existingEntity = createPostEntity("Post Antigo", true);
 				when(entityManager.find(BlogPostEntity.class, postId)).thenReturn(existingEntity);
 				when(entityManager.merge(any(BlogPostEntity.class))).thenReturn(existingEntity);
+				when(blogMapper.toDomain(any(BlogPostEntity.class))).thenReturn(
+					BlogPost.builder().id(postId).title("Post Atualizado").content("Novo conteúdo")
+						.categoryId(categoryId).active(true).build());
 
 				BlogPost result = repository.savePost(post);
 
@@ -227,7 +300,7 @@ class JpaBlogRepositoryDDTTest {
 
 			static java.util.stream.Stream<FindPostByIdScenario> provideFindPostByIdScenarios() {
 				return java.util.stream.Stream.of(new FindPostByIdScenario("[CF] T03: Post existe", true),
-						new FindPostByIdScenario("[BC] T04: Post não existe", false));
+					new FindPostByIdScenario("[BC] T04: Post não existe", false));
 			}
 
 			record FindPostByIdScenario(String description, boolean exists) {
@@ -244,15 +317,15 @@ class JpaBlogRepositoryDDTTest {
 			void findAllPosts_Scenarios(FindAllPostsScenario scenario) {
 				if (scenario.hasPosts()) {
 					List<BlogPostEntity> entities = List.of(createPostEntity("Post 1", true),
-							createPostEntity("Post 2", false));
+						createPostEntity("Post 2", false));
 					when(postRepository.findByActive(true, pageable)).thenReturn(
-							new PageImpl<>(entities.stream().filter(BlogPostEntity::getActive).toList(), pageable, 1));
+						new PageImpl<>(entities.stream().filter(BlogPostEntity::getActive).toList(), pageable, 1));
 					when(postRepository.findAll(pageable)).thenReturn(new PageImpl<>(entities, pageable, 2));
 				} else {
 					when(postRepository.findByActive(true, pageable))
-							.thenReturn(new PageImpl<>(Collections.emptyList(), pageable, 0));
+						.thenReturn(new PageImpl<>(Collections.emptyList(), pageable, 0));
 					when(postRepository.findAll(pageable))
-							.thenReturn(new PageImpl<>(Collections.emptyList(), pageable, 0));
+						.thenReturn(new PageImpl<>(Collections.emptyList(), pageable, 0));
 				}
 
 				Page<BlogPost> result = repository.findAllPosts(scenario.activeOnly(), pageable);
@@ -271,9 +344,9 @@ class JpaBlogRepositoryDDTTest {
 
 			static java.util.stream.Stream<FindAllPostsScenario> provideFindAllPostsScenarios() {
 				return java.util.stream.Stream.of(
-						new FindAllPostsScenario("[CF] T05: Lista com posts ativos", true, true),
-						new FindAllPostsScenario("[CF] T06: Lista com posts todos", false, true),
-						new FindAllPostsScenario("[BC] T07: Lista vazia", true, false));
+					new FindAllPostsScenario("[CF] T05: Lista com posts ativos", true, true),
+					new FindAllPostsScenario("[CF] T06: Lista com posts todos", false, true),
+					new FindAllPostsScenario("[BC] T07: Lista vazia", true, false));
 			}
 
 			record FindAllPostsScenario(String description, boolean activeOnly, boolean hasPosts) {
@@ -289,7 +362,7 @@ class JpaBlogRepositoryDDTTest {
 			void findPostsByCategory_ActiveOnly() {
 				List<BlogPostEntity> entities = List.of(createPostEntity("Post na Categoria", true));
 				when(postRepository.findByCategoryIdAndActive(categoryId, true, pageable))
-						.thenReturn(new PageImpl<>(entities, pageable, 1));
+					.thenReturn(new PageImpl<>(entities, pageable, 1));
 
 				Page<BlogPost> result = repository.findPostsByCategory(categoryId, true, pageable);
 
@@ -301,9 +374,9 @@ class JpaBlogRepositoryDDTTest {
 			@DisplayName("[CF] T09: Buscar todos posts por categoria")
 			void findPostsByCategory_All() {
 				List<BlogPostEntity> entities = List.of(createPostEntity("Post Ativo", true),
-						createPostEntity("Post Inativo", false));
+					createPostEntity("Post Inativo", false));
 				when(postRepository.findByCategoryId(categoryId, pageable))
-						.thenReturn(new PageImpl<>(entities, pageable, 2));
+					.thenReturn(new PageImpl<>(entities, pageable, 2));
 
 				Page<BlogPost> result = repository.findPostsByCategory(categoryId, false, pageable);
 
@@ -315,7 +388,7 @@ class JpaBlogRepositoryDDTTest {
 			@DisplayName("[BC] T10: Categoria sem posts retorna vazio")
 			void findPostsByCategory_Empty() {
 				when(postRepository.findByCategoryIdAndActive(categoryId, true, pageable))
-						.thenReturn(new PageImpl<>(Collections.emptyList(), pageable, 0));
+					.thenReturn(new PageImpl<>(Collections.emptyList(), pageable, 0));
 
 				Page<BlogPost> result = repository.findPostsByCategory(categoryId, true, pageable);
 
@@ -355,6 +428,8 @@ class JpaBlogRepositoryDDTTest {
 				BlogCategoryEntity entity = createCategoryEntity("Nova Categoria", true);
 				when(entityManager.find(BlogCategoryEntity.class, category.getId())).thenReturn(null);
 				doNothing().when(entityManager).persist(any(BlogCategoryEntity.class));
+				when(blogMapper.toDomain(any(BlogCategoryEntity.class))).thenReturn(
+					BlogCategory.builder().id(categoryId).name("Nova Categoria").active(true).build());
 
 				BlogCategory result = repository.saveCategory(category);
 
@@ -373,7 +448,7 @@ class JpaBlogRepositoryDDTTest {
 			void findCategoryById_Scenarios(FindCategoryByIdScenario scenario) {
 				if (scenario.exists()) {
 					when(categoryRepository.findById(categoryId))
-							.thenReturn(Optional.of(createCategoryEntity("Categoria Teste", true)));
+						.thenReturn(Optional.of(createCategoryEntity("Categoria Teste", true)));
 				} else {
 					when(categoryRepository.findById(categoryId)).thenReturn(Optional.empty());
 				}
@@ -390,7 +465,7 @@ class JpaBlogRepositoryDDTTest {
 
 			static java.util.stream.Stream<FindCategoryByIdScenario> provideFindCategoryByIdScenarios() {
 				return java.util.stream.Stream.of(new FindCategoryByIdScenario("[CF] T13: Categoria existe", true),
-						new FindCategoryByIdScenario("[BC] T14: Categoria não existe", false));
+					new FindCategoryByIdScenario("[BC] T14: Categoria não existe", false));
 			}
 
 			record FindCategoryByIdScenario(String description, boolean exists) {
@@ -425,10 +500,14 @@ class JpaBlogRepositoryDDTTest {
 			@DisplayName("[CF] T16: Criar novo comentário")
 			void saveComment_NewComment() {
 				BlogComment comment = BlogComment.builder().postId(postId).userId(userId).content("Ótimo post!")
-						.status("PENDING").build();
+					.status("PENDING").build();
 
 				BlogCommentEntity entity = createCommentEntity("Ótimo post!", "PENDING");
 				when(commentRepository.save(any(BlogCommentEntity.class))).thenReturn(entity);
+				when(blogMapper.toEntity(any(BlogComment.class))).thenReturn(entity);
+				when(blogMapper.toDomain(any(BlogCommentEntity.class))).thenReturn(
+					BlogComment.builder().id(commentId).postId(postId).userId(userId)
+						.content("Ótimo post!").status("PENDING").createdAt(entity.getCreatedAt()).build());
 
 				BlogComment result = repository.saveComment(comment);
 
@@ -448,7 +527,7 @@ class JpaBlogRepositoryDDTTest {
 			void findCommentById_Scenarios(FindCommentByIdScenario scenario) {
 				if (scenario.exists()) {
 					when(commentRepository.findById(commentId))
-							.thenReturn(Optional.of(createCommentEntity("Comentário Teste", "APPROVED")));
+						.thenReturn(Optional.of(createCommentEntity("Comentário Teste", "APPROVED")));
 				} else {
 					when(commentRepository.findById(commentId)).thenReturn(Optional.empty());
 				}
@@ -465,7 +544,7 @@ class JpaBlogRepositoryDDTTest {
 
 			static java.util.stream.Stream<FindCommentByIdScenario> provideFindCommentByIdScenarios() {
 				return java.util.stream.Stream.of(new FindCommentByIdScenario("[CF] T17: Comentário existe", true),
-						new FindCommentByIdScenario("[BC] T18: Comentário não existe", false));
+					new FindCommentByIdScenario("[BC] T18: Comentário não existe", false));
 			}
 
 			record FindCommentByIdScenario(String description, boolean exists) {
@@ -482,23 +561,23 @@ class JpaBlogRepositoryDDTTest {
 			void findCommentsByPost_Scenarios(FindCommentsByPostScenario scenario) {
 				if (scenario.hasComments()) {
 					List<BlogCommentEntity> entities = List.of(createCommentEntity("Comentário 1", "APPROVED"),
-							createCommentEntity("Comentário 2", "PENDING"));
+						createCommentEntity("Comentário 2", "PENDING"));
 					if (scenario.filterByStatus()) {
 						when(commentRepository.findByPostIdAndStatusOrderByCreatedAtDesc(postId, "APPROVED", pageable))
-								.thenReturn(new PageImpl<>(
-										entities.stream().filter(e -> e.getStatus().equals("APPROVED")).toList(),
-										pageable, 1));
+							.thenReturn(new PageImpl<>(
+								entities.stream().filter(e -> e.getStatus().equals("APPROVED")).toList(),
+								pageable, 1));
 					} else {
 						when(commentRepository.findByPostId(postId, pageable))
-								.thenReturn(new PageImpl<>(entities, pageable, 2));
+							.thenReturn(new PageImpl<>(entities, pageable, 2));
 					}
 				} else {
 					when(commentRepository.findByPostIdAndStatusOrderByCreatedAtDesc(postId, "APPROVED", pageable))
-							.thenReturn(new PageImpl<>(Collections.emptyList(), pageable, 0));
+						.thenReturn(new PageImpl<>(Collections.emptyList(), pageable, 0));
 				}
 
 				Page<BlogComment> result = repository.findCommentsByPost(postId,
-						scenario.filterByStatus() ? "APPROVED" : null, pageable);
+					scenario.filterByStatus() ? "APPROVED" : null, pageable);
 
 				if (scenario.hasComments()) {
 					assertFalse(result.isEmpty());
@@ -509,9 +588,9 @@ class JpaBlogRepositoryDDTTest {
 
 			static java.util.stream.Stream<FindCommentsByPostScenario> provideFindCommentsByPostScenarios() {
 				return java.util.stream.Stream.of(
-						new FindCommentsByPostScenario("[CF] T19: Comentários com filtro de status", true, true),
-						new FindCommentsByPostScenario("[CF] T20: Todos comentários", false, true),
-						new FindCommentsByPostScenario("[BC] T21: Post sem comentários", true, false));
+					new FindCommentsByPostScenario("[CF] T19: Comentários com filtro de status", true, true),
+					new FindCommentsByPostScenario("[CF] T20: Todos comentários", false, true),
+					new FindCommentsByPostScenario("[BC] T21: Post sem comentários", true, false));
 			}
 
 			record FindCommentsByPostScenario(String description, boolean filterByStatus, boolean hasComments) {
@@ -547,7 +626,7 @@ class JpaBlogRepositoryDDTTest {
 			void savePostProducts_Success() {
 				UUID productId = UUID.randomUUID();
 				List<BlogPostProduct> products = List
-						.of(BlogPostProduct.builder().postId(postId).productId(productId).position(1).build());
+					.of(BlogPostProduct.builder().postId(postId).productId(productId).position(1).build());
 
 				doNothing().when(postProductRepository).deleteByPostId(postId);
 				doNothing().when(entityManager).flush();

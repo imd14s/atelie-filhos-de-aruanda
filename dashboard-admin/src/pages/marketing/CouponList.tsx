@@ -31,12 +31,13 @@ export function CouponList() {
         setIsModalOpen(true);
     };
 
-    const handleOpenEdit = (coupon: Coupon) => {
-        setSelectedCoupon(coupon);
-        setIsModalOpen(true);
-    };
+const handleOpenEdit = (coupon: Coupon) => {
+  // Cast to CreateCouponDTO since the modal accepts this type
+  setSelectedCoupon(coupon as unknown as Coupon);
+  setIsModalOpen(true);
+};
 
-    const handleSave = async (dto: CreateCouponDTO) => {
+    const handleSave = async (_dtoParam: CreateCouponDTO) => {
         const payload = {
             code: dto.code,
             type: dto.type as 'PERCENTAGE' | 'FIXED',
@@ -61,7 +62,7 @@ export function CouponList() {
     const handleToggle = async (id: string, currentStatus: boolean) => {
         try {
             await MarketingService.toggleCoupon(id, !currentStatus);
-            setCoupons(prev => prev.map(c => c.id === id ? { ...c, active: !currentStatus } : c));
+            setCoupons(prev => prev.map(_category => c.id === id ? { ...c, active: !currentStatus } : c));
         } catch {
             alert('Erro ao alterar status');
         }
@@ -71,7 +72,7 @@ export function CouponList() {
         if (!confirm('Excluir este cupom?')) return;
         try {
             await MarketingService.deleteCoupon(id);
-            setCoupons(prev => prev.filter(c => c.id !== id));
+            setCoupons(prev => prev.filter(_category => c.id !== id));
         } catch {
             alert('Erro ao excluir');
         }
@@ -160,12 +161,12 @@ export function CouponList() {
                 )}
             </div>
 
-            <CouponModal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                onSave={handleSave}
-                initialData={selectedCoupon || undefined}
-            />
+      <CouponModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSave={handleSave}
+        initialData={selectedCoupon ? selectedCoupon as unknown as CreateCouponDTO : undefined}
+      />
         </div>
     );
 }

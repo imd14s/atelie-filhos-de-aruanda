@@ -14,10 +14,10 @@ import CreatableSelect from 'react-select/creatable';
 import type { BlogCategory } from '../../services/api/blog.service';
 
 interface CreatableBlogCategorySelectProps {
-    categories: BlogCategory[];
-    value: string;
-    onChange: (value: string, newCategoryName?: string) => void;
-    error?: string;
+  categories: BlogCategory[];
+  value: string;
+  onChange: (_value: string, _newCategoryName?: string) => void;
+  error?: string;
 }
 
 export function CreatableBlogCategorySelect({ categories, value, onChange, error }: CreatableBlogCategorySelectProps) {
@@ -25,7 +25,7 @@ export function CreatableBlogCategorySelect({ categories, value, onChange, error
      * Maps blog categories into react-select options format.
      * Subcategories (those with parentId) are prefixed with "—" for visual hierarchy.
      */
-    const options = categories.map((cat) => ({
+    const options = categories.map((_category) => ({
         value: cat.id,
         label: cat.parentId ? `— ${cat.name}` : cat.name,
         isNew: false
@@ -38,7 +38,7 @@ export function CreatableBlogCategorySelect({ categories, value, onChange, error
      */
     const selectedOption = value?.startsWith('NEW_')
         ? { value, label: value.replace('NEW_', ''), isNew: true }
-        : options.find((opt) => opt.value === value) || null;
+        : options.find((_option) => opt.value === value) || null;
 
     /**
      * Handles option changes from the CreatableSelect.
@@ -51,7 +51,7 @@ export function CreatableBlogCategorySelect({ categories, value, onChange, error
             return;
         }
 
-        const val = newValue as { value: string; label: string; __isNew__?: boolean };
+        const _value = newValue as { value: string; label: string; __isNew__?: boolean };
         if (val.__isNew__) {
             onChange(`NEW_${val.label}`, val.label);
         } else {
@@ -66,7 +66,7 @@ export function CreatableBlogCategorySelect({ categories, value, onChange, error
     const isValidNewOption = (inputValue: string, _selectValue: unknown, selectOptions: readonly unknown[]) => {
         if (inputValue.trim().length < 3) return false;
         const exactMatch = selectOptions.some(
-            (opt) => {
+            (_option) => {
                 const label = (opt as { label?: string }).label;
                 return label?.toLowerCase() === inputValue.trim().toLowerCase();
             }
@@ -81,7 +81,7 @@ export function CreatableBlogCategorySelect({ categories, value, onChange, error
                 isClearable
                 options={options}
                 value={selectedOption}
-                onChange={handleChange as (newValue: unknown) => void}
+                onChange={handleChange as (_newValue: unknown) => void}
                 isValidNewOption={isValidNewOption}
                 formatCreateLabel={(inputValue) => `Adicionar "${inputValue}"`}
                 placeholder="Selecione ou digite para criar..."

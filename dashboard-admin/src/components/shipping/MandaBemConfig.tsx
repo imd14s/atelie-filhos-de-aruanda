@@ -10,8 +10,8 @@ export interface MandaBemConfigData {
 }
 
 interface MandaBemConfigProps {
-    config: MandaBemConfigData;
-    onChange: (newConfig: MandaBemConfigData) => void;
+  config: MandaBemConfigData;
+  onChange: (_newConfig: MandaBemConfigData) => void;
 }
 
 export function MandaBemConfig({ config, onChange }: MandaBemConfigProps) {
@@ -64,7 +64,7 @@ export function MandaBemConfig({ config, onChange }: MandaBemConfigProps) {
                             <input
                                 type="text"
                                 value={zipCode}
-                                onChange={(e) => setZipCode(e.target.value)}
+                                onChange={(_event) => setZipCode(e.target.value)}
                                 className="w-full border p-3 pl-10 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                                 placeholder="00000-000"
                                 maxLength={9}
@@ -80,7 +80,7 @@ export function MandaBemConfig({ config, onChange }: MandaBemConfigProps) {
                                 step="0.1"
                                 min="0"
                                 value={defaultWeight}
-                                onChange={(e) => setDefaultWeight(e.target.value)}
+                                onChange={(_event) => setDefaultWeight(e.target.value)}
                                 className="w-full border p-3 pl-10 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                                 placeholder="0.5"
                             />
@@ -94,7 +94,7 @@ export function MandaBemConfig({ config, onChange }: MandaBemConfigProps) {
                                 type="number"
                                 min="0"
                                 value={estimatedDays}
-                                onChange={(e) => setEstimatedDays(e.target.value)}
+                                onChange={(_event) => setEstimatedDays(e.target.value)}
                                 className="w-full border p-3 pl-10 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                                 placeholder="0"
                             />
@@ -121,7 +121,7 @@ export function MandaBemConfig({ config, onChange }: MandaBemConfigProps) {
                                 min="0"
                                 step="0.01"
                                 value={freeShippingMinAmount}
-                                onChange={(e) => setFreeShippingMinAmount(e.target.value)}
+                                onChange={(_event) => setFreeShippingMinAmount(e.target.value)}
                                 className="w-full border p-3 pl-10 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                                 placeholder="Deixe vazio para desativar"
                             />

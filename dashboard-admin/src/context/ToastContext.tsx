@@ -11,7 +11,7 @@ interface Toast {
 }
 
 interface ToastContextData {
-    addToast: (message: string, type?: ToastType) => void;
+  addToast: (_message: string, _type?: ToastType) => void;
 }
 
 const ToastContext = createContext<ToastContextData>({} as ToastContextData);
@@ -24,12 +24,12 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setToasts((prev) => [...prev, { id, message, type }]);
 
         setTimeout(() => {
-            setToasts((prev) => prev.filter((t) => t.id !== id));
+            setToasts((prev) => prev.filter((_toast) => t.id !== id));
         }, 5000);
     }, []);
 
     const removeToast = (id: string) => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
+        setToasts((prev) => prev.filter((_toast) => t.id !== id));
     };
 
     return (

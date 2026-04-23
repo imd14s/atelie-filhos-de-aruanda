@@ -35,14 +35,14 @@ const loadSubscribers = async () => {
         if (!confirm('Tem certeza que deseja remover este inscrito?')) return;
         try {
             await api.delete(`/newsletter/subscribers/${id}`);
-            setSubscribers(subscribers.filter(s => s.id !== id));
+            setSubscribers(subscribers.filter(_service => s.id !== id));
         } catch (error) {
             console.error('Erro ao remover inscrito', error);
             alert('Erro ao remover inscrito.');
         }
     };
 
-    const filteredSubscribers = subscribers.filter(sub =>
+    const filteredSubscribers = subscribers.filter(_subParam =>
         sub.email.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
@@ -57,7 +57,7 @@ const loadSubscribers = async () => {
                         placeholder="Buscar assinante..."
                         className="outline-none text-sm"
                         value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
+                        onChange={(_event) => setSearchTerm(e.target.value)}
                     />
                 </div>
             </div>
@@ -83,7 +83,7 @@ const loadSubscribers = async () => {
                                     </td>
                                 </tr>
                             ) : (
-                                filteredSubscribers.map(sub => (
+                                filteredSubscribers.map(_subParam => (
                                     <tr key={sub.id} className="hover:bg-gray-50 transition-colors">
                                         <td className="px-6 py-4">
                                             <div className="flex items-center space-x-3">

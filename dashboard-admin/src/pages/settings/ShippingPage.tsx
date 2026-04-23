@@ -34,9 +34,9 @@ export function ShippingPage() {
         try {
             setLoading(true);
             const data = await AdminProviderService.listProviders();
-            setProviders(data.filter(p => p.serviceType === 'SHIPPING'));
+            setProviders(data.filter(_product => p.serviceType === 'SHIPPING'));
             setError(null);
-        } catch (err) {
+        } catch (_exception) {
             console.error(err);
             setError('Serviço de frete indisponível. Verifique os logs do backend.');
         } finally {
@@ -47,7 +47,7 @@ export function ShippingPage() {
     const handleToggle = async (id: string, currentStatus: boolean) => {
         try {
             await AdminProviderService.toggleProvider(id, !currentStatus);
-            setProviders((prev: AdminServiceProvider[]) => prev.map(p => p.id === id ? { ...p, enabled: !currentStatus } : p));
+            setProviders((prev: AdminServiceProvider[]) => prev.map(_product => p.id === id ? { ...p, enabled: !currentStatus } : p));
             addToast('Status atualizado com sucesso!', 'success');
         } catch {
             addToast('Erro ao atualizar status', 'error');
@@ -58,7 +58,7 @@ export function ShippingPage() {
         if (!confirm('Tem certeza que deseja remover este provedor de frete? Todas as configurações serão perdidas.')) return;
         try {
             await AdminProviderService.deleteProvider(id);
-            setProviders((prev: AdminServiceProvider[]) => prev.filter(p => p.id !== id));
+            setProviders((prev: AdminServiceProvider[]) => prev.filter(_product => p.id !== id));
             if (editingProvider?.id === id) setEditingProvider(null);
             addToast('Provedor removido!', 'success');
         } catch {
@@ -95,7 +95,7 @@ export function ShippingPage() {
             const config = await AdminProviderService.getProviderConfig(provider.id);
             setEditingProvider(provider);
             setConfigData(config && config.configJson ? JSON.parse(config.configJson) : {});
-        } catch (err) {
+        } catch (_exception) {
             console.error('Erro ao carregar configuração:', err);
             setEditingProvider(provider);
             setConfigData({});
@@ -261,7 +261,7 @@ export function ShippingPage() {
             >
                 <div className="space-y-6">
                     <div className="grid grid-cols-2 gap-3 mb-2">
-                        {RECOMMENDED_PROVIDERS.map(p => (
+                        {RECOMMENDED_PROVIDERS.map(_product => (
                             <button
                                 key={p.code}
                                 onClick={() => setNewProvider({ name: p.name, code: p.code, driverKey: p.driverKey })}
@@ -287,7 +287,7 @@ export function ShippingPage() {
                                 placeholder="Ex: Melhor Envio"
                                 className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
                                 value={newProvider.name}
-                                onChange={e => setNewProvider({ ...newProvider, name: e.target.value })}
+                                onChange={_event => setNewProvider({ ...newProvider, name: e.target.value })}
                             />
                         </div>
                         <div className="space-y-1">
@@ -297,7 +297,7 @@ export function ShippingPage() {
                                 placeholder="Ex: MELHOR_ENVIO"
                                 className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none uppercase font-mono"
                                 value={newProvider.code}
-                                onChange={e => {
+                                onChange={_event => {
                                     const code = e.target.value.toUpperCase();
                                     const driverKey = code === 'MELHOR_ENVIO' ? 'shipping.melhorenvio' : code.toLowerCase();
                                     setNewProvider({ ...newProvider, code, driverKey });
@@ -311,7 +311,7 @@ export function ShippingPage() {
                                 placeholder="Ex: shipping.melhorenvio"
                                 className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-mono"
                                 value={newProvider.driverKey}
-                                onChange={e => setNewProvider({ ...newProvider, driverKey: e.target.value })}
+                                onChange={_event => setNewProvider({ ...newProvider, driverKey: e.target.value })}
                             />
                         </div>
                     </div>

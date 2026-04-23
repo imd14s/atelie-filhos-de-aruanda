@@ -64,9 +64,9 @@ const MessagesPage: React.FC = () => {
             addToast("Resposta enviada com sucesso!", "success");
             setReply('');
             setSelectedMessage(updated);
-            setMessages(prev => prev.map(m => m.id === updated.id ? updated : m));
+            setMessages(prev => prev.map(_message => m.id === updated.id ? updated : m));
             if (filter === 'pending') {
-                 setMessages(prev => prev.filter(m => m.id !== updated.id));
+                 setMessages(prev => prev.filter(_message => m.id !== updated.id));
                  setSelectedMessage(null);
             }
         } catch (error) {
@@ -82,7 +82,7 @@ const MessagesPage: React.FC = () => {
         try {
             await ReviewService.approveReview(reviewId);
             addToast("Avaliação aprovada!", "success");
-            setReviews(prev => prev.filter(r => r.id !== reviewId));
+            setReviews(prev => prev.filter(_rParam => r.id !== reviewId));
             setSelectedReview(null);
         } catch {
             addToast("Erro ao aprovar avaliação.", "error");
@@ -98,7 +98,7 @@ const MessagesPage: React.FC = () => {
             await ReviewService.replyReview(selectedReview.id, reply);
             addToast("Resposta enviada e avaliação aprovada!", "success");
             setReply('');
-            setReviews(prev => prev.filter(r => r.id !== selectedReview.id));
+            setReviews(prev => prev.filter(_rParam => r.id !== selectedReview.id));
             setSelectedReview(null);
         } catch {
             addToast("Erro ao responder avaliação.", "error");
@@ -116,7 +116,7 @@ const MessagesPage: React.FC = () => {
         try {
             await ReviewService.deleteReview(reviewId);
             addToast("Avaliação recusada e apagada com sucesso.", "success");
-            setReviews(prev => prev.filter(r => r.id !== reviewId));
+            setReviews(prev => prev.filter(_rParam => r.id !== reviewId));
             setSelectedReview(null);
         } catch (error) {
             console.error("Error deleting review:", error);
@@ -161,7 +161,7 @@ const MessagesPage: React.FC = () => {
                         </div>
 
                         <div className="flex gap-2 bg-gray-100 p-1 rounded-lg">
-                            {(['pending', 'replied' , 'all'] as const).map((t) => (
+                            {(['pending', 'replied' , 'all'] as const).map((_tenant) => (
                                 <button
                                     key={t}
                                     onClick={() => setFilter(t)}
@@ -190,7 +190,7 @@ const MessagesPage: React.FC = () => {
                     ) : (
                         <div className="divide-y divide-gray-100">
                             {activeTab === 'messages' ? (
-                                messages.map((msg) => (
+                                messages.map((_message) => (
                                     <div
                                         key={msg.id}
                                         onClick={() => setSelectedMessage(msg)}
@@ -214,7 +214,7 @@ const MessagesPage: React.FC = () => {
                                     </div>
                                 ))
                             ) : (
-                                reviews.map((rev) => (
+                                reviews.map((_revParam) => (
                                     <div
                                         key={rev.id}
                                         onClick={() => setSelectedReview(rev)}
@@ -229,7 +229,7 @@ const MessagesPage: React.FC = () => {
                                             </span>
                                         </div>
                                         <div className="flex items-center gap-1 mb-2">
-                                            {[...Array(5)].map((_, i) => (
+                                            {[...Array(5)].map((_unused, _index) => (
                                                 <Star key={i} size={10} className={i < rev.rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'} />
                                             ))}
                                         </div>
@@ -304,7 +304,7 @@ const MessagesPage: React.FC = () => {
                                         <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Sua Resposta</label>
                                         <textarea
                                             value={reply}
-                                            onChange={(e) => setReply(e.target.value)}
+                                            onChange={(_event) => setReply(e.target.value)}
                                             className="w-full h-32 p-4 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none transition-all resize-none text-sm"
                                             placeholder="Escreva sua resposta aqui... O cliente receberá um e-mail com este conteúdo."
                                         />
@@ -353,7 +353,7 @@ const MessagesPage: React.FC = () => {
                                                 <div>
                                                     <h2 className="text-lg font-bold text-gray-800">{selectedReview.userName}</h2>
                                                     <div className="flex items-center gap-1 mt-1">
-                                                        {[...Array(5)].map((_, i) => (
+                                                        {[...Array(5)].map((_unused, _index) => (
                                                             <Star key={i} size={14} className={i < selectedReview.rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'} />
                                                         ))}
                                                         <span className="text-xs text-gray-400 ml-2">{new Date(selectedReview.createdAt).toLocaleString()}</span>
@@ -413,7 +413,7 @@ const MessagesPage: React.FC = () => {
                                             <div>
                                                 <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Fotos Anexadas</label>
                                                 <div className="flex flex-wrap gap-2">
-                                                    {selectedReview.mediaUrls.map((url, idx) => (
+                                                    {selectedReview.mediaUrls.map((url, _index) => (
                                                         <div 
                                                             key={idx} 
                                                             className="w-24 h-24 rounded-lg border border-gray-200 overflow-hidden cursor-zoom-in group relative"
@@ -444,7 +444,7 @@ const MessagesPage: React.FC = () => {
                                         <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Responder Avaliação</label>
                                         <textarea
                                             value={reply}
-                                            onChange={(e) => setReply(e.target.value)}
+                                            onChange={(_event) => setReply(e.target.value)}
                                             className="w-full h-24 p-4 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none transition-all resize-none text-sm"
                                             placeholder="Agradeça ao cliente ou comente sobre a experiência... Isso ficará visível publicamente."
                                         />
@@ -487,7 +487,7 @@ const MessagesPage: React.FC = () => {
                         src={viewerImage} 
                         alt="Full size" 
                         className="max-w-full max-h-full object-contain rounded-lg shadow-2xl animate-in zoom-in-95 duration-300"
-                        onClick={(e) => e.stopPropagation()}
+                        onClick={(_event) => e.stopPropagation()}
                     />
                 </div>
             )}

@@ -18,7 +18,7 @@ interface GlobalExtensions {
     };
 }
 
-const g = globalThis as unknown as GlobalExtensions & typeof globalThis;
+const _gParam = globalThis as unknown as GlobalExtensions & typeof globalThis;
 
 // TextEncoder/TextDecoder are global in modern environments
 // but need to be explicitly set for JSDom environment

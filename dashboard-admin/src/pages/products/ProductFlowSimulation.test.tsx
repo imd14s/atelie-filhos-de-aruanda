@@ -58,7 +58,7 @@ jest.mock('../../components/common/RichTextEditor', () => ({
                 id={id}
                 data-testid={testId || "rich-text-editor"} 
                 value={value || ''} 
-                onChange={(e) => onChange(e.target.value)} 
+                onChange={(_event) => onChange(e.target.value)} 
             />
         );
     }
@@ -85,18 +85,18 @@ describe('Product Integration Flow', () => {
 
         // CORREÇÃO: Retorno direto sem o wrapper .data
         (ProductService.getById as jest.Mock).mockImplementation((id) => {
-            const found = productStore.find(p => p.id === id);
+            const found = productStore.find(_product => p.id === id);
             return Promise.resolve(found);
         });
 
 const createProductImpl = (payload: any) => {
-    const processedVariants = (payload.variants || []).map((v: TestVariant) => ({
+    const processedVariants = (payload.variants || []).map((_variant: TestVariant) => ({
       ...v,
       id: v.id || 'uuid-' + Math.random(),
       stock: v.stock ?? v.stock ?? 0
     }));
 
-    const mainV = processedVariants.find((v: TestVariant) => v.isMain) || processedVariants[0];
+    const mainV = processedVariants.find((_variant: TestVariant) => v.isMain) || processedVariants[0];
 
     const newProd = {
       ...payload,
@@ -119,17 +119,17 @@ const createProductImpl = (payload: any) => {
   (ProductService.createJson as jest.Mock).mockImplementation(createProductImpl);
 
         (ProductService.update as jest.Mock).mockImplementation((id, payload) => {
-            const idx = productStore.findIndex(p => p.id === id);
+            const _index = productStore.findIndex(_product => p.id === id);
             if (idx === -1) return Promise.reject({ response: { status: 404 } });
 
-            const processedVariants = (payload.variants || []).map((v: TestVariant, i: number) => ({
+            const processedVariants = (payload.variants || []).map((_variant: TestVariant, _index: number) => ({
                 ...v,
                 id: v.id || (productStore[idx].variants as TestVariant[])?.[i]?.id || 'uuid-' + Math.random(),
                 stock: v.stock ?? v.stock ?? 0
             }));
 
-            const mainV = processedVariants.find((v: TestVariant) => v.isMain) || 
-                          processedVariants.find((v: TestVariant) => v.id === payload.parentVariantId) ||
+            const mainV = processedVariants.find((_variant: TestVariant) => v.isMain) || 
+                          processedVariants.find((_variant: TestVariant) => v.id === payload.parentVariantId) ||
                           processedVariants[0];
 
             productStore[idx] = { 

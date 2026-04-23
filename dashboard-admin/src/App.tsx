@@ -115,7 +115,7 @@ function AppRoutes() {
 );
 }
 
-export default function App() {
+export default function DashboardApp() {
   return (
     <Router>
       <ToastProvider>

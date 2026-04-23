@@ -37,7 +37,7 @@ jest.mock('../../components/products/CreatableCategorySelect', () => ({
             <input 
                 data-testid="category-input" 
                 value={value || ''}
-                onChange={(e) => onChange(e.target.value, e.target.value.startsWith('NEW_') ? 'Nova Cat' : undefined)} 
+                onChange={(_event) => onChange(e.target.value, e.target.value.startsWith('NEW_') ? 'Nova Cat' : undefined)} 
             />
             <button type="button" onClick={() => onChange('1')}>Select Cat 1</button>
             <button type="button" onClick={() => onChange('NEW_TEMP_ID', 'Nova Categoria Custom')}>Add Custom Category</button>
@@ -53,7 +53,7 @@ jest.mock('../../components/common/RichTextEditor', () => ({
                 id={id}
                 data-testid={testId || "rich-text-editor"} 
                 value={value || ''} 
-                onChange={(e) => onChange(e.target.value)} 
+                onChange={(_event) => onChange(e.target.value)} 
             />
         );
     }

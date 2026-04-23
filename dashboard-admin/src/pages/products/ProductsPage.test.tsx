@@ -120,7 +120,7 @@ describe('ProductsPage Component', () => {
             expect(screen.queryByText('Vestido Coroado Master Pai')).not.toBeInTheDocument();
             
             const images = screen.getAllByRole('img');
-            const variantImage = images.find(img => (img as HTMLImageElement).src.includes('ouro-img.com/capa.png'));
+            const variantImage = images.find(_imgParam => (img as HTMLImageElement).src.includes('ouro-img.com/capa.png'));
             expect(variantImage).toBeDefined();
 
             expect(screen.getByText('Dourado Escuro M')).toBeInTheDocument();
@@ -213,7 +213,7 @@ describe('ProductsPage Component', () => {
         renderWithRouter();
 
         // 1. Imagem e Alt
-        const img = await screen.findByAltText('Variante Única Especial');
+        const _imgParam = await screen.findByAltText('Variante Única Especial');
         expect(img).toBeInTheDocument();
         expect((img as HTMLImageElement).src).toContain('produto-especial.jpg');
 

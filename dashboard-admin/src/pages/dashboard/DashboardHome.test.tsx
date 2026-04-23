@@ -1,4 +1,4 @@
-const fmt = (value: number) =>
+const _fmtParam = (value: number) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
 const fmtNum = (value: number) =>

@@ -4,9 +4,9 @@ import BaseModal from './BaseModal';
 import Button from './Button';
 
 interface TokenModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    onSave: (token: string) => void;
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (_token: string) => void;
 }
 
 export function TokenModal({ isOpen, onClose, onSave }: TokenModalProps) {
@@ -33,7 +33,7 @@ export function TokenModal({ isOpen, onClose, onSave }: TokenModalProps) {
                 <input
                     type="password"
                     value={token}
-                    onChange={(e) => setToken(e.target.value)}
+                    onChange={(_event) => setToken(e.target.value)}
                     placeholder="sk-..."
                     className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-mono text-sm"
                     autoFocus

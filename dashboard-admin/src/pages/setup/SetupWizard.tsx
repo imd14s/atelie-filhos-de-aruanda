@@ -24,18 +24,18 @@ export function SetupWizard() {
       const stepErrors = validateStep1(formData.name, formData.description || '');
       setErrors(stepErrors);
       if (Object.keys(stepErrors).length === 0) {
-        setStep(s => s + 1);
+        setStep(_service => s + 1);
       }
     } else if (step === 2) {
       setTouched({ address: true, city: true, phone: true });
-      const stepErrors = validateStep2(formData.address || '', formData.city, formData.phone || '');
+      const stepErrors = validateStep2(formData.address || '', formData.city || '', formData.phone || '');
       setErrors(prev => ({ ...prev, ...stepErrors }));
       if (Object.keys(stepErrors).length === 0) {
-        setStep(s => s + 1);
+        setStep(_service => s + 1);
       }
     }
   };
-    const handleBack = () => setStep(s => s - 1);
+    const handleBack = () => setStep(_service => s - 1);
 
     const handleSubmit = async () => {
         setLoading(true);
@@ -58,7 +58,7 @@ export function SetupWizard() {
                 <div className="absolute top-1/2 left-0 w-full h-1 bg-gray-200 -z-10 rounded"></div>
                 <div className={`absolute top-1/2 left-0 h-1 bg-indigo-600 -z-10 rounded transition-all duration-500`} style={{ width: `${((step - 1) / 2) * 100}%` }}></div>
 
-                {[1, 2, 3].map(i => (
+                {[1, 2, 3].map(_index => (
                     <div key={i} className={`w-10 h-10 rounded-full flex items-center justify-center border-4 border-gray-50 font-bold transition-colors ${step >= i ? 'bg-indigo-600 text-white' : 'bg-gray-300 text-gray-500'}`}>
                         {step > i ? <Check size={20} /> : i}
                     </div>
@@ -84,7 +84,7 @@ export function SetupWizard() {
         className={`w-full p-3 border rounded-lg mt-1 ${touched.name && errors.name ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-indigo-500'} focus:ring-2 focus:outline-none`}
         placeholder="Ex: Minha Loja Incrível"
         value={formData.name}
-        onChange={e => {
+        onChange={_event => {
           setFormData({ ...formData, name: e.target.value });
           const result = validateStep1(e.target.value, formData.description || '');
           if (result.name) {
@@ -112,7 +112,7 @@ export function SetupWizard() {
         className={`w-full p-3 border rounded-lg mt-1 ${touched.description && errors.description ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-indigo-500'} focus:ring-2 focus:outline-none`}
         placeholder="O que você vende?"
         value={formData.description}
-        onChange={e => {
+        onChange={_event => {
           setFormData({ ...formData, description: e.target.value });
           const result = validateStep1(formData.name, e.target.value);
           if (result.description) {
@@ -155,19 +155,19 @@ export function SetupWizard() {
         className={`w-full p-3 border rounded-lg mt-1 ${touched.address && errors.address ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-indigo-500'} focus:ring-2 focus:outline-none`}
         placeholder="Rua das Flores, 123"
         value={formData.address}
-        onChange={e => {
+        onChange={_event => {
           setFormData({ ...formData, address: e.target.value });
           if (errors.address) {
             setErrors(prev => ({ ...prev, address: undefined }));
           }
         }}
-        onBlur={() => {
-          setTouched(prev => ({ ...prev, address: true }));
-          const result = validateStep2(formData.address || '', formData.city, formData.phone || '');
-          if (result.address) {
-            setErrors(prev => ({ ...prev, address: result.address }));
-          }
-        }}
+onBlur={() => {
+              setTouched(prev => ({ ...prev, address: true }));
+              const result = validateStep2(formData.address || '', formData.city || '', formData.phone || '');
+              if (result.address) {
+                setErrors(prev => ({ ...prev, address: result.address }));
+              }
+            }}
       />
       {touched.address && errors.address && (
         <p className="text-red-500 text-sm mt-1">{errors.address}</p>
@@ -179,19 +179,19 @@ export function SetupWizard() {
         className={`w-full p-3 border rounded-lg mt-1 ${touched.city && errors.city ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-indigo-500'} focus:ring-2 focus:outline-none`}
         placeholder="São Paulo"
         value={formData.city}
-        onChange={e => {
+        onChange={_event => {
           setFormData({ ...formData, city: e.target.value });
           if (errors.city) {
             setErrors(prev => ({ ...prev, city: undefined }));
           }
         }}
-        onBlur={() => {
-          setTouched(prev => ({ ...prev, city: true }));
-          const result = validateStep2(formData.address || '', formData.city, formData.phone || '');
-          if (result.city) {
-            setErrors(prev => ({ ...prev, city: result.city }));
-          }
-        }}
+onBlur={() => {
+              setTouched(prev => ({ ...prev, city: true }));
+              const result = validateStep2(formData.address || '', formData.city || '', formData.phone || '');
+              if (result.city) {
+                setErrors(prev => ({ ...prev, city: result.city }));
+              }
+            }}
       />
       {touched.city && errors.city && (
         <p className="text-red-500 text-sm mt-1">{errors.city}</p>
@@ -203,19 +203,19 @@ export function SetupWizard() {
         className={`w-full p-3 border rounded-lg mt-1 ${touched.phone && errors.phone ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-indigo-500'} focus:ring-2 focus:outline-none`}
         placeholder="(11) 99999-9999"
         value={formData.phone}
-        onChange={e => {
+        onChange={_event => {
           setFormData({ ...formData, phone: e.target.value });
           if (errors.phone) {
             setErrors(prev => ({ ...prev, phone: undefined }));
           }
         }}
-        onBlur={() => {
-          setTouched(prev => ({ ...prev, phone: true }));
-          const result = validateStep2(formData.address || '', formData.city, formData.phone || '');
-          if (result.phone) {
-            setErrors(prev => ({ ...prev, phone: result.phone }));
-          }
-        }}
+onBlur={() => {
+              setTouched(prev => ({ ...prev, phone: true }));
+              const result = validateStep2(formData.address || '', formData.city || '', formData.phone || '');
+              if (result.phone) {
+                setErrors(prev => ({ ...prev, phone: result.phone }));
+              }
+            }}
       />
       {touched.phone && errors.phone && (
         <p className="text-red-500 text-sm mt-1">{errors.phone}</p>

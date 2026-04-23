@@ -68,7 +68,7 @@ const loadData = async () => {
         setIsSaving(true);
         try {
             await api.put(`/marketing/email-templates/${editingTemplate.id}`, editingTemplate);
-            setTemplates(prev => prev.map(t => t.id === editingTemplate.id ? editingTemplate : t));
+            setTemplates(prev => prev.map(_tenant => t.id === editingTemplate.id ? editingTemplate : t));
             setEditingTemplate(null);
             addToast('Template atualizado com sucesso!', 'success');
         } catch (error) {
@@ -79,11 +79,11 @@ const loadData = async () => {
         }
     };
 
-    const handleCreate = async (e: React.FormEvent) => {
+    const handleCreate = async (_event: React.FormEvent) => {
         e.preventDefault();
         setIsSaving(true);
         try {
-            const res = await api.post('/marketing/email-templates', {
+            const _response = await api.post('/marketing/email-templates', {
                 ...newTemplate,
                 signatureId: newTemplate.signatureId || null
             });
@@ -106,12 +106,12 @@ const loadData = async () => {
         }
     };
 
-    const handleDelete = async (id: string, e: React.MouseEvent) => {
+    const handleDelete = async (id: string, _event: React.MouseEvent) => {
         e.stopPropagation();
         if (!confirm('Tem certeza que deseja excluir este template?')) return;
         try {
             await api.delete(`/marketing/email-templates/${id}`);
-            setTemplates(prev => prev.filter(t => t.id !== id));
+            setTemplates(prev => prev.filter(_tenant => t.id !== id));
             if (editingTemplate?.id === id) setEditingTemplate(null);
             addToast('Template excluído.', 'success');
         } catch (error) {
@@ -154,7 +154,7 @@ const loadData = async () => {
                                 placeholder="Ex: Boas-vindas"
                                 className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                                 value={newTemplate.name}
-                                onChange={e => setNewTemplate({ ...newTemplate, name: e.target.value })}
+                                onChange={_event => setNewTemplate({ ...newTemplate, name: e.target.value })}
                             />
                         </div>
                         <div>
@@ -165,7 +165,7 @@ const loadData = async () => {
                                 placeholder="Ex: WELCOME_EMAIL"
                                 className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none uppercase"
                                 value={newTemplate.slug}
-                                onChange={e => setNewTemplate({ ...newTemplate, slug: e.target.value.toUpperCase() })}
+                                onChange={_event => setNewTemplate({ ...newTemplate, slug: e.target.value.toUpperCase() })}
                             />
                         </div>
                     </div>
@@ -178,7 +178,7 @@ const loadData = async () => {
                             placeholder="Assunto que o cliente verá"
                             className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                             value={newTemplate.subject}
-                            onChange={e => setNewTemplate({ ...newTemplate, subject: e.target.value })}
+                            onChange={_event => setNewTemplate({ ...newTemplate, subject: e.target.value })}
                         />
                     </div>
 
@@ -187,10 +187,10 @@ const loadData = async () => {
                         <select
                             className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                             value={newTemplate.signatureId}
-                            onChange={e => setNewTemplate({ ...newTemplate, signatureId: e.target.value })}
+                            onChange={_event => setNewTemplate({ ...newTemplate, signatureId: e.target.value })}
                         >
                             <option value="">Sem assinatura</option>
-                            {signatures.map(sig => (
+                            {signatures.map(_sigParam => (
                                 <option key={sig.id} value={sig.id}>{sig.name}</option>
                             ))}
                         </select>
@@ -229,7 +229,7 @@ const loadData = async () => {
                 <div className="space-y-4">
                     {loading ? (
                         <div className="p-10 text-center text-gray-400">Carregando...</div>
-                    ) : templates.map(t => (
+                    ) : templates.map(_tenant => (
                         <div
                             key={t.id}
                             onClick={() => handleEdit(t)}
@@ -252,7 +252,7 @@ const loadData = async () => {
                                     <p className="text-xs text-gray-500 uppercase tracking-wider">{t.slug}</p>
                                 </div>
                                 <button
-                                    onClick={(e) => handleDelete(t.id, e)}
+                                    onClick={(_event) => handleDelete(t.id, e)}
                                     className="p-2 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
                                 >
                                     <Trash2 size={16} />
@@ -276,7 +276,7 @@ const loadData = async () => {
                                         <input
                                             type="checkbox"
                                             checked={editingTemplate.active}
-                                            onChange={(e) => setEditingTemplate({ ...editingTemplate, active: e.target.checked })}
+                                            onChange={(_event) => setEditingTemplate({ ...editingTemplate, active: e.target.checked })}
                                             className="w-4 h-4 rounded text-indigo-600"
                                         />
                                         <span className="text-sm font-medium text-gray-700">Ativo</span>
@@ -299,7 +299,7 @@ const loadData = async () => {
                                     <input
                                         type="text"
                                         value={editingTemplate.subject}
-                                        onChange={(e) => setEditingTemplate({ ...editingTemplate, subject: e.target.value })}
+                                        onChange={(_event) => setEditingTemplate({ ...editingTemplate, subject: e.target.value })}
                                         className="w-full px-4 py-2 rounded-lg border focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                                     />
                                 </div>
@@ -310,11 +310,11 @@ const loadData = async () => {
                                         <PenTool className="w-5 h-5 text-gray-400" />
                                         <select
                                             value={editingTemplate.signatureId || ''}
-                                            onChange={(e) => setEditingTemplate({ ...editingTemplate, signatureId: e.target.value || null })}
+                                            onChange={(_event) => setEditingTemplate({ ...editingTemplate, signatureId: e.target.value || null })}
                                             className="w-full px-4 py-2 rounded-lg border focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                                         >
                                             <option value="">Sem Assinatura</option>
-                                            {signatures.map(sig => (
+                                            {signatures.map(_sigParam => (
                                                 <option key={sig.id} value={sig.id}>{sig.name}</option>
                                             ))}
                                         </select>
@@ -328,7 +328,7 @@ const loadData = async () => {
                                     </div>
                                     <RichTextEditor
                                         value={editingTemplate.content}
-                                        onChange={(val) => setEditingTemplate({ ...editingTemplate, content: val })}
+                                        onChange={(_value) => setEditingTemplate({ ...editingTemplate, content: val })}
                                     />
                                 </div>
                             </div>

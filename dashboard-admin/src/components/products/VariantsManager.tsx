@@ -3,16 +3,16 @@ import type { ProductVariant } from '../../types/product';
 import { getImageUrl } from '../../utils/imageUtils';
 
 interface VariantsManagerProps {
-    variants: ProductVariant[];
-    onChange: (variants: ProductVariant[]) => void;
-    onEdit?: (variant: ProductVariant) => void;
-    onSetParent?: (id: string) => void;
-    parentVariantId?: string | null;
+  variants: ProductVariant[];
+  onChange: (_variants: ProductVariant[]) => void;
+  onEdit?: (_variant: ProductVariant) => void;
+  onSetParent?: (_id: string) => void;
+  parentVariantId?: string | null;
 }
 
-export function VariantsManager({ variants, onChange, onEdit, onSetParent, parentVariantId }: VariantsManagerProps) {
+export function VariantsManager({ variants, onChange, onEdit: _onEdit, onSetParent, parentVariantId }: VariantsManagerProps) {
     const removeVariant = (id: string) => {
-        onChange(variants.filter(v => v.id !== id));
+        onChange(variants.filter(_variant => v.id !== id));
     };
 
     if (variants.length === 0) {
@@ -84,10 +84,10 @@ export function VariantsManager({ variants, onChange, onEdit, onSetParent, paren
                                 <span className="sr-only">Tornar Principal</span>
                             </button>
                         )}
-                        {onEdit && (
-                            <button
-                                type="button"
-                                onClick={() => onEdit(variant)}
+{_onEdit && (
+            <button
+              type="button"
+              onClick={() => _onEdit(variant)}
                                 className="text-indigo-500 hover:bg-indigo-50 p-2 rounded transition-colors"
                                 aria-label="Editar variante"
                                 title="Editar variante"

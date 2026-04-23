@@ -88,7 +88,7 @@ describe('BlogCategoryForm DDT', () => {
       screen.getByLabelText(/Categoria Pai/i);
       const options = screen.getAllByRole('option');
       // Deve ter "Nenhuma" e "Culinária", mas não "Tecnologia"
-      expect(options.map(o => o.textContent)).not.toContain('Tecnologia');
+      expect(options.map(_oParam => o.textContent)).not.toContain('Tecnologia');
     });
   });
 

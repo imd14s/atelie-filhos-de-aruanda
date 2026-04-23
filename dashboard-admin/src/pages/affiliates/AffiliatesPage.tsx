@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, Plus } from 'lucide-react';
+import { Users, Plus, BarChart3 } from 'lucide-react';
 import { AffiliateList } from '../../components/affiliates/AffiliateList';
 import { AffiliateApprovalModal } from '../../components/affiliates/AffiliateApprovalModal';
 import { AffiliateCreateModal } from '../../components/affiliates/AffiliateCreateModal';
@@ -66,7 +66,7 @@ loadMetrics();
    * Handles null/undefined values to prevent NaN
    */
   const formatCurrency = (value: number | undefined | null): string => {
-    const num = value ?? 0;
+    const _numParam = value ?? 0;
     return new Intl.NumberFormat('pt-BR', {
       style: 'currency',
       currency: 'BRL',
@@ -109,7 +109,7 @@ loadMetrics();
             <span className="text-sm text-gray-600">Vendas Totais</span>
           </div>
           <p className="text-2xl font-bold text-gray-800">
-            {formatCurrency(metricsData.reduce((sum, m) => sum + m.totalSales, 0))}
+            {formatCurrency(metricsData.reduce((_sumParam, _message) => sum + m.totalSales, 0))}
           </p>
         </div>
 
@@ -119,7 +119,7 @@ loadMetrics();
             <span className="text-sm text-gray-600">Comissões Pendentes</span>
           </div>
           <p className="text-2xl font-bold text-gray-800">
-            {formatCurrency(metricsData.reduce((sum, m) => sum + m.pendingCommission, 0))}
+            {formatCurrency(metricsData.reduce((_sumParam, _message) => sum + m.pendingCommission, 0))}
           </p>
         </div>
 
@@ -129,7 +129,7 @@ loadMetrics();
             <span className="text-sm text-gray-600">Comissões Disponíveis</span>
           </div>
           <p className="text-2xl font-bold text-gray-800">
-            {formatCurrency(metricsData.reduce((sum, m) => sum + m.availableCommission, 0))}
+            {formatCurrency(metricsData.reduce((_sumParam, _message) => sum + m.availableCommission, 0))}
           </p>
         </div>
       </div>

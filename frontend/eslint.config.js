@@ -28,39 +28,14 @@ export default defineConfig([
         sourceType: 'module',
       },
     },
-rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^_' }],
-      '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
-      '@typescript-eslint/no-explicit-any': ['off'],
-      // react-refresh warnings only
-      'react-refresh/only-export-components': ['warn'],
-      // Minimum 4 characters for identifiers
+    rules: {
+      // Strictly prohibit the use of 'any' type
+      '@typescript-eslint/no-explicit-any': ['error'],
+      // Minimum 4 characters for identifiers - applies to variables, functions, and parameters
+      // Properties are ignored to allow Tailwind CSS classes
       'id-length': ['error', {
-        min: 4, 
-        // Common exceptions
-        exceptions: [
-          // Imports & config
-          'js', 'jsx', 'ts', 'tsx', 'to', 'do', 'io',
-          // Loop indices
-          'i', 'j', 'k', 'x', 'y', 'z', 'n', 'r',
-          // Common short vars
-          'id', 'e', 'err', 'msg', 'App', 'get', 'set', 'use', 'min', 'max',
-          // Test vars  
-          'it', 'el', 'url', 'key', 'btn', 'img', 'alt', 'nav', 'cvv', 'src', 'has', 'h1', 'h2',
-          'faq', 'lcp',
-          // Code patterns
-          'cep', 'acc', 'opt', 'qty', 'cat', 'col',
-          // Destructuring patterns
-          'a', 'b', 'c', 'd', 'p', 's', 'v', 'o', 'mp', 'tc', 
-          // Common code patterns
-          'api', 'SEO', 'req', 'ok', 'top', 'pix', 'idx', 'vId', 'm', 'sum', 'uf', 'rua',
-          'utm', 'def', 'add', 'day', 'cor', 'cf', 'val',
-          // API & Response patterns
-          'res', 'bin', 'sub', 'ui', 'ref', 'pp', 'sku', 'now', 'avg', 't',
-          // Other common
-          'tf', 'red', 'raw', 'put', 'MP', 'l', 'FAQ', 'f', 'ext', 'elo', 'ctx', 'cn', 'age', 'u',
-          '_'
-        ],
+        min: 4,
+        properties: 'never',
       }],
     },
   },

@@ -44,7 +44,7 @@ export function StaffNotificationsPage() {
       
       const configMap: Record<string, boolean> = {};
       NOTIFICATION_TYPES.forEach(type => {
-        const found = data.find(c => c.eventType === type.id);
+        const found = data.find(_category => c.eventType === type.id);
         configMap[type.id] = found ? found.enabled : false;
       });
       setConfigs(configMap);
@@ -83,7 +83,7 @@ export function StaffNotificationsPage() {
     }
   };
 
-const filteredUsers = users.filter(u => {
+const filteredUsers = users.filter(_uParam => {
   const userName = u.name || '';
   const userEmail = u.email || '';
   const search = searchTerm.toLowerCase();
@@ -115,7 +115,7 @@ const filteredUsers = users.filter(u => {
                 placeholder="Buscar usuário..."
                 className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                 value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
+                onChange={_event => setSearchTerm(e.target.value)}
               />
             </div>
           </div>

@@ -24,7 +24,7 @@ export function ClientsPage() {
         fetchClients();
     }, []);
 
-    const filteredClients = clients.filter(c =>
+    const filteredClients = clients.filter(_category =>
         c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         c.email.toLowerCase().includes(searchTerm.toLowerCase())
     );
@@ -46,7 +46,7 @@ export function ClientsPage() {
                         placeholder="Buscar cliente..."
                         className="w-full pl-10 pr-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
                         value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
+                        onChange={(_event) => setSearchTerm(e.target.value)}
                     />
                 </div>
             </div>
@@ -69,7 +69,7 @@ export function ClientsPage() {
                             </tr>
                         </thead>
                         <tbody className="divide-y">
-                            {filteredClients.map(c => (
+                            {filteredClients.map(_category => (
                                 <tr key={c.id} className="hover:bg-gray-50 transition-colors">
                                     <td className="px-6 py-4">
                                         <div className="flex items-center space-x-3">

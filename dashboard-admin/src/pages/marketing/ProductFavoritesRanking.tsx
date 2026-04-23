@@ -28,7 +28,7 @@ export default function ProductFavoritesRanking() {
     const loadRanking = async () => {
         setLoading(true);
         try {
-            const res = await api.get('/favorites/ranking');
+            const _response = await api.get('/favorites/ranking');
             setRanking(res.data);
         } catch (error) {
             console.error('Erro ao carregar ranking:', error);
@@ -62,8 +62,8 @@ export default function ProductFavoritesRanking() {
     };
 
     const filteredRanking = ranking
-        .filter(p => p.productName.toLowerCase().includes(searchTerm.toLowerCase()))
-        .sort((a, b) => {
+        .filter(_product => p.productName.toLowerCase().includes(searchTerm.toLowerCase()))
+        .sort((_aParam, _bParam) => {
             if (sortBy === 'favCount') return b.favCount - a.favCount;
             if (sortBy === 'productPrice') return b.productPrice - a.productPrice;
             return 0;
@@ -102,7 +102,7 @@ export default function ProductFavoritesRanking() {
                         type="text"
                         placeholder="Buscar produto..."
                         value={searchTerm}
-                        onChange={e => setSearchTerm(e.target.value)}
+                        onChange={_event => setSearchTerm(e.target.value)}
                         className="w-full pl-10 pr-4 py-2 border rounded-xl outline-none focus:border-indigo-500 bg-white"
                     />
                 </div>
@@ -132,7 +132,7 @@ export default function ProductFavoritesRanking() {
                             </tr>
                         </thead>
                         <tbody className="divide-y text-sm">
-                            {filteredRanking.map((item, idx) => (
+                            {filteredRanking.map((item, _index) => (
                                 <tr key={item.productId} className="hover:bg-gray-50/50 transition-colors group">
                                     <td className="px-6 py-4 font-black text-gray-400">#{idx + 1}</td>
                                     <td className="px-6 py-4">

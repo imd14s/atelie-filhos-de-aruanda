@@ -3,11 +3,11 @@ import 'react-quill-new/dist/quill.snow.css';
 
 // Interface estrita para a base do Quill Blot
 interface QuillBlotConstructor {
-    new(...args: unknown[]): { setAttribute: (name: string, value: string) => void };
-    create(url: string | { url: string }): HTMLElement;
-    blotName: string;
-    tagName: string;
-    scope: number;
+  new(..._args: unknown[]): { setAttribute: (_name: string, _value: string) => void };
+  create(_url: string | { url: string }): HTMLElement;
+  blotName: string;
+  tagName: string;
+  scope: number;
 }
 
 const VideoBlotBase = (Quill.import('formats/video') as unknown) as QuillBlotConstructor;
@@ -46,11 +46,11 @@ class CustomVideoBlot extends VideoBlotBase {
 Quill.register({ 'formats/video': CustomVideoBlot }, true);
 
 interface RichTextEditorProps {
-    value: string;
-    onChange: (content: string) => void;
-    placeholder?: string;
-    label?: string;
-    testId?: string;
+  value: string;
+  onChange: (_content: string) => void;
+  placeholder?: string;
+  label?: string;
+  testId?: string;
 }
 
 const modules = {
@@ -63,15 +63,15 @@ const modules = {
     ],
     clipboard: {
         matchVisual: false,
-        matchers: [
-            ['a', (node: HTMLElement, delta: unknown) => {
-                const url = node.getAttribute('href');
-                if (url && (url.includes('youtube.com') || url.includes('youtu.be'))) {
-                    const Delta = Quill.import('delta');
-                    // Retorna apenas o vídeo, substituindo TODO o conteúdo do link (evita duplicação de texto)
-                    return new Delta().insert({ video: url });
-                }
-                return delta;
+    matchers: [
+    ['a', (node: HTMLElement, _delta: unknown) => {
+      const url = node.getAttribute('href');
+      if (url && (url.includes('youtube.com') || url.includes('youtu.be'))) {
+        const Delta = Quill.import('delta');
+        // Retorna apenas o vídeo, substituindo TODO o conteúdo do link (evita duplicação de texto)
+        return new Delta().insert({ video: url });
+      }
+      return _delta;
             }]
         ]
     }

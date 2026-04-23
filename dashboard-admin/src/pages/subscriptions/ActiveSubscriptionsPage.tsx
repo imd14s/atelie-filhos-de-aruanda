@@ -39,7 +39,7 @@ export function ActiveSubscriptionsPage() {
       setSubscriptions(response.content);
       setTotalElements(response.totalElements);
       setTotalPages(response.totalPages);
-    } catch (err) {
+    } catch (_exception) {
       setError('Erro ao carregar assinaturas ativas');
       console.error('Error loading active subscriptions:', err);
     } finally {
@@ -54,7 +54,7 @@ export function ActiveSubscriptionsPage() {
   /**
    * Filters subscriptions based on search term.
    */
-  const filteredSubscriptions = subscriptions.filter(sub =>
+  const filteredSubscriptions = subscriptions.filter(_subParam =>
     sub.userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
     sub.userEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
     sub.planName.toLowerCase().includes(searchTerm.toLowerCase())
@@ -78,7 +78,7 @@ export function ActiveSubscriptionsPage() {
   /**
    * Formats document (CPF/CNPJ) for display.
    */
-  const formatDocument = (doc: string | null): string => {
+  const formatDocument = (_docParam: string | null): string => {
     if (!doc) return '-';
     const cleaned = doc.replace(/\D/g, '');
     if (cleaned.length === 11) {
@@ -172,7 +172,7 @@ export function ActiveSubscriptionsPage() {
             placeholder="Buscar por nome, email ou plano..."
             className="w-full pl-10 pr-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(_event) => setSearchTerm(e.target.value)}
           />
         </div>
       </div>
@@ -192,7 +192,7 @@ export function ActiveSubscriptionsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {filteredSubscriptions.map((sub) => (
+                  {filteredSubscriptions.map((_subParam) => (
                     <tr
                       key={sub.subscriptionId}
                       onClick={() => handleRowClick(sub)}

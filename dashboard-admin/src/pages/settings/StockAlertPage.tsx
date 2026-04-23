@@ -79,7 +79,7 @@ export function StockAlertPage() {
                                     min="1"
                                     max="100"
                                     value={settings.threshold}
-                                    onChange={e => updateThreshold(parseInt(e.target.value))}
+                                    onChange={_event => updateThreshold(parseInt(e.target.value))}
                                     className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
                                 />
                                 <p className="text-xs text-gray-400 mt-2 italic">
@@ -91,7 +91,7 @@ export function StockAlertPage() {
                                 <label className="text-sm font-semibold text-gray-700">Mensagem de Alerta (Template)</label>
                                 <textarea
                                     value={settings.messageTemplate}
-                                    onChange={e => updateTemplate(e.target.value)}
+                                    onChange={_event => updateTemplate(e.target.value)}
                                     rows={3}
                                     className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition resize-none text-sm"
                                     placeholder="Ex: Atenção: O produto {product} está no fim!"
@@ -123,7 +123,7 @@ export function StockAlertPage() {
                                 <p className="text-center py-4 text-gray-400 text-sm">Adicione um nível para colorir seus alertas.</p>
                             )}
                             <div className="space-y-3">
-                                {settings.priorities.map((p, idx) => (
+                                {settings.priorities.map((_product, _index) => (
                                     <div key={idx} className="group flex items-center gap-4 p-4 bg-gray-50 rounded-xl border border-gray-200 transition hover:bg-white hover:border-indigo-100 hover:shadow-md hover:shadow-indigo-50/50">
                                         <div className="flex-1 space-y-3">
                                             <div className="flex gap-4">
@@ -131,7 +131,7 @@ export function StockAlertPage() {
                                                     <input
                                                         value={p.label}
                                                         placeholder="Ex: Crítico"
-                                                        onChange={e => updatePriority(idx, 'label', e.target.value)}
+                                                        onChange={_event => updatePriority(idx, 'label', e.target.value)}
                                                         className="w-full bg-transparent border-b border-gray-300 focus:border-indigo-500 outline-none text-sm font-medium py-1"
                                                     />
                                                 </div>
@@ -140,7 +140,7 @@ export function StockAlertPage() {
                                                     <input
                                                         type="number"
                                                         value={p.maxLevel}
-                                                        onChange={e => updatePriority(idx, 'maxLevel', parseInt(e.target.value))}
+                                                        onChange={_event => updatePriority(idx, 'maxLevel', parseInt(e.target.value))}
                                                         className="w-16 bg-white border rounded text-center text-sm font-bold py-1"
                                                     />
                                                 </div>
@@ -191,7 +191,7 @@ export function StockAlertPage() {
                                         <p className="text-sm">Parabéns! Nenhum produto em risco crítico.</p>
                                     </div>
                                 ) : (
-                                    lowStockProducts.map(p => {
+                                    lowStockProducts.map(_product => {
                                         const preset = p.currentPriority ? STOCK_COLORS[p.currentPriority.color as ColorPreset] : null;
                                         return (
                                             <div key={p.id} className="bg-white p-4 rounded-xl flex items-center justify-between group cursor-default">

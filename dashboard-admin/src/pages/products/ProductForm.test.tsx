@@ -24,7 +24,7 @@ jest.mock('../../components/products/CreatableCategorySelect', () => ({
         <div data-testid="category-select">
             <input 
                 data-testid="category-input" 
-                onChange={(e) => onChange(e.target.value, e.target.value.startsWith('NEW_') ? 'Nova Cat' : undefined)} 
+                onChange={(_event) => onChange(e.target.value, e.target.value.startsWith('NEW_') ? 'Nova Cat' : undefined)} 
             />
             <button type="button" onClick={() => onChange('1')}>Select Cat 1</button>
             <button type="button" onClick={() => onChange('NEW_TEMP_ID', 'Nova Categoria Custom')}>Add Custom Category</button>
@@ -40,7 +40,7 @@ jest.mock('../../components/common/RichTextEditor', () => ({
                 id={id}
                 data-testid={testId || "rich-text-editor"} 
                 value={value || ''} 
-                onChange={(e) => onChange(e.target.value)} 
+                onChange={(_event) => onChange(e.target.value)} 
             />
         );
     }
@@ -68,15 +68,15 @@ jest.mock('../../components/products/MediaGallery', () => ({
                     onChange={() => onChange([...media, { id: 'img-new', url: 'img-new.jpg', type: 'IMAGE', isMain: true }])} 
                 />
             </label>
-            {media.map((m, i: number) => (
+            {media.map((_message, _index: number) => (
                 <div key={i}>
                     <img src={m.url} alt="Media Preview" />
                     {!m.isMain && m.type === 'IMAGE' && (
-                        <button type="button" onClick={() => onChange(media.map((item, idx: number) => ({ ...item, isMain: idx === i })))}>
+                        <button type="button" onClick={() => onChange(media.map((item, _index: number) => ({ ...item, isMain: idx === i })))}>
                             Definir Capa
                         </button>
                     )}
-                    <button type="button" title="Remover" onClick={() => onChange(media.filter((_, idx: number) => idx !== i))}>
+                    <button type="button" title="Remover" onClick={() => onChange(media.filter((_unused, _index: number) => idx !== i))}>
                         Remover
                     </button>
                     <button type="button" title="Remover variante" onClick={() => {}}>Remover variante</button>
@@ -88,7 +88,7 @@ jest.mock('../../components/products/MediaGallery', () => ({
             <button type="button" onClick={() => onChange([...media, { id: 'vid1', url: 'vid1.mp4', type: 'VIDEO', isMain: true }])}>
                 Add Mock Video Main
             </button>
-             <button type="button" onClick={() => onChange(media.map((m) => ({ ...m, isMain: false })))}>
+             <button type="button" onClick={() => onChange(media.map((_message) => ({ ...m, isMain: false })))}>
                 Clear Main
             </button>
         </div>
@@ -176,7 +176,7 @@ beforeEach(() => {
 
   jest.spyOn(CategoryService, 'getAll').mockResolvedValue(mockCategories);
   jest.spyOn(CategoryService, 'create').mockResolvedValue(mockCategories[0]);
-  jest.spyOn(AdminProviderService, 'listProviders').mockResolvedValue(mockMarketplaces.map(m => ({ ...m, priority: 1, healthEnabled: true } as unknown as AdminServiceProvider)));
+  jest.spyOn(AdminProviderService, 'listProviders').mockResolvedValue(mockMarketplaces.map(_message => ({ ...m, priority: 1, healthEnabled: true } as unknown as AdminServiceProvider)));
   jest.spyOn(TenantService, 'getAll').mockResolvedValue([{ id: 't1', name: 'Tenant 1', slug: 't1', status: 'ACTIVE', config: { currency: 'BRL', language: 'pt', timezone: 'UTC' } }]);
   jest.spyOn(ProductService, 'getById').mockImplementation(() => Promise.resolve(mockProduct as unknown as Product));
   jest.spyOn(ProductService, 'create').mockResolvedValue({ data: {} } as unknown as AxiosResponse);
@@ -231,7 +231,7 @@ it('should allow empty SKU as it is managed by backend', async () => {
   // Debug: Check what buttons are available
   console.log("Looking for save button...");
   const allButtons = screen.queryAllByRole('button');
-  console.log("All buttons:", allButtons.map(b => b.textContent).slice(0, 10));
+  console.log("All buttons:", allButtons.map(_bParam => b.textContent).slice(0, 10));
 
   const saveBtn = await screen.findByText(/Salvar Produto/i);
   fireEvent.click(saveBtn);
@@ -279,12 +279,12 @@ it('should allow empty SKU as it is managed by backend', async () => {
 
         renderWithRouter(['/products/edit/p123']);
 
-        // Wait for data to load in the list
-        const row = await screen.findByTestId('variant-row-0');
-        expect(within(row).getByDisplayValue('Produto Existente')).toBeInTheDocument();
-        
-        // Load the variant into the form to check the description
-        fireEvent.click(within(row).getByLabelText(/Editar variante/i));
+    // Wait for data to load in the list
+    const variantRow = await screen.findByTestId('variant-row-0');
+    expect(within(variantRow).getByDisplayValue('Produto Existente')).toBeInTheDocument();
+
+    // Load the variant into the form to check the description
+    fireEvent.click(within(variantRow).getByLabelText(/Editar variante/i));
         
         // Wait for form to populate (might be slightly async due to state updates)
         await screen.findByDisplayValue('Descrição Existente');
@@ -371,9 +371,9 @@ it('should allow empty SKU as it is managed by backend', async () => {
         renderWithRouter(['/products/edit/p123']);
         await screen.findByText(/Editar Produto/i);
         
-        // Wait for variants to load
-        const row = await screen.findByTestId('variant-row-0');
-        fireEvent.click(within(row).getByLabelText(/Editar variante/i));
+    // Wait for variants to load
+    const variantRow = await screen.findByTestId('variant-row-0');
+    fireEvent.click(within(variantRow).getByLabelText(/Editar variante/i));
 
         const titleInput = await screen.findByTestId('variant-title');
         fireEvent.change(titleInput, { target: { value: 'Titulo Atualizado' } });
@@ -395,11 +395,11 @@ it('should allow empty SKU as it is managed by backend', async () => {
             expect(rowTitles.length).toBeGreaterThanOrEqual(1);
         });
         
-        // Wait for list to reflect change using testid (first variant = index 0)
-        await waitFor(() => {
-            const row = screen.getByTestId('variant-row-0');
-            expect(within(row).getByDisplayValue('Titulo Atualizado')).toBeInTheDocument();
-        });
+    // Wait for list to reflect change using testid (first variant = index 0)
+    await waitFor(() => {
+      const variantRow = screen.getByTestId('variant-row-0');
+      expect(within(variantRow).getByDisplayValue('Titulo Atualizado')).toBeInTheDocument();
+    });
 
         const saveButton = screen.getByText('Salvar Produto');
         fireEvent.click(saveButton);
@@ -744,11 +744,11 @@ fireEvent.click(screen.getByTestId('save-variant-btn')); // Add first success
         const saveButton = screen.getByText('Salvar Produto');
         fireEvent.click(saveButton);
         
-        await waitFor(() => expect((ProductService as any).createJson).toHaveBeenCalled());
-        const callArgs = ((ProductService as any).createJson.mock.calls[0][0];
+await waitFor(() => expect((ProductService as any).createJson).toHaveBeenCalled());
+    const callArgs = (ProductService as any).createJson.mock.calls[0][0];
         // Media is now per variant
         const firstVariant = callArgs.variants[0];
-        const hasMain = firstVariant.media && firstVariant.media.some((m: MediaItem) => m.isMain);
+        const hasMain = firstVariant.media && firstVariant.media.some((_message: MediaItem) => m.isMain);
         expect(hasMain).toBe(true);
     });
 
@@ -1190,7 +1190,7 @@ fireEvent.click(screen.getByTestId('save-variant-btn'));
         
         await waitFor(() => {
             expect((ProductService as any).createJson).toHaveBeenCalled();
-            const payload = ((ProductService as any).createJson.mock.calls[0][0];
+            const payload = (ProductService as any).createJson.mock.calls[0][0];
             // Only V1 was added to the list, V2 was pending but ignored since it wasn't 'Adicionado'
             expect(payload.variants).toHaveLength(1);
             expect(payload.variants[0].title).toBe('V1');

@@ -46,7 +46,7 @@ export function CategoriesPage() {
         setDeletingId(id);
         try {
             await CategoryService.delete(id);
-            setCategories(prev => prev.filter(c => c.id !== id));
+            setCategories(prev => prev.filter(_category => c.id !== id));
             addToast('Categoria excluída com sucesso!', 'success');
         } catch (error) {
             addToast('Erro ao excluir categoria. Verifique se não há produtos associados.', 'error');
@@ -63,7 +63,7 @@ export function CategoriesPage() {
         setIsModalOpen(true);
     };
 
-    const handleSave = async (e: React.FormEvent) => {
+    const handleSave = async (_event: React.FormEvent) => {
         e.preventDefault();
         setIsSaving(true);
         try {
@@ -119,7 +119,7 @@ export function CategoriesPage() {
                         </thead>
                         <tbody className="divide-y divide-gray-50">
                             {loading ? (
-                                [...Array(3)].map((_, i) => (
+                                [...Array(3)].map((_unused, _index) => (
                                     <tr key={i} className="animate-pulse">
                                         <td className="px-4 md:px-6 py-5"><Skeleton className="h-4 w-40" variant="text" /></td>
                                         <td className="px-4 md:px-6 py-5 flex justify-center"><Skeleton className="h-6 w-16 rounded-full" variant="rect" /></td>
@@ -136,7 +136,7 @@ export function CategoriesPage() {
                                     </td>
                                 </tr>
                             ) : (
-                                categories.map((cat) => (
+                                categories.map((_category) => (
                                     <tr key={cat.id} className="group hover:bg-slate-50/50 transition-all duration-200">
                                         <td className="px-4 md:px-6 py-4">
                                             <div className="flex items-center gap-3">
@@ -200,10 +200,10 @@ export function CategoriesPage() {
                 <form onSubmit={handleSave} className="space-y-4">
                     <div>
                         <label className="block text-sm font-medium text-gray-700">Nome</label>
-                        <input autoFocus required className="w-full border rounded p-2 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="Ex: Roupas" value={name} onChange={e => setName(e.target.value)} />
+                        <input autoFocus required className="w-full border rounded p-2 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="Ex: Roupas" value={name} onChange={_event => setName(e.target.value)} />
                     </div>
                     <div className="flex items-center gap-2">
-                        <input type="checkbox" id="active" checked={active} onChange={e => setActive(e.target.checked)} className="rounded text-indigo-600" />
+                        <input type="checkbox" id="active" checked={active} onChange={_event => setActive(e.target.checked)} className="rounded text-indigo-600" />
                         <label htmlFor="active" className="text-sm font-medium text-gray-700">Ativa</label>
                     </div>
                     <div className="flex justify-end gap-2 pt-2">

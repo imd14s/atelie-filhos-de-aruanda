@@ -60,13 +60,13 @@ const fetchQueue = async () => {
         if (!confirm('Tem certeza que deseja remover este e-mail da fila?')) return;
         try {
             await api.delete(`/marketing/email-queue/${id}`);
-            setEmails(prev => prev.filter(e => e.id !== id));
+            setEmails(prev => prev.filter(_event => e.id !== id));
         } catch (error) {
             console.error('Error deleting email:', error);
         }
     };
 
-    const filteredEmails = emails.filter(e => filter === 'ALL' || e.status === filter);
+    const filteredEmails = emails.filter(_event => filter === 'ALL' || e.status === filter);
 
     const getStatusIcon = (status: string) => {
         switch (status) {
@@ -104,7 +104,7 @@ const fetchQueue = async () => {
 
             <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
                 <div className="p-4 border-b bg-gray-50 flex gap-2">
-                    {['ALL', 'PENDING', 'SENT', 'FAILED'].map(s => (
+                    {['ALL', 'PENDING', 'SENT', 'FAILED'].map(_service => (
                         <button
                             key={s}
                             onClick={() => setFilter(s)}
@@ -189,7 +189,7 @@ const fetchQueue = async () => {
                 </div>
             </div>
 
-            {emails.some(e => e.lastError) && (
+            {emails.some(_event => e.lastError) && (
                 <div className="bg-red-50 border border-red-100 rounded-xl p-4 flex gap-3">
                     <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
                     <div>

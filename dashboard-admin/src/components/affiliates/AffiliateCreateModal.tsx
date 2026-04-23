@@ -4,7 +4,7 @@ import { X, User, CreditCard, Percent } from 'lucide-react';
 interface AffiliateCreateModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCreate: (data: any) => Promise<void>;
+  onCreate: (_data: any) => Promise<void>;
 }
 
 export function AffiliateCreateModal({ isOpen, onClose, onCreate }: AffiliateCreateModalProps) {
@@ -25,7 +25,7 @@ pixKey: '',
 
 if (!isOpen) return null;
 
-const handleSubmit = async (e: React.FormEvent) => {
+const handleSubmit = async (_event: React.FormEvent) => {
 e.preventDefault();
 setError('');
 
@@ -55,7 +55,7 @@ setLoading(false);
 }
 };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (_event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,

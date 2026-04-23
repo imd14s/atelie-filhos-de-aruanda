@@ -2,6 +2,9 @@ package com.atelie.ecommerce.application.service.auth;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 import lombok.extern.slf4j.Slf4j;
@@ -38,6 +41,14 @@ public class AuthService {
 	private final CommunicationService communicationService;
 	private final com.atelie.ecommerce.application.service.audit.AuditService auditService;
 	private final GoogleAuthService googleAuthService;
+	private static final Set<String> COMPROMISED_PASSWORDS = new HashSet<>(Arrays.asList(
+			"123456", "password", "123456789", "qwerty", "12345678", "12345", "1234567",
+			"admin", "letmein", "welcome", "abc123", "password1", "123123", "sunshine",
+			"iloveyou", "trustno1", "000000", "monkey", "dragon", "superman", "harley",
+			"michael", "jordan", "george", "matthew", "buster", "hello", "mustang",
+			"master", "soccer", "baseball", "tennis", "football", "chelsea", "arsenal",
+			"liverpool", "manchester", "charlie", "andrew", "thomas", "robert", "daniel"
+	));
 
 	public AuthService(AuthenticationManager authenticationManager, TokenProvider tokenProvider,
 			PasswordEncoder passwordEncoder, UserRepository userRepository,
@@ -54,47 +65,70 @@ public class AuthService {
 		this.googleAuthService = googleAuthService;
 	}
 
-	public com.atelie.ecommerce.application.dto.auth.LoginResponse login(String email, String password, String appId) {
-		User user = userRepository.findByEmail(email)
-				.orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("User not found."));
+@Transactional
+public com.atelie.ecommerce.application.dto.auth.LoginResponse login(String email, String password, String appId) {
+User user = userRepository.findByEmail(email)
+.orElseThrow(() -> new com.atelie.ecommerce.domain.exception.NotFoundException("User not found."));
 
-		// Strict role validation based on the target Application (App-ID)
-		validateAppAccess(user.getRole(), appId, email);
+// Strict role validation based on the target Application (App-ID)
+validateAppAccess(user.getRole(), appId, email);
 
-		if (Boolean.FALSE.equals(user.getEmailVerified())) {
-			throw new com.atelie.ecommerce.domain.exception.BusinessException(
-					"Please verify your email before logging in.");
-		}
+if (Boolean.FALSE.equals(user.getEmailVerified())) {
+throw new com.atelie.ecommerce.domain.exception.BusinessException(
+"Please verify your email before logging in.");
+}
 
-		validateLoginAttempts(user);
-
-		Authentication auth = authenticationManager
-				.authenticate(new UsernamePasswordAuthenticationToken(email, password));
-
-		String token = tokenProvider.generateToken(auth);
+// Validate brute force protection
+validateLoginAttempts(user);
 
 		try {
-			UserPrincipal principal = (auth.getPrincipal() instanceof UserPrincipal)
-					? (UserPrincipal) auth.getPrincipal()
-					: null;
-			auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.LOGIN,
-					com.atelie.ecommerce.domain.audit.model.AuditResource.USER, email,
-					"Login realizado com sucesso no app: " + appId, principal);
-		} catch (Exception exception) {
-			log.error("Failed to audit login: {}", exception.getMessage());
-		}
+			Authentication authentication = authenticationManager
+				.authenticate(new UsernamePasswordAuthenticationToken(email, password));
 
-		return com.atelie.ecommerce.application.dto.auth.LoginResponse.builder().token(token).id(user.getId())
-				.name(user.getName()).email(user.getEmail()).role(user.getRole().name())
-				.emailVerified(user.getEmailVerified()).photoUrl(user.getPhotoUrl()).googleId(user.getGoogleId())
-				.subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))
-				.cellphone(user.getCellphone()).document(user.getDocument()).documentType(user.getDocumentType())
-				.birthDate(user.getBirthDate()).gender(user.getGender()).build();
+			String token = tokenProvider.generateToken(authentication);
+
+			// Login successful - reset attempts
+			user.setLoginAttempts(0);
+			user.setLoginLockedUntil(null);
+			userRepository.save(user);
+
+			try {
+				UserPrincipal principal = (authentication.getPrincipal() instanceof UserPrincipal)
+					? (UserPrincipal) authentication.getPrincipal()
+					: null;
+auditService.log(com.atelie.ecommerce.domain.audit.model.AuditAction.LOGIN,
+com.atelie.ecommerce.domain.audit.model.AuditResource.USER, email,
+"Login realizado com sucesso no app: " + appId, principal);
+} catch (Exception exception) {
+log.error("Failed to audit login: {}", exception.getMessage());
+}
+
+return com.atelie.ecommerce.application.dto.auth.LoginResponse.builder().token(token).id(user.getId())
+.name(user.getName()).email(user.getEmail()).role(user.getRole().name())
+.emailVerified(user.getEmailVerified()).photoUrl(user.getPhotoUrl()).googleId(user.getGoogleId())
+.subscribedNewsletter(Boolean.TRUE.equals(user.getSubscribedNewsletter()))
+.cellphone(user.getCellphone()).document(user.getDocument()).documentType(user.getDocumentType())
+.birthDate(user.getBirthDate()).gender(user.getGender()).build();
+} catch (org.springframework.security.authentication.BadCredentialsException exception) {
+// Record failed attempt
+recordFailedLogin(user);
+throw exception;
+}
+}
+
+	private void validatePasswordForCredentialStuffing(String password) {
+		if (COMPROMISED_PASSWORDS.contains(password.toLowerCase())) {
+			log.warn("[SECURITY] Credential stuffing attempt detected with compromised password");
+			throw new com.atelie.ecommerce.domain.exception.BusinessException(
+					"Esta senha está comprometida em vazamentos de dados. Por segurança, escolha uma senha diferente.");
+		}
 	}
 
 	@Transactional
 	public void registerCustomer(String email, String password, String name, String cellphone, LocalDate birthDate,
 			String gender) {
+		validatePasswordForCredentialStuffing(password);
+
 		userRepository.findByEmail(email).ifPresent(user -> {
 			if (Boolean.TRUE.equals(user.getEmailVerified())) {
 				throw new ConflictException("E-mail já cadastrado.");
@@ -294,10 +328,10 @@ public class AuthService {
 				.birthDate(user.getBirthDate()).gender(user.getGender()).build();
 	}
 
-	@Transactional
-	public void createEmployee(String employeeName, String email, String password, String role, String cellphone,
-			LocalDate birthDate, String gender, UserPrincipal principal) {
-		boolean isAdmin = principal != null
+@Transactional
+public void createEmployee(String employeeName, String email, String password, String role, String cellphone,
+LocalDate birthDate, String gender, UserPrincipal principal) {
+boolean isAdmin = principal != null
 				&& principal.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
 
 		if (!isAdmin) {
@@ -367,28 +401,52 @@ public class AuthService {
 	private void validateLoginAttempts(User user) {
 		LocalDateTime currentTime = LocalDateTime.now();
 
-		if (user.getLoginLockedUntil() != null && user.getLoginLockedUntil().isAfter(currentTime)) {
-			long minutesLeft = java.time.Duration.between(currentTime, user.getLoginLockedUntil()).toMinutes();
+		Integer loginAttempts = user.getLoginAttempts();
+		LocalDateTime lockedUntil = user.getLoginLockedUntil();
+
+		if (loginAttempts != null && loginAttempts >= 10) {
+			if (lockedUntil == null || lockedUntil.isBefore(currentTime)) {
+				user.setLoginAttempts(0);
+				user.setLoginLockedUntil(null);
+				userRepository.save(user);
+				return;
+			}
+
+			long minutesLeft = java.time.Duration.between(currentTime, lockedUntil).toMinutes();
+			log.warn("[SECURITY] Brute force attempt detected. User {} blocked for {} more minutes",
+				user.getEmail(), minutesLeft);
 			throw new com.atelie.ecommerce.domain.exception.BusinessException(
-					"Conta temporariamente bloqueada devido a múltiplas tentativas de login. Tente novamente em "
-							+ minutesLeft + " minutos.");
+				"Too many login attempts. Account temporarily blocked. Try again in " + minutesLeft + " minutes.");
 		}
 
-		user.setLoginAttempts(0);
-		user.setLoginLockedUntil(null);
-	}
-
-	public void recordFailedLogin(User user) {
-		int attempts = user.getLoginAttempts() != null ? user.getLoginAttempts() : 0;
-		attempts++;
-
-		if (attempts >= 5) {
-			user.setLoginLockedUntil(LocalDateTime.now().plusMinutes(15));
-			log.warn("[SECURITY] Usuário {} bloqueado temporariamente após {} tentativas de login falhas",
-					user.getEmail(), attempts);
+		if (lockedUntil != null && lockedUntil.isAfter(currentTime)) {
+			long minutesLeft = java.time.Duration.between(currentTime, lockedUntil).toMinutes();
+			log.warn("[SECURITY] Brute force attempt detected. User {} blocked for {} more minutes",
+				user.getEmail(), minutesLeft);
+			throw new com.atelie.ecommerce.domain.exception.BusinessException(
+				"Too many login attempts. Account temporarily blocked. Try again in " + minutesLeft + " minutes.");
 		}
 
-		user.setLoginAttempts(attempts);
-		userRepository.save(user);
+		if (lockedUntil != null && lockedUntil.isBefore(currentTime)) {
+			user.setLoginAttempts(0);
+			user.setLoginLockedUntil(null);
+			userRepository.save(user);
+		}
 	}
+
+@Transactional
+public void recordFailedLogin(User user) {
+int attempts = user.getLoginAttempts() != null ? user.getLoginAttempts() : 0;
+attempts++;
+
+log.warn("[SECURITY] Failed login attempt {} for user {}", attempts, user.getEmail());
+
+if (attempts >= 10) {
+user.setLoginLockedUntil(LocalDateTime.now().plusMinutes(15));
+log.warn("[SECURITY] User {} blocked after {} failed login attempts", user.getEmail(), attempts);
+}
+
+user.setLoginAttempts(attempts);
+userRepository.save(user);
+}
 }

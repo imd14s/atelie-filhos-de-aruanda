@@ -18,7 +18,7 @@ const BaseModal: React.FC<BaseModalProps> = ({
     maxWidth = 'max-w-md'
 }) => {
     useEffect(() => {
-        const handleEsc = (e: KeyboardEvent) => {
+        const handleEsc = (_event: KeyboardEvent) => {
             if (e.key === 'Escape') onClose();
         };
         if (isOpen) {

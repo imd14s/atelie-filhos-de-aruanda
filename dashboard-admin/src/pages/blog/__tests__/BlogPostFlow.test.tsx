@@ -36,11 +36,11 @@ jest.mock('../../../services/ProductService', () => ({
 }));
 
 jest.mock('../../../components/common/RichTextEditor', () => ({
-  RichTextEditor: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
+  RichTextEditor: ({ value, onChange }: { value: string; onChange: (_v: string) => void }) => (
     <textarea 
       data-testid="rich-editor" 
       value={value} 
-      onChange={(e) => onChange(e.target.value)} 
+      onChange={(_event) => onChange(e.target.value)} 
     />
   )
 }));

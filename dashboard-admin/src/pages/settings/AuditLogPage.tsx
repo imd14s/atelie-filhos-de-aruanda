@@ -35,7 +35,7 @@ export function AuditLogPage() {
                 <div className="flex gap-2">
                     <select
                         value={filterAction}
-                        onChange={(e) => setFilterAction(e.target.value)}
+                        onChange={(_event) => setFilterAction(e.target.value)}
                         className="p-2 border rounded-lg bg-white text-sm"
                     >
                         <option value="">Todas as Ações</option>

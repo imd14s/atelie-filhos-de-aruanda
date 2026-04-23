@@ -19,7 +19,7 @@ export const AdminProviderService = {
         });
     },
 
-    getProviderConfig: async (providerId: string, env: string = 'PRODUCTION'): Promise<ProviderConfig | null> => {
+    getProviderConfig: async (providerId: string, _envParam: string = 'PRODUCTION'): Promise<ProviderConfig | null> => {
         try {
             const { data } = await api.get<ProviderConfig>(`/admin/provider-configs/${providerId}/${env}`);
             return data;

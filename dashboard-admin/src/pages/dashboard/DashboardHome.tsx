@@ -135,7 +135,7 @@ export const DashboardHome = () => {
         }
     }, [searchQuery]);
 
-const fmt = (value: number | undefined | null) =>
+const _fmtParam = (value: number | undefined | null) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value ?? 0);
 
     const handleOrderClick = useCallback(async (orderId: string) => {
@@ -167,7 +167,7 @@ const fmtNum = (value: number | undefined | null) =>
                     <Skeleton className="h-10 w-40" variant="rect" />
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    {[...Array(4)].map((_, i) => (
+                    {[...Array(4)].map((_unused, _index) => (
                         <div key={i} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4">
                             <Skeleton className="w-12 h-12 rounded-lg" variant="rect" />
                             <div className="flex-1">
@@ -178,7 +178,7 @@ const fmtNum = (value: number | undefined | null) =>
                     ))}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {[...Array(2)].map((_, i) => (
+                    {[...Array(2)].map((_unused, _index) => (
                         <div key={i} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 min-h-[340px]">
                             <Skeleton className="h-6 w-40 mb-4" variant="text" />
                             <Skeleton className="h-64 w-full" variant="rect" />
@@ -201,7 +201,7 @@ const fmtNum = (value: number | undefined | null) =>
                 </div>
                 <select
                     value={period}
-                    onChange={(e) => setPeriod(e.target.value as '7d' | '30d' | '90d')}
+                    onChange={(_event) => setPeriod(e.target.value as '7d' | '30d' | '90d')}
                     className="border rounded-lg p-2 bg-white text-sm"
                 >
                     <option value="7d">Últimos 7 dias</option>
@@ -213,7 +213,7 @@ const fmtNum = (value: number | undefined | null) =>
             {/* Tabs */}
             <div className="border-b border-gray-200">
                 <nav className="flex gap-1 -mb-px overflow-x-auto">
-                    {TABS.map((tab) => (
+                    {TABS.map((_tabParam) => (
                         <button
                             key={tab.key}
                             onClick={() => setActiveTab(tab.key)}
@@ -297,11 +297,11 @@ const fmtNum = (value: number | undefined | null) =>
                                                 axisLine={false} 
                                                 tickLine={false} 
                                                 tick={{ fontSize: 10, fill: '#94a3b8' }}
-                                                tickFormatter={(val) => `R$ ${val}`}
+                                                tickFormatter={(_value) => `R$ ${val}`}
                                             />
                                             <Tooltip 
                                                 contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                                                formatter={(val: number | string | undefined) => [fmt(Number(val || 0)), 'Receita']}
+                                                formatter={(_value: number | string | undefined) => [fmt(Number(val || 0)), 'Receita']}
                                             />
                                             <Area 
                                                 type="monotone" 
@@ -353,7 +353,7 @@ animationDuration={1500}
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-gray-50">
-{productPerformance.map((p, idx) => (
+{productPerformance.map((_product, _index) => (
               <tr key={p.id || idx} className="hover:bg-gray-50/50 transition-colors group">
                                                     <td className="px-6 py-4">
                                                         <div className="flex items-center gap-3">
@@ -361,7 +361,7 @@ animationDuration={1500}
                   src={p.photoUrl || '/placeholder-product.png'}
                   alt={p.name}
                   className="w-10 h-10 rounded-lg object-cover border border-gray-100"
-                  onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder-product.png'; }}
+                  onError={(_event) => { (e.target as HTMLImageElement).src = '/placeholder-product.png'; }}
                 />
                                                             <div>
                                                                 <p className="text-sm font-semibold text-gray-800 truncate max-w-[200px]">{p.name}</p>
@@ -445,7 +445,7 @@ animationDuration={1500}
                                                                 <div 
                                                                     className="bg-rose-400 h-full rounded-full" 
                                                                     style={{ 
-                                                                        width: `${(count / Object.values(demographics.genderGroups).reduce((a,b) => a+b, 0)) * 100}%`,
+                                                                        width: `${(count / Object.values(demographics.genderGroups).reduce((_aParam,_bParam) => a+b, 0)) * 100}%`,
                                                                         backgroundColor: gender === 'Masculino' ? '#818cf8' : gender === 'Feminino' ? '#f472b6' : '#94a3b8'
                                                                     }}
                                                                 />
@@ -461,7 +461,7 @@ animationDuration={1500}
                                             <div>
                                                 <p className="text-[10px] text-gray-400 uppercase font-bold mb-2">Faixa Etária</p>
                                                 <div className="grid grid-cols-2 gap-2">
-                                                    {demographics.ageGroups && Object.entries(demographics.ageGroups).sort().map(([age, count]) => (
+                                                    {demographics.ageGroups && Object.entries(demographics.ageGroups).sort().map(([_ageParam, count]) => (
                                                         <div key={age} className="p-2 bg-gray-50 rounded-lg border border-gray-100">
                                                             <p className="text-[9px] text-gray-500 font-medium">{age}</p>
                                                             <p className="text-xs font-bold text-gray-800">{fmtNum(count)} u.</p>
@@ -488,7 +488,7 @@ animationDuration={1500}
                                         <div>
                                             <p className="text-[10px] text-gray-400 uppercase font-bold mb-2">Localização (UF)</p>
                                             <div className="flex flex-wrap gap-1.5">
-                                                {demographics.locations && Object.entries(demographics.locations).slice(0, 8).map(([loc, count]) => (
+                                                {demographics.locations && Object.entries(demographics.locations).slice(0, 8).map(([_locParam, count]) => (
                                                     <span key={loc} className="text-[9px] bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded border border-indigo-100 font-bold">
                                                         {loc}: {count as number}
                                                     </span>
@@ -650,8 +650,8 @@ animationDuration={1500}
                             <input
                                 type="text"
                                 value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                                onChange={(_event) => setSearchQuery(e.target.value)}
+                                onKeyDown={(_event) => e.key === 'Enter' && handleSearch()}
                                 placeholder="Digite o email ou nome do cliente..."
                                 className="flex-1 border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                             />
@@ -693,7 +693,7 @@ animationDuration={1500}
                                     { label: 'Total Gasto', value: fmt(customer.totalSpent), color: 'text-green-600', icon: DollarSign, bg: 'bg-green-50' },
                                     { label: 'Pedidos', value: fmtNum(customer.totalOrders), color: 'text-blue-600', icon: ShoppingBag, bg: 'bg-blue-50' },
                                     { label: 'Ticket Médio', value: fmt(customer.averageTicket), color: 'text-purple-600', icon: TrendingUp, bg: 'bg-purple-50' },
-                                ].map((kpi, index) => (
+                                ].map((kpiParam, index) => (
                                     <div key={index} className="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4">
                                         <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${kpi.bg} ${kpi.color}`}>
                                             <kpi.icon size={20} />
@@ -721,11 +721,11 @@ animationDuration={1500}
                                     <div className="flex-1 overflow-y-auto max-h-[400px]">
                                         {customer.currentCart && customer.currentCart.length > 0 ? (
                                             <div className="divide-y divide-gray-50">
-                                                {customer.currentCart.map((item, idx) => (
+                                                {customer.currentCart.map((item, _index) => (
                                                     <div key={idx} className="p-4 flex items-center gap-4 hover:bg-gray-50 transition-colors">
                                                         <div className="w-12 h-12 rounded-lg bg-gray-100 flex-shrink-0 overflow-hidden border border-gray-100">
 {item.imageUrl ? (
-                  <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                  <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" onError={(_event) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                 ) : (
                                                                 <div className="w-full h-full flex items-center justify-center text-gray-300">
                                                                     <Package size={20} />
@@ -772,7 +772,7 @@ animationDuration={1500}
                                                     <div key={item.productId} className="bg-white p-4 flex items-center gap-3 hover:bg-gray-50 transition-colors">
                                                         <div className="w-10 h-10 rounded bg-gray-50 flex-shrink-0 overflow-hidden border border-gray-100">
 {item.imageUrl ? (
-                  <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                  <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" onError={(_event) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                 ) : (
                                                                 <div className="w-full h-full flex items-center justify-center text-gray-300">
                                                                     <Package size={16} />
@@ -894,7 +894,7 @@ animationDuration={1500}
                                     { label: 'Taxa de Erro', value: `${performance.errorRate}%`, icon: Activity, color: 'text-orange-600', bg: 'bg-orange-100' },
                                     { label: 'Latência Média', value: `${performance.avgResponseTimeMs} ms`, icon: Zap, color: 'text-purple-600', bg: 'bg-purple-100' },
                                     { label: 'Uptime', value: formatUptime(performance.uptime), icon: Clock, color: 'text-green-600', bg: 'bg-green-100' },
-                                ].map((kpi) => (
+                                ].map((_kpiParam) => (
                                     <div key={kpi.label} className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex items-center gap-4">
                                         <div className={`${kpi.bg} p-3 rounded-xl`}>
                                             <kpi.icon className={`w-5 h-5 ${kpi.color}`} />

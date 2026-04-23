@@ -68,14 +68,14 @@ export const ProductService = {
     const totalPages = isArray ? 1 : (data.totalPages || 1);
     const totalElements = isArray ? rawContent.length : (data.totalElements || rawContent.length);
 
-    const content = rawContent.map((p) => {
+    const content = rawContent.map((_product) => {
       const parentVariantId = p.parentVariantId || p.parent_variant_id;
-      const variants = (p.variants || []).map(v => ({
+      const variants = (p.variants || []).map(_variant => ({
         ...v,
         stock: v.stock ?? 0
       }));
       
-      const parentVariant = variants.find(v => v.id === parentVariantId) || variants[0];
+      const parentVariant = variants.find(_variant => v.id === parentVariantId) || variants[0];
 
       return {
         ...p,
@@ -97,10 +97,10 @@ export const ProductService = {
 
   getById: async (id: string): Promise<Product> => {
     const { data } = await api.get<BackendProduct>(`/products/${id}`);
-    const res = data;
+    const _response = data;
     const parentVariantId = data.parentVariantId ?? data.parent_variant_id;
 
-    const variants = (res.variants || []).map((v) => {
+    const variants = (res.variants || []).map((_variant) => {
       const vImageUrl = v.imageUrl || '';
 
       return {
@@ -122,7 +122,7 @@ export const ProductService = {
             type: isVideo ? 'VIDEO' : 'IMAGE',
             isMain
           };
-        })).map((m) => {
+        })).map((_message) => {
           return {
             ...m,
             id: m.id || m.url,
@@ -133,8 +133,8 @@ export const ProductService = {
     });
 
     // If the requested ID is for a variant that is not the main one, prioritize its data
-    const currentVariant = variants.find(v => v.id === id) ||
-      variants.find(v => v.id === parentVariantId) ||
+    const currentVariant = variants.find(_variant => v.id === id) ||
+      variants.find(_variant => v.id === parentVariantId) ||
       variants[0];
 
     // Adapter: Transform Backend Entity to Frontend Interface
@@ -167,7 +167,7 @@ export const ProductService = {
     // Helper to process media and collect files
     const processMedia = (mediaList: Record<string, unknown>[]) => {
       return (mediaList || []).map(mMap => {
-        const m = mMap as { file?: File; id: string; url: string };
+        const _message = mMap as { file?: File; id: string; url: string };
         if (m.file) {
           filesMapping.set(m.id, m.file);
           return { ...m, url: `cid:${m.id}`, file: undefined };
@@ -176,26 +176,26 @@ export const ProductService = {
       });
     };
 
-    const productToSave = {
-      ...product,
-      marketplaceIds: (product.marketplaceIds || []).filter(id =>
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
-      ),
-      variants: (product.variants || []).map(v => {
+const productToSave = {
+    ...product,
+    marketplaceIds: (product.marketplaceIds || []).filter((id: string) =>
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+    ),
+    variants: (product.variants || []).map(_variant => {
         const originalMedia = (v.media as unknown as Record<string, unknown>[]) || [];
         const processedMedia = processMedia(originalMedia);
 
         // If the imageUrl is a blob (new image), find which original media item had this blob
         let finalImageUrl = v.imageUrl;
         if (v.imageUrl && v.imageUrl.startsWith('blob:')) {
-          const index = originalMedia.findIndex(m => (m as { url: string }).url === v.imageUrl);
+          const index = originalMedia.findIndex(_message => (m as { url: string }).url === v.imageUrl);
           if (index !== -1) {
             finalImageUrl = processedMedia[index].url; // will be cid:id
           }
         }
 
         // Ensure that the media corresponding to finalImageUrl is marked as isMain: true
-        const finalMedia = processedMedia.map(m => ({
+        const finalMedia = processedMedia.map(_message => ({
           ...m,
           isMain: m.url === finalImageUrl
         }));
@@ -245,7 +245,7 @@ export const ProductService = {
 
     const processMedia = (mediaList: Record<string, unknown>[]) => {
       return (mediaList || []).map(mMap => {
-        const m = mMap as { file?: File; id: string; url: string };
+        const _message = mMap as { file?: File; id: string; url: string };
         if (m.file) {
           filesMapping.set(m.id, m.file);
           return { ...m, url: `cid:${m.id}`, file: undefined };
@@ -254,26 +254,26 @@ export const ProductService = {
       });
     };
 
-    const productToUpdate = {
-      ...product,
-      marketplaceIds: (product.marketplaceIds || []).filter(id =>
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
-      ),
-      variants: (product.variants || []).map(v => {
+const productToUpdate = {
+    ...product,
+    marketplaceIds: (product.marketplaceIds || []).filter((id: string) =>
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+    ),
+    variants: (product.variants || []).map(_variant => {
         const originalMedia = (v.media as unknown as Record<string, unknown>[]) || [];
         const processedMedia = processMedia(originalMedia);
 
         // If the imageUrl is a blob (new image), find which original media item had this blob
         let finalImageUrl = v.imageUrl;
         if (v.imageUrl && v.imageUrl.startsWith('blob:')) {
-          const index = originalMedia.findIndex(m => (m as { url: string }).url === v.imageUrl);
+          const index = originalMedia.findIndex(_message => (m as { url: string }).url === v.imageUrl);
           if (index !== -1) {
             finalImageUrl = processedMedia[index].url; // will be cid:id
           }
         }
 
         // Ensure that the media corresponding to finalImageUrl is marked as isMain: true
-        const finalMedia = processedMedia.map(m => ({
+        const finalMedia = processedMedia.map(_message => ({
           ...m,
           isMain: m.url === finalImageUrl
         }));

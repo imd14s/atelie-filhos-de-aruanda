@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 const fs = require('fs');
 
 const dimensionsCode = `
@@ -12,6 +13,7 @@ function fixFile(file) {
   // Encontrar onde clica em "Adicionar Variante" e inserir as dimensões antes,
   // apenas se ainda não tiver "Peso (g)" perto (usaremos regex pra não duplicar)
   
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const regex = /(fireEvent\.click\(screen\.getByText\('Add Mock Image'\)\);|fireEvent\.click\(screen\.getByText\(\/Add Mock Image\/i\)\);|fireEvent\.click\(screen\.getByText\(\/Adicionar Mock Image\/i\)\);)/g;
   
   // Pra fazer isso com segurança, substituimos essa linha add image por ela + as dimensões, caso as dimensões nao estejam proximas

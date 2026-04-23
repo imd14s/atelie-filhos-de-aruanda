@@ -121,6 +121,35 @@ sequenceDiagram
 - HMAC calculado com segredo configurado em variável de ambiente
 - Assinatura inválida = 403 Forbidden (sem processamento)
 
+### 1.1 Proteção Anti-Replay Attack
+
+O sistema implementa proteção contra ataques de replay através da validação do timestamp na assinatura:
+
+| Regra | Valor | Descrição |
+|-------|-------|-----------|
+| `ts` (timestamp) | Unix timestamp em segundos | Extraído do header `x-signature` |
+| Janela de validade | 5 minutos (300 segundos) | Rejeita webhooks muito antigos |
+| Erro de sincronismo | > 5 minutos | Rejeita como replay ou clock desalinhado |
+
+**Implementação** (`MercadoPagoSecurityService`):
+```java
+// Anti-Replay Attack: Validate timestamp is not older than 5 minutes
+if (isValid) {
+    long tsLong = Long.parseLong(timestamp);
+    long currentTime = System.currentTimeMillis() / 1000;
+    if (Math.abs(currentTime - tsLong) > 300) { // 5 minutes window
+        log.warn("[SECURITY] Replay attack detected or clock out of sync.");
+        return false;
+    }
+}
+```
+
+**Cenários de segurança**:
+- ✅ Timestamp válido dentro da janela de 5 minutos → Processa webhook
+- ❌ Timestamp > 5 minutos no passado → Rejeita (possível replay)
+- ❌ Timestamp > 5 minutos no futuro → Rejeita (possível manipulação)
+- ❌ Timestamp malformado → Rejeita com erro de parsing
+
 ### 2. Idempotência
 
 - Webhooks podem ser reenviados em caso de falha
@@ -160,6 +189,8 @@ sequenceDiagram
 - [SA] Webhook sem assinatura → 403 Forbidden
 - [SA] Webhook com assinatura inválida → 403 Forbidden
 - [SA] Webhook com request-id de outro ambiente → 403 Forbidden
+- [SA] Webhook com timestamp expirado (> 5 minutos) → 403 Forbidden (Anti-Replay)
+- [SA] Webhook com timestamp no futuro (> 5 minutos) → 403 Forbidden (Anti-Replay)
 
 ---
 

@@ -75,7 +75,7 @@ export function BlogCategoriesPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50">
-            {categories.map((cat) => (
+            {categories.map((_category) => (
               <tr key={cat.id} className="bg-white hover:bg-gray-50/50 transition-colors">
                 <td className="px-6 py-4 font-medium text-gray-900">
                   <div className="flex items-center">

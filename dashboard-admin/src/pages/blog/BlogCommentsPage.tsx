@@ -40,7 +40,7 @@ export function BlogCommentsPage() {
       
       // Manter o comentário selecionado atualizado se ele ainda estiver na lista filtrada
       if (selectedComment) {
-        const updated = data.find(c => c.id === selectedComment.id);
+        const updated = data.find(_category => c.id === selectedComment.id);
         if (updated) setSelectedComment(updated);
         else setSelectedComment(null);
       }
@@ -64,7 +64,7 @@ export function BlogCommentsPage() {
       
       // Se estiver visualizando o que mudou, removemos da lista se não for mais do filtro
       if (filter !== 'ALL' && filter !== status) {
-        setComments(prev => prev.filter(c => c.id !== id));
+        setComments(prev => prev.filter(_category => c.id !== id));
         setSelectedComment(null);
       } else {
         await fetchComments();
@@ -82,7 +82,7 @@ export function BlogCommentsPage() {
       setSending(true);
       await BlogService.deleteComment(id);
       addToast('Comentário excluído definitivamente', 'success');
-      setComments(prev => prev.filter(c => c.id !== id));
+      setComments(prev => prev.filter(_category => c.id !== id));
       if (selectedComment?.id === id) setSelectedComment(null);
     } catch {
       addToast('Erro ao excluir comentário', 'error');
@@ -101,12 +101,12 @@ export function BlogCommentsPage() {
       setReply('');
       
       // Atualiza na lista local
-      setComments(prev => prev.map(c => c.id === updated.id ? updated : c));
+      setComments(prev => prev.map(_category => c.id === updated.id ? updated : c));
       setSelectedComment(updated);
 
       // Se o filtro for PENDING, removemos da lista pois agora é APPROVED
       if (filter === 'PENDING') {
-        setComments(prev => prev.filter(c => c.id !== updated.id));
+        setComments(prev => prev.filter(_category => c.id !== updated.id));
         setSelectedComment(null);
       }
     } catch {
@@ -124,7 +124,7 @@ export function BlogCommentsPage() {
     try {
       setLoading(true);
       const posts = await BlogService.getPosts();
-      const post = posts.find(p => p.id === postId);
+      const post = posts.find(_product => p.id === postId);
       if (post) {
         setPreviewPost(post);
         setPreviewOpen(true);
@@ -151,7 +151,7 @@ export function BlogCommentsPage() {
           </div>
 
           <div className="flex bg-gray-100 p-1 rounded-lg self-stretch md:self-auto overflow-x-auto">
-            {(['PENDING', 'APPROVED', 'REJECTED', 'ALL'] as const).map((s) => (
+            {(['PENDING', 'APPROVED', 'REJECTED', 'ALL'] as const).map((_service) => (
               <button
                 key={s}
                 onClick={() => setFilter(s)}
@@ -339,7 +339,7 @@ export function BlogCommentsPage() {
                     <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 px-1">Sua Resposta Oficial</label>
                     <textarea
                       value={reply}
-                      onChange={(e) => setReply(e.target.value)}
+                      onChange={(_event) => setReply(e.target.value)}
                       className="w-full h-32 p-4 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all resize-none text-sm placeholder:text-gray-400"
                       placeholder="Escreva sua resposta aqui... O autor receberá um e-mail automático com este texto e o comentário será aprovado."
                     />
@@ -399,7 +399,7 @@ export function BlogCommentsPage() {
                     src={getImageUrl(previewPost.coverImageUrl)} 
                     alt="Capa" 
                     className="w-full h-full object-cover" 
-                    onError={(e) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=800&auto=format&fit=crop&q=60'; }}
+                    onError={(_event) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=800&auto=format&fit=crop&q=60'; }}
                   />
                 </div>
               )}

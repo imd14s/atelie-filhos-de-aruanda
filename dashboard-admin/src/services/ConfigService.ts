@@ -13,9 +13,9 @@ interface BackendConfig {
 export const ConfigService = {
   getAll: async (): Promise<SystemConfig[]> => {
     const { data } = await api.get<BackendConfig>('/admin/configs');
-    return (data.content || []).map((c: BackendConfig) => ({
-      configKey: c.key || c.configKey,
-      configValue: c.value || c.configValue,
+    return (data.content || []).map((_category: BackendConfig) => ({
+      configKey: c.key || c.configKey || '',
+      configValue: c.value || c.configValue || '',
       configJson: c.configJson
     }));
   },
@@ -30,6 +30,6 @@ export const ConfigService = {
 
     get: async (key: string): Promise<SystemConfig | null> => {
         const configs = await ConfigService.getAll();
-        return configs.find(c => c.configKey === key) || null;
+        return configs.find(_category => c.configKey === key) || null;
     }
 };

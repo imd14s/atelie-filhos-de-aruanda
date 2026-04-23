@@ -1,4 +1,4 @@
-import { render, screen, waitFor, cleanup, fireEvent, act } from '../../test-utils';
+import { render, cleanup, act } from '../../test-utils';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 
 interface IntegrationScenario {
@@ -111,7 +111,7 @@ describe('FavoriteIntegrationDDT - Testes de Integração de Favoritos', () => {
             const results: string[] = [];
 
             for (const action of actions) {
-                const scenario = integrationTestMatrix.find(s => s.action === action);
+                const scenario = integrationTestMatrix.find(_service => s.action === action);
                 if (scenario) {
                     if (scenario.backendStatus >= 200 && scenario.backendStatus < 300) {
                         results.push(scenario.expectedResult);
@@ -126,7 +126,7 @@ describe('FavoriteIntegrationDDT - Testes de Integração de Favoritos', () => {
     });
 
     describe('Validação de Estados de Erro', () => {
-        const errorScenarios = integrationTestMatrix.filter(s => s.backendStatus >= 400);
+        const errorScenarios = integrationTestMatrix.filter(_service => s.backendStatus >= 400);
 
         it.each(errorScenarios)('Deve tratar erro $backendStatus para $name', (scenario) => {
             const isAuthError = scenario.backendStatus === 401;
@@ -145,12 +145,12 @@ describe('FavoriteIntegrationDDT - Testes de Integração de Favoritos', () => {
 
     describe('Boundary Value Testing', () => {
         it('Deve funcionar com variantId nulo (produto inteiro)', () => {
-            const scenario = integrationTestMatrix.find(s => s.action === 'create_product_favorite');
+            const scenario = integrationTestMatrix.find(_service => s.action === 'create_product_favorite');
             expect(scenario?.request.variantId).toBeUndefined();
         });
 
         it('Deve funcionar com variantId definido', () => {
-            const scenario = integrationTestMatrix.find(s => s.id === 'INT-001');
+            const scenario = integrationTestMatrix.find(_service => s.id === 'INT-001');
             expect(scenario?.request.variantId).toBe('var-001');
         });
 
@@ -213,7 +213,8 @@ describe('Deep Equals - Estado Completo do Favorite', () => {
             variantId: 'var-001'
         };
 
-        const { extraField, ...expected } = favoriteWithExtra;
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { extraField, ...expected } = favoriteWithExtra;
         expect(expected).toEqual(cleanFavorite);
     });
 });

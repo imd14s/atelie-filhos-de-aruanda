@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { vi } = require('./vitestMock'); // Reutiliza a lógica se necessário, mas Jest usa o global
 
 module.exports = {

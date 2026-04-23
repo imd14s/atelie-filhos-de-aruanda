@@ -59,8 +59,9 @@ export interface Product {
 }
 
 export type CreateProductDTO = Omit<Product, 'id' | 'createdAt' | 'updatedAt' | 'active'> & {
-    active?: boolean;
-    parentVariantId?: string;
+  active?: boolean;
+  parentVariantId?: string;
+  marketplaceIds?: string[];
 };
 
 export interface Review {

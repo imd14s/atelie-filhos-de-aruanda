@@ -25,30 +25,24 @@ export default defineConfig([
       },
     },
     rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
-      '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
-      '@typescript-eslint/no-explicit-any': ['off'],
-      // Minimum 4 characters for identifiers
-      'id-length': ['error', { 
-        min: 4, 
-        exceptions: [
-          // Imports & config
-          'js', 'jsx', 'ts', 'tsx', 'to', 'do', 'io',
-          // Loop indices
-          'i', 'j', 'k', 'x', 'y', 'z', 'n', 'r',
-          // Common short vars
-          'id', 'e', 'err', 'msg', 'App', 'get', 'set', 'use', 'min', 'max',
-          // Test vars  
-          'it', 'el', 'url', 'key', 'btn', 'img', 'alt', 'nav', 'cvv', 'src', 'has', 'h1', 'h2',
-          'faq', 'lcp',
-          // Code patterns
-          'cep', 'acc', 'opt', 'qty', 'cat', 'col',
-          // Destructuring patterns
-          'a', 'b', 'c', 'd',
-          // Common code patterns
-          'api', 'SEO', 'req', 'ok', 'top', 'pix', 'idx', 'vId', 'm', 'sum', 'uf', 'rua'
-        ],
+      // Strictly prohibit the use of 'any' type
+      '@typescript-eslint/no-explicit-any': ['error'],
+      // Ignore variables starting with _
+      '@typescript-eslint/no-unused-vars': ['error', { 
+        argsIgnorePattern: '^_',
+        varsIgnorePattern: '^_',
+        caughtErrorsIgnorePattern: '^_'
+      }],
+      // Minimum 4 characters for identifiers - applies to variables, functions, and parameters
+      // Properties are ignored to allow Tailwind CSS classes
+      'id-length': ['error', {
+        min: 4,
+        properties: 'never',
+        exceptions: ['id', 'url', 'key', 'log', 'src', 'fs', 'path'],
       }],
     },
   },
+  {
+    ignores: ['dist/**', 'node_modules/**', 'scripts/**'],
+  }
 ])

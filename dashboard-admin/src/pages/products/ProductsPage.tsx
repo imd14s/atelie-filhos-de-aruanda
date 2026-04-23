@@ -82,7 +82,7 @@ export function ProductsPage() {
   /**
    * Handler for infinite scroll intersection
    */
-  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+  const handleScroll = (_event: React.UIEvent<HTMLDivElement>) => {
     const { scrollTop, clientHeight, scrollHeight } = e.currentTarget;
     if (scrollHeight - scrollTop <= clientHeight + 50) {
       if (!isFetchingNextPage && !loading && hasMore) {
@@ -104,9 +104,9 @@ const handleToggleAlert = async (id: string) => {
     setProducts(prevProducts => prevProducts.map(productItem =>
       productItem.id === id ? { ...productItem, alertEnabled: !productItem.alertEnabled } : productItem
     ));
-  } catch (error: unknown) {
+  } catch (_error: unknown) {
     console.error('Error updating alert', error);
-    const err = error as { response?: { status?: number } };
+    const error = error as { response?: { status?: number } };
     if (err.response?.status === 404) {
       alert('Product not found or feature unavailable.');
     } else {
@@ -192,7 +192,7 @@ const handleDelete = async (id: string) => {
     placeholder="Search by name..."
     className="w-full pl-10 pr-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500"
     value={searchTerm}
-    onChange={(e) => setSearchTerm(e.target.value)}
+    onChange={(_event) => setSearchTerm(e.target.value)}
   />
 </div>
 
@@ -200,7 +200,7 @@ const handleDelete = async (id: string) => {
   <select
     className="px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-medium"
     value={stockFilter}
-    onChange={(e) => setStockFilter(e.target.value as 'all' | 'out' | 'low')}
+    onChange={(_event) => setStockFilter(e.target.value as 'all' | 'out' | 'low')}
   >
     <option value="all">📦 All Stock</option>
     <option value="out">🚫 Out of Stock</option>
@@ -210,7 +210,7 @@ const handleDelete = async (id: string) => {
   <select
     className="px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700 font-medium"
     value={stockSort}
-    onChange={(e) => setStockSort(e.target.value as 'none' | 'asc' | 'desc')}
+    onChange={(_event) => setStockSort(e.target.value as 'none' | 'asc' | 'desc')}
   >
     <option value="none">⇅ Default Sort</option>
     <option value="asc">📉 Stock: Lowest first</option>
@@ -233,7 +233,7 @@ const handleDelete = async (id: string) => {
 </thead>
           <tbody className="divide-y divide-gray-100">
             {loading ? (
-              [...Array(5)].map((_, index) => (
+              [...Array(5)].map((unused, index) => (
                 <tr key={index}>
                   <td className="p-4">
                     <div className="flex items-center gap-3">

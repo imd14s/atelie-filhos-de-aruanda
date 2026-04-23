@@ -34,7 +34,7 @@ export function EmailSettingsPage() {
     const loadConfigs = async () => {
         setLoading(true);
         try {
-            const res = await api.get('/marketing/email-settings');
+            const _response = await api.get('/marketing/email-settings');
             if (res.data) {
                 setConfigs(res.data);
             }
@@ -46,7 +46,7 @@ export function EmailSettingsPage() {
         }
     };
 
-    const handleSave = async (e: React.FormEvent) => {
+    const handleSave = async (_event: React.FormEvent) => {
         e.preventDefault();
         setSaving(true);
         setSuccessMessage('');
@@ -117,7 +117,7 @@ export function EmailSettingsPage() {
                                 placeholder="Ex: Ateliê Filhos de Aruanda"
                                 className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                                 value={configs.mailSenderName}
-                                onChange={(e) => setConfigs({ ...configs, mailSenderName: e.target.value })}
+                                onChange={(_event) => setConfigs({ ...configs, mailSenderName: e.target.value })}
                             />
                         </div>
 
@@ -131,7 +131,7 @@ export function EmailSettingsPage() {
                                 placeholder="Ex: contato@ateliedearuanda.com.br"
                                 className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                                 value={configs.mailSenderAddress}
-                                onChange={(e) => setConfigs({ ...configs, mailSenderAddress: e.target.value })}
+                                onChange={(_event) => setConfigs({ ...configs, mailSenderAddress: e.target.value })}
                             />
                         </div>
                     </div>
@@ -148,14 +148,14 @@ export function EmailSettingsPage() {
                             <label className="text-xs font-bold text-gray-500 uppercase">Sugestões:</label>
                             <select
                                 className="text-sm bg-gray-50 border border-gray-200 rounded px-2 py-1 outline-none focus:ring-1 focus:ring-indigo-500"
-                                onChange={(e) => {
-                                    const provider = SMTP_PROVIDERS.find(p => p.name === e.target.value);
+                                onChange={(_event) => {
+                                    const provider = SMTP_PROVIDERS.find(_product => p.name === e.target.value);
                                     if (provider && provider.host) {
                                         setConfigs({ ...configs, mailHost: provider.host, mailPort: provider.port });
                                     }
                                 }}
                             >
-                                {SMTP_PROVIDERS.map(p => (
+                                {SMTP_PROVIDERS.map(_product => (
                                     <option key={p.name} value={p.name}>{p.name}</option>
                                 ))}
                             </select>
@@ -175,7 +175,7 @@ export function EmailSettingsPage() {
                                     placeholder="Ex: smtp.gmail.com ou smtp.sendgrid.net"
                                     className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                                     value={configs.mailHost}
-                                    onChange={(e) => setConfigs({ ...configs, mailHost: e.target.value })}
+                                    onChange={(_event) => setConfigs({ ...configs, mailHost: e.target.value })}
                                 />
                             </div>
                         </div>
@@ -190,7 +190,7 @@ export function EmailSettingsPage() {
                                 placeholder="587"
                                 className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                                 value={configs.mailPort}
-                                onChange={(e) => setConfigs({ ...configs, mailPort: parseInt(e.target.value) })}
+                                onChange={(_event) => setConfigs({ ...configs, mailPort: parseInt(e.target.value) })}
                             />
                         </div>
 
@@ -203,7 +203,7 @@ export function EmailSettingsPage() {
                                 placeholder="Seu e-mail ou API Key"
                                 className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
                                 value={configs.mailUsername}
-                                onChange={(e) => setConfigs({ ...configs, mailUsername: e.target.value })}
+                                onChange={(_event) => setConfigs({ ...configs, mailUsername: e.target.value })}
                             />
                         </div>
 

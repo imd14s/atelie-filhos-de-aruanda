@@ -17,7 +17,7 @@ interface LoadingContextType {
 const LoadingContext = createContext<LoadingContextType | undefined>(undefined);
 
 // Listeners externos para o Axios
-let updateIsGlobalLoading: (val: boolean) => void = () => { };
+let updateIsGlobalLoading: (_val: boolean) => void = () => { };
 
 // Internal loaders used by the provider to bridge to listeners
 const internalStartLoading = (isGlobal = false) => {

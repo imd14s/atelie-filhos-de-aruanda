@@ -123,7 +123,7 @@ describe('ActiveSubscriptionsPage', () => {
     });
 
     it('SCEN_ASP_FE_02: pagination controls work correctly', async () => {
-      const manySubscriptions = Array.from({ length: 25 }, (_, i) => ({
+      const manySubscriptions = Array.from({ length: 25 }, (_unused, _iParam) => ({
         subscriptionId: `${i}`,
         userName: `User ${i}`,
         userEmail: `user${i}@test.com`,

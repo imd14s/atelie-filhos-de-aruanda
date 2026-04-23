@@ -5,15 +5,15 @@ import type { ProductMedia } from '../../types/product';
 import { getImageUrl } from '../../utils/imageUtils';
 
 interface MediaGalleryProps {
-    media: ProductMedia[];
-    onChange: (media: ProductMedia[]) => void;
+  media: ProductMedia[];
+  onChange: (_media: ProductMedia[]) => void;
 }
 
 export function MediaGallery({ media, onChange }: MediaGalleryProps) {
     const [showComingSoon, setShowComingSoon] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleUpload = (_event: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files) {
             const newMediaItems: ProductMedia[] = [];
             const filesArray = Array.from(e.target.files);
@@ -22,7 +22,7 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
                 const isVideo = file.type.startsWith('video/');
                 const localUrl = URL.createObjectURL(file);
                 // Apenas define como capa se a galeria estiver vazia E for a primeira imagem do lote
-                const batchAlreadyHasMain = newMediaItems.some(m => m.isMain);
+                const batchAlreadyHasMain = newMediaItems.some(_media => m.isMain);
                 const isMain = media.length === 0 && !isVideo && !batchAlreadyHasMain;
 
                 newMediaItems.push({
@@ -45,11 +45,11 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
     };
 
     const removeMedia = (id: string) => {
-        onChange(media.filter(m => m.id !== id));
+        onChange(media.filter(_media => m.id !== id));
     };
 
     const setMain = (id: string) => {
-        onChange(media.map(m => ({
+        onChange(media.map(_media => ({
             ...m,
             isMain: m.id === id
         })));
@@ -108,7 +108,7 @@ export function MediaGallery({ media, onChange }: MediaGalleryProps) {
                                             ? 'ring-4 ring-amber-500 ring-offset-2 scale-[0.98] rounded-lg shadow-xl shadow-amber-500/20'
                                             : 'opacity-90 group-hover:opacity-100'
                                     }`}
-                                    onError={(e) => {
+                                    onError={(_event) => {
                                         (e.target as HTMLImageElement).src = 'https://placehold.co/400x400?text=Erro+Imagem';
                                     }}
                                 />

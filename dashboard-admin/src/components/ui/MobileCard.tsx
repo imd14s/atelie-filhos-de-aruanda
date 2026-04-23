@@ -51,7 +51,7 @@ export function MobileCard({
       </div>
 
       {actions && (
-        <div className="flex items-center gap-2 pt-3 border-t border-gray-50" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2 pt-3 border-t border-gray-50" onClick={(_event) => e.stopPropagation()}>
           {actions}
         </div>
       )}

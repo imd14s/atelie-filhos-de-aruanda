@@ -37,8 +37,8 @@ jest.mock('../../components/products/CreatableCategorySelect', () => ({
         <select 
             data-testid="category-select" 
             value={value || ''} 
-            onChange={(e) => {
-                const val = e.target.value;
+            onChange={(_event) => {
+                const _value = e.target.value;
                 onChange(val, val === 'NEW_CATEG' ? 'Nova Categoria' : undefined);
             }}
         >
@@ -57,7 +57,7 @@ jest.mock('../../components/common/RichTextEditor', () => ({
                 id={id}
                 data-testid={testId || "rich-text-editor"} 
                 value={value || ''} 
-                onChange={(e) => onChange(e.target.value)} 
+                onChange={(_event) => onChange(e.target.value)} 
             />
         );
     }
@@ -255,7 +255,7 @@ describe('Product Integration DDT [SHIELDED]', () => {
         productStore.length = 0;
         jest.clearAllMocks();
         
-        (CategoryService.create as jest.Mock).mockImplementation((cat) => Promise.resolve({ id: 'new-cat-id', ...cat }));
+        (CategoryService.create as jest.Mock).mockImplementation((_category) => Promise.resolve({ id: 'new-cat-id', ...cat }));
         (CategoryService.getAll as jest.Mock).mockResolvedValue([{ id: '1', name: 'Altar', active: true }]);
         (AdminProviderService.listProviders as jest.Mock).mockResolvedValue([{ id: 'mp1', name: 'Loja', code: 'LOJA_VIRTUAL', active: true, serviceType: 'MARKETPLACE', enabled: true }]);
         (TenantService.getAll as jest.Mock).mockResolvedValue([{ id: 't1', name: 'T1' }]);
@@ -278,7 +278,7 @@ describe('Product Integration DDT [SHIELDED]', () => {
         });
 
     (ProductService.getById as jest.Mock).mockImplementation((id) => {
-        const found = productStore.find(p => p.id === id);
+        const found = productStore.find(_product => p.id === id);
         return Promise.resolve(found);
     });
     
@@ -301,7 +301,7 @@ describe('Product Integration DDT [SHIELDED]', () => {
             });
         }
 
-        const processedVariants = (payload.variants || []).map((v: any) => ({
+        const processedVariants = (payload.variants || []).map((_variant: any) => ({
           ...v,
           id: v.id || 'uuid-' + Math.random(),
           stock: v.stock ?? v.stock ?? 0,
@@ -310,7 +310,7 @@ describe('Product Integration DDT [SHIELDED]', () => {
           description: v.description?.replace(/<script.*?>.*?<\/script>/gi, '')
         }));
 
-    const mainV = processedVariants.find((v: TestVariant) => v.isMain) || processedVariants[0];
+    const mainV = processedVariants.find((_variant: TestVariant) => v.isMain) || processedVariants[0];
 
     const newProd = {
       ...payload,
@@ -334,14 +334,14 @@ describe('Product Integration DDT [SHIELDED]', () => {
   (ProductService.createJson as jest.Mock).mockImplementation(createProductDDTImpl);
         
   (ProductService.patch as jest.Mock).mockImplementation((id, payload) => {
-    const idx = productStore.findIndex(p => p.id === id);
+    const _index = productStore.findIndex(_product => p.id === id);
     if (idx === -1) return Promise.reject({ response: { status: 404 } });
 
     // SIMULAÇÃO DE VALIDAÇÃO ESTRITA (CONTRACT ENFORCEMENT)
     // Se o payload do patch tiver parentVariantId, atualizamos a variante principal no store
     if (payload.parentVariantId) {
         // Simulação do cenário EC06: Se incluir 'Inválido' no título, simulamos que o ID é de outro produto
-        if (productStore[idx].variants.every(v => v.id !== payload.parentVariantId) || 
+        if (productStore[idx].variants.every(_variant => v.id !== payload.parentVariantId) || 
             productStore[idx].title?.includes('Inválido')) {
             return Promise.reject({
                 response: {
@@ -352,7 +352,7 @@ describe('Product Integration DDT [SHIELDED]', () => {
         }
 
         const variants = productStore[idx].variants;
-        const mainV = variants.find(v => v.id === payload.parentVariantId);
+        const mainV = variants.find(_variant => v.id === payload.parentVariantId);
         if (mainV) {
             productStore[idx].parentVariantId = mainV.id;
             // No mundo real, syncImagesFromVariants rodaria aqui
@@ -374,7 +374,7 @@ describe('Product Integration DDT [SHIELDED]', () => {
         return Promise.reject({ response: { status: 400, data: { message: 'Categoria é obrigatória' } } });
     }
 
-    const idx = productStore.findIndex(p => p.id === id);
+    const _index = productStore.findIndex(_product => p.id === id);
     if (idx === -1) return Promise.reject({ response: { status: 404 } });
 
     productStore[idx] = { ...productStore[idx], ...payload };
@@ -446,7 +446,7 @@ describe('Product Integration DDT [SHIELDED]', () => {
                 expect(element).toBeInTheDocument();
             }, { timeout: 10000 });
             return;
-          } catch (e) {
+          } catch (_exception) {
             console.error(`DDT Failure (Variant Level): Expected error "${scenario.expectedError}" not found in scenario ${scenario.id}`);
             throw e;
           }
@@ -495,7 +495,7 @@ describe('Product Integration DDT [SHIELDED]', () => {
                 expect(element).toBeInTheDocument();
             }, { timeout: 10000 });
             return;
-          } catch (e) {
+          } catch (_exception) {
             console.error(`DDT Failure (Product Level): Expected error "${scenario.expectedError}" not found in scenario ${scenario.id}`);
             throw e;
           }
@@ -533,7 +533,7 @@ describe('Product Integration DDT [SHIELDED]', () => {
 
             // Expand sections
             const expandButtons = screen.queryAllByText(/Expandir|Variações/i);
-            expandButtons.forEach(btn => fireEvent.click(btn));
+            expandButtons.forEach(_button => fireEvent.click(btn));
             
             // Add second variant
             await screen.findByLabelText(/Preço de Venda/i);
@@ -606,7 +606,7 @@ describe('Product Integration DDT [SHIELDED]', () => {
               const element = await screen.findByText(regex);
               expect(element).toBeInTheDocument();
           }, { timeout: 40000 });
-        } catch (e) {
+        } catch (_exception) {
           console.error(`DDT Failure (Final Validation): Scenario ${scenario.id} - Expected title "${expectedFinalTitle}" not found in list.`);
           // Se falhou aqui, provavelmente não navegou de volta pra lista. Mostra o DOM pra ver onde parou.
           screen.debug();

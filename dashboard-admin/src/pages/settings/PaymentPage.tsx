@@ -32,9 +32,9 @@ export function PaymentPage() {
             setLoading(true);
             const data = await AdminProviderService.listProviders();
             // Filtrar o PIX isolado conforme metodologia: ele deve ser um método dentro de outro provedor
-            setProviders(data.filter(p => p.serviceType === 'PAYMENT' && p.code !== 'PIX' && p.code !== 'PIX_NATIVO'));
+            setProviders(data.filter(_product => p.serviceType === 'PAYMENT' && p.code !== 'PIX' && p.code !== 'PIX_NATIVO'));
             setError(null);
-        } catch (err) {
+        } catch (_exception) {
             console.error(err);
             setError('Serviço de pagamento indisponível. Verifique os logs do backend.');
         } finally {
@@ -45,7 +45,7 @@ export function PaymentPage() {
     const handleToggle = async (id: string, currentStatus: boolean) => {
         try {
             await AdminProviderService.toggleProvider(id, !currentStatus);
-            setProviders(prev => prev.map(p => p.id === id ? { ...p, enabled: !currentStatus } : p));
+            setProviders(prev => prev.map(_product => p.id === id ? { ...p, enabled: !currentStatus } : p));
             addToast('Status atualizado com sucesso!', 'success');
         } catch {
             addToast('Erro ao atualizar status', 'error');
@@ -56,7 +56,7 @@ export function PaymentPage() {
         if (!confirm('Tem certeza que deseja remover este provedor? Todas as configurações serão perdidas.')) return;
         try {
             await AdminProviderService.deleteProvider(id);
-            setProviders(prev => prev.filter(p => p.id !== id));
+            setProviders(prev => prev.filter(_product => p.id !== id));
             if (editingProvider?.id === id) setEditingProvider(null);
             addToast('Provedor removido com sucesso!', 'success');
         } catch {
@@ -98,7 +98,7 @@ export function PaymentPage() {
             } else {
                 setConfigData({});
             }
-        } catch (err) {
+        } catch (_exception) {
             console.error('Erro ao carregar configuração:', err);
             setConfigData({});
         } finally {
@@ -251,7 +251,7 @@ export function PaymentPage() {
             >
                 <div className="space-y-6">
                     <div className="grid grid-cols-1 gap-3">
-                        {RECOMMENDED_PAYMENT_PROVIDERS.map(p => (
+                        {RECOMMENDED_PAYMENT_PROVIDERS.map(_product => (
                             <button
                                 key={p.code}
                                 onClick={() => setNewProvider({ name: p.name, code: p.code, driverKey: p.driverKey })}
@@ -277,7 +277,7 @@ export function PaymentPage() {
                                 placeholder="Ex: Mercado Pago - Principal"
                                 className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
                                 value={newProvider.name}
-                                onChange={e => setNewProvider({ ...newProvider, name: e.target.value })}
+                                onChange={_event => setNewProvider({ ...newProvider, name: e.target.value })}
                             />
                         </div>
                         <div className="space-y-1">
@@ -287,7 +287,7 @@ export function PaymentPage() {
                                 placeholder="Ex: MERCADO_PAGO"
                                 className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none uppercase font-mono"
                                 value={newProvider.code}
-                                onChange={e => {
+                                onChange={_event => {
                                     const code = e.target.value.toUpperCase();
                                     const driverKey = code === 'MERCADO_PAGO' ? 'payment.mercadopago' : `payment.${code.toLowerCase()}`;
                                     setNewProvider({ ...newProvider, code, driverKey });
@@ -301,7 +301,7 @@ export function PaymentPage() {
                                 placeholder="Ex: payment.mercadopago"
                                 className="w-full border p-3 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-mono"
                                 value={newProvider.driverKey}
-                                onChange={e => setNewProvider({ ...newProvider, driverKey: e.target.value })}
+                                onChange={_event => setNewProvider({ ...newProvider, driverKey: e.target.value })}
                             />
                         </div>
                     </div>

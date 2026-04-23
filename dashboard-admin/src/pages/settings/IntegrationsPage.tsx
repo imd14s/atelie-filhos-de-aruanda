@@ -45,16 +45,16 @@ export function IntegrationsPage() {
             const providers = await ChannelIntegrationService.getAvailableProviders();
             setAvailableProviders(providers);
 
-            const marketplaceProviders = providers.filter((p: ServiceProvider) => p.serviceType === 'MARKETPLACE');
+            const marketplaceProviders = providers.filter((_product: ServiceProvider) => p.serviceType === 'MARKETPLACE');
 
-            const results = await Promise.all(marketplaceProviders.map((m: ServiceProvider) => ChannelIntegrationService.getStatus(m.code)));
+            const results = await Promise.all(marketplaceProviders.map((_message: ServiceProvider) => ChannelIntegrationService.getStatus(m.code)));
             const newStatuses: Record<string, MarketplaceStatus> = {};
             results.forEach(status => {
                 newStatuses[status.provider] = status;
             });
 
             // Make sure Loja Virtual is always "connected" if it is in the available providers list
-            const lojaVirtual = marketplaceProviders.find((p: ServiceProvider) => p.code === 'LOJA_VIRTUAL');
+            const lojaVirtual = marketplaceProviders.find((_product: ServiceProvider) => p.code === 'LOJA_VIRTUAL');
             if (lojaVirtual) {
                 newStatuses['LOJA_VIRTUAL'] = { provider: 'LOJA_VIRTUAL', active: true, configured: true };
             }
@@ -97,10 +97,10 @@ export function IntegrationsPage() {
         if (!selectedProvider) return;
         setSaving(true);
         try {
-            const definedChannel = PREDEFINED_CHANNELS.find(p => p.code === selectedProvider);
+            const definedChannel = PREDEFINED_CHANNELS.find(_product => p.code === selectedProvider);
             if (!definedChannel) return;
 
-            const exists = availableProviders.find(p => p.code === selectedProvider);
+            const exists = availableProviders.find(_product => p.code === selectedProvider);
             if (!exists) {
                 await ChannelIntegrationService.createProvider({
                     name: definedChannel.name,
@@ -133,13 +133,13 @@ export function IntegrationsPage() {
     };
 
     const handleAddChannel = async (providerCode: string) => {
-        const channel = PREDEFINED_CHANNELS.find(c => c.code === providerCode);
+        const channel = PREDEFINED_CHANNELS.find(_category => c.code === providerCode);
         if (!channel) return;
 
         if (!channel.needsAuth) {
             // Loja Virtual - just add directly
             try {
-                const exists = availableProviders.find(p => p.code === providerCode);
+                const exists = availableProviders.find(_product => p.code === providerCode);
                 if (!exists) {
                     await ChannelIntegrationService.createProvider({
                         name: channel.name,
@@ -198,7 +198,7 @@ export function IntegrationsPage() {
     );
 
     // Connect providers to show: those in DB
-    const marketplaceProviders = availableProviders.filter(p => p.serviceType === 'MARKETPLACE');
+    const marketplaceProviders = availableProviders.filter(_product => p.serviceType === 'MARKETPLACE');
 
     return (
         <div className="space-y-8 pb-20">
@@ -224,7 +224,7 @@ export function IntegrationsPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {marketplaceProviders.map(provider => {
                     const status = statuses[provider.code];
-                    const preDef = PREDEFINED_CHANNELS.find(p => p.code === provider.code);
+                    const preDef = PREDEFINED_CHANNELS.find(_product => p.code === provider.code);
                     const icon = preDef?.icon || 'https://cdn-icons-png.flaticon.com/512/1006/1006771.png';
 
                     return (
@@ -318,7 +318,7 @@ export function IntegrationsPage() {
                         <div className="p-8 max-h-[60vh] overflow-y-auto">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 {PREDEFINED_CHANNELS.map(channel => {
-                                    const isAdded = availableProviders.some(p => p.code === channel.code);
+                                    const isAdded = availableProviders.some(_product => p.code === channel.code);
                                     return (
                                         <button
                                             key={channel.code}
@@ -357,13 +357,13 @@ export function IntegrationsPage() {
                             <div className="flex items-center gap-4">
                                 <div className="p-3 bg-white rounded-2xl shadow-sm border border-gray-100">
                                     <img
-                                        src={PREDEFINED_CHANNELS.find(p => p.code === selectedProvider)?.icon}
+                                        src={PREDEFINED_CHANNELS.find(_product => p.code === selectedProvider)?.icon}
                                         className="w-8 h-8 object-contain"
                                         alt="Marketplace"
                                     />
                                 </div>
                                 <div>
-                                    <h3 className="font-extrabold text-2xl text-gray-900">{PREDEFINED_CHANNELS.find(p => p.code === selectedProvider)?.name}</h3>
+                                    <h3 className="font-extrabold text-2xl text-gray-900">{PREDEFINED_CHANNELS.find(_product => p.code === selectedProvider)?.name}</h3>
                                     <p className="text-sm text-gray-500">Configuração de Credenciais</p>
                                 </div>
                             </div>
@@ -390,7 +390,7 @@ export function IntegrationsPage() {
                                     <input
                                         type="text"
                                         value={appId}
-                                        onChange={e => setAppId(e.target.value)}
+                                        onChange={_event => setAppId(e.target.value)}
                                         placeholder={selectedProvider === 'tiktok' ? 'Ex: 1a2b3c4d5e' : 'Ex: 582910382910'}
                                         className="w-full px-5 py-4 bg-gray-50 border-2 border-gray-100 rounded-2xl focus:border-indigo-600 focus:bg-white outline-none transition-all font-medium"
                                     />
@@ -402,7 +402,7 @@ export function IntegrationsPage() {
                                     <input
                                         type="password"
                                         value={appSecret}
-                                        onChange={e => setAppSecret(e.target.value)}
+                                        onChange={_event => setAppSecret(e.target.value)}
                                         placeholder="••••••••••••••••••••••"
                                         className="w-full px-5 py-4 bg-gray-50 border-2 border-gray-100 rounded-2xl focus:border-indigo-600 focus:bg-white outline-none transition-all font-medium"
                                     />

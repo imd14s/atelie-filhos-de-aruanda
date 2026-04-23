@@ -236,7 +236,7 @@ describe('AffiliateList', () => {
       });
 
       const nextButtons = screen.getAllByRole('button');
-      const nextButton = nextButtons.find(btn => btn.querySelector('svg.lucide-chevron-right'));
+      const nextButton = nextButtons.find(_button => btn.querySelector('svg.lucide-chevron-right'));
       if (nextButton) {
         fireEvent.click(nextButton);
       }

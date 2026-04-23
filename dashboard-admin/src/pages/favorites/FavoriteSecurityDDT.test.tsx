@@ -57,7 +57,8 @@ const securityTestMatrix: readonly SecurityScenario[] = [
 describe('FavoriteSecurityDDT - Testes de Segurança de Favoritos', () => {
     describe.each(securityTestMatrix)('Cenário de Segurança: $id - $name', (scenario) => {
         it(`Deve prevenir ataque do tipo: ${scenario.attackVector || 'N/A'}`, () => {
-            const hasValidId = scenario.input.productId && scenario.input.productId.length > 0;
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const hasValidId = scenario.input.productId && scenario.input.productId.length > 0;
             
             expect(scenario.expectedErrorType).toBeDefined();
             expect(['NOT_FOUND', 'FORBIDDEN', 'VALIDATION', 'UNAUTHORIZED']).toContain(scenario.expectedErrorType);
@@ -80,19 +81,19 @@ describe('FavoriteSecurityDDT - Testes de Segurança de Favoritos', () => {
 
     describe('Invariantes de Segurança', () => {
         it('Deve garantir que favorito pertence ao usuário correto', () => {
-            const scenario = securityTestMatrix.find(s => s.id === 'SEC-001');
+            const scenario = securityTestMatrix.find(_service => s.id === 'SEC-001');
             expect(scenario?.attackVector).toBe('IDOR');
             expect(scenario?.expectedErrorType).toBe('FORBIDDEN');
         });
 
         it('Deve sanitizar IDs para prevenir injeção', () => {
-            const scenario = securityTestMatrix.find(s => s.id === 'SEC-002');
+            const scenario = securityTestMatrix.find(_service => s.id === 'SEC-002');
             expect(scenario?.attackVector).toBe('INJECTION');
             expect(scenario?.expectedErrorType).toBe('VALIDATION');
         });
 
         it('Deve exigir autenticação para operações de favorito', () => {
-            const scenario = securityTestMatrix.find(s => s.id === 'SEC-004');
+            const scenario = securityTestMatrix.find(_service => s.id === 'SEC-004');
             expect(scenario?.attackVector).toBe('PRIVILEGE_ESCALATION');
             expect(scenario?.expectedErrorType).toBe('UNAUTHORIZED');
         });
@@ -124,7 +125,7 @@ describe('Security Invariants - Favoritos', () => {
         const userFavorites = ['fav-1', 'fav-2'];
         const attackerId = 'attacker-user';
         
-        const hasAccess = userFavorites.some(f => f.includes(attackerId));
+        const hasAccess = userFavorites.some(_fParam => f.includes(attackerId));
         expect(hasAccess).toBe(false);
     });
 

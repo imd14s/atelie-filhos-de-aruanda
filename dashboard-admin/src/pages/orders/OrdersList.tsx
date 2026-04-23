@@ -89,7 +89,7 @@ const loadOrders = async () => {
   }
 };
 
-    const handleCancelClick = (e: React.MouseEvent, id: string) => {
+    const handleCancelClick = (event: React.MouseEvent, id: string) => {
         e.stopPropagation();
         setSelectedOrderId(id);
         setCancelReason('');
@@ -106,7 +106,7 @@ const confirmCancel = async () => {
   try {
     setIsCanceling(true);
     await OrderService.cancel(selectedOrderId, cancelReason);
-    setOrders(orders.map(o => o.id === selectedOrderId ? { ...o, status: 'CANCELED', cancelReason } : o));
+    setOrders(orders.map(_order => o.id === selectedOrderId ? { ...o, status: 'CANCELED', cancelReason } : o));
     addToast('Order canceled successfully.', 'success');
     setCancelModalOpen(false);
   } catch (error) {
@@ -117,11 +117,11 @@ const confirmCancel = async () => {
   }
 };
 
-const handleApproveClick = async (e: React.MouseEvent, id: string) => {
+const handleApproveClick = async (event: React.MouseEvent, id: string) => {
   e.stopPropagation();
   try {
     await OrderService.approve(id);
-    setOrders(orders.map(o => o.id === id ? { ...o, status: 'PAID' } : o));
+    setOrders(orders.map(_order => o.id === id ? { ...o, status: 'PAID' } : o));
     addToast('Order approved!', 'success');
   } catch (error) {
     console.error('Error approving order', error);
@@ -129,12 +129,12 @@ const handleApproveClick = async (e: React.MouseEvent, id: string) => {
   }
 };
 
-const handleShipClick = async (e: React.MouseEvent, id: string) => {
+const handleShipClick = async (event: React.MouseEvent, id: string) => {
   e.stopPropagation();
   if (!confirm('Confirm shipment of this order?')) return;
   try {
     await OrderService.ship(id);
-    setOrders(orders.map(o => o.id === id ? { ...o, status: 'SHIPPED' } : o));
+    setOrders(orders.map(_order => o.id === id ? { ...o, status: 'SHIPPED' } : o));
     addToast('Order marked as shipped!', 'success');
   } catch (error) {
     console.error('Error shipping order', error);
@@ -142,12 +142,12 @@ const handleShipClick = async (e: React.MouseEvent, id: string) => {
   }
 };
 
-const handleDeliveredClick = async (e: React.MouseEvent, id: string) => {
+const handleDeliveredClick = async (event: React.MouseEvent, id: string) => {
   e.stopPropagation();
   if (!confirm('Mark as DELIVERED?')) return;
   try {
     await OrderService.delivered(id);
-    setOrders(orders.map(o => o.id === id ? { ...o, status: 'DELIVERED' } : o));
+    setOrders(orders.map(_order => o.id === id ? { ...o, status: 'DELIVERED' } : o));
     addToast('Order delivered successfully!', 'success');
   } catch (error) {
     console.error('Error completing order', error);
@@ -177,7 +177,7 @@ const handleDeliveredClick = async (e: React.MouseEvent, id: string) => {
     placeholder="Search by ID or customer name..."
     className="w-full pl-10 pr-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
     value={searchTerm}
-    onChange={(e) => setSearchTerm(e.target.value)}
+    onChange={(_event) => setSearchTerm(e.target.value)}
   />
 </div>
             </div>
@@ -199,7 +199,7 @@ const handleDeliveredClick = async (e: React.MouseEvent, id: string) => {
 </thead>
                         <tbody className="divide-y divide-gray-100">
                             {isLoading ? (
-                                [...Array(5)].map((_, i) => (
+                                [...Array(5)].map((_unused, _index) => (
                                     <tr key={i}>
                                         <td className="p-4"><Skeleton className="h-4 w-24" /></td>
                                         <td className="p-4"><Skeleton className="h-4 w-32" /></td>
@@ -250,7 +250,7 @@ const handleDeliveredClick = async (e: React.MouseEvent, id: string) => {
                                                         rel="noreferrer"
                                                         className="p-1.5 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition"
                                                         title="Etiqueta Mejor Envio"
-                                                        onClick={(e) => e.stopPropagation()}
+                                                        onClick={(_event) => e.stopPropagation()}
                                                     >
                                                         <Truck size={16} />
                                                     </a>
@@ -262,7 +262,7 @@ const handleDeliveredClick = async (e: React.MouseEvent, id: string) => {
                                                         rel="noreferrer"
                                                         className="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg hover:bg-emerald-100 transition"
                                                         title="Nota Fiscal (NFe)"
-                                                        onClick={(e) => e.stopPropagation()}
+                                                        onClick={(_event) => e.stopPropagation()}
                                                     >
                                                         <FileText size={16} />
                                                     </a>
@@ -277,7 +277,7 @@ const handleDeliveredClick = async (e: React.MouseEvent, id: string) => {
                                             <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                                 {order.status === 'PENDING' && (
                                                     <button
-                                                        onClick={(e) => handleApproveClick(e, order.id)}
+                                                        onClick={(_event) => handleApproveClick(e, order.id)}
                                                         className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded"
                                                         title="Aprovar Pedido"
                                                     >
@@ -286,7 +286,7 @@ const handleDeliveredClick = async (e: React.MouseEvent, id: string) => {
                                                 )}
                                                 {order.status === 'PAID' && (
                                                     <button
-                                                        onClick={(e) => handleShipClick(e, order.id)}
+                                                        onClick={(_event) => handleShipClick(e, order.id)}
                                                         className="p-1.5 text-blue-600 hover:bg-blue-50 rounded"
                                                         title="Marcar como Enviado"
                                                     >
@@ -295,7 +295,7 @@ const handleDeliveredClick = async (e: React.MouseEvent, id: string) => {
                                                 )}
                                                 {order.status === 'SHIPPED' && (
                                                     <button
-                                                        onClick={(e) => handleDeliveredClick(e, order.id)}
+                                                        onClick={(_event) => handleDeliveredClick(e, order.id)}
                                                         className="p-1.5 text-violet-600 hover:bg-violet-50 rounded"
                                                         title="Finalizar Pedido"
                                                     >
@@ -304,7 +304,7 @@ const handleDeliveredClick = async (e: React.MouseEvent, id: string) => {
                                                 )}
                                                 {order.status !== 'CANCELED' && (
                                                     <button
-                                                        onClick={(e) => handleCancelClick(e, order.id)}
+                                                        onClick={(_event) => handleCancelClick(e, order.id)}
                                                         className="p-1.5 text-rose-500 hover:bg-rose-50 rounded"
                                                         title="Cancelar Pedido"
                                                     >
@@ -324,7 +324,7 @@ const handleDeliveredClick = async (e: React.MouseEvent, id: string) => {
 {/* Mobile Cards - Mobile only */}
 <div className="md:hidden space-y-4 px-4 pb-20">
   {isLoading ? (
-    [...Array(3)].map((_, i) => (
+    [...Array(3)].map((_unused, _index) => (
       <div key={i} className="h-40 bg-gray-100 rounded-xl animate-pulse" />
     ))
   ) : filteredOrders.length === 0 ? (
@@ -347,14 +347,14 @@ const handleDeliveredClick = async (e: React.MouseEvent, id: string) => {
                                     </span>
                                     <div className="flex gap-2">
                                         <button 
-                                            onClick={(e) => { e.stopPropagation(); handleOrderDetail(order); }}
+                                            onClick={(_event) => { e.stopPropagation(); handleOrderDetail(order); }}
                                             className="px-3 py-1.5 bg-indigo-50 text-indigo-600 rounded-lg text-xs font-bold flex items-center gap-1"
                                         >
                                             Ver <Eye size={14} />
                                         </button>
                                         {order.status === 'PENDING' && (
                                             <button 
-                                                onClick={(e) => handleApproveClick(e, order.id)}
+                                                onClick={(_event) => handleApproveClick(e, order.id)}
                                                 className="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg"
                                             >
                                                 <CheckCircle size={16} />
@@ -386,7 +386,7 @@ const handleDeliveredClick = async (e: React.MouseEvent, id: string) => {
                         rows={3}
                         placeholder="Ex: Produto fora de estoque, desistência..."
                         value={cancelReason}
-                        onChange={(e) => setCancelReason(e.target.value)}
+                        onChange={(_event) => setCancelReason(e.target.value)}
                     />
                     <div className="flex gap-3">
                         <Button

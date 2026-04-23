@@ -38,7 +38,7 @@ export function ConfigPage() {
         if (!confirm(`Tem certeza que deseja remover a configuração ${keyToDelete}?`)) return;
         try {
             await ConfigService.delete(keyToDelete);
-            setConfigs((prev: SystemConfig[]) => prev.filter(c => c.configKey !== keyToDelete));
+            setConfigs((prev: SystemConfig[]) => prev.filter(_category => c.configKey !== keyToDelete));
             addToast('Configuração removida.', 'success');
         } catch (error) {
             addToast('Não foi possível excluir esta configuração.', 'error');
@@ -46,7 +46,7 @@ export function ConfigPage() {
         }
     }
 
-    const handleSave = async (e: React.FormEvent) => {
+    const handleSave = async (_event: React.FormEvent) => {
         e.preventDefault();
         setIsSaving(true);
         try {
@@ -153,7 +153,7 @@ export function ConfigPage() {
                             className="w-full border rounded-xl p-3 font-mono uppercase focus:ring-2 focus:ring-indigo-500 outline-none"
                             placeholder="EX: SITE_MAINTENANCE"
                             value={configKey}
-                            onChange={e => setConfigKey(e.target.value.toUpperCase())}
+                            onChange={_event => setConfigKey(e.target.value.toUpperCase())}
                         />
                     </div>
                     <div>
@@ -163,7 +163,7 @@ export function ConfigPage() {
                             className="w-full border rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 outline-none"
                             placeholder="true / false / 123"
                             value={configValue}
-                            onChange={e => setConfigValue(e.target.value)}
+                            onChange={_event => setConfigValue(e.target.value)}
                         />
                     </div>
                     <div className="flex justify-end gap-3 pt-4 border-t">

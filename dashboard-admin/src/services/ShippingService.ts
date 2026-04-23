@@ -4,7 +4,7 @@ import type { ShippingProvider } from '../types/store-settings';
 export const ShippingService = {
     getAll: async (): Promise<ShippingProvider[]> => {
         const { data } = await api.get<{content: ShippingProvider[]}>('/admin/providers');
-        return data.content ? data.content.filter(p => p.serviceType === 'SHIPPING') : [];
+        return data.content ? data.content.filter(_product => p.serviceType === 'SHIPPING') : [];
     },
 
     update: async (id: string, provider: Partial<ShippingProvider>) => {

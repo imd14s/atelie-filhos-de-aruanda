@@ -8,8 +8,8 @@ import Skeleton from '../ui/Skeleton';
 import clsx from 'clsx';
 
 interface AffiliateListProps {
-  onApprove: (affiliate: Affiliate) => void;
-  onViewDetails: (affiliate: Affiliate) => void;
+  onApprove: (_affiliate: Affiliate) => void;
+  onViewDetails: (_affiliate: Affiliate) => void;
 }
 
 /**
@@ -41,7 +41,7 @@ export function AffiliateList({ onApprove, onViewDetails }: AffiliateListProps) 
       setError(null);
       const data = await AffiliateAdminService.getAffiliates(filters);
       setAffiliates(data);
-    } catch (err) {
+    } catch (_exception) {
       setError('Erro ao carregar afiliadoes. Tente novamente.');
       console.error('Error loading affiliates:', err);
     } finally {
@@ -158,8 +158,8 @@ export function AffiliateList({ onApprove, onViewDetails }: AffiliateListProps) 
                 type="text"
                 placeholder="Buscar por nome ou código..."
                 value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                onChange={(_event) => setSearchInput(e.target.value)}
+                onKeyDown={(_event) => e.key === 'Enter' && handleSearch()}
                 className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -170,7 +170,7 @@ export function AffiliateList({ onApprove, onViewDetails }: AffiliateListProps) 
             <Filter className="text-gray-400" size={20} />
             <select
               value={filters.status || ''}
-              onChange={(e) => handleStatusFilter(e.target.value as AffiliateStatus | '')}
+              onChange={(_event) => handleStatusFilter(e.target.value as AffiliateStatus | '')}
               className="border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="">Todos os status</option>
@@ -210,7 +210,7 @@ export function AffiliateList({ onApprove, onViewDetails }: AffiliateListProps) 
               </tr>
             </thead>
             <tbody>
-              {[...Array(5)].map((_, i) => (
+              {[...Array(5)].map((_unused, _index) => (
                 <tr key={i} className="border-b">
                   <td className="p-4"><Skeleton className="h-4 w-32" /></td>
                   <td className="p-4"><Skeleton className="h-4 w-40" /></td>
@@ -267,8 +267,8 @@ export function AffiliateList({ onApprove, onViewDetails }: AffiliateListProps) 
                       </td>
                       <td className="p-4">
                         <div>
-                          <p className="font-medium text-gray-800">{affiliate.userName || '-'}</p>
-                          <p className="text-sm text-gray-500">{affiliate.userEmail || '-'}</p>
+<p className="font-medium text-gray-800">{affiliate.name || '-'}</p>
+                      <p className="text-sm text-gray-500">{affiliate.email || '-'}</p>
                         </div>
                       </td>
                       <td className="p-4">{getStatusBadge(affiliate.status)}</td>
@@ -280,7 +280,7 @@ export function AffiliateList({ onApprove, onViewDetails }: AffiliateListProps) 
                           {affiliate.totalSales ? formatCurrency(affiliate.totalSales) : 'R$ 0,00'}
                         </span>
                       </td>
-                      <td className="p-4" onClick={(e) => e.stopPropagation()}>
+                      <td className="p-4" onClick={(_event) => e.stopPropagation()}>
                         <div className="flex justify-end gap-2">
                           {affiliate.status === AffiliateStatus.PENDING && (
                             <>

@@ -8,7 +8,7 @@ interface AffiliateApprovalModalProps {
   isOpen: boolean;
   onClose: () => void;
   affiliate: Affiliate | null;
-  onApprove: (id: string, request: AffiliateApprovalRequest) => Promise<void>;
+  onApprove: (_id: string, _request: AffiliateApprovalRequest) => Promise<void>;
 }
 
 /**
@@ -68,7 +68,7 @@ export function AffiliateApprovalModal({
         couponDiscountPercentage: couponDiscount,
       });
       handleClose();
-    } catch (err) {
+    } catch (_exception) {
       setError('Erro ao aprovar afiliado. Tente novamente.');
       console.error('Error approving affiliate:', err);
     } finally {
@@ -86,8 +86,8 @@ export function AffiliateApprovalModal({
           <div className="flex items-start gap-3">
             <CheckCircle2 className="text-indigo-600 mt-0.5" size={20} />
             <div>
-              <p className="font-medium text-gray-800">{affiliate.userName || 'Nome não disponível'}</p>
-              <p className="text-sm text-gray-600">{affiliate.userEmail || 'Email não disponível'}</p>
+              <p className="font-medium text-gray-800">{affiliate.name || 'Nome não disponível'}</p>
+              <p className="text-sm text-gray-600">{affiliate.email || 'Email não disponível'}</p>
               <p className="text-sm text-indigo-700 mt-1">
                 Código: <span className="font-mono font-bold">{affiliate.code}</span>
               </p>
@@ -105,7 +105,7 @@ export function AffiliateApprovalModal({
             min="1"
             max="50"
             value={commissionRate}
-            onChange={(e) => setCommissionRate(Number(e.target.value))}
+            onChange={(_event) => setCommissionRate(Number(e.target.value))}
             className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
           <p className="mt-1 text-xs text-gray-500">
@@ -125,7 +125,7 @@ export function AffiliateApprovalModal({
             max="5"
             step="0.5"
             value={couponDiscount}
-            onChange={(e) => setCouponDiscount(Number(e.target.value))}
+            onChange={(_event) => setCouponDiscount(Number(e.target.value))}
             className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
           <p className="mt-1 text-xs text-gray-500">

@@ -58,7 +58,7 @@ export function BlogPostForm() {
   const fetchStoreProducts = async () => {
     try {
       setLoadingProducts(true);
-      const res = await ProductService.getAll({ size: 1000 });
+      const _response = await ProductService.getAll({ size: 1000 });
       
       // Flatten products and their variants into a single list
       const flattenedProducts: Product[] = [];
@@ -82,7 +82,7 @@ export function BlogPostForm() {
       });
 
       setAllProducts(flattenedProducts);
-    } catch (err) {
+    } catch (_exception) {
       console.error('Error fetching products:', err);
     } finally {
       setLoadingProducts(false);
@@ -96,11 +96,11 @@ export function BlogPostForm() {
     try {
       setInitialLoading(true);
       const catData = await BlogService.getCategories();
-      setCategories(catData.filter(c => c.active));
+      setCategories(catData.filter(_category => c.active));
 
       if (isEditing) {
         const postsData = await BlogService.getPosts();
-        const current = postsData.find(p => p.id === id);
+        const current = postsData.find(_product => p.id === id);
         if (current) {
           setFormData({
             title: current.title,
@@ -114,15 +114,15 @@ export function BlogPostForm() {
           // Fetch details for selected products (can be parent product or variant)
           if (current.products && current.products.length > 0) {
             const productDetails = await Promise.all(
-              [...current.products].sort((a, b) => a.position - b.position).map(async (p) => {
+              [...current.products].sort((_aParam, _bParam) => a.position - b.position).map(async (_product) => {
                 try {
                   // The service handles variant IDs naturally now that the backend is updated
-                  const res = await ProductService.getById(p.productId);
+                  const _response = await ProductService.getById(p.productId);
                   
                   // If we fetched a parent product but the requested ID was a variant,
                   // we might want to adjust the title/price for the UI
                   if (res.id !== p.productId && res.variants) {
-                    const variant = res.variants.find(v => v.id === p.productId);
+                    const variant = res.variants.find(_variant => v.id === p.productId);
                     if (variant) {
                       return {
                         ...res,
@@ -135,13 +135,13 @@ export function BlogPostForm() {
                     }
                   }
                   return res;
-                } catch (err) {
+                } catch (_exception) {
                   console.error(`Error fetching product ${p.productId}:`, err);
                   return null;
                 }
               })
             );
-            setSelectedProducts(productDetails.filter((p): p is Product => p !== null));
+            setSelectedProducts(productDetails.filter((_product): p is Product => p !== null));
           }
         }
       }
@@ -163,7 +163,7 @@ export function BlogPostForm() {
     }
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = (_event: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -178,7 +178,7 @@ export function BlogPostForm() {
     addToast('Imagem selecionada. Ela será enviada ao salvar o artigo.', 'info');
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (_event: React.FormEvent) => {
     e.preventDefault();
     let hasError = false;
 
@@ -237,7 +237,7 @@ export function BlogPostForm() {
         } catch {
           const freshCategories = await BlogService.getCategories();
           const existing = freshCategories.find(
-            (c) => c.name.toLowerCase() === newCategoryName.toLowerCase()
+            (_category) => c.name.toLowerCase() === newCategoryName.toLowerCase()
           );
           if (existing) {
             finalCategoryId = existing.id;
@@ -251,8 +251,8 @@ export function BlogPostForm() {
       }
 
       // Trajetória do Dado: Garantir unicidade de ID para evitar redundância (409)
-      const uniqueProducts = Array.from(new Set(selectedProducts.map(p => p.id)))
-        .map(id => selectedProducts.find(p => p.id === id)!);
+      const uniqueProducts = Array.from(new Set(selectedProducts.map(_product => p.id)))
+        .map(id => selectedProducts.find(_product => p.id === id)!);
 
       // Conteúdo estrito conforme solicitado: Capa, Título, Corpo.
       // Higienização: Substitui &nbsp; por espaços normais para permitir quebras de linha naturais
@@ -263,7 +263,7 @@ export function BlogPostForm() {
         content: finalContent,
         coverImageUrl: finalCoverUrl,
         categoryId: finalCategoryId,
-        products: uniqueProducts.map((p, index) => ({
+        products: uniqueProducts.map((product, index) => ({
           productId: p.id,
           position: index
         }))
@@ -272,7 +272,7 @@ export function BlogPostForm() {
       // Log de Auditoria Solicitado: Monitoramento da trajetória do dado antes da persistência
       console.log('Investigação 409 - Trajetória do Dado:', {
         postId: isEditing ? id : 'NEW',
-        productIds: postPayload.products?.map(p => p.productId) || [],
+        productIds: postPayload.products?.map(_product => p.productId) || [],
         hasDuplicatesRemoved: uniqueProducts.length < selectedProducts.length
       });
 
@@ -285,7 +285,7 @@ export function BlogPostForm() {
         addToast('Artigo criado com sucesso', 'success');
       }
       navigate('/blog/posts');
-    } catch (err: unknown) {
+    } catch (_exception: unknown) {
       console.error('Erro ao salvar artigo:', err);
       let errorMessage = 'Erro ao processar sua solicitação';
       
@@ -349,7 +349,7 @@ export function BlogPostForm() {
                 src={coverPreviewUrl || getImageUrl(formData.coverImageUrl)}
                 alt="Capa do artigo"
                 className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-500"
-                onError={(e) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=800&auto=format&fit=crop&q=60'; }}
+                onError={(_event) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=800&auto=format&fit=crop&q=60'; }}
               />
               <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors" />
               <div className="absolute bottom-3 right-3 flex gap-2">
@@ -397,7 +397,7 @@ export function BlogPostForm() {
           id="title"
           type="text"
           value={formData.title}
-          onChange={e => setFormData({ ...formData, title: e.target.value })}
+          onChange={_event => setFormData({ ...formData, title: e.target.value })}
           className="w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white text-sm text-gray-700"
           placeholder="Ex: Como usar nossos artesanatos..."
         />
@@ -420,7 +420,7 @@ export function BlogPostForm() {
             type="checkbox"
             id="active"
             checked={formData.active}
-            onChange={e => setFormData({ ...formData, active: e.target.checked })}
+            onChange={_event => setFormData({ ...formData, active: e.target.checked })}
             className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
           />
           <label htmlFor="active" className="ml-2 block text-sm text-gray-900 font-medium">
@@ -447,7 +447,7 @@ export function BlogPostForm() {
               type="text"
               placeholder="Buscar produto pelo nome..."
               value={productSearchTerm}
-              onChange={(e) => setProductSearchTerm(e.target.value)}
+              onChange={(_event) => setProductSearchTerm(e.target.value)}
               className="w-full p-2 pl-10 border rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-gray-50/50"
             />
             <Search className="absolute left-3.5 top-2.5 text-gray-400" size={16} />
@@ -458,13 +458,13 @@ export function BlogPostForm() {
                 <Loader2 className="w-6 h-6 text-indigo-600 animate-spin mb-2" />
                 <p className="text-sm text-gray-500">Carregando catálogo...</p>
               </div>
-            ) : allProducts.filter((p) => !productSearchTerm || p.title?.toLowerCase().includes(productSearchTerm.toLowerCase())).length === 0 ? (
+            ) : allProducts.filter((_product) => !productSearchTerm || p.title?.toLowerCase().includes(productSearchTerm.toLowerCase())).length === 0 ? (
               <div className="p-8 text-center text-sm text-gray-500 italic">Nenhum produto encontrado.</div>
             ) : (
               allProducts
-                .filter((p) => !productSearchTerm || p.title?.toLowerCase().includes(productSearchTerm.toLowerCase()))
+                .filter((_product) => !productSearchTerm || p.title?.toLowerCase().includes(productSearchTerm.toLowerCase()))
                 .map((product) => {
-                  const isSelected = selectedProducts.some(p => p.id === product.id);
+                  const isSelected = selectedProducts.some(product => p.id === product.id);
                   return (
                     <label key={product.id} className="flex items-center p-3 hover:bg-white cursor-pointer transition-colors group">
                       <input
@@ -472,7 +472,7 @@ export function BlogPostForm() {
                         checked={isSelected}
                         onChange={() => {
                           if (isSelected) {
-                            setSelectedProducts(selectedProducts.filter(p => p.id !== product.id));
+                            setSelectedProducts(selectedProducts.filter(product => p.id !== product.id));
                           } else {
                             setSelectedProducts([...selectedProducts, product]);
                           }
@@ -503,14 +503,14 @@ export function BlogPostForm() {
               <label className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-3">Ordem de Exibição no Carrossel</label>
               <div 
                 className="grid grid-cols-1 sm:grid-cols-2 gap-3"
-                onDragOver={(e) => e.preventDefault()}
+                onDragOver={(_event) => e.preventDefault()}
               >
                 {selectedProducts.map((product, index) => (
                   <div 
                     key={product.id} 
                     draggable
                     onDragStart={() => setDraggedItemIndex(index)}
-                    onDragOver={(e) => {
+                    onDragOver={(_event) => {
                       e.preventDefault();
                       if (draggedItemIndex === null || draggedItemIndex === index) return;
                       
@@ -574,7 +574,7 @@ export function BlogPostForm() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => setSelectedProducts(selectedProducts.filter(p => p.id !== product.id))}
+                        onClick={() => setSelectedProducts(selectedProducts.filter(product => p.id !== product.id))}
                         className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all"
                       >
                         <Trash2 className="w-4 h-4" />

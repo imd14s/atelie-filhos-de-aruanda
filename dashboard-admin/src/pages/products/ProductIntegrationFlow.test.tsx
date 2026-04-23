@@ -51,7 +51,7 @@ jest.mock('../../services/StockAlertService', () => ({
 // Mock components to simplify interactions
 jest.mock('../../components/products/CreatableCategorySelect', () => ({
     CreatableCategorySelect: ({ onChange }: { onChange: (val: string) => void }) => (
-        <select data-testid="category-select" onChange={(e) => onChange(e.target.value)}>
+        <select data-testid="category-select" onChange={(_event) => onChange(e.target.value)}>
             <option value="">Selecione...</option>
             <option value="1">Altar</option>
         </select>
@@ -66,7 +66,7 @@ jest.mock('../../components/common/RichTextEditor', () => ({
                 id={id}
                 data-testid={testId || "rich-text-editor"} 
                 value={value || ''} 
-                onChange={(e) => onChange(e.target.value)} 
+                onChange={(_event) => onChange(e.target.value)} 
             />
         );
     }
@@ -103,12 +103,12 @@ describe('Product Integration Flow [HARMONIZED]', () => {
         });
         
         (ProductService.getById as jest.Mock).mockImplementation((id) => {
-            return Promise.resolve({ data: productStore.find(p => p.id === id) });
+            return Promise.resolve({ data: productStore.find(_product => p.id === id) });
         });
         
 const createProductFlowImpl = (payload: any) => {
     console.log('Mock: create payload:', JSON.stringify(payload, null, 2));
-    const parent = payload.variants?.find((v: Record<string, unknown>) => v.id === payload.parentVariantId) || payload.variants?.[0];
+    const parent = payload.variants?.find((_variant: Record<string, unknown>) => v.id === payload.parentVariantId) || payload.variants?.[0];
     const newProd = {
       ...payload,
       id: 'p123',
@@ -125,10 +125,10 @@ const createProductFlowImpl = (payload: any) => {
   (ProductService.createJson as jest.Mock).mockImplementation(createProductFlowImpl);
         
         (ProductService.update as jest.Mock).mockImplementation((id, payload) => {
-            const idx = productStore.findIndex(p => p.id === id);
+            const _index = productStore.findIndex(_product => p.id === id);
             if (idx !== -1) {
                 const updated = { ...productStore[idx], ...payload };
-                const parent = updated.variants?.find((v: Record<string, unknown>) => v.id === updated.parentVariantId) || updated.variants?.[0];
+                const parent = updated.variants?.find((_variant: Record<string, unknown>) => v.id === updated.parentVariantId) || updated.variants?.[0];
                 productStore[idx] = { 
                     ...updated, 
                     title: parent?.title || updated.title,
